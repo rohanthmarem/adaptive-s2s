@@ -146,8 +146,13 @@ def mine_and_pack_reels(
     whisper = WhisperModel("base.en", device="cpu", compute_type="int8")
 
     selected: list[dict] = []
-    for film in PD_FILMS:
-        wav_path = _download_and_decode_16k(film, work_dir)
+    # Download & decode all films in parallel to bypass single-stream Archive.org throttling
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=len(PD_FILMS)) as pool:
+        wav_paths = list(pool.map(lambda f: _download_and_decode_16k(f, work_dir), PD_FILMS))
+
+    for film, wav_path in zip(PD_FILMS, wav_paths, strict=True):
         audio, sr = sf.read(wav_path, dtype="float32")
         assert sr == RATE
         raw_segs = segment_speech_turns(audio)
@@ -167,8 +172,10 @@ def mine_and_pack_reels(
             seg_norm = seg * (0.7 / pk) if pk > 0.85 else seg
             analyzer.reset()
             tp = analyzer.analyze(seg_norm, "placeholder speech turn")
+            last_span = tp.spans[-1] if tp.spans else None
+            ov_prob = float(last_span.overlap_prob) if last_span is not None else 0.0
             # Skip heavy overlap/music segments (v4 overlap head)
-            if tp.overlap_prob >= 0.58:
+            if ov_prob >= 0.58:
                 continue
             segs_tr, _ = whisper.transcribe(seg_norm, language="en", beam_size=1, vad_filter=False)
             segs_list = list(segs_tr)
@@ -195,10 +202,10 @@ def mine_and_pack_reels(
                     "text": text,
                     "wav_path": str(clip_wav),
                     "avg_logprob": round(avg_lp, 3),
-                    "v4_prelim_tone": tp.affect_label or "neutral",
-                    "v4_valence": round(tp.valence, 3),
-                    "v4_arousal": round(tp.arousal, 3),
-                    "v4_overlap_prob": round(tp.overlap_prob, 3),
+                    "v4_prelim_tone": (last_span.tone if last_span and last_span.tone else "neutral"),
+                    "v4_valence": round(float(last_span.valence), 3) if last_span else 0.0,
+                    "v4_arousal": round(float(last_span.arousal), 3) if last_span else 0.0,
+                    "v4_overlap_prob": round(ov_prob, 3),
                 }
             )
             if len(candidates) >= int(clips_per_film * 1.6):
