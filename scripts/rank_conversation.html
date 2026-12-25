@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery listening study</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:660px;background:#f7f6ef;color:#1c3435;font:17px/1.5 system-ui}
+header,footer{font-size:13px}header{display:flex;justify-content:space-between;letter-spacing:.06em}
+progress{width:100%;accent-color:#14766b;margin:12px 0}
+h1{font:normal clamp(30px,5vw,44px)/1.12 Georgia}
+label{display:flex;align-items:center;gap:20px;padding:14px;background:white;margin-bottom:10px;border-radius:16px;font-weight:bold}
+audio{width:100%}section{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+button{font:inherit;border:0;background:#11655f;color:white;border-radius:10px;padding:14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}footer{margin-top:40px}a{color:inherit}
+</style>
+<header>LISTENING STUDY <span id="count"></span></header>
+<progress id="bar"></progress>
+<main>
+<h1 id="question"></h1>
+<p id="hint"></p>
+<p>Wear headphones. Play both clips all the way through. Choose Equal if they sound alike, or Unclear for overlap, poor audio, or too little evidence.</p>
+<label>A<audio controls preload="auto"></audio></label>
+<label>B<audio controls preload="auto"></audio></label>
+<section><button value="A">A more</button><button value="B">B more</button><button value="tie">Equal</button><button value="unclear">Unclear</button></section>
+</main>
+<footer>Trimmed, gain-adjusted audio from the <a href="https://groups.inf.ed.ac.uk/ami/download/">AMI Meeting Corpus</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Responses stay on your device until you share the downloaded file.</footer>
+<script>
+const {key,task,clips}=TASK_DATA;
+const answers=[],players=Array.from(document.querySelectorAll('audio')),buttons=Array.from(document.querySelectorAll('button'));
+const hesitant=task.startsWith('hesitation');
+document.querySelector('#question').textContent=hesitant?'Which delivery sounds more hesitant?':'Which delivery sounds more urgent?';
+document.querySelector('#hint').textContent=hesitant?'Listen for tentativeness or stalling. A single “um” is only one clue.':'Listen for pressure to act immediately. Fast speech alone can be misleading.';
+function show(){
+ const i=answers.length;
+ document.querySelector('#count').textContent=Math.min(i+1,clips.length)+' / '+clips.length;
+ document.querySelector('#bar').value=i/clips.length;
+ if(i===clips.length){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({key,task,answers})],{type:'application/json'}));
+  link.download=task+'.json';
+  link.textContent='Download my responses';
+  document.querySelector('main').replaceChildren('Thank you. Save the file and return it to the study organizer. ',link);
+  return;
+ }
+ buttons.forEach(b=>b.disabled=true);
+ const heard=new Set();
+ players.forEach((p,j)=>{
+  p.src='data:audio/wav;base64,'+clips[i][j];
+  p.onplay=()=>players[1-j].pause();
+  p.onended=()=>{
+   if(p.played.length===1 && p.played.start(0)<0.1 && p.played.end(0)>=p.duration-0.1)heard.add(j);
+   if(heard.size===2)buttons.forEach(b=>b.disabled=false);
+  };
+ });
+}
+buttons.forEach(b=>b.onclick=()=>{if(!b.disabled){answers.push(b.value);show()}});
+show();
+</script>
