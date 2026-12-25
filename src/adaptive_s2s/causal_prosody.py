@@ -44,8 +44,9 @@ _MIN_LAG = max(1, int(RATE / 550))  # 550 Hz ceiling (~29 samples)
 _MAX_LAG = int(RATE / 65)  # 65 Hz floor (~246 samples)
 _VOWEL_RE = re.compile(r"[aeiouy]+", re.IGNORECASE)
 
-DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v4/student.pt")
+DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v5/student.pt")
 FALLBACK_CAUSAL_MODELS = (
+    Path("out/causal_prosody_v4/student.pt"),
     Path("out/causal_prosody_v3/student.pt"),
     Path("out/causal_prosody/student.pt"),
 )
@@ -551,6 +552,7 @@ class ProsodyQuantiles:
     affect_temperature: float = 1.0
     affect_min_prob: float = 0.25
     affect_margin: float = 0.0
+    affect_top2_margin: float = 0.0
     affect_logit_bias: tuple[float, ...] = ()
     valence_pos_thr: float = 0.22
     valence_neg_thr: float = -0.22
@@ -639,10 +641,10 @@ class SpanCue:
             parts.append(f"energy={self.energy}")
         if self.tone:
             parts.append(f"tone={self.tone}")
-            if self.valence_bin != "mid":
-                parts.append(f"valence={self.valence_bin}")
-            if self.arousal_bin != "mid":
-                parts.append(f"arousal={self.arousal_bin}")
+        if self.valence_bin != "mid":
+            parts.append(f"valence={self.valence_bin}")
+        if self.arousal_bin != "mid":
+            parts.append(f"arousal={self.arousal_bin}")
         if self.appeal_likely:
             parts.append("appeal=high")
         if self.uncertain_likely:
@@ -827,11 +829,20 @@ def _analyze_span(
             valence = float(af["valence"])
             arousal = float(af["arousal"])
             if evidence == "good":
-                non_neu = [(k, v) for k, v in af["probs"].items() if k != "neutral"]
-                best_k, best_p = max(non_neu, key=lambda kv: kv[1])
+                non_neu = sorted(
+                    ((k, float(v)) for k, v in af["probs"].items() if k != "neutral"),
+                    key=lambda kv: kv[1],
+                    reverse=True,
+                )
+                best_k, best_p = non_neu[0]
+                second_p = non_neu[1][1] if len(non_neu) > 1 else 0.0
                 p_neu = float(af["probs"].get("neutral", 0.0))
                 if best_p >= q.affect_min_prob and best_p >= p_neu + q.affect_margin:
-                    tone = best_k
+                    if q.affect_top2_margin > 0.0 and (best_p - second_p) < q.affect_top2_margin:
+                        # Ambiguous non-neutral tie: abstain from hard discrete tone and let continuous valence/arousal carry signal
+                        tone = ""
+                    else:
+                        tone = best_k
                 else:
                     tone = "neutral"
                 if valence >= q.valence_pos_thr:

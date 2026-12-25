@@ -177,6 +177,35 @@ def test_causal_prosody_v4_all_5_heads_strict_prefix_invariance_and_affect_gatin
     assert ov_ang.to_compact_str() == "evidence=overlap"
     assert style_directive_from_cues([ov_ang]).tone == "neutral"
 
+    # Borderline non-neutral tie abstains from discrete tone while still emitting calibrated valence/arousal
+    va_only = SpanCue(1, 3, "flat", "usual", "slower", "good", tone="", valence_bin="neg", arousal_bin="low")
+    s_va = va_only.to_compact_str()
+    assert "tone=" not in s_va and "valence=neg" in s_va and "arousal=low" in s_va
+
+
+def test_causal_prosody_v5_wider_architecture_strict_prefix_invariance():
+    torch.manual_seed(5)
+    model = CausalProsodyStudent(
+        frame_dim=112,
+        tick_dim=160,
+        with_unit_head=True,
+        with_stance_head=True,
+        with_overlap_head=True,
+        with_affect_head=True,
+    ).eval()
+    prefix = _sine_chirp(2.0, 140.0, 210.0)
+    rest = _sine_chirp(2.4, 210.0, 110.0, amp=0.35)
+    f_full, _, _ = extract_causal_frames(np.concatenate([prefix, rest]))
+    f_pad, _, _ = extract_causal_frames(np.concatenate([prefix, np.zeros_like(rest)]))
+    n_ticks = (len(prefix) // HOP) // STEPS
+    o_full = model.predict_events(f_full)
+    o_pad = model.predict_events(f_pad)
+    a_full = model.predict_affect_span(o_full["hidden"], 0, n_ticks)
+    a_pad = model.predict_affect_span(o_pad["hidden"], 0, n_ticks)
+    assert a_full is not None and a_pad is not None
+    assert all(abs(a_full["probs"][k] - a_pad["probs"][k]) < 1e-5 for k in a_full["probs"])
+    assert abs(a_full["valence"] - a_pad["valence"]) < 1e-5
+
 
 def test_format_cue_suffix_caps_spans_and_escapes_transcript():
     spans = [

@@ -138,6 +138,7 @@ def _one_hot_soft(label_idx: int, valid_mask: list[int], smooth: float = 0.08) -
 
 
 def _save_corpus_bundle(out_dir: Path, corpus: str, xs: list[np.ndarray], ms: list[np.ndarray], meta: list[dict]) -> dict:
+    assert len(meta) > 0, f"Corpus {corpus} produced 0 clips — check audio column decoding"
     cdir = out_dir / corpus
     cdir.mkdir(parents=True, exist_ok=True)
     X = np.stack(xs, axis=0) if xs else np.zeros((0, MAX_FRAMES, CAUSAL_FEATURES), dtype=np.float16)
@@ -168,14 +169,17 @@ def ingest_tess(out_dir: Path, force: bool = False) -> dict:
     pf = pq.ParquetFile(p)
     valid_mask = [1, 1, 1, 1, 1, 1, 0, 1]
     xs, ms, meta = [], [], []
-    for batch in pf.iter_batches(batch_size=256, columns=["file", "bytes", "transcription", "emotion"]):
+    for batch in pf.iter_batches(batch_size=256, columns=["file", "audio", "transcription", "emotion"]):
         rows = batch.to_pylist()
         for r in rows:
             emo = canonical_emotion(r["emotion"])
             if emo is None:
                 continue
+            raw_b = r["audio"]["bytes"] if isinstance(r.get("audio"), dict) else r.get("bytes")
+            if not raw_b:
+                continue
             try:
-                audio = _decode_audio_bytes_16k(r["bytes"])
+                audio = _decode_audio_bytes_16k(raw_b)
             except Exception:
                 continue
             if len(audio) < int(0.4 * RATE) or float(np.abs(audio).max()) < 1e-4:
@@ -224,13 +228,16 @@ def ingest_savee(out_dir: Path, force: bool = False) -> dict:
     valid_mask = [1, 1, 1, 1, 1, 1, 0, 1]
     fold_map = {"DC": 0, "JE": 1, "JK": 2, "KL": -1}
     xs, ms, meta = [], [], []
-    for batch in pf.iter_batches(batch_size=256, columns=["file", "bytes", "transcription", "emotion"]):
+    for batch in pf.iter_batches(batch_size=256, columns=["file", "audio", "transcription", "emotion"]):
         for r in batch.to_pylist():
             emo = canonical_emotion(r["emotion"])
             if emo is None:
                 continue
+            raw_b = r["audio"]["bytes"] if isinstance(r.get("audio"), dict) else r.get("bytes")
+            if not raw_b:
+                continue
             try:
-                audio = _decode_audio_bytes_16k(r["bytes"])
+                audio = _decode_audio_bytes_16k(raw_b)
             except Exception:
                 continue
             if len(audio) < int(0.4 * RATE) or float(np.abs(audio).max()) < 1e-4:
@@ -277,7 +284,7 @@ def ingest_iemocap(out_dir: Path, force: bool = False) -> dict:
     session_fold = {"Ses01": 0, "Ses02": 1, "Ses03": 2, "Ses04": 3, "Ses05": -1}
     cols = [
         "file",
-        "bytes",
+        "audio",
         "frustrated",
         "angry",
         "sad",
@@ -300,8 +307,11 @@ def ingest_iemocap(out_dir: Path, force: bool = False) -> dict:
         pf = pq.ParquetFile(p)
         for batch in pf.iter_batches(batch_size=256, columns=cols):
             for r in batch.to_pylist():
+                raw_b = r["audio"]["bytes"] if isinstance(r.get("audio"), dict) else r.get("bytes")
+                if not raw_b:
+                    continue
                 try:
-                    audio = _decode_audio_bytes_16k(r["bytes"])
+                    audio = _decode_audio_bytes_16k(raw_b)
                 except Exception:
                     continue
                 if len(audio) < int(0.5 * RATE) or float(np.abs(audio).max()) < 1e-4:
@@ -448,7 +458,7 @@ def ingest_expresso(out_dir: Path, force: bool = False, max_neutral_per_spk: int
     for si, shard in enumerate(shards):
         p = hf_hub_download("ylacombe/expresso", shard, repo_type="dataset")
         pf = pq.ParquetFile(p)
-        for batch in pf.iter_batches(batch_size=256, columns=["bytes", "text", "speaker_id", "style", "id"]):
+        for batch in pf.iter_batches(batch_size=256, columns=["audio", "text", "speaker_id", "style", "id"]):
             for r in batch.to_pylist():
                 style = str(r.get("style") or "").strip().lower()
                 spk_raw = str(r.get("speaker_id") or "").strip().lower()
@@ -460,8 +470,11 @@ def ingest_expresso(out_dir: Path, force: bool = False, max_neutral_per_spk: int
                     if neutral_counts[spk_raw] >= max_neutral_per_spk:
                         continue
                     neutral_counts[spk_raw] += 1
+                raw_b = r["audio"]["bytes"] if isinstance(r.get("audio"), dict) else r.get("bytes")
+                if not raw_b:
+                    continue
                 try:
-                    audio = _decode_audio_bytes_16k(r["bytes"])
+                    audio = _decode_audio_bytes_16k(raw_b)
                 except Exception:
                     continue
                 if len(audio) < int(0.45 * RATE) or float(np.abs(audio).max()) < 1e-4:
