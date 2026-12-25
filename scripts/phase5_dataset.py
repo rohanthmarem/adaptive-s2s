@@ -45,17 +45,40 @@ EMO_TO_ACTION = {
 }
 
 
-def _load_v5_cue_pools(cues_jsonl: Path) -> dict[str, list[dict]]:
-    """Load strictly OOF (train) or unseen-speaker (test) v4/v5 causal cues across all corpora.
+def _collect_source_speakers(cues_jsonl: Path) -> set[str]:
+    speakers: set[str] = set()
+    for line in Path(cues_jsonl).read_text().splitlines():
+        if not line.strip():
+            continue
+        spk = str(json.loads(line).get("speaker") or "").strip()
+        if spk:
+            speakers.add(spk)
+    return speakers
+
+
+def _load_v5_cue_pools(
+    cues_jsonl: Path,
+    *,
+    exclude_speakers: set[str] | None = None,
+    excluded_stats: dict[str, int] | None = None,
+) -> dict[str, list[dict]]:
+    """Load development OOF (train) or heldout-split (test) v4/v5 causal cues across all corpora.
 
     ZERO circular student post-filtering: only filters by human ground-truth consensus on CREMA-D/IEMOCAP
     and evidence=good so genuine perception ambiguity stays identically in train and test.
     """
     pools: dict[str, list[dict]] = collections.defaultdict(list)
+    excluded_rows = 0
+    excluded_spks: set[str] = set()
     for line in Path(cues_jsonl).read_text().splitlines():
         if not line.strip():
             continue
         r = json.loads(line)
+        spk = str(r.get("speaker") or "").strip()
+        if exclude_speakers and spk in exclude_speakers:
+            excluded_rows += 1
+            excluded_spks.add(spk)
+            continue
         if r.get("evidence") != "good":
             continue
         corp = r.get("corpus", "")
@@ -71,6 +94,9 @@ def _load_v5_cue_pools(cues_jsonl: Path) -> dict[str, list[dict]]:
             pools["sarcastic"].append(r)
         if r.get("label") and r["label"] != "hesitant":
             pools[r["label"]].append(r)
+    if excluded_stats is not None:
+        excluded_stats["excluded_test_rows"] = excluded_rows
+        excluded_stats["excluded_test_speakers"] = len(excluded_spks)
     return dict(pools)
 
 
@@ -92,8 +118,12 @@ def build_phase5_datasets(
 ) -> tuple[list[PilotExample], list[PilotExample], dict]:
     """Build balanced Phase 5 multi-emotion + invariance policy datasets grounded in real OOF/test v5 audio cues."""
     rng = np.random.default_rng(seed)
-    oof_pools = _load_v5_cue_pools(v5_dir / "oof_train_cues.jsonl")
-    test_pools = _load_v5_cue_pools(v5_dir / "test_cues.jsonl")
+    oof_path = v5_dir / "oof_train_cues.jsonl"
+    test_path = v5_dir / "test_cues.jsonl"
+    dev_speakers = _collect_source_speakers(oof_path)
+    excluded_stats: dict[str, int] = {}
+    oof_pools = _load_v5_cue_pools(oof_path)
+    test_pools = _load_v5_cue_pools(test_path, exclude_speakers=dev_speakers, excluded_stats=excluded_stats)
 
     pool_cache = v5_dir / "sbc_ami_pools.json"
     if pool_cache.is_file():
@@ -151,7 +181,9 @@ def build_phase5_datasets(
             cursors[key] += 1
             rec = arr[idx]
             attrs = _attrs_from_record(rec, strip_non_hes_tone=(key == "hesitant"))
-            return _adapt_cue_to_text(user_text, attrs), f"{split_tag}_{rec.get('speaker') or rec.get('corpus') or key}"
+            raw_spk = str(rec.get("speaker") or "").strip()
+            spk_id = raw_spk if raw_spk else f"{split_tag}_{rec.get('corpus') or key}"
+            return _adapt_cue_to_text(user_text, attrs), spk_id
 
         return pick
 
@@ -378,6 +410,8 @@ def build_phase5_datasets(
         "eval_by_condition": dict(sorted(collections.Counter(r.condition for r in eval_rows).items())),
         "oof_pool_sizes": {k: len(v) for k, v in sorted(oof_pools.items())},
         "test_pool_sizes": {k: len(v) for k, v in sorted(test_pools.items())},
+        "excluded_overlap_test_rows": excluded_stats.get("excluded_test_rows", 0),
+        "excluded_overlap_test_speakers": excluded_stats.get("excluded_test_speakers", 0),
         "sbc_hesitant_pools": {"train": len(sbc_tr), "test": len(sbc_te)},
         "ami_overlap_pools": {"train": len(ov_tr), "test": len(ov_te)},
     }
