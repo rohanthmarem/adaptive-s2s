@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
+import socket
 import time
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from inkling_duplex.speech import (
     StaticTurnEnd,
     WhisperWordRecognizer,
 )
+from local_gpu import local_server
 from phase4_emotion_dataset import PHASE4_HELDOUT_PROMPTS, build_phase4_datasets, score_phase4_reply, summarize_phase4_eval
 from verify_inkling_lora_gguf import verify_server_parity
 
@@ -34,9 +35,11 @@ def _find_cached_gguf(filename: str = "Inkling-2-Mini-UD-Q4_K_M.gguf") -> Path:
     return Path(hf_hub_download("unsloth/Inkling-2-Mini-GGUF", filename, local_files_only=True))
 
 
-def _wait_server(url: str, timeout_s: float = 120.0) -> None:
+def _wait_server(url: str, proc, timeout_s: float = 120.0) -> None:
     deadline = time.time() + timeout_s
     while time.time() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"llama-server exited with status {proc.returncode} before becoming ready")
         try:
             r = httpx.get(f"{url}/health", timeout=2.0)
             if r.status_code == 200 and r.json().get("status") == "ok":
@@ -86,12 +89,15 @@ def run_e2e_verification(args) -> dict:
         "-ngl",
         "999",
         "--special",
+        "--sleep-idle-seconds",
+        "600",
     ]
     print(f"[E2E] Launching llama-server on {server_url} with base={base_gguf.name} + lora={lora_gguf.name}...", flush=True)
-    log_fh = log_path.open("w")
-    proc = subprocess.Popen(cmd, stdout=log_fh, stderr=subprocess.STDOUT)
-    try:
-        _wait_server(server_url, timeout_s=150.0)
+    with socket.socket() as check:
+        check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        check.bind(("127.0.0.1", args.port))
+    with local_server(cmd, log_path) as proc:
+        _wait_server(server_url, proc, timeout_s=150.0)
         print("[E2E] llama-server is healthy!", flush=True)
 
         # 1. Exact LoRA ON vs OFF logit parity & zero reload drift
@@ -278,13 +284,6 @@ def run_e2e_verification(args) -> dict:
         }
         (out_dir / "e2e_report.json").write_text(json.dumps(report, indent=2) + "\n")
         return report
-    finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-        log_fh.close()
 
 
 def main() -> None:

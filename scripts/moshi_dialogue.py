@@ -44,6 +44,9 @@ class Conversation:
 
 class Moshi:
     def __init__(self, repo):
+        from local_gpu import acquire_gpu
+
+        self._gpu_lock = acquire_gpu("Moshi")
         bits = 8 if repo.endswith("q8") else 4 if repo.endswith("q4") else None
         self.repo = repo
         self.weights = hf_hub_download(repo, f"model.q{bits}.safetensors" if bits else "model.safetensors")

@@ -3,7 +3,8 @@
 Usage: python moshi_offline.py IN.wav OUT.wav [--repo kyutai/moshiko-mlx-q8] [--seed 0]
 Prints Moshi's text stream with the time of each word, and the speed relative to real time.
 """
-import argparse, json, time, secrets
+import argparse, json, time, secrets, sys
+from pathlib import Path
 import numpy as np
 import mlx.core as mx
 import mlx.nn as nn
@@ -39,6 +40,10 @@ if args.seed is None:
 if args.prefix_silence < 0 or args.tail_silence < 0 or (args.stop_silence is not None and args.stop_silence <= 0):
     p.error("silence durations must be nonnegative")
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from local_gpu import acquire_gpu
+
+gpu_lock = acquire_gpu("Moshi offline")
 bits = 8 if args.repo.endswith("q8") else 4 if args.repo.endswith("q4") else None
 weights = hf_hub_download(args.repo, f"model.q{bits}.safetensors" if bits else "model.safetensors")
 mimi = hf_hub_download(args.repo, "tokenizer-e351c8d8-checkpoint125.safetensors")
