@@ -12,6 +12,7 @@ import numpy as np
 from fireworks_small_sft import FIREWORKS_SERVERLESS_URL, FIREWORKS_SMALL_MODEL
 from inkling_duplex.llm import END
 from phase4_emotion_dataset import build_phase4_datasets, score_phase4_reply, summarize_phase4_eval
+from phase5_dataset import build_phase5_datasets
 from pilot_dataset import (
     PilotExample,
     make_inkling2_renderer,
@@ -68,7 +69,11 @@ def run_fireworks_p4(args) -> dict:
         raise SystemExit("FIREWORKS_API_KEY is not set.")
     import fireworks.training.sdk as sdk
 
-    train_rows, eval_rows, ds_meta = build_phase4_datasets(v4_dir=args.v4_dir, seed=args.seed)
+    ds_choice = getattr(args, "dataset", "phase4")
+    if ds_choice == "phase5":
+        train_rows, eval_rows, ds_meta = build_phase5_datasets(v5_dir=args.v4_dir, seed=args.seed)
+    else:
+        train_rows, eval_rows, ds_meta = build_phase4_datasets(v4_dir=args.v4_dir, seed=args.seed)
     out_dir = args.out / "fireworks_small" / "multi_emotion_sft"
     out_dir.mkdir(parents=True, exist_ok=True)
     renderer = make_inkling2_renderer(effort=0.0)
@@ -104,8 +109,11 @@ def run_fireworks_p4(args) -> dict:
 
         losses = []
         n = len(all_datums)
+        c_cnt = collections.Counter(r.condition for r in train_rows)
+        sft_p = np.asarray([1.0 / max(1, c_cnt[r.condition]) ** 0.50 for r in train_rows], dtype=np.float64)
+        sft_p /= sft_p.sum()
         for step in range(1, args.sft_steps + 1):
-            idx = rng.choice(n, size=min(args.batch_size, n), replace=False)
+            idx = rng.choice(n, size=min(args.batch_size, n), replace=False, p=(sft_p if ds_choice == "phase5" else None))
             fb = client.forward_backward([all_datums[int(i)] for i in idx], loss_fn="cross_entropy").result()
             lr_now = args.lr * (step / 3.0) if step <= 3 else args.lr * 0.5 * (1.0 + np.cos(np.pi * (step - 3) / max(1, args.sft_steps - 3)))
             client.optim_step(sdk.AdamParams(learning_rate=max(float(lr_now), args.lr * 0.1))).result()
@@ -156,7 +164,11 @@ def run_tinker_p4(args) -> dict:
     import tinker
     from tinker import types
 
-    train_rows, eval_rows, ds_meta = build_phase4_datasets(v4_dir=args.v4_dir, seed=args.seed)
+    ds_choice = getattr(args, "dataset", "phase4")
+    if ds_choice == "phase5":
+        train_rows, eval_rows, ds_meta = build_phase5_datasets(v5_dir=args.v4_dir, seed=args.seed)
+    else:
+        train_rows, eval_rows, ds_meta = build_phase4_datasets(v4_dir=args.v4_dir, seed=args.seed)
     if args.regime == "distilled":
         dfile = args.out / "fireworks_small" / "multi_emotion_sft" / "distilled_train.jsonl"
         if dfile.is_file():
@@ -198,8 +210,11 @@ def run_tinker_p4(args) -> dict:
     all_datums = _build_sft_datums(renderer, train_rows, types)
     sft_losses = []
     n = len(all_datums)
+    c_cnt = collections.Counter(r.condition for r in train_rows)
+    sft_p = np.asarray([1.0 / max(1, c_cnt[r.condition]) ** 0.50 for r in train_rows], dtype=np.float64)
+    sft_p /= sft_p.sum()
     for step in range(1, args.sft_steps + 1):
-        idx = rng.choice(n, size=min(args.batch_size, n), replace=False)
+        idx = rng.choice(n, size=min(args.batch_size, n), replace=False, p=(sft_p if ds_choice == "phase5" else None))
         fb = client.forward_backward([all_datums[int(i)] for i in idx], loss_fn="cross_entropy").result()
         lr_now = args.lr * (step / 3.0) if step <= 3 else args.lr * 0.5 * (1.0 + np.cos(np.pi * (step - 3) / max(1, args.sft_steps - 3)))
         client.optim_step(types.AdamParams(learning_rate=max(float(lr_now), args.lr * 0.1))).result()
@@ -213,8 +228,12 @@ def run_tinker_p4(args) -> dict:
     best_stage = "sft"
     best_out, best_sum = sft_out, sft_sum
     best_ext_path = ""
+    best_sampler_path = ""
+    tag_p = "p5" if ds_choice == "phase5" else "p4"
+    if args.regime != "shuffled":
+        best_sampler_path = str(getattr(client.save_weights_for_sampler(name=f"{tag_p}-mini-{args.regime}-best-sampler").result(), "path", ""))
     if args.export_peft:
-        best_ext_path = str(getattr(client.save_weights_external(name=f"p4-mini-{args.regime}-best-r{args.rank}").result(), "path", ""))
+        best_ext_path = str(getattr(client.save_weights_external(name=f"{tag_p}-mini-{args.regime}-best-r{args.rank}").result(), "path", ""))
     print(
         f"[Tinker P4 {args.regime}] POST-SFT overall={sft_sum['overall_acc']:.3f} emo={sft_sum['emotion_acc']:.3f} "
         f"ctrl={sft_sum['invariance_ctrl_acc']:.3f} 4way_all4={sft_sum['four_way_all4']} 4way_3+={sft_sum['four_way_3plus']} pareto={best_score:.4f}",
@@ -362,24 +381,27 @@ def run_tinker_p4(args) -> dict:
                     best_score = ps
                     best_stage = f"sft+kl_grpo_s{gstep}"
                     best_out, best_sum = ev_out, ev_sum
+                    best_sampler_path = str(getattr(client.save_weights_for_sampler(name=f"{tag_p}-mini-{args.regime}-best-s{gstep}-sampler").result(), "path", ""))
                     if args.export_peft:
-                        best_ext_path = str(getattr(client.save_weights_external(name=f"p4-mini-{args.regime}-best-s{gstep}-r{args.rank}").result(), "path", ""))
+                        best_ext_path = str(getattr(client.save_weights_external(name=f"{tag_p}-mini-{args.regime}-best-s{gstep}-r{args.rank}").result(), "path", ""))
             grpo_history.append(rec)
 
     export_info = gguf_info = None
     if args.export_peft and best_ext_path:
         export_info = _download_peft_export(tinker, best_ext_path, out_dir / "peft")
-        gguf_path = out_dir / f"inkling2-mini-phase4-{args.regime}-lora-f16.gguf"
+        gguf_path = out_dir / f"inkling2-mini-{ds_choice}-{args.regime}-lora-f16.gguf"
         gguf_info = convert_tinker_peft_to_gguf(out_dir / "peft", gguf_path)
-        print(f"[Tinker P4 {args.regime}] Verified GGUF LoRA: {gguf_path} ({gguf_info['tensor_count']} tensors, {gguf_info['file_size_mb']} MB)", flush=True)
+        print(f"[Tinker {tag_p.upper()} {args.regime}] Verified GGUF LoRA: {gguf_path} ({gguf_info['tensor_count']} tensors, {gguf_info['file_size_mb']} MB)", flush=True)
 
     summary = {
         "platform": "tinker",
         "model": FREE_MINI_MODEL,
+        "dataset": ds_choice,
         "regime": args.regime,
         "rank": args.rank,
         "best_stage": best_stage,
         "best_pareto_score": best_score,
+        "best_sampler_path": best_sampler_path,
         "best_external_path": best_ext_path,
         "sft_losses": sft_losses,
         "grpo_history": grpo_history,
@@ -399,6 +421,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Phase 4 Multi-Emotion OOF-Grounded Policy Trainer (Fireworks Small + Tinker Mini KL-GRPO)")
     p.add_argument("platform", choices=["fireworks", "tinker"])
     p.add_argument("--regime", choices=["paired", "distilled", "shuffled"], default="paired")
+    p.add_argument("--dataset", choices=["phase4", "phase5"], default="phase4")
     p.add_argument("--v4-dir", type=Path, default=Path("out/causal_prosody_v4"))
     p.add_argument("--rank", type=int, default=8)
     p.add_argument("--sft-steps", type=int, default=24)
