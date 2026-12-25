@@ -169,10 +169,19 @@ def evaluate_v5_affect_suite(
         return np.asarray([idx_list[j] for j, r in enumerate(sub_meta) if pred_fn(r)], dtype=np.int64)
 
     res: dict[str, dict] = {}
-    # 1. Exact apples-to-apples v4 benchmarks on CREMA-D & RAVDESS
+    # 1. Exact apples-to-apples v4 benchmarks on CREMA-D & RAVDESS (slice before float32 cast to keep peak RAM tiny!)
     cr_rav = _subset_indices(lambda r: r["corpus"] in {"cremad", "ravdess"})
     if len(cr_rav):
-        v4_cmp = evaluate_affect(model, X.astype(np.float32), M, meta, cr_rav.tolist(), str(device), temperature=temperature)
+        cr_meta = [meta[int(i)] for i in cr_rav]
+        v4_cmp = evaluate_affect(
+            model,
+            X[cr_rav].astype(np.float32),
+            M[cr_rav],
+            cr_meta,
+            list(range(len(cr_meta))),
+            str(device),
+            temperature=temperature,
+        )
         res.update(v4_cmp)
     # 2. All corpora with masked active-class evaluation + calibrated logit_bias
     for cname in ("cremad", "ravdess", "iemocap", "meld", "expresso", "savee", "archive_movies"):
