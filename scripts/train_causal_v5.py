@@ -105,6 +105,8 @@ def load_all_v5_affect_corpora(
 def group_speaker_folds(records: list[dict]) -> None:
     groups = collections.defaultdict(list)
     for row in records:
+        if row["corpus"] == "tess" and row["speaker"] == "tess_OA":
+            row["speaker"] = "tess_OAF"
         groups[(row["corpus"], row["speaker"])].append(row)
     for key, rows in groups.items():
         counts = collections.Counter(int(row["fold"]) for row in rows)
@@ -139,6 +141,20 @@ def masked_affect_kl_loss(logits: torch.Tensor, soft_target: torch.Tensor, valid
     safe_tgt = safe_tgt / safe_tgt.sum(dim=-1, keepdim=True).clamp_min(1e-6)
     loss_per = -(safe_tgt * log_p.masked_fill(~sub_mask, 0.0)).sum(dim=-1)
     return loss_per.mean()
+
+
+def mix_consensus(meta, indices, weights, targets):
+    agreement = np.zeros_like(weights)
+    for j, idx in enumerate(indices):
+        r = meta[idx]
+        if r["corpus"] not in {"cremad", "ravdess"} or r["modal_human_label"] != r["label"] or r["human_agree_acted"] < 0.5:
+            continue
+        agreement[j] = weights[j]
+        targets[idx] *= 0.5
+        targets[idx, r["label_idx"]] += 0.5
+    if agreement.sum() == 0:
+        raise ValueError("No consensus training examples")
+    return 0.5 * weights + 0.5 * agreement / agreement.sum()
 
 
 def _balanced_sample_weights(meta: list[dict], indices: np.ndarray) -> np.ndarray:
@@ -392,6 +408,8 @@ def train_v5_model(
     tag: str = "main",
     learning_rate: float = 2.4e-3,
     init_v4: Path | None = None,
+    conversation_init: Path | None = None,
+    consensus: bool = False,
 ) -> tuple[CausalProsodyStudent, dict, float, np.ndarray, float]:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -405,6 +423,12 @@ def train_v5_model(
         with_overlap_head=True,
         with_affect_head=True,
     ).to(device)
+    if conversation_init is not None:
+        state = torch.load(conversation_init, map_location="cpu", weights_only=True)
+        missing, extra = model.load_state_dict(state["weights"], strict=False)
+        expected = {key for key in model.state_dict() if key.startswith("affect_head.")}
+        if set(missing) != expected or extra:
+            raise ValueError("Expected a conversation checkpoint without affect supervision")
     if init_v4 is not None:
         state = torch.load(init_v4, map_location="cpu", weights_only=True)
         if state["version"] != "causal_prosody_v4":
@@ -433,6 +457,8 @@ def train_v5_model(
 
     aff_weights = _balanced_sample_weights(meta_aff, train_idx)
     soft_all = np.asarray([r["soft_target"] for r in meta_aff], dtype=np.float32)
+    if consensus:
+        aff_weights = mix_consensus(meta_aff, train_idx, aff_weights, soft_all)
     va_all = np.asarray([r["va_target"] for r in meta_aff], dtype=np.float32)
     vmask_all = np.asarray([r.get("valid_mask", [1] * len(AFFECT_LABELS)) for r in meta_aff], dtype=np.float32)
     studio_train_idx = np.asarray([i for i in train_idx if meta_aff[int(i)].get("is_studio_clean", False)], dtype=np.int64)
@@ -774,6 +800,24 @@ def _validate_resume_ckpt(ckpt: dict, frame_dim: int, tick_dim: int) -> None:
         )
 
 
+def fit_overlap_threshold(model, scen_turn_val, scen_win_val, device, val_idx, meta_aff, X_aff, M_aff):
+    va_scen = evaluate_scenario(model, scen_turn_val, scen_win_val, str(device))
+    with torch.inference_mode():
+        studio_val_idx = [int(i) for i in val_idx if meta_aff[int(i)].get("is_studio_clean", False)]
+        studio_ov_ps: list[float] = []
+        for s0 in range(0, len(studio_val_idx), 128):
+            sub_s = studio_val_idx[s0 : s0 + 128]
+            out_s = model(torch.from_numpy(X_aff[sub_s].astype(np.float32)).to(device))
+            p_s = out_s["overlap_logits"].sigmoid().cpu().numpy()
+            m_s = M_aff[sub_s]
+            for j in range(len(sub_s)):
+                if m_s[j].any():
+                    studio_ov_ps.append(float(p_s[j, m_s[j]].mean()))
+        studio_ov_q98 = float(np.quantile(studio_ov_ps, 0.98)) if studio_ov_ps else 0.55
+    ami_ov_thr = _calibrate_threshold_honest(va_scen["_overlap_y"], va_scen["_overlap_p"], min_thr=0.55, target_fpr=0.10) if "_overlap_y" in va_scen else 0.55
+    return round(float(max(ami_ov_thr, min(0.88, studio_ov_q98 + 0.05))), 3), studio_ov_q98
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Train v5 multi-corpus strictly causal prosody & affect student")
     p.add_argument("--out", type=Path, default=Path("out/causal_prosody_v5"))
@@ -795,7 +839,13 @@ def main() -> None:
     p.add_argument("--init-v4", type=Path)
     p.add_argument("--validation-fold", type=int, choices=range(5), default=0)
     p.add_argument("--group-speakers", action="store_true")
+    p.add_argument("--conversation-init", type=Path)
+    p.add_argument("--consensus", action="store_true")
     args = p.parse_args()
+    if args.conversation_init and args.init_v4:
+        p.error("Choose one initialization")
+    if args.resume and (args.conversation_init or args.consensus or args.validation_fold or args.learning_rate != 2.4e-3):
+        p.error("Changed training settings require a fresh run")
     if args.init_v4 and (args.validation_fold != 4 or not args.skip_oof or args.resume):
         p.error("v4 requires validation fold 4, --skip-oof and a fresh main run")
     if args.group_speakers and args.resume:
@@ -876,6 +926,8 @@ def main() -> None:
             device=device,
             steps=args.steps,
             init_v4=args.init_v4,
+            conversation_init=args.conversation_init,
+            consensus=args.consensus,
             learning_rate=args.learning_rate,
             frame_dim=args.frame_dim,
             tick_dim=args.tick_dim,
@@ -883,21 +935,9 @@ def main() -> None:
         )
 
         quantiles = fit_train_quantiles(args.ami_dir, ami_entries)
-        va_scen = evaluate_scenario(model, scen_turn_val, scen_win_val, str(device))
-        with torch.inference_mode():
-            studio_val_idx = [int(i) for i in val_idx if meta_aff[int(i)].get("is_studio_clean", False)]
-            studio_ov_ps: list[float] = []
-            for s0 in range(0, len(studio_val_idx), 128):
-                sub_s = studio_val_idx[s0 : s0 + 128]
-                out_s = model(torch.from_numpy(X_aff[sub_s].astype(np.float32)).to(device))
-                p_s = out_s["overlap_logits"].sigmoid().cpu().numpy()
-                m_s = M_aff[sub_s]
-                for j in range(len(sub_s)):
-                    if m_s[j].any():
-                        studio_ov_ps.append(float(p_s[j, m_s[j]].mean()))
-            studio_ov_q98 = float(np.quantile(studio_ov_ps, 0.98)) if studio_ov_ps else 0.55
-        ami_ov_thr = _calibrate_threshold_honest(va_scen["_overlap_y"], va_scen["_overlap_p"], min_thr=0.55, target_fpr=0.10) if "_overlap_y" in va_scen else 0.55
-        quantiles.overlap_threshold = round(float(max(ami_ov_thr, min(0.88, studio_ov_q98 + 0.05))), 3)
+        quantiles.overlap_threshold, studio_ov_q98 = fit_overlap_threshold(
+            model, scen_turn_val, scen_win_val, device, val_idx, meta_aff, X_aff, M_aff
+        )
         quantiles.affect_temperature = round(float(temp), 4)
         quantiles.affect_logit_bias = tuple(round(float(x), 4) for x in bias.tolist())
         quantiles.affect_min_prob = 0.25
@@ -968,6 +1008,8 @@ def main() -> None:
                     val_idx=f_val,
                     device=device,
                     steps=args.oof_steps,
+                    conversation_init=args.conversation_init,
+                    consensus=args.consensus,
                     learning_rate=args.learning_rate,
                     seed=100 + fold,
                     frame_dim=args.frame_dim,
@@ -975,6 +1017,9 @@ def main() -> None:
                     tag=f"oof_f{fold}",
                 )
                 fq = copy.deepcopy(quantiles)
+                fq.overlap_threshold, _ = fit_overlap_threshold(
+                    f_model, scen_turn_val, scen_win_val, device, f_val, meta_aff, X_aff, M_aff
+                )
                 fq.affect_temperature = round(float(f_temp), 4)
                 fq.affect_logit_bias = tuple(round(float(x), 4) for x in f_bias.tolist())
                 fq.affect_top2_margin = round(float(f_m), 4)
@@ -988,6 +1033,7 @@ def main() -> None:
     metrics = {
         "version": "causal_prosody_v5",
         "corpora_counts": dict(sorted(collections.Counter(r["corpus"] for r in meta_aff).items())),
+        "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "total_clips": len(meta_aff),
         "quantiles": quantiles.__dict__,
         "val_affect": val_suite,
