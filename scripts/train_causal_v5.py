@@ -40,6 +40,7 @@ from train_causal_v4 import (
     CREMA_LABELS,
     MAX_FRAMES,
     VA_TABLE,
+    _calibrate_threshold_honest,
     build_or_load_affect_cache,
     evaluate_affect,
     verify_v4_prefix_causality,
@@ -173,14 +174,16 @@ def evaluate_v5_affect_suite(
     cr_rav = _subset_indices(lambda r: r["corpus"] in {"cremad", "ravdess"})
     if len(cr_rav):
         cr_meta = [meta[int(i)] for i in cr_rav]
-        v4_cmp = evaluate_affect(
-            model,
-            X[cr_rav].astype(np.float32),
-            M[cr_rav],
-            cr_meta,
-            list(range(len(cr_meta))),
-            str(device),
-            temperature=temperature,
+        v4_cmp = _strip_private(
+            evaluate_affect(
+                model,
+                X[cr_rav].astype(np.float32),
+                M[cr_rav],
+                cr_meta,
+                list(range(len(cr_meta))),
+                str(device),
+                temperature=temperature,
+            )
         )
         res.update(v4_cmp)
     # 2. All corpora with masked active-class evaluation + calibrated logit_bias
@@ -381,29 +384,20 @@ def train_v5_model(
     opt = torch.optim.AdamW(model.parameters(), lr=2.4e-3, weight_decay=2e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=8e-5)
 
-    # Precompute tensors for auxiliary tasks
+    # Precompute tensors for auxiliary tasks (already torch tensors from v3/v4 loaders)
     ami_x, ami_y, ami_t, ami_c = ami_train
-    sbc_x, sbc_t, sbc_m, sbc_y, _ = sbc_train
-    sw_x, sw_ov, _ = scen_win_train
+    sbc_x, _, sbc_m, sbc_y, _ = sbc_train
+    sw_x, sw_ov, _, _ = scen_win_train
     st_x, st_m, st_y, _ = scen_turn_train
 
-    pos_ev = torch.tensor(
-        [max(1.0, (len(ami_y) * WINDOW - ami_y[:, :, i].sum()) / max(1.0, ami_y[:, :, i].sum())) for i in range(len(EVENT_LABELS))],
-        dtype=torch.float32,
-        device=device,
-    ).clamp(1.0, 16.0)
-    pos_unit = torch.tensor(
-        [max(1.0, (len(sbc_y) - sbc_y[:, i].sum()) / max(1.0, sbc_y[:, i].sum())) for i in range(len(UNIT_CUES))],
-        dtype=torch.float32,
-        device=device,
-    ).clamp(1.0, 12.0)
-    pos_st = torch.tensor(
-        [max(1.0, (len(st_y) - st_y[:, i].sum()) / max(1.0, st_y[:, i].sum())) for i in range(len(STANCE_CUES))],
-        dtype=torch.float32,
-        device=device,
-    ).clamp(1.0, 12.0)
-    ov_rate = float(sw_ov.mean())
-    pos_ov = torch.tensor([min(8.0, max(1.0, (1.0 - ov_rate) / max(ov_rate, 1e-3)))], dtype=torch.float32, device=device)
+    pos_ev = torch.tensor([6.0, 3.0], dtype=torch.float32, device=device)
+    sbc_pos = sbc_y.sum(dim=0).clamp_min(1.0)
+    pos_unit = ((len(sbc_y) - sbc_pos) / sbc_pos).sqrt().clamp(1.0, 12.0).to(device)
+    ov_pos_c = float((sw_ov == 2).sum())
+    ov_neg_c = float((sw_ov == 1).sum())
+    pos_ov = torch.tensor([max(1.0, min(4.0, (ov_neg_c / max(1.0, ov_pos_c)) ** 0.5))], dtype=torch.float32, device=device)
+    hes_valid_idx = torch.nonzero(st_y[:, 2] >= 0, as_tuple=False).squeeze(-1).numpy()
+    pos_hes = torch.tensor([3.0], dtype=torch.float32, device=device)
 
     aff_weights = _balanced_sample_weights(meta_aff, train_idx)
     soft_all = np.asarray([r["soft_target"] for r in meta_aff], dtype=np.float32)
@@ -462,11 +456,11 @@ def train_v5_model(
             loss = loss + 0.45 * F.binary_cross_entropy_with_logits(h_lg, hy)
 
         # 4. AMI nonscenario (WavLM teacher cosine + contour + filler/laugh)
-        bi = rng.integers(0, len(ami_x), size=24)
-        bx = torch.from_numpy(ami_x[bi].astype(np.float32)).to(device)
-        by = torch.from_numpy(ami_y[bi].astype(np.float32)).to(device)
-        bt = torch.from_numpy(ami_t[bi].astype(np.float32)).to(device)
-        bc = torch.from_numpy(ami_c[bi].astype(np.float32)).to(device)
+        bi = torch.from_numpy(rng.integers(0, len(ami_x), size=24))
+        bx = ami_x[bi].to(device, dtype=torch.float32)
+        by = ami_y[bi].to(device, dtype=torch.float32)
+        bt = ami_t[bi].to(device, dtype=torch.float32)
+        bc = ami_c[bi].to(device, dtype=torch.float32)
         bout = model(bx)
         loss_ev = F.binary_cross_entropy_with_logits(bout["event_logits"], by, pos_weight=pos_ev)
         loss_cnt = F.smooth_l1_loss(bout["contour"], bc)
@@ -474,30 +468,33 @@ def train_v5_model(
         loss = loss + 0.65 * loss_ev + 0.35 * loss_cnt + 0.45 * loss_cos
 
         # 5. SBC 6-cue prosodic phrase head
-        ui = rng.integers(0, len(sbc_x), size=24)
-        ux = torch.from_numpy(sbc_x[ui].astype(np.float32)).to(device)
-        um = torch.from_numpy(sbc_m[ui]).to(device)
-        uy = torch.from_numpy(sbc_y[ui].astype(np.float32)).to(device)
+        ui = torch.from_numpy(rng.integers(0, len(sbc_x), size=24))
+        ux = sbc_x[ui].to(device, dtype=torch.float32)
+        um = sbc_m[ui].to(device)
+        uy = sbc_y[ui].to(device, dtype=torch.float32)
         uh = model.encode_ticks(ux)
         ulg = model.unit_head.logits_from_spans(uh, um)
         loss = loss + 0.55 * F.binary_cross_entropy_with_logits(ulg, uy, pos_weight=pos_unit)
 
-        # 6. AMI scenario real multi-speaker overlap + disfluent hesitation
+        # 6. AMI scenario real multi-speaker overlap (1=single-speaker neg, 2=overlap pos, 0=ignore) + disfluent hesit
         if step % 2 == 0:
-            oi = rng.integers(0, len(sw_x), size=20)
-            ox = torch.from_numpy(sw_x[oi].astype(np.float32)).to(device)
-            oy = torch.from_numpy(sw_ov[oi].astype(np.float32)).to(device)
+            oi = torch.from_numpy(rng.integers(0, len(sw_x), size=20))
+            ox = sw_x[oi].to(device, dtype=torch.float32)
+            oy_raw = sw_ov[oi].to(device)
             oout = model(ox)
-            loss = loss + 0.50 * F.binary_cross_entropy_with_logits(oout["overlap_logits"], oy, pos_weight=pos_ov)
+            ov_mask = oy_raw > 0
+            if bool(ov_mask.any()):
+                ov_tgt = (oy_raw[ov_mask] == 2).float()
+                loss = loss + 0.50 * F.binary_cross_entropy_with_logits(oout["overlap_logits"][ov_mask], ov_tgt, pos_weight=pos_ov)
 
-            ti = rng.integers(0, len(st_x), size=20)
-            tx = torch.from_numpy(st_x[ti].astype(np.float32)).to(device)
-            tm = torch.from_numpy(st_m[ti]).to(device)
-            ty = torch.from_numpy(st_y[ti].astype(np.float32)).to(device)
-            th = model.encode_ticks(tx)
-            tlg = model.stance_head.logits_from_spans(th, tm)
-            # Only supervise disfluent_hesit (col 2) from AMI scenario so AMI UNC discourse doesn't corrupt vocal hesitation!
-            loss = loss + 0.25 * F.binary_cross_entropy_with_logits(tlg[:, 2], ty[:, 2], pos_weight=pos_st[2])
+            if len(hes_valid_idx) >= 20:
+                ti = torch.from_numpy(rng.choice(hes_valid_idx, size=20, replace=False))
+                tx = st_x[ti].to(device, dtype=torch.float32)
+                tm = st_m[ti].to(device)
+                ty = st_y[ti, 2].to(device, dtype=torch.float32)
+                th = model.encode_ticks(tx)
+                tlg = model.stance_head.logits_from_spans(th, tm)
+                loss = loss + 0.25 * F.binary_cross_entropy_with_logits(tlg[:, 2], ty, pos_weight=pos_hes)
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
@@ -674,17 +671,22 @@ def main() -> None:
     print(f"[v5] Training on device={device} out={args.out}", flush=True)
 
     # Load existing AMI nonscenario, SBC, and AMI scenario caches
-    ensure_causal_cache(args.ami_dir)
-    ami_train = load_split(args.ami_dir, "train")
-    ami_val = load_split(args.ami_dir, "val")
-    ami_test = load_split(args.ami_dir, "test")
-    sbc_train = load_sbc_units(args.sbc_dir, "train")
-    sbc_val = load_sbc_units(args.sbc_dir, "val")
-    sbc_test = load_sbc_units(args.sbc_dir, "test")
-    scen_win_train = load_ami_scenario_windows(args.scenario_dir, "train")
-    scen_win_test = load_ami_scenario_windows(args.scenario_dir, "test")
-    scen_turn_train = load_ami_scenario_turns(args.scenario_dir, "train")
-    scen_turn_test = load_ami_scenario_turns(args.scenario_dir, "test")
+    ami_entries = json.loads((args.ami_dir / "manifest.json").read_text())
+    sbc_entries = json.loads((args.sbc_dir / "manifest.json").read_text())
+    scen_entries = json.loads((args.scenario_dir / "manifest.json").read_text())
+    ensure_causal_cache(args.ami_dir, ami_entries)
+    ami_train = load_split(args.ami_dir, ami_entries, "train")
+    ami_val = load_split(args.ami_dir, ami_entries, "validation")
+    ami_test = load_split(args.ami_dir, ami_entries, "test")
+    sbc_train = load_sbc_units(args.sbc_dir, sbc_entries, "train")
+    sbc_val = load_sbc_units(args.sbc_dir, sbc_entries, "validation")
+    sbc_test = load_sbc_units(args.sbc_dir, sbc_entries, "test")
+    scen_win_train = load_ami_scenario_windows(args.scenario_dir, scen_entries, "train", max_windows=9000, seed=42)
+    scen_win_val = load_ami_scenario_windows(args.scenario_dir, scen_entries, "validation", max_windows=2500, seed=42)
+    scen_win_test = load_ami_scenario_windows(args.scenario_dir, scen_entries, "test", max_windows=3000, seed=42)
+    scen_turn_train = load_ami_scenario_turns(args.scenario_dir, scen_entries, "train")
+    scen_turn_val = load_ami_scenario_turns(args.scenario_dir, scen_entries, "validation")
+    scen_turn_test = load_ami_scenario_turns(args.scenario_dir, scen_entries, "test")
 
     # Load all 8 affect corpora
     X_aff, M_aff, meta_aff = load_all_v5_affect_corpora(
@@ -725,14 +727,29 @@ def main() -> None:
     )
 
     # Fit acoustic quantiles strictly on AMI train + calibrate overlap & hesitation thresholds on validation
-    quantiles = fit_train_quantiles(args.ami_dir, "train")
+    quantiles = fit_train_quantiles(args.ami_dir, ami_entries)
+    va_scen = evaluate_scenario(model, scen_turn_val, scen_win_val, str(device))
+    with torch.inference_mode():
+        studio_val_idx = [int(i) for i in val_idx if meta_aff[int(i)].get("is_studio_clean", False)]
+        studio_ov_ps: list[float] = []
+        for s0 in range(0, len(studio_val_idx), 128):
+            sub_s = studio_val_idx[s0 : s0 + 128]
+            out_s = model(torch.from_numpy(X_aff[sub_s].astype(np.float32)).to(device))
+            p_s = out_s["overlap_logits"].sigmoid().cpu().numpy()
+            m_s = M_aff[sub_s]
+            for j in range(len(sub_s)):
+                if m_s[j].any():
+                    studio_ov_ps.append(float(p_s[j, m_s[j]].mean()))
+        studio_ov_q98 = float(np.quantile(studio_ov_ps, 0.98)) if studio_ov_ps else 0.55
+    ami_ov_thr = _calibrate_threshold_honest(va_scen["_overlap_y"], va_scen["_overlap_p"], min_thr=0.55, target_fpr=0.10) if "_overlap_y" in va_scen else 0.55
+    quantiles.overlap_threshold = round(float(max(ami_ov_thr, min(0.88, studio_ov_q98 + 0.05))), 3)
     quantiles.affect_temperature = round(float(temp), 4)
     quantiles.affect_logit_bias = tuple(round(float(x), 4) for x in bias.tolist())
     quantiles.affect_min_prob = 0.25
     quantiles.affect_margin = 0.0
     quantiles.affect_top2_margin = round(float(top2_m), 4)
-    quantiles.overlap_threshold = 0.55
     quantiles.uncertain_threshold = 0.60
+    print(f"[v5] Calibrated temp={quantiles.affect_temperature}, top2_margin={quantiles.affect_top2_margin}, ov_thr={quantiles.overlap_threshold} (studio_q98={studio_ov_q98:.3f})", flush=True)
 
     ckpt = {
         "version": "causal_prosody_v5",
@@ -743,7 +760,7 @@ def main() -> None:
         "with_stance_head": True,
         "with_overlap_head": True,
         "with_affect_head": True,
-        "quantiles": quantiles.__dict__,
+        "quantiles": {**quantiles.__dict__, "affect_logit_bias": list(quantiles.affect_logit_bias)},
         "weights": {k: v.cpu() for k, v in model.state_dict().items()},
     }
     ckpt_path = args.out / "student.pt"
@@ -751,9 +768,9 @@ def main() -> None:
 
     # Full held-out evaluation suite
     test_suite = evaluate_v5_affect_suite(model, X_aff, M_aff, meta_aff, test_idx, device, temperature=temp, logit_bias=bias)
-    test_ami = evaluate_split(model, ami_test, device)
-    test_sbc = _strip_private(evaluate_sbc(model, sbc_test, device))
-    test_scen = _strip_private(evaluate_scenario(model, scen_win_test, scen_turn_test, device))
+    test_ami = evaluate_split(model, ami_test, str(device))
+    test_sbc = _strip_private(evaluate_sbc(model, sbc_test, str(device)))
+    test_scen = _strip_private(evaluate_scenario(model, scen_turn_test, scen_win_test, str(device)))
 
     # Strict prefix causality verification
     loaded, _, _ = load_causal_student(ckpt_path)
@@ -763,13 +780,15 @@ def main() -> None:
     test_cues = emit_v5_cues_from_features(model, quantiles, X_aff, M_aff, meta_aff, test_idx, device)
     (args.out / "test_cues.jsonl").write_text("".join(json.dumps(r) + "\n" for r in test_cues))
 
-    # 5-fold strictly speaker-disjoint OOF cue generation for policy training (ZERO in-sample cues!)
+    # 5-fold strictly speaker-disjoint OOF cue generation (fold k untouched OOF, fold (k+1)%5 calibration val, rest train!)
     oof_cues: list[dict] = []
     fold_summaries: list[dict] = []
     if not args.skip_oof:
         for fold in range(5):
-            f_val = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) == fold], dtype=np.int64)
-            f_trn = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) != fold], dtype=np.int64)
+            cal_f = (fold + 1) % 5
+            f_oof = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) == fold], dtype=np.int64)
+            f_val = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) == cal_f], dtype=np.int64)
+            f_trn = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) not in (fold, cal_f)], dtype=np.int64)
             f_model, f_val_m, f_temp, f_bias, f_m = train_v5_model(
                 ami_train=ami_train,
                 ami_val=ami_val,
@@ -793,7 +812,7 @@ def main() -> None:
             fq.affect_temperature = round(float(f_temp), 4)
             fq.affect_logit_bias = tuple(round(float(x), 4) for x in f_bias.tolist())
             fq.affect_top2_margin = round(float(f_m), 4)
-            fold_cues = emit_v5_cues_from_features(f_model, fq, X_aff, M_aff, meta_aff, f_val, device)
+            fold_cues = emit_v5_cues_from_features(f_model, fq, X_aff, M_aff, meta_aff, f_oof, device)
             oof_cues.extend(fold_cues)
             fold_summaries.append({"fold": fold, "n_oof": len(fold_cues), "temp": round(float(f_temp), 4), "top2_margin": round(float(f_m), 4), "val_suite": f_val_m})
         (args.out / "oof_train_cues.jsonl").write_text("".join(json.dumps(r) + "\n" for r in oof_cues))
@@ -813,7 +832,7 @@ def main() -> None:
         "test_cue_count": len(test_cues),
         "oof_folds": fold_summaries,
     }
-    (args.out / "v5_metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    (args.out / "v5_metrics.json").write_text(json.dumps(_strip_private(metrics), indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n")
     print("[v5] COMPLETE! Held-out test affect summary:", json.dumps(test_suite, indent=2), flush=True)
 
 
