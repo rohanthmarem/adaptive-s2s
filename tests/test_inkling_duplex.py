@@ -505,3 +505,43 @@ def test_inkling_stream_stops_on_special_token_ids_and_markers():
     llm.client = FakeClient(sse_lines_special)
     assert llm.complete("prompt") == "All set."
 
+
+def test_tinker_inkling_hosted_client_strips_stop_tokens_and_works_with_duplex():
+    from types import SimpleNamespace
+    from inkling_duplex.llm import END_SAMPLING, TinkerInkling, Turn, render_prompt
+
+    class FakeTok:
+        def encode(self, text, allowed_special="all"):
+            return [1, 2, 3]
+
+        def decode(self, ids):
+            return {10: "Sounds good, ", 11: "let's lock that in."}.get(ids[0], "") if len(ids) == 1 else "".join(
+                {10: "Sounds good, ", 11: "let's lock that in.", 200006: END_SAMPLING, 99: "Runaway"}.get(i, "") for i in ids
+            )
+
+    class FakeFuture:
+        def __init__(self, val):
+            self._val = val
+
+        def result(self):
+            return self._val
+
+    class FakeSampler:
+        def __init__(self):
+            self.calls = 0
+
+        def sample(self, prompt, num_samples, sampling_params):
+            self.calls += 1
+            return FakeFuture(SimpleNamespace(sequences=[SimpleNamespace(tokens=[10, 11, 200006, 99])]))
+
+    sampler = FakeSampler()
+    llm = TinkerInkling(client=sampler, tokenizer=FakeTok())
+    prompt = render_prompt("Reply briefly.", [Turn("user", "Friday works.")])
+    assert llm.complete(prompt) == "Sounds good, let's lock that in."
+    assert sampler.calls == 1
+
+    # Verify real H200kBaseChatTokenizer special-token encoding when tml_renderers is installed
+    real_llm = TinkerInkling(client=sampler)
+    toks = real_llm.tokenize(prompt)
+    assert 200000 in toks and 200001 in toks and 200004 in toks and 200010 in toks
+

@@ -246,3 +246,121 @@ class Inkling:
         parts = [stripper.feed(piece) for piece in self.stream(prompt)]
         parts.append(stripper.flush())
         return "".join(parts).strip()
+
+
+class TinkerInkling:
+    """Drop-in Inkling client backed by Tinker's hosted GPU sampling API (free tier supported)."""
+
+    DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    STOP_TOKEN_IDS = (200006, 200010, 200000, 200001)
+
+    def __init__(
+        self,
+        model_path: str | None = None,
+        base_model: str = DEFAULT_MODEL,
+        max_tokens: int = 96,
+        temperature: float = 0.0,
+        api_key: str | None = None,
+        client=None,
+        tokenizer=None,
+    ):
+        self.model_path = model_path
+        self.base_model = base_model
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self._api_key = api_key
+        self._client = client
+        self._tok = tokenizer
+
+    def _ensure_tokenizer(self):
+        if self._tok is None:
+            from tml_renderers import renderers
+
+            self._tok = renderers.Inkling2(effort=0.0).tokenizer
+        return self._tok
+
+    def _ensure_client(self):
+        if self._client is None:
+            import os
+            import tinker
+
+            if self._api_key and not os.environ.get("TINKER_API_KEY"):
+                os.environ["TINKER_API_KEY"] = self._api_key
+            sc = tinker.ServiceClient()
+            if self.model_path:
+                self._client = sc.create_sampling_client(model_path=self.model_path)
+            else:
+                self._client = sc.create_sampling_client(base_model=self.base_model)
+            if hasattr(self._client, "result"):
+                self._client = self._client.result()
+        return self._client
+
+    def tokenize(self, text: str) -> list[int]:
+        import re
+
+        tok = self._ensure_tokenizer()
+        if hasattr(tok, "encode_special") and hasattr(tok, "encode_ordinary"):
+            raw_sp = tok.special_tokens() if callable(tok.special_tokens) else tok.special_tokens
+            sp_set = set(raw_sp.keys() if isinstance(raw_sp, dict) else raw_sp)
+            specials = sorted(sp_set, key=len, reverse=True)
+            pattern = re.compile("(" + "|".join(re.escape(s) for s in specials) + ")")
+            ids: list[int] = []
+            for part in pattern.split(text):
+                if not part:
+                    continue
+                if part in sp_set:
+                    ids.append(int(tok.encode_special(part)))
+                else:
+                    ids.extend(int(x) for x in tok.encode_ordinary(part))
+            return ids
+        return list(tok.encode(text, allowed_special="all"))
+
+    def prime(self, system: str, effort: float = 0.0, turns: list[Turn] | None = None, partial_user: str = "") -> int:
+        self._ensure_client()
+        return 0
+
+    def stream(self, prompt: str, stats: StreamStats | None = None, special: bool = False) -> Iterator[str]:
+        from tinker import types
+
+        tok = self._ensure_tokenizer()
+        client = self._ensure_client()
+        started = time.perf_counter()
+        prompt_ids = self.tokenize(prompt)
+        stop_ids = [] if special else list(self.STOP_TOKEN_IDS)
+        res = client.sample(
+            prompt=types.ModelInput.from_ints(prompt_ids),
+            num_samples=1,
+            sampling_params=types.SamplingParams(
+                max_tokens=self.max_tokens,
+                temperature=self.temperature,
+                stop=stop_ids,
+            ),
+        ).result()
+        seq_tokens = list(res.sequences[0].tokens)
+        if not special:
+            clean_tokens: list[int] = []
+            stop_set = set(self.STOP_TOKEN_IDS)
+            for tid in seq_tokens:
+                if int(tid) in stop_set:
+                    break
+                clean_tokens.append(int(tid))
+            seq_tokens = clean_tokens
+        text = tok.decode(seq_tokens)
+        if not special:
+            for marker in (END_SAMPLING, END, USER, MODEL):
+                if marker in text:
+                    text = text.split(marker, 1)[0]
+        now = time.perf_counter() - started
+        if stats is not None:
+            stats.first_token_s = now
+            stats.total_s = now
+            stats.tokens = len(seq_tokens)
+            stats.token_times.append(now)
+        if text:
+            yield text
+
+    def complete(self, prompt: str) -> str:
+        stripper = ThinkingStripper()
+        parts = [stripper.feed(piece) for piece in self.stream(prompt)]
+        parts.append(stripper.flush())
+        return "".join(parts).strip()
