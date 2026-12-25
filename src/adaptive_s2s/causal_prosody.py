@@ -44,9 +44,8 @@ _MIN_LAG = max(1, int(RATE / 550))  # 550 Hz ceiling (~29 samples)
 _MAX_LAG = int(RATE / 65)  # 65 Hz floor (~246 samples)
 _VOWEL_RE = re.compile(r"[aeiouy]+", re.IGNORECASE)
 
-DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v5/student.pt")
+DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v4/student.pt")
 FALLBACK_CAUSAL_MODELS = (
-    Path("out/causal_prosody_v4/student.pt"),
     Path("out/causal_prosody_v3/student.pt"),
     Path("out/causal_prosody/student.pt"),
 )
