@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import collections
 import copy
+import hashlib
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -648,6 +650,63 @@ def emit_v5_cues_from_features(
     return rows_out
 
 
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def _atomic_save_ckpt(path: Path, ckpt: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
+    torch.save(ckpt, tmp)
+    os.replace(tmp, path)
+
+
+def _load_jsonl_if_complete(path: Path, expected_count: int) -> list[dict] | None:
+    if not path.is_file():
+        return None
+    try:
+        rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    except (OSError, json.JSONDecodeError):
+        return None
+    if len(rows) != expected_count or any(not isinstance(row, dict) or "id" not in row for row in rows):
+        return None
+    return rows
+
+
+def _load_oof_fold_if_complete(oof_dir: Path, fold: int, expected_count: int) -> tuple[list[dict], dict] | None:
+    cues_path = oof_dir / f"fold_{fold}.jsonl"
+    summary_path = oof_dir / f"fold_{fold}_summary.json"
+    cues = _load_jsonl_if_complete(cues_path, expected_count)
+    if cues is None or not summary_path.is_file():
+        return None
+    try:
+        summary = json.loads(summary_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(summary, dict) or summary.get("fold") != fold or summary.get("n_oof") != expected_count:
+        return None
+    return cues, summary
+
+
+def _save_oof_fold(oof_dir: Path, fold: int, cues: list[dict], summary: dict) -> None:
+    _atomic_write_text(oof_dir / f"fold_{fold}.jsonl", "".join(json.dumps(r) + "\n" for r in cues))
+    _atomic_write_text(
+        oof_dir / f"fold_{fold}_summary.json",
+        json.dumps({**_strip_private(summary), "val_suite": _strip_private(summary["val_suite"])}, indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n",
+    )
+
+
+def _validate_resume_ckpt(ckpt: dict, frame_dim: int, tick_dim: int) -> None:
+    if ckpt.get("frame_dim") != frame_dim or ckpt.get("tick_dim") != tick_dim:
+        raise ValueError(
+            f"Resume checkpoint dims ({ckpt.get('frame_dim')}, {ckpt.get('tick_dim')}) "
+            f"do not match requested ({frame_dim}, {tick_dim})"
+        )
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Train v5 multi-corpus strictly causal prosody & affect student")
     p.add_argument("--out", type=Path, default=Path("out/causal_prosody_v5"))
@@ -664,6 +723,7 @@ def main() -> None:
     p.add_argument("--frame-dim", type=int, default=112)
     p.add_argument("--tick-dim", type=int, default=160)
     p.add_argument("--skip-oof", action="store_true")
+    p.add_argument("--resume", action="store_true")
     args = p.parse_args()
 
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
@@ -707,115 +767,143 @@ def main() -> None:
     test_spks = {meta_aff[int(i)]["speaker"] for i in test_idx if meta_aff[int(i)]["corpus"] != "meld"}
     assert not (train_spks & test_spks), f"Speaker leakage detected: {train_spks & test_spks}"
 
-    model, val_suite, temp, bias, top2_m = train_v5_model(
-        ami_train=ami_train,
-        ami_val=ami_val,
-        sbc_train=sbc_train,
-        sbc_val=sbc_val,
-        scen_win_train=scen_win_train,
-        scen_turn_train=scen_turn_train,
-        X_aff=X_aff,
-        M_aff=M_aff,
-        meta_aff=meta_aff,
-        train_idx=train_idx,
-        val_idx=val_idx,
-        device=device,
-        steps=args.steps,
-        frame_dim=args.frame_dim,
-        tick_dim=args.tick_dim,
-        tag="main",
-    )
-
-    # Fit acoustic quantiles strictly on AMI train + calibrate overlap & hesitation thresholds on validation
-    quantiles = fit_train_quantiles(args.ami_dir, ami_entries)
-    va_scen = evaluate_scenario(model, scen_turn_val, scen_win_val, str(device))
-    with torch.inference_mode():
-        studio_val_idx = [int(i) for i in val_idx if meta_aff[int(i)].get("is_studio_clean", False)]
-        studio_ov_ps: list[float] = []
-        for s0 in range(0, len(studio_val_idx), 128):
-            sub_s = studio_val_idx[s0 : s0 + 128]
-            out_s = model(torch.from_numpy(X_aff[sub_s].astype(np.float32)).to(device))
-            p_s = out_s["overlap_logits"].sigmoid().cpu().numpy()
-            m_s = M_aff[sub_s]
-            for j in range(len(sub_s)):
-                if m_s[j].any():
-                    studio_ov_ps.append(float(p_s[j, m_s[j]].mean()))
-        studio_ov_q98 = float(np.quantile(studio_ov_ps, 0.98)) if studio_ov_ps else 0.55
-    ami_ov_thr = _calibrate_threshold_honest(va_scen["_overlap_y"], va_scen["_overlap_p"], min_thr=0.55, target_fpr=0.10) if "_overlap_y" in va_scen else 0.55
-    quantiles.overlap_threshold = round(float(max(ami_ov_thr, min(0.88, studio_ov_q98 + 0.05))), 3)
-    quantiles.affect_temperature = round(float(temp), 4)
-    quantiles.affect_logit_bias = tuple(round(float(x), 4) for x in bias.tolist())
-    quantiles.affect_min_prob = 0.25
-    quantiles.affect_margin = 0.0
-    quantiles.affect_top2_margin = round(float(top2_m), 4)
-    quantiles.uncertain_threshold = 0.60
-    print(f"[v5] Calibrated temp={quantiles.affect_temperature}, top2_margin={quantiles.affect_top2_margin}, ov_thr={quantiles.overlap_threshold} (studio_q98={studio_ov_q98:.3f})", flush=True)
-
-    ckpt = {
-        "version": "causal_prosody_v5",
-        "in_features": CAUSAL_FEATURES,
-        "frame_dim": args.frame_dim,
-        "tick_dim": args.tick_dim,
-        "with_unit_head": True,
-        "with_stance_head": True,
-        "with_overlap_head": True,
-        "with_affect_head": True,
-        "quantiles": {**quantiles.__dict__, "affect_logit_bias": list(quantiles.affect_logit_bias)},
-        "weights": {k: v.cpu() for k, v in model.state_dict().items()},
-    }
     ckpt_path = args.out / "student.pt"
-    torch.save(ckpt, ckpt_path)
+    if args.resume:
+        ckpt_meta = torch.load(ckpt_path, weights_only=True, map_location="cpu")
+        if ckpt_meta.get("version") != "causal_prosody_v5":
+            raise ValueError("Expected a v5 checkpoint")
+        model, quantiles, _ = load_causal_student(ckpt_path)
+        _validate_resume_ckpt(ckpt_meta, args.frame_dim, args.tick_dim)
+        model = model.to(device)
+        temp = float(quantiles.affect_temperature)
+        bias = (
+            np.asarray(quantiles.affect_logit_bias, dtype=np.float32)
+            if len(quantiles.affect_logit_bias) == len(AFFECT_LABELS)
+            else None
+        )
+        val_suite = evaluate_v5_affect_suite(model, X_aff, M_aff, meta_aff, val_idx, device, temperature=temp, logit_bias=bias)
+        print(f"[v5] Resumed main model from {ckpt_path} (temp={temp}, top2_margin={quantiles.affect_top2_margin}, ov_thr={quantiles.overlap_threshold})", flush=True)
+    else:
+        model, val_suite, temp, bias, top2_m = train_v5_model(
+            ami_train=ami_train,
+            ami_val=ami_val,
+            sbc_train=sbc_train,
+            sbc_val=sbc_val,
+            scen_win_train=scen_win_train,
+            scen_turn_train=scen_turn_train,
+            X_aff=X_aff,
+            M_aff=M_aff,
+            meta_aff=meta_aff,
+            train_idx=train_idx,
+            val_idx=val_idx,
+            device=device,
+            steps=args.steps,
+            frame_dim=args.frame_dim,
+            tick_dim=args.tick_dim,
+            tag="main",
+        )
 
-    # Full held-out evaluation suite
+        quantiles = fit_train_quantiles(args.ami_dir, ami_entries)
+        va_scen = evaluate_scenario(model, scen_turn_val, scen_win_val, str(device))
+        with torch.inference_mode():
+            studio_val_idx = [int(i) for i in val_idx if meta_aff[int(i)].get("is_studio_clean", False)]
+            studio_ov_ps: list[float] = []
+            for s0 in range(0, len(studio_val_idx), 128):
+                sub_s = studio_val_idx[s0 : s0 + 128]
+                out_s = model(torch.from_numpy(X_aff[sub_s].astype(np.float32)).to(device))
+                p_s = out_s["overlap_logits"].sigmoid().cpu().numpy()
+                m_s = M_aff[sub_s]
+                for j in range(len(sub_s)):
+                    if m_s[j].any():
+                        studio_ov_ps.append(float(p_s[j, m_s[j]].mean()))
+            studio_ov_q98 = float(np.quantile(studio_ov_ps, 0.98)) if studio_ov_ps else 0.55
+        ami_ov_thr = _calibrate_threshold_honest(va_scen["_overlap_y"], va_scen["_overlap_p"], min_thr=0.55, target_fpr=0.10) if "_overlap_y" in va_scen else 0.55
+        quantiles.overlap_threshold = round(float(max(ami_ov_thr, min(0.88, studio_ov_q98 + 0.05))), 3)
+        quantiles.affect_temperature = round(float(temp), 4)
+        quantiles.affect_logit_bias = tuple(round(float(x), 4) for x in bias.tolist())
+        quantiles.affect_min_prob = 0.25
+        quantiles.affect_margin = 0.0
+        quantiles.affect_top2_margin = round(float(top2_m), 4)
+        quantiles.uncertain_threshold = 0.60
+        print(f"[v5] Calibrated temp={quantiles.affect_temperature}, top2_margin={quantiles.affect_top2_margin}, ov_thr={quantiles.overlap_threshold} (studio_q98={studio_ov_q98:.3f})", flush=True)
+
+        ckpt = {
+            "version": "causal_prosody_v5",
+            "in_features": CAUSAL_FEATURES,
+            "frame_dim": args.frame_dim,
+            "tick_dim": args.tick_dim,
+            "with_unit_head": True,
+            "with_stance_head": True,
+            "with_overlap_head": True,
+            "with_affect_head": True,
+            "quantiles": {**quantiles.__dict__, "affect_logit_bias": list(quantiles.affect_logit_bias)},
+            "weights": {k: v.cpu() for k, v in model.state_dict().items()},
+        }
+        _atomic_save_ckpt(ckpt_path, ckpt)
+
     test_suite = evaluate_v5_affect_suite(model, X_aff, M_aff, meta_aff, test_idx, device, temperature=temp, logit_bias=bias)
     test_ami = evaluate_split(model, ami_test, str(device))
     test_sbc = _strip_private(evaluate_sbc(model, sbc_test, str(device)))
     test_scen = _strip_private(evaluate_scenario(model, scen_turn_test, scen_win_test, str(device)))
 
-    # Strict prefix causality verification
     loaded, _, _ = load_causal_student(ckpt_path)
     causality = verify_v4_prefix_causality(loaded, Path("out/conversation/in1005-87.04.wav"))
 
-    # Emit unseen test cues
-    test_cues = emit_v5_cues_from_features(model, quantiles, X_aff, M_aff, meta_aff, test_idx, device)
-    (args.out / "test_cues.jsonl").write_text("".join(json.dumps(r) + "\n" for r in test_cues))
+    test_cues_path = args.out / "test_cues.jsonl"
+    test_cues = _load_jsonl_if_complete(test_cues_path, len(test_idx)) if args.resume else None
+    if test_cues is not None and [r["id"] for r in test_cues] != [meta_aff[i]["id"] for i in test_idx]:
+        raise ValueError("Test cues belong to a different dataset")
+    if test_cues is not None:
+        print(f"[v5] Reusing existing {test_cues_path} ({len(test_cues)} rows)", flush=True)
+    else:
+        test_cues = emit_v5_cues_from_features(model, quantiles, X_aff, M_aff, meta_aff, test_idx, device)
+        _atomic_write_text(test_cues_path, "".join(json.dumps(r) + "\n" for r in test_cues))
 
-    # 5-fold strictly speaker-disjoint OOF cue generation (fold k untouched OOF, fold (k+1)%5 calibration val, rest train!)
     oof_cues: list[dict] = []
     fold_summaries: list[dict] = []
     if not args.skip_oof:
+        signature = hashlib.sha256(ckpt_path.read_bytes())
+        signature.update(json.dumps([(r["id"], r["fold"]) for r in meta_aff]).encode())
+        oof_dir = args.out / "oof_folds" / f"{signature.hexdigest()}-{args.oof_steps}"
         for fold in range(5):
             cal_f = (fold + 1) % 5
             f_oof = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) == fold], dtype=np.int64)
             f_val = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) == cal_f], dtype=np.int64)
             f_trn = np.asarray([i for i in dev_idx if int(meta_aff[int(i)]["fold"]) not in (fold, cal_f)], dtype=np.int64)
-            f_model, f_val_m, f_temp, f_bias, f_m = train_v5_model(
-                ami_train=ami_train,
-                ami_val=ami_val,
-                sbc_train=sbc_train,
-                sbc_val=sbc_val,
-                scen_win_train=scen_win_train,
-                scen_turn_train=scen_turn_train,
-                X_aff=X_aff,
-                M_aff=M_aff,
-                meta_aff=meta_aff,
-                train_idx=f_trn,
-                val_idx=f_val,
-                device=device,
-                steps=args.oof_steps,
-                seed=100 + fold,
-                frame_dim=args.frame_dim,
-                tick_dim=args.tick_dim,
-                tag=f"oof_f{fold}",
-            )
-            fq = copy.deepcopy(quantiles)
-            fq.affect_temperature = round(float(f_temp), 4)
-            fq.affect_logit_bias = tuple(round(float(x), 4) for x in f_bias.tolist())
-            fq.affect_top2_margin = round(float(f_m), 4)
-            fold_cues = emit_v5_cues_from_features(f_model, fq, X_aff, M_aff, meta_aff, f_oof, device)
+            cached = _load_oof_fold_if_complete(oof_dir, fold, len(f_oof)) if args.resume else None
+            if cached is not None and [r["id"] for r in cached[0]] == [meta_aff[i]["id"] for i in f_oof]:
+                fold_cues, fold_summary = cached
+                print(f"[v5] Reusing completed OOF fold {fold} ({len(fold_cues)} rows)", flush=True)
+            else:
+                f_model, f_val_m, f_temp, f_bias, f_m = train_v5_model(
+                    ami_train=ami_train,
+                    ami_val=ami_val,
+                    sbc_train=sbc_train,
+                    sbc_val=sbc_val,
+                    scen_win_train=scen_win_train,
+                    scen_turn_train=scen_turn_train,
+                    X_aff=X_aff,
+                    M_aff=M_aff,
+                    meta_aff=meta_aff,
+                    train_idx=f_trn,
+                    val_idx=f_val,
+                    device=device,
+                    steps=args.oof_steps,
+                    seed=100 + fold,
+                    frame_dim=args.frame_dim,
+                    tick_dim=args.tick_dim,
+                    tag=f"oof_f{fold}",
+                )
+                fq = copy.deepcopy(quantiles)
+                fq.affect_temperature = round(float(f_temp), 4)
+                fq.affect_logit_bias = tuple(round(float(x), 4) for x in f_bias.tolist())
+                fq.affect_top2_margin = round(float(f_m), 4)
+                fold_cues = emit_v5_cues_from_features(f_model, fq, X_aff, M_aff, meta_aff, f_oof, device)
+                fold_summary = {"fold": fold, "n_oof": len(fold_cues), "temp": round(float(f_temp), 4), "top2_margin": round(float(f_m), 4), "val_suite": f_val_m}
+                _save_oof_fold(oof_dir, fold, fold_cues, fold_summary)
             oof_cues.extend(fold_cues)
-            fold_summaries.append({"fold": fold, "n_oof": len(fold_cues), "temp": round(float(f_temp), 4), "top2_margin": round(float(f_m), 4), "val_suite": f_val_m})
-        (args.out / "oof_train_cues.jsonl").write_text("".join(json.dumps(r) + "\n" for r in oof_cues))
+            fold_summaries.append(fold_summary)
+        _atomic_write_text(args.out / "oof_train_cues.jsonl", "".join(json.dumps(r) + "\n" for r in oof_cues))
 
     metrics = {
         "version": "causal_prosody_v5",
@@ -832,7 +920,7 @@ def main() -> None:
         "test_cue_count": len(test_cues),
         "oof_folds": fold_summaries,
     }
-    (args.out / "v5_metrics.json").write_text(json.dumps(_strip_private(metrics), indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n")
+    _atomic_write_text(args.out / "v5_metrics.json", json.dumps(_strip_private(metrics), indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n")
     print("[v5] COMPLETE! Held-out test affect summary:", json.dumps(test_suite, indent=2), flush=True)
 
 
