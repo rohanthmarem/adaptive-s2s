@@ -243,8 +243,8 @@ def _eval_masked_corpus(
             aucs[AFFECT_LABELS[cid]] = round(float(roc_auc_score(yb, probs[:, cid])), 4)
             recalls[AFFECT_LABELS[cid]] = round(float(((y_pred == cid) & (y_true == cid)).sum() / yb.sum()), 4)
     va_true = np.asarray([r["va_target"] for r in meta], dtype=np.float32)
-    val_r = float(np.corrcoef(va_true[:, 0], va_pred[:, 0])[0, 1]) if np.std(va_true[:, 0]) > 1e-6 else 0.0
-    aro_r = float(np.corrcoef(va_true[:, 1], va_pred[:, 1])[0, 1]) if np.std(va_true[:, 1]) > 1e-6 else 0.0
+    val_r = _safe_corrcoef(va_true[:, 0], va_pred[:, 0])
+    aro_r = _safe_corrcoef(va_true[:, 1], va_pred[:, 1])
     return {
         "n": len(meta),
         "acc": round(acc, 4),
@@ -252,8 +252,8 @@ def _eval_masked_corpus(
         "macro_auc": round(float(np.mean(list(aucs.values()))), 4) if aucs else 0.0,
         "per_emotion_auc": aucs,
         "per_emotion_recall": recalls,
-        "valence_r": round(val_r, 4),
-        "arousal_r": round(aro_r, 4),
+        "valence_r": val_r,
+        "arousal_r": aro_r,
     }
 
 
@@ -676,6 +676,38 @@ def _load_jsonl_if_complete(path: Path, expected_count: int) -> list[dict] | Non
     return rows
 
 
+def _safe_corrcoef(a: np.ndarray, b: np.ndarray) -> float | None:
+    x = np.asarray(a, dtype=np.float64).reshape(-1)
+    y = np.asarray(b, dtype=np.float64).reshape(-1)
+    if len(x) < 2 or len(x) != len(y):
+        return None
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y))):
+        return None
+    if float(np.std(x)) <= 1e-6 or float(np.std(y)) <= 1e-6:
+        return None
+    r = float(np.corrcoef(x, y)[0, 1])
+    if not math.isfinite(r):
+        return None
+    return round(r, 4)
+
+
+def _sanitize_json_value(obj):
+    if isinstance(obj, float):
+        return None if not math.isfinite(obj) else obj
+    if isinstance(obj, np.floating):
+        v = float(obj)
+        return None if not math.isfinite(v) else v
+    if isinstance(obj, dict):
+        return {k: _sanitize_json_value(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json_value(v) for v in obj]
+    return obj
+
+
+def _strict_json_dumps(obj) -> str:
+    return json.dumps(_sanitize_json_value(obj), indent=2, allow_nan=False, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n"
+
+
 def _load_oof_fold_if_complete(oof_dir: Path, fold: int, expected_count: int) -> tuple[list[dict], dict] | None:
     cues_path = oof_dir / f"fold_{fold}.jsonl"
     summary_path = oof_dir / f"fold_{fold}_summary.json"
@@ -683,19 +715,24 @@ def _load_oof_fold_if_complete(oof_dir: Path, fold: int, expected_count: int) ->
     if cues is None or not summary_path.is_file():
         return None
     try:
-        summary = json.loads(summary_path.read_text())
+        raw_text = summary_path.read_text()
+        summary = json.loads(raw_text)
     except (OSError, json.JSONDecodeError):
         return None
     if not isinstance(summary, dict) or summary.get("fold") != fold or summary.get("n_oof") != expected_count:
         return None
-    return cues, summary
+    clean = _sanitize_json_value(summary)
+    normalized_text = _strict_json_dumps(clean)
+    if raw_text != normalized_text:
+        _atomic_write_text(summary_path, normalized_text)
+    return cues, clean
 
 
 def _save_oof_fold(oof_dir: Path, fold: int, cues: list[dict], summary: dict) -> None:
     _atomic_write_text(oof_dir / f"fold_{fold}.jsonl", "".join(json.dumps(r) + "\n" for r in cues))
     _atomic_write_text(
         oof_dir / f"fold_{fold}_summary.json",
-        json.dumps({**_strip_private(summary), "val_suite": _strip_private(summary["val_suite"])}, indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n",
+        _strict_json_dumps({**_strip_private(summary), "val_suite": _strip_private(summary["val_suite"])}),
     )
 
 
@@ -920,7 +957,7 @@ def main() -> None:
         "test_cue_count": len(test_cues),
         "oof_folds": fold_summaries,
     }
-    _atomic_write_text(args.out / "v5_metrics.json", json.dumps(_strip_private(metrics), indent=2, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n")
+    _atomic_write_text(args.out / "v5_metrics.json", _strict_json_dumps(_strip_private(metrics)))
     print("[v5] COMPLETE! Held-out test affect summary:", json.dumps(test_suite, indent=2), flush=True)
 
 
