@@ -102,6 +102,14 @@ def load_all_v5_affect_corpora(
     return X_all, M_all, meta
 
 
+def masked_event_loss(logits: torch.Tensor, labels: torch.Tensor, pos_weight: torch.Tensor) -> torch.Tensor:
+    valid = labels >= 0
+    losses = F.binary_cross_entropy_with_logits(
+        logits, labels.clamp_min(0), pos_weight=pos_weight, reduction="none"
+    )
+    return (losses * valid).sum() / valid.sum().clamp_min(1)
+
+
 def masked_affect_kl_loss(logits: torch.Tensor, soft_target: torch.Tensor, valid_mask: torch.Tensor) -> torch.Tensor:
     """Compute cross-entropy/KL strictly over each corpus's annotated class subset so unannotated classes aren't suppressed."""
     has_any = valid_mask.sum(dim=-1) > 0
@@ -464,7 +472,7 @@ def train_v5_model(
         bt = ami_t[bi].to(device, dtype=torch.float32)
         bc = ami_c[bi].to(device, dtype=torch.float32)
         bout = model(bx)
-        loss_ev = F.binary_cross_entropy_with_logits(bout["event_logits"], by, pos_weight=pos_ev)
+        loss_ev = masked_event_loss(bout["event_logits"], by, pos_ev)
         loss_cnt = F.smooth_l1_loss(bout["contour"], bc)
         loss_cos = (1.0 - F.cosine_similarity(bout["teacher"], bt, dim=-1)).mean()
         loss = loss + 0.65 * loss_ev + 0.35 * loss_cnt + 0.45 * loss_cos
