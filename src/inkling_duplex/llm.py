@@ -340,14 +340,16 @@ class TinkerInkling:
         if not special:
             clean_tokens: list[int] = []
             stop_set = set(self.STOP_TOKEN_IDS)
+            is_sp = getattr(tok, "is_special_token", None)
             for tid in seq_tokens:
-                if int(tid) in stop_set:
+                it = int(tid)
+                if it in stop_set or (callable(is_sp) and is_sp(it)):
                     break
-                clean_tokens.append(int(tid))
+                clean_tokens.append(it)
             seq_tokens = clean_tokens
         text = tok.decode(seq_tokens)
         if not special:
-            for marker in (END_SAMPLING, END, USER, MODEL):
+            for marker in (END_SAMPLING, END, USER, MODEL, "<|"):
                 if marker in text:
                     text = text.split(marker, 1)[0]
         now = time.perf_counter() - started
