@@ -1,0 +1,164 @@
+<title>Which Reply Fits</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&display=swap">
+<style>
+:root{
+  --paper:#f4f1ea;--surface:#fbf9f4;--sunk:#e9e5da;--ink:#14161d;--ink-2:#4b4d55;--ink-3:#6f7078;
+  --rule:#dcd7ca;--accent:#2a1fe0;--accent-ink:#ffffff;--bad:#b83230;
+  --serif:"Merriweather",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0e0e11;--surface:#16161a;--sunk:#202026;--ink:#ebeae4;--ink-2:#b4b3ad;--ink-3:#8d8c87;
+  --rule:#2c2c33;--accent:#8f88ff;--accent-ink:#0e0e11;--bad:#ef6a66;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0e0e11;--surface:#16161a;--sunk:#202026;--ink:#ebeae4;--ink-2:#b4b3ad;--ink-3:#8d8c87;
+  --rule:#2c2c33;--accent:#8f88ff;--accent-ink:#0e0e11;--bad:#ef6a66;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+.page{max-width:46rem;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:1.4rem}
+h1{font:400 clamp(1.8rem,4vw,2.4rem)/1.15 var(--serif);margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+.intro{display:flex;flex-direction:column;gap:.7rem;color:var(--ink-2)}
+.intro strong{color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--rule);padding:1.3rem;display:flex;flex-direction:column;gap:1.1rem}
+.top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:14px;color:var(--ink-3)}
+.bar{height:4px;background:var(--sunk);border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0}
+.play{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.play button{display:inline-flex;align-items:center;gap:.6rem;background:var(--accent);color:var(--accent-ink);border:0;padding:.7rem 1.15rem;border-radius:999px;font-weight:600}
+.play button svg{width:16px;height:16px;fill:currentColor}
+.said{font:300 1.05rem/1.5 var(--serif);color:var(--ink-2)}
+.label{font:600 12px/1.3 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.feel{display:flex;flex-wrap:wrap;gap:.4rem}
+.feel button,.opts button{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:.5rem .75rem;font-size:14px}
+.feel button[aria-pressed="true"],.opts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.replies{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.reply{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:.9rem 1rem;text-align:left;display:flex;flex-direction:column;gap:.35rem;font:300 1rem/1.5 var(--serif);min-width:0}
+.reply b{font:600 12px/1 var(--sans);color:var(--ink-3);letter-spacing:.05em}
+.reply[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.reply:disabled,.feel button:disabled,.opts button:disabled{opacity:.5;cursor:not-allowed}
+.opts{display:flex;gap:.5rem;flex-wrap:wrap}
+.row{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;align-items:center}
+.ghost{background:none;border:1px solid var(--rule);padding:.5rem .9rem;border-radius:6px;font-size:14px;color:var(--ink-2)}
+.next{background:var(--ink);color:var(--paper);border:0;padding:.6rem 1.1rem;border-radius:6px;font-weight:600}
+.next:disabled{opacity:.4;cursor:not-allowed}
+.status{font-size:14px;color:var(--ink-3);min-height:1.4em}.status.err{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:560px){.replies{grid-template-columns:1fr}}
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Which Reply Fits</h1>
+    <p>You'll hear someone say a short line. Then you'll see two replies an AI gave them. <strong>Pick the reply that fits how the person sounded</strong>, not just what they said.</p>
+    <p>First, tell us how they sounded. Then pick a reply. Headphones help. Do as many as you like: answers save as you go and you can come back later.</p>
+  </header>
+
+  <div class="card" id="rater" hidden>
+    <div class="top"><span id="count"></span><span id="done"></span></div>
+    <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+    <div class="play">
+      <button type="button" id="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z"/></svg><span id="play-label">Play</span></button>
+      <span class="said" id="said"></span>
+    </div>
+    <div class="label">1 · how did they sound?</div>
+    <div class="feel" id="feel" role="group" aria-label="How they sounded"></div>
+    <div class="label">2 · which reply fits how they sounded?</div>
+    <div class="replies">
+      <button type="button" class="reply" id="ra" data-choice="a"><b>REPLY A</b><span id="ta"></span></button>
+      <button type="button" class="reply" id="rb" data-choice="b"><b>REPLY B</b><span id="tb"></span></button>
+    </div>
+    <div class="opts" id="opts">
+      <button type="button" data-choice="same">both fit equally</button>
+      <button type="button" data-choice="neither">neither fits</button>
+    </div>
+    <div class="row">
+      <button type="button" class="ghost" id="back">Back</button>
+      <button type="button" class="next" id="next" disabled>Next</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+
+  <div class="card" id="finished" hidden>
+    <p><strong>That's all of them. Thank you.</strong> Your answers are saved.</p>
+  </div>
+  <div class="card" id="blocked"><p id="blocked-text">Loading…</p></div>
+</div>
+
+<script>
+(function(){
+  var ITEMS=__ITEMS__, FEELINGS=__FEELINGS__;
+  var $=function(id){return document.getElementById(id)};
+  var state={ref:null,answers:{},order:[],pos:0,played:false,feeling:null,choice:null,saving:Promise.resolve()};
+  var audio=new Audio();audio.preload="auto";
+
+  function shuffled(seed){
+    var arr=ITEMS.map(function(_,i){return i});
+    var h=2166136261;for(var c=0;c<seed.length;c++){h^=seed.charCodeAt(c);h=Math.imul(h,16777619)}
+    function rnd(){h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%1e9)/1e9}
+    for(var j=arr.length-1;j>0;j--){var k=Math.floor(rnd()*(j+1));var t=arr[j];arr[j]=arr[k];arr[k]=t}
+    return arr;
+  }
+  var feel=$("feel");
+  FEELINGS.forEach(function(f){var b=document.createElement("button");b.type="button";b.textContent=f;b.dataset.f=f;b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){state.feeling=f;sync()});feel.appendChild(b)});
+  [$("ra"),$("rb")].concat(Array.prototype.slice.call($("opts").querySelectorAll("button"))).forEach(function(b){
+    b.setAttribute("aria-pressed","false");b.addEventListener("click",function(){state.choice=b.dataset.choice;sync()})});
+
+  function current(){return ITEMS[state.order[state.pos]]}
+  function sync(){
+    var on=state.played;
+    Array.prototype.forEach.call(feel.querySelectorAll("button"),function(b){b.disabled=!on;b.setAttribute("aria-pressed",String(b.dataset.f===state.feeling))});
+    [$("ra"),$("rb")].concat(Array.prototype.slice.call($("opts").querySelectorAll("button"))).forEach(function(b){
+      b.disabled=!(on&&state.feeling);b.setAttribute("aria-pressed",String(b.dataset.choice===state.choice))});
+    $("next").disabled=!(on&&state.feeling&&state.choice);
+  }
+  function render(){
+    if(state.pos>=state.order.length){$("rater").hidden=true;$("finished").hidden=false;return}
+    $("finished").hidden=true;$("rater").hidden=false;
+    var item=current(),prev=state.answers[item.id]||{};
+    $("count").textContent="Clip "+(state.pos+1)+" of "+ITEMS.length;
+    var n=Object.keys(state.answers).length;$("done").textContent=n+" done";$("progress").style.width=(n/ITEMS.length*100)+"%";
+    $("said").textContent="“"+item.text+"”";$("ta").textContent=item.a;$("tb").textContent=item.b;
+    audio.src="a/"+item.id+".mp3";
+    state.played=!!prev.choice;state.feeling=prev.feeling||null;state.choice=prev.choice||null;
+    $("back").disabled=state.pos===0;sync();
+  }
+  $("play").addEventListener("click",function(){audio.currentTime=0;audio.play().catch(function(){$("status").textContent="The clip didn't play. Try again."})});
+  audio.addEventListener("ended",function(){state.played=true;$("play-label").textContent="Replay";sync()});
+  $("next").addEventListener("click",function(){
+    var item=current(),value={feeling:state.feeling,choice:state.choice,at:Date.now()};
+    state.answers[item.id]=value;
+    var patch={answers:{},updated:Date.now()};patch.answers[item.id]=value;
+    state.saving=state.saving.then(function(){return state.ref.update(patch)}).then(function(){$("status").classList.remove("err");$("status").textContent="Saved."},
+      function(){$("status").classList.add("err");$("status").textContent="Couldn't save that answer. Check your connection, go back and try again."});
+    state.pos+=1;$("play-label").textContent="Play";render();
+  });
+  $("back").addEventListener("click",function(){if(state.pos>0){state.pos-=1;$("play-label").textContent="Play";render()}});
+  function stop(msg){$("blocked-text").textContent=msg;$("blocked").hidden=false;$("rater").hidden=true}
+
+  (async function(){
+    var timer=setTimeout(function(){stop("Still connecting. If this doesn't change, reload the page.")},10000);
+    var db=null,user=null;
+    try{db=await window.claude.use("db");user=await window.claude.use("user")}catch(e){}
+    if(!db||!user){clearTimeout(timer);stop("Saving answers needs a signed-in claude.ai account with access to this page. Ask the person who shared it to add you as a Contributor.");return}
+    var uid=await user.id();
+    if(!uid){clearTimeout(timer);stop("Sign in to claude.ai to rate replies.");return}
+    state.order=shuffled(uid);state.ref=db.doc("ratings/"+uid);
+    try{
+      var snap=await state.ref.get();
+      if(snap.exists){state.answers=Object.assign({},(snap.data()||{}).answers||{})}
+      else{await state.ref.set({answers:{},started:Date.now(),updated:Date.now()})}
+    }catch(e){
+      clearTimeout(timer);
+      stop(e&&e.code==="invalid_argument"?"Your access level can't save answers. Ask the person who shared this page to make you a Contributor.":"Couldn't reach the answer store. Reload the page to try again.");return;
+    }
+    clearTimeout(timer);$("blocked").hidden=true;
+    var first=state.order.findIndex(function(i){return !state.answers[ITEMS[i].id]});
+    state.pos=first<0?state.order.length:first;render();
+  })();
+})();
+</script>

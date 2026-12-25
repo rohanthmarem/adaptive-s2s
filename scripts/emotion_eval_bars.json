@@ -1,0 +1,13 @@
+{
+  "written": "2026-11-17 13:00 EST, before any emotion_eval run finished and before any human A/B rating existed",
+  "comparison": "tone-lora against base, with scrambled-lora as the control; every number is on items no model trained on",
+  "bars": {
+    "human_ab": "Blind raters prefer the tone LoRA's reply on at least 60% of clips where they pick one, and the speaker-clustered 95% interval stays above 50%. At least 300 picks from at least 4 raters before reading the result.",
+    "ai_judge_trust": "The Qwen judge is trusted only if its matched-minus-swapped verdict agrees with the human A/B majority on at least 70% of clips that humans rated. Below that, judge-based numbers are reported as unvalidated.",
+    "crema_reply_fit": "Tone LoRA beats base on 'reply fits the real emotion better than a swapped one' by at least 0.25 points out of 5, with the speaker-clustered 95% interval of the tone LoRA above 0, and the scrambled control's interval including 0.",
+    "listen_voice_only": "Tone LoRA at least 5 points above base on LISTEN items where the emotion is only in the voice (not trained on any LISTEN source except RAVDESS-style acted speech; CREMA-D items excluded).",
+    "conflict_reply": "Tone LoRA's replies respond to the voice rather than the words on at least 25% of conflicting clips (base: 0%).",
+    "speecheq": "Reported, not a bar: the LoRA was not trained to judge delivery, so no improvement is predicted. A drop of more than 5 points below base counts as damage.",
+    "no_damage": "Tone LoRA's CREMA-D 'names the emotion when asked' and LISTEN scores must not fall more than 5 points below base."
+  }
+}

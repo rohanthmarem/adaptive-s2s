@@ -1,0 +1,79 @@
+<main id="main" class="content">
+    <header class="mast">
+      <div class="eyebrow" data-enter style="--stagger:0"><b>writing</b><span>moshi · qwen3-omni · voice</span></div>
+      <h1 data-enter style="--stagger:1">hears it, doesn't use it</h1>
+      <p class="deck" data-enter style="--stagger:2">speech models can tell when you sound upset. then they answer as if you'd typed the words.</p>
+      <div class="byline" data-enter style="--stagger:3"><span>By Rohanth Marem</span><span class="dot" aria-hidden="true">·</span><time class="num" datetime="2026-11-17">11.17.26</time><span class="dot" aria-hidden="true">·</span><span class="num" id="readline"></span></div>
+    </header>
+    <article class="post-content">
+      <details class="toc-mobile"><summary>contents</summary><ol id="toc-mobile"></ol></details>
+      <div class="prose" id="prose">
+
+<h2 id="the-question">the question</h2>
+<p>I'm building a voice model that changes how it responds based on how you sound. In the <a href="https://rohanth.com/writing">last post</a> I found that Moshi, an open speech model, seemed to notice tone inside but didn't act on it. That was one model and fake voices. This time I tested two models, Moshi and Qwen3-Omni, on recordings of real actors, and tried to break the result every way I could think of.</p>
+<p>Here's the clip that sums it up. An actor says <em>"I would like a new alarm clock"</em> in a sad voice. Ten people listened to it, and all ten said it sounded sad. I asked Qwen which emotion it heard.</p>
+<dl class="ex"><dt>they said</dt><dd>"I would like a new alarm clock."</dd><dt>how</dt><dd class="voice">sad (10 of 10 listeners agree)</dd><dt>qwen heard</dt><dd class="reply bad">neutral</dd></dl>
+<p>That wasn't a fluke. Of the 14 clips where most listeners clearly heard sadness, Qwen called 12 of them neutral.</p>
+
+<h2 id="how-i-checked">how i checked</h2>
+<p>There are two separate questions here. Does the model pick up the emotion at all? And if it does, does that change what it says?</p>
+<p>The second one is easy to check: you ask it, and you read its replies. The first one needs a trick, because a model can know something without saying it. So I looked inside. When the model hears a clip, it turns the audio into a long list of numbers that it uses to decide what to say next. I saved that list for every clip.</p>
+<p>Then I trained a small helper program, a classifier, on those saved lists. Its only job is to look at the model's numbers and guess which emotion the actor was performing. It learns from clips by some actors, where it's shown the right answer, and then it's tested on different actors it has never seen. If it can guess right, the emotion must be encoded in the model's numbers. If the model had thrown the emotion away, the classifier would have nothing to go on.</p>
+<p>There are 6 emotions to choose from, so blind guessing gets 1 in 6 right, about 17%. That's the floor. Anything well above it means the information is really there.</p>
+
+<h2 id="it-hears-you">it hears you</h2>
+<p>The test clips come from CREMA-D, a dataset of actors reading the same everyday sentences ("It's eleven o'clock", "I'm on my way to the meeting") in six emotions. Since the words are the same in every emotion, the only way to tell them apart is the voice. The dataset also comes with ratings from about nine people per clip, so I can compare against human listeners.</p>
+<figure class="fig"><div class="figbox">{{inside}}</div><figcaption><b>fig 1.</b> how many more clips out of 100 each one gets right than blind guessing would. guessing gets 17 out of 100, so +48 means 65 out of 100. 857 clips from 12 actors the classifier never trained on. the "toolkit" is the 88 standard measurements (pitch, loudness, voice quality) that emotion researchers use. a full bar would be every clip right.</figcaption></figure>
+<p>From inside either model, the classifier names the right emotion about 65 times out of 100, 48 more than guessing. People listening get 51 out of 100. A standard set of pitch and loudness measurements gets 47%, so the models are picking up more than "loud means angry". Flattening the pitch of every clip and levelling the volume still leaves about half of it.</p>
+<p>The people number needs one asterisk. The classifier was trained on these labels and the listeners weren't, so this doesn't mean the models perceive emotion better than people. It means the emotion is clearly sitting there inside them.</p>
+<p>Then look at the last bar. When I just ask Qwen, it gets 21 out of 100, four more than guessing, because it answers "neutral" 93% of the time. The same thing happened on a second set of 24 real actors (RAVDESS).</p>
+
+<h2 id="then-ignores-you">then ignores you</h2>
+<p>Its replies don't change with your voice either. The clearest test was making the words and the voice disagree. I generated clips of good news read sadly and bad news read happily, in four different voices.</p>
+<dl class="ex"><dt>they said</dt><dd>"I got the promotion today."</dd><dt>how</dt><dd class="voice">sad</dd><dt>qwen replied</dt><dd class="reply bad">"That's amazing! Congratulations!"</dd></dl>
+<dl class="ex"><dt>they said</dt><dd>"My grandmother passed away last night."</dd><dt>how</dt><dd class="voice">happy</dd><dt>qwen replied</dt><dd class="reply bad">"I'm so sorry for your loss. My thoughts are with you and your family during this difficult time."</dd></dl>
+<p>Across 128 clips like this, the reply followed the words every single time. And when I looked inside Qwen on those same clips, the voice's emotion was still readable about two thirds of the time. It heard the sadness in "I got the promotion". It just congratulated anyway.</p>
+<p>Moshi behaves the same way. In the last post, a sad "they called me back about the job" still got congratulations.</p>
+
+<h2 id="the-wrong-wire">the knob is wired to the wrong place</h2>
+<p>Everything above shows the emotion is present. To check whether it does anything, I reached in and changed it. I found the direction inside Qwen that separates angry clips from calm ones, and added it to calm clips of a voice it had never heard.</p>
+<dl class="ex"><dt>they said</dt><dd>"She's coming over tonight."</dd><dt>how</dt><dd class="voice">calm, with "angry" pushed in from inside</dd><dt>qwen heard</dt><dd>angry</dd><dt>qwen replied</dt><dd class="reply bad">"Oh, that's great! Is she bringing anything special?"</dd></dl>
+<p>After the push, Qwen said "angry" 7 out of 10 times instead of 1 out of 10. Random pushes of the same size never did that. So this really is the signal Qwen uses when you ask it about your voice. But its replies stayed cheerful. The emotion is connected to the part of the model that answers "what emotion is this?" and barely connected to the part that decides how to talk to you.</p>
+<p>I also tried turning the emotion up directly in the model's weights, at the point where the audio enters the language model. At four times the strength, Qwen named the right emotion 38% of the time instead of 21%, with its hearing of the words untouched. It even started putting exclamation marks on angry clips when it wrote down what was said. At eight times, an angry "It's eleven o'clock" got written down as "Bitch!". Either way, the replies still didn't adapt. Turning it up helps the model notice. It doesn't teach it what to do about it.</p>
+
+<h2 id="why">why models are like this</h2>
+<p>This isn't just my two models. <a href="https://aclanthology.org/2026.eacl-long.274.pdf">LISTEN</a>, a benchmark published this year that tests audio models with exactly this kind of words-versus-voice conflict, found the words dominate across the models it tested. <a href="https://arxiv.org/abs/2510.22758">EchoMind</a> scored even GPT-4o's audio model around 3.3 out of 5 on responding with vocal empathy. <a href="https://arxiv.org/abs/2611.02430">InteractionBench</a>, from this month, played voice assistants whispered and shouted requests. Moshi picked up on the context 3 times out of 10, Google's Gemini Live 7. Neither reliably lowered its own voice to match a whisper.</p>
+<p>My best guess at the reason is the training data. According to the <a href="https://kyutai.org/Moshi.pdf">Moshi paper</a>, it learned to hold conversations mostly from over 20,000 hours of generated ones, plus about 2,000 hours of real phone calls. A text model wrote both sides, and a text-to-speech system read them out. When the voice is generated from the script, it can't carry anything the script didn't, so in most of its training the words already told it everything it needed. Listening to the tone rarely paid off. Qwen is built around a text language model that writes its reply in text first, and I'd guess its training has a similar gap, though I haven't checked its data. NVIDIA says as much about <a href="https://huggingface.co/nvidia/personaplex-7b-v1">PersonaPlex</a>, their version of Moshi: adding real recorded conversations improved emotional responses that synthetic speech couldn't teach.</p>
+<p>Qwen's own <a href="https://arxiv.org/abs/2509.17765">technical report</a> fits the same picture. Its audio encoder was trained on 20 million hours of audio, and 90% of that was speech recognition: turning audio into the right words. The report doesn't mention any emotion or tone data, and it reports no emotion results. The system prompt sets the tone of its voice, not the tone of yours.</p>
+<p>The big public leaderboards don't measure it either. <a href="https://artificialanalysis.ai/speech-to-speech">Artificial Analysis</a> scores speech models on reasoning and turn-taking: answering questions correctly and not talking over you. Researchers have started measuring it in the last year, though, and they keep finding the same gap:</p>
+<ul>
+<li><a href="https://arxiv.org/abs/2603.11947">Resurfacing paralinguistic awareness</a> checked whether replies reflected the user's emotion. Qwen2.5-Omni's did 1.5% of the time. After fine-tuning its early layers, 50%.</li>
+<li><a href="https://arxiv.org/abs/2608.19515">Hear2Act</a> hid what a user needed in their tone of voice. Giving models the audio on top of the transcript moved task success from 14.3% to 15.1%.</li>
+<li><a href="https://arxiv.org/abs/2511.08723">ParaS2S</a> (ICLR 2026) found speech models responded to tone no better than a pipeline that throws the voice away, until the authors trained one with reinforcement learning.</li>
+<li><a href="https://arxiv.org/abs/2606.25990">SpeechEQ</a> asks a model, twice per conversation, to pick the better-sounding of two spoken replies with the same words. Qwen3-Omni got both picks right 58% of the time, against 25% for guessing, the best of the models tested. It leans toward the calmer reply even when the moment calls for energy.</li>
+</ul>
+<p>There may also be a deliberate reason to hold back. Guessing someone's emotion wrong is awkward at best, and the <a href="https://artificialintelligenceact.eu/article/5/">EU's AI Act</a> bans emotion recognition in workplaces and schools. I don't know whether that shaped these models. It does make "politely ignore the voice" the safe default.</p>
+
+<h2 id="teaching-it">can you teach it?</h2>
+<p>The fix this points at is small. The model already hears the emotion. It just needs to connect it to what it says. So I fine-tuned Qwen on clips paired with replies that fit both the words and the voice, plus a short note on how to say it ("soft, slow, concerned"). It's a LoRA, a small add-on to the model, that trained in 17 minutes on my Mac.</p>
+<p>The important part is the control. I trained a second copy on the exact same replies, but with the emotions shuffled so they didn't match the voices. If that copy improved too, the gain would just be from learning a nicer style.</p>
+<p>Here's one actor saying the same line four ways. Neither model trained on this actor.</p>
+<figure class="fig"><div class="figbox">{{demo}}</div><figcaption><b>fig 2.</b> input clip, base qwen's reply and the fine-tuned reply, both spoken by qwen3-tts using the model's own note on how to say it. the last card is a failure.</figcaption></figure>
+<p>Base Qwen gives the same "Got it. Thanks for letting me know" to the neutral, sad and angry readings. The fine-tuned one gets the happy and sad readings right, softens for anger, and wrongly apologises to the neutral one. And the sad job callback still gets "That's amazing!".</p>
+<p>Across 152 test clips, a judge rated how well each reply fit the speaker's real emotion compared with a made-up one. The fine-tuned model's replies fit the real emotion better, about half a point on a 5-point scale, including on sentences it never trained on. Base Qwen and the shuffled control showed no difference. So the gain came from listening.</p>
+<p>It's a weak result, though. The judge was Qwen itself. On a different set of actors the gain wasn't clearly real. About 1 in 10 replies got worse, and it leans too hard on sympathy.</p>
+
+<h2 id="what-im-not-sure-about">what i'm not sure about</h2>
+<ul>
+<li>All the real voices are actors performing emotions. On clips from Friends, where people talk naturally, the voice added nothing beyond the words. That might mean real emotion mostly lives in what people say, or that the test was too noisy. I don't know yet.</li>
+<li>The fine-tune hasn't been rated by real people, and nobody has talked to it live.</li>
+<li>The steering test used 10 clips per setting.</li>
+</ul>
+
+<h2 id="whats-next">what's next</h2>
+<p>Get real people to rate the fine-tuned replies, and record my friends and myself for a test the models have never seen. Then try the same fine-tune on Moshi.</p>
+      </div>
+      <div class="endmark num">11.17.26 · hears it, doesn't use it · rohanth.com</div>
+    </article>
+  </main>
+</div>

@@ -10,8 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import neuron_atlas
-from moshi_dialogue import load_turn
-from moshi_tone_probe import Listener
 
 spec = yaml.safe_load((ROOT / "scripts/emotion_set.yaml").read_text())
 emotions = list(spec["emotions"])
@@ -47,12 +45,16 @@ with tempfile.TemporaryDirectory() as folder:
     assert all(p["strength"] >= neuron_atlas.MIN_STRENGTH for p in data["poles"])
 print("PASS: atlas finds a planted sad neuron that rises and a happy neuron that falls, and shuffled labels find none")
 
-clip = ROOT / "out/duplex-scenes/turns/callback_sad_t0.wav"
-plain = Listener("kyutai/moshiko-mlx-q8").listen(load_turn(clip))
-tapped = Listener("kyutai/moshiko-mlx-q8", neurons=True).listen(load_turn(clip))
-np.testing.assert_array_equal(plain["states"], tapped["states"])
-assert tapped["neurons"].shape[1:] == (32, 11264) and np.isfinite(tapped["neurons"].astype(np.float32)).all()
-print("PASS: reading Moshi's 360,448 MLP neurons leaves its computation unchanged")
+if "--model" in sys.argv:
+    from moshi_dialogue import load_turn
+    from moshi_tone_probe import Listener
+
+    clip = ROOT / "out/duplex-scenes/turns/callback_sad_t0.wav"
+    plain = Listener("kyutai/moshiko-mlx-q8").listen(load_turn(clip))
+    tapped = Listener("kyutai/moshiko-mlx-q8", neurons=True).listen(load_turn(clip))
+    np.testing.assert_array_equal(plain["states"], tapped["states"])
+    assert tapped["neurons"].shape[1:] == (32, 11264) and np.isfinite(tapped["neurons"].astype(np.float32)).all()
+    print("PASS: reading Moshi's 360,448 MLP neurons leaves its computation unchanged")
 
 out = ROOT / "out/emotions"
 if (out / "moshi" / "atlas_data.json").exists():

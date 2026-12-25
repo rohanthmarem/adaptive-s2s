@@ -57,7 +57,7 @@ def describe(profile, emotion_names, sign):
 
 
 def analyse(args):
-    out = args.root / "moshi"
+    out = args.root / getattr(args, "model", "moshi")
     clips = json.loads((out / "clips.json").read_text())
     neurons = np.load(out / "neurons_mean.npy", mmap_mode="r")
     residual = np.load(out / "residual.npz")
@@ -213,6 +213,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["analyse", "build"])
     parser.add_argument("--root", type=Path, default=ROOT / "out/emotions")
+    parser.add_argument("--model", default="moshi")
     args = parser.parse_args()
     analyse(args) if args.mode == "analyse" else build(args)
 
