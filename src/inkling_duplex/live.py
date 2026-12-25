@@ -1,0 +1,565 @@
+import argparse
+import concurrent.futures
+import json
+import queue
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, synthesize_with_style
+from .fdb import load_settings
+from .floor import FloorController
+from .llm import Inkling, Turn
+from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, Recognizer, TurnEnd, Voice, VoiceActivity, to_rate, warm_recognizer
+from .turns import TurnTaker
+
+FRAME_S = VAD_FRAME / INPUT_RATE
+RING_S = 60
+DUCK_GAIN = 0.2
+
+
+class Player:
+    """Thread-safe audio playback queue tracking played vs. merely-enqueued words."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.queue: deque = deque()
+        self.played: list[tuple[str, int, int]] = []
+        self._turn_played_words: list[str] = []
+        self._ducked: bool = False
+
+    def start_turn(self):
+        with self.lock:
+            self._turn_played_words.clear()
+            self._ducked = False
+
+    def duck(self, enable: bool = True):
+        with self.lock:
+            self._ducked = enable
+
+    def enqueue(self, audio: np.ndarray, text: str):
+        with self.lock:
+            self.queue.append([audio, text, 0])
+
+    def pull(self, count: int) -> np.ndarray:
+        out = np.zeros(count, dtype=np.float32)
+        filled = 0
+        with self.lock:
+            gain = DUCK_GAIN if self._ducked else 1.0
+            while filled < count and self.queue:
+                item = self.queue[0]
+                audio, text, pos = item
+                take = min(count - filled, len(audio) - pos)
+                out[filled : filled + take] = audio[pos : pos + take] * gain
+                item[2] += take
+                filled += take
+                if item[2] >= len(audio):
+                    self.played.append((text, len(audio), len(audio)))
+                    if text:
+                        self._turn_played_words.extend(text.split())
+                    self.queue.popleft()
+        return out
+
+    @property
+    def active(self) -> bool:
+        with self.lock:
+            return bool(self.queue)
+
+    def current_text(self) -> str:
+        with self.lock:
+            return " ".join(item[1] for item in self.queue if item[1])
+
+    def spoken_text(self) -> str:
+        """Words actually rendered to speaker so far in the current assistant turn."""
+        with self.lock:
+            words = list(self._turn_played_words)
+            if self.queue:
+                audio, text, pos = self.queue[0]
+                if text and pos > 0:
+                    w = text.split()
+                    words.extend(w[: int(round(len(w) * pos / max(1, len(audio))))])
+            return " ".join(words)
+
+    def cut(self) -> str:
+        with self.lock:
+            spoken = list(self._turn_played_words)
+            if self.queue:
+                audio, text, pos = self.queue[0]
+                if text and pos > 0:
+                    w = text.split()
+                    spoken.extend(w[: int(round(len(w) * pos / max(1, len(audio))))])
+            self.queue.clear()
+            self._turn_played_words.clear()
+            self._ducked = False
+            return " ".join(spoken)
+
+
+class SharedASR:
+    """Deduplicates ASR across TurnTaker, FloorController, Prosody, and Reply generation."""
+
+    def __init__(self, recognizer, on_timing=None):
+        self.recognizer = recognizer
+        self.on_timing = on_timing
+        self._lock = threading.Lock()
+        self._key: tuple[int, int] | None = None
+        self._text: str = ""
+        self._words: list[tuple[str, float, float]] = []
+        self.calls: int = 0
+        self.cache_hits: int = 0
+
+    def recognize(self, start_s: float, end_s: float, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
+        # Quantize key to 20ms boundaries so callers on the same audio span share one ASR pass
+        key = (int(round(start_s * 50)), int(round(end_s * 50)))
+        with self._lock:
+            if self._key == key:
+                self.cache_hits += 1
+                return self._text, list(self._words)
+        started = time.perf_counter()
+        words: list[tuple[str, float, float]] = []
+        if hasattr(self.recognizer, "words"):
+            words = list(self.recognizer.words(audio16))
+            text = " ".join(w for w, _, _ in words).strip()
+            if not text:
+                text = self.recognizer.transcribe(audio16)
+        else:
+            text = self.recognizer.transcribe(audio16)
+        elapsed = time.perf_counter() - started
+        if self.on_timing is not None:
+            self.on_timing("asr", elapsed)
+        with self._lock:
+            self.calls += 1
+            self._key = key
+            self._text = text
+            self._words = words
+        return text, words
+
+
+class FileSource:
+    def __init__(self, path: Path, tail_s: float = 4.0, realtime: bool = True):
+        audio, rate = sf.read(path, dtype="float32")
+        self.audio = np.concatenate([to_rate(audio, rate, INPUT_RATE), np.zeros(int(tail_s * INPUT_RATE), dtype=np.float32)])
+        self.frames: queue.Queue = queue.Queue()
+        self.duration = len(self.audio) / INPUT_RATE
+        self.realtime = realtime
+
+    def start(self, player: Player, recorder: list):
+        def feed():
+            began = time.perf_counter()
+            for i in range(len(self.audio) // VAD_FRAME):
+                if self.realtime:
+                    target = began + (i + 1) * FRAME_S
+                    delay = target - time.perf_counter()
+                    if delay > 0:
+                        time.sleep(delay)
+                self.frames.put(self.audio[i * VAD_FRAME : (i + 1) * VAD_FRAME])
+                recorder.append(player.pull(int(FRAME_S * OUTPUT_RATE)))
+            self.frames.put(None)
+
+        threading.Thread(target=feed, daemon=True).start()
+
+
+class MicSource:
+    def __init__(self):
+        self.frames: queue.Queue = queue.Queue()
+        self.duration = float("inf")
+
+    def start(self, player: Player, recorder: list):
+        import sounddevice as sd
+
+        def mic(indata, frames, at, status):
+            self.frames.put(indata[:, 0].copy())
+
+        def speaker(outdata, frames, at, status):
+            outdata[:, 0] = player.pull(frames)
+
+        self.streams = [
+            sd.InputStream(samplerate=INPUT_RATE, channels=1, blocksize=VAD_FRAME, dtype="float32", callback=mic),
+            sd.OutputStream(samplerate=OUTPUT_RATE, channels=1, blocksize=int(FRAME_S * OUTPUT_RATE), dtype="float32", callback=speaker),
+        ]
+        for stream in self.streams:
+            stream.start()
+
+
+@dataclass
+class LiveComponents:
+    recognizer: object
+    vad: object
+    turn_end: object | None
+    voice: object
+    llm: object
+    floor: object | None = None
+    prosody: object | None = None
+
+
+def _latency_summary(values: list[float]) -> dict:
+    if not values:
+        return {"n": 0, "p50_s": None, "p95_s": None, "max_s": None}
+    arr = np.asarray(values, dtype=np.float64)
+    return {
+        "n": int(len(arr)),
+        "p50_s": round(float(np.percentile(arr, 50)), 4),
+        "p95_s": round(float(np.percentile(arr, 95)), 4),
+        "max_s": round(float(arr.max()), 4),
+    }
+
+
+def converse(
+    source,
+    settings: Settings,
+    llm_url: str,
+    log_path: Path | None = None,
+    components: LiveComponents | None = None,
+) -> dict:
+    if components is None:
+        recognizer = Recognizer()
+        vad = VoiceActivity()
+        turn_end = None if settings.floor == "model" else TurnEnd()
+        voice = Voice()
+        warm_recognizer(recognizer, voice)
+        llm = Inkling(llm_url, slot=0)
+        floor = (
+            FloorController(llm_url, slot=1, respond_threshold=settings.floor_respond_threshold)
+            if settings.floor == "model"
+            else None
+        )
+        prosody = None
+        if settings.use_prosody:
+            from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
+
+            prosody = CausalProsodyAnalyzer.from_checkpoint()
+    else:
+        recognizer = components.recognizer
+        vad = components.vad
+        turn_end = None if settings.floor == "model" else components.turn_end
+        voice = components.voice
+        llm = components.llm
+        floor = components.floor if settings.floor == "model" else None
+        prosody = components.prosody
+
+    if settings.floor == "model" and floor is None:
+        raise ValueError("floor='model' needs a floor controller")
+
+    if hasattr(llm, "prime"):
+        llm.prime(settings.system, settings.effort)
+    if floor is not None:
+        floor.prime([])
+
+    backchannels = [voice.synthesize(t) for t in BACKCHANNEL_CLIPS] if settings.backchannel else []
+    player = Player()
+    recorder: list = []
+    ring = np.zeros(RING_S * INPUT_RATE, dtype=np.float32)
+    written = 0
+    history: list[Turn] = []
+    # Ready synthesized audio tuples: (reply_id, revision, audio, phrase)
+    ready_audio: queue.Queue = queue.Queue()
+    state_lock = threading.Lock()
+    state: dict = {
+        "reply": 0,
+        "revision": 0,
+        "first_audio": {},
+        "endpoint": {},
+        "last_voice_for_reply": {},
+        "first_token": {},
+        "held": None,
+        "playing_since": None,
+    }
+    events: list[dict] = []
+    timings: list[dict] = []
+    started = time.perf_counter()
+
+    def clock() -> float:
+        return time.perf_counter() - started
+
+    def record_timing(kind: str, seconds: float):
+        timings.append(
+            {
+                "kind": kind,
+                "input_t": round(written / INPUT_RATE, 3),
+                "wall": round(clock(), 3),
+                "seconds": round(seconds, 4),
+            }
+        )
+
+    def timed(kind, fn, *args):
+        began = time.perf_counter()
+        value = fn(*args)
+        record_timing(kind, time.perf_counter() - began)
+        return value
+
+    def span(start: float, end: float) -> np.ndarray:
+        a, b = int(start * INPUT_RATE), int(end * INPUT_RATE)
+        a = max(a, written - len(ring))
+        return np.take(ring, np.arange(a, max(a, b)) % len(ring))
+
+    shared_asr = SharedASR(recognizer, on_timing=record_timing)
+
+    def hear_text(a: float, b: float) -> str:
+        text, _ = shared_asr.recognize(a, b, span(a, b))
+        return text
+
+    def floor_decide(heard, agent_active, silence):
+        prior = history[:-1] if agent_active and history else list(history)
+        decision = timed("floor", floor.decide, prior, heard, agent_active, player.spoken_text(), silence)
+        events.append({"t": round(written / INPUT_RATE, 3), "wall": round(clock(), 3), "type": "floor", "heard": heard, "action": decision.action})
+        return decision
+
+    # Enforce mutual exclusion: Smart Turn is never called when model floor is active
+    turn_prob_fn = (lambda a, b: 0.0) if settings.floor == "model" else (lambda a, b: timed("turn", turn_end.probability, span(a, b)))
+
+    taker = TurnTaker(
+        settings,
+        hear_text,
+        turn_prob_fn,
+        player.spoken_text,
+        floor_decide if floor is not None else None,
+    )
+
+    # Bounded workers for reply generation + TTS + async KV cache priming (never block capture loop)
+    reply_pool = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="inkling-reply")
+    tts_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="inkling-tts")
+    prime_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="inkling-prime")
+    active_futures: list[concurrent.futures.Future] = []
+
+    def is_current(reply_id: int, revision: int) -> bool:
+        with state_lock:
+            return state["reply"] == reply_id and state["revision"] == revision
+
+    def invalidate(reason: str = ""):
+        with state_lock:
+            state["revision"] += 1
+            state["reply"] += 1
+            state["held"] = None
+        for fut in active_futures:
+            fut.cancel()
+        active_futures.clear()
+
+    def schedule_prime(partial_user: str = ""):
+        hist_snapshot = list(history)
+
+        def _do():
+            if hasattr(llm, "prime"):
+                llm.prime(settings.system, settings.effort, hist_snapshot, partial_user)
+            if floor is not None and not partial_user:
+                floor.prime(hist_snapshot)
+
+        prime_pool.submit(_do)
+
+    def start_reply(
+        turn_audio: np.ndarray,
+        start_s: float,
+        end_s: float,
+        prior: list[Turn],
+        last_voice_key: float,
+    ) -> tuple[int, int, str, str]:
+        text, words = shared_asr.recognize(start_s, end_s, turn_audio)
+        if not text:
+            return 0, 0, "", ""
+        cue_suffix = ""
+        style = None
+        if prosody is not None:
+            began_cue = time.perf_counter()
+            tp = prosody.analyze(turn_audio, text, words)
+            record_timing("cue", time.perf_counter() - began_cue)
+            cue_suffix = tp.formatted
+            style = tp.style
+
+        with state_lock:
+            state["reply"] += 1
+            reply_id = state["reply"]
+            revision = state["revision"]
+            state["last_voice_for_reply"][reply_id] = last_voice_key
+
+        user_turn = Turn("user", text, cue_suffix=cue_suffix)
+
+        def _run_llm():
+            phrase_queue: list[concurrent.futures.Future] = []
+
+            def _on_phrase(phrase: str, ready_s: float) -> bool:
+                if not is_current(reply_id, revision):
+                    return False
+                with state_lock:
+                    state["first_token"].setdefault(reply_id, ready_s)
+
+                def _synth(p=phrase):
+                    if not is_current(reply_id, revision):
+                        return
+                    audio = timed("tts", synthesize_with_style, voice, p, style)
+                    if is_current(reply_id, revision):
+                        ready_audio.put((reply_id, revision, audio, p))
+
+                phrase_queue.append(tts_pool.submit(_synth))
+                return True
+
+            generate_reply(llm, settings, prior + [user_turn], _on_phrase)
+            for f in phrase_queue:
+                f.result()
+            if is_current(reply_id, revision):
+                ready_audio.put((reply_id, revision, None, ""))
+                schedule_prime()
+
+        active_futures.append(reply_pool.submit(_run_llm))
+        return reply_id, revision, text, cue_suffix
+
+    def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray, str]]):
+        state["endpoint"][reply_id] = t
+        player.start_turn()
+        history.append(Turn("user", text, cue_suffix=cue_suffix))
+        history.append(Turn("assistant", ""))
+        for audio, phrase in audios:
+            play(reply_id, audio, phrase)
+
+    def play(reply_id: int, audio: np.ndarray, phrase: str):
+        state["first_audio"].setdefault(reply_id, written / INPUT_RATE)
+        player.enqueue(audio, phrase)
+        if history and history[-1].role == "assistant":
+            history[-1] = Turn("assistant", (history[-1].text + " " + phrase).strip())
+        print(f"[{written / INPUT_RATE:6.2f}s] agent: {phrase}", flush=True)
+
+    source.start(player, recorder)
+    try:
+        while True:
+            try:
+                frame = source.frames.get(timeout=0.05)
+            except queue.Empty:
+                frame = False
+            if frame is None:
+                break
+            if frame is not False:
+                position = written % len(ring)
+                ring[position : position + len(frame)] = frame
+                written += len(frame)
+                t = written / INPUT_RATE
+                if player.active and state.get("playing_since") is None:
+                    state["playing_since"] = t
+                if not player.active:
+                    state["playing_since"] = None
+                elapsed = t - state["playing_since"] if state.get("playing_since") is not None else 0.0
+                vad_p = vad.feed(frame)
+                # Early pre-ASR ducking when user speaks over active playback
+                if player.active and taker.turn_open and taker.voiced >= settings.barge_in_s:
+                    player.duck(True)
+                elif not taker.turn_open:
+                    player.duck(False)
+
+                events_now = taker.step(t, vad_p, FRAME_S, player.active, elapsed)
+                held = state["held"]
+                if held and not held["released"] and taker.last_voice != held["key"]:
+                    invalidate("user_resumed")
+
+                for event in events_now:
+                    now = clock()
+                    events.append({"t": round(t, 3), "wall": round(now, 3), "type": event.kind, "heard": event.text})
+                    if event.kind == "barge_in":
+                        invalidate("barge_in")
+                        spoken = player.cut()
+                        if history and history[-1].role == "assistant":
+                            history[-1] = Turn("assistant", (spoken + " —").strip() if spoken else "—")
+                        schedule_prime()
+                    elif event.kind == "overlap_ignored":
+                        player.duck(False)
+                    elif event.kind == "backchannel" and backchannels:
+                        player.enqueue(backchannels[len(events) % len(backchannels)], "")
+                    elif event.kind == "partial":
+                        heard = hear_text(event.start, event.end)
+                        if heard:
+                            schedule_prime(partial_user=heard)
+                    elif event.kind == "candidate":
+                        audio_slice = span(event.start, event.end)
+                        rid, rev, text, cue_suffix = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
+                        if rid:
+                            state["held"] = {
+                                "id": rid,
+                                "rev": rev,
+                                "key": taker.last_voice,
+                                "text": text,
+                                "cue_suffix": cue_suffix,
+                                "audios": [],
+                                "released": False,
+                            }
+                    elif event.kind == "endpoint":
+                        held = state["held"]
+                        if (
+                            held
+                            and not held["released"]
+                            and held["key"] == taker.last_voice
+                            and is_current(held["id"], held["rev"])
+                        ):
+                            held["released"] = True
+                            events[-1]["heard"] = held["text"]
+                            release(held["id"], held["text"], held["cue_suffix"], t, held["audios"])
+                            continue
+                        state["held"] = None
+                        audio_slice = span(event.start, event.end)
+                        rid, rev, text, cue_suffix = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
+                        if not rid:
+                            continue
+                        events[-1]["heard"] = text
+                        events[-1]["cue_suffix"] = cue_suffix
+                        release(rid, text, cue_suffix, t, [])
+
+            while not ready_audio.empty():
+                reply_id, revision, audio, phrase = ready_audio.get()
+                if not is_current(reply_id, revision) or audio is None:
+                    continue
+                held = state["held"]
+                if held and held["id"] == reply_id and not held["released"]:
+                    held["audios"].append((audio, phrase))
+                    continue
+                play(reply_id, audio, phrase)
+
+            for e in events[-3:]:
+                if e.get("printed"):
+                    continue
+                e["printed"] = True
+                if e["type"] in ("endpoint", "barge_in"):
+                    print(f"[{e['t']:6.2f}s] {e['type']}: {e['heard']}", flush=True)
+    finally:
+        reply_pool.shutdown(wait=False, cancel_futures=True)
+        tts_pool.shutdown(wait=False, cancel_futures=True)
+        prime_pool.shutdown(wait=False, cancel_futures=True)
+
+    endpoint_to_audio = [state["first_audio"][k] - state["endpoint"][k] for k in state["first_audio"] if k in state["endpoint"]]
+    last_voice_to_audio = [
+        state["first_audio"][k] - state["last_voice_for_reply"][k]
+        for k in state["first_audio"]
+        if k in state["last_voice_for_reply"]
+    ]
+    summary = {
+        "events": events,
+        "timings": timings,
+        "history": [t.__dict__ for t in history],
+        "endpoint_to_audio_s": endpoint_to_audio,
+        "last_voice_to_audio_s": last_voice_to_audio,
+        "latency": {
+            "endpoint_to_audio": _latency_summary(endpoint_to_audio),
+            "last_voice_to_audio": _latency_summary(last_voice_to_audio),
+            "asr_calls": shared_asr.calls,
+            "asr_cache_hits": shared_asr.cache_hits,
+        },
+    }
+    if log_path:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(json.dumps(summary, indent=2))
+        sf.write(log_path.with_suffix(".wav"), np.concatenate(recorder) if recorder else np.zeros(1), OUTPUT_RATE)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--file", type=Path)
+    parser.add_argument("--settings")
+    parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
+    parser.add_argument("--log", type=Path)
+    args = parser.parse_args()
+    source = FileSource(args.file) if args.file else MicSource()
+    summary = converse(source, load_settings(args.settings), args.llm_url, args.log)
+    print(json.dumps(summary["latency"], indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,340 @@
+import inspect
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .llm import VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
+from .phrases import PhraseSplitter
+from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
+from .turns import TurnSettings, TurnTaker, is_backchannel
+
+FRAME_S = VAD_FRAME / INPUT_RATE
+FADE_S = 0.03
+BACKCHANNEL_CLIPS = ("Mm-hmm.", "Yeah.", "Right.")
+
+__all__ = ["DuplexEngine", "Settings", "Chunk", "Reply", "Result", "is_backchannel", "spoken_text", "generate_reply", "synthesize_with_style"]
+
+
+@dataclass
+class Settings(TurnSettings):
+    system: str = VOICE_PERSONA
+    effort: float = 0.0
+    cost_scale: float = 1.0
+    first_max_words: int = 0
+    floor_respond_threshold: float = 0.5
+    use_prosody: bool = False
+
+
+@dataclass
+class Chunk:
+    text: str
+    start: float
+    audio: np.ndarray
+    cut_at: float | None = None
+
+    @property
+    def end(self) -> float:
+        full = self.start + len(self.audio) / OUTPUT_RATE
+        return full if self.cut_at is None else min(full, self.cut_at)
+
+
+@dataclass
+class Reply:
+    user_text: str
+    endpoint_at: float
+    chunks: list[Chunk]
+    costs: dict
+    turn_index: int
+    interrupted_at: float | None = None
+    cue_suffix: str = ""
+
+    @property
+    def first_audio_at(self) -> float:
+        return self.chunks[0].start if self.chunks else float("inf")
+
+    @property
+    def end(self) -> float:
+        return max((c.end for c in self.chunks), default=self.endpoint_at)
+
+
+@dataclass
+class Result:
+    output: np.ndarray
+    events: list[dict] = field(default_factory=list)
+    replies: list[Reply] = field(default_factory=list)
+    history: list[Turn] = field(default_factory=list)
+
+
+def synthesize_with_style(voice, phrase: str, style=None) -> np.ndarray:
+    if style is not None:
+        try:
+            sig = inspect.signature(voice.synthesize)
+            if "style" in sig.parameters:
+                return voice.synthesize(phrase, style=style)
+        except (TypeError, ValueError):
+            pass
+    return voice.synthesize(phrase)
+
+
+def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase):
+    # Effort=0 forces content_text and strips any leaked <|content_thinking|> span before TTS
+    prompt = render_prompt(settings.system, history, effort=settings.effort, think=False)
+    stats = StreamStats()
+    stripper = ThinkingStripper()
+    splitter = PhraseSplitter(first_max_words=settings.first_max_words)
+    started = time.perf_counter()
+    for piece in llm.stream(prompt, stats):
+        clean = stripper.feed(piece)
+        if not clean:
+            continue
+        for phrase in splitter.feed(clean):
+            if on_phrase(phrase, time.perf_counter() - started) is False:
+                return stats
+    tail = stripper.flush()
+    if tail:
+        for phrase in splitter.feed(tail):
+            if on_phrase(phrase, time.perf_counter() - started) is False:
+                return stats
+    for phrase in splitter.flush():
+        on_phrase(phrase, time.perf_counter() - started)
+    return stats
+
+
+class DuplexEngine:
+    def __init__(
+        self,
+        recognizer,
+        vad,
+        turn_end,
+        voice,
+        llm: Inkling,
+        settings: Settings | None = None,
+        floor=None,
+        prosody=None,
+    ):
+        self.recognizer = recognizer
+        self.vad = vad
+        self.turn_end = turn_end
+        self.voice = voice
+        self.llm = llm
+        self.settings = settings or Settings()
+        self.floor = floor
+        self.prosody = prosody
+        if self.settings.floor == "model" and floor is None:
+            raise ValueError("floor='model' needs a floor controller")
+        self.backchannel_audio = [voice.synthesize(t) for t in BACKCHANNEL_CLIPS] if self.settings.backchannel else []
+        if hasattr(llm, "prime"):
+            llm.prime(self.settings.system, self.settings.effort)
+        if self.floor is not None:
+            self.floor.prime([])
+
+    def _recognize_with_words(self, turn_audio: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
+        if hasattr(self.recognizer, "words"):
+            words = self.recognizer.words(turn_audio)
+            text = " ".join(w for w, _, _ in words).strip()
+            if text:
+                return text, words
+        return self.recognizer.transcribe(turn_audio), []
+
+    def run(self, audio16: np.ndarray, history: list[Turn] | None = None, tail_s: float = 0.0) -> Result:
+        total_s = len(audio16) / INPUT_RATE + tail_s
+        padded = np.concatenate([audio16, np.zeros(int(tail_s * INPUT_RATE), dtype=np.float32)])
+        probs = self.vad.frame_probabilities(padded)
+        result = Result(output=np.zeros(int(total_s * OUTPUT_RATE) + OUTPUT_RATE, dtype=np.float32))
+        result.history = list(history or [])
+        clock = {"busy": 0.0, "now": 0.0}
+        extras: list[Chunk] = []
+        speculation = None
+
+        def span(start, end):
+            return padded[int(start * INPUT_RATE) : int(end * INPUT_RATE)]
+
+        def charged(fn):
+            def wrapped(start, end):
+                began = time.perf_counter()
+                value = fn(span(start, end))
+                clock["busy"] = max(clock["busy"], clock["now"]) + (time.perf_counter() - began) * self.settings.cost_scale
+                clock["now"] = clock["busy"]
+                return value
+            return wrapped
+
+        def active_chunks(t):
+            return [c for r in result.replies for c in r.chunks if c.cut_at is None and c.end > t]
+
+        def echo_text():
+            return " ".join(c.text for c in active_chunks(clock["now"]))
+
+        def agent_said():
+            playing = [r for r in result.replies if any(c in active_chunks(clock["now"]) for c in r.chunks)]
+            return spoken_text(playing[-1], clock["now"]) if playing else ""
+
+        def floor_decide(heard, agent_active, silence):
+            began = time.perf_counter()
+            history_view = result.history[:-1] if agent_active and result.history else result.history
+            decision = self.floor.decide(history_view, heard, agent_active, agent_said(), silence)
+            clock["busy"] = max(clock["busy"], clock["now"]) + (time.perf_counter() - began) * self.settings.cost_scale
+            clock["now"] = clock["busy"]
+            log(clock["now"], "floor", heard=heard, action=decision.action, probs={k: round(v, 3) for k, v in decision.probs.items()})
+            return decision
+
+        # Mutual exclusion: never invoke Smart Turn when model floor controller is active
+        turn_prob_fn = (lambda a, b: 0.0) if self.settings.floor == "model" else charged(self.turn_end.probability)
+
+        taker = TurnTaker(
+            self.settings,
+            charged(self.recognizer.transcribe),
+            turn_prob_fn,
+            echo_text,
+            floor_decide if self.settings.floor == "model" else None,
+        )
+
+        def log(t, kind, **data):
+            result.events.append({"t": round(t, 3), "type": kind, **data})
+
+        for i, p in enumerate(probs):
+            t = (i + 1) * FRAME_S
+            clock["now"] = max(t, clock["busy"])
+            playing = active_chunks(clock["now"])
+            elapsed = clock["now"] - min(c.start for c in playing) if playing else 0.0
+            for event in taker.step(t, float(p), FRAME_S, bool(playing), elapsed):
+                now = clock["now"]
+                if event.kind == "barge_in":
+                    self._cut(result, now)
+                    log(now, "barge_in", heard=event.text)
+                elif event.kind in ("overlap_ignored", "turn_ignored"):
+                    log(now, event.kind, heard=event.text)
+                elif event.kind == "backchannel":
+                    index = len(extras)
+                    extras.append(Chunk(BACKCHANNEL_CLIPS[index % len(BACKCHANNEL_CLIPS)], now, self.backchannel_audio[index % len(self.backchannel_audio)]))
+                    log(now, "backchannel")
+                elif event.kind == "partial":
+                    heard = taker.hear(event.start, event.end)
+                    if heard and hasattr(self.llm, "prime"):
+                        self.llm.prime(self.settings.system, self.settings.effort, result.history, heard)
+                elif event.kind == "candidate":
+                    speculation = (taker.last_voice, self._prepare(span(event.start, event.end), now, result.history))
+                    if speculation[1] is not None:
+                        clock["busy"] = max(clock["busy"], speculation[1]["ready_at"])
+                    log(now, "candidate")
+                elif event.kind == "endpoint":
+                    log(event.t, "endpoint", turn_prob=round(event.turn_prob, 3))
+                    if speculation and speculation[0] == taker.last_voice and speculation[1] is not None:
+                        reply = self._commit(speculation[1], now, result)
+                    else:
+                        reply = self._respond(span(event.start, event.end), now, result)
+                    speculation = None
+                    if reply is not None:
+                        clock["busy"] = reply.costs["first_audio_ready_at"]
+                        log(reply.first_audio_at, "reply_start", text=reply.user_text, cue_suffix=reply.cue_suffix)
+
+        for chunk in [c for r in result.replies for c in r.chunks] + extras:
+            self._mix(result.output, chunk)
+        result.output = result.output[: int(total_s * OUTPUT_RATE)]
+        return result
+
+    def _prime(self, history: list[Turn]):
+        if hasattr(self.llm, "prime"):
+            self.llm.prime(self.settings.system, self.settings.effort, history)
+        if self.floor is not None:
+            self.floor.prime(history)
+
+    def _cut(self, result: Result, t: float):
+        for reply in result.replies:
+            touched = False
+            for c in reply.chunks:
+                if c.cut_at is None and c.end > t:
+                    c.cut_at = max(t, c.start)
+                    touched = True
+            if touched and reply.interrupted_at is None:
+                reply.interrupted_at = t
+                spoken = spoken_text(reply, t)
+                result.history[reply.turn_index] = Turn("assistant", spoken + " —" if spoken else "—")
+                self._prime(result.history)
+
+    def _mix(self, output: np.ndarray, chunk: Chunk):
+        start = int(chunk.start * OUTPUT_RATE)
+        stop = int(chunk.end * OUTPUT_RATE)
+        audio = chunk.audio[: max(0, stop - start)].copy()
+        if chunk.cut_at is not None and len(audio):
+            fade = min(len(audio), int(FADE_S * OUTPUT_RATE))
+            audio[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+        end = min(len(output), start + len(audio))
+        if end > start:
+            output[start:end] += audio[: end - start]
+
+    def _prepare(self, turn_audio: np.ndarray, at: float, history: list[Turn]) -> dict | None:
+        scale = self.settings.cost_scale
+        started = time.perf_counter()
+        text, words = self._recognize_with_words(turn_audio)
+        asr_s = (time.perf_counter() - started) * scale
+        if not text:
+            return None
+        cue_suffix = ""
+        style = None
+        cue_s = 0.0
+        if self.prosody is not None:
+            began_cue = time.perf_counter()
+            tp = self.prosody.analyze(turn_audio, text, words)
+            cue_s = (time.perf_counter() - began_cue) * scale
+            cue_suffix = tp.formatted
+            style = tp.style
+        user_turn = Turn("user", text, cue_suffix=cue_suffix)
+        phrases: list[tuple[str, float]] = []
+        stats = generate_reply(self.llm, self.settings, history + [user_turn], lambda phrase, ready: phrases.append((phrase, ready * scale)))
+        rendered = []
+        tts_done = tts_total = 0.0
+        for phrase, ready in phrases:
+            began = time.perf_counter()
+            audio = synthesize_with_style(self.voice, phrase, style=style)
+            synth = (time.perf_counter() - began) * scale
+            tts_total += synth
+            tts_done = max(ready, tts_done) + synth
+            rendered.append((phrase, at + asr_s + cue_s + tts_done, audio))
+        return {
+            "text": text,
+            "cue_suffix": cue_suffix,
+            "at": at,
+            "rendered": rendered,
+            "costs": {
+                "asr_s": round(asr_s, 4),
+                "cue_s": round(cue_s, 4),
+                "llm_first_token_s": round(stats.first_token_s * scale, 4),
+                "llm_first_phrase_s": round(phrases[0][1], 4) if phrases else None,
+                "llm_total_s": round(stats.total_s * scale, 4),
+                "tokens": stats.tokens,
+                "tts_total_s": round(tts_total, 4),
+            },
+            "ready_at": rendered[0][1] if rendered else at + asr_s + cue_s,
+        }
+
+    def _commit(self, prepared: dict, endpoint_at: float, result: Result) -> Reply:
+        chunks: list[Chunk] = []
+        previous_end = endpoint_at
+        for phrase, ready, audio in prepared["rendered"]:
+            chunk = Chunk(phrase, max(ready, previous_end, endpoint_at), audio)
+            chunks.append(chunk)
+            previous_end = chunk.end
+        result.history.append(Turn("user", prepared["text"], cue_suffix=prepared["cue_suffix"]))
+        result.history.append(Turn("assistant", " ".join(c.text for c in chunks)))
+        self._prime(result.history)
+        costs = prepared["costs"] | {"first_audio_ready_at": chunks[0].start if chunks else endpoint_at, "speculated": prepared["at"] < endpoint_at}
+        reply = Reply(prepared["text"], endpoint_at, chunks, costs, len(result.history) - 1, cue_suffix=prepared["cue_suffix"])
+        result.replies.append(reply)
+        return reply
+
+    def _respond(self, turn_audio: np.ndarray, at: float, result: Result) -> Reply | None:
+        prepared = self._prepare(turn_audio, at, result.history)
+        return None if prepared is None else self._commit(prepared, at, result)
+
+
+def spoken_text(reply: Reply, t: float) -> str:
+    said = []
+    for c in reply.chunks:
+        if c.start >= t:
+            break
+        full = len(c.audio) / OUTPUT_RATE
+        fraction = min(1.0, (t - c.start) / full) if full else 1.0
+        words = c.text.split()
+        said.extend(words[: int(round(len(words) * fraction))])
+    return " ".join(said)
