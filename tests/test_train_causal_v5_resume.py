@@ -64,3 +64,17 @@ def test_validate_resume_ckpt_dims() -> None:
         v5._validate_resume_ckpt({"frame_dim": 96, "tick_dim": 160}, 112, 160)
     with pytest.raises(ValueError):
         v5._validate_resume_ckpt({"frame_dim": 112, "tick_dim": 128}, 112, 160)
+
+
+def test_group_development_speakers_by_majority_with_stable_ties():
+    rows = [dict(corpus="extra", speaker="a", fold=f) for f in [3, 2, 1, 2]]
+    rows += [dict(corpus="other", speaker="a", fold=f) for f in [4, 3]]
+    v5.group_speaker_folds(rows)
+    assert [r["fold"] for r in rows] == [2, 2, 2, 2, 3, 3]
+
+
+@pytest.mark.parametrize("corpus,folds", [("meld", [-1, 0]), ("cremad", [0, 1]), ("ravdess", [3, 4])])
+def test_grouping_never_reassigns_protected_speakers(corpus, folds):
+    rows = [dict(corpus=corpus, speaker="a", fold=f) for f in folds]
+    with pytest.raises(ValueError):
+        v5.group_speaker_folds(rows)

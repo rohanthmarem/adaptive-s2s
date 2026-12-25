@@ -102,6 +102,21 @@ def load_all_v5_affect_corpora(
     return X_all, M_all, meta
 
 
+def group_speaker_folds(records: list[dict]) -> None:
+    groups = collections.defaultdict(list)
+    for row in records:
+        groups[(row["corpus"], row["speaker"])].append(row)
+    for key, rows in groups.items():
+        counts = collections.Counter(int(row["fold"]) for row in rows)
+        if len(counts) == 1:
+            continue
+        if -1 in counts or key[0] in {"cremad", "ravdess"}:
+            raise ValueError(f"Conflicting protected speaker folds for {key}")
+        fold = min(counts, key=lambda f: (-counts[f], f))
+        for row in rows:
+            row["fold"] = fold
+
+
 def masked_event_loss(logits: torch.Tensor, labels: torch.Tensor, pos_weight: torch.Tensor) -> torch.Tensor:
     valid = labels >= 0
     losses = F.binary_cross_entropy_with_logits(
@@ -375,6 +390,8 @@ def train_v5_model(
     frame_dim: int = 112,
     tick_dim: int = 160,
     tag: str = "main",
+    learning_rate: float = 2.4e-3,
+    init_v4: Path | None = None,
 ) -> tuple[CausalProsodyStudent, dict, float, np.ndarray, float]:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -388,10 +405,15 @@ def train_v5_model(
         with_overlap_head=True,
         with_affect_head=True,
     ).to(device)
+    if init_v4 is not None:
+        state = torch.load(init_v4, map_location="cpu", weights_only=True)
+        if state["version"] != "causal_prosody_v4":
+            raise ValueError("Expected v4 weights")
+        model.load_state_dict(state["weights"])
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[v5 {tag}] Model params={n_params:,} (frame_dim={frame_dim}, tick_dim={tick_dim}) train={len(train_idx)} val={len(val_idx)}", flush=True)
 
-    opt = torch.optim.AdamW(model.parameters(), lr=2.4e-3, weight_decay=2e-4)
+    opt = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=2e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=8e-5)
 
     # Precompute tensors for auxiliary tasks (already torch tensors from v3/v4 loaders)
@@ -769,7 +791,15 @@ def main() -> None:
     p.add_argument("--tick-dim", type=int, default=160)
     p.add_argument("--skip-oof", action="store_true")
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--learning-rate", type=float, default=2.4e-3)
+    p.add_argument("--init-v4", type=Path)
+    p.add_argument("--validation-fold", type=int, choices=range(5), default=0)
+    p.add_argument("--group-speakers", action="store_true")
     args = p.parse_args()
+    if args.init_v4 and (args.validation_fold != 4 or not args.skip_oof or args.resume):
+        p.error("v4 requires validation fold 4, --skip-oof and a fresh main run")
+    if args.group_speakers and args.resume:
+        p.error("Grouped speaker splits require a fresh run")
 
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -802,9 +832,11 @@ def main() -> None:
         corpora=args.corpora,
     )
 
+    if args.group_speakers:
+        group_speaker_folds(meta_aff)
     test_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) == -1], dtype=np.int64)
-    val_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) == 0], dtype=np.int64)
-    train_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) >= 1], dtype=np.int64)
+    val_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) == args.validation_fold], dtype=np.int64)
+    train_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) not in (-1, args.validation_fold)], dtype=np.int64)
     dev_idx = np.asarray([i for i, r in enumerate(meta_aff) if int(r["fold"]) >= 0], dtype=np.int64)
 
     # Verify zero speaker leakage between train/val and held-out test
@@ -843,6 +875,8 @@ def main() -> None:
             val_idx=val_idx,
             device=device,
             steps=args.steps,
+            init_v4=args.init_v4,
+            learning_rate=args.learning_rate,
             frame_dim=args.frame_dim,
             tick_dim=args.tick_dim,
             tag="main",
@@ -934,6 +968,7 @@ def main() -> None:
                     val_idx=f_val,
                     device=device,
                     steps=args.oof_steps,
+                    learning_rate=args.learning_rate,
                     seed=100 + fold,
                     frame_dim=args.frame_dim,
                     tick_dim=args.tick_dim,
