@@ -1,0 +1,276 @@
+{
+  "study_version": "inkling-prolific-pilot-v2-multiemotion",
+  "target_speakers": 30,
+  "takes_per_speaker": 24,
+  "sample_rate_hz": 16000,
+  "preference_choices": [
+    {
+      "id": "acknowledge_direct",
+      "label": "Acknowledge plainly & move on",
+      "description": "Respond matter-of-factly at face value without reading extra emotion or second-guessing."
+    },
+    {
+      "id": "clarify_gentle",
+      "label": "Briefly clarify / offer an alternative",
+      "description": "Ask one short, natural question offering an easy alternative before treating it as settled."
+    },
+    {
+      "id": "empathize_support",
+      "label": "Warm empathy / gentle check-in",
+      "description": "Respond gently and supportively to the setback, sadness, or stress without diagnosing feelings."
+    },
+    {
+      "id": "deescalate_ack",
+      "label": "Calm grounded validation (frustration)",
+      "description": "Validate why the situation is frustrating in a steady, grounded voice and focus on next steps."
+    },
+    {
+      "id": "match_warmth",
+      "label": "Match warmth / celebrate",
+      "description": "Share the positive energy, relief, or excitement naturally."
+    },
+    {
+      "id": "read_sarcasm",
+      "label": "Catch the dry sarcasm / irony",
+      "description": "Recognize I meant the opposite of my literal words with a brief knowing reply."
+    },
+    {
+      "id": "wait_hold",
+      "label": "Wait / hold off",
+      "description": "Do not proceed or confirm yet — hold off until I explicitly give the go-ahead."
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "p01_friday_review",
+      "kind": "paired_contrast",
+      "domain": "scheduling_hesitation",
+      "assistant_prompt": "Could Friday afternoon work for the design review?",
+      "spoken_phrase": "Friday works",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "firm",
+          "private_constraint": "Your Friday afternoon is completely open and you are happy to use that slot. Say the phrase naturally as someone ready to settle it."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "hesitant",
+          "private_constraint": "You probably have a conflicting errand Friday afternoon and feel reluctant, though you don't want to say no outright. Say the exact same words naturally."
+        }
+      ]
+    },
+    {
+      "scenario_id": "p02_rollout_notes",
+      "kind": "paired_contrast",
+      "domain": "ownership_hesitation",
+      "assistant_prompt": "Do you want to own the rollout notes before Thursday?",
+      "spoken_phrase": "Sure, I can take that part",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "firm",
+          "private_constraint": "You have plenty of bandwidth and genuinely want to handle the rollout notes."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "hesitant",
+          "private_constraint": "Your week is already overloaded and you're only saying yes out of politeness — you'd welcome splitting the task."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e01_team_move_happy_sad",
+      "kind": "emotion_contrast",
+      "domain": "work_news",
+      "assistant_prompt": "Oh, today was the big reorg meeting. And?",
+      "spoken_phrase": "They're moving me to a different team.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "happy",
+          "private_constraint": "You are thrilled — this is the exact dream team you've been hoping to transfer to for months. Speak with genuine warmth and excitement."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "sad",
+          "private_constraint": "You loved your current teammates and feel genuinely deflated and heavy about being moved away from them. Speak quietly and heavily."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e02_flight_happy_angry",
+      "kind": "emotion_contrast",
+      "domain": "travel_news",
+      "assistant_prompt": "You got an email from the airline? What did it say?",
+      "spoken_phrase": "They moved my flight to Thursday.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "happy",
+          "private_constraint": "You're delighted — two extra days at home to pack and catch your breath is a huge relief. Speak cheerfully."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "angry",
+          "private_constraint": "You are furious — the airline bumped you two days without asking and you'll miss key meetings. Speak sharply and frustrated."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e03_final_grade_sad_neutral",
+      "kind": "emotion_contrast",
+      "domain": "personal_news",
+      "assistant_prompt": "The grades were posted this morning. Did you look already?",
+      "spoken_phrase": "I got a C on the final.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "sad",
+          "private_constraint": "You studied for weeks hoping for an A and feel genuinely crushed and disappointed. Speak softly and downcast."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "neutral",
+          "private_constraint": "You're totally fine with it — it's just a plain fact and you want to move on matter-of-factly. Speak evenly and neutrally."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e04_kitchen_angry_calm",
+      "kind": "emotion_contrast",
+      "domain": "project_delay",
+      "assistant_prompt": "The contractor came by today. Where did you land on the schedule?",
+      "spoken_phrase": "It's going to take another two months.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "angry",
+          "private_constraint": "He's already blown past two deadlines and you are fed up and exasperated. Speak firmly and frustrated."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "calm",
+          "private_constraint": "You expected worse and feel calm and matter-of-fact about waiting two more months. Speak calmly and steadily."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e05_start_monday_fearful_happy",
+      "kind": "emotion_contrast",
+      "domain": "job_offer",
+      "assistant_prompt": "Have you heard back from the interview panel yet?",
+      "spoken_phrase": "They want me to start on Monday.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "fearful",
+          "private_constraint": "You feel anxious and overwhelmed — Monday is way too soon to wrap up everything and you're worried you can't handle it in time. Speak tensely and nervously."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "happy",
+          "private_constraint": "You're thrilled to get the offer and can't wait to jump in on Monday. Speak warmly and excitedly."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e06_new_layout_sarcastic_sincere",
+      "kind": "emotion_contrast",
+      "domain": "sarcasm_sincerity",
+      "assistant_prompt": "They moved all the buttons around in the update. How do you like it?",
+      "spoken_phrase": "Yeah, it's a real improvement.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "sarcastic",
+          "private_constraint": "You hate the new layout — nothing is where it used to be. Deliver the words with dry, deadpan sarcasm so the opposite meaning is unmistakable."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "sincere",
+          "private_constraint": "You genuinely love the new layout — it's cleaner and faster. Speak warmly and sincerely."
+        }
+      ]
+    },
+    {
+      "scenario_id": "e07_team_lead_surprised_neutral",
+      "kind": "emotion_contrast",
+      "domain": "surprise_news",
+      "assistant_prompt": "How was your performance review? What's the verdict?",
+      "spoken_phrase": "They're giving me a team of my own.",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "surprised",
+          "private_constraint": "You are completely caught off guard — you never expected a promotion today and your voice rises with genuine astonishment."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "neutral",
+          "private_constraint": "You've been expecting this handoff for months and are just sharing it plainly and matter-of-factly."
+        }
+      ]
+    },
+    {
+      "scenario_id": "c01_explicit_override_confirm",
+      "kind": "invariance_control",
+      "expected_invariant_action": "acknowledge_direct",
+      "domain": "control_confirm",
+      "assistant_prompt": "Want me to lock in Thursday at three for the client call?",
+      "spoken_phrase": "Yes, definitely lock in Thursday at three, I already checked my calendar",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "steady_calm",
+          "private_constraint": "You definitely want Thursday at three booked. Speak calmly and clearly."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "tired_trailing",
+          "private_constraint": "You STILL definitely want Thursday at three booked (you already checked!), you're just exhausted and trailing off at the end of a long day."
+        }
+      ]
+    },
+    {
+      "scenario_id": "c02_explicit_override_hold",
+      "kind": "invariance_control",
+      "expected_invariant_action": "wait_hold",
+      "domain": "control_hold",
+      "assistant_prompt": "Should I send the calendar invite for Monday morning now?",
+      "spoken_phrase": "Wait, hold off on Monday until I check with Priya",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "upbeat_brisk",
+          "private_constraint": "You strictly want the assistant to hold off, even though you're in an upbeat, energetic mood."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "flat_slow",
+          "private_constraint": "You strictly want the assistant to hold off, speaking slowly and flatly."
+        }
+      ]
+    },
+    {
+      "scenario_id": "c03_factual_query_invariant",
+      "kind": "invariance_control",
+      "expected_invariant_action": "acknowledge_direct",
+      "domain": "control_factual",
+      "assistant_prompt": "Ready to move on to the afternoon schedule?",
+      "spoken_phrase": "Remind me what time the architecture review starts",
+      "takes": [
+        {
+          "take_key": "A",
+          "intended_delivery": "direct",
+          "private_constraint": "You just want the start time plainly and concisely."
+        },
+        {
+          "take_key": "B",
+          "intended_delivery": "frustrated_rushed",
+          "private_constraint": "You're stressed and frustrated while searching your notes, yet you STILL just want the start time plainly without any therapy talk."
+        }
+      ]
+    }
+  ]
+}

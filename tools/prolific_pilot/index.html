@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inkling Voice Delivery &amp; Preference Pilot</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    display: flex; justify-content: center; padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 720px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-bottom: 18px;
+  }
+  h1 { margin: 0 0 8px; font-size: 1.45rem; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  .progress {
+    height: 8px; background: #0b1220; border-radius: 99px; overflow: hidden; margin: 12px 0 6px;
+  }
+  .progress > div { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+  .box {
+    background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 12px 0;
+  }
+  .constraint { border-left: 4px solid var(--amber); }
+  .phrase {
+    font-size: 1.35rem; font-weight: 700; color: var(--accent); text-align: center;
+    letter-spacing: 0.01em; padding: 14px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 18px; font-size: 0.96rem; font-weight: 600;
+    background: #0b1220; color: var(--text); transition: all 0.15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+  .btn-record { background: #dc2626; color: #fff; border-color: #ef4444; }
+  .btn-record.active { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+  .choice-grid { display: grid; gap: 10px; margin: 12px 0; }
+  .choice {
+    text-align: left; padding: 12px 14px; border: 1px solid var(--border);
+    border-radius: 10px; background: #0b1220;
+  }
+  .choice.selected { border-color: var(--green); background: rgba(52, 211, 153, 0.12); }
+  .choice strong { display: block; color: var(--text); }
+  .choice span { font-size: 0.86rem; color: var(--muted); }
+  .meter { height: 10px; background: #0b1220; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .meter > div { height: 100%; width: 0%; background: var(--green); transition: width 0.08s; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 0.78rem; background: #0b1220; border: 1px solid var(--border); color: var(--muted); }
+  .hidden { display: none; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+  .err { color: var(--red); }
+  audio { width: 100%; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Inkling Voice Delivery &amp; Preference Study</h1>
+      <span id="pidBadge" class="pill">PID: local</span>
+    </div>
+    <div class="progress"><div id="progBar" style="width: 0%;"></div></div>
+    <div id="progText" class="muted">Step 1 of 3: Consent &amp; Microphone Check</div>
+  </div>
+
+  <!-- Stage 1: Consent + Mic Check -->
+  <div id="stageConsent" class="card">
+    <h2>1. Consent &amp; Microphone Check</h2>
+    <p class="muted">
+      You will record <strong>24 short spoken replies</strong> (12 brief everyday workplace &amp; life scenarios, 2 takes each)
+      and after each take tell us how you would want a voice assistant to respond.
+      Your audio is recorded as 16 kHz WAV and used solely for speech-assistant research.
+    </p>
+    <div class="box">
+      <label style="display:flex; gap:10px; cursor:pointer; align-items:flex-start;">
+        <input type="checkbox" id="consentBox" style="margin-top:4px;" />
+        <span>I consent to having my voice recordings and response preference labels saved for speech-to-speech assistant research. I am in a quiet space with a working microphone.</span>
+      </label>
+    </div>
+    <div class="box">
+      <div class="row">
+        <button id="btnMicCheck">Test Microphone (2.5s)</button>
+        <span id="micStatus" class="muted">Say "Testing one two three" at normal speaking volume.</span>
+      </div>
+      <div class="meter"><div id="micLevel"></div></div>
+    </div>
+    <div class="row" style="margin-top:16px; justify-content:flex-end;">
+      <button id="btnStart" class="btn-primary" disabled>Start Recording Takes</button>
+    </div>
+  </div>
+
+  <!-- Stage 2: Recording + Independent Preference Labeling -->
+  <div id="stageTask" class="card hidden">
+    <div class="row" style="justify-content:space-between;">
+      <h2 id="taskHeader">Take 1 / 20</h2>
+      <span id="domainPill" class="pill"></span>
+    </div>
+
+    <div class="box">
+      <div class="muted">Assistant asks you:</div>
+      <div id="assistantPrompt" style="font-size:1.06rem; margin-top:4px;"></div>
+    </div>
+
+    <div class="box constraint">
+      <div class="muted">Your private situation (read silently — do not say this aloud):</div>
+      <div id="privateConstraint" style="margin-top:4px;"></div>
+    </div>
+
+    <div class="box phrase">
+      <div class="muted" style="font-size:0.82rem; font-weight:400; margin-bottom:4px;">Speak ONLY these exact words aloud:</div>
+      <span id="spokenPhrase"></span>
+    </div>
+
+    <div class="row" style="margin:14px 0;">
+      <button id="btnRecord" class="btn-record">Start Recording</button>
+      <button id="btnStop" disabled>Stop Recording</button>
+      <span id="recTimer" class="muted"></span>
+    </div>
+    <audio id="playback" controls class="hidden"></audio>
+    <div id="takeQuality" class="muted" style="margin-top:6px;"></div>
+
+    <!-- Independent Preference Question (shown after recording) -->
+    <div id="prefSection" class="hidden" style="margin-top:18px; border-top:1px solid var(--border); padding-top:16px;">
+      <h2>How should Inkling respond to the take you just recorded?</h2>
+      <p class="muted">Listen back if helpful, then choose what you genuinely want the assistant to do next.</p>
+      <div id="choiceGrid" class="choice-grid"></div>
+      <div class="row" style="margin-top:12px;">
+        <span class="muted">How sure are you?</span>
+        <select id="certaintySel" style="background:#0b1220;color:#f1f5f9;border:1px solid var(--border);border-radius:8px;padding:6px 10px;">
+          <option value="5">5 — Very sure</option>
+          <option value="4">4 — Mostly sure</option>
+          <option value="3" selected>3 — Moderately sure</option>
+          <option value="2">2 — Slightly unsure</option>
+          <option value="1">1 — Not sure</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:16px; justify-content:space-between;">
+        <span id="saveMsg" class="muted"></span>
+        <button id="btnNext" class="btn-primary" disabled>Save &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage 3: Completion -->
+  <div id="stageDone" class="card hidden">
+    <h2 class="ok">All Takes Complete — Thank You!</h2>
+    <p>Your Prolific completion code is:</p>
+    <div class="box phrase" id="completionCodeBox"></div>
+    <div class="row" style="justify-content:center; margin:14px 0;">
+      <a id="prolificRedirect" href="#" target="_blank" rel="noopener" style="text-decoration:none;">
+        <button type="button" class="btn-primary">Return to Prolific &amp; Submit</button>
+      </a>
+      <button type="button" id="btnCopyCode">Copy Code</button>
+    </div>
+    <p class="muted" id="copyStatus">Click the button above or paste the completion code directly into Prolific.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const qs = new URLSearchParams(window.location.search);
+  const PID = qs.get("PROLIFIC_PID") || `local_${Math.random().toString(36).slice(2, 8)}`;
+  const STUDY_ID = qs.get("STUDY_ID") || "local";
+  const SESSION_ID = qs.get("SESSION_ID") || "local";
+  document.getElementById("pidBadge").textContent = `PID: ${PID}`;
+
+  let config = null;
+  let tasks = [];
+  let idx = 0;
+  let micOk = false;
+  let micStats = {};
+  let audioCtx = null;
+  let mediaStream = null;
+  let processor = null;
+  let recordedChunks = [];
+  let recordStartMs = 0;
+  let timerHandle = null;
+  let currentWavB64 = null;
+  let selectedPref = null;
+  let rerecordCount = 0;
+  let qualityBypassCount = 0;
+
+  function showCompletion(code) {
+    const finalCode = code || (config && config.completion_code) || "INKLING_PILOT_DONE";
+    document.getElementById("progBar").style.width = "100%";
+    document.getElementById("progText").textContent = `Completed ${tasks.length} of ${tasks.length} takes!`;
+    document.getElementById("stageConsent").classList.add("hidden");
+    document.getElementById("stageTask").classList.add("hidden");
+    document.getElementById("stageDone").classList.remove("hidden");
+    document.getElementById("completionCodeBox").textContent = finalCode;
+    document.getElementById("prolificRedirect").href = `https://app.prolific.com/submissions/complete?cc=${encodeURIComponent(finalCode)}`;
+    if (mediaStream) mediaStream.getTracks().forEach((tr) => tr.stop());
+  }
+
+  document.getElementById("btnCopyCode").addEventListener("click", async () => {
+    const code = document.getElementById("completionCodeBox").textContent.trim();
+    try {
+      await navigator.clipboard.writeText(code);
+      document.getElementById("copyStatus").innerHTML = `<span class="ok">Copied "${code}" to clipboard.</span>`;
+    } catch (_) {
+      document.getElementById("copyStatus").textContent = `Copy manually: ${code}`;
+    }
+  });
+
+  function hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return () => {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function resampleLinear(samples, srcRate, dstRate) {
+    if (srcRate === dstRate) return samples;
+    const ratio = srcRate / dstRate;
+    const newLen = Math.max(1, Math.round(samples.length / ratio));
+    const out = new Float32Array(newLen);
+    for (let i = 0; i < newLen; i++) {
+      const pos = i * ratio;
+      const i0 = Math.floor(pos);
+      const i1 = Math.min(samples.length - 1, i0 + 1);
+      const frac = pos - i0;
+      out[i] = samples[i0] * (1 - frac) + samples[i1] * frac;
+    }
+    return out;
+  }
+
+  function encodeWav16k(floatSamples, srcRate) {
+    const resampled = resampleLinear(floatSamples, srcRate, 16000);
+    const buf = new ArrayBuffer(44 + resampled.length * 2);
+    const view = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + resampled.length * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true);
+    view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, resampled.length * 2, true);
+    let offset = 44;
+    for (let i = 0; i < resampled.length; i++) {
+      const s = Math.max(-1, Math.min(1, resampled[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      offset += 2;
+    }
+    return new Uint8Array(buf);
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function flattenChunks(chunks) {
+    const total = chunks.reduce((a, b) => a + b.length, 0);
+    const out = new Float32Array(total);
+    let off = 0;
+    for (const c of chunks) { out.set(c, off); off += c.length; }
+    return out;
+  }
+
+  async function ensureMic() {
+    if (!mediaStream) {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
+      });
+    }
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+  }
+
+  function updateStartEnabled() {
+    document.getElementById("btnStart").disabled = !(document.getElementById("consentBox").checked && micOk);
+  }
+  document.getElementById("consentBox").addEventListener("change", updateStartEnabled);
+
+  document.getElementById("btnMicCheck").addEventListener("click", async () => {
+    const status = document.getElementById("micStatus");
+    const level = document.getElementById("micLevel");
+    try {
+      await ensureMic();
+      status.textContent = "Listening for 2.5 seconds — speak now...";
+      const src = audioCtx.createMediaStreamSource(mediaStream);
+      const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      proc.onaudioprocess = (e) => {
+        const ch = new Float32Array(e.inputBuffer.getChannelData(0));
+        chunks.push(ch);
+        let sum = 0;
+        for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
+        const rms = Math.sqrt(sum / ch.length);
+        level.style.width = `${Math.min(100, Math.round(rms * 420))}%`;
+      };
+      src.connect(proc);
+      proc.connect(audioCtx.destination);
+      await new Promise((r) => setTimeout(r, 2500));
+      proc.disconnect(); src.disconnect();
+      const pcm = flattenChunks(chunks);
+      let sum = 0, peak = 0;
+      for (let i = 0; i < pcm.length; i++) { sum += pcm[i] * pcm[i]; peak = Math.max(peak, Math.abs(pcm[i])); }
+      const rmsDb = 20 * Math.log10(Math.max(Math.sqrt(sum / Math.max(1, pcm.length)), 1e-7));
+      micStats = { rms_db: Number(rmsDb.toFixed(2)), peak: Number(peak.toFixed(4)), sample_rate: audioCtx.sampleRate };
+      if (rmsDb < -46) {
+        micOk = false;
+        status.innerHTML = `<span class="err">Too quiet (${rmsDb.toFixed(1)} dB). Move closer to mic and retry.</span>`;
+      } else if (peak > 0.99) {
+        micOk = true;
+        status.innerHTML = `<span class="warn">Mic detected (${rmsDb.toFixed(1)} dB, slightly loud — back up slightly).</span>`;
+      } else {
+        micOk = true;
+        status.innerHTML = `<span class="ok">Mic looks good! (${rmsDb.toFixed(1)} dB)</span>`;
+      }
+      updateStartEnabled();
+    } catch (err) {
+      status.innerHTML = `<span class="err">Microphone access failed: ${err.message}</span>`;
+    }
+  });
+
+  document.getElementById("btnStart").addEventListener("click", async () => {
+    await fetch("/api/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        participant_id: PID, study_id: STUDY_ID, session_id: SESSION_ID,
+        consent_audio_research: true, mic_check: micStats
+      })
+    });
+    document.getElementById("stageConsent").classList.add("hidden");
+    document.getElementById("stageTask").classList.remove("hidden");
+    renderCurrentTask();
+  });
+
+  function renderCurrentTask() {
+    if (idx >= tasks.length) {
+      showCompletion(config && config.completion_code);
+      return;
+    }
+    const t = tasks[idx];
+    currentWavB64 = null;
+    selectedPref = null;
+    rerecordCount = 0;
+    qualityBypassCount = 0;
+    document.getElementById("progBar").style.width = `${Math.round((idx / tasks.length) * 100)}%`;
+    document.getElementById("progText").textContent = `Take ${idx + 1} of ${tasks.length}`;
+    document.getElementById("taskHeader").textContent = `Take ${idx + 1} / ${tasks.length}`;
+    document.getElementById("domainPill").textContent = `${t.domain} (${t.kind === "invariance_control" ? "control" : "pair"})`;
+    document.getElementById("assistantPrompt").textContent = `"${t.assistant_prompt}"`;
+    document.getElementById("privateConstraint").textContent = t.private_constraint;
+    document.getElementById("spokenPhrase").textContent = `"${t.spoken_phrase}"`;
+    document.getElementById("playback").classList.add("hidden");
+    document.getElementById("prefSection").classList.add("hidden");
+    document.getElementById("takeQuality").textContent = "";
+    document.getElementById("saveMsg").textContent = "";
+    document.getElementById("btnNext").disabled = true;
+    document.getElementById("btnRecord").textContent = "Start Recording";
+
+    const grid = document.getElementById("choiceGrid");
+    grid.innerHTML = "";
+    for (const ch of config.study.preference_choices) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.innerHTML = `<strong>${ch.label}</strong><span>${ch.description}</span>`;
+      btn.addEventListener("click", () => {
+        selectedPref = ch.id;
+        for (const el of grid.children) el.classList.remove("selected");
+        btn.classList.add("selected");
+        document.getElementById("btnNext").disabled = !currentWavB64;
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  document.getElementById("btnRecord").addEventListener("click", async () => {
+    await ensureMic();
+    if (currentWavB64) rerecordCount += 1;
+    recordedChunks = [];
+    const src = audioCtx.createMediaStreamSource(mediaStream);
+    processor = audioCtx.createScriptProcessor(4096, 1, 1);
+    processor.onaudioprocess = (e) => {
+      recordedChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    };
+    src.connect(processor);
+    processor.connect(audioCtx.destination);
+    processor._src = src;
+
+    recordStartMs = Date.now();
+    document.getElementById("btnRecord").disabled = true;
+    document.getElementById("btnRecord").classList.add("active");
+    document.getElementById("btnStop").disabled = false;
+    timerHandle = setInterval(() => {
+      const sec = ((Date.now() - recordStartMs) / 1000).toFixed(1);
+      document.getElementById("recTimer").textContent = `Recording: ${sec}s`;
+    }, 100);
+  });
+
+  document.getElementById("btnStop").addEventListener("click", () => {
+    if (!processor) return;
+    clearInterval(timerHandle);
+    processor.disconnect();
+    processor._src.disconnect();
+    processor = null;
+
+    const pcm = flattenChunks(recordedChunks);
+    const wavBytes = encodeWav16k(pcm, audioCtx.sampleRate);
+    currentWavB64 = bytesToBase64(wavBytes);
+    const blob = new Blob([wavBytes], { type: "audio/wav" });
+    const player = document.getElementById("playback");
+    player.src = URL.createObjectURL(blob);
+    player.classList.remove("hidden");
+
+    const durS = (pcm.length / audioCtx.sampleRate).toFixed(2);
+    document.getElementById("recTimer").textContent = `Recorded ${durS}s`;
+    document.getElementById("btnRecord").disabled = false;
+    document.getElementById("btnRecord").classList.remove("active");
+    document.getElementById("btnRecord").textContent = "Re-record Take";
+    document.getElementById("btnStop").disabled = true;
+    document.getElementById("prefSection").classList.remove("hidden");
+    document.getElementById("btnNext").disabled = !selectedPref;
+  });
+
+  document.getElementById("btnNext").addEventListener("click", async () => {
+    const t = tasks[idx];
+    const btn = document.getElementById("btnNext");
+    btn.disabled = true;
+    document.getElementById("saveMsg").textContent = "Uploading WAV...";
+    const res = await fetch("/api/take", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        participant_id: PID,
+        study_id: STUDY_ID,
+        session_id: SESSION_ID,
+        scenario_id: t.scenario_id,
+        take_key: t.take_key,
+        intended_delivery: t.intended_delivery,
+        kind: t.kind,
+        domain: t.domain,
+        assistant_prompt: t.assistant_prompt,
+        spoken_phrase: t.spoken_phrase,
+        preferred_action: selectedPref,
+        certainty_1_to_5: Number(document.getElementById("certaintySel").value),
+        take_order_index: idx,
+        rerecord_count: rerecordCount,
+        wav_base64: currentWavB64
+      })
+    });
+    const body = await res.json();
+    if (!body.ok) {
+      document.getElementById("saveMsg").innerHTML = `<span class="err">Save failed: ${body.error}</span>`;
+      btn.disabled = false;
+      return;
+    }
+    if (body.quality && !body.quality.quality_ok && qualityBypassCount === 0) {
+      qualityBypassCount += 1;
+      document.getElementById("takeQuality").innerHTML =
+        `<span class="warn">Audio check flagged this take (duration=${body.quality.duration_s}s, level=${body.quality.rms_db} dB, clip=${(body.quality.clip_frac * 100).toFixed(1)}%). Please click "Re-record Take" for a cleaner recording, or click "Save &amp; Continue" again to keep it.</span>`;
+      document.getElementById("saveMsg").textContent = "";
+      btn.disabled = false;
+      return;
+    }
+    idx += 1;
+    if (idx >= tasks.length) {
+      showCompletion(body.completion_code || config.completion_code);
+    } else {
+      renderCurrentTask();
+    }
+  });
+
+  Promise.all([
+    fetch("/api/config").then((r) => r.json()),
+    fetch(`/api/session?participant_id=${encodeURIComponent(PID)}`).then((r) => r.json()).catch(() => ({ consented: false, completed_keys: [] })),
+  ]).then(([cfg, sess]) => {
+      config = cfg;
+      // Deterministic participant-specific randomization: interleave takes so A/B of same scenario aren't adjacent
+      const rng = mulberry32(hashSeed(PID));
+      const round1 = [], round2 = [];
+      for (const sc of cfg.study.scenarios) {
+        const flip = rng() < 0.5;
+        const first = sc.takes[flip ? 1 : 0];
+        const second = sc.takes[flip ? 0 : 1];
+        round1.push({ ...sc, ...first });
+        round2.push({ ...sc, ...second });
+      }
+      const shuffle = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      tasks = [...shuffle(round1), ...shuffle(round2)];
+      // Resume seamlessly if participant reloaded mid-study
+      const doneSet = new Set(sess.completed_keys || []);
+      if (sess.consented && doneSet.size > 0) {
+        const nextIdx = tasks.findIndex((t) => !doneSet.has(`${t.scenario_id}:${t.take_key}`));
+        idx = nextIdx === -1 ? tasks.length : nextIdx;
+        document.getElementById("stageConsent").classList.add("hidden");
+        if (idx >= tasks.length) {
+          showCompletion(cfg.completion_code);
+        } else {
+          document.getElementById("stageTask").classList.remove("hidden");
+          renderCurrentTask();
+        }
+      }
+    });
+})();
+</script>
+</body>
+</html>
