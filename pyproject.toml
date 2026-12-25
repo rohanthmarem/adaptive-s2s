@@ -19,7 +19,11 @@ dependencies = [
 mlx = ["mlx-lm; platform_system == 'Darwin' and platform_machine == 'arm64'"]
 mic = ["sounddevice"]
 affect = ["funasr", "torch", "torchaudio"]
-dev = ["pytest"]
+delivery = ["torch>=2.2", "onnxruntime", "rustymimi==0.4.1"]
+conversation = ["torch>=2.6", "onnxruntime", "transformers>=5,<6", "scikit-learn>=1.5"]
+verbatim = ["crisperwhisper[transformers]==2.2.0"]
+turbo = ["mlx-whisper==0.4.3; platform_system == 'Darwin' and platform_machine == 'arm64'", "rapidfuzz>=3"]
+dev = ["pytest", "torch>=2.6", "httpx", "scikit-learn>=1.5", "rapidfuzz>=3"]
 
 [project.scripts]
 s2s = "adaptive_s2s.cli:main"

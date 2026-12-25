@@ -167,6 +167,30 @@ def common(parser, out="out/turn"):
     parser.add_argument("--play", action="store_true")
 
 
+def run_prosody(args) -> int:
+    from .audio import to_16k
+    from .causal_prosody import CausalProsodyAnalyzer
+
+    audio = to_16k(*load_audio(args.input))
+    analyzer = CausalProsodyAnalyzer.from_checkpoint(Path(args.model) if args.model else None)
+    words = []
+    text = args.text
+    if text is None:
+        from .delivery_words import transcribe_words
+
+        tr = transcribe_words(audio)
+        text = tr.text
+        words = [(w.text, w.start, w.end) for w in tr.words]
+    reading = analyzer.analyze(audio, text, words)
+    payload = reading.to_dict()
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="s2s")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -190,6 +214,14 @@ def main(argv=None) -> int:
     p = subparsers.add_parser("calibrate-tts")
     p.add_argument("--voice", default="af_heart")
     p.set_defaults(func=calibrate_tts)
+    from .delivery import register as register_delivery
+    register_delivery(subparsers)
+    p = subparsers.add_parser("prosody", help="Extract strictly causal word-indexed prosody cues for Inkling 2")
+    p.add_argument("input", help="Input audio WAV path")
+    p.add_argument("--text", help="Optional transcript (skips ASR)")
+    p.add_argument("--model", help="Optional CausalProsodyStudent checkpoint path")
+    p.add_argument("-o", "--out", help="Optional output JSON path")
+    p.set_defaults(func=run_prosody)
     from .demo import run_demo
     p = subparsers.add_parser("demo")
     common(p, "out/demo")
