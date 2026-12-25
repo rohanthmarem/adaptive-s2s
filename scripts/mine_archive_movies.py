@@ -6,7 +6,9 @@ import hashlib
 import json
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import soundfile as sf
@@ -62,11 +64,23 @@ def _download_and_decode_16k(film: dict, work_dir: Path) -> Path:
         print(f"[archive] Downloading {film['title']} from {film['url']}...", flush=True)
         subprocess.run(["curl", "-L", "--fail", "--retry", "3", "-o", str(mp3_path), film["url"]], check=True)
     print(f"[archive] Decoding {mp3_path.name} -> 16 kHz mono WAV...", flush=True)
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3_path), "-ac", "1", "-ar", str(RATE), str(wav_path)],
-        check=True,
-    )
+    with TemporaryDirectory(dir=raw_dir) as stage:
+        output = Path(stage) / wav_path.name
+        subprocess.run(
+            [
+                "nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error",
+                "-filter_threads", "2", "-threads", "2", "-i", str(mp3_path),
+                "-ac", "1", "-ar", str(RATE), "-threads", "2", str(output),
+            ],
+            check=True,
+        )
+        output.replace(wav_path)
     return wav_path
+
+
+def _decode_films(work_dir: Path) -> list[Path]:
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return list(pool.map(lambda film: _download_and_decode_16k(film, work_dir), PD_FILMS))
 
 
 def segment_speech_turns(
@@ -146,11 +160,7 @@ def mine_and_pack_reels(
     whisper = WhisperModel("base.en", device="cpu", compute_type="int8")
 
     selected: list[dict] = []
-    # Download & decode all films in parallel to bypass single-stream Archive.org throttling
-    from concurrent.futures import ThreadPoolExecutor
-
-    with ThreadPoolExecutor(max_workers=len(PD_FILMS)) as pool:
-        wav_paths = list(pool.map(lambda f: _download_and_decode_16k(f, work_dir), PD_FILMS))
+    wav_paths = _decode_films(work_dir)
 
     for film, wav_path in zip(PD_FILMS, wav_paths, strict=True):
         audio, sr = sf.read(wav_path, dtype="float32")
