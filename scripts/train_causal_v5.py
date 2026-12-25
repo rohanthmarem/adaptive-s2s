@@ -899,6 +899,8 @@ def main() -> None:
         ckpt_meta = torch.load(ckpt_path, weights_only=True, map_location="cpu")
         if ckpt_meta.get("version") != "causal_prosody_v5":
             raise ValueError("Expected a v5 checkpoint")
+        if ckpt_meta.get("validation_fold", 0) != args.validation_fold:
+            raise ValueError("Cannot change validation fold when resuming")
         model, quantiles, _ = load_causal_student(ckpt_path)
         _validate_resume_ckpt(ckpt_meta, args.frame_dim, args.tick_dim)
         model = model.to(device)
@@ -948,6 +950,7 @@ def main() -> None:
 
         ckpt = {
             "version": "causal_prosody_v5",
+            "validation_fold": args.validation_fold,
             "in_features": CAUSAL_FEATURES,
             "frame_dim": args.frame_dim,
             "tick_dim": args.tick_dim,

@@ -20,10 +20,10 @@ def agreed(row):
     return row["modal_human_label"] == row["label"] and row["human_agree_acted"] >= 0.5
 
 
-def fit_scores(rows):
+def fit_scores(rows, fold=4):
     good = [r for r in rows if r["evidence"] == "good" and r["affect_probs"]]
-    if not good or any(r["fold"] != 4 for r in good):
-        raise ValueError("Calibration needs fold 4 only")
+    if not good or fold not in range(5) or any(r["fold"] != fold for r in good):
+        raise ValueError(f"Calibration needs fold {fold} only")
     x = np.log(
         np.maximum(1e-5, [[r["affect_probs"][k] for k in AFFECT_LABELS] for r in good])
     )
@@ -59,9 +59,9 @@ def summarize(rows):
     )
 
 
-def evaluate(path, rows):
+def evaluate(path, rows, fold):
     model, q, sha = load_causal_student(path)
-    dev = [r for r in rows if r["fold"] == 4 and agreed(r)]
+    dev = [r for r in rows if r["fold"] == fold and agreed(r)]
     test = [r for r in rows if r["fold"] == -1 and agreed(r)]
     if {r["speaker"] for r in dev} & {r["speaker"] for r in test}:
         raise ValueError("Test speaker in calibration")
@@ -75,9 +75,14 @@ def evaluate(path, rows):
     raw.affect_temperature = 1.0
     raw.affect_logit_bias = ()
     fitted = copy.deepcopy(q)
-    fitted.affect_temperature, fitted.affect_logit_bias = fit_scores(infer(dev, raw))
+    fitted.affect_temperature, fitted.affect_logit_bias = fit_scores(
+        infer(dev, raw), fold
+    )
     result = dict(
-        sha=sha, temperature=fitted.affect_temperature, bias=fitted.affect_logit_bias
+        sha=sha,
+        validation_fold=fold,
+        temperature=fitted.affect_temperature,
+        bias=fitted.affect_logit_bias,
     )
     for name, settings in [("default", q), ("fitted", fitted)]:
         direct = copy.deepcopy(settings)
@@ -100,9 +105,24 @@ def main():
         type=Path,
         default=Path("out/causal_prosody_v4/cache/affect_meta.json"),
     )
+    parser.add_argument("--validation-fold", type=int, choices=range(5))
     args = parser.parse_args()
+    state = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    fold = (
+        4
+        if state.get("version") == "causal_prosody_v4"
+        else state.get("validation_fold")
+    )
+    if fold is None:
+        if args.validation_fold is None:
+            parser.error(
+                "Specify the validation fold used to train this legacy checkpoint"
+            )
+        fold = args.validation_fold
+    elif args.validation_fold is not None and fold != args.validation_fold:
+        parser.error("Validation fold differs from checkpoint")
     torch.set_num_threads(1)
-    result = evaluate(args.checkpoint, json.loads(args.meta.read_text()))
+    result = evaluate(args.checkpoint, json.loads(args.meta.read_text()), fold)
     args.out.write_text(json.dumps(result, indent=2))
 
 
