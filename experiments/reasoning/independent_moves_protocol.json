@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "purpose": "metadata_feasibility_only",
+  "corpus": "University of Edinburgh MATCH NXT 1.0",
+  "released": "2014-05-30",
+  "official": "https://groups.inf.ed.ac.uk/match/",
+  "paper": "https://doi.org/10.1007/s10579-010-9118-8",
+  "attribution": "Georgila, Wolters, Moore and Logie (2010), Language Resources and Evaluation 44, 221–261",
+  "screened_utc": "2026-12-26",
+  "other_candidates": {
+    "Mozilla_Common_Voice_Spontaneous_Speech": {
+      "source": "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/README.md",
+      "license": "CC0",
+      "blockers": ["individual_responses_to_open_prompts", "no_interlocutor_or_target_dialogue_acts"]
+    },
+    "Scalable_Spontaneous_Speech_Dataset": {
+      "source": "https://wavlab-speech.github.io/SSSD/",
+      "paper": "https://www.isca-archive.org/interspeech_2025/sheikh25_interspeech.pdf",
+      "blockers": ["Whisper_transcription", "no_documented_human_target_act_annotations"]
+    },
+    "SpokenWOZ": {
+      "source": "https://spokenwoz.github.io/",
+      "paper": "https://papers.nips.cc/paper_files/paper/2023/file/7b16688a2b053a1b01474ab5c78ce662-Paper-Datasets_and_Benchmarks.pdf",
+      "metadata": "https://huggingface.co/datasets/ssz1111/SpokenWOZ-Train-Text/tree/d3aad10f2e5a37e7e1e84375f0db368b5872a044",
+      "license": "CC-BY-NC-4.0",
+      "inspected": "first_524288_bytes_of_data.json_excluding_validation_ids",
+      "complete_training_dialogues": 7,
+      "turns": 342,
+      "timestamp_fields": ["BeginTime", "EndTime", "ChannelId"],
+      "blockers": ["no_cross_dialogue_person_id_in_schema_or_sample", "user_words_are_ASR", "slot_confirmation_not_validated_as_spontaneous_confirmation_seeking"]
+    },
+    "Columbia_Games": {
+      "source": "https://www.cs.columbia.edu/speech/games-corpus/guidelines-dm.php",
+      "catalog": "https://catalog.ldc.upenn.edu/LDC2021S02",
+      "license": "https://catalog.ldc.upenn.edu/license/columbia-games-corpus-agreement.pdf",
+      "contrast": ["K_check", "A1_acknowledge_or_agree"],
+      "blockers": ["signed_license", "acknowledgement_and_agreement_pooled"]
+    },
+    "Indiana_CReST": {
+      "source": "https://aclanthology.org/L10-1459.pdf",
+      "blockers": ["free_for_research_license_required"]
+    },
+    "RoboHelper_Find": {
+      "source": "https://nlp.lab.uic.edu/resources/",
+      "blockers": ["release_transcripts_and_annotations_only"]
+    },
+    "Portal_Dialogue": {
+      "source": "https://berkeley-nlp.github.io/portal-dialogue-corpus/",
+      "annotations": "https://huggingface.co/datasets/Berkeley-NLP/portal2/blob/dadda54f2ef882aa5b1143c2b6a2868de7bd22c8/README.md",
+      "blockers": ["audio_permission_form", "automatic_dialogue_acts"]
+    },
+    "MULTISIMO": {
+      "source": "https://multisimo.eu/datasets.html",
+      "blockers": ["noncommercial_license_application_by_form"]
+    }
+  },
+  "license": {
+    "embedded": "MATCHcorpus/00LICENCE.txt",
+    "embedded_terms": "https://creativecommons.org/licenses/by-nc-sa/2.5/",
+    "site_terms": "https://groups.inf.ed.ac.uk/match/license.shtml",
+    "scope": "noncommercial_research_only",
+    "shared_outputs": "code_and_aggregate_counts_only",
+    "exclude": [
+      "commercial_use",
+      "redistribution_of_recordings_or_annotations",
+      "individual_transcripts",
+      "participant_assessments"
+    ]
+  },
+  "sources": {
+    "match.zip": {
+      "url": "https://groups.inf.ed.ac.uk/match/corpus/match.zip",
+      "sha256": "89cba3064aaa5126095e03ddbf669c21d9e0cd64619bf5abf5fcb290235feab4"
+    },
+    "chooser.html": {
+      "url": "https://groups.inf.ed.ac.uk/match/download/",
+      "sha256": "2abca67d6faea83f785dfc5482cd9383dc95990085c484ecdf4bf6b352f9497b"
+    },
+    "signals.html": {
+      "url": "https://groups.inf.ed.ac.uk/match/corpus/MATCHcorpus/signals/",
+      "sha256": "611dae64cf10e7bf288dcb31591ccfc79f54a31279dbb89bb308765fa460cc1c"
+    }
+  },
+  "hashing": {
+    "archive": "raw_bytes",
+    "directories": "parsed_distinct_ASCII_values_sorted_with_trailing_LF_each",
+    "split": "sorted_observation_TAB_partition_LF"
+  },
+  "population": {
+    "language": "original_English",
+    "observations": "spontaneous_participant_replies_to_template_synthesized_Wizard_of_Oz_scheduling_prompts",
+    "annotations": "manually_corrected_automatic_dialogue_acts_with_derived_speech_act_and_task",
+    "eligible": "listed_in_download_chooser_AND_participants_xml_include_1",
+    "media": "public_signal_index_and_all_required_annotation_members",
+    "metadata_spot_check": {
+      "selection": "first_lexicographically_sorted_train_participant_A1",
+      "range": "bytes=0-63",
+      "http_status": 206,
+      "format": "RIFF_WAVE_PCM",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bits_per_sample": 16,
+      "generalizable_to_other_files": false,
+      "channel_separation_verified": false
+    },
+    "participant_role": "P",
+    "system_role": "W",
+    "overlap": "shared_system_prompts_and_tasks_across_speaker_splits",
+    "limitations": [
+      "no_spontaneous_partner_audio",
+      "no_guarantee_of_isolated_channels_in_mix_wav",
+      "no_audio_validation_from_annotation_times"
+    ]
+  },
+  "split": {
+    "key": "match-participant-v1:",
+    "order": "ascending_SHA256_ASCII_key_plus_participant_within_O_and_Y_before_transcript_or_label_access",
+    "participants_per_stratum": {
+      "train": 12,
+      "dev": 4,
+      "test": 6
+    },
+    "participant_split_sha256": "e41241cb8b93b2971a44dc54602ed392fe2c6be01fac14799439813ed7feb12f",
+    "participant_hash_input": "sorted_participant_slash_partition_LF",
+    "uninspected_content": [
+      "dev",
+      "test"
+    ],
+    "metadata_only": [
+      "participant_identifier",
+      "include",
+      "ZIP_member_names",
+      "signal_filenames"
+    ],
+    "operations": [
+      "unlabeled_participant_split",
+      "train_inventory"
+    ],
+    "disallowed": [
+      "held_annotation_reads",
+      "training",
+      "inference",
+      "score_join",
+      "audio_extraction"
+    ]
+  },
+  "construct": {
+    "current": "complete_human_turn_single_speech_act",
+    "proposal": "immediately_preceding_single_system_suggestion_of_one_matching_task_option",
+    "tasks": [
+      "hp",
+      "halfday",
+      "slot"
+    ],
+    "suggestions": [
+      "suggest",
+      "suggest_explicit",
+      "suggest_implicit"
+    ],
+    "accepted": [
+      "accept_info",
+      "accept_info_yes"
+    ],
+    "declined": [
+      "reject_info",
+      "reject_info_no"
+    ],
+    "controls": [
+      "acknowledgement",
+      "confirm_pos",
+      "confirm_neg",
+      "confirmimplicit_pos",
+      "request_info",
+      "multiple_options",
+      "other"
+    ],
+    "unavailable": "user_confirmation_seeking_versus_acknowledgement",
+    "never_substitute": [
+      "response_to_confirmation_for_question",
+      "request_info_for_confirmation_seeking",
+      "synthetic_system_for_human",
+      "selection_among_multiple_for_binary_acceptance",
+      "punctuation_for_action"
+    ],
+    "lexical_confound": "yes_and_no_are_explicit_speech_act_subtypes"
+  },
+  "eligibility": {
+    "words": [
+      1,
+      8
+    ],
+    "duration_ms": [
+      100,
+      3200
+    ],
+    "literal": "entire_casefolded_word_sequence_excluding_only_marked_punctuation",
+    "inline_punctuation": "retain_within_lexical_tokens_including_times_and_AM_PM",
+    "timing": "ordered_positive_word_spans_in_milliseconds_no_overlap_with_adjacent_system_speech",
+    "exclusions": [
+      "malformed_NXT",
+      "invalid_child_or_ontology_links",
+      "incomplete_or_multiple_act_turn",
+      "nonlexical_or_truncated_tokens",
+      "untimed_or_nonmonotonic",
+      "outside_size_limits",
+      "overlap",
+      "missing_prompt"
+    ]
+  },
+  "feasibility": {
+    "primary": [
+      "accepted",
+      "declined"
+    ],
+    "controls": [
+      [
+        "accepted",
+        "confirm_pos"
+      ],
+      [
+        "declined",
+        "confirm_neg"
+      ],
+      [
+        "accepted",
+        "acknowledgement"
+      ],
+      [
+        "declined",
+        "acknowledgement"
+      ]
+    ],
+    "pairing": "maximum_nonreused_pairs_separately_within_each_contrast_and_constraint",
+    "exact": [
+      "same_participant",
+      "same_complete_literal_reply"
+    ],
+    "stricter": [
+      "same_task",
+      "same_complete_literal_system_prompt"
+    ],
+    "duration": [
+      "same_floor_duration_divided_by_80ms",
+      "absolute_difference_at_most_80ms"
+    ],
+    "diagnostic_only": "upper_bound_from_all_complete_single_accept_or_reject_lexical_turns_before_context_time_or_length_checks",
+    "if_no_primary_exact_pairs": "stop_no_acoustic_claim_no_release_of_held_content"
+  },
+  "commands": {
+    "tests": ".venv/bin/python -B -S scripts/independent_moves_test.py",
+    "reproduce": ".venv/bin/python -B -S scripts/independent_moves.py --official --check",
+    "blind_split": ".venv/bin/python -B -S scripts/independent_moves.py --official --split",
+    "offline": ".venv/bin/python -B -S scripts/independent_moves.py --local INPUT_DIRECTORY --check"
+  }
+}
