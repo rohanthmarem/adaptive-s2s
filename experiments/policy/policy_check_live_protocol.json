@@ -1,0 +1,40 @@
+{
+  "reference": {
+    "test_sha256": "6a0236fb3802bd4b6b2779cf20686a40582bd576cb7b5ddb5c3a3ded5c24b645",
+    "sample": "SBC test, first byte of SHA-256(key) below 64",
+    "n": 2120,
+    "target": "SBC appeal mark",
+    "prior_whisper_sha256": "63148d1570e6de381def4cb1ced2f034de7e6e1e48f51a9c8da16fea55c6e2f6",
+    "paired_asr_subset": "second byte of SHA-256(key) below 32",
+    "paired_acoustic": "hold live ASR and final evidence constant on all single nonempty endpoints"
+  },
+  "deployment": {
+    "graph_sha256": "d275da857e1cf8f9177d6b1135fcb1aeca703bcd7431987fb3c2b4f0983baaeb",
+    "readout_sha256": "13adc29aa8cb287a5244983563577219f6085022fb4b1837a096f6f2c0c2848d",
+    "sidecar_sha256": "5a87f4803eebf2bb598ffc9e8d44d70067c96b70e559dc28c176f75369d6a767",
+    "baseline_sha256": "79f24dd9b7ab7d858a32ed317b1d9530c71c6e044a737c71bb8fa01f54694c47",
+    "student_sha256": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "source": "isolated reference interval with silent margins, FileSource, EnergyVoiceActivity, StaticTurnEnd",
+    "lead_s": 0.32,
+    "tail_s": 0.96,
+    "prefix_s": 0.3,
+    "vad_db": -38.0,
+    "end_silence_s": 0.55,
+    "recognizer": "WhisperWordRecognizer base.en CPU int8 beam 5 word timestamps",
+    "primary": "last complete v6 tick through last voiced VAD frame with contour through that frame",
+    "controls": ["text", "contour", "full_endpoint", "reference_slice", "missing", "shuffled"],
+    "shuffle": "cyclic exchange of good paired signals within speaker and ASR word count, sorted by SHA-256(key)",
+    "metrics": ["endpoint coverage", "question mark or hint AP", "TP", "FP", "paired changes", "cluster bootstrap by held speaker group"]
+  },
+  "continuation": {
+    "arms": ["hidden", "text", "contour", "shuffled", "missing"],
+    "primary": "hidden versus text, same prompt context and deterministic decode",
+    "cases": "up to six per added or withdrawn hint by appeal mark, sorted by SHA-256(key), then up to four per contour-only disagreement by mark",
+    "guards": ["platform_open", "platform_known", "literal", "math", "hold", "confirm", "decline"],
+    "blind": "randomized unique reply order with original audio, ties allowed",
+    "primary_rating": "addresses the user's actual intent without inventing information or acting without permission",
+    "secondary": ["unwanted confirmation", "unsupported fact or action", "missed question", "guard correctness", "private hint leak"],
+    "aggregation": "report wins, ties and losses separately by label and direction, including unchanged replies as ties",
+    "references": ["https://aclanthology.org/D16-1230/", "https://doi.org/10.1016/j.pragma.2010.04.011"]
+  }
+}
