@@ -146,3 +146,85 @@ def test_compact_model_agrees_with_known_fixed_probe_scores():
     assert m.voice(voice_features(text, cue(text))) == 2.0
     assert m.score(text, cue(text)) == 2.25
     assert m.score(text, cue(text, "fall")) == -1.75
+
+
+def test_swap_control_moves_only_reliable_audio_within_speaker_and_length():
+    import numpy as np
+    from policy_ami import donors, rebind, swap_groups
+
+    rows = [
+        {"speaker": "a", "text": text, "cue": cue(text, terminal)}
+        for text, terminal in (
+            ("Maybe later", "rise"),
+            ("Try again", "flat"),
+            ("Anything", "fall"),
+            ("Another time", "unknown"),
+        )
+    ]
+    rows.append(rows[0] | {"speaker": "b"})
+    indices = dict(donors(swap_groups(rows), np.random.default_rng(42)))
+    assert indices == {0: 1, 1: 0}
+    changed = rebind(rows[0]["text"], rows[1])
+    assert changed.startswith('"Maybe later" w1-w2')
+    assert "Try again" not in changed
+    assert planner().plan(rows[0]["text"], changed).action == "plain"
+
+
+def test_team_bootstrap_average_precision_handles_ties_and_unbalanced_teams():
+    import numpy as np
+    from benchmark_policy_planner import weighted_ap
+    from sklearn.metrics import average_precision_score
+
+    y = np.array([0, 1, 1, 0, 1, 0])
+    z = np.array([0.5, 0.5, 0.9, 0.2, 0.9, 0.3])
+    weights = np.array([[1, 1, 1, 1, 1, 1], [0, 0, 2, 2, 2, 1], [3, 3, 1, 1, 0, 0]])
+    expected = [average_precision_score(y, z, sample_weight=w) for w in weights]
+    assert weighted_ap(y, z, weights) == pytest.approx(expected)
+
+
+def test_tiny_heldout_benchmark_uses_paired_swaps_and_actual_missing_cues():
+    from benchmark_policy_planner import predict, swapped
+
+    rows = [
+        {"text": text, "cue": cue(text, terminal), "speaker": "speaker", "target": target}
+        for text, terminal, target in (("Maybe later", "rise", 1), ("Try again", "fall", 0))
+    ]
+    m = planner()
+    report = swapped(rows, m, predict(rows, m), draws=3)
+    assert report["n"] == 2
+    assert report["aligned"]["ap"] == 1
+    assert report["swapped_ap_mean"] == 0.5
+    assert report["swapped_at_least_aligned_fraction"] == 0
+
+
+def test_cli_uses_no_annotations_for_planning_and_preserves_swap_referents(monkeypatch):
+    import eval_policy
+    from policy_cases import planner_cases, planner_controls
+
+    monkeypatch.setattr(eval_policy, "frozen_planner", planner)
+    rows = [
+        {"key": str(i), "speaker": "a", "text": text, "cue": cue(text, terminal)}
+        for i, (text, terminal) in enumerate(
+            (("Maybe later", "rise"), ("Try again", "fall"), ("Once", "rise"))
+        )
+    ]
+    original = planner_cases(rows)
+    altered = planner_cases(
+        [row | {"target": 1, "source": "hidden proposal", "annotation": "hidden"} for row in rows]
+    )
+    arms = tuple(eval_policy.PLANNER_MODES)
+    jobs = eval_policy.prepare(original, arms)
+    assert jobs == eval_policy.prepare(altered, arms)
+    assert len(jobs) == 11
+    by_id = {(j["id"], j["arm"]): j for j in jobs}
+    assert by_id["0", "planner"]["action"] == "tentative"
+    assert by_id["0", "planner_swapped"]["action"] == "plain"
+    assert by_id["0", "planner_text"]["prompt"] == by_id["0", "planner_none"]["prompt"]
+    assert "Maybe later" in by_id["0", "planner_swapped"]["prompt"]
+    assert "Try again" not in by_id["0", "planner_swapped"]["prompt"]
+    rows = [dict(j, direct=False, reply=j["action"]) for j in jobs]
+    scores = eval_policy.score_arms(original, rows)
+    assert scores["planner_swapped"]["paired_with_planner"] == {"n": 2, "reply_changed": 2}
+    guard = eval_policy.prepare(planner_controls(), arms)
+    assert len(guard) == 176
+    assert all(j["action"] != "tentative" for j in guard)

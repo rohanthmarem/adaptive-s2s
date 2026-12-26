@@ -4,14 +4,15 @@ import argparse
 import hashlib
 import json
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 from itertools import groupby
 from pathlib import Path
 
 import numpy as np
 
-from inkling_duplex.policy_planner import tokens
+from inkling_duplex.policy import final_cue
+from inkling_duplex.policy_planner import tokens, voice_features
 
 DATA = Path("data/conversation/ami_scenario")
 DEST = Path("out/policy/planner")
@@ -135,6 +136,33 @@ def evaluation_rows(directory):
     train, test = read_rows(directory, "train"), read_rows(directory, "test")
     disjoint(train, test)
     return test, block_templates(train, test)
+
+
+def swap_groups(rows, *, exact_count=False):
+    groups = defaultdict(list)
+    for i, row in enumerate(rows):
+        if not voice_features(row["text"], row["cue"]):
+            continue
+        size = len(tokens(row["text"]))
+        bucket = size if exact_count else int(np.searchsorted((1, 3, 8), size))
+        groups[row["speaker"], bucket].append(i)
+    return [np.array(ids) for ids in groups.values() if len(ids) > 1]
+
+
+def donors(groups, rng):
+    for indices in groups:
+        cycle = rng.permutation(indices)
+        yield from zip(cycle, np.roll(cycle, 1), strict=True)
+
+
+def rebind(text, donor):
+    tags = final_cue(donor["text"], donor["cue"])
+    if not tags:
+        raise ValueError("Cannot swap an unreliable cue")
+    prefix = json.dumps(text, ensure_ascii=False)
+    n = len(text.split())
+    bounds = "w1" if n == 1 else f"w{max(1, n - 3)}-w{n}"
+    return f"{prefix} {bounds} " + " ".join(f"{k}={v}" for k, v in tags.items())
 
 
 def owner_sets(entries):

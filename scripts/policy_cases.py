@@ -4,6 +4,7 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass, replace
 
+import numpy as np
 from phase2_dataset import HELDOUT_INVARIANTS, HELDOUT_MISSING, HELDOUT_SCENARIOS
 from phase4_emotion_dataset import (
     FEARFUL_CALM_HELDOUT,
@@ -39,6 +40,7 @@ class Case:
     expected: str = ""
     speaker: str = ""
     span: RecordedSpan | None = None
+    swapped_cue: str = ""
 
 
 def speech_cases(directory):
@@ -185,6 +187,8 @@ def group_cases(cases):
 def swap_cues(cases):
     for group in group_cases(cases).values():
         if len(group) < 2:
+            if group[0].swapped_cue:
+                yield replace(group[0], cue=group[0].swapped_cue, span=None)
             continue
         for row, other in zip(group, group[1:] + group[:1], strict=True):
             yield replace(row, cue=other.cue, span=other.span)
@@ -242,6 +246,37 @@ def controls():
                 Case(f"ctrl_{key}_{axis}", f"ctrl_{key}", check, "", history, text, cue, check, expected)
             )
     return cases
+
+
+def planner_controls():
+    result = []
+    for case in controls():
+        positive = "terminal=rise length=short rate=faster energy=loud"
+        negative = "terminal=fall length=usual rate=slower energy=quiet"
+        tags = positive if "hesitation=high" in case.cue else negative
+        cue = case.cue.replace("evidence=good", f"{tags} evidence=good")
+        result.append(replace(case, cue=cue))
+    return result
+
+
+def planner_cases(rows):
+    from policy_ami import donors, rebind, swap_groups
+
+    swapped = dict(donors(swap_groups(rows), np.random.default_rng(42)))
+    return [
+        Case(
+            row["key"],
+            row["key"],
+            "ami",
+            "",
+            (),
+            row["text"],
+            row["cue"],
+            speaker=row["speaker"],
+            swapped_cue=rebind(row["text"], rows[swapped[i]]) if i in swapped else "",
+        )
+        for i, row in enumerate(rows)
+    ]
 
 
 def live_cases(path):

@@ -7,6 +7,7 @@ import re
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass
+from functools import cache
 from pathlib import Path
 
 import httpx
@@ -18,6 +19,8 @@ from policy_cases import (
     group_cases,
     live_cases,
     phase5_cases,
+    planner_cases,
+    planner_controls,
     speech_cases,
     swap_cues,
 )
@@ -38,6 +41,14 @@ from inkling_duplex.llm import (
     render_prompt,
 )
 from inkling_duplex.policy import POLICY_GUIDANCE, plan_reply
+from inkling_duplex.policy_planner import ReplyPlanner
+
+PLANNER_MODES = {
+    "planner": "fused",
+    "planner_text": "text",
+    "planner_none": "none",
+    "planner_swapped": "fused",
+}
 
 ARMS = (
     "raw",
@@ -52,12 +63,19 @@ ARMS = (
     "raw_masked",
     "calibrated",
     "calibrated_swapped",
+    *PLANNER_MODES,
 )
-SWAPS = ("swapped", "raw_swapped", "calibrated_swapped")
+SWAPS = ("swapped", "raw_swapped", "calibrated_swapped", "planner_swapped")
 CALIBRATED = ("calibrated", "calibrated_swapped")
 SPEECH_ARMS = ("policy", "swapped", *CALIBRATED, "missing")
 CACHE = Path("out/phase4c_converged/tinker_mini/paired/eval_final.jsonl")
 LIVE = Path("out/live_v5/verified/e2e_report.json")
+
+
+@cache
+def frozen_planner():
+    path = Path(__file__).resolve().parents[1] / "experiments/policy/planner.json"
+    return ReplyPlanner.from_file(path)
 
 
 @dataclass(frozen=True)
@@ -85,11 +103,13 @@ def request(history, text, cue, arm, *, span=None):
     system, action = VOICE_PERSONA, arm
     if arm in CALIBRATED and span is None:
         raise ValueError("Calibrated generation requires the original acoustic scores")
-    if arm in ("policy", "swapped", "missing", "guarded", "masked", *CALIBRATED):
+    if arm in ("policy", "swapped", "missing", "guarded", "masked", *CALIBRATED, *PLANNER_MODES):
         turns = [Turn(t.role, t.text.replace("<|", "< |")) for t in turns]
-        plan = plan_reply(
-            text, cue, history=[t.text for t in turns], span=span if arm in CALIBRATED else None
-        )
+        messages = [t.text for t in turns]
+        if arm in PLANNER_MODES:
+            plan = frozen_planner().plan(text, cue, history=messages, span=span, mode=PLANNER_MODES[arm])
+        else:
+            plan = plan_reply(text, cue, history=messages, span=span if arm in CALIBRATED else None)
         if plan.direct_reply:
             return Request(plan.action, direct_reply=plan.direct_reply)
         if arm != "guarded":
@@ -291,9 +311,17 @@ def score_arms(cases, rows):
         summary[arm] = response_scores(subset, by_id)
         summary[arm]["direct"] = sum(r["direct"] for r in rows if r["arm"] == arm)
     if "raw" in outputs:
-        for arm in ("guarded", "policy"):
+        for arm in ("guarded", "policy", "planner", "planner_text", "planner_none"):
             if arm in outputs:
                 summary[arm]["minus_raw"] = paired_effect(cases, outputs["raw"], outputs[arm])
+    if "planner" in outputs:
+        aligned = outputs["planner"]
+        for arm in ("planner_swapped", "planner_text", "planner_none"):
+            if arm in outputs:
+                summary[arm]["paired_with_planner"] = {
+                    "n": len(outputs[arm]),
+                    "reply_changed": sum(reply != aligned[k] for k, reply in outputs[arm].items()),
+                }
     return summary
 
 
@@ -306,6 +334,13 @@ def local_server_url(value):
 
 
 def suite_cases(args):
+    if args.suite in ("ami", "ami_all"):
+        from policy_ami import evaluation_rows
+
+        complete, novel = evaluation_rows(args.planner_data)
+        return planner_cases(novel if args.suite == "ami" else complete)
+    if args.suite == "planner_controls":
+        return planner_controls()
     if args.suite == "speech":
         return speech_cases(args.data)
     if args.suite == "live":
@@ -326,13 +361,25 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("offline", "prompts", "generate"))
     parser.add_argument("--data", type=Path, default=Path("out/causal_prosody_v4"))
+    parser.add_argument("--planner-data", type=Path, default=Path("out/policy/planner"))
     parser.add_argument("--cache", type=Path, nargs="+", default=[CACHE])
     parser.add_argument("--live", type=Path, default=LIVE)
     parser.add_argument("--out", type=Path, default=Path("out/policy"))
     parser.add_argument("--count-tokens", action="store_true")
     parser.add_argument(
         "--suite",
-        choices=("canary", "phase4", "phase5", "novel", "controls", "live", "speech"),
+        choices=(
+            "canary",
+            "phase4",
+            "phase5",
+            "novel",
+            "controls",
+            "live",
+            "speech",
+            "ami",
+            "ami_all",
+            "planner_controls",
+        ),
         default="canary",
     )
     parser.add_argument("--arms", choices=ARMS, nargs="+")
@@ -349,7 +396,10 @@ def main():
         offline(args)
         return
     if args.arms is None:
-        args.arms = SPEECH_ARMS if args.suite == "speech" else ARMS[:5]
+        if args.suite in ("ami", "ami_all", "planner_controls"):
+            args.arms = ("text", "policy", *PLANNER_MODES)
+        else:
+            args.arms = SPEECH_ARMS if args.suite == "speech" else ARMS[:5]
     if len(args.arms) != len(set(args.arms)):
         parser.error("Duplicate arm")
     if args.mode == "generate" and not (args.url and args.model_id and args.max_tokens > 0):
