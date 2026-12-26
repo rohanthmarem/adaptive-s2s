@@ -96,3 +96,21 @@ def test_training_and_replay_reject_bad_provenance(tmp_path):
     assert not len(frames) and not len(previous)
     with pytest.raises(ValueError, match="transcript"):
         list(ami_clips([row | {"text": "other"}], tmp_path))
+
+
+def test_permutations_recompute_all_lexical_normalizers_for_recipient(planner):
+    from benchmark_policy_qualification import swap_score
+
+    body = sound()
+    body[18:26, 36] = -1
+    donor = {"speaker": "a", "text": "probably yes"}
+    donor["voice"] = qualification_voice(donor["text"], body, evidence="good")
+    for text in ("well maybe", "I guess so"):
+        recipient = {"speaker": "a", "text": text}
+        swapped = swap_score(planner, recipient, donor, exact_count=False)
+        true = planner.adjustment(qualification_voice(text, body, evidence="good"))
+        assert swapped == pytest.approx(true, abs=1e-12)
+    with pytest.raises(ValueError, match="group"):
+        swap_score(planner, {"speaker": "a", "text": "maybe"}, donor)
+    with pytest.raises(ValueError, match="group"):
+        swap_score(planner, {"speaker": "b", "text": "yeah but"}, donor)
