@@ -346,3 +346,215 @@ def test_travel_request_with_a_modal_still_needs_a_source(text):
     prior = [Turn("assistant", "Your flight takes off at 10:15 am.")]
     assert grounded_lookup(text, prior)
     assert grounded_lookup(text, [*prior, Turn("assistant", "You land at 5 pm.")]) is None
+
+
+@pytest.mark.parametrize(
+    ("query", "statement"),
+    [
+        ("When does the match start?", "You might like this game. It begins at 7:10 pm."),
+        ("When does my flight arrive?", "A route that might suit you is available. It lands at noon."),
+        ("When does my train leave?", "It departs at 8. Or perhaps you would prefer a later train?"),
+        ("When does the plane arrive?", "It leaves from a different airport it'll get there at 9:30."),
+        ("What's my booking reference?", "Your reference number is PINE29."),
+        ("What's my booking reference?", "The ref is a combination of letters on your receipt."),
+        ("What's my booking reference?", "Yes, that'll be P92LMNOP."),
+        ("What's my booking reference?", "The number is AB12XTZ."),
+        ("What's my booking reference?", "Your confirmation code is here."),
+        ("What's my booking reference?", "It was confirmed. Here's your reference, PINE123."),
+    ],
+)
+def test_priority_goes_to_a_plausible_answer_in_its_own_clause(query, statement):
+    assert grounded_lookup(query, [Turn("assistant", statement)]) is None
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Can I have a reference number?",
+        "Could I get the booking reference please?",
+        "What is the reference number?",
+        "Do you have a reference number for the booking?",
+        "May I have the reference number for that reservation?",
+        "What is the reference number, please?",
+    ],
+)
+def test_only_local_booking_requests_receive_the_booking_fallback(query):
+    prior = [Turn("user", "I made a reservation for tomorrow."), Turn("assistant", "Sounds good.")]
+    assert grounded_lookup(query, prior) is not None
+    assert grounded_lookup(query, [*prior, Turn("assistant", "The reference number is TREE123.")]) is None
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "What is the reference number?",
+        "Could I have the reference number for an article?",
+        "May I have a number for a table?",
+        "What is the size of my room?",
+        "What is the rating of the room?",
+        "What's the color of our seat?",
+        "Do you know the distance to my seat?",
+        "Can I get the reference number and cancel that booking?",
+        "Yes, book it and give me the reference number.",
+        "Repeat only the booking reference.",
+    ],
+)
+def test_reference_number_requires_booking_context_and_room_questions_must_request_the_room(query):
+    assert grounded_lookup(query, [Turn("user", "I visited a library last week.")]) is None
+
+
+@pytest.mark.parametrize("hedge", ["I'm guessing.", "This is just a guess.", "I'm not sure.", "Maybe."])
+def test_explicit_assistant_speculation_applies_to_the_following_sentence(hedge):
+    prior = [Turn("assistant", hedge + " The event begins at 7 pm.")]
+    assert grounded_lookup("What time does my event start?", prior) is not None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is a booking reference?",
+        "What is booking reference?",
+        "What's a reference number?",
+        "What is the meaning of a booking reference?",
+        "What's the length of my password?",
+        "Can you reset my reservation number?",
+        "Can I have the reference number and title of the book?",
+        "What is the minimum length of a passcode?",
+    ],
+)
+def test_booking_definitions_and_attributes_are_out_of_scope_even_with_booking_history(question):
+    assert grounded_lookup(question, [Turn("user", "I've booked a hotel.")]) is None
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What's the door code for the room?",
+        "What is the access code for my room?",
+        "What is the password for this room?",
+        "What's the booking reference for the hotel room?",
+    ],
+)
+def test_private_identifier_can_belong_to_a_room(question):
+    assert grounded_lookup(question)
+
+
+def test_uncertain_sentence_does_not_silence_a_later_explicit_correction():
+    prior = [Turn("assistant", "I'm guessing. Maybe at 5. I checked and your train arrives at 5:18.")]
+    assert grounded_lookup("When does the train arrive?", prior) is None
+
+
+@pytest.mark.parametrize("value", ["Here is M1NTEE2.", "Reference number: ZX19R5 Can I help you?", "ZU15KK5"])
+def test_opaque_reference_retained_in_merged_history(value):
+    assert grounded_lookup("What's the booking reference?", [Turn("assistant", value)]) is None
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "Your room number is 4823.",
+        "The station postcode is TR19EF.",
+        "Train AB2345 leaves at noon.",
+        "AB2345 leaves at noon.",
+        "Your phone number is 5551212.",
+        "Did you get a reference number?",
+        "You haven't received a reference number.",
+    ],
+)
+def test_an_unrelated_identifier_is_not_the_requested_booking_reference(statement):
+    question = "What's my booking reference?"
+    assert grounded_lookup(question, [Turn("assistant", statement)]) == grounded_lookup(question) is not None
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "there are no tables left here but the reference number is box3ut17",
+        "no spot at the inn we booked you elsewhere your reference number is 39x4z0i7",
+        "the reference is 7743syd1 call if you wont be able to make it",
+        "booking was successful can i get anything else for you yes thatll be xkq9824",
+    ],
+)
+def test_unpunctuated_identifiers_are_not_negated_by_unrelated_clauses(statement):
+    assert grounded_lookup("whats my booking reference", [Turn("assistant", statement)]) is None
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "the reference number is missing",
+        "the booking reference is unknown",
+        "your reference is not assigned yet",
+        "im guessing your reference number is xkq9824",
+        "the reference number is unconfirmed",
+        "no reference number is given",
+        "it could be 3kf7dkc2",
+    ],
+)
+def test_unpunctuated_claims_without_an_assigned_reference_still_require_abstention(statement):
+    assert grounded_lookup("whats my booking reference", [Turn("assistant", statement)]) is not None
+
+
+def test_unpunctuated_clock_can_preserve_both_directions():
+    history = [Turn("assistant", "the train leaves at 1430 and gets you to town at 1530")]
+    assert grounded_lookup("when does the train arrive", history) is None
+    assert grounded_lookup("what time does the train leave", history) is None
+    history = [Turn("assistant", "the train departs at 1430")]
+    assert grounded_lookup("when does the train arrive", history)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the best seat on a bus?",
+        "What is the strongest password for my account?",
+        "What room is the Mona Lisa in?",
+        "Which room was the treaty signed in?",
+        "What room did they paint the ceiling in?",
+        "What time is the event in one word?",
+        "When does my flight arrive just the time",
+        "What time does my appointment start in two sentences?",
+        "What time does the meeting start in French?",
+        "What is my passcode for this exercise?",
+        "What is the password for the puzzle?",
+        "What time does our event in this game start?",
+        "What time is my appointment just a hint",
+    ],
+)
+def test_public_places_advice_and_explicit_format_take_precedence(question):
+    assert grounded_lookup(question) is None
+
+
+def test_local_subject_for_a_room_lookup_can_come_from_recent_context():
+    question = "Which room is it in?"
+    assert grounded_lookup(question) is None
+    assert grounded_lookup(question, [Turn("user", "I would like some lunch.")]) is None
+    assert grounded_lookup(question, [Turn("user", "My class is tomorrow.")])
+    assert grounded_lookup(question, [Turn("user", "My class is in Room 32.")]) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "unrelated", "related"),
+    [
+        ("When does flight KB321 arrive?", "Flight KB320 arrives at 7:15.", "KB 321 gets in at 7:20."),
+        ("What time does train 771 depart?", "Train 770 departs at 2 pm.", "Train 771 departs at 4 pm."),
+        ("When do we land on flight DD503?", "DD502 lands at noon.", "DD503 lands at midnight."),
+    ],
+)
+def test_a_time_on_a_different_identified_route_is_not_support(question, unrelated, related):
+    previous = [Turn("assistant", unrelated)]
+    assert grounded_lookup(question, previous) is not None
+    assert grounded_lookup(question, [*previous, Turn("user", related)]) is None
+    assert grounded_lookup(question, [Turn("assistant", unrelated + " " + related)]) is None
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "no problem your reference number is QQQABC",
+        "there are no tables in the main room you get a terrace table your reference number Ae59gc",
+        "we had no luck with the first place so i booked the second your reference is vjpwzx",
+    ],
+)
+def test_a_reference_can_be_all_letters_and_follow_a_negative_sentence(sentence):
+    assert grounded_lookup("What's my booking reference?", [Turn("assistant", sentence)]) is None

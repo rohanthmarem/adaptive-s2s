@@ -17,15 +17,18 @@ from benchmark_policy_grounding import (
     sources,
 )
 from benchmark_policy_grounding import PROTOCOL as BASE_PROTOCOL
+from policy_grounding_multiwoz import PROTOCOL as WOZ_PROTOCOL
 from policy_grounding_sgd import DATA, PROTOCOL, TRANSFER, collect, normalize
 
 from inkling_duplex.policy import ReplyTurn
 from inkling_duplex.policy_grounding import _lookup, grounded_lookup
 from inkling_duplex.policy_planner import planner_guard
 
-ARMS = ("existing", "contextual", "schedule", "strict")
+ARMS = ("existing", "contextual", "schedule", "strict", "grounded")
 PREVIOUS = DEST / "grounding_sgd_freeze.json"
 PREVIOUS_RESULT = DEST / "grounding_sgd_test.json"
+STRICT_RELEASE = DEST / "grounding_transfer_freeze.json"
+STRICT_RESULT = DEST / "grounding_transfer.json"
 
 
 def manifest():
@@ -41,14 +44,25 @@ def manifest():
         or digest(PREVIOUS_RESULT) != transfer["previous_results_sha256"]
         or previous["synthetic"]["src/inkling_duplex/policy_grounding.py"]
         != transfer["previous_runtime_sha256"]
-        or transfer["arms"] != list(ARMS)
+        or transfer["arms"] != list(ARMS[:-1])
     ):
         raise ValueError("Changed original dialogue evaluation")
+    earlier = json.loads(WOZ_PROTOCOL.read_text())["previous"]
+    strict = json.loads(STRICT_RELEASE.read_text())
+    if (
+        digest(STRICT_RELEASE) != earlier["transfer_freeze"]
+        or digest(STRICT_RESULT) != earlier["transfer_result"]
+        or strict["synthetic"]["src/inkling_duplex/policy_grounding.py"] != earlier["strict_runtime"]
+    ):
+        raise ValueError("Changed original transfer evaluation")
     files = (
         PROTOCOL,
         TRANSFER,
+        WOZ_PROTOCOL,
         Path("scripts/policy_grounding_sgd.py"),
         Path("scripts/benchmark_policy_grounding_sgd.py"),
+        Path("scripts/policy_grounding_multiwoz.py"),
+        Path("scripts/benchmark_policy_grounding_multiwoz.py"),
     )
     return {
         "parent_sha256": digest(FREEZE),
@@ -62,7 +76,8 @@ def predict(text, history):
     existing = guard if guard and guard.action == "unknown" else None
     contextual = _lookup(text, history, version="contextual")
     schedule = _lookup(text, history, version="schedule")
-    answers = (existing, contextual, schedule, grounded_lookup(text, history))
+    strict = _lookup(text, history, version="strict")
+    answers = (existing, contextual, schedule, strict, grounded_lookup(text, history))
     for plan in answers:
         if plan and (plan.action != "unknown" or not check_reply(UNAVAILABLE, plan.direct_reply)):
             raise ValueError("Direct reply failed the archived admission check")
@@ -130,8 +145,9 @@ def panel(rows, candidate):
     }
 
 
-def evaluate(split, cases, stats, seen, candidate="strict"):
-    rows = [observe(r, seen) for r in cases]
+def evaluate(split, cases, stats, seen, candidate="strict", rows=None):
+    if rows is None:
+        rows = [observe(r, seen) for r in cases]
     time = [r for r in rows if r["absent"]]
     controls = [r for r in rows if not r["absent"]]
     save(DATA / f"{split}_decisions.json", rows)
@@ -146,7 +162,7 @@ def evaluate(split, cases, stats, seen, candidate="strict"):
             },
         },
     }
-    if candidate == "strict":
+    if candidate in ("strict", "grounded"):
         wordings = {normalize(r.text) for r in cases if r.temporal}
         result["all_time"]["unique_wordings"] = len(wordings)
         if split != "dev":
@@ -166,18 +182,36 @@ def run(stage, fetch):
     if stage in ("test", "transfer"):
         seen = {normalize(r.text) for r in cases}
         cases, stats = collect("test", fetch)
-        prior = evaluate("test", cases, stats, seen, "schedule") | {"freeze_sha256": digest(PREVIOUS)}
+        rows = [observe(r, seen) for r in cases]
+        prior = evaluate("test", cases, stats, seen, "schedule", rows) | {"freeze_sha256": digest(PREVIOUS)}
         if prior != json.loads(PREVIOUS_RESULT.read_text()):
             raise ValueError("Earlier frozen test decisions changed")
+    else:
+        rows = [observe(r, seen) for r in cases]
     if stage == "transfer":
         seen.update(normalize(r.text) for r in cases)
         cases, stats = collect("train", fetch)
-    result = evaluate(stage, cases, stats, seen)
+        rows = [observe(r, seen) for r in cases]
+        prior = evaluate(stage, cases, stats, seen, "strict", rows) | {
+            "freeze_sha256": digest(STRICT_RELEASE)
+        }
+        if prior != json.loads(STRICT_RESULT.read_text()):
+            raise ValueError("Earlier frozen transfer decisions changed")
+    result = evaluate(stage, cases, stats, seen, "grounded", rows)
+    save(DATA / f"{stage}_regression.json", result | {"inputs": inputs})
     if stage == "transfer":
-        result["freeze_sha256"] = digest(RELEASE)
-        save(DEST / "grounding_transfer.json", result)
-    else:
-        save(DATA / f"{stage}_regression.json", result | {"inputs": inputs})
+        save(
+            DEST / "grounding_sgd_regression.json",
+            {
+                "split": "train",
+                "policy_developed_after_evaluation": True,
+                "freeze_sha256": digest(RELEASE),
+                "earlier_holdout_sha256": digest(STRICT_RESULT),
+                "all_time": result["all_time"]["arms"],
+                "novel_time": result["novel_time"]["arms"],
+                "other_supplied": result["other_supplied"],
+            },
+        )
     return result
 
 
