@@ -9,7 +9,7 @@ import resource
 import sys
 import zipfile
 from dataclasses import dataclass
-from time import perf_counter
+from time import perf_counter, perf_counter_ns
 
 import numpy as np
 from scipy.optimize import minimize
@@ -216,7 +216,27 @@ def fit(sparse, dense, labels):
     }
 
 
-def fit_predict(part, task, model):
+def score_times(rows, mode, vocabulary, matrix, params, coef, expected):
+    sampled = []
+    actual = []
+    n = min(512, len(rows))
+    for i in [0] * 8 + list(range(n)):
+        start = perf_counter_ns()
+        features, _ = design([rows[i]], mode, vocabulary)
+        incoming = None
+        if matrix is not None:
+            incoming = matrix[i : i + 1].copy()
+            standardize(incoming, params)
+        margin = float(margins(coef, features, incoming)[0])
+        sampled.append((perf_counter_ns() - start) / 1000)
+        actual.append(margin)
+    if not np.allclose(actual[8:], expected[:n], atol=1e-4, rtol=1e-5):
+        raise ValueError("Individual score disagrees with batched logits")
+    p50, p95, p99 = np.percentile(sampled[8:], [50, 95, 99])
+    return {"n": n, "p50": round(float(p50), 3), "p95": round(float(p95), 3), "p99": round(float(p99), 3)}
+
+
+def fit_predict(part, task, model, *, latency=False):
     if part not in {"dev", "test"} or task not in TASKS or model not in MODELS:
         raise ValueError("Invalid evaluation request")
     started = perf_counter()
@@ -239,6 +259,7 @@ def fit_predict(part, task, model):
         "shuffled": shuffled,
     }
     matrix = None
+    params = None
     if kind in DIMENSIONS:
         train_path = WORK / "embeddings" / "train" / (kind + ".npz")
         matrix, version = load_features(train_path, kind, rows, train_manifest, active)
@@ -254,12 +275,15 @@ def fit_predict(part, task, model):
     test_sparse, _ = design(held, baseline, vocabulary)
     stats.update(held_manifest=held_manifest, held_n=len(held))
     test_matrix = None
+    speed_matrix = None
     if kind in DIMENSIONS:
         held_path = WORK / "embeddings" / part / (kind + ".npz")
         test_matrix, revision = load_features(held_path, kind, held, held_manifest, np.arange(len(held)))
         if revision != version:
             raise ValueError("Mismatched encoder revisions")
         stats["held_features"] = checksum(held_path)
+        if latency:
+            speed_matrix = test_matrix[:512].copy()
         standardize(test_matrix, params)
     ready = perf_counter()
     outputs = margins(coef, test_sparse, test_matrix)
@@ -273,6 +297,8 @@ def fit_predict(part, task, model):
         "prep_held": ready - fitted,
         "score": stop - ready,
     }
+    if latency:
+        timing["interactive"] = score_times(held, baseline, vocabulary, speed_matrix, params, coef, outputs)
     return {"task": task, "model": model, "part": part, "stats": stats, "scores": scores}, timing
 
 
@@ -281,8 +307,10 @@ def main():
     parser.add_argument("--split", required=True, choices=("dev", "test"))
     parser.add_argument("--task", required=True, choices=TASKS)
     parser.add_argument("--model", required=True, choices=MODELS)
+    parser.add_argument("--latency", action="store_true")
     args = parser.parse_args()
-    item, timing = fit_predict(args.split, args.task, args.model)
+    item, timing = fit_predict(args.split, args.task, args.model, latency=args.latency)
+    latency = timing.pop("interactive", None)
     path = PROBES / args.split / args.task / (args.model + ".json")
     save(path, (json.dumps(item, allow_nan=False, sort_keys=True) + "\n").encode())
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -296,6 +324,7 @@ def main():
                 "sha256": checksum(path),
                 "seconds": {k: round(v, 5) for k, v in timing.items()},
                 "peak_mib": round(peak_mb, 2),
+                "individual_us": latency,
                 **item["stats"]["optimization"],
             },
             allow_nan=False,

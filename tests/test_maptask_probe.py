@@ -151,3 +151,8 @@ class FileTests(unittest.TestCase):
             self.assertEqual(out["stats"]["held_n"], 8)
             self.assertEqual([x > 0 for x in out["scores"].values()], [False, True] * 4)
             self.assertEqual(out, fit_predict("test", "target", "frames")[0])
+            timed, metrics = fit_predict("test", "target", "frames", latency=True)
+            self.assertEqual(timed, out)
+            self.assertEqual(metrics["interactive"]["n"], 8)
+            self.assertGreater(metrics["interactive"]["p50"], 0)
+            self.assertGreaterEqual(metrics["interactive"]["p95"], metrics["interactive"]["p50"])
