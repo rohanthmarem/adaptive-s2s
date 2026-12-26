@@ -2,6 +2,7 @@
 #include "ggml-cpu.h"
 #include "llama.h"
 
+#include <atomic>
 #include <chrono>
 #include <clocale>
 #include <cmath>
@@ -31,17 +32,25 @@ void require(bool valid, int code) {
 void quiet(ggml_log_level, const char *, void *) {}
 
 struct Placement {
-    bool direct_io = false;
-    bool moe = false;
-    bool adapter = false;
-    bool gpu = false;
+    std::atomic_bool direct_io{false};
+    std::atomic_bool moe{false};
+    std::atomic_bool adapter{false};
+    std::atomic_bool gpu{false};
 
     static void observe(ggml_log_level, const char * message, void * data) {
         auto & state = *static_cast<Placement *>(data);
-        state.direct_io |= std::strstr(message, "reading the uploaded experts with direct I/O") != nullptr;
-        state.moe |= std::strstr(message, "346.82 MiB for 1984.50 MiB of host experts, 0%") != nullptr;
-        state.adapter |= std::strstr(message, "loaded 288 tensors from lora file") != nullptr;
-        state.gpu |= std::strstr(message, "offloaded 49/49 layers to GPU") != nullptr;
+        if (std::strstr(message, "reading the uploaded experts with direct I/O")) {
+            state.direct_io = true;
+        }
+        if (std::strstr(message, "346.82 MiB for 1984.50 MiB of host experts, 0%")) {
+            state.moe = true;
+        }
+        if (std::strstr(message, "loaded 288 tensors from lora file")) {
+            state.adapter = true;
+        }
+        if (std::strstr(message, "offloaded 49/49 layers to GPU")) {
+            state.gpu = true;
+        }
     }
 };
 
