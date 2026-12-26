@@ -374,3 +374,19 @@ def test_emphasis_uses_reader_not_word_intervals(report):
     record["paired_v5"]["readers"] -= 1
     with pytest.raises(ValueError, match="reader"):
         report.listener_emphasis(result)
+
+
+def test_dialogue_report_keeps_greedy_coverage_and_errors_separate(report):
+    data = report.read("dialogue_dev")
+    pairs, rates = report.dialogue_sections(data)
+    arm = data["primary"]
+    result = data["arms"][arm]
+    strict = result["strict"]["primary"]
+    row = next(r for r in pairs["rows"] if r["id"] == arm)
+    assert row["values"] == [strict["both_right"] / 98, strict["rank"], strict["both_covered"] / 98]
+    alarms = next(r for r in rates["rows"] if r["id"] == arm)
+    assert alarms["values"][2] == result["all"]["instruction_to_request"]
+    assert len(pairs["rows"]) == len(rates["rows"]) == 8
+    strict["both_covered"] = -1
+    with pytest.raises(ValueError, match="abstentions"):
+        report.dialogue_sections(data)

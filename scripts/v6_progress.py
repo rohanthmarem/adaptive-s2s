@@ -191,6 +191,40 @@ def listener_emphasis(report):
     ]
 
 
+def dialogue_sections(report):
+    spec = read("dialogue_protocol")
+    source = ROOT / "dialogue_protocol.json"
+    labels = {
+        "text": "Text only", "full/scope/audio": "Earlier filter", "frozen/audio": "Frozen bridge",
+        "joint_1/audio": "Epoch 1", "joint_2/audio": "Epoch 2", "joint_2/permuted": "Swapped audio",
+        "joint_2/zero": "Zero audio", "joint_2/no_prior": "No context",
+    }
+    if (report["stage"] != "development" or report["primary"] != spec["primary"]
+            or report["protocol"] != hashlib.sha256(source.read_bytes()).hexdigest()
+            or set(report["comparisons"]) != set(spec["comparators"])):
+        raise ValueError("Different HCRC dialogue comparison")
+    arms = report["arms"] | {"full/scope/audio": report["scope"]}
+    rates = ("request_precision", "request_recall", "instruction_to_request", "other_to_request", "other_to_ack")
+    pair_rows, risk_rows = [], []
+    for key, label in labels.items():
+        arm = arms[key]
+        all_turns, pairs = arm["all"], arm["strict"]["primary"]
+        both, covered = pairs["both_right"], pairs["both_covered"]
+        if (all_turns["n"] != 5401 or pairs["n"] != 98 or not 0 <= both <= covered <= 98
+                or not math.isclose(pairs["strict_rate"], both / 98, abs_tol=1e-5)):
+            raise ValueError("Unexpected development samples or inconsistent abstentions")
+        detail = f"{both}/98 · {covered} pairs answered"
+        pair_rows.append(row(key, [both / 98, pairs["rank"], covered / 98], detail=detail, label=label))
+        risk_rows.append(row(key, [all_turns[field] for field in rates], label=label,
+                             detail=f'{all_turns["request_calls"]} confirmation requests across 5,401 turns'))
+    return [
+        {"id": "open_pair", "label": "Three choices", "rows": pair_rows,
+         "metrics": ["Both right", "Ranking", "Both answered"]},
+        {"id": "open_risk", "label": "False alarms", "rows": risk_rows,
+         "metrics": ["Precision", "Recall", "Instructions → request", "Other → request", "Other → ack"]},
+    ]
+
+
 def qwen_sections(report, split="dev"):
     if report["part"] != split:
         raise ValueError("Unexpected Qwen split")
@@ -822,7 +856,7 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
-    "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app"),
+    "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
     "Reply": ("decoder", "actions"),
 }
@@ -857,6 +891,8 @@ def panels():
         result.append(prune_section(read("pruning")))
     if (ROOT / "libri.json").exists():
         result.extend(listener_emphasis(read("libri")))
+    if (ROOT / "dialogue_dev.json").exists():
+        result.extend(dialogue_sections(read("dialogue_dev")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
