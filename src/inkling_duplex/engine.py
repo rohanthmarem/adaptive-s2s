@@ -47,6 +47,7 @@ class Settings(TurnSettings):
     asr_prefetch: str = "off"
     check_baseline: str | None = None
     use_reasoning: bool = False
+    use_grounding: bool = False
     local_affect: bool = False
 
     def affect_stream(self, runtime):
@@ -57,6 +58,8 @@ class Settings(TurnSettings):
         return runtime.stream()
 
     def __post_init__(self):
+        if not isinstance(self.use_grounding, bool):
+            raise TypeError("Expected boolean use_grounding")
         if not isinstance(self.use_reasoning, bool):
             raise TypeError("Expected boolean use_reasoning")
         if self.asr_prefetch not in ("off", "always", "predicted"):
@@ -157,12 +160,9 @@ def prior_turns(settings: Settings, history: list[Turn]) -> list[Turn]:
     return [Turn(turn.role, turn.text.replace("<|", "< |")) for turn in history]
 
 
-def _policy_turn(settings: Settings, history: list[Turn], span=None, *, check=None):
-    if settings.reply_policy == "raw" or not history or history[-1].role != "user":
-        return history, ""
-    previous = prior_turns(settings, history[:-1])
-    user = history[-1]
-    messages = [t.text for t in previous]
+def _policy_plan(settings, user, messages, span, check):
+    if settings.reply_policy == "raw":
+        return None
     if settings.check:
         plan = (
             check.for_turn(user.text, messages)
@@ -175,18 +175,38 @@ def _policy_turn(settings: Settings, history: list[Turn], span=None, *, check=No
     else:
         calibrated = settings.reply_policy == "policy" and settings.use_span_policy and settings.affect_encoder is None
         plan = plan_reply(user.text, user.cue_suffix, history=messages, span=span if calibrated else None)
-    plain_assistant = settings.system in PLAIN_ASSISTANT_PROMPTS
-    current = user if settings.reply_policy == "guarded" else Turn("user", plan.rendered_text)
-    return [*previous, current], plan.direct_reply if plain_assistant else ""
+    return plan
 
 
 def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None, decision=None):
-    messages, direct = _policy_turn(settings, history, span, check=check)
     if decision is not None:
-        decision.update(source="policy" if direct else "model")
-    if direct or not settings.use_reasoning or len(history) != 1 or history[0].role != "user":
-        return messages, direct
-    if settings.system not in PLAIN_ASSISTANT_PROMPTS:
+        decision.update(source="model")
+    if not history or history[-1].role != "user":
+        return history, ""
+    user = history[-1]
+    previous = prior_turns(settings, history[:-1])
+    plan = _policy_plan(settings, user, [t.text for t in previous], span, check)
+    plain_assistant = settings.system in PLAIN_ASSISTANT_PROMPTS
+    source = "policy"
+    if settings.use_grounding and plain_assistant:
+        from .policy_grounding_live import engine_lookup
+
+        lookup = engine_lookup(user.text, history[:-1])
+        if lookup:
+            plan = lookup
+            source = "grounding"
+        elif plan and plan.action == "unknown":
+            plan = ReplyTurn.parse(user.text).plan("plain")
+    messages = history
+    if settings.reply_policy != "raw":
+        current = user if settings.reply_policy == "guarded" else Turn("user", plan.rendered_text)
+        messages = [*previous, current]
+    direct = plan.direct_reply if plan and plain_assistant else ""
+    if direct and decision is not None:
+        decision.update(source=source)
+        if source == "grounding":
+            decision.update(action=plan.action)
+    if direct or not settings.use_reasoning or len(history) != 1 or not plain_assistant:
         return messages, direct
     text = history[0].text
     protected = ReplyTurn.parse(text).protected(())
@@ -462,7 +482,7 @@ class DuplexEngine:
             cue_s = (time.perf_counter() - began_cue) * scale
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
         phrases: list[tuple[str, float]] = []
-        decision = {} if self.settings.use_reasoning else None
+        decision = {} if self.settings.use_reasoning or self.settings.use_grounding else None
         stats = generate_reply(
             self.llm, self.settings, history + [user_turn],
             lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span, check=check, decision=decision,

@@ -486,7 +486,7 @@ def converse(
         )
         if prosody is not None or check:
             record_timing("cue", time.perf_counter() - began_cue)
-        decision = {} if settings.use_reasoning else None
+        decision = {} if settings.use_reasoning or settings.use_grounding else None
 
         with state_lock:
             state["reply"] += 1
@@ -712,6 +712,8 @@ def main():
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
     parser.add_argument("--use-reasoning", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--use-grounding", action=argparse.BooleanOptionalAction,
+                        help="Check factual requests in English sessions with full history and no tools or retrieval")
     parser.add_argument("--asr-prefetch", choices=["off", "always", "predicted"])
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
@@ -720,7 +722,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning", "local_affect"):
+    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning", "use_grounding", "local_affect"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

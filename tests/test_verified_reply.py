@@ -51,7 +51,11 @@ def test_precedence_and_settings_round_trip():
 
 
 @pytest.mark.parametrize("speculate", [False, True])
-def test_held_reasoning_is_only_logged_on_the_final_endpoint(tmp_path, speculate):
+@pytest.mark.parametrize(("source", "text"), [
+    ("reasoning", "Is twenty plus forty at least sixty?"),
+    ("grounding", "What gate is my train boarding at?"),
+])
+def test_direct_route_is_only_logged_on_the_final_endpoint(tmp_path, speculate, source, text):
     import numpy as np
     import soundfile as sf
 
@@ -60,13 +64,13 @@ def test_held_reasoning_is_only_logged_on_the_final_endpoint(tmp_path, speculate
 
     class Voice(RecordingDecode):
         def transcribe(self, audio):
-            return "Is twenty plus forty at least sixty?"
+            return text
 
         def synthesize(self, phrase):
             return np.full(480, 0.1, dtype=np.float32)
 
     voice = Voice()
-    settings = Settings(use_reasoning=True, reply_policy="policy", end_silence_s=0.55, speculate=speculate)
+    settings = Settings(use_reasoning=True, use_grounding=True, reply_policy="policy", end_silence_s=0.55, speculate=speculate)
     path = tmp_path / "turn.wav"
     audio = np.sin(np.arange(16_000) * 0.05).astype(np.float32) * 0.2
     sf.write(path, audio, 16_000)
@@ -74,5 +78,5 @@ def test_held_reasoning_is_only_logged_on_the_final_endpoint(tmp_path, speculate
                     components=LiveComponents(voice, EnergyVoiceActivity(), StaticTurnEnd(), voice, voice))
     events = [row for row in data["events"] if "decision" in row]
     assert len(events) == 1 and events[0]["type"] == "endpoint"
-    assert events[0]["decision"]["source"] == "reasoning"
+    assert events[0]["decision"]["source"] == source
     assert not voice.prompts
