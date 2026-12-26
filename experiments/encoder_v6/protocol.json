@@ -1,0 +1,22 @@
+{
+  "base": "f93ebd4",
+  "reference": "https://aclanthology.org/2024.findings-acl.931/",
+  "published": {
+    "RAVDESS_speech": {"WA": 0.8243, "UA": 0.8286, "WF1": 0.8239, "random_clip_folds": 10, "train_val_test": [0.8, 0.1, 0.1]}
+  },
+  "split_source": "out/causal_prosody_v4/cache/affect_meta.json",
+  "speaker_disjoint": {"train": [0, 1, 2, 3], "development": [4], "test": [-1]},
+  "selection": {
+    "criterion": "mean corpus development accuracy",
+    "tie_break": "lowest mean corpus development cross entropy",
+    "seeds": [17, 29, 43],
+    "test_use": "after development selection",
+    "minimum_mean_gain_over_v5_raw": 0.05,
+    "maximum_single_corpus_loss": 0.02
+  },
+  "controls": ["v5_raw", "v5_linear", "v5_live", "emotion2vec_base_linear", "same_architecture_no_teacher"],
+  "transfer": ["CREMA-D_listener_votes", "AMI_SBC_decisive_Astra_pairs", "AMI_SBC_excluding_prior_AMI_training_speakers"],
+  "paper_style": {"seed": 20261226, "RAVDESS_excluded_from_encoder_training": true},
+  "uncertainty": {"method": "paired cluster bootstrap by speaker", "draws": 10000},
+  "deployment": {"max_parameters": 10000000, "int8_target_bytes": 12000000, "target_p50_ms_per_tick": 3, "lookahead_ticks": 0}
+}
