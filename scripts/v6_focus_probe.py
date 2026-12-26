@@ -133,7 +133,7 @@ def trials(questions, speakers, text):
     return result
 
 
-def predict(model, bank, clips, queries):
+def predict(model, bank, clips, queries, *, save_probe=None):
     text, spans, _ = bank["aligned"]
     design = {v: np.column_stack([data[k] for k in MODELS[model]]) for v, (_, _, data) in bank.items()}
     training_rows = [c for c in clips if c["split"] == "probe"]
@@ -176,6 +176,8 @@ def predict(model, bank, clips, queries):
             raise ValueError("Missing independent calibration speakers")
         margins[excluded] = calibrate(available)
         probe = train(available)
+        if save_probe is not None:
+            save_probe(excluded, probe)
         for view, (tokens, bounds, _) in bank.items():
             for clip in clips:
                 if clip["split"] == "benchmark" and clip["speaker_id"] in excluded:
@@ -192,10 +194,10 @@ def partitions(queries):
             "within_speaker": actor, "across_speakers": ~actor, "same_words_speaker": same & actor}
 
 
-def comparisons(queries, truth, margins, scores):
+def comparisons(queries, truth, margins, scores, *, views=("aligned", "asr")):
     result = {"calibration": {"+".join(sorted(k)): v for k, v in margins.items()}}
     cut = np.array([margins[q[3]]["margin"] for q in queries])
-    for view in ("aligned", "asr"):
+    for view in views:
         a, b = np.array([[scores[fold, view, key].get(word, np.nan) for key in (a, b)]
                          for a, b, word, fold, _ in queries]).T
         if view == "aligned" and not np.isfinite([a, b]).all():
@@ -220,9 +222,9 @@ def comparisons(queries, truth, margins, scores):
     return result
 
 
-def localization(clips, scores):
+def localization(clips, scores, *, views=("aligned", "asr")):
     results = {}
-    for view in ("aligned", "asr"):
+    for view in views:
         chance = hits = evaluated = missing = 0
         for clip in clips:
             if clip["split"] != "benchmark":

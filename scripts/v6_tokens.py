@@ -25,6 +25,14 @@ def tokenize(audio, path, transcript=None, chunk=1, context="turn"):
 
 @torch.inference_mode()
 def encode_note(audio, runtime, units, transcript, chunk, context, *, focus=None):
+    result, hidden = note_states(audio, runtime, units, transcript, chunk, context)
+    if focus is not None:
+        focus.attach(result, hidden.numpy())
+    return result
+
+
+@torch.inference_mode()
+def note_states(audio, runtime, units, transcript, chunk, context):
     if context not in ("turn", "rolling", "note"):
         raise ValueError("Expected turn, rolling or note context")
     if chunk <= 0:
@@ -48,9 +56,7 @@ def encode_note(audio, runtime, units, transcript, chunk, context, *, focus=None
         "uncovered_tail_ms": len(audio) * 1000 / RATE - len(timeline["tokens"]) * TICK_MS,
         "text": transcript.text if transcript else None,
     }
-    if focus is not None:
-        focus.attach(result, hidden.numpy())
-    return result
+    return result, hidden
 
 
 if __name__ == "__main__":
