@@ -395,3 +395,31 @@ class FrozenJoin(unittest.TestCase):
         self.assertEqual(matched["pairs"], 1)
         self.assertEqual(matched["matched"]["natural"]["both_correct"], 1.0)
         self.assertEqual(matched["matched"]["shuffled"]["both_correct"], 0.5)
+
+
+class Sensitivity(unittest.TestCase):
+    def test_background_uses_past_only_and_restores_turn_scale(self):
+        from action_transfer_sensitivity import RollingRms
+        from action_transfer_stream import HISTORY
+
+        low, high = RollingRms(), RollingRms()
+        for _ in range(HISTORY):
+            low.level(-60)
+            high.level(-50)
+        self.assertAlmostEqual(low.level(-50), 0.5)
+        self.assertAlmostEqual(high.level(-40), 0.5)
+        self.assertLessEqual(len(low.ordered), HISTORY)
+        self.assertEqual(low.level(-90), 0.0)
+        self.assertEqual(high.level(-10), 1.0)
+
+    def test_clean_token_excludes_previous_neighbors_and_unaligned_bursts(self):
+        from action_transfer_sensitivity import uncontaminated
+
+        item = Scoring.sample("actor", "yeah", 120, 0)
+        self.assertTrue(uncontaminated(Reference([item.cue], {}), item))
+        contaminated = Reference([item.cue, Span(830, 980, "y")], {})
+        self.assertFalse(uncontaminated(contaminated, item))
+        from dataclasses import replace
+
+        long_burst = replace(item, event=replace(item.event, burst=800))
+        self.assertFalse(uncontaminated(Reference([item.cue], {}), long_burst))
