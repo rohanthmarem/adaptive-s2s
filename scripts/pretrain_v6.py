@@ -29,24 +29,55 @@ def read_shards(index, device):
     return x.flatten(1, 2), speech, mid, final
 
 
+@torch.no_grad()
+def prototypes(x, k, seed, rounds=15):
+    stream = torch.Generator(device=x.device).manual_seed(seed)
+    if k < 2 or k > min(len(x), 1024):
+        raise ValueError("Invalid number of speech clusters")
+    indices = torch.randperm(len(x), generator=stream, device=x.device)[:65536]
+    sample = F.normalize(x[indices].float(), dim=-1)
+    centers = sample[:k].clone()
+    for _ in range(rounds):
+        groups = (sample @ centers.T).argmax(-1)
+        sums = torch.zeros_like(centers).index_add_(0, groups, sample)
+        centers = torch.where(sums.norm(dim=-1, keepdim=True) > 0.001, F.normalize(sums, dim=-1), centers)
+    counts = torch.bincount((sample @ centers.T).argmax(-1), minlength=k)
+    p = counts[counts > 0].float() / len(sample)
+    stats = dict(active_codes=len(p), effective_codes=float((-(p * p.log()).sum()).exp().item()))
+    return centers, stats
+
+
+@torch.no_grad()
+def encode_units(x, centers):
+    return (x.float() @ centers.float().T).argmax(-1)
+
+
 class PretrainingHeads(nn.Module):
-    def __init__(self, width):
+    def __init__(self, width, codes=0):
         super().__init__()
         self.speech = nn.Linear(width, 96)
         self.middle = nn.Linear(width, 96)
         self.utterance = nn.Linear(2 * width, 768)
+        self.units = nn.Linear(width, 2 * codes) if codes else None
 
-    def loss(self, ticks, pooled, speech, mid, final, lag):
+    def loss(self, ticks, pooled, speech, mid, final, lag, codebooks=()):
         features = ticks[:, lag:]
         word = self.speech(features).float()
         emotion = self.middle(features).float()
         end = self.utterance(pooled).float()
         n = features.size(1)
-        return torch.stack([
+        losses = [
             1 - F.cosine_similarity(word, speech[:, :n], dim=2).mean(),
             1 - F.cosine_similarity(emotion, mid[:, :n], dim=2).mean(),
             1 - F.cosine_similarity(end, final, dim=1).mean(),
-        ])
+        ]
+        if self.units is not None:
+            logits = self.units(features).float().chunk(2, -1)
+            with torch.autocast(device_type=ticks.device.type, enabled=False):
+                for scores, target, centers in zip(logits, (speech, mid), codebooks, strict=True):
+                    units = encode_units(target[:, :n], centers)
+                    losses.append(F.cross_entropy(scores.flatten(0, 1), units.flatten()))
+        return torch.stack(losses)
 
 
 def pretrain(args):
@@ -77,6 +108,17 @@ def pretrain(args):
     if args.smoke:
         args.batch = min(args.batch, 2)
         args.pretrain_epochs = 2
+    codebooks = []
+    clustering = {}
+    if args.codes:
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
+            heads.units = nn.Linear(cfg.width, 2 * args.codes).to(device)
+        for i, source in enumerate(("speech", "middle"), start=1):
+            frames = (data[i][subset].float().flatten(0, -2) - center[i]) / scale[i]
+            book, stats = prototypes(frames, args.codes, seed + i)
+            codebooks.append(book)
+            clustering[source] = stats
+            print(source, stats, flush=True)
     params = list(encoder.parameters()) + list(heads.parameters())
     opt = torch.optim.AdamW(params, lr=args.pretrain_lr, weight_decay=0.04, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
@@ -85,7 +127,8 @@ def pretrain(args):
     count = 0
     log = {"unique_hours": n * 5.12 / 3600, "seed": seed, "index_sha": train_v6.digest(index),
            "lag_ticks": args.lag, "config": asdict(cfg), "batch": args.batch, "lr": args.pretrain_lr,
-           "windows": n, "loss": []}
+           "windows": n, "loss": [], "codebooks": clustering, "unit_weight": args.unit_weight if args.codes else 0,
+           "codes_per_stream": args.codes, "base_initialization": train_v6.digest(args.init) if args.init else None}
     print("SSL", n, round(log["unique_hours"], 3), "hours", cfg, flush=True)
     out = args.out / "pretrained.pt"
     for epoch in range(1, args.pretrain_epochs + 1):
@@ -101,8 +144,8 @@ def pretrain(args):
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
                 h, _ = encoder.encode(train_v6.distort(x, mask, 0.55))
                 pooled = encoder.pool(h, mask)
-                component = heads.loss(h, pooled, *y, args.lag)
-                loss = component.sum()
+                component = heads.loss(h, pooled, *y, args.lag, codebooks)
+                loss = component[:3].sum() + args.unit_weight * component[3:].sum()
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(params, 3.0)
@@ -117,6 +160,10 @@ def pretrain(args):
         print("SSL epoch", epoch, [round(v, 4) for v in values], log["elapsed"], flush=True)
         (args.out / "pretraining.json").write_text(json.dumps(log, indent=2, allow_nan=False))
         if epoch % 4 == 0 or epoch == args.pretrain_epochs:
+            if codebooks:
+                torch.save(dict(books=[b.cpu() for b in codebooks], units={k: v.detach().cpu() for k, v in heads.units.state_dict().items()},
+                                means=[c.cpu() for c in center[1:3]], scales=[s.cpu() for s in scale[1:3]],
+                                lag=args.lag, epoch=epoch), args.out / "units.pt")
             torch.save({"weights": {k: v.detach().cpu().half() for k, v in encoder.state_dict().items()},
                         "config": asdict(cfg), "seed": seed, "epoch": epoch, "pretraining": log}, out)
     return out

@@ -229,6 +229,8 @@ def parse(pretraining=False):
         p.add_argument("--lag", type=int, choices=(0, 1, 2), default=2)
         p.add_argument("--pretrain-epochs", type=int, default=12)
         p.add_argument("--pretrain-lr", type=float, default=0.0006)
+        p.add_argument("--codes", type=int, default=0)
+        p.add_argument("--unit-weight", type=float, default=0.15)
     return p.parse_args()
 
 

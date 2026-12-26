@@ -19,7 +19,7 @@ from adaptive_s2s.affect_runtime import load_model
 
 
 def require_independent(checkpoint, source):
-    if "pretraining" in checkpoint and "model" not in checkpoint:
+    if "pretraining" in checkpoint and "model" not in checkpoint and not checkpoint["pretraining"].get("base_initialization"):
         return "conversation_pretraining"
     if not source.is_file():
         raise ValueError("Missing training provenance")
