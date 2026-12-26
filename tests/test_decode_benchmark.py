@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from benchmark_decode import engine_prompt, live_cases, stream_record
+from benchmark_decode import LIVE, benchmark_command, engine_prompt, live_cases, stream_record
 from decode_controls import compare, ordered_replies, select_cases
 from inkling_decode import add_server_options, check_sample, download, monitor_memory, server_command
 
@@ -59,6 +60,25 @@ def test_reference_distinguishes_original_layout_from_lower_metal_run(tmp_path):
         command = server_command(args)
         assert command[command.index("--n-cpu-moe") + 1] == str(count)
         assert "--moe-cache-mib" not in command and "-ot" not in command
+
+
+def test_staged_reference_only_changes_the_pinned_server_environment(tmp_path, monkeypatch):
+    args = server_args(tmp_path, "reference")
+    args.staged_reference = True
+    with pytest.raises(ValueError, match="original server"):
+        benchmark_command(args)
+    monkeypatch.setattr("inkling_decode.REFERENCE_SERVER", args.server_bin)
+    model = args.base_gguf
+    monkeypatch.setattr("inkling_decode.cached_model", lambda: model)
+    args.base_gguf = args.server_bin = None
+    library = tmp_path / "libggml-cpu.1.dylib"
+    monkeypatch.setattr("benchmark_decode.LIBRARY", library)
+    with pytest.raises(FileNotFoundError, match="build_decode_reference"):
+        benchmark_command(args)
+    library.touch()
+    staged = benchmark_command(args)
+    args.staged_reference = False
+    assert staged == ["env", f"DYLD_LIBRARY_PATH={tmp_path}", *benchmark_command(args)]
 
 
 def test_resident_profile_does_not_silently_switch_quantizations(tmp_path):
@@ -179,6 +199,14 @@ def test_pressure_stops_a_server_even_when_an_inflight_request_ignores_term(monk
     with pytest.raises(RuntimeError, match="memory pressure"):
         monitor_memory(Busy(), initial)
     assert events == ["term", "kill", "reaped"]
+
+
+def test_frozen_live_prompts_match_the_benchmarked_renderings():
+    report = json.loads(LIVE.read_text())
+    measured = json.loads((LIVE.parent / "m5.json").read_text())
+    prompts = {row["id"]: hashlib.sha256(row["prompt"].encode()).hexdigest() for row in live_cases(report)}
+    assert prompts == {row["id"]: row["prompt_sha256"] for row in measured["live_cases"]}
+    assert hashlib.sha256(engine_prompt(report).encode()).hexdigest() == measured["engine_prompt_sha256"]
 
 
 def test_replay_renders_recorded_cues_without_injecting_the_answer():

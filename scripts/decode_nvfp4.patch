@@ -1,0 +1,87 @@
+--- ggml-cpu.c
++++ ggml-cpu.c
+@@ -1591,0 +1592,6 @@
++
++#include <fcntl.h>
++#include <errno.h>
++#include <unistd.h>
++#include <libproc.h>
++#include <pthread.h>
+@@ -1716,0 +1723,63 @@
++    static pthread_mutex_t stage_lock = PTHREAD_MUTEX_INITIALIZER;
++    static struct {const void * ptr; off_t offset; int fd;} weights[64];
++    static int weight_count;
++    static int current_weight;
++    static size_t allocated;
++    static char * stage_buffer;
++    const bool stage = src0->type == GGML_TYPE_NVFP4;
++    const size_t page = 16384;
++    const size_t stride = (nb02 + 2*page - 2) & ~(page-1);
++    if (stage) {
++        if (ith == 0) {
++            pthread_mutex_lock(&stage_lock);
++            int index = 0;
++            while (index < weight_count && weights[index].ptr != src0->data) ++index;
++            if (index == weight_count) {
++                GGML_ASSERT(weight_count < 64);
++                struct proc_regionwithpathinfo region;
++                uint64_t address = (uint64_t) src0->data;
++                GGML_ASSERT(proc_pidinfo(getpid(), PROC_PIDREGIONPATHINFO, address, &region, sizeof(region)) == sizeof(region));
++                GGML_ASSERT(address >= region.prp_prinfo.pri_address);
++                off_t offset = region.prp_prinfo.pri_offset + (address - region.prp_prinfo.pri_address);
++                GGML_ASSERT(strstr(region.prp_vip.vip_path, ".gguf") || strstr(region.prp_vip.vip_path, "/blobs/"));
++                int fd = open(region.prp_vip.vip_path, O_RDONLY);
++                GGML_ASSERT(fd >= 0 && fcntl(fd, F_NOCACHE, 1) == 0);
++                char verified[64];
++                if (pread(fd, verified, sizeof(verified), offset) != sizeof(verified) ||
++                    memcmp(verified, src0->data, sizeof(verified)) != 0) {
++                    fprintf(stderr, "Mismatched offset for %s\n", src0->name);
++                    _exit(95);
++                }
++                weights[index].ptr = src0->data;
++                weights[index].offset = offset;
++                weights[index].fd = fd;
++                weight_count++;
++                fprintf(stderr, "Staging CPU tensor %d %s %zu\n", weight_count, src0->name, nb02);
++            }
++            current_weight = index;
++            size_t need = stride * n_as;
++            if (need > allocated) {
++                free(stage_buffer);
++                stage_buffer = NULL;
++                GGML_ASSERT(posix_memalign((void **) &stage_buffer, page, need) == 0);
++                allocated = need;
++            }
++        }
++        ggml_barrier(params->threadpool);
++        int next = 0;
++        for (int e = 0; e < n_as; ++e) {
++            if (matrix_row_counts[e] == 0 || next++ % nth != ith) continue;
++            off_t raw_offset = weights[current_weight].offset + e*nb02;
++            size_t padding = raw_offset & (page-1);
++            size_t bytes = (padding + nb02 + page-1) & ~(page-1);
++            size_t received = 0;
++            while (received < bytes) {
++                ssize_t nr = pread(weights[current_weight].fd, stage_buffer + e*stride + received,
++                                   bytes - received, raw_offset - padding + received);
++                if (nr < 0 && errno == EINTR) continue;
++                GGML_ASSERT(nr > 0);
++                received += nr;
++            }
++        }
++        ggml_barrier(params->threadpool);
++    }
+@@ -1725 +1794 @@
+-        if (ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
++        if (!stage && ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
+@@ -1729,0 +1799,4 @@
++        if (stage) {
++            size_t padding = (weights[current_weight].offset + cur_a*nb02) & (page-1);
++            src0_cur = stage_buffer + cur_a*stride + padding;
++        }
+@@ -1781,0 +1855,5 @@
++    if (stage) {
++        ggml_barrier(params->threadpool);
++        if (ith == 0) pthread_mutex_unlock(&stage_lock);
++    }
++

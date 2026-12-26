@@ -10,6 +10,7 @@ from statistics import median
 from time import monotonic
 
 import httpx
+from build_decode_reference import LIBRARY
 from inkling_decode import add_server_options, check_sample, memory_sample, monitor_memory, server_command
 from local_gpu import local_server
 from pilot_dataset import PilotExample, build_heldout_eval_rows
@@ -33,7 +34,7 @@ from inkling_duplex.llm import (
 )
 from inkling_duplex.phrases import PhraseSplitter
 
-LIVE = Path("out/live_v5/verified/e2e_report.json")
+LIVE = Path(__file__).resolve().parents[1] / "experiments/decode/live_prompts.json"
 SYSTEM = VOICE_PERSONA + RANKING_GUIDANCE
 
 
@@ -164,12 +165,24 @@ def parity(llm):
     return results
 
 
+def benchmark_command(args):
+    if args.staged_reference:
+        if args.profile != "reference" or args.reference_cpu_layers != 20 or args.server_bin or args.base_gguf:
+            raise ValueError("--staged-reference requires --profile reference with the original server, Q4 and layout")
+        if not LIBRARY.is_file():
+            raise FileNotFoundError("First run scripts/build_decode_reference.py to build the CPU reference library")
+    command = [*server_command(args), "--lora-init-without-apply", "-lv", "4"]
+    if args.staged_reference:
+        return ["env", f"DYLD_LIBRARY_PATH={LIBRARY.parent}", *command]
+    return command
+
+
 def run_benchmark(args):
     output = args.out
     report = json.loads(args.report.read_text()) if args.rounds else {}
     cases = list(live_cases(report)) if args.rounds else []
     controls = [] if args.controls is None else [PilotExample(**x) for x in json.loads(args.controls.read_text())]
-    command = [*server_command(args), "--lora-init-without-apply", "-lv", "4"]
+    command = benchmark_command(args)
     output.mkdir(parents=True, exist_ok=False)
     summary = {
         "command": command,
@@ -185,6 +198,8 @@ def run_benchmark(args):
     (output / "settings.json").write_text(json.dumps(summary, indent=2) + "\n")
     measurements = []
     with guarded_server(command, output, args.port) as (url, startup), (output / "rows.jsonl").open("w") as trace:
+        if args.staged_reference and "Staging CPU tensor 40 " not in (output / "server.log").read_text():
+            raise RuntimeError("The staged CPU library did not load all original NVFP4 tensors")
         summary["startup_s"] = startup
         llm = Inkling(url, temperature=summary["temperature"], max_tokens=args.max_tokens)
         llm.set_lora([{"id": 0, "scale": args.lora_scale}])
@@ -277,6 +292,11 @@ def main():
     parser.add_argument("--controls", type=Path, help="Held-out prompts from decode_controls.py prepare.")
     parser.add_argument("--lora-scale", type=float, choices=(0.0, 1.0), default=1.0)
     parser.add_argument("--parity", action="store_true")
+    parser.add_argument(
+        "--staged-reference",
+        action="store_true",
+        help="Stage selected CPU experts for the old Q4 reference using the separate build_decode_reference.py library.",
+    )
     args = parser.parse_args()
     if args.max_tokens <= 0:
         parser.error("--max-tokens must be positive")
