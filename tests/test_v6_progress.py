@@ -390,3 +390,26 @@ def test_dialogue_report_keeps_greedy_coverage_and_errors_separate(report):
     strict["both_covered"] = -1
     with pytest.raises(ValueError, match="abstentions"):
         report.dialogue_sections(data)
+
+
+def test_turn_fusion_rows_check_the_fixed_denominators(report):
+    study = report.read("turn_fusion_dev")
+    decisions, scope = report.turn_sections(study)
+    assert decisions["id"] == "turn_actions"
+    assert scope["id"] == "turn_scope"
+    primary = next(r for r in scope["rows"] if r["id"] == "speech")
+    assert primary["values"][2] == 25 / 484
+    study["arms"]["speech"]["pairs"]["primary"]["n"] = 97
+    with pytest.raises(ValueError, match="pairs"):
+        report.turn_sections(study)
+
+
+def test_tts_detector_does_not_drop_unmapped_or_tied_pairs(report):
+    study = report.read("../synthesis/focus_native")
+    data = report.synthesis_section(study)
+    native = next(row for row in data["rows"] if row["id"] == "native")
+    assert native["values"][0] == 37 / 48
+    assert native["values"][2] == 25 / 48
+    study["results"]["native"]["v6"]["counts"]["missing"] = 0
+    with pytest.raises(ValueError, match="counts"):
+        report.synthesis_section(study)

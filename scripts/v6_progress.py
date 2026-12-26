@@ -191,6 +191,57 @@ def listener_emphasis(report):
     ]
 
 
+def turn_sections(report):
+    protocol = ROOT / "turn_text_protocol.json"
+    if (report["phase"] != "development" or report["rows"] != 5401 or report["instructions"] != 484
+            or report["sources"]["design"] != hashlib.sha256(protocol.read_bytes()).hexdigest()):
+        raise ValueError("Changed HCRC development design")
+    labels = {
+        "existing_filter_qwen": "Qwen · earlier gate", "query_filter_qwen": "Qwen · new gate",
+        "new_filter_permuted": "Qwen · swapped audio",
+        "original": "Prior classifier", "speech": "v6 + text", "raw": "Acoustics + text", "text": "Text only",
+        "permute_speech_exact": "v6 · audio swapped", "permute_prior": "v6 · history swapped",
+    }
+    pair_rows, scope_rows = [], []
+    for key, label in labels.items():
+        arm = report["arms"][key]
+        tally = arm["all"]
+        both = arm["pairs"]["primary"]
+        if (both["n"] != 98 or not 0 <= both["both_right"] <= both["both_covered"] <= 98
+                or both["both_covered"] + both["either_abstained"] != 98):
+            raise ValueError("Different matched pairs")
+        if tally["n"] != 5401 or tally["instruction_to_request"] != tally["instruction_errors"] / 484:
+            raise ValueError("Changed instruction denominator")
+        pair_rows.append(row(key, [both[f] / 98 for f in ("both_right", "both_covered", "both_wrong")],
+                             detail=f'{both["both_right"]}/98 correct · {both["either_abstained"]} with abstentions',
+                             label=label))
+        rates = ["request_precision", "request_recall", "instruction_to_request", "other_to_request", "other_to_ack"]
+        detail = f'{tally["instruction_errors"]}/484 instructions misread · {tally["request_hits"]} correct requests'
+        scope_rows.append(row(key, [tally[f] for f in rates], detail=detail, label=label))
+    return [
+        {"id": "turn_actions", "rows": pair_rows, "label": "Confirmation", "baseline": "existing_filter_qwen",
+         "metrics": ["Both right", "Both answered", "Both wrong ↓"]},
+        {"id": "turn_scope", "rows": scope_rows, "label": "Request filter", "baseline": "existing_filter_qwen",
+         "metrics": ["Precision", "Recall", "Instructions → request ↓", "Other → request ↓", "Other → ack ↓"]},
+    ]
+
+
+def synthesis_section(report):
+    rows = []
+    labels = {"prior": "Prior control", "level": "Volume only", "native": "Native emphasis", "sham": "Sham"}
+    for key, label in labels.items():
+        entry = report["results"][key]
+        counts = Counter(entry["v6"]["counts"])
+        rates = [entry["v6"]["strict_rate"], entry["v6_both"]["both"], entry["pitch"]["both"]]
+        if (report["listeners"] or sum(counts.values()) != 48 or rates[0]["rate"] != counts["win"] / 48
+                or any(r["sentences"] != 24 or r["n"] != 48 for r in rates)):
+            raise ValueError("Unexpected speech detector counts")
+        detail = f'{counts["win"]}/48 wins · {counts["tie"]} tied · {counts["missing"]} missing'
+        rows.append(row(key, [r["rate"] for r in rates], [r["ci95"] for r in rates], detail=detail, label=label))
+    return {"id": "native_emphasis", "rows": rows, "label": "Voice emphasis", "baseline": "level",
+            "metrics": ["Detector win", "Both words", "Both pitch changes"]}
+
+
 def dialogue_sections(report):
     spec = read("dialogue_protocol")
     source = ROOT / "dialogue_protocol.json"
@@ -856,9 +907,9 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
-    "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk"),
+    "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
-    "Reply": ("decoder", "actions"),
+    "Reply": ("decoder", "actions", "native_emphasis"),
 }
 
 
@@ -893,6 +944,10 @@ def panels():
         result.extend(listener_emphasis(read("libri")))
     if (ROOT / "dialogue_dev.json").exists():
         result.extend(dialogue_sections(read("dialogue_dev")))
+    if (ROOT / "turn_fusion_dev.json").exists():
+        result.extend(turn_sections(read("turn_fusion_dev")))
+    if (ROOT.parent / "synthesis/focus_native.json").exists():
+        result.append(synthesis_section(read("../synthesis/focus_native")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
