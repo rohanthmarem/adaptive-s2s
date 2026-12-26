@@ -104,9 +104,10 @@ def collect(archive, stems, folder):
     with tarfile.open(archive, "r|gz", bufsize=2 ** 20) as stream:
         for member in stream:
             stream.members.clear()
-            if member.name not in wanted:
+            key = member.name.removeprefix("./")
+            if key not in wanted:
                 continue
-            name = wanted[member.name]
+            name = wanted[key]
             if not member.isfile() or not 44 < member.size < 5_000_000 or name in records:
                 raise ValueError("Expected one regular file per utterance")
             with stream.extractfile(member) as handle:

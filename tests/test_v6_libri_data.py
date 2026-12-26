@@ -33,14 +33,15 @@ def test_each_turn_requires_a_single_alignment_and_one_partition():
         partitions({NAME}, {"train": []})
 
 
-def test_archive_extracts_only_canonical_members(tmp_path):
+@pytest.mark.parametrize("prefix", ["", "./"])
+def test_archive_extracts_only_canonical_members(tmp_path, prefix):
     raw = io.BytesIO()
     with wave.open(raw, "wb") as out:
         out.setparams((1, 2, 24000, 0, "NONE", "NONE"))
         out.writeframes(bytes(24000))
     archive = tmp_path / "input.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
-        for member in ("../ignored", f"LibriTTS/train-clean-100/40/12345/{NAME}.wav"):
+        for member in ("../ignored", f"{prefix}LibriTTS/train-clean-100/40/12345/{NAME}.wav"):
             info = tarfile.TarInfo(member)
             info.size = len(raw.getvalue())
             tar.addfile(info, io.BytesIO(raw.getvalue()))
