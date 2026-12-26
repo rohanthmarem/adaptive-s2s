@@ -1,0 +1,10 @@
+{
+  "type": "secondary segmentation diagnostic",
+  "primary_sha256": "6515f8619186b667ab06841e7e0d79cbc306f67d4c3cfc11e3b95679beb8f623",
+  "sample": "preselected paired ASR subset, one live endpoint, both ASR transcripts contain words",
+  "words": ["live Whisper", "same Whisper on annotation interval"],
+  "acoustics": ["live speech through last voiced VAD frame", "annotation interval"],
+  "fixed": ["final live evidence", "bound projection", "guard", "threshold", "empty prior history"],
+  "metrics": ["appeal AP for mark or hint", "TP", "FP", "paired changes", "group bootstrap by speaker group"],
+  "control": "Re-run the three deployed settings against every selected continuation including contour disagreements via FileSource with cached Whisper on identical PCM and verify exact prompts, actions, evidence, endpoints and encoder work"
+}
