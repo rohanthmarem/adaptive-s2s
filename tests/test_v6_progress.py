@@ -292,3 +292,24 @@ def test_capacity_requires_equal_finetuning_budget_and_verified_delta(report):
     base["scores"]["mean"] = dict(cell, delta=.12)
     with pytest.raises(ValueError):
         report.capacity_section([base])
+
+
+def test_map_test_panels_require_same_locked_pairs_and_epoch(report):
+    bridge = report.read("map_bridge_dev")
+    answers = report.read("qwen_dev")
+    with pytest.raises(ValueError):
+        report.held_map_sections(bridge, answers)
+    bridge.update(part="test", sealed=report.read("qwen_lock")["temporal"])
+    answers.update(part="test", trials={})
+    panels = report.held_map_sections(bridge, answers)
+    assert tuple(p["id"] for p in panels) == report.SUITES["Map Task · test"]
+    assert all(p["id"].endswith("_test") for p in panels)
+    original = answers["epoch"]
+    answers["epoch"] -= 1
+    with pytest.raises(ValueError):
+        report.held_map_sections(bridge, answers)
+    answers["epoch"] = original
+    for arm in answers["arms"].values():
+        arm["duration"]["pairs"] -= 1
+    with pytest.raises(ValueError):
+        report.held_map_sections(bridge, answers)

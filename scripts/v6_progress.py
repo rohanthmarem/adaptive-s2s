@@ -191,9 +191,9 @@ def capacity_section(reports):
     return {"id":"capacity", "label":"Size · dev", "unit":"pp", "metrics":["Mean", "CREMA-D", "RAVDESS"], "rows":entries}
 
 
-def map_sections(report):
-    if report["part"] != "dev":
-        raise ValueError("Expected Map Task development split")
+def map_sections(report, split="dev"):
+    if report["part"] != split:
+        raise ValueError("Unexpected Map Task split")
     arms = report["results"]["target"]["arms"]
     keys = PAIR_FILTERS
     labels = {"text_duration_role": "Words + time + role", "alpha157_exchanged": "Swapped clips",
@@ -208,6 +208,24 @@ def map_sections(report):
         {"id": k, "label": title, "rows": rows, "metrics": metrics, "baseline": "text_duration_role"}
         for k, title, rows in (("map", "Map Task · rank", rank), ("map_both", "Map Task · both", both))
     ]
+
+
+def held_map_sections(bridge, answers):
+    temporal = (ROOT / "map_bridge_lock.json").read_bytes()
+    lock = json.loads(temporal)
+    audio = read("qwen_lock")
+    if (bridge["sealed"] != hashlib.sha256(temporal).hexdigest()
+            or bridge["sealed"] != audio["temporal"]
+            or bridge["protocol"] != lock["protocol"]
+            or bridge["results"]["target"]["selected"] != lock["selected"]
+            or audio["dev"] != hashlib.sha256((ROOT / "qwen_dev.json").read_bytes()).hexdigest()
+            or answers["job"] != read("qwen_dev")["job"]
+            or answers["epoch"] != audio["selected"] or answers["trials"]):
+        raise ValueError("Frozen Map Task controls required")
+    panels = map_sections(bridge, "test") + qwen_sections(answers, "test")
+    if panels[0]["metrics"] != panels[2]["metrics"]:
+        raise ValueError("Different held pair counts")
+    return [p | {"id": p["id"] + "_test", "caption_key": p["id"]} for p in panels]
 
 
 def frozen_section():
@@ -712,6 +730,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app"),
+    "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
     "Reply": ("decoder", "actions"),
 }
 
@@ -735,12 +754,14 @@ def panels():
                    *listener_sections(read("pragsim")), *control_sections(read("pragsim_controls")),
                    *continuation_sections(), *map_sections(read("map_bridge_dev"))])
     result.extend(qwen_sections(read("qwen_dev")))
+    if (ROOT / "qwen_test.json").exists():
+        result.extend(held_map_sections(read("map_bridge_test"), read("qwen_test")))
     sized = [read(name) for name in ("capacity", "capacity_medium") if (ROOT / f"{name}.json").exists()]
     if sized:
         result.append(capacity_section(sized))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
-    return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]
+    return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
 
 
 def build(destination):
