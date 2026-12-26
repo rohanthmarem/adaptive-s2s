@@ -1,0 +1,163 @@
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from benchmark_synthesis_contour import TEXTS, VOICES, blocks, schedule
+from check_synthesis_contour import acoustics, matched, recognize, validated
+from inkling_duplex.speech import OUTPUT_RATE
+from replay_synthesis_contour import ARMS, Delivery, cases
+from summarize_synthesis_contour import compare_voices, contrasts, controls, unmatched_peak
+
+
+@pytest.mark.parametrize("split", TEXTS)
+def test_crossover_balances_each_text_and_voice_and_matches_reference_speed(split):
+    records = blocks(split)
+    assert records == blocks(split)
+    for key, categories in (("text", TEXTS[split]), ("voice", VOICES)):
+        for name in categories:
+            swaps = [r["swap"] for r in records if r[key] == name]
+            assert len(swaps) == 2 * sum(swaps)
+    cases = {}
+    for backend in ("reference", "contour"):
+        for _, block, arm, style in schedule(split, backend):
+            case = cases.setdefault((backend, block["key"]), {})
+            assert arm not in case
+            case[arm] = style
+    for record in records:
+        source, target = (cases[b, record["key"]] for b in ("reference", "contour"))
+        assert len(source) == 5 and len(target) == 8
+        for direction in ("h", "u"):
+            assert source["hold_" + direction] == target["hold_" + direction]
+            assert target["hold_" + direction].speed == 1
+            assert source["speed_" + direction] == target["both_" + direction]
+            assert source["speed_" + direction].speed == target["speed_" + direction].speed
+
+
+def tone(frequency, gain=0.3):
+    return (gain * np.sin(2 * np.pi * frequency * np.arange(OUTPUT_RATE) / OUTPUT_RATE)).astype(np.float32)
+
+
+@pytest.mark.parametrize("hz", [85, 120, 217, 290, 420])
+def test_pitch_from_waveforms_checks_real_changes_independently_of_gain_and_silence(hz):
+    fixed = acoustics(tone(hz), 0, OUTPUT_RATE)
+    up = acoustics(tone(hz * 2 ** (1 / 12), 0.15), 0, OUTPUT_RATE)
+    assert np.median(fixed["f0"]) == pytest.approx(hz, abs=0.1)
+    assert up["rms_db"] - fixed["rms_db"] == pytest.approx(-6.02, abs=0.04)
+    change = matched(fixed, up)
+    assert change["opening_st"] == pytest.approx(1, abs=0.03)
+    assert change["end_st"] == pytest.approx(1, abs=0.03)
+    assert fixed["clipped"] == 0 and acoustics(tone(hz, 1.1), 0, OUTPUT_RATE)["clipped"] > 0
+    with pytest.raises(ValueError, match="speech"):
+        acoustics(np.zeros(OUTPUT_RATE, np.float32), 0, OUTPUT_RATE)
+
+
+def test_joint_pitch_comparison_uses_untrimmed_frame_positions():
+    t = np.arange(2 * OUTPUT_RATE) / OUTPUT_RATE
+    chirp = (0.2 * np.sin(2 * np.pi * (98 * t + 37 * t**2))).astype(np.float32)
+    left = acoustics(chirp, 0, len(chirp))
+    right = acoustics(chirp[1024:-512], 1024, len(chirp))
+    result = matched(left, right)
+    assert abs(result["opening_st"]) < 0.003 and abs(result["end_st"]) < 0.003
+    with pytest.raises(ValueError, match="aligned"):
+        matched(left, acoustics(chirp[:-2000], 0, len(chirp) - 2000))
+
+
+def test_trim_audit_uses_only_the_nonoverlapping_samples_at_each_edge():
+    a = 4, np.array([0.001, 0.55, 0.89, 0.1])
+    b = 5, np.array([0.54, 0.91, 0.07, 0.0001])
+    assert unmatched_peak(a, b) == pytest.approx(-60)
+    assert unmatched_peak(b, a) == pytest.approx(-60)
+    assert unmatched_peak(a, a) is None
+
+
+def test_word_error_scoring_keeps_real_recognition_errors():
+    scores = recognize("Where is the next train?", "where's the next Train.")
+    assert scores["words"] == 5 and scores["errors"] == 2
+    assert recognize("Which one?", "which one!")["errors"] == 0
+
+
+def test_partial_or_stale_benchmark_cannot_be_summarized(tmp_path):
+    (tmp_path / "contour").mkdir()
+    (tmp_path / "contour/renders.jsonl").write_text(json.dumps({"file": "invalid.wav"}) + "\n")
+    with pytest.raises(ValueError):
+        validated(tmp_path, "main")
+
+
+def test_shuffling_reuses_pairs_with_balanced_random_assignment():
+    records = []
+    for block in blocks("main"):
+        for mode in ("hold", "speed", "both"):
+            for suffix, change in (("h", -1), ("u", 1)):
+                records.append(dict(**block, arm=f"{mode}_{suffix}", opening_pitch_st=90 + change, end_pitch_st=90))
+    result = contrasts(records)
+    for mode in ("hold", "speed", "both"):
+        assert result[mode + "_opening"]["paired"]["mean"] == 2
+        assert result[mode + "_opening"]["shuffled"]["mean"] == 0
+        assert result[mode + "_end"]["paired"]["mean"] == 0
+
+
+def test_neutral_guard_checks_raw_and_played_audio_and_exact_style_inputs():
+    case = {}
+    for backend in ("reference", "contour"):
+        for j, _, arm, _ in schedule("main", backend):
+            if j:
+                break
+            key = backend, arm
+            case[key] = dict(
+                arm=arm, file=arm, pcm_sha256="audio", raw_sha256="raw", raw_samples=2400, samples=1200,
+                control=0 if backend == "contour" else None, input_sha256=dict(tokens="text", style="voice", speed="one"),
+            )
+    assert controls({"one": case})["stock_held_pcm_exact"] == 2
+    for field in ("raw_sha256", "pcm_sha256"):
+        fixed = case["contour", "fixed"]
+        old = fixed[field]
+        fixed[field] = "different"
+        with pytest.raises(ValueError, match="mismatch"):
+            controls({"one": case})
+        fixed[field] = old
+    case["contour", "both_u"]["input_sha256"]["style"] = "new"
+    with pytest.raises(ValueError, match="Differing style"):
+        controls({"one": case})
+
+
+def test_speaker_proxy_never_enrolls_the_query_sentence():
+    rows = [
+        dict(text=text, index=i, voice=voice, arm="fixed", embedding=np.array([10 * j + i]))
+        for i, text in enumerate(("one", "two")) for j, voice in enumerate(VOICES)
+    ]
+    rows[0]["embedding"] = np.array([9.8])
+    compare_voices(rows, rows)
+    assert rows[0]["nearest_neutral_voice"] == VOICES[1]
+    assert rows[0]["same_text_voice"] == VOICES[0]
+
+
+@pytest.mark.parametrize("source", ("replay", "misses"))
+def test_preview_replay_balances_order_and_forwards_the_original_delivery_and_cancellation(source):
+    grouped = {}
+    for trace, repeat, arm, style in cases(source):
+        grouped.setdefault((trace["id"], repeat), {})[arm] = style
+    first = [next(iter(order)) for order in grouped.values()]
+    assert {first.count(arm) for arm in ARMS} == {len(grouped) // 3}
+    for group in grouped.values():
+        assert set(group) == set(ARMS)
+        assert group["confirmed"] == group["preview"]
+        assert group["speed_only"].speed == group["preview"].speed
+        assert group["speed_only"].instruct != group["preview"].instruct
+
+    class Voice:
+        def synthesize(self, text, style):
+            return text, style
+
+        def cancel(self):
+            self.cancelled = True
+
+    speaker = Voice()
+    delivery = Delivery(speaker, group["preview"])
+    assert delivery.synthesize("Hello", group["speed_only"]) == ("Hello", group["preview"])
+    delivery.cancel()
+    assert speaker.cancelled
