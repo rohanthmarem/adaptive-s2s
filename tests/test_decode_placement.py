@@ -1,4 +1,5 @@
 import json
+import re
 import struct
 import sys
 from dataclasses import replace
@@ -164,6 +165,31 @@ def test_timing_pairs_reject_prompt_drift_and_report_cold_and_changed_replies():
             pair_timings(a, [b[0], {**b[1], field: value}], prompts)
 
 
+def test_scheduling_control_pairs_reverse_the_correct_answer_with_one_time_change():
+    from benchmark_decode_placement import scheduling_checks, scheduling_scores
+
+    checks = scheduling_checks()
+    rows = []
+    assert len(checks) == 24
+    for index in range(12):
+        pair = [checks[f"gap-{index}-{v}"] for v in range(2)]
+        assert {target for _, target in pair} == {"yes", "no"}
+        assert len({re.sub(r"next call starts at \d\d:\d\d", "", prompt) for prompt, _ in pair}) == 1
+    for key, (prompt, target) in checks.items():
+        question = prompt.split("My first call starts at ")[1].split("minutes between calls?")[0]
+        h1, m1, duration, h2, m2, gap = map(int, re.findall(r"\d+", question))
+        available = 60 * (h2 - h1) + m2 - m1 - duration
+        truth = available >= gap if "at least" in question else available < gap
+        assert target == ("yes" if truth else "no")
+        rows.append({"id": key, "suite": "scheduling", "text": f"  {target.title()}, here is why."})
+    assert scheduling_scores(checks, rows)["both_correct"] == 12
+    rows[0]["text"] = "Yesterday is irrelevant."
+    report = scheduling_scores(checks, rows)
+    assert report["correct"] == 23 and report["unparsed"] == 1 and report["both_correct"] == 11
+    with pytest.raises(ValueError, match="Missing"):
+        scheduling_scores(checks, rows[1:])
+
+
 def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
@@ -179,7 +205,7 @@ def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(t
     monkeypatch.setattr(bench, "verify_server", lambda log, plan: plan["host_expert_mib"])
     monkeypatch.setattr(bench, "save_cases", lambda cases, path: path.write_text("[]"))
 
-    def replay(args):
+    def replay(args, *, scheduling):
         assert args.cache == "append" and args.ctx == 1024 and args.lora_scale == 1
         assert args.parity == (len(launches) < 2)
         launches.append((args.out.name, args.cache_mib))
@@ -188,8 +214,12 @@ def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(t
         if args.controls:
             assert args.rounds == 0
             rows = [measurement("control", "case", "ok", 1)]
+            for key, prompt in scheduling:
+                row = measurement("scheduling", key, "Yes.", 1)
+                row["prompt_sha256"] = sha256(prompt.encode()).hexdigest()
+                rows.append(row)
         else:
-            assert args.rounds == 1 and args.engine_prompt
+            assert args.rounds == 1 and args.engine_prompt and not scheduling
             rows = [measurement(suite, key, "ok", 0.9) for suite, key in prompts]
         if args.parity:
             probe = {"id": "p", "prompt_ids": [42], "off": {"a": 0}, "on": {"b": 0}, "max_logprob_delta": 1}
@@ -236,6 +266,9 @@ def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(t
     assert scored == ["controls-loop", "controls-optimized"]
     assert result["timing"]["live"]["pairs"] == result["timing"]["engine"]["pairs"] == 2
     assert result["phase4"]["n"] == result["phase4"]["exact_text"] == 1
+    assert result["timing"]["scheduling"]["pairs"] == result["scheduling_checks"] == 24
+    assert result["scheduling"]["loop"]["correct"] == 12
+    assert result["scheduling"]["optimized"]["both_correct"] == 0
     assert result["adapter"][0]["top1_match"] == {"off": True, "on": True}
     assert json.loads((args.out / "summary.json").read_text()) == result
     with pytest.raises(FileExistsError):

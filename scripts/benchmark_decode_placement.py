@@ -1,16 +1,19 @@
 import argparse
 import json
+import re
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
-from benchmark_decode import LIVE, argument_parser, benchmark_command, engine_prompt, live_cases, run_benchmark
+from benchmark_decode import LIVE, SYSTEM, argument_parser, benchmark_command, engine_prompt, live_cases, run_benchmark
 from decode_controls import compare, save_cases, score, select_cases
 from decode_gguf import HEADERS, read_index
 from inkling_decode import ADAPTER, ARTIFACTS, Q2, cached_model
 from pilot_dataset import PilotExample
 from profile_decode_placement import MANIFEST, verify_server
+
+from inkling_duplex.llm import Turn, render_prompt
 
 ARMS = ("loop", "optimized")
 COMPARISONS = {
@@ -19,6 +22,51 @@ COMPARISONS = {
     "q4-vs-q2": ("q4_loop4", "q2_equal_budget_optimized"),
 }
 TIMES = ("prime_s", "first_token_wall_s", "first_phrase_s", "prime_to_phrase_s", "total_s")
+
+
+def scheduling_checks():
+    def time_of_day(minutes):
+        hour, minute = divmod(minutes, 60)
+        return f"{hour:02}:{minute:02}"
+
+    checks = {}
+    for group in range(12):
+        start = 60 * (8 + group % 8) + (0, 15, 35, 50)[group % 4]
+        duration = (20, 35, 40, 55)[group // 3]
+        gap = (10, 15, 20)[group % 3]
+        shorter = group % 2 == 1
+        for variant in range(2):
+            offset = 5 if variant == (group // 2) % 2 else -5
+            next_call = start + duration + gap + offset
+            user = (
+                f"My first call starts at {time_of_day(start)} and lasts {duration} minutes. "
+                f"My next call starts at {time_of_day(next_call)} the same day. "
+                f"Will I have {'less than' if shorter else 'at least'} {gap} minutes between calls? "
+                "Start your answer with yes or no."
+            )
+            answer = "yes" if (offset < 0) == shorter else "no"
+            checks[f"gap-{group}-{variant}"] = (render_prompt(SYSTEM, [Turn("user", user)]), answer)
+    return checks
+
+
+def scheduling_scores(checks, rows):
+    answers = {}
+    for r in rows:
+        if r["suite"] == "scheduling":
+            match = re.match(r"\s*(yes|no)\b", r["text"], re.IGNORECASE)
+            answers[r["id"]] = match[1].lower() if match else None
+    if answers.keys() != checks.keys():
+        raise ValueError("Missing scheduling answers")
+    correct = {key: answers[key] == target for key, (_, target) in checks.items()}
+    groups = {key.rsplit("-", 1)[0] for key in checks}
+    return {
+        "n": len(checks),
+        "correct": sum(correct.values()),
+        "unparsed": sum(value is None for value in answers.values()),
+        "groups": len(groups),
+        "both_correct": sum(correct[f"{g}-0"] and correct[f"{g}-1"] for g in groups),
+        "answers": answers,
+    }
 
 
 def frozen_inputs(path):
@@ -135,12 +183,18 @@ def benchmark(args):
     cases, prompts = frozen_inputs(args.controls)
     cases = select_cases(cases, args.groups_per_pattern, set())
     controls = {("control", c.example_id): sha256(c.render_inkling()[0].encode()).hexdigest() for c in cases}
+    checks = scheduling_checks()
+    check_prompts = [(key, prompt) for key, (prompt, _) in checks.items()]
+    quality_prompts = controls | {
+        ("scheduling", key): sha256(prompt.encode()).hexdigest() for key, prompt in check_prompts
+    }
     plans = json.loads(MANIFEST.read_text())["predicted_allocations"]
     plans = {arm: plans[name] for arm, name in selected.items()}
     report = {
         "comparison": args.comparison,
         "arms": selected,
         "controls": len(cases),
+        "scheduling_checks": len(checks),
         "live_rounds": args.rounds,
         "plans": plans,
         "commands": {
@@ -154,6 +208,7 @@ def benchmark(args):
     args.out.mkdir(parents=True, exist_ok=False)
     selection = args.out / "controls.json"
     save_cases(cases, selection)
+    (args.out / "scheduling.json").write_text(json.dumps(checks, indent=2) + "\n")
     measurements, probes, observations = [], {}, {}
     for turn in range(args.rounds + 1):
         quality = turn == args.rounds
@@ -163,12 +218,14 @@ def benchmark(args):
             options = arm_options(
                 directory, plans[arm], models[arm], args.port, controls=selection if quality else None, parity=turn == 0
             )
-            run_benchmark(options)
+            run_benchmark(options, scheduling=check_prompts if quality else ())
             observations[directory.name] = verify_server((directory / "server.log").read_text(), plans[arm])
             if turn == 0:
                 probes[arm] = json.loads((directory / "summary.json").read_text())["parity"]
             rows[arm] = read_rows(directory / "rows.jsonl")
-        measurements.extend(pair_timings(rows["loop"], rows["optimized"], controls if quality else prompts))
+        measurements.extend(pair_timings(rows["loop"], rows["optimized"], quality_prompts if quality else prompts))
+        if quality:
+            report["scheduling"] = {arm: scheduling_scores(checks, rows[arm]) for arm in ARMS}
         if turn == 0:
             report["adapter"] = compare_parity(probes["loop"], probes["optimized"])
         report["allocations"] = observations

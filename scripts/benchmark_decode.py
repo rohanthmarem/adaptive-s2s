@@ -188,7 +188,7 @@ def benchmark_command(args, *, append_prefill=False):
     return command
 
 
-def run_benchmark(args):
+def run_benchmark(args, *, scheduling=()):
     output = args.out
     report = json.loads(args.report.read_text()) if args.rounds else {}
     cases = list(live_cases(report)) if args.rounds else []
@@ -266,6 +266,9 @@ def run_benchmark(args):
 
         if args.parity:
             summary["parity"] = parity(llm)
+
+        for identifier, prompt in scheduling:
+            record(identifier, prompt, suite="scheduling")
 
         active_system = None
         for sample in sorted(controls, key=lambda c: (c.system, c.group_id)):
