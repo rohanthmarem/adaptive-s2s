@@ -26,6 +26,52 @@ EVENT_LABELS = ("laugh", "filler")
 UNIT_CUES = ("laugh", "filler", "inhale", "lengthening", "cutoff", "appeal")
 STANCE_CUES = ("uncertain", "partial_agree", "disfluent_hesit")
 AFFECT_LABELS = ("angry", "disgusted", "fearful", "happy", "neutral", "sad", "calm", "surprised")
+RANKING_AXES = ("hesitation", "urgency")
+RANKING_SUMMARY_DIM = 56
+RANKING_SUMMARY_NAMES = (
+    "voiced_frac",
+    "active_frac",
+    "internal_pause_frac",
+    "n_pauses_150ms",
+    "max_pause_s",
+    "n_bursts_per_s",
+    "mean_burst_s",
+    "max_burst_s",
+    "onset_pause_s",
+    "tail_voiced_ratio",
+    "rel_pitch_mean",
+    "rel_pitch_std",
+    "rel_pitch_p90",
+    "rel_pitch_p10",
+    "rel_pitch_range",
+    "pitch_slope_mean",
+    "pitch_slope_std",
+    "final_pitch_delta",
+    "voicing_str_mean",
+    "voicing_str_std",
+    "rel_db_mean",
+    "rel_db_std",
+    "rel_db_p90",
+    "rel_db_p10",
+    "rel_db_tail_delta",
+    "energy_delta_pos_mean",
+    "energy_delta_std",
+    "spectral_tilt_mean",
+    "spectral_tilt_std",
+    "mean_evidence",
+    "ev_laugh_mean",
+    "ev_laugh_max",
+    "ev_laugh_p90",
+    "ev_filler_mean",
+    "ev_filler_max",
+    "ev_filler_p90",
+    "overlap_mean",
+    *[f"unit_{k}" for k in UNIT_CUES],
+    *[f"stance_{k}" for k in STANCE_CUES],
+    *[f"affect_{k}" for k in AFFECT_LABELS],
+    "affect_valence",
+    "affect_arousal",
+)
 # Canonical Russell circumplex (valence, arousal) coordinates in [-1, 1]
 AFFECT_VA_ANCHORS: dict[str, tuple[float, float]] = {
     "angry": (-0.75, 0.85),
@@ -82,6 +128,9 @@ class CausalAcousticState:
     speaker_sps_ema: float = 4.2
     speaker_sps_seen: int = 0
     max_pitch_history: int = 250  # ~5s of voiced frames for past-only speaker baseline
+    speaker_tick_ema: np.ndarray | None = None
+    speaker_summary_ema: np.ndarray | None = None
+    speaker_turns_seen: int = 0
 
     def clone(self) -> CausalAcousticState:
         return CausalAcousticState(
@@ -96,6 +145,9 @@ class CausalAcousticState:
             speaker_sps_ema=self.speaker_sps_ema,
             speaker_sps_seen=self.speaker_sps_seen,
             max_pitch_history=self.max_pitch_history,
+            speaker_tick_ema=None if self.speaker_tick_ema is None else self.speaker_tick_ema.copy(),
+            speaker_summary_ema=None if self.speaker_summary_ema is None else self.speaker_summary_ema.copy(),
+            speaker_turns_seen=self.speaker_turns_seen,
         )
 
 
@@ -368,6 +420,262 @@ class CausalAffectHead(nn.Module):
         return self.affect_out(z), torch.tanh(self.va_out(z))
 
 
+class CausalRankingHead(nn.Module):
+    def __init__(
+        self,
+        tick_dim: int = 128,
+        summary_dim: int = RANKING_SUMMARY_DIM,
+        n_axes: int = len(RANKING_AXES),
+    ):
+        super().__init__()
+        self.tick_dim = tick_dim
+        self.summary_dim = summary_dim
+        self.feat_dim = summary_dim + tick_dim
+        self.register_buffer("feat_mean", torch.zeros(self.feat_dim, dtype=torch.float32))
+        self.register_buffer("feat_std", torch.ones(self.feat_dim, dtype=torch.float32))
+        self.register_buffer("baseline_gamma", torch.zeros(n_axes, dtype=torch.float32))
+        self.proj = nn.Linear(self.feat_dim, n_axes, bias=True)
+
+    def set_feature_stats(self, mean: np.ndarray, std: np.ndarray) -> None:
+        m = torch.as_tensor(mean, dtype=torch.float32, device=self.feat_mean.device)
+        s = torch.as_tensor(std, dtype=torch.float32, device=self.feat_std.device).clamp_min(1e-3)
+        self.feat_mean.copy_(m)
+        self.feat_std.copy_(s)
+
+    def set_baseline_gamma(self, gamma: Sequence[float]) -> None:
+        g = torch.as_tensor(list(gamma), dtype=torch.float32, device=self.baseline_gamma.device)
+        self.baseline_gamma.copy_(g)
+
+    def forward_turns(
+        self,
+        tick_states: torch.Tensor,
+        mask: torch.Tensor,
+        summary: torch.Tensor,
+        tick_base: torch.Tensor,
+        summary_base: torch.Tensor,
+        has_history: torch.Tensor,
+    ) -> torch.Tensor:
+        m = mask.unsqueeze(-1).to(tick_states.dtype)
+        count = m.sum(dim=1).clamp_min(1.0)
+        h_mean = (tick_states * m).sum(dim=1) / count
+        x = torch.cat((summary, h_mean), dim=-1)
+        x_norm = ((x - self.feat_mean) / self.feat_std).clamp(-5.0, 5.0)
+        x_base = torch.cat((summary_base, tick_base), dim=-1)
+        x_base_norm = ((x_base - self.feat_mean) / self.feat_std).clamp(-5.0, 5.0)
+        raw = self.proj(x_norm)
+        base_score = F.linear(x_base_norm, self.proj.weight)
+        return raw - self.baseline_gamma.unsqueeze(0) * has_history.view(-1, 1) * base_score
+
+
+def extract_ranking_summary(
+    frames_20ms: np.ndarray,
+    aux: dict[str, np.ndarray],
+    student: CausalProsodyStudent,
+    pred: dict[str, np.ndarray],
+    quantiles: ProsodyQuantiles,
+    end_tick: int | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    hidden = pred["hidden"]
+    tick_dim = int(student.event_head.in_features)
+    n_ticks = len(hidden) if end_tick is None else max(0, min(int(end_tick), len(hidden)))
+    if n_ticks == 0 or len(frames_20ms) < STEPS:
+        return np.zeros(RANKING_SUMMARY_DIM, dtype=np.float32), np.zeros(tick_dim, dtype=np.float32)
+
+    n_frames = min(len(frames_20ms), n_ticks * STEPS)
+    f = frames_20ms[:n_frames]
+    h = hidden[:n_ticks]
+    ev = pred["event_probs"][:n_ticks]
+    ov = pred.get("overlap_probs")
+    ov_mean = float(np.mean(ov[:n_ticks])) if ov is not None and len(ov) >= n_ticks else 0.0
+
+    f0 = aux["f0"][:n_frames]
+    rel_pitch = aux["rel_pitch_st"][:n_frames]
+    pitch_slope = aux["pitch_slope"][:n_frames]
+    strength = aux["strength"][:n_frames]
+    rel_db = aux["rel_db"][:n_frames]
+    tilt = aux["spectral_tilt"][:n_frames]
+    evidence = aux["evidence"][:n_frames]
+    energy_delta = f[:, BANDS + 7]
+    activity_raw = f[:, BANDS + 8]
+    active = activity_raw > 0.0
+    voiced = f0 > 0.0
+    dur_s = max(FRAME_S, n_frames * FRAME_S)
+
+    voiced_frac = float(voiced.mean())
+    active_frac = float(active.mean())
+    active_idx = np.flatnonzero(active)
+    if active_idx.size >= 2:
+        a0, a1 = int(active_idx[0]), int(active_idx[-1]) + 1
+        interior = active[a0:a1]
+        internal_pause_frac = float((~interior).mean())
+        onset_pause_s = min(2.0, float(a0 * FRAME_S))
+        runs_pause = []
+        run = 0
+        for flag in interior:
+            if not flag:
+                run += 1
+            elif run > 0:
+                runs_pause.append(run * FRAME_S)
+                run = 0
+        if run > 0:
+            runs_pause.append(run * FRAME_S)
+        n_pauses_150 = sum(1 for r in runs_pause if r >= 0.14) / dur_s
+        max_pause_s = min(2.0, max(runs_pause)) if runs_pause else 0.0
+    else:
+        internal_pause_frac = 1.0 - active_frac
+        onset_pause_s = min(2.0, dur_s)
+        n_pauses_150 = 0.0
+        max_pause_s = 0.0
+
+    v_runs = []
+    v_run = 0
+    for flag in voiced:
+        if flag:
+            v_run += 1
+        elif v_run > 0:
+            v_runs.append(v_run * FRAME_S)
+            v_run = 0
+    if v_run > 0:
+        v_runs.append(v_run * FRAME_S)
+    n_bursts_per_s = len(v_runs) / dur_s
+    mean_burst_s = min(2.0, float(np.mean(v_runs))) if v_runs else 0.0
+    max_burst_s = min(2.5, float(np.max(v_runs))) if v_runs else 0.0
+    tail_k = max(1, n_frames // 4)
+    tail_voiced_ratio = float(voiced[-tail_k:].mean())
+    mean_evidence = float(evidence.mean())
+
+    if voiced.sum() >= 3:
+        vp = rel_pitch[voiced]
+        vs = pitch_slope[voiced]
+        vst = strength[voiced]
+        rp_mean = float(np.mean(vp))
+        rp_std = float(np.std(vp))
+        rp_p90 = float(np.percentile(vp, 90))
+        rp_p10 = float(np.percentile(vp, 10))
+        rp_range = rp_p90 - rp_p10
+        ps_mean = float(np.mean(vs))
+        ps_std = float(np.std(vs))
+        k_end = max(2, min(len(vp) // 2, 8))
+        final_pitch_delta = float(np.median(vp[-k_end:]) - np.median(vp[: max(1, len(vp) - k_end)]))
+        str_mean = float(np.mean(vst))
+        str_std = float(np.std(vst))
+    else:
+        rp_mean = rp_std = rp_p90 = rp_p10 = rp_range = 0.0
+        ps_mean = ps_std = final_pitch_delta = 0.0
+        str_mean = float(np.mean(strength))
+        str_std = float(np.std(strength))
+
+    db_mean = float(np.mean(rel_db))
+    db_std = float(np.std(rel_db))
+    db_p90 = float(np.percentile(rel_db, 90))
+    db_p10 = float(np.percentile(rel_db, 10))
+    db_tail_delta = float(np.mean(rel_db[-tail_k:]) - np.mean(rel_db[: max(1, n_frames - tail_k)]))
+    pos_ed = energy_delta[energy_delta > 0]
+    ed_pos_mean = float(np.mean(pos_ed)) if pos_ed.size else 0.0
+    ed_std = float(np.std(energy_delta))
+    tilt_mean = float(np.mean(tilt))
+    tilt_std = float(np.std(tilt))
+
+    ev_laugh_mean = float(ev[:, 0].mean())
+    ev_laugh_max = float(ev[:, 0].max())
+    ev_laugh_p90 = float(np.percentile(ev[:, 0], 90))
+    ev_filler_mean = float(ev[:, 1].mean())
+    ev_filler_max = float(ev[:, 1].max())
+    ev_filler_p90 = float(np.percentile(ev[:, 1], 90))
+
+    u_probs = student.predict_unit_span(h, 0, n_ticks) or {}
+    st_probs = student.predict_stance_span(h, 0, n_ticks) or {}
+    af = student.predict_affect_span(
+        h,
+        0,
+        n_ticks,
+        temperature=quantiles.affect_temperature,
+        logit_bias=quantiles.affect_logit_bias or None,
+    ) or {}
+    af_probs = af.get("probs", {})
+
+    vec = [
+        voiced_frac,
+        active_frac,
+        internal_pause_frac,
+        n_pauses_150,
+        max_pause_s,
+        n_bursts_per_s,
+        mean_burst_s,
+        max_burst_s,
+        onset_pause_s,
+        tail_voiced_ratio,
+        rp_mean,
+        rp_std,
+        rp_p90,
+        rp_p10,
+        rp_range,
+        ps_mean,
+        ps_std,
+        final_pitch_delta,
+        str_mean,
+        str_std,
+        db_mean,
+        db_std,
+        db_p90,
+        db_p10,
+        db_tail_delta,
+        ed_pos_mean,
+        ed_std,
+        tilt_mean,
+        tilt_std,
+        mean_evidence,
+        ev_laugh_mean,
+        ev_laugh_max,
+        ev_laugh_p90,
+        ev_filler_mean,
+        ev_filler_max,
+        ev_filler_p90,
+        ov_mean,
+        *[float(u_probs.get(k, 0.0)) for k in UNIT_CUES],
+        *[float(st_probs.get(k, 0.0)) for k in STANCE_CUES],
+        *[float(af_probs.get(k, 0.0)) for k in AFFECT_LABELS],
+        float(af.get("valence", 0.0)),
+        float(af.get("arousal", 0.0)),
+    ]
+    summary = np.asarray(vec, dtype=np.float32)
+    summary = np.nan_to_num(summary, nan=0.0, posinf=0.0, neginf=0.0)
+    mean_tick = np.asarray(h.mean(axis=0), dtype=np.float32)
+    return summary, mean_tick
+
+
+def get_speaker_ranking_baseline(
+    state: CausalAcousticState,
+    tick_dim: int = 128,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    if state.speaker_turns_seen <= 0 or state.speaker_tick_ema is None or state.speaker_summary_ema is None:
+        return (
+            np.zeros(tick_dim, dtype=np.float32),
+            np.zeros(RANKING_SUMMARY_DIM, dtype=np.float32),
+            0.0,
+        )
+    return (
+        state.speaker_tick_ema.astype(np.float32, copy=False),
+        state.speaker_summary_ema.astype(np.float32, copy=False),
+        float(min(1.0, state.speaker_turns_seen / 3.0)),
+    )
+
+
+def update_speaker_ranking_baseline(
+    state: CausalAcousticState,
+    mean_tick: np.ndarray,
+    summary: np.ndarray,
+) -> None:
+    if state.speaker_turns_seen <= 0 or state.speaker_tick_ema is None or state.speaker_summary_ema is None:
+        state.speaker_tick_ema = mean_tick.astype(np.float32, copy=True)
+        state.speaker_summary_ema = summary.astype(np.float32, copy=True)
+    else:
+        alpha = 0.40 if state.speaker_turns_seen < 3 else 0.20
+        state.speaker_tick_ema = (1.0 - alpha) * state.speaker_tick_ema + alpha * mean_tick.astype(np.float32)
+        state.speaker_summary_ema = (1.0 - alpha) * state.speaker_summary_ema + alpha * summary.astype(np.float32)
+    state.speaker_turns_seen += 1
+
+
 class CausalProsodyStudent(nn.Module):
     """Causal 20ms -> 80ms TCN student distilled from offline WavLM + AMI/SBC/CREMA-D/RAVDESS targets.
 
@@ -384,6 +692,8 @@ class CausalProsodyStudent(nn.Module):
         with_stance_head: bool = False,
         with_overlap_head: bool = False,
         with_affect_head: bool = False,
+        with_ranking_head: bool = False,
+        ranking_summary_dim: int = RANKING_SUMMARY_DIM,
     ):
         super().__init__()
         self.in_features = in_features
@@ -391,6 +701,8 @@ class CausalProsodyStudent(nn.Module):
         self.with_stance_head = with_stance_head
         self.with_overlap_head = with_overlap_head
         self.with_affect_head = with_affect_head
+        self.with_ranking_head = with_ranking_head
+        self.ranking_summary_dim = ranking_summary_dim
         self.frame_in = nn.Sequential(
             nn.Conv1d(in_features, frame_dim, 1),
             ChannelLayerNorm(frame_dim),
@@ -424,6 +736,9 @@ class CausalProsodyStudent(nn.Module):
         self.stance_head = CausalUnitHead(tick_dim=tick_dim, n_cues=len(STANCE_CUES)) if with_stance_head else None
         self.overlap_head = nn.Linear(tick_dim, 1) if with_overlap_head else None
         self.affect_head = CausalAffectHead(tick_dim=tick_dim) if with_affect_head else None
+        self.ranking_head = (
+            CausalRankingHead(tick_dim=tick_dim, summary_dim=ranking_summary_dim) if with_ranking_head else None
+        )
 
     def encode_ticks(self, frames_20ms: torch.Tensor) -> torch.Tensor:
         """Encode (B, T_20ms, F) -> (B, T_80ms, tick_dim) strictly causally."""
@@ -526,6 +841,40 @@ class CausalProsodyStudent(nn.Module):
             "arousal": float(va_list[1]),
         }
 
+    @torch.inference_mode()
+    def predict_ranking_turn(
+        self,
+        hidden_ticks: np.ndarray,
+        summary: np.ndarray,
+        tick_base: np.ndarray,
+        summary_base: np.ndarray,
+        has_history: float,
+        start_tick: int = 0,
+        end_tick: int | None = None,
+    ) -> dict[str, float] | None:
+        if self.ranking_head is None or len(hidden_ticks) == 0:
+            return None
+        b_end = len(hidden_ticks) if end_tick is None else int(end_tick)
+        a = max(0, min(int(start_tick), len(hidden_ticks) - 1))
+        b = max(a + 1, min(b_end, len(hidden_ticks)))
+        sub = hidden_ticks[a:b]
+        device = next(self.parameters()).device
+        z = torch.from_numpy(np.asarray(sub, dtype=np.float32))[None].to(device)
+        mask = torch.ones((1, len(sub)), dtype=torch.bool, device=device)
+        u = torch.from_numpy(np.asarray(summary, dtype=np.float32))[None].to(device)
+        tb = torch.from_numpy(np.asarray(tick_base, dtype=np.float32))[None].to(device)
+        sb = torch.from_numpy(np.asarray(summary_base, dtype=np.float32))[None].to(device)
+        hh = torch.tensor([[float(has_history)]], dtype=torch.float32, device=device)
+        logits = self.ranking_head.forward_turns(z, mask, u, tb, sb, hh)[0]
+        probs = logits.sigmoid().cpu().tolist()
+        raw = logits.cpu().tolist()
+        return {
+            "hesitation_logit": float(raw[0]),
+            "urgency_logit": float(raw[1]),
+            "hesitation_score": float(probs[0]),
+            "urgency_score": float(probs[1]),
+        }
+
 
 @dataclass
 class ProsodyQuantiles:
@@ -582,6 +931,7 @@ def load_causal_student(path: Path = DEFAULT_CAUSAL_MODEL) -> tuple[CausalProsod
     has_stance = bool(obj.get("with_stance_head")) or any(k.startswith("stance_head.") for k in obj["weights"])
     has_overlap = bool(obj.get("with_overlap_head")) or any(k.startswith("overlap_head.") for k in obj["weights"])
     has_affect = bool(obj.get("with_affect_head")) or any(k.startswith("affect_head.") for k in obj["weights"])
+    has_ranking = bool(obj.get("with_ranking_head")) or any(k.startswith("ranking_head.") for k in obj["weights"])
     model = CausalProsodyStudent(
         in_features=int(obj.get("in_features", CAUSAL_FEATURES)),
         frame_dim=int(obj.get("frame_dim", 96)),
@@ -591,6 +941,8 @@ def load_causal_student(path: Path = DEFAULT_CAUSAL_MODEL) -> tuple[CausalProsod
         with_stance_head=has_stance,
         with_overlap_head=has_overlap,
         with_affect_head=has_affect,
+        with_ranking_head=has_ranking,
+        ranking_summary_dim=int(obj.get("ranking_summary_dim", RANKING_SUMMARY_DIM)),
     )
     model.load_state_dict(obj["weights"])
     model.eval()
@@ -679,9 +1031,11 @@ class TurnProsody:
     activation_score: float
     evidence: str
     elapsed_ms: float = 0.0
+    urgency_score: float = 0.0
+    ranking_logits: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "transcript": self.transcript,
             "spans": [asdict(s) for s in self.spans],
             "formatted": self.formatted,
@@ -691,6 +1045,10 @@ class TurnProsody:
             "evidence": self.evidence,
             "elapsed_ms": round(self.elapsed_ms, 2),
         }
+        if self.ranking_logits:
+            out["urgency_score"] = round(self.urgency_score, 4)
+            out["ranking_logits"] = {k: round(v, 4) for k, v in self.ranking_logits.items()}
+        return out
 
 
 def _bin_terminal(f0: np.ndarray, q: ProsodyQuantiles) -> str:
@@ -1030,6 +1388,7 @@ class CausalProsodyAnalyzer:
         event_probs = None
         hidden_ticks = None
         overlap_probs = None
+        pred = None
         if self.student is not None and len(frames) >= STEPS:
             pred = self.student.predict_events(frames)
             event_probs = pred["event_probs"]
@@ -1102,6 +1461,21 @@ class CausalProsodyAnalyzer:
         hes = max((s.hesitation_score for s in spans), default=0.0)
         act = max((s.activation_score for s in spans), default=0.0)
         ev = style.evidence
+        urgency_score = 0.0
+        ranking_logits: dict[str, float] = {}
+        if self.student is not None and self.student.ranking_head is not None and pred is not None and hidden_ticks is not None and len(hidden_ticks) > 0:
+            summary, mean_tick = extract_ranking_summary(frames, aux, self.student, pred, self.quantiles)
+            h_base, u_base, has_hist = get_speaker_ranking_baseline(self.state, tick_dim=hidden_ticks.shape[1])
+            rank_out = self.student.predict_ranking_turn(hidden_ticks, summary, h_base, u_base, has_hist)
+            update_speaker_ranking_baseline(self.state, mean_tick, summary)
+            if rank_out is not None:
+                ranking_logits = {
+                    "hesitation": rank_out["hesitation_logit"],
+                    "urgency": rank_out["urgency_logit"],
+                }
+                if ev == "good":
+                    hes = rank_out["hesitation_score"]
+                    urgency_score = rank_out["urgency_score"]
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         return TurnProsody(
             transcript=transcript,
@@ -1112,4 +1486,6 @@ class CausalProsodyAnalyzer:
             activation_score=act,
             evidence=ev,
             elapsed_ms=elapsed_ms,
+            urgency_score=urgency_score,
+            ranking_logits=ranking_logits,
         )
