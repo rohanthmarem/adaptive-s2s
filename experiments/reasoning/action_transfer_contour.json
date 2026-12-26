@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "stage": "train-only candidate selection after prior exploratory development result",
+  "registered_utc": "2026-12-26T23:18:10+00:00",
+  "source": "https://huggingface.co/datasets/qualialabsAI/SmoothConv",
+  "license": "CC BY-NC 4.0, local research only",
+  "base_plan_sha256": "1d343e8d47ca944a4dfd81a76c82c03ee211a8b71426a77db48bdfa26c3de821",
+  "extractor_sha256": "b4ec3937627e4229ccf389c5a949e0a5f5a93d0d097d5f7006813e35041c5262",
+  "readout_sha256": "71da021e1652a7a7073049fc8d212a1544b84f672c4647e505ab2d7efeda06fd",
+  "prior_development_report_sha256": "5a0d4bfc00d0787c7132cf9cd3c4e1fd126e96c36a4c1ac49ffc9939580b4224",
+  "evidence": [
+    {
+      "method": "Mandarin turn-initial and turn-final intensity and pitch contrasts",
+      "source": "https://aclanthology.org/I05-3010/"
+    },
+    {
+      "method": "turn changes, holds, feedback, final 200 and 300 ms absolute pitch slopes",
+      "source": "https://www.cs.columbia.edu/speech/PaperFiles/2011/YCSLA477.pdf"
+    },
+    {
+      "method": "near-future activity prediction and prosodic ablation",
+      "source": "https://arxiv.org/abs/2209.05161"
+    }
+  ],
+  "decision": {
+    "cue": "unchanged 224 ms causal pause",
+    "horizon_ms": 640,
+    "outcome": "complete AND no same-track speaker return",
+    "positive_action": "speculative cancellable draft only",
+    "inputs": "matched cached windows and gate traces, no human timing or speaker inputs",
+    "eligible": "same clip, channel and decision timestamp, exact stage-one labels and exclusions",
+    "no_test_access": true,
+    "live_changes": false
+  },
+  "blocks": {
+    "clock": "frozen stage-one timing",
+    "raw": "frozen 42-channel acoustic pool",
+    "unit": "frozen unit232 pool",
+    "rhythm": "burst-duration basis and gate history through the last active 32 ms frame",
+    "edge": "burst-relative onset, terminal and preceding windows, pitch, energy, voicing and spectral movement",
+    "shuffle": "within-example deterministic 80 ms permutation before pooling and encoding, timing and rhythm fixed"
+  },
+  "heads": {
+    "direct": "same balanced L2 logistic regression, C=1",
+    "two_stage": "log probability of complete plus log probability of no return conditional on complete, two balanced heads with training prior restored"
+  },
+  "controls": {
+    "raw": {
+      "blocks": [
+        "clock",
+        "raw"
+      ],
+      "model": "direct"
+    },
+    "rhythm": {
+      "blocks": [
+        "clock",
+        "raw",
+        "rhythm"
+      ],
+      "model": "direct"
+    }
+  },
+  "candidates": {
+    "edge": {
+      "blocks": [
+        "clock",
+        "raw",
+        "rhythm",
+        "edge"
+      ],
+      "model": "direct"
+    },
+    "factor": {
+      "blocks": [
+        "clock",
+        "raw",
+        "rhythm",
+        "edge"
+      ],
+      "model": "two_stage"
+    },
+    "unit_edge": {
+      "blocks": [
+        "clock",
+        "raw",
+        "rhythm",
+        "edge",
+        "unit"
+      ],
+      "model": "direct"
+    },
+    "unit_factor": {
+      "blocks": [
+        "clock",
+        "raw",
+        "rhythm",
+        "edge",
+        "unit"
+      ],
+      "model": "two_stage"
+    }
+  },
+  "selection": {
+    "folds": 5,
+    "source_order": "ascending SHA256('draft-contour-v1:'+source), round robin among training conversations with scored decisions",
+    "objective": "mean pooled out-of-fold coverage at training false-positive caps 0.01 through 0.10 inclusive, equal weight",
+    "ties": "coverage at 0.10, then earlier candidate",
+    "reference": "raw",
+    "limit": 0.1,
+    "threshold": "largest pooled out-of-fold true count within 10% false rate, then fewer false starts",
+    "refit": "all training sources, preserve out-of-fold threshold",
+    "lock": "SHA256 of training selection, all head weights and feature-source fingerprints before development validation"
+  },
+  "evaluation": {
+    "primary": "frozen training threshold on development, actual safe coverage and unsafe rate",
+    "diagnostic": "development thresholds independently selected at 10% FPR as in original study, same matched decisions",
+    "controls": [
+      "raw",
+      "rhythm",
+      "selected shuffled at evaluation only",
+      "matched retrained shuffled",
+      "all candidates with no reselection"
+    ],
+    "paired_source_draws": 2000,
+    "seed": 251226,
+    "claims": "No improvement claim if the selected model exceeds the development FPR cap, fails to improve coverage at the matched cap, or its matched-cap paired coverage interval includes zero. Development remains exploratory."
+  }
+}
