@@ -266,3 +266,29 @@ def test_conversational_pairs_keep_binary_success_separate_from_ranking(report):
     data["results"]["target"]["arms"]["alpha157"]["primary"]["pairs"] -= 1
     with pytest.raises(ValueError):
         report.map_sections(data)
+
+
+def test_audio_bridge_matches_first_token_separately_from_ranking(report):
+    data = report.read("qwen_dev")
+    sections = {p["id"]: p for p in report.qwen_sections(data)}
+    audio = {name: next(r for r in p["rows"] if r["id"] == "audio") for name, p in sections.items()}
+    assert audio["qwen"]["values"][0] == pytest.approx(77 / 98)
+    assert audio["consume"]["values"][0] == pytest.approx(31 / 98)
+    assert audio["qwen_app"]["values"][0] == pytest.approx(412 / 484)
+    assert audio["consume"]["paired"][0] == data["audio_minus_control"]["text_without_audio"]["speaker"]["greedy_both"]["ci95"]
+    data["arms"]["untrained_projector"]["primary"]["pairs"] -= 1
+    with pytest.raises(ValueError):
+        report.qwen_sections(data)
+
+
+def test_capacity_requires_equal_finetuning_budget_and_verified_delta(report):
+    cell = {"reference": .67, "candidate": .69, "delta": .02, "paired95": [-.02, .05]}
+    base = {"split": "validation", "seeds": [17,29,43], "listener_weight": .6,
+                "arms": {"partial232": {}, "scale_partial232": {}},
+                "scores": {k:cell for k in ("cremad","ravdess","mean")}}
+    view = report.capacity_section([base])
+    assert view["unit"] == "pp"
+    assert view["rows"][0]["values"] == [.02]*3
+    base["scores"]["mean"] = dict(cell, delta=.12)
+    with pytest.raises(ValueError):
+        report.capacity_section([base])

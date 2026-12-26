@@ -121,21 +121,87 @@ def scale_section(report):
             "metrics": ["Clips · 5", "Actors · 5", "New folds · clips", "New folds · actors"]}
 
 
+
+PAIR_FILTERS = ("primary", "duration", "dialogue", "no_overlap", "omit_top_two")
+PAIR_LABELS = ("All", "Similar length", "Same call", "No overlap", "Omit top two")
+
+
+def pair_metrics(arms, reference):
+    counts = [arms[reference][k]["pairs"] for k in PAIR_FILTERS]
+    for arm in arms.values():
+        if [arm[k]["pairs"] for k in PAIR_FILTERS] != counts or min(counts) < 1:
+            raise ValueError("Mismatched HCRC pairs")
+    return [f"{name} · {n}" for name, n in zip(PAIR_LABELS, counts, strict=True)]
+
+
+def qwen_sections(report, split="dev"):
+    if report["part"] != split:
+        raise ValueError("Unexpected Qwen split")
+    arms = report["arms"]
+    ref = "text_without_audio"
+    metrics = pair_metrics(arms, ref)
+    labels = {"audio": "Trained adapter", "text_without_audio": "Text only",
+              "same_length_zero_content": "Zero audio", "untrained_projector": "Untrained",
+              "permuted_same_text_role": "Swapped clips"}
+    if arms.keys() != labels.keys():
+        raise ValueError("Missing audio adapter controls")
+    panels = []
+    titles = [("qwen", "Qwen rank", "rank"), ("consume", "Qwen answers", "greedy_both")]
+    for chart, label, metric in titles:
+        rows = []
+        def measure(value, field=metric):
+            return value["rank_accuracy"] if field == "rank" else value["greedy_both"] / value["pairs"]
+
+        for name, title in labels.items():
+            scores = [measure(arms[name][k]) for k in PAIR_FILTERS]
+            entry = row(name, scores, label=title)
+            if name == "audio":
+                effect = report["audio_minus_control"][ref]["speaker"][metric]
+                if not math.isclose(effect["delta"], scores[0] - measure(arms[ref]["primary"]), abs_tol=1e-7):
+                    raise ValueError("Mismatched raw audio effect")
+                entry["paired"] = [effect["ci95"], None, None, None, None]
+            entry["control"] = name != "audio"
+            rows.append(entry)
+        panels.append({"id":chart, "label":label, "metrics":metrics, "rows":rows, "baseline":ref})
+    events = arms["audio"]["predicted_request"]["instruct"]["n"]
+    rows = []
+    for name, title in labels.items():
+        arm = arms[name]
+        if not events or arm["predicted_request"]["instruct"]["n"] != events:
+            raise ValueError("Different instruction sets")
+        rows.append(row(name, [arm["greedy_instruction_requests"] / events], label=title))
+    panels.append({"id":"qwen_app", "label":"False requests ↓", "metrics":[f"Instructions · {events}"],
+                   "rows":rows, "baseline":ref})
+    return panels
+
+
+def capacity_section(reports):
+    parts = ("mean", "cremad", "ravdess")
+    entries = []
+    for report in reports:
+        expected = {0.6:"partial232", 1:"medium232"}[report["listener_weight"]]
+        if (report["split"] != "validation" or report["seeds"] != [17, 29, 43]
+                or set(report["arms"]) != {expected, "scale_" + expected}):
+            raise ValueError("Unmatched capacity controls")
+        data = [report["scores"][x] for x in parts]
+        if any(not math.isclose(x["candidate"] - x["reference"], x["delta"], abs_tol=1e-8) for x in data):
+            raise ValueError("Inconsistent change")
+        entries.append(row(expected, [t["delta"] for t in data], [t["paired95"] for t in data],
+                           label="18M vs 10M · " + expected, signed=True))
+    return {"id":"capacity", "label":"Size · dev", "unit":"pp", "metrics":["Mean", "CREMA-D", "RAVDESS"], "rows":entries}
+
+
 def map_sections(report):
     if report["part"] != "dev":
         raise ValueError("Expected Map Task development split")
     arms = report["results"]["target"]["arms"]
-    keys = ("primary", "duration", "dialogue", "no_overlap", "omit_top_two")
-    names = ("All", "Similar length", "Same call", "No overlap", "Omit top two")
+    keys = PAIR_FILTERS
     labels = {"text_duration_role": "Words + time + role", "alpha157_exchanged": "Swapped clips",
               "alpha157_random": "Shuffled labels", "alpha157_reversed": "Time reversed",
               "frames": "Acoustics", "timing": "Timing + levels", "prosody20": "Pitch + energy"}
-    counts = [arms["text_duration_role"][k]["pairs"] for k in keys]
-    metrics = [f"{name} · {n}" for name, n in zip(names, counts, strict=True)]
+    metrics = pair_metrics(arms, "text_duration_role")
     rank, both = [], []
     for arm, scores in arms.items():
-        if [scores[k]["pairs"] for k in keys] != counts or min(counts) < 1:
-            raise ValueError("Mismatched HCRC pairs")
         rank.append(row(arm, [scores[k]["rank_accuracy"] for k in keys], label=labels.get(arm)))
         both.append(row(arm, [scores[k]["both_right"] / scores[k]["pairs"] for k in keys], label=labels.get(arm)))
     return [
@@ -639,12 +705,13 @@ def packed_section(doc):
 
 
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "scale", "linear", "fine"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "linear", "fine"),
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
-    "Meaning": ("epd", "epd_both", "epd_delta", "map", "map_both"),
+    "Meaning": ("epd", "epd_both", "epd_delta"),
+    "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app"),
     "Reply": ("decoder", "actions"),
 }
 
@@ -667,6 +734,10 @@ def panels():
                    *long_sections(read("long_dev157")), packet_section(read("packet_dev157")),
                    *listener_sections(read("pragsim")), *control_sections(read("pragsim_controls")),
                    *continuation_sections(), *map_sections(read("map_bridge_dev"))])
+    result.extend(qwen_sections(read("qwen_dev")))
+    sized = [read(name) for name in ("capacity", "capacity_medium") if (ROOT / f"{name}.json").exists()]
+    if sized:
+        result.append(capacity_section(sized))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]
