@@ -166,11 +166,16 @@ def test_counterfactuals_exchange_only_the_scheduling_gaps():
     assert control["matches_baseline_timing"] and control["matches_candidate_timing"]
 
 
-def test_benchmark_interleaves_matching_cases_across_multiple_trace_files(tmp_path, monkeypatch):
+@pytest.mark.parametrize("native", [True, False])
+def test_benchmark_interleaves_matching_cases_across_multiple_trace_files(tmp_path, monkeypatch, native):
+    arms = ["accelerate", "accelerate_repeat", "accelerate_preview"] if native else ["runtime", "bounded", "preview"]
+    created_threads = []
+
     class Voice(WaveVoice):
         def __init__(self, cpu_threads, cpu_bundle):
-            assert cpu_bundle is None
-            threads = 4 if cpu_threads is None else cpu_threads
+            assert cpu_bundle == (tmp_path if native else None)
+            threads = (3 if native else 4) if cpu_threads is None else cpu_threads
+            created_threads.append(threads)
             session = SimpleNamespace(
                 get_providers=lambda: ["CPUExecutionProvider"],
                 get_session_options=lambda: SimpleNamespace(intra_op_num_threads=threads),
@@ -190,14 +195,16 @@ def test_benchmark_interleaves_matching_cases_across_multiple_trace_files(tmp_pa
     monkeypatch.setattr(benchmark_synthesis, "KokoroOnnxVoice", Voice)
     monkeypatch.setenv("INKLING_KOKORO_CPU", str(tmp_path))
     monkeypatch.setenv("ONNX_PROVIDER", "CPUExecutionProvider")
+    (tmp_path / "manifest.json").write_text("{}")
     monkeypatch.setattr("sys.argv", [
         "benchmark_synthesis", "--traces", *map(str, files), "--out", str(tmp_path),
-        "--arms", "runtime", "bounded", "preview", "--rounds", "1", "--speeds", "1.06",
+        "--arms", *arms, "--cpu-bundle", str(tmp_path), "--rounds", "1", "--speeds", "1.06",
     ])
     benchmark_synthesis.main()
     summary = json.loads((tmp_path / "summary.json").read_text())
-    assert summary["threads"] == {"bounded": 4, "runtime": 0}
-    assert summary["arms"]["preview"]["relative_to"]["runtime"]["identical_pcm"] == 2
+    assert created_threads == ([3] if native else [0, 4])
+    assert summary["threads"] == ({"accelerate": 3} if native else {"bounded": 4, "runtime": 0})
+    assert summary["arms"][arms[-1]]["relative_to"][arms[0]]["identical_pcm"] == 2
     records = [json.loads(s) for s in (tmp_path / "measurements.jsonl").read_text().splitlines()]
     assert [r["case"] for r in records] == [0, 0, 0, 1, 1, 1]
-    assert [r["arm"] for r in records] == ["runtime", "bounded", "preview", "bounded", "preview", "runtime"]
+    assert [r["arm"] for r in records] == arms + arms[1:] + arms[:1]

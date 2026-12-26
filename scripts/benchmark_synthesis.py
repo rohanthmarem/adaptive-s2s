@@ -223,8 +223,9 @@ def main():
     parser.add_argument("--cpu-bundle", type=Path, default=ROOT / "out/synthesis/accelerate")
     parser.add_argument(
         "--arms", nargs="+", default=["bounded", "preview"],
-        choices=["runtime", "bounded", "preview", "accelerate", "accelerate_preview"],
-        help="runtime selects automatic ORT threads, bounded uses --threads, accelerate uses --cpu-bundle",
+        choices=["runtime", "bounded", "preview", "accelerate", "accelerate_repeat", "accelerate_preview"],
+        help="runtime selects automatic ORT threads, bounded uses --threads, accelerate uses --cpu-bundle, "
+             "accelerate_repeat repeats the same non-preview voice to measure timing noise",
     )
     parser.add_argument("--speeds", nargs="+", type=float, default=[0.94, 1.0, 1.06])
     args = parser.parse_args()
