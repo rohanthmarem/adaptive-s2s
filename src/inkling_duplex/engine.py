@@ -47,6 +47,14 @@ class Settings(TurnSettings):
     asr_prefetch: str = "off"
     check_baseline: str | None = None
     use_reasoning: bool = False
+    local_affect: bool = False
+
+    def affect_stream(self, runtime):
+        if self.local_affect:
+            from adaptive_s2s.rolling_affect import LocalToneStream
+
+            return LocalToneStream(runtime)
+        return runtime.stream()
 
     def __post_init__(self):
         if not isinstance(self.use_reasoning, bool):
@@ -55,6 +63,8 @@ class Settings(TurnSettings):
             raise ValueError("Unknown ASR prefetch policy")
         if self.asr_prefetch != "off" and self.floor == "model":
             raise ValueError("ASR prefetch requires a separate turn detector")
+        if self.local_affect and not self.affect_encoder:
+            raise ValueError("Local affect requires an affect encoder")
         if self.affect_encoder:
             self.use_prosody = True
         if self.reply_policy not in REPLY_POLICIES:
@@ -436,8 +446,8 @@ class DuplexEngine:
         final_span = None
         began_cue = time.perf_counter()
         if self.prosody is not None:
-            if self.settings.check and getattr(self.prosody, "affect", None) is not None:
-                affect_stream = (affect_stream or self.prosody.affect.stream()).complete(turn_audio)
+            if (self.settings.check or self.settings.local_affect) and getattr(self.prosody, "affect", None) is not None:
+                affect_stream = (affect_stream or self.settings.affect_stream(self.prosody.affect)).complete(turn_audio)
             tp, next_state = preview_prosody(self.prosody, turn_audio, text, words, affect_stream=affect_stream)
             cue_s = (time.perf_counter() - began_cue) * scale
             cue_suffix = tp.formatted

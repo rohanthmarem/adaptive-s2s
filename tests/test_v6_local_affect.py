@@ -165,3 +165,41 @@ def test_tokenizer_preserves_recognizer_words_and_reports_delayed_tail(monkeypat
         assert any(t["word_index"] == 0 for t in result["tokens"])
     with pytest.raises(ValueError):
         tokenize(audio, None, context="unknown")
+
+
+def test_local_live_affect_keeps_full_turn_for_planning(monkeypatch):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.rolling_affect import RollingAffect
+    from inkling_duplex.engine import Settings
+
+    model = runtime()
+    settings = Settings(affect_encoder="test", local_affect=True)
+    full = model.stream()
+    stream = settings.affect_stream(model)
+    note = RollingAffect(model)
+    audio = np.random.default_rng(55).normal(0, 0.2, SAMPLES * 83).astype(np.float32)
+    for a, b in [(0, 8), (8, 33), (33, 54), (54, 83)]:
+        x = audio[SAMPLES * a:SAMPLES * b]
+        full.push(x)
+        stream.push(x)
+        note.push(x)
+        torch.testing.assert_close(torch.cat(stream.segments, 1), torch.cat(full.segments, 1))
+        assert stream.samples == full.samples
+        for endpoint in (min(6, b), b):
+            start = max(0, (endpoint - 17) // 16 * 16)
+            wanted = model.stream().complete(audio[SAMPLES * start:SAMPLES * endpoint]).predict(endpoint - start)
+            assert stream.predict(endpoint)["probs"] == pytest.approx(wanted["probs"], abs=2e-5)
+    for t in (32, 33, 48, 49, 81):
+        word = ("go", (t - 1) * 0.08, t * 0.08)
+        row = stream.align([word])["words"][0]
+        want = note.timeline([Word(*word)], model.units)["words"][0]
+        assert row["affect"]["probs"] == pytest.approx(want["affect"]["probs"], abs=2e-5)
+        assert row["affect"]["probs"] == pytest.approx(stream.predict(t)["probs"], abs=2e-5)
+    restarted = stream.complete(audio[16*SAMPLES:])
+    assert isinstance(restarted, type(stream)) and restarted.samples == len(audio) - 16 * SAMPLES
+    assert restarted.predict(67)["probs"] == pytest.approx(stream.predict(83)["probs"], abs=2e-5)
+    assert Settings().affect_stream(model).__class__ == full.__class__
+    with pytest.raises(ValueError):
+        Settings(local_affect=True)

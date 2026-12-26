@@ -156,6 +156,7 @@ def run(args):
     profiles = {
         "v5": (None, "raw", False),
         "v6": (args.encoder, "raw", False),
+        "local": (args.encoder, "raw", False),
         "guarded": (args.encoder, "guarded", False),
         "policy": (args.encoder, "policy", False),
         "planner": (args.encoder, "planner", False),
@@ -175,6 +176,7 @@ def run(args):
                 reply_policy=reply_policy,
                 preview_speech=preview,
                 use_reasoning=arm == "reasoning",
+                local_affect=arm == "local",
                 planner_checkpoint=str(args.check_head) if arm == "check-hidden" else None,
                 end_silence_s=0.2 if args.endpoint == "smart" else 0.55,
             )
@@ -253,6 +255,7 @@ if __name__ == "__main__":
         choices=[
             "v5",
             "v6",
+            "local",
             "guarded",
             "policy",
             "preview",

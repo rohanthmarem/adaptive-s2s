@@ -386,7 +386,7 @@ def converse(
         nonlocal affect_start, affect_stream
         if affect_start != start:
             affect_start = start
-            affect_stream = affect.stream()
+            affect_stream = settings.affect_stream(affect)
         offset = int(start * INPUT_RATE) + affect_stream.samples
         ticks = affect_stream.tick_samples
         available = (written - offset) // ticks * ticks
@@ -472,8 +472,8 @@ def converse(
         stream = affect_stream if start_s == affect_start else None
         began_cue = time.perf_counter()
         if prosody is not None:
-            if settings.check and affect is not None:
-                stream = (stream or affect.stream()).complete(turn_audio)
+            if (settings.check or settings.local_affect) and affect is not None:
+                stream = (stream or settings.affect_stream(affect)).complete(turn_audio)
                 affect_start, affect_stream = start_s, stream
             tp, next_state = preview_prosody(prosody, turn_audio, text, words, affect_stream=stream)
             cue_suffix = tp.formatted
@@ -705,6 +705,7 @@ def main():
     parser.add_argument("--file", type=Path)
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
+    parser.add_argument("--local-affect", action=argparse.BooleanOptionalAction)
     parser.add_argument("--reply-policy", choices=REPLY_POLICIES)
     parser.add_argument("--planner-checkpoint")
     parser.add_argument("--check-baseline")
@@ -719,7 +720,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning"):
+    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning", "local_affect"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

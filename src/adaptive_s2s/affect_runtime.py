@@ -156,7 +156,7 @@ class AffectStream:
     def complete(self, audio: np.ndarray):
         stop = len(audio) // SAMPLES * SAMPLES
         if self.samples and not np.array_equal(np.concatenate(self.audio), audio[: self.samples]):
-            return self.runtime.stream().complete(audio)
+            return type(self)(self.runtime).complete(audio)
         if stop > self.samples:
             self.push(audio[self.samples : stop])
         return self
