@@ -14,12 +14,13 @@ from benchmark_synthesis_contour import (
 )
 from check_synthesis_contour import transcribe, waveform
 from synthesis_study import (
-    ARMS, PRIOR, ROOT, SEED, STRENGTHS, STUDY, holdout, select_profile, source_profile,
+    ARMS, PRIOR, ROOT, SEED, STRENGTHS, STUDY as DEFAULT_STUDY, holdout, select_profile, source_profile,
 )
 
 from inkling_duplex.synthesis_contour import PITCH_INPUT
 
 BUNDLE = ROOT / "out/synthesis/contour"
+STUDY = Path(os.environ.get("SYNTHESIS_DELIVERY_DIR", DEFAULT_STUDY)).expanduser().resolve()
 ASR = ("ctc", "ctc_shifted", "whisper")
 
 
@@ -219,6 +220,7 @@ def main():
     os.nice(12)
     os.environ["HF_HUB_OFFLINE"] = "1"
     if args.action == "render":
+        os.environ.update(INKLING_KOKORO_PITCH="1", INKLING_KOKORO_SAFE_LEVEL="0")
         if args.stage == "development":
             development()
         else:

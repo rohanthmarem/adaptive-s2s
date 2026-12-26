@@ -7,13 +7,11 @@ from collections import Counter, defaultdict
 
 import numpy as np
 import soxr
-from benchmark_synthesis_delivery import ASR, OUTPUT_RATE, development_plan, digest, holdout_plan, prior_records, rows
+from benchmark_synthesis_delivery import ASR, OUTPUT_RATE, STUDY, development_plan, digest, holdout_plan, prior_records, rows
 from check_synthesis_contour import NUMBER_WORDS, acoustics, matched, median_st, recognize, regions, waveform
 from rapidfuzz.distance import Levenshtein
 from summarize_synthesis_contour import compare_voices, describe, nearest_voices, rounded
-from synthesis_study import (
-    PRIOR, PRIOR_MISSES, PROFILES, STUDY, matched_arm, select_profile, source_profile,
-)
+from synthesis_study import PRIOR, PRIOR_MISSES, PROFILES, matched_arm, select_profile, source_profile
 
 from adaptive_s2s.textutil import tokens
 

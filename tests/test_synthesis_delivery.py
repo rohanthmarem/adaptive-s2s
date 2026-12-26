@@ -74,6 +74,21 @@ def test_new_errors_count_distinct_missed_words_even_at_equal_total_wer():
     assert new_edits(text, text, "Do you want fifteen or or fifty?") == 1
 
 
+def test_secondary_decodes_include_both_lost_and_recovered_words_but_exclude_format_changes():
+    from check_synthesis_words import disagreements
+
+    text = "Would you like fifteen?"
+    rows = [
+        dict(key="case", text=text, arm=a, reference=r, whisper_transcript=s)
+        for a, r, s in (
+            ("fixed", "fixed", text), ("hold_h", "fixed", "Would you like 15?"),
+            ("hold_u", "fixed", "You like 15?"), ("speed_h", "speed_h", "Would you 15?"),
+            ("both_h", "speed_h", text),
+        )
+    ]
+    assert [r["arm"] for r in disagreements(rows)] == ["hold_u", "both_h"]
+
+
 @pytest.mark.parametrize("field", ["text", "voice", "input_sha256", "raw_samples", "engine_speed"])
 def test_paired_measurement_rejects_mismatched_conditions(field):
     base = dict(key="a", text="Check it.", voice="af_kore", input_sha256={"speed": "1"}, raw_samples=12000,
