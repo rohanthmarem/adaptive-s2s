@@ -1,0 +1,51 @@
+{
+  "study": "perceived_word_prominence",
+  "speech": "read_english",
+  "reference": "https://arxiv.org/abs/2310.08464",
+  "annotations": "https://zenodo.org/records/10402793",
+  "audio": "https://www.openslr.org/60/",
+  "sources": {
+    "annotations.json": [
+      "https://zenodo.org/records/10402793/files/libritts-emphasis-annotations.json",
+      "2ac47d395465e68fe6ba6a1641acc04c560049ab88c7c9c7a13bafd59cb11fbc"
+    ],
+    "splits.json": [
+      "https://raw.githubusercontent.com/interactiveaudiolab/emphases/25de3cbc7896c67d1925149efb427abd0d27f4da/emphases/assets/partitions/libritts.json",
+      "ddac5f5bf4cfb5c1ae1fb63a16946e947837f32fbd584ee37361e3b2f195866a"
+    ],
+    "train-clean-100.tar.gz": [
+      "https://www.openslr.org/resources/60/train-clean-100.tar.gz",
+      "4a8c202b78fe1bc0c47916a98f3a2ea8"
+    ]
+  },
+  "participants": 298,
+  "responses": 10130,
+  "unique_votes": 10071,
+  "utterances": 3626,
+  "speaker_ids": 17,
+  "words": 69809,
+  "splits": {"train": 2900, "valid": 362, "test": 364},
+  "repeated_ratings": "average_per_worker_then_average_workers",
+  "features": ["shape", "duration", "raw", "v5", "alpha157", "unit232", "scale232", "chosen"],
+  "controls": ["within_utterance_word_rotation", "duration_and_shape", "frozen_acted_emphasis"],
+  "selected_by": "affect_development",
+  "fit": {
+    "type": "ridge",
+    "standardize": "train_only",
+    "penalty_per_row": 0.1,
+    "intercept": true,
+    "target": "mean_worker_rating",
+    "timing": "reference_word_times",
+    "audio": "causal_ticks_with_turn_end_pooling"
+  },
+  "primary": {
+    "split": "leave_one_reader_out",
+    "metric": "mean_reader_pearson",
+    "candidate": "unit232",
+    "baseline": "v5"
+  },
+  "secondary": ["all_words_pearson", "within_utterance_pearson", "listener_top1", "four_or_more_listeners", "original_test"],
+  "gates": ["gap", "max", "odds", "evidence", "single"],
+  "frozen_gate_report": "experiments/encoder_v6/confidence.json",
+  "confidence": {"unit": "reader", "draws": 10000, "seed": 20261226}
+}
