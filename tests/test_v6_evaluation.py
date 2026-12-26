@@ -48,3 +48,22 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path):
     for i in (1, 4, 19):
         assert stream.predict(i)["probs"] == pytest.approx(ref.predict(i)["probs"], abs=0.015)
     assert stream.state[0].shape[3] == 19
+
+
+def test_selection_requires_every_seed_and_excludes_test(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_track import entries, rank
+
+    path = tmp_path / "results.json"
+    path.write_text('{"split":"test"}')
+    with pytest.raises(ValueError, match="development scores only"):
+        entries([path])
+    row = dict(WA=0.62, CE=0.9, cremad=0.59, ravdess=0.65, majority=0.7, neutral_fp=0.2,
+               nonneutral_recall=0.6, vote_ce=1.5, params=5400000)
+    complete = {f"run_{s}": dict(row, seed=s) for s in (17, 29, 43)}
+    complete["run_43"]["CE"] = 0.8
+    pilot = {"pilot_17": dict(row, seed=17, WA=0.99)}
+    result = rank({"pilot": pilot, "run": complete})
+    assert list(result) == ["run", "pilot"]
+    assert not result["pilot"]["eligible"]
+    assert result["run"]["best_dev"] == "run_43"
