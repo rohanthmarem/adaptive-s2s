@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from itertools import permutations
 from pathlib import Path
 
 import pytest
@@ -100,6 +101,7 @@ def test_isolated_launch_excludes_unrecognized_debug_flags(monkeypatch):
 def test_public_inputs_are_paired_on_the_actual_question():
     pytest.importorskip("tml_renderers")
     protocol = native.render_protocol()
+    assert native.encode(protocol) == (native.EXPERIMENT / "native/protocol.json").read_text()
     requests = native.requests(protocol)
     assert len(requests) == 300
     assert len({tuple(ids) for _, _, _, ids in requests}) == 300
@@ -115,7 +117,8 @@ def test_public_inputs_are_paired_on_the_actual_question():
             assert ids[prefix - 2 : prefix] == [200000, 200004]
             assert ids[prefix] < 199998
             positions[arm][j] += 1
-    assert all(32 <= counts[i] <= 34 for counts in positions.values() for i in range(3))
+    assert set(native.ORDERS) == set(permutations(native.ARMS))
+    assert all(sorted(counts.values()) == [33, 33, 34] for counts in positions.values())
 
 
 def synthetic_row(**updates):

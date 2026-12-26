@@ -5,7 +5,6 @@ import os
 from dataclasses import asdict
 from hashlib import sha256
 from importlib.metadata import version
-from itertools import permutations
 from pathlib import Path
 from time import monotonic
 
@@ -31,7 +30,7 @@ from inkling_duplex.llm import END, TEXT, USER, TinkerInkling, render_header
 EXPERIMENT = ROOT / "experiments/decode"
 CAP = 192
 ARMS = {"direct": 0.0, "native_none": 0.0, "native_low": 0.2}
-ORDERS = tuple(permutations(ARMS))
+ORDERS = tuple(cycle[i:] + cycle[:i] for cycle in (tuple(ARMS), tuple(reversed(ARMS))) for i in range(len(ARMS)))
 INPUT_SHA = "c3b32f1fb0a001be3782293daa29ea3727e3c42f3b7432ef9d466ffb05aa1149"
 TOKEN_SHA = {
     0.0: "23eba9f8534adcab2b3b0b8403a775b85bb75cb472bf7e269d3ba0f613b36b5f",
@@ -124,8 +123,9 @@ def render_protocol():
 
 def requests(protocol):
     records = []
+    orders = protocol["order_cycle"]
     for i, (key, question) in enumerate(protocol["questions"].items()):
-        for arm in ORDERS[i % len(ORDERS)]:
+        for arm in orders[i % len(orders)]:
             spec = protocol["arms"][arm]
             prefix = protocol["prefixes"][str(spec["effort"])]["ids"]
             ids = prefix + question["suffix_ids"] + spec["opener_ids"]
