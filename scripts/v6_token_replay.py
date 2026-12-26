@@ -53,6 +53,32 @@ def compare(live, reference, cue):
                 raise ValueError("Different word tone probabilities")
 
 
+def verify_decoder(words, tokens, table):
+    import torch
+
+    from adaptive_s2s.causal_prosody import AFFECT_LABELS
+
+    seen = 0
+    for word in words:
+        eligible = [r for r in tokens if r["available_ms"] <= word["end"] * 1000 + 1e-6][-32:]
+        record = word.get("tone_prefix")
+        if table is None or not eligible or eligible[-1]["available_ms"] <= word["start"] * 1000 + 1e-6:
+            if record is not None:
+                raise ValueError("Unavailable tone bytes")
+            continue
+        end = eligible[-1]["available_ms"]
+        if (not record or record["available_ms"] != end or record["target_end_ms"] != end - 160
+                or record["count"] != len(eligible) or set(record["probs"]) != set(AFFECT_LABELS)):
+            raise ValueError("Wrong decoder context")
+        chosen = [r["tone_id"] for r in eligible]
+        expected = torch.softmax(table[chosen].double().mean(0), dim=0)
+        actual = [record["probs"][label] for label in AFFECT_LABELS]
+        if not np.allclose(expected.numpy(), actual, rtol=2e-5, atol=2e-6):
+            raise ValueError("Different ID-only probabilities")
+        seen += 1
+    return seen
+
+
 def word_stats(words):
     count = 0
     for word in words:
@@ -95,17 +121,19 @@ def run(path, out):
         live = turn.to_dict()["acoustic_units"]
         reference = tokenize(audio, path, transcript, chunk=3)
         compare(live, reference, turn.formatted)
+        decoded = verify_decoder(live["words"], live["tokens"], model.affect.units.tone.table)
+        verify_decoder(reference["words"], reference["tokens"], model.affect.units.tone.table)
         if c["rank_probe"] + "=high" not in turn.formatted:
             raise ValueError("Missing expected ranking cue during replay")
         rows.append({"audio": fingerprint(Path(c["path"])), "corpus": c["corpus"], "axis": c["rank_probe"],
-                     "tokens": len(live["tokens"]), "events": sum("event_id" in token for token in live["tokens"]),
+                     "word_from_ids": decoded, "tokens": len(live["tokens"]), "events": sum("event_id" in token for token in live["tokens"]),
                      "aligned": sum(t["word_index"] is not None for t in live["tokens"]), "words": len(timing),
                      "word_affect": word_stats(live["words"]), "tail_ms": reference["uncovered_tail_ms"]})
     result = {"graph": fingerprint(path / "ticks.onnx"), "readout": fingerprint(path / "readout.pt"),
               "chunks": [1, 3], "controls": "Phase 5 single-axis activation probes", "asr": "base.en", "rows": rows}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    print(len(rows), {k: sum(r[k] for r in rows) for k in ("tokens", "events", "aligned", "words", "word_affect")})
+    print(len(rows), {k: sum(r[k] for r in rows) for k in ("tokens", "events", "aligned", "words", "word_affect", "word_from_ids")})
 
 
 if __name__ == "__main__":

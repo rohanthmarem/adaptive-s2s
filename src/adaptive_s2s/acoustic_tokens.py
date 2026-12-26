@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
+from .causal_prosody import AFFECT_LABELS
 from .delivery_model import RATE, SAMPLES
 from .types import Word
 
@@ -41,13 +42,33 @@ class EventVocabulary:
         return self.values[ids.long()]
 
 
+def trailing(x: torch.Tensor, width: int):
+    if x.ndim != 3 or type(width) is not int or width < 1:
+        raise ValueError("Expected batched time series and positive window")
+    if width == 1:
+        return x
+    total = torch.cumsum(x, 1, dtype=torch.float32)
+    if x.size(1) > width:
+        total[:, width:] -= total[:, :-width].clone()
+    count = torch.arange(1, x.size(1) + 1, device=x.device).clamp_max(width)
+    return total / count[None, :, None]
+
+
 class ToneVocabulary:
+    context = 32
+
     def __init__(self, data: dict, sha: str, units: AcousticUnits):
         if not sha or data["encoder_sha"] != sha or data["lag"] != units.lag:
             raise ValueError("Tone codes must use the same encoder and delay as the acoustic units")
         self.weight = data["weight"].float()
         self.bias = data["bias"].float()
         self.values = data["values"].float()
+        self.window = data.get("window", 1)
+        if type(self.window) is not int or not 1 <= self.window <= 16:
+            raise ValueError("Invalid smoothing window for tone codes")
+        self.table = data["decoder"].float() if "decoder" in data else None
+        if self.table is not None and (self.table.shape != (256, len(AFFECT_LABELS)) or not self.table.isfinite().all()):
+            raise ValueError("Expected one finite affect logit vector per tone ID")
         if (self.weight.shape != (256, units.weight.size(1)) or self.bias.shape != (256,)
                 or self.values.shape != (256, 14)):
             raise ValueError("Expected 256 tone codes with six CREMA-D and eight RAVDESS coordinates")
@@ -55,6 +76,10 @@ class ToneVocabulary:
             raise ValueError("Non-finite tone projection")
 
     def encode(self, hidden: torch.Tensor):
+        if self.window > 1:
+            if hidden.ndim not in (2, 3):
+                raise ValueError("Smoothing requires ordered ticks")
+            hidden = trailing(hidden[None] if hidden.ndim == 2 else hidden, self.window).view_as(hidden)
         flat = hidden.reshape(-1, self.weight.size(1))
         ids = [F.linear(chunk.float(), self.weight, self.bias).argmax(-1).byte() for chunk in flat.split(4096)]
         return torch.cat(ids).reshape(hidden.shape[:-1])
@@ -63,6 +88,29 @@ class ToneVocabulary:
         if ids.dtype != torch.uint8:
             raise ValueError("Expected one byte per tone code")
         return self.values[ids.long()]
+
+    def probabilities(self, ids: torch.Tensor):
+        if self.table is None or ids.ndim != 1 or ids.dtype != torch.uint8:
+            raise ValueError("A bound decoder and a single stream of tone bytes are required")
+        logits = self.table[ids.long()]
+        return trailing(logits[None], self.context)[0].softmax(-1)
+
+    def annotate(self, transcript, ids, lag):
+        if self.table is None or not transcript:
+            return
+        probabilities = self.probabilities(ids)
+        for word in transcript:
+            tick = int((word["end"] * 1000 + 1e-6) // TICK_MS)
+            count = min(len(ids), tick - lag)
+            available = (count + lag) * TICK_MS
+            if count <= 0 or available <= word["start"] * 1000 + 1e-6:
+                continue
+            word["tone_prefix"] = {
+                "count": min(count, self.context),
+                "available_ms": available,
+                "target_end_ms": count * TICK_MS,
+                "probs": dict(zip(AFFECT_LABELS, probabilities[count - 1].tolist(), strict=True)),
+            }
 
 
 class LocalEvents:
@@ -157,6 +205,7 @@ class AcousticUnits:
         transcript = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
         if self.tone is not None:
             ids = self.tone.encode(hidden[self.lag:])
+            self.tone.annotate(transcript, ids, self.lag)
             for row, code in zip(rows, ids.tolist(), strict=True):
                 row["tone_id"] = code
         if self.events is not None:

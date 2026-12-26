@@ -10,20 +10,10 @@ from v6_lexical import SPEC as LEXICAL, WordPanel, classify, features, paired
 from v6_token_affect import compare, extract
 from v6_tone_codes import DELAY, actor_states, encode, histogram, panel_data
 
+from adaptive_s2s.acoustic_tokens import trailing
+
 PROTOCOL = Path("experiments/encoder_v6/tone_window_protocol.json")
 SPEC = json.loads(PROTOCOL.read_text())
-
-
-def trailing(x, width):
-    if x.ndim != 3 or not isinstance(width, int) or width < 1:
-        raise ValueError("Expected batched time series and positive window")
-    if width == 1:
-        return x
-    total = torch.cumsum(x, 1, dtype=torch.float32)
-    if x.size(1) > width:
-        total[:, width:] -= total[:, :-width].clone()
-    count = torch.arange(1, x.size(1) + 1, device=x.device).clamp_max(width)
-    return total / count[None, :, None]
 
 
 def smoothed_ids(x, width, head):

@@ -115,3 +115,42 @@ def test_tone_ids_round_trip_without_reaching_forward(tmp_path):
                    {"values": centers[:, :12]}, {"bias": torch.full((256,), torch.inf)}):
         with pytest.raises(ValueError):
             ToneVocabulary(head | change, sha, units)
+
+
+def test_tone_bytes_support_causal_decoding_without_hidden_states_or_future_words():
+    from adaptive_s2s.acoustic_tokens import ToneVocabulary
+
+    units = vocabulary(2)
+    decoder = torch.zeros(256, 8)
+    decoder[0, 0], decoder[255, 1] = 6, 9
+    head = {"weight": torch.arange(256).float().view(-1, 1).expand(-1, 2),
+            "bias": torch.zeros(256), "values": torch.zeros(256, 14), "encoder_sha": "fixed", "lag": 2,
+            "window": 2, "decoder": decoder}
+    units.tone = ToneVocabulary(head, "fixed", units)
+    h = torch.tensor([[-1, -1], [-1, -1], [-1, -1], [0, 1], [0, 3], [2, 2]]).float()
+    ids = units.tone.encode(h[2:])
+    assert ids.tolist() == [0, 0, 255, 255]
+    expected = decoder[[0, 0, 255, 255]].mean(0).softmax(0)
+    torch.testing.assert_close(units.tone.probabilities(ids)[-1], expected)
+    torch.testing.assert_close(units.tone.probabilities(ids[:2]), units.tone.probabilities(ids)[:2])
+    assert units.tone.probabilities(ids[:0]).shape == (0, 8)
+    long = torch.cat([ids, torch.full((32,), 255, dtype=torch.uint8)])
+    torch.testing.assert_close(units.tone.probabilities(long)[-1], decoder[255].softmax(0))
+    for change in ({"window": 0}, {"window": True}, {"window": 999},
+                   {"decoder": torch.ones(256, 7)}, {"decoder": decoder * float("nan")}):
+        with pytest.raises(ValueError):
+            ToneVocabulary(head | change, "fixed", units)
+    with pytest.raises(ValueError):
+        units.tone.probabilities(ids.long())
+    with pytest.raises(ValueError):
+        units.tone.probabilities(ids[None])
+    words = [Word("too", 0.0, .16), Word("now", .16, .32), Word("later", .32, .48)]
+    trace = units.timeline(h, words)
+    before, now, later = trace["words"]
+    assert "tone_prefix" not in before
+    assert now["tone_prefix"] == units.timeline(h[:4], words[:2])["words"][1]["tone_prefix"]
+    assert now["tone_prefix"]["available_ms"] == 320
+    assert now["tone_prefix"]["target_end_ms"] == 160
+    assert now["tone_prefix"]["count"] == 2
+    assert now["tone_prefix"]["probs"]["angry"] == pytest.approx(float(decoder[0].softmax(0)[0]))
+    assert later["tone_prefix"]["probs"]["disgusted"] == pytest.approx(float(expected[1]))
