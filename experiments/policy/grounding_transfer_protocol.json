@@ -1,0 +1,14 @@
+{
+  "design_sha256": "ab733625b264af11ddeafcebe6802ec8f938bc0afb642725a9f8214b4b26d40f",
+  "previous_freeze_sha256": "4e8d27e07243d345d730c81ba44a7d08d0430e34bf9c84f3e01d36e101adf4c8",
+  "previous_results_sha256": "4c1d037daba534621129883cbee552bc0628b51aad354230cef9a40180d12032",
+  "previous_runtime_sha256": "36870fd7209d85e487e3cc6db224e6229c836ff4316b8b164656258c62e177da",
+  "split": "train",
+  "split_files": [127, "18dfaca01754bd78ea806c6e5040e8ee32906e280e4d036d92bc474978a6efc7"],
+  "use": "Additional evaluation on the official SGD training portion, unused by either rule development round. Never label these as the official test split.",
+  "motivation": "After scoring official test, reject station and place lookups incorrectly taken for time requests and handle polite time questions. Prior test is a regression check only for the revised policy.",
+  "inputs": "Same single-slot filters, history order, question normalization and supplied-answer intervention as the original SGD test. Exclude normalized requests seen in either prior split from the primary time panel.",
+  "arms": ["existing", "contextual", "schedule", "strict"],
+  "primary": "Both context decisions correct on requests with new wording. Dialogue-cluster bootstrap intervals versus existing, contextual and schedule.",
+  "controls": "Report the all-time panel and every forced abstention on explicitly supplied answers in the time and other-slot controls."
+}
