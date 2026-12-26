@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import benchmark_decode_native as native
+from reasoning_challenge import contrast_cases
+from report_decode_native import grade, verify_segments
 
 
 @pytest.mark.skipif(not shutil.which("clang++"), reason="Native gate tests need clang++")
@@ -116,3 +118,49 @@ def test_resume_requires_a_contiguous_verified_prefix(tmp_path):
     rows.write_text(json.dumps(synthetic_row()) + "\n")
     with pytest.raises(ValueError):
         native.read_rows(tmp_path, records)
+
+
+def test_paired_scores_keep_every_failure_and_distinguish_last_token_success():
+    cases = contrast_cases()
+    rows = []
+    for case in cases:
+        for arm in native.ARMS:
+            reply = synthetic_row(arm=arm, id=case.key, text=case.expected)
+            if arm == "native_none":
+                reply.update(generated=192, private_blocks=1, private_count=183)
+            if arm == "native_low":
+                reply.update(
+                    generated=192, private_blocks=1, private_count=190, speech_count=0, text="", status="capped"
+                )
+            rows.append(reply)
+    report = grade(cases, rows)
+    none, low = (report["arms"][name] for name in ("native_none", "native_low"))
+    assert none["at_budget_rate"] == low["at_budget_rate"] == 1
+    assert none["cap_failure_rate"] == 0 and low["cap_failure_rate"] == 1
+    assert none["lead_yes_no"]["all"]["pairs_correct"] == 50
+    assert low["lead_yes_no"]["all"]["correct"] == low["lead_yes_no"]["all"]["parsed"] == 0
+    assert low["seconds_to_valid_speech"] is None
+    assert report["comparisons"]["native_none_vs_native_low"]["losses"] == 100
+    with pytest.raises(ValueError):
+        grade(cases, rows[1:])
+
+
+def test_segment_audit_reconstructs_conditioned_inputs(tmp_path):
+    records = [("a", "direct", 2, [200000, 200004, 4, 200010, 200001, 200004])]
+    folder = tmp_path / "segment-0000"
+    folder.mkdir()
+    plan = folder / "input.txt"
+    plan.write_text("0 1 2 6 200000 200004 4 200010 200001 200004\n")
+    run = {
+        "start": 0,
+        "stop": 1,
+        "exit": 0,
+        "input_sha256": native.file_sha256(plan),
+        "memory": [{"swap_mib": 4000, "free_pct": 60, "pressure": 1}],
+    }
+    (folder / "run.json").write_text(json.dumps(run))
+    (folder / "rows.jsonl").write_text(json.dumps(synthetic_row()) + "\n")
+    assert verify_segments(tmp_path, records)[0]["completed"] == 1
+    plan.write_text(plan.read_text().replace(" 4 ", " 5 "))
+    with pytest.raises(ValueError):
+        verify_segments(tmp_path, records)

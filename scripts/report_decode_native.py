@@ -1,0 +1,189 @@
+import argparse
+import json
+from collections import Counter
+from itertools import combinations
+from pathlib import Path
+from statistics import mean
+
+from benchmark_decode_native import (
+    ARMS,
+    ARTIFACTS,
+    CAP,
+    COUNTS,
+    TIMES,
+    digest,
+    encode,
+    file_sha256,
+    read_rows,
+    render_protocol,
+    requests,
+)
+from reasoning_challenge import baseline_delta, by_domain, contrast_cases, verdict
+from report_decode_runs import check_settings, distribution, read_json
+
+
+def grade(cases, rows):
+    if len(rows) != len(cases) * len(ARMS):
+        raise ValueError("Only a complete paired run can be graded")
+    per_arm = {}
+    texts, predictions = {}, {}
+    for arm in ARMS:
+        subset = [r for r in rows if r["arm"] == arm]
+        texts[arm] = {r["id"]: r["text"] for r in subset}
+        if len(subset) != len(cases) or len(texts[arm]) != len(cases):
+            raise ValueError("Missing or duplicated questions")
+        answers = predictions[arm] = {key: verdict(text) for key, text in texts[arm].items()}
+        scores = by_domain(cases, answers)
+        for score in [scores["all"], *scores["domains"].values()]:
+            score["parsed"] = score["answered"] - score["counts"]["unparsed"]
+            del score["answered"]
+        counts = Counter(r["status"] for r in subset)
+        elapsed = sum(r["total_s"] - r["prime_s"] - r["prefill_s"] for r in subset)
+        n = len(subset)
+        valid = [r for r in subset if r["status"] == "ok"]
+        per_arm[arm] = {
+            "lead_yes_no": scores,
+            "status": {k: counts[k] for k in ("ok", "capped", "malformed")},
+            "cap_failure_rate": counts["capped"] / n,
+            "at_budget_rate": sum(r["generated"] == CAP for r in subset) / n,
+            "with_private_blocks": sum(r["private_blocks"] > 0 for r in subset),
+            "with_private_tokens": sum(r["private_count"] > 0 for r in subset),
+            "mean_generated": mean(r["generated"] for r in subset),
+            "counts": {k: distribution([r[k] for r in subset]) for k in COUNTS if k != "index"},
+            "all_requests": {k: distribution([r[k] for r in subset]) for k in TIMES},
+            "seconds_to_valid_speech": distribution([r["total_s"] for r in valid]) if valid else None,
+            "post_prime_to_valid_speech": (
+                distribution([r["total_s"] - r["prime_s"] for r in valid]) if valid else None
+            ),
+            "decode_tokens_per_s": round(sum(r["generated"] - 1 for r in subset) / elapsed, 6),
+        }
+    comparisons = {}
+    for a, b in combinations(ARMS, 2):
+        delta = baseline_delta(cases, predictions[a], predictions[b])
+        comparisons[f"{a}_vs_{b}"] = {
+            "gains": sum(predictions[b][c.key] == c.expected != predictions[a][c.key] for c in cases),
+            "losses": sum(predictions[a][c.key] == c.expected != predictions[b][c.key] for c in cases),
+            "difference_pp": delta["difference_pp"],
+            "pair_bootstrap_95_pp": delta["pair_bootstrap_95_pp"],
+            "exact_valid_text": sum(bool(t) and t == texts[b][key] for key, t in texts[a].items()),
+            "same_parsed_verdict": sum(v != "unparsed" and v == predictions[b][k] for k, v in predictions[a].items()),
+        }
+    return {"arms": per_arm, "comparisons": comparisons}
+
+
+def verify_segments(directory, records):
+    runs = []
+    offset = 0
+    for path in sorted(directory.glob("segment-*")):
+        run = read_json(path / "run.json")
+        samples = run.pop("memory")
+        if run["start"] != offset or not offset < run["stop"] <= len(records) or not samples:
+            raise ValueError("Inconsistent request offsets")
+        expected = []
+        for i in range(run["start"], run["stop"]):
+            _, arm, prefix, ids = records[i]
+            expected.append(" ".join(map(str, (i, int(arm == "direct"), prefix, len(ids), *ids))) + "\n")
+        if digest("".join(expected)) != run["input_sha256"] or file_sha256(path / "input.txt") != run["input_sha256"]:
+            raise ValueError("Input list changed")
+        count = sum(bool(line) for line in (path / "rows.jsonl").read_text().split("\n"))
+        offset += count
+        if offset > run["stop"] or (run["exit"] == 0 and offset != run["stop"]):
+            raise ValueError("Unexpected segment length")
+        runs.append(
+            {
+                **run,
+                "completed": count,
+                "minimum_free_pct": min(s["free_pct"] for s in samples),
+                "maximum_pressure": max(s["pressure"] for s in samples),
+                "swap_growth_mib": max(s["swap_mib"] for s in samples) - samples[0]["swap_mib"],
+            }
+        )
+    return runs
+
+
+def reference_parity(directory, protocol, rows):
+    settings = read_json(directory / "settings.json")
+    if check_settings(settings, "q2_equal_budget_optimized", "append") != protocol["context"]:
+        raise ValueError("Different reference context")
+    source = directory / "rows.jsonl"
+    direct = {r["id"]: r["text"] for r in rows if r["arm"] == "direct"}
+    reference = {}
+    for line in source.read_text().splitlines():
+        r = json.loads(line)
+        key = r["id"]
+        case = protocol["questions"][key]
+        if (
+            key in reference
+            or r["prompt_sha256"] != case["direct_prompt_sha256"]
+            or r["suite"] != "control"
+            or r["prefix_tokens"] != len(protocol["prefixes"]["0.0"]["ids"])
+            or r["server"]["cache_n"] != r["prefix_tokens"]
+            or r["server"]["prompt_n"] != len(case["suffix_ids"]) + 2
+            or not r["text"].strip()
+            or r["text"] != "".join(r["pieces"])
+        ):
+            raise ValueError("Invalid direct reference")
+        reference[key] = r["text"]
+    if direct.keys() != reference.keys():
+        raise ValueError("Different reference prompt set")
+    return {
+        "source_rows_sha256": file_sha256(source),
+        "reference_max_tokens": settings["max_tokens"],
+        "n": len(direct),
+        "exact": sum(t == reference[k] for k, t in direct.items()),
+        "same_yes_no": sum(verdict(t) != "unparsed" and verdict(t) == verdict(reference[k]) for k, t in direct.items()),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Audit paired Inkling effort trials. Only complete runs can be exported."
+    )
+    parser.add_argument("--source", type=Path, default=ARTIFACTS / "native-reasoning")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--reference", type=Path)
+    args = parser.parse_args()
+    protocol_file = args.source / "protocol.json"
+    protocol = read_json(protocol_file)
+    records = requests(protocol)
+    rows = read_rows(args.source, records)
+    if args.out is None:
+        for arm in ARMS:
+            subset = [r for r in rows if r["arm"] == arm]
+            elapsed = sum(r["total_s"] for r in subset)
+            remaining = len(records) // len(ARMS) - len(subset)
+            print(
+                json.dumps(
+                    {
+                        "arm": arm,
+                        "n": len(subset),
+                        "status": Counter(r["status"] for r in subset),
+                        "generated": sum(r["generated"] for r in subset),
+                        "elapsed_s": round(elapsed, 3),
+                        "projected_remaining_s": round(remaining * elapsed / len(subset), 1) if subset else None,
+                    }
+                )
+            )
+        return
+    if protocol_file.read_text() != encode(render_protocol()):
+        raise ValueError("Protocol changed")
+    report = grade(contrast_cases(), rows)
+    report["segments"] = verify_segments(args.source, records)
+    report["protocol_sha256"] = file_sha256(protocol_file)
+    report["overall_token_budget"] = CAP
+    report["release_after_sampling_stop"] = True
+    report["audio_included"] = False
+    report["sentence_correctness_graded"] = False
+    if args.reference is not None:
+        report["direct_parity"] = reference_parity(args.reference, protocol, rows)
+    output = "".join(json.dumps(r, allow_nan=False) + "\n" for r in rows)
+    report["rows_sha256"] = digest(output)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "protocol.json").write_text(encode(protocol))
+    (args.out / "rows.jsonl").write_text(output)
+    (args.out / "summary.json").write_text(encode(report))
+    print(json.dumps(report["comparisons"]))
+
+
+if __name__ == "__main__":
+    main()
