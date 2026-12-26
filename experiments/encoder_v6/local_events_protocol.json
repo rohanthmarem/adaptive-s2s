@@ -1,0 +1,20 @@
+{
+  "corpus": "AMI scenarios",
+  "source": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+  "split": "checked_entries",
+  "tick_ms": 80,
+  "window_ticks": 64,
+  "burn_in": 8,
+  "lags": [0, 2],
+  "windows_per_meeting": {"train": 56, "validation": 96, "test": 96},
+  "events": ["laugh", "filled_pause", "overlap", "reparans", "word_end"],
+  "alignment": {"laugh": "AMI laugh", "filled_pause": ["uh", "um"], "overlap": "2+ simultaneous word tracks among active ticks", "reparans": "ami_dsfl_18", "word_end": "end time within this tick"},
+  "match": "identical target ticks, acoustic prefixes and linear training recipe",
+  "controls": ["v5_native", "v5", "frames", "time_shift_half_window"],
+  "primary": "average_precision",
+  "secondary": ["roc_auc", "brier"],
+  "seed": 20261226,
+  "cluster": "team",
+  "draws": 10000,
+  "selection": "none"
+}
