@@ -1,0 +1,124 @@
+import json
+import sys
+
+import pytest
+
+from adaptive_s2s.note_codec import NoteCodec
+
+
+def example(size, text="I… agree!"):
+    tokens = []
+    for i in range(size):
+        item = dict(start_ms=i * 80, end_ms=(i + 1) * 80, available_ms=(i + 3) * 80,
+                    speech_id=i % 256, delivery_id=255 - i % 256, tone_id=i % 2)
+        if i >= 8:
+            item.update(event_id=i % 256, event_scores={"unsafe": 1.0})
+        tokens.append(item)
+    return dict(words=[dict(text=" I…", start=0, end=0.16, prob=0.4),
+                       dict(text=" agree!", start=0.16, end=1.1, prob=0.5, affect={"forbidden": 1})],
+                text=text, audio_ms=(size + 2) * 80 + 33.25, tick_ms=80, delay_ms=160,
+                codes_per_stream=256, tokens=tokens, context={"stride_ms": 2560, "overlap_ms": 1280})
+
+
+def codebook(label="happy"):
+    return NoteCodec(["angry", "disgusted", "fearful", label, "neutral", "sad", "calm", "surprised"],
+                     ["laugh", "filled_pause", "overlap", "reparans", "word_end"],
+                     [[1.0, -1.0] + [0.0] * 6, [-1.0, 1.0] + [0.0] * 6] * 128,
+                     [[i / 255.0] * 5 for i in range(256)], 8, 2, 32)
+
+
+def test_recover_only_words_and_ids_from_fixed_width_note():
+    c = codebook()
+    tables = c.serialize()
+    assert len(tables) < 14000
+    trace = example(20)
+    binary = c.pack(trace)
+    assert b"unsafe" not in binary and b"forbidden" not in binary
+    assert len(c.pack(example(200))) - len(binary) < 4 * 180 + 4
+    result = NoteCodec.load(tables).unpack(binary)
+    assert result["text"] == trace["text"] and result["uncovered_tail_ms"] == 193.25
+    assert result["context"] == trace["context"]
+    assert "tone_prefix" not in result["words"][0]
+    word = result["words"][1]
+    assert (word["text"], word["prob"]) == (" agree!", 0.5)
+    assert word["tone_prefix"]["available_ms"] == 1040
+    assert word["tone_prefix"]["count"] == 11
+    assert word["tone_prefix"]["target_end_ms"] == 880
+    assert word["tone_prefix"]["probs"]["angry"] > word["tone_prefix"]["probs"]["disgusted"]
+    assert word["event_peaks"]["laugh"] == pytest.approx(13 / 255)
+    assert word["events_available_ms"] == 1280
+    assert result["tokens"][3]["word_index"] == 1
+    assert result["tokens"][-1]["word_index"] is None
+    for old, new in zip(trace["tokens"], result["tokens"], strict=True):
+        for key in ("start_ms", "end_ms", "available_ms", "speech_id", "delivery_id", "tone_id", "event_id"):
+            assert old.get(key) == new.get(key)
+        assert ("event_scores" in old) == ("event_scores" in new)
+
+
+def test_rejects_wrong_vocabulary_corruption_invalid_codes_and_gap():
+    c = codebook()
+    binary = c.pack(example(15))
+    with pytest.raises(ValueError):
+        codebook("different").unpack(binary)
+    for corrupt in [binary[:-1], binary + b"x", binary[:5], b"quux" + binary[4:]]:
+        with pytest.raises(ValueError):
+            c.unpack(corrupt)
+    with pytest.raises(ValueError):
+        NoteCodec.load(c.serialize()[:-1])
+    for change in [{"event_id": 1}, {"tone_id": 256}, {"delivery_id": -1}, {"available_ms": 10}, {"speech_id": True}]:
+        value = example(13)
+        value["tokens"][0].update(change)
+        with pytest.raises(ValueError):
+            c.pack(value)
+    wrong = example(19)
+    wrong["tokens"].pop()
+    with pytest.raises(ValueError):
+        c.pack(wrong)
+
+
+def test_empty_audio_and_short_prefix_before_events():
+    c = codebook()
+    for n in [0, 1, 8]:
+        trace = example(n)
+        trace.update(text=None, words=[])
+        if n == 0:
+            trace["audio_ms"] = 12.375
+        decoded = c.unpack(c.pack(trace))
+        assert not any("event_id" in row for row in decoded["tokens"])
+        assert len(decoded["tokens"]) == n
+        assert not decoded["words"] and decoded["text"] is None
+
+
+def test_decoding_does_not_change_when_future_codes_change():
+    c = codebook()
+    full = example(100)
+    a = c.unpack(c.pack(full))
+    full["tokens"][11]["tone_id"] = 0
+    b = c.unpack(c.pack(full))
+    assert a["words"][1]["tone_prefix"] == b["words"][1]["tone_prefix"]
+
+
+def test_decoder_runs_as_a_standalone_stdlib_program(tmp_path):
+    import subprocess
+
+    c = codebook()
+    note, tables, out = [tmp_path / k for k in ("note.s2n", "codebook.s2b", "result.json")]
+    note.write_bytes(c.pack(example(14)))
+    tables.write_bytes(c.serialize())
+    subprocess.run([sys.executable, "-I", "-S", "src/adaptive_s2s/note_codec.py", str(note),
+                    "--tables", str(tables), "--out", str(out)], check=True)
+    assert len(json.loads(out.read_text())["tokens"]) == 14
+
+
+def test_accept_native_recognizer_scalars_and_reject_coercible_text():
+    import numpy as np
+
+    codec = codebook()
+    trace = example(16)
+    first = trace["words"][0]
+    first.update(start=np.float64(0), end=np.float64(.16), prob=np.float32(.4))
+    assert codec.unpack(codec.pack(trace))["words"][0]["prob"] == pytest.approx(.4)
+    for prob in [True, "0.9", float("nan"), 1.2]:
+        first.update(prob=prob)
+        with pytest.raises(ValueError):
+            codec.pack(trace)

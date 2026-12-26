@@ -154,7 +154,7 @@ def test_tokenizer_preserves_recognizer_words_and_reports_delayed_tail(monkeypat
     monkeypatch.setattr(AffectRuntime, "load", lambda path: model)
     transcript = Transcript("Hello", [Word("Hello", 2.02, 2.8, 0.61)], "locked")
     audio = np.random.default_rng(111).normal(0, 0.1, SAMPLES * 47 + SAMPLES // 2).astype(np.float32)
-    for context in ["turn", "rolling"]:
+    for context in ["turn", "rolling", "note"]:
         result = tokenize(audio, None, transcript, chunk=19, context=context)
         assert result["uncovered_tail_ms"] == 200
         assert len(result["tokens"]) == 45 and result["text"] == "Hello"
@@ -203,3 +203,26 @@ def test_local_live_affect_keeps_full_turn_for_planning(monkeypatch):
     assert Settings().affect_stream(model).__class__ == full.__class__
     with pytest.raises(ValueError):
         Settings(local_affect=True)
+
+
+def test_voice_note_uses_measured_stride_and_restarts_causally(monkeypatch):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.types import Transcript
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_tokens import tokenize
+
+    model = runtime()
+    monkeypatch.setattr(AffectRuntime, "load", lambda path: model)
+    audio = np.random.default_rng(65).normal(0, 0.07, 113 * SAMPLES).astype(np.float32)
+    transcript = Transcript("ok", [Word("ok", 3.65, 4.0)], "locked")
+    result = tokenize(audio, None, transcript, chunk=27, context="note")
+    prefix = tokenize(audio[:50 * SAMPLES], None, transcript, chunk=1, context="note")
+    assert result["context"] == {"stride_ms": 2560, "overlap_ms": 1280}
+    local = result["words"][0]["affect"]
+    assert local["pool_start_ms"] == 2560 and local["pool_end_ms"] == 4000
+    assert local["probs"] == pytest.approx(prefix["words"][0]["affect"]["probs"], abs=2e-6)
+    for tag in ("delivery_id", "speech_id"):
+        assert [r[tag] for r in result["tokens"][:48]] == [r[tag] for r in prefix["tokens"]]

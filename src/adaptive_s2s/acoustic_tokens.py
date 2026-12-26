@@ -9,6 +9,7 @@ from torch.nn import functional as F
 
 from .causal_prosody import AFFECT_LABELS
 from .delivery_model import RATE, SAMPLES
+from .note_codec import align_intervals
 from .types import Word
 
 TICK_MS = SAMPLES * 1000 // RATE
@@ -237,20 +238,4 @@ class AcousticUnits:
 
 def matching_words(tokens: list[AcousticToken], words: list[Word]) -> list[int | None]:
     times = [(w.start * 1000, w.end * 1000) for w in words]
-    if any(not 0 <= begin <= end < float("inf") for begin, end in times):
-        raise ValueError("Invalid ASR word interval")
-    spans = sorted(enumerate(times), key=lambda item: item[1][0])
-    active, cursor, output = [], 0, []
-    previous = -1
-    for token in tokens:
-        if token.start_ms < previous:
-            raise ValueError("Acoustic tokens are out of order")
-        previous = token.end_ms
-        while cursor < len(spans) and spans[cursor][1][0] < token.end_ms:
-            active.append(spans[cursor])
-            cursor += 1
-        active = [(i, time) for i, time in active if time[1] > token.start_ms]
-        intervals = [(min(end, token.end_ms) - max(start, token.start_ms), -i) for i, (start, end) in active]
-        amount, index = max(intervals, default=(0, 0))
-        output.append(-index if amount > 0 else None)
-    return output
+    return align_intervals(((t.start_ms, t.end_ms) for t in tokens), times)

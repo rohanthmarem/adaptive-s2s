@@ -11,18 +11,24 @@ from adaptive_s2s.acoustic_tokens import TICK_MS, AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime
 from adaptive_s2s.asr import WhisperASR
 from adaptive_s2s.delivery_model import RATE, SAMPLES
+from adaptive_s2s.note_codec import NoteCodec
 from adaptive_s2s.rolling_affect import RollingAffect
 
 
 @torch.inference_mode()
 def tokenize(audio, path, transcript=None, chunk=1, context="turn"):
-    if context not in ("turn", "rolling"):
-        raise ValueError("Expected either turn or rolling context")
-    if chunk <= 0:
-        raise ValueError("A chunk must contain at least one tick")
     runtime = AffectRuntime.load(path)
     units = runtime.units or AcousticUnits.load(path)
-    stream = RollingAffect(runtime) if context == "rolling" else runtime.stream()
+    return encode_note(audio, runtime, units, transcript, chunk, context)
+
+
+@torch.inference_mode()
+def encode_note(audio, runtime, units, transcript, chunk, context):
+    if context not in ("turn", "rolling", "note"):
+        raise ValueError("Expected turn, rolling or note context")
+    if chunk <= 0:
+        raise ValueError("A chunk must contain at least one tick")
+    stream = runtime.stream() if context == "turn" else RollingAffect(runtime, 32 if context == "note" else 16)
     n = len(audio) // SAMPLES
     for start in range(0, n, chunk):
         stream.push(audio[start * SAMPLES : min(start + chunk, n) * SAMPLES])
@@ -49,15 +55,34 @@ if __name__ == "__main__":
     parser.add_argument("--encoder", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--asr")
-    parser.add_argument("--context", choices=["turn", "rolling"], default="turn")
+    parser.add_argument("--context", choices=["turn", "rolling", "note"], default="note",
+                        help="note resets every 2.56 s with 1.28 s overlap, rolling every 1.28 s, turn retains all history")
+    parser.add_argument("--pack", type=Path, help="Write ASR words and four aligned byte streams to an S2N file")
     args = parser.parse_args()
+    if args.audio.resolve() == args.out.resolve():
+        parser.error("Keep the source recording separate from the JSON output")
+    if args.pack:
+        table = args.pack.with_suffix(".s2b")
+        outputs = [path.resolve() for path in (args.out, args.pack, table)]
+        if len(set(outputs)) != 3 or args.audio.resolve() in outputs:
+            parser.error("Audio, JSON, packet and decoder table require separate paths")
     torch.set_num_threads(1)
     wave, rate = sf.read(args.audio, dtype="float32", always_2d=True)
     x = np.ascontiguousarray(wave.mean(1))
     if rate != RATE:
         x = soxr.resample(x, rate, RATE)
     text = WhisperASR(args.asr).transcribe(x) if args.asr else None
-    result = tokenize(x, args.encoder, text, context=args.context)
+    runtime = AffectRuntime.load(args.encoder)
+    vocabulary = runtime.units or AcousticUnits.load(args.encoder)
+    if args.pack:
+        codec = NoteCodec.from_units(vocabulary)
+    result = encode_note(x, runtime, vocabulary, text, 1, args.context)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    if args.pack:
+        packet, book = codec.pack(result), codec.serialize()
+        args.pack.parent.mkdir(parents=True, exist_ok=True)
+        args.pack.write_bytes(packet)
+        table.write_bytes(book)
+        print(len(packet), "bytes including words,", len(book), "bytes reusable decoder", table)
     print(len(result["tokens"]), "token pairs", len(result["words"]), "words", result["uncovered_tail_ms"], "ms tail")
