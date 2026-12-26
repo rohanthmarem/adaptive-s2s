@@ -117,6 +117,83 @@ def test_loop_placement_leaves_selected_repeated_experts_on_device(tmp_path, cou
     assert "--cpu-moe" not in command
 
 
+def test_sparse_host_placement_changes_only_the_expert_override(tmp_path):
+    args = server_args(tmp_path, "loop")
+    original = server_command(args)
+    args.host_expert_layers = (0, 1, 2, 3, 4, 21, 22, 23)
+    actual = server_command(args)
+    index = actual.index("-ot") + 1
+    assert original[:index] == actual[:index] and original[index + 1 :] == actual[index + 1 :]
+    pattern, backend = actual[index].split("=")
+    assert backend == "CPU"
+    for layer in range(24):
+        for name in ("ffn_down_exps", "ffn_gate_up_exps"):
+            assert bool(re.fullmatch(pattern, f"blk.{layer}.{name}.weight")) == (layer in args.host_expert_layers)
+        for name in ("attn_q", "ffn_gate_inp", "loop_msg_query"):
+            assert not re.fullmatch(pattern, f"blk.{layer}.{name}.weight")
+    for invalid in ((), (0, 0), (3, 24), (-1,), tuple(range(24))):
+        args.host_expert_layers = invalid
+        with pytest.raises(ValueError, match="host-expert-layers"):
+            server_command(args)
+    args.host_expert_layers = (0, 1)
+    args.base_gguf = None
+    with pytest.raises(ValueError, match="base-gguf"):
+        server_command(args)
+    args.profile = "cache"
+    with pytest.raises(ValueError, match="profile loop"):
+        server_command(args)
+
+
+def test_append_benchmark_reserves_the_exact_committed_prefix_before_every_reply(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    import benchmark_decode as bench
+
+    args = server_args(tmp_path, "loop")
+    args.out = tmp_path / "run"
+    args.report = LIVE
+    args.rounds = 1
+    args.engine_prompt = True
+    args.max_tokens = 56
+    args.controls = None
+    args.parity = args.staged_reference = False
+    args.cache = "append"
+    args.lora_scale = 1.0
+    calls = []
+
+    class Decoder:
+        def __init__(self, url, **kwargs):
+            assert kwargs["append_prefill"]
+            self.client = SimpleNamespace(close=lambda: None)
+
+        def set_lora(self, adapters):
+            assert adapters == [{"id": 0, "scale": 1.0}]
+
+        def prime_prefix(self, prefix):
+            calls.append(prefix)
+            return 123
+
+    def reply(llm, prompt, cache):
+        assert cache and calls[-1].endswith(bench.USER + bench.TEXT) and prompt.startswith(calls[-1])
+        return {
+            "text": "Go ahead.",
+            "server": {"cache_n": 123},
+            "first_token_s": 0.1,
+            "first_phrase_s": 0.2,
+            "total_s": 0.3,
+        }
+
+    monkeypatch.setattr(bench, "Inkling", Decoder)
+    monkeypatch.setattr(bench, "guarded_server", lambda *args: nullcontext(("fake", 0.5)))
+    monkeypatch.setattr(bench, "stream_record", reply)
+    bench.run_benchmark(args)
+    rows = list(map(json.loads, (args.out / "rows.jsonl").read_text().splitlines()))
+    command = json.loads((args.out / "settings.json").read_text())["command"]
+    assert command[command.index("--ctx-checkpoints") + 1] == "0"
+    assert len(calls) == len(rows) == 5
+    assert all(r["prefix_tokens"] == 123 and r["prime_s"] >= 0 for r in rows)
+
+
 def test_control_scoring_joins_by_id_and_rejects_missing_or_duplicate_outputs():
     cases = [SimpleNamespace(example_id="a"), SimpleNamespace(example_id="b")]
     rows = [{"id": "b", "text": "B"}, {"id": "a", "text": "A"}]

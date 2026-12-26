@@ -7,6 +7,7 @@ from time import monotonic
 
 from benchmark_decode import (
     LIVE,
+    committed_prefix,
     engine_prompt,
     guarded_server,
     live_cases,
@@ -37,13 +38,6 @@ def replay_cases(report, plans=()):
         if not marker or not body.startswith(transcript) or not prompt.endswith(END + MODEL + TEXT):
             raise ValueError(f"Unrecognized policy prompt for {plan['id']}")
         yield plan["arm"], plan["id"], prompt, header + marker + transcript + END + MODEL + TEXT
-
-
-def committed_prefix(prompt):
-    header, marker, _ = prompt.partition(USER + TEXT)
-    if not marker:
-        raise ValueError("Missing user boundary")
-    return header + marker
 
 
 def inspect_prefixes(cases, tokenize):

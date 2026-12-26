@@ -99,17 +99,28 @@ def add_server_options(parser):
         default=20,
         help="Force more experts to CPU on the older reference build (default 20, its NVFP4 fallback).",
     )
-    parser.add_argument(
+    placement = parser.add_mutually_exclusive_group()
+    placement.add_argument(
         "--loop-layers",
         type=int,
         choices=range(1, 13),
         default=4,
         help="Number of repeated Inkling blocks to keep on Metal, starting at block 6 (default 4).",
     )
+    placement.add_argument(
+        "--host-expert-layers",
+        type=int,
+        nargs="+",
+        metavar="BLOCK",
+        help="Override loop placement with the exact physical blocks whose experts stay on the host. Requires --base-gguf.",
+    )
 
 
-def loop_placement(count):
-    cpu_layers = "|".join(str(i) for i in range(24) if not 6 <= i < 6 + count)
+def loop_placement(count, host_layers):
+    layers = host_layers if host_layers is not None else [i for i in range(24) if not 6 <= i < 6 + count]
+    if not 0 < len(set(layers)) == len(layers) < 24 or not set(layers).issubset(range(24)):
+        raise ValueError("--host-expert-layers requires 1–23 distinct physical blocks from 0 to 23")
+    cpu_layers = "|".join(map(str, sorted(layers)))
     return rf"blk\.({cpu_layers})\.ffn_.*_exps\.weight=CPU"
 
 
@@ -118,6 +129,8 @@ def server_command(args, *, append_prefill=False):
         raise ValueError("Specify a positive context length")
     if append_prefill and args.profile == "reference":
         raise ValueError("Append prefill needs the b13718 server")
+    if args.host_expert_layers is not None and (args.profile != "loop" or not args.base_gguf):
+        raise ValueError("--host-expert-layers requires --profile loop and explicit --base-gguf")
     if args.profile == "resident" and not args.base_gguf:
         raise ValueError("Specify a GGUF that fits entirely on Metal with --base-gguf")
     model = args.base_gguf or cached_model()
@@ -161,7 +174,11 @@ def server_command(args, *, append_prefill=False):
         cache_mib = args.cache_mib if args.cache_mib is not None else (1024 if args.profile == "loop" else 4096)
         if cache_mib <= 0:
             raise ValueError("An expert cache requires a positive --cache-mib")
-        placement = ["-ot", loop_placement(args.loop_layers)] if args.profile == "loop" else ["--cpu-moe"]
+        placement = (
+            ["-ot", loop_placement(args.loop_layers, args.host_expert_layers)]
+            if args.profile == "loop"
+            else ["--cpu-moe"]
+        )
         command = [
             "env",
             "LLAMA_MOE_CACHE_DIRECT_IO=1",

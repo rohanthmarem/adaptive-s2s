@@ -101,6 +101,13 @@ def engine_prompt(report):
     return render_prompt(SYSTEM, [Turn("user", transcript, cue)])
 
 
+def committed_prefix(prompt):
+    header, marker, _ = prompt.rpartition(USER + TEXT)
+    if not marker:
+        raise ValueError("Missing user boundary")
+    return header + marker
+
+
 def stream_record(llm, prompt, cache_prompt):
     stats = StreamStats()
     pieces = []
@@ -169,13 +176,13 @@ def parity(llm):
     return results
 
 
-def benchmark_command(args):
+def benchmark_command(args, *, append_prefill=False):
     if args.staged_reference:
         if args.profile != "reference" or args.reference_cpu_layers != 20 or args.server_bin or args.base_gguf:
             raise ValueError("--staged-reference requires --profile reference with the original server, Q4 and layout")
         if not LIBRARY.is_file():
             raise FileNotFoundError("First run scripts/build_decode_reference.py to build the CPU reference library")
-    command = [*server_command(args), "--lora-init-without-apply", "-lv", "4"]
+    command = [*server_command(args, append_prefill=append_prefill), "--lora-init-without-apply", "-lv", "4"]
     if args.staged_reference:
         return ["env", f"DYLD_LIBRARY_PATH={LIBRARY.parent}", *command]
     return command
@@ -186,7 +193,8 @@ def run_benchmark(args):
     report = json.loads(args.report.read_text()) if args.rounds else {}
     cases = list(live_cases(report)) if args.rounds else []
     controls = [] if args.controls is None else [PilotExample(**x) for x in json.loads(args.controls.read_text())]
-    command = benchmark_command(args)
+    append = args.cache == "append"
+    command = benchmark_command(args, append_prefill=append)
     output.mkdir(parents=True, exist_ok=False)
     summary = {
         "command": command,
@@ -205,7 +213,7 @@ def run_benchmark(args):
         if args.staged_reference and "Staging CPU tensor 40 " not in (output / "server.log").read_text():
             raise RuntimeError("The staged CPU library did not load all original NVFP4 tensors")
         summary["startup_s"] = startup
-        llm = Inkling(url, temperature=summary["temperature"], max_tokens=args.max_tokens)
+        llm = Inkling(url, temperature=summary["temperature"], max_tokens=args.max_tokens, append_prefill=append)
         llm.set_lora([{"id": 0, "scale": args.lora_scale}])
         if args.rounds and args.cache in {"prime", "partial", "unquoted"}:
             started = monotonic()
@@ -213,6 +221,10 @@ def run_benchmark(args):
             summary["prime_s"] = monotonic() - started
 
         def record(identifier, prompt, **fields):
+            if append:
+                started = monotonic()
+                fields["prefix_tokens"] = llm.prime_prefix(committed_prefix(prompt))
+                fields["prime_s"] = monotonic() - started
             entry = {
                 "id": identifier,
                 "prompt_sha256": sha256(prompt.encode()).hexdigest(),
@@ -289,9 +301,9 @@ def main():
     parser.add_argument("--max-tokens", type=int, default=56)
     parser.add_argument(
         "--cache",
-        choices=("off", "slot", "prime", "unquoted", "partial"),
+        choices=("off", "slot", "prime", "unquoted", "partial", "append"),
         default="prime",
-        help="Use no cache, slot reuse or a primed header. Partial and unquoted also prefill all but the last ASR word.",
+        help="Append primes each committed history and user marker. Partial and unquoted prefill all but the last ASR word.",
     )
     parser.add_argument("--controls", type=Path, help="Held-out prompts from decode_controls.py prepare.")
     parser.add_argument("--lora-scale", type=float, choices=(0.0, 1.0), default=1.0)
