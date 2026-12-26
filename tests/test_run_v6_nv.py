@@ -27,3 +27,14 @@ def test_launcher_sends_only_fingerprinted_train_and_dev_shards(tmp_path):
     (tmp_path / "dev/dev_000.npz").write_bytes(b"other")
     with pytest.raises(ValueError, match="shard"):
         data_sources(tmp_path, specs, "id")
+
+
+def test_references_train_on_the_same_ticks_and_keep_the_original_match():
+    from scripts.run_v6_nv import SPEC
+
+    assert SPEC["evaluation"]["primary"] == ["expand18", "partial12"]
+    assert set(SPEC["arms"]) == set(SPEC["evaluation"]["primary"] + SPEC["evaluation"]["references"])
+    assert SPEC["arms"]["v5"]["train_last"] == 0
+    assert SPEC["arms"]["acoustic_frames"]["train_last"] == 0
+    assert SPEC["initial"]["acoustic_frames"] is None
+    assert len(SPEC["initial"]["v5"]) == 64

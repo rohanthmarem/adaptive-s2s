@@ -7,13 +7,14 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from scipy.stats import rankdata
 
-from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+from adaptive_s2s.streaming_affect import AttentivePool, EncoderConfig, StreamingAffect
 
 if __package__:
+    from scripts.v6_nv_metrics import metrics
     from scripts.v6_nv_model import PodcastModel, objective, pair_batches
 else:
+    from v6_nv_metrics import metrics
     from v6_nv_model import PodcastModel, objective, pair_batches
 
 
@@ -69,12 +70,42 @@ def training_data(index, folder, device):
     return train, dev
 
 
+class FrozenReference(torch.nn.Module):
+    def __init__(self, backbone=None):
+        super().__init__()
+        self.backbone = backbone
+        if backbone is not None:
+            backbone.requires_grad_(False).eval()
+        width = backbone.event_head.in_features if backbone is not None else 4 * 42
+        self.pool = AttentivePool(width)
+        self.regressor = torch.nn.Linear(2 * width, 3)
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.backbone is not None:
+            self.backbone.eval()
+        return self
+
+    def forward(self, frames, valid):
+        if self.backbone is None:
+            h = frames.reshape(len(frames), valid.shape[1], -1)
+        else:
+            h = self.backbone.encode_ticks(frames)
+        return self.regressor(self.pool(h, valid))
+
+
 def load_parent(arm, cfg, folder):
     spec = cfg["arms"][arm]
     key = spec["encoder"]
+    if key == "acoustic_frames":
+        return FrozenReference()
     path = folder / f"{key}.pt"
     if sha(path) != cfg["initial"][key]:
         raise ValueError("Changed encoder parent")
+    if key == "v5":
+        from adaptive_s2s.causal_prosody import load_causal_student
+
+        return FrozenReference(load_causal_student(path)[0])
     ckpt = torch.load(path, map_location="cpu", weights_only=True)
     model = StreamingAffect(EncoderConfig(**ckpt["config"]))
     model.load_state_dict(ckpt["weights"])
@@ -89,34 +120,6 @@ def restore(snap, cfg, folder, device):
         raise ValueError("Incomplete weights or mismatched recipe")
     model.load_state_dict(model.state_dict() | snap["delta"])
     return model.to(device).eval()
-
-
-def corr(actual, pred, rank=True):
-    if rank:
-        actual, pred = rankdata(actual, axis=0), rankdata(pred, axis=0)
-    x = actual - actual.mean(0)
-    y = pred - pred.mean(0)
-    num = (x * y).sum(0)
-    den = np.sqrt((x * x).sum(0) * (y * y).sum(0))
-    return np.divide(num, den, out=np.zeros_like(num), where=den > 0)
-
-
-def metrics(target, prediction, groups, minimum):
-    actual, pred = target.astype(float), prediction.astype(float)
-    if not np.isfinite(pred).all() or actual.shape != pred.shape:
-        raise ValueError("Invalid predictions")
-    rows = []
-    for group in np.unique(groups):
-        keep = groups == group
-        if keep.sum() >= minimum and np.all(np.ptp(actual[keep], axis=0)):
-            rows.append(corr(actual[keep], pred[keep]))
-    if not rows:
-        raise ValueError("No eligible recordings")
-    rho = np.mean(rows, 0)
-    covariance = ((actual - actual.mean(0)) * (pred - pred.mean(0))).mean(0)
-    denom = actual.var(0) + pred.var(0) + (actual.mean(0) - pred.mean(0)) ** 2
-    return {"score": float(rho[:2].mean()), "documents": len(rows), "by_document": rho.tolist(),
-            "pooled": corr(actual, pred).tolist(), "ccc": (2 * covariance / denom.clip(min=1e-10)).tolist()}
 
 
 @torch.inference_mode()
@@ -140,14 +143,19 @@ def checkpoint(arm, cfg, model, center, scale, epoch):
 
 
 def fit(arm, cfg, train, dev, folder, out):
+    if (folder / (cfg["arms"][arm]["encoder"] + ".pt")).resolve() == (out / (arm + ".pt")).resolve():
+        raise ValueError("Checkpoint would replace parent")
     settings = cfg["train"]
     device = train.y.device
     cuda = device.type == "cuda"
     torch.manual_seed(settings["seed"])
     rng = np.random.default_rng(settings["seed"])
     model = load_parent(arm, cfg, folder).to(device)
-    blocks = [p for p in model.body.layers.parameters() if p.requires_grad]
-    head = [*model.body.pool.parameters(), *model.regressor.parameters()]
+    blocks, head = [], []
+    for name, param in model.named_parameters():
+        if param.requires_grad:
+            (blocks if name.startswith("body.layers.") else head).append(param)
+    depth = len(model.body.layers) if isinstance(model, PodcastModel) else 0
     groups = [{"params": params, "base": lr} for params, lr in
               ((blocks, settings["lr"]), (head, settings["pool_lr"])) if params]
     opt = torch.optim.AdamW(groups, weight_decay=settings["weight_decay"])
@@ -157,7 +165,7 @@ def fit(arm, cfg, train, dev, folder, out):
     n = math.ceil(len(train.groups) / settings["batch"]) * settings["epochs"]
     start, best, step = time.perf_counter(), -math.inf, 0
     curve = []
-    sizing = {"layers": len(model.body.layers), "parameters": sum(p.numel() for p in model.parameters()),
+    sizing = {"layers": depth, "parameters": sum(p.numel() for p in model.parameters()),
               "trainable": sum(p.numel() for p in model.parameters() if p.requires_grad)}
     print(arm, sizing, flush=True)
     for epoch in range(1, settings["epochs"] + 1):
