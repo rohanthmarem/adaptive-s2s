@@ -1,4 +1,5 @@
 import os
+import runpy
 import sys
 from importlib.util import find_spec
 from pathlib import Path
@@ -11,6 +12,21 @@ from inkling_duplex.speech import KokoroOnnxVoice, OUTPUT_RATE
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from build_synthesis_cpu import ROOT, build, model_class, partition_stft, stage_headers
+
+
+@pytest.mark.parametrize("backend,default_voice", [("mlx", "MlxVoice"), ("onnx", "TorchVoice")])
+def test_live_voice_bundle_selects_only_the_synthesizer(tmp_path, monkeypatch, backend, default_voice):
+    path = str(ROOT / "src/inkling_duplex/speech.py")
+    monkeypatch.setenv("INKLING_SPEECH", backend)
+    monkeypatch.delenv("INKLING_KOKORO_CPU", raising=False)
+    original = runpy.run_path(path)
+    assert original["Voice"] is original[default_voice]
+    monkeypatch.setenv("INKLING_KOKORO_CPU", str(tmp_path))
+    selected = runpy.run_path(path)
+    for name in ("Recognizer", "TurnEnd"):
+        assert selected[name].__name__ == original[name].__name__
+    assert selected["Voice"] is selected["KokoroOnnxVoice"]
+    assert selected["Voice"]().tts.cpu_bundle == tmp_path.resolve()
 
 
 def test_optional_cpu_selection_does_not_override_an_explicit_model(tmp_path, monkeypatch):

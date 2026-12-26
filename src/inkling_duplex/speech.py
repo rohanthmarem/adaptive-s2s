@@ -419,3 +419,5 @@ class StaticTurnEnd:
 
 
 Recognizer, TurnEnd, Voice = (MlxRecognizer, MlxTurnEnd, MlxVoice) if BACKEND == "mlx" else (OnnxRecognizer, OnnxTurnEnd, TorchVoice)
+if os.environ.get("INKLING_KOKORO_CPU"):
+    Voice = KokoroOnnxVoice
