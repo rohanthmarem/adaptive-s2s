@@ -82,7 +82,8 @@ def fit(x, y, chosen):
         raise ValueError("Only labeled training words can enter a probe")
     z = x[chosen].astype(np.float64)
     center, scale = z.mean(0), z.std(0).clip(.04)
-    z = (z - center) / scale
+    z -= center
+    z /= scale
     with warnings.catch_warnings():
         warnings.simplefilter("error", ConvergenceWarning)
         penalty = {"alpha": x.shape[1] / 4} if "alpha" in LogisticRegression().get_params() else {"C": 4 / x.shape[1]}
