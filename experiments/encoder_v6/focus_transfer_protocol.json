@@ -1,0 +1,16 @@
+{
+  "parent": "focus_protocol.json",
+  "first_pass": "focus.json",
+  "phase": "secondary",
+  "reuses_pairs": true,
+  "targets": 860,
+  "word_sources": ["reference_ctc", "whisper_base_en_native", "whisper_base_en_ctc"],
+  "models": ["duration", "v5", "alpha157", "codes"],
+  "focus_vocabulary": {"size": 256, "absent": 0, "code": "1 + round(254 * sigmoid(logit))", "label": "requested_emphasis"},
+  "raw_reference": "full_turn",
+  "transfer": "probe_and_margins_fixed_without_benchmark_speakers_or_scripts",
+  "metrics": ["balanced_all", "balanced_covered", "presence", "localization", "changes_from_continuous"],
+  "missing_label": "count_as_error",
+  "accounting": "two_orders_equal_weight",
+  "scope": "post_utterance"
+}

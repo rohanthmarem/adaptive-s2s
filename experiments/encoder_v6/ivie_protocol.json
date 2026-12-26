@@ -1,0 +1,21 @@
+{
+  "corpus": "ivie_source.json",
+  "reference": "https://www.phon.ox.ac.uk/files/apps/IViE/guide.html",
+  "use": "noncommercial_academic_evaluation",
+  "train": "map_task_excluding_test_variety",
+  "test": "free_conversation",
+  "exclusions": {"n-c2-m1_3": "zero_annotated_points_in_10s_wav"},
+  "evaluation_span": "first_to_last_annotation",
+  "tick_ms": 80,
+  "warmup": 8,
+  "lag": 2,
+  "stride": 32,
+  "overlap": 16,
+  "events": {"P": "syllable_prominence", "%": "rhythmic_boundary", "#": "hesitation_or_speech_error"},
+  "primary": {"target": "P", "radius": 0, "measure": "recording_macro_average_precision", "pair": ["alpha157", "v5"]},
+  "secondary": {"targets": ["%", "#", "P"], "radii": [0, 1]},
+  "encoders": ["raw", "v5", "natural157", "alpha157", "codes", "unit232", "chosen"],
+  "logistic": {"class_weight": "balanced", "scale": "training_only", "C": "4/features"},
+  "bootstrap": {"cluster": "variety", "seed": 20261226, "draws": 10000},
+  "zero_shot": {"source": "expresso", "timings": "wav2vec2_ctc_greedy", "test": "all_eligible_free_conversations", "target": "P", "measure": "within_recording_word_average_precision", "control": ["duration", "codes", "v5", "alpha157"]}
+}
