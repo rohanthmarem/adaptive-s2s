@@ -1,0 +1,13 @@
+{
+  "scope": "Development-only diagnostic of local speech cues at fixed encoder depths",
+  "source": "local_events_protocol.json",
+  "models": ["unit117", "plain117", "timing117", "rehearse117"],
+  "depths": [3, 6, 9],
+  "lag": 2,
+  "transform": "Return raw post-layer states with the existing final normalization applied independently at each depth",
+  "control": "Matched AMI labels and classifier fit, final layer checked against unmodified encode()",
+  "target": ["filled_pause", "overlap", "word_end"],
+  "secondary": ["laugh", "reparans"],
+  "transfer": "Compare the same-frozen-layer probes, without refitting on other corpora",
+  "threshold": "Consider exposing a middle layer only if at least two primary tasks improve by over 0.03 AP on both affect-specialized replicas"
+}
