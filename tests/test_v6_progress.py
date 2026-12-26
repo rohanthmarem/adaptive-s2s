@@ -323,3 +323,28 @@ def test_confidence_chart_shows_unmarked_transfer_cost(report):
     source["unseen_text"]["evidence"]["cut"] = 0
     with pytest.raises(ValueError):
         report.confidence_section(source)
+
+
+def test_distillation_requires_the_trained_for_longer_control(report):
+    import v6_paper_pairs as study
+
+    candidate, continued, original = "guided232_pretrained", "resume232_pretrained", "unit232_pretrained"
+    contrasts = study.contrasts(report.read("scale_followup"), report.read("distill_protocol"))
+    assert contrasts[candidate] == (candidate, continued)
+    assert contrasts[continued] == (continued, original)
+    assert contrasts["guided_vs_initial"] == (candidate, original)
+    subset = {candidate: .81, continued: .8, original: .79}
+    rows = {}
+    for key, (new, old) in contrasts.items():
+        if new in subset:
+            cell = {"delta_reference_wa": subset[new] - subset[old], "delta_reference_ci95": [-.02, .04]}
+            rows[key] = {"reference": old, "all": cell, "additional": cell}
+    scores = {"models": {k: {"all": {"WA": v}, "additional": {"WA": v}} for k, v in subset.items()},
+              "matched": rows}
+    packed = {"clip": scores, "speaker": scores}
+    data = {r["id"]: r for r in report.scale_section(packed)["rows"]}
+    assert data[candidate]["values"][0] == pytest.approx(.01)
+    assert data["guided_vs_initial"]["values"][0] == pytest.approx(.02)
+    del rows[candidate]
+    with pytest.raises(ValueError):
+        report.scale_section(packed)

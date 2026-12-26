@@ -6,6 +6,11 @@ import math
 from collections import Counter
 from pathlib import Path
 
+if __package__:
+    from .v6_paper_pairs import contrasts
+else:
+    from v6_paper_pairs import contrasts
+
 ROOT = Path("experiments/encoder_v6")
 PAPER_METRICS = ["WA", "UA", "WF1"]
 LABELS = {
@@ -95,19 +100,22 @@ def repeat_section(original, repeats):
 
 
 def scale_section(report):
-    parents = read("scale_followup")["parents"]
+    parents = contrasts(read("scale_followup"), read("distill_protocol"))
     pairs = report["clip"]["matched"]
     if not pairs or pairs.keys() != report["speaker"]["matched"].keys():
         raise ValueError("Missing paired estimates")
     rows = []
-    for child in pairs:
-        reference = parents[child]
+    expected = {key for key, (child, _) in parents.items() if child in report["clip"]["models"]}
+    if pairs.keys() != expected:
+        raise ValueError("Missing matched comparison")
+    for key in pairs:
+        child, reference = parents[key]
         values = []
         intervals = []
         for subset in ("all", "additional"):
             for mode in ("clip", "speaker"):
                 models = report[mode]["models"]
-                pair = report[mode]["matched"][child]
+                pair = report[mode]["matched"][key]
                 effect = pair[subset]
                 delta = models[child][subset]["WA"] - models[reference][subset]["WA"]
                 if pair["reference"] != reference or not math.isclose(
@@ -116,7 +124,7 @@ def scale_section(report):
                 values.append(effect["delta_reference_wa"])
                 intervals.append(effect["delta_reference_ci95"])
         label = f'{child.removesuffix("_pretrained")} − {reference.removesuffix("_pretrained")}'
-        rows.append(row(child, values, intervals, label=label, signed=True))
+        rows.append(row(key, values, intervals, label=label, signed=True))
     return {"id": "scale", "label": "Matched gains", "unit": "pp", "rows": rows,
             "metrics": ["Clips · 5", "Actors · 5", "New folds · clips", "New folds · actors"]}
 
@@ -758,8 +766,8 @@ def panels():
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
               recency_section(), *token_sections(), *window_sections(), *decode_sections()]
-    if (ROOT / "paper_scale.json").exists():
-        report = read("paper_scale")
+    if (ROOT / "paper_distill.json").exists() or (ROOT / "paper_scale.json").exists():
+        report = read("paper_distill") if (ROOT / "paper_distill.json").exists() else read("paper_scale")
         result[2:2] = [repeat_section(paper, report), scale_section(report)]
     elif (ROOT / "paper_repeated.json").exists():
         result.insert(2, repeat_section(paper, read("paper_repeated")))
