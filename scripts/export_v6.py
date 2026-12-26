@@ -1,0 +1,107 @@
+import argparse
+import json
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from onnxruntime.quantization import QuantType, quantize_dynamic
+from torch import nn
+
+from adaptive_s2s.affect_runtime import AffectRuntime, load_model
+from adaptive_s2s.streaming_affect import LayerState
+
+
+class TickGraph(nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, frames, keys, values, past):
+        cache = tuple(LayerState(*row) for row in zip(keys.unbind(0), values.unbind(0), past.unbind(0), strict=True))
+        hidden, update = self.model.encode(frames, cache)
+        return hidden, *(torch.stack(tensors, 0) for tensors in zip(*update, strict=True))
+
+
+def compress_stem(weights):
+    result = {}
+    for k, v in weights.items():
+        if v.ndim <= 1:
+            result[k] = v
+            continue
+        scale = v.abs().amax(tuple(range(1, v.ndim)), keepdim=True).clamp_min(1e-6) / 127.0
+        result[k] = ((v / scale).round().clamp(-127, 127).to(torch.int8), scale)
+    return result
+
+
+def export(checkpoint, destination):
+    destination.mkdir(exist_ok=True, parents=True)
+    state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    model = load_model(state)
+    c = model.cfg
+    hidden = torch.zeros(c.layers, 1, c.heads, 2, c.width // c.heads)
+    past = torch.zeros(c.layers, 1, c.width, c.kernel - 1)
+    with tempfile.TemporaryDirectory() as tmp:
+        fp = Path(tmp) / "graph.onnx"
+        torch.onnx.export(
+            TickGraph(model).eval(),
+            (torch.zeros(1, 4, c.features), hidden.clone(), hidden.clone(), past),
+            str(fp), input_names=["frames", "keys", "values", "past"],
+            output_names=["hidden", "new_keys", "new_values", "new_past"],
+            opset_version=18, dynamo=False,
+            dynamic_axes={"keys": {3: "history"}, "values": {3: "history"},
+                          "new_keys": {3: "updated"}, "new_values": {3: "updated"}},
+        )
+        quantize_dynamic(fp, destination / "ticks.onnx", op_types_to_quantize=["MatMul", "Gemm"],
+                         per_channel=True, weight_type=QuantType.QInt8)
+    readout = {k: getattr(model, k).state_dict() for k in ("pool", "head", "listener")}
+    readout.update(calibration=state["calibration"], config=state["config"])
+    if "stem" in state:
+        readout["stem"] = compress_stem(state["stem"])
+    torch.save(readout, destination / "readout.pt")
+
+
+@torch.inference_mode()
+def verify(checkpoint, destination):
+    from e2v_features import datasets
+    from train_causal_v4 import _load_audio_16k
+
+    direct, compact = [AffectRuntime.load(p) for p in (checkpoint, destination)]
+    rows = [r for r in datasets()[0] if r["split"] == "validation"]
+    samples = [rows[i] for i in np.linspace(0, len(rows) - 1, 32, dtype=int)]
+    errors, times, matches, full = [], [], [], []
+    for row in samples:
+        audio = _load_audio_16k(Path(row["path"]))
+        n = len(audio) // 1280
+        ref = direct.stream().complete(audio).predict(n)
+        stream = compact.stream()
+        for piece in audio[:n * 1280].reshape(-1, 1280):
+            start = time.perf_counter_ns()
+            stream.push(piece)
+            times.append((time.perf_counter_ns() - start) / 1e6)
+        current = stream.predict(n)
+        a, b = (np.array(list(r["probs"].values())) for r in (ref, current))
+        errors.append(np.max(np.abs(a - b)))
+        matches.append(a.argmax() == b.argmax())
+        full.append(float(np.abs(a - b).mean()))
+    report = {
+        "source": checkpoint.name, "development_n": len(samples),
+        "argmax_agreement": float(np.mean(matches)), "worst_probability_error": float(max(errors)),
+        "mean_probability_error": float(np.mean(full)),
+        "ticks": len(times), "tick_ms_including_acoustics": dict(zip(("p50", "p95", "p99"),
+                                                                    np.percentile(times, [50, 95, 99]).tolist(), strict=True)),
+        "bytes": sum((destination / name).stat().st_size for name in ["ticks.onnx", "readout.pt"]),
+    }
+    print(json.dumps(report, indent=2))
+    (destination / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("checkpoint", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    args = p.parse_args()
+    torch.set_num_threads(1)
+    export(args.checkpoint, args.out)
+    verify(args.checkpoint, args.out)

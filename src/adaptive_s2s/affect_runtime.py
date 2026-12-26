@@ -33,6 +33,10 @@ class AffectRuntime:
 
     @classmethod
     def load(cls, path: Path):
+        if path.is_dir():
+            from .affect_onnx import load_bundle
+
+            return load_bundle(path)
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
         stem = None
         if "stem" in checkpoint:
