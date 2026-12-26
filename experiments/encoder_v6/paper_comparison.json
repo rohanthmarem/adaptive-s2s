@@ -193,6 +193,37 @@
         ],
         "better_actors": 7
       },
+      "plain23_pretrained": {
+        "fingerprint": "f95b173b114e3ec7bf90b83f9a5c14646a49d07259776f737870c9d262d2f1ea",
+        "source": "conversation_pretraining",
+        "WA": 0.7923611111111113,
+        "UA": 0.796633518363223,
+        "WF1": 0.7945564378814182,
+        "hours": 22.769777777777776,
+        "lag": 2,
+        "config": {
+          "features": 42,
+          "width": 320,
+          "layers": 9,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 18,
+        "codes": 0,
+        "index_sha": "c281efc12996fb0b25a11027e80b307860bb79e16e8d57f65836ecc0160b445a",
+        "wa_ci95": [
+          0.7583333333333334,
+          0.826388888888889
+        ],
+        "delta_reference_wa": -0.015277777777777774,
+        "delta_reference_ci95": [
+          -0.04375000000000007,
+          0.011805555555555514
+        ],
+        "better_actors": 10
+      },
       "pre10_pretrained": {
         "fingerprint": "789c2774fc18e04bd623af5931473cc4c28aa1e7b020504b336bbbd701cc2831",
         "source": "conversation_pretraining",
@@ -254,6 +285,44 @@
           -0.03055555555555567
         ],
         "better_actors": 3
+      }
+    }
+  },
+  "speaker": {
+    "split": "speaker",
+    "actors": 24,
+    "clips": 1440,
+    "shared_speakers": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "data": "85cf426cc66490ca004f2e4db08a030a52db69f59afc9ddc5b3fa8f22c26097e",
+    "head": "frame_linear256_relu_masked_mean_linear",
+    "optimizer": "RMSprop_CyclicLR",
+    "reference": "emotion2vec_base",
+    "models": {
+      "emotion2vec_base": {
+        "fingerprint": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+        "source": "emotion2vec_base",
+        "WA": 0.6604166666666667,
+        "UA": 0.6614583333333333,
+        "WF1": 0.6580702286003512,
+        "wa_ci95": [
+          0.6180555555555555,
+          0.6999999999999998
+        ],
+        "delta_reference_wa": 0.0,
+        "delta_reference_ci95": [
+          0.0,
+          0.0
+        ],
+        "better_actors": 0
       }
     }
   }
