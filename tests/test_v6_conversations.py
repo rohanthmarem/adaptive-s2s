@@ -30,3 +30,33 @@ def test_pretraining_quantization_is_symmetric(monkeypatch):
     assert out.dtype == np.int8
     np.testing.assert_allclose(out / 31.75, x, atol=0.016)
     np.testing.assert_array_equal(quantize(np.array([-9, 9])), [-127, 127])
+
+
+def test_pack_rejects_missing_and_partial_recordings_before_training(monkeypatch, tmp_path):
+    import json
+
+    import pytest
+    import soundfile as sf
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v6_ssl_cache as cache
+
+    audio = tmp_path / "speech.wav"
+    sf.write(audio, np.zeros(cache.WIDTH), 16000)
+    monkeypatch.setattr(cache, "sources", lambda: [
+        (audio, "ami", None, None), (tmp_path / "missing.wav", "sbc", None, None)])
+    dest = tmp_path / "ami"
+    with pytest.raises(ValueError, match="Incomplete"):
+        cache.pack(tmp_path, complete=True)
+    with pytest.raises(ValueError, match="requested"):
+        cache.pack(tmp_path, include=["other"])
+    (tmp_path / "records").mkdir()
+    np.savez(tmp_path / "records/speech.npz", x=np.zeros((1, 64, 4, 42), np.int8), mid=np.zeros((1, 64, 96), np.int8),
+             speech=np.zeros((1, 64, 96), np.int8), final=np.zeros((1, 768), np.float16), seconds=5.12,
+             version=cache.record_version("ami"), source="ami", audio_sha=cache.digest(audio), e2v_sha=cache.WEIGHTS,
+             wavlm_revision=cache.REVISION)
+    cache.pack(tmp_path, include=["ami"], destination=dest, complete=True)
+    assert json.loads((dest / "ssl.json").read_text())["seconds"] == {"ami": 5.12}
+    sf.write(audio, np.zeros(cache.WIDTH * 2), 16000)
+    with pytest.raises(ValueError, match="partial"):
+        cache.pack(tmp_path, include=["ami"], destination=dest, complete=True)

@@ -173,8 +173,15 @@ def build(args):
             break
 
 
-def pack(root, limit=48_000_000):
-    output = root / "shards"
+def pack(root, limit=48_000_000, include=None, destination=None, complete=False):
+    output = destination or root / "shards"
+    entries = [(p, key, root / "records" / f"{p.stem}.npz")
+               for p, key, _, _ in sources() if not include or key in include]
+    if include and set(include) != {key for _, key, _ in entries}:
+        raise ValueError("Missing requested source")
+    if complete and any(not cache.exists() for _, _, cache in entries):
+        missing = [p.stem for p, _, cache in entries if not cache.exists()]
+        raise ValueError(f"Incomplete conversation set: {missing}")
     output.mkdir(parents=True, exist_ok=True)
     report = {"version": VERSION, "teacher": WEIGHTS, "wavlm": REVISION, "seconds": {}, "records": {}, "shards": []}
     buffers = []
@@ -188,17 +195,24 @@ def pack(root, limit=48_000_000):
         buffers.clear()
 
     audio_seen = set()
-    for path, source, _, _ in sources():
-        target = root / "records" / f"{path.stem}.npz"
+    for path, source, target in entries:
         if not target.exists():
             continue
         with np.load(target) as f:
             sha = str(f["audio_sha"])
-            if sha in audio_seen or str(f["version"]) != record_version(source) or str(f["source"]) != source:
+            if (sha in audio_seen or path.stem in report["records"] or str(f["version"]) != record_version(source)
+                    or str(f["source"]) != source or str(f["e2v_sha"]) != WEIGHTS or str(f["wavlm_revision"]) != REVISION):
                 raise ValueError(f"Invalid or duplicate record {target}")
             audio_seen.add(sha)
             data = {k: f[k] for k in ("x", "mid", "speech", "final")}
             seconds = float(f["seconds"])
+        n = len(data["x"])
+        if (not n or data["x"].shape[1:] != (WINDOW, STEPS, 42) or data["mid"].shape != (n, WINDOW, 96)
+                or data["speech"].shape != (n, WINDOW, 96) or data["final"].shape != (n, 768)
+                or abs(n * WINDOW * 0.08 - seconds) > 1e-6 or not np.isfinite(seconds)):
+            raise ValueError(f"Teacher targets are misaligned in {target}")
+        if complete and (n != sf.info(path).frames // WIDTH or sha != digest(path)):
+            raise ValueError(f"Recording changed or partial teacher cache at {target}")
         nbytes = sum(x.nbytes for x in data.values())
         if size + nbytes > limit and buffers:
             flush()
@@ -221,6 +235,8 @@ if __name__ == "__main__":
     p.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
     p.add_argument("--out", type=Path, default=CACHE)
     p.add_argument("--sources", nargs="+")
+    p.add_argument("--destination", type=Path)
+    p.add_argument("--complete", action="store_true")
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--smoke", action="store_true")
@@ -234,4 +250,4 @@ if __name__ == "__main__":
     elif args.command == "build":
         build(args)
     else:
-        pack(args.out)
+        pack(args.out, include=args.sources, destination=args.destination, complete=args.complete)
