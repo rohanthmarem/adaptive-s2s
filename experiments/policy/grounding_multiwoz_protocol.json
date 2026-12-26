@@ -1,0 +1,37 @@
+{
+  "source": {
+    "dataset": "MultiWOZ 2.2",
+    "paper": "https://aclanthology.org/2020.nlp4convai-1.13/",
+    "collection": "https://aclanthology.org/D18-1547/",
+    "repository": "https://github.com/budzianowski/multiwoz",
+    "revision": "fe0c8e65cfcd8462bd33c86e35f21addc84ca82b",
+    "origin": "Written human-human task dialogues with annotated acts and character spans",
+    "git_blobs": {
+      "dev/dialogues_001.json": "994fec69745c3dfd469835e90bf5cba2d1c4af47",
+      "dev/dialogues_002.json": "90e368c50db6bb8d6fbec2fa396e71396ca5a3f7",
+      "test/dialogues_001.json": "fd420005cc9dc259892f541b001d9d48608bd38d",
+      "test/dialogues_002.json": "8ce97bc17acc3d1105d92d8d936520b8c93892ba",
+      "dialog_acts.json": "8975b7888b7279387876ac8bce37825f5782ce40"
+    }
+  },
+  "previous": {
+    "strict_runtime": "0d149d994a71e2ea474aa0fec20e904ec412fa20016fb08646fe2827fde2afd4",
+    "transfer_freeze": "842a91c50e91769ed2d40322192892fe541f783d4360797f0c3e547203d71527",
+    "transfer_result": "25b382b24d8d735e569a633200438f75104bb12955d50f8c1ca809f8fd21734e"
+  },
+  "design": {
+    "primary": "Official test, unmodified user text, one Request act for a reference number or train arrival/departure with the literal labeled value in the immediately following system turn.",
+    "additional": "Paired probes using three fixed questions on human histories. This tests support recognition with controlled wording, independently of request paraphrasing.",
+    "probes": {
+      "ref": "What's my booking reference?",
+      "arriveby": "When does my train arrive?",
+      "leaveat": "What time does my train leave?"
+    },
+    "controls": "Other single Request acts with visible system answers, supplied only. Exact question overlap with development is reported in the primary panel.",
+    "filter": "One visible annotated span per selected field. Reject earlier mentions of that slot and literal occurrences of that answer up to and including the human request. Keep the first selected probe of each type per dialogue.",
+    "absence": "All human turns preceding the request, without service or database access",
+    "support": "Append the exact next human system answer to the preceding assistant text before the same request",
+    "metrics": ["admissions when absent", "unwarranted abstentions on supplied answers", "complete paired contrasts", "difference clustered by dialogue"],
+    "interpretation": "Both panels alter the original context. Human responses can be mistaken and an absent value is a proxy. No generated answer is scored."
+  }
+}
