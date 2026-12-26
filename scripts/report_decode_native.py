@@ -18,6 +18,7 @@ from benchmark_decode_native import (
     render_protocol,
     requests,
 )
+from inkling_decode import check_sample
 from reasoning_challenge import baseline_delta, by_domain, contrast_cases, verdict
 from report_decode_runs import check_settings, distribution, read_json
 
@@ -89,10 +90,24 @@ def verify_segments(directory, records):
         offset += count
         if offset > run["stop"] or (run["exit"] == 0 and offset != run["stop"]):
             raise ValueError("Unexpected segment length")
+        previous = samples[0]
+        guard_stop = False
+        for sample in samples:
+            try:
+                check_sample(sample, samples[0]["swap_mib"], previous["free_pct"])
+            except RuntimeError:
+                guard_stop = True
+                break
+            previous = sample
+        if guard_stop and run["exit"] == 0:
+            raise ValueError("Uninterrupted segment exceeded the memory guard")
         runs.append(
             {
                 **run,
                 "completed": count,
+                "memory_guard_stop": guard_stop,
+                "initial_free_pct": samples[0]["free_pct"],
+                "initial_swap_mib": samples[0]["swap_mib"],
                 "minimum_free_pct": min(s["free_pct"] for s in samples),
                 "maximum_pressure": max(s["pressure"] for s in samples),
                 "swap_growth_mib": max(s["swap_mib"] for s in samples) - samples[0]["swap_mib"],
@@ -182,7 +197,8 @@ def main():
         f"{upstream}/src/llama-batch.cpp#L1209-L1247",
         f"{upstream}/src/llama-moe-cache.cpp#L1385-L1399",
     ]
-    report["entrypoint"] = "scripts/benchmark_decode_native.py --run"
+    report["entrypoint"] = "HF_HUB_OFFLINE=1 .venv/bin/python -u scripts/benchmark_decode_native.py --run"
+    report["resume_flag_after_guard_stop"] = "--resume"
     report["bootstrap"] = {"groups": 50, "resamples": 5000, "seed": 1723}
     report["overall_token_budget"] = CAP
     report["release_after_sampling_stop"] = True

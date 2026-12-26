@@ -237,7 +237,17 @@ def test_segment_audit_reconstructs_conditioned_inputs(tmp_path):
     }
     (folder / "run.json").write_text(json.dumps(run))
     (folder / "rows.jsonl").write_text(json.dumps(synthetic_row()) + "\n")
-    assert verify_segments(tmp_path, records)[0]["completed"] == 1
+    complete = verify_segments(tmp_path, records)[0]
+    assert complete["completed"] == 1 and not complete["memory_guard_stop"]
+    run["memory"].append({"swap_mib": 4000, "free_pct": 31, "pressure": 2})
+    (folder / "run.json").write_text(json.dumps(run))
+    with pytest.raises(ValueError, match="memory guard"):
+        verify_segments(tmp_path, records)
+    run["exit"] = None
+    (folder / "run.json").write_text(json.dumps(run))
+    (folder / "rows.jsonl").write_text("")
+    interrupted = verify_segments(tmp_path, records)[0]
+    assert interrupted["completed"] == 0 and interrupted["memory_guard_stop"]
     plan.write_text(plan.read_text().replace(" 4 ", " 5 "))
     with pytest.raises(ValueError):
         verify_segments(tmp_path, records)
