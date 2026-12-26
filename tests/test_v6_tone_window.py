@@ -25,3 +25,14 @@ def test_trailing_mean_is_prefix_consistent_without_left_padding_bias(module, wi
 def test_window_probe_cannot_select_from_test_data(module):
     with pytest.raises(ValueError):
         module.choose({"split": "test"})
+
+
+@pytest.mark.parametrize("width", [4, 32])
+def test_very_old_history_cannot_shift_the_current_tone_window(module, width):
+    x = torch.linspace(1.0, 6.0, 7500)[None, :, None].repeat(1, 1, 8)
+    future = x.clone()
+    future[:, :-width] *= -9
+    expected = x[:, -width:].mean(1)
+    torch.testing.assert_close(module.trailing(x, width)[:, -1], expected, atol=2e-6, rtol=0)
+    torch.testing.assert_close(module.trailing(future, width)[:, -1], expected, atol=2e-6, rtol=0)
+    assert module.trailing(x[:, :0], width).shape == (1, 0, 8)

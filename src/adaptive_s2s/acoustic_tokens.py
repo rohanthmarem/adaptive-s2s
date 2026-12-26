@@ -48,11 +48,13 @@ def trailing(x: torch.Tensor, width: int):
         raise ValueError("Expected batched time series and positive window")
     if width == 1:
         return x
-    total = torch.cumsum(x, 1, dtype=torch.float32)
-    if x.size(1) > width:
-        total[:, width:] -= total[:, :-width].clone()
-    count = torch.arange(1, x.size(1) + 1, device=x.device).clamp_max(width)
-    return total / count[None, :, None]
+    n = min(x.size(1), width - 1)
+    count = torch.arange(1, n + 1, device=x.device)
+    prefix = torch.cumsum(x[:, :n], 1, dtype=torch.float32) / count[None, :, None]
+    if n == x.size(1):
+        return prefix
+    windows = x.float().unfold(1, width, 1).mean(-1)
+    return torch.cat((prefix, windows), dim=1)
 
 
 class ToneVocabulary:
