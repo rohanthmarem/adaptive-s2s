@@ -33,7 +33,7 @@ def pool(states, valid):
 
 
 @torch.inference_mode()
-def encode(model, keys, read, name):
+def encode(model, keys, read, name, output=ROOT):
     rows, hashes, lengths, vectors, logits = [], [], [], [], []
     for start in range(0, len(keys), 48):
         batch = []
@@ -56,7 +56,7 @@ def encode(model, keys, read, name):
             print(name, start, flush=True)
     stem = pad_sequence([s.T for s in rows], batch_first=True).transpose(1, 2)
     np.savez(
-        ROOT / f"causal_{name}.npz",
+        output / f"causal_{name}.npz",
         stem=stem.numpy(),
         lengths=lengths,
         ids=[json.dumps(k) for k in keys],
