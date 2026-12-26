@@ -68,12 +68,22 @@ a { color:var(--base); text-underline-offset:3px }
 <nav id="tasks" aria-label="Evaluation"></nav>
 <div id="metrics" aria-label="Metric"></div>
 <p id="scope"></p>
-<div class="scale" aria-hidden="true"><span>Encoder</span><div id="ticks"></div><span id="unit"></span></div>
+<div class="scale" aria-hidden="true"><span>Method</span><div id="ticks"></div><span id="unit"></span></div>
 <div id="chart" aria-label="Comparison"></div>
-<footer><span id="legend"></span><a href="https://aclanthology.org/2024.findings-acl.931/" target="_blank" rel="noreferrer">Ma et al. · ACL 2024 ↗</a></footer>
+<footer><span id="legend"></span><a id="source" target="_blank" rel="noreferrer"></a></footer>
 <div id="detail" aria-live="polite"></div>
 <script>
 const panels = %%REPORT%%
+const citations = [
+  [['clip','speaker','repeat'], 'Ma et al. · ACL 2024', 'https://aclanthology.org/2024.findings-acl.931/'],
+  [['Meaning'], 'English Prosody Dataset', 'https://doi.org/10.1017/S0272263126101788'],
+  [['Listeners'], 'PragSim', 'https://openslr.org/152/'],
+  [['focus','packed'], 'ParaPairAudioBench', 'https://arxiv.org/abs/2606.24648'],
+  [['clock','clock_speed'], 'StressTest', 'https://aclanthology.org/2026.findings-acl.64/'],
+  [['feedback','long','note_speed','note_bytes'], 'AMI', 'https://groups.inf.ed.ac.uk/ami/corpus/'],
+  [['transfer'], 'ICSI MRDA', 'https://www.sri.com/wp-content/uploads/2021/12/the_icsi_meeting_recorder_dialog_act_mrda_corpus.pdf'],
+  [['Reply'], 'Inkling', 'https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/']
+]
 const byId = id => document.getElementById(id)
 const element = (tag, text, cls) => {
   const item = document.createElement(tag)
@@ -112,6 +122,11 @@ function render(i, metric) {
   const ref = visible.find(r => r.id === referenceId)
   const groups = [...new Set(panels.map(p => p.group))]
   const group = panels[i].group
+  const citation = citations.find(([keys])=>keys.includes(id) || keys.includes(group))
+  const source = byId('source')
+  source.hidden = !citation
+  source.textContent = citation ? citation[1] + ' ↗' : ''
+  source.href = citation?.[2] || ''
   controls(byId('groups'), groups, groups.indexOf(group), j => render(panels.findIndex(p => p.group === groups[j]), 0))
   controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
   Array.from(byId('tasks').children).forEach((button,k) => {button.hidden = panels[k].group !== group})
