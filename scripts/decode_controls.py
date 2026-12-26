@@ -129,10 +129,38 @@ def compare(reference, candidate):
     }
 
 
+def verify_tokens(cases, port):
+    from benchmark_decode import LIVE, live_cases
+    from pilot_dataset import build_heldout_eval_rows, make_inkling2_renderer, render_inkling2_prompt_tokens
+
+    from inkling_duplex.llm import Inkling, TinkerInkling
+
+    renderer = make_inkling2_renderer()
+    offline = TinkerInkling(tokenizer=renderer.tokenizer)
+    expected = {}
+    for case in [*cases, *build_heldout_eval_rows()]:
+        prompt, _ = case.render_inkling()
+        tokens = render_inkling2_prompt_tokens(renderer, case)
+        if tokens != offline.tokenize(prompt):
+            raise ValueError(f"Official renderer mismatch for {case.example_id}")
+        expected[case.example_id] = (prompt, tokens)
+    for row in live_cases(json.loads(LIVE.read_text())):
+        expected[row["id"]] = (row["prompt"], offline.tokenize(row["prompt"]))
+    llm = Inkling(f"http://127.0.0.1:{port}")
+    with llm.client:
+        for key, (prompt, tokens) in expected.items():
+            if tokens != llm.tokenize(prompt):
+                raise ValueError(f"Server tokenizer mismatch for {key}")
+    print(f"Matched all token IDs on {len(expected)} prompts")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rebuild or score the frozen Phase 4 spoken-response controls.")
     commands = parser.add_subparsers(required=True, dest="action")
     commands.add_parser("prepare").add_argument("prompts", type=Path)
+    tokens = commands.add_parser("verify-tokens", help="Check the local server against the offline Inkling renderer.")
+    tokens.add_argument("prompts", type=Path)
+    tokens.add_argument("--port", type=int, default=8091)
     subset = commands.add_parser("subset")
     subset.add_argument("prompts", type=Path)
     subset.add_argument("output", type=Path)
@@ -156,7 +184,9 @@ def main():
         print(json.dumps(compare(*results), indent=2))
     else:
         cases = [PilotExample(**case) for case in json.loads(args.prompts.read_text())]
-        if args.action == "subset":
+        if args.action == "verify-tokens":
+            verify_tokens(cases, args.port)
+        elif args.action == "subset":
             completed = {r["id"] for r in control_rows(args.exclude_runs)}
             save_cases(select_cases(cases, args.groups_per_pattern, completed), args.output)
         elif args.combine_to:
