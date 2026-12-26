@@ -92,7 +92,7 @@ def check_colab_account_free(account: str = "vm") -> tuple[bool, dict[str, Any]]
     accounts = data.get("accounts") or []
     for item in accounts:
         if item.get("name") == account:
-            return item.get("state") == "FREE", item
+            return bool(item.get("free")) and item.get("status") == "ready", item
     return False, data
 
 
