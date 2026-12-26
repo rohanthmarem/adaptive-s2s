@@ -44,7 +44,11 @@ static void check(bool ok) {
     }
 }
 
-void llama_backend_init() { planned[3].resize(192, 44); }
+void llama_backend_init() {
+    check(!std::getenv("LLAMA_BATCH_DEBUG") && !std::getenv("LLAMA_MOE_CACHE_TRACE"));
+    check(!std::getenv("GGML_METAL_CAPTURE_COMPUTE") && !std::getenv("LLAMA_TRACE"));
+    planned[3].resize(192, 44);
+}
 void llama_backend_free() { check(releases == 5 && query == 6); }
 void ggml_log_set(ggml_log_callback, void *) {}
 ggml_backend_buffer_type_t ggml_backend_cpu_buffer_type() { return nullptr; }

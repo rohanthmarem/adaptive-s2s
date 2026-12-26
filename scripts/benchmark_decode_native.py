@@ -177,6 +177,23 @@ def read_rows(directory, records):
     return rows
 
 
+def isolated_command(binary, model, adapter, plan, output):
+    return [
+        "/usr/bin/env",
+        "-i",
+        "PATH=/usr/bin:/bin",
+        "OMP_NUM_THREADS=1",
+        "VECLIB_MAXIMUM_THREADS=1",
+        "GGML_NO_BACKTRACE=1",
+        *(f"{k}={os.environ[k]}" for k in ("HOME", "TMPDIR", "USER") if k in os.environ),
+        binary,
+        model,
+        adapter,
+        plan,
+        output,
+    ]
+
+
 def execute(directory, protocol, records, start, stop):
     if not start < stop <= len(records):
         raise ValueError("No remaining requests in this range")
@@ -202,7 +219,7 @@ def execute(directory, protocol, records, start, stop):
             print(i, int(arm == "direct"), prefix, len(ids), *ids, file=stream)
     samples = [initial, first]
     started = monotonic()
-    command = [binary, Q2, ADAPTER, plan, folder / "rows.jsonl"]
+    command = isolated_command(binary, Q2, ADAPTER, plan, folder / "rows.jsonl")
     status = None
     try:
         with local_server(command, Path(os.devnull)) as proc:

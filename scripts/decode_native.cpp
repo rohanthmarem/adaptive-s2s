@@ -90,6 +90,10 @@ std::string escape(const std::string & value) {
 
 class Decoder {
     Placement placement;
+    llama_model_tensor_buft_override overrides[2] = {
+        {R"(blk\.(0|1|2|3|4|21|22|23)\.ffn_.*_exps\.weight)", ggml_backend_cpu_buffer_type()},
+        {nullptr, nullptr}
+    };
     std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
     std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
     std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch{nullptr, llama_batch_ext_free};
@@ -135,10 +139,6 @@ class Decoder {
 public:
     Decoder(const char * path, const char * adapter) {
         llama_log_set(Placement::observe, &placement);
-        llama_model_tensor_buft_override overrides[] = {
-            {R"(blk\.(0|1|2|3|4|21|22|23)\.ffn_.*_exps\.weight)", ggml_backend_cpu_buffer_type()},
-            {nullptr, nullptr}
-        };
         auto params = llama_model_default_params();
         params.n_gpu_layers = 999;
         params.load_mode = LLAMA_LOAD_MODE_MMAP;
@@ -209,7 +209,14 @@ int main(int argc, char ** argv) {
     require(argc == 5 && setrlimit(RLIMIT_CORE, &disabled) == 0, 1);
     require(std::freopen("/dev/null", "w", stderr) && std::freopen("/dev/null", "w", stdout), 2);
     require(std::setlocale(LC_CTYPE, "en_US.UTF-8") != nullptr, 3);
-    require(setenv("LLAMA_MOE_CACHE_DIRECT_IO", "1", 1) == 0 &&
+    for (const auto * variable : {
+        "LLAMA_BATCH_DEBUG", "LLAMA_TRACE", "LLAMA_MOE_CACHE_TRACE", "LLAMA_MOE_RANDOM_ROUTING",
+        "LLAMA_GRAPH_INPUT_DEBUG", "LLAMA_GRAPH_RESULT_DEBUG", "LLAMA_KV_CACHE_DEBUG",
+        "GGML_METAL_CAPTURE_COMPUTE", "GGML_METAL_GRAPH_DEBUG", "GGML_SCHED_DEBUG"
+    }) {
+        require(unsetenv(variable) == 0, 4);
+    }
+    require(setenv("GGML_NO_BACKTRACE", "1", 1) == 0 && setenv("LLAMA_MOE_CACHE_DIRECT_IO", "1", 1) == 0 &&
             setenv("LLAMA_MOE_CACHE_WARMUP", "0", 1) == 0, 4);
     llama_log_set(quiet, nullptr);
     ggml_log_set(quiet, nullptr);

@@ -174,6 +174,14 @@ def main():
     report["protocol_sha256"] = file_sha256(protocol_file)
     report["question_source"] = "experiments/reasoning/contrast.json"
     report["renderer_protocol"] = "experiments/decode/effort.json"
+    upstream = f"https://github.com/ggml-org/llama.cpp/blob/{protocol['release']}"
+    report["sources"] = [
+        "https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/",
+        f"{upstream}/common/parsers/inkling.cpp#L84-L145",
+        f"{upstream}/src/llama-batch.cpp#L76-L78",
+        f"{upstream}/src/llama-batch.cpp#L1209-L1247",
+        f"{upstream}/src/llama-moe-cache.cpp#L1385-L1399",
+    ]
     report["entrypoint"] = "scripts/benchmark_decode_native.py --run"
     report["bootstrap"] = {"groups": 50, "resamples": 5000, "seed": 1723}
     report["overall_token_budget"] = CAP

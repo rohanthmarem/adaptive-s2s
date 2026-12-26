@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -67,7 +68,19 @@ def test_complete_native_executable_with_fake_logits(tmp_path):
         "0 1 2 7 200000 200004 3 4 200010 200001 200004\n"
         + "".join(f"{i} 0 2 5 200000 200004 3 4 200010\n" for i in range(1, 7))
     )
-    proc = subprocess.run([binary, "fixture", "fixture", plan, results], capture_output=True, check=True, timeout=8)
+    debug = {
+        "LLAMA_BATCH_DEBUG": "1",
+        "LLAMA_TRACE": "1",
+        "LLAMA_MOE_CACHE_TRACE": str(tmp_path / "trace"),
+        "GGML_METAL_CAPTURE_COMPUTE": "1",
+    }
+    proc = subprocess.run(
+        [binary, "fixture", "fixture", plan, results],
+        capture_output=True,
+        check=True,
+        timeout=8,
+        env={**os.environ, **debug},
+    )
     assert not proc.stdout and not proc.stderr
     rows = list(map(json.loads, results.read_text().splitlines()))
     for i, row in enumerate(rows):
@@ -75,6 +88,13 @@ def test_complete_native_executable_with_fake_logits(tmp_path):
         assert row["text"] == ("Yes." if i in (0, 1, 2, 5) else "")
     assert [r["status"] for r in rows] == ["ok", "ok", "ok", "capped", "malformed", "ok", "malformed"]
     assert rows[3]["private_count"] == 190
+
+
+def test_isolated_launch_excludes_unrecognized_debug_flags(monkeypatch):
+    monkeypatch.setenv("LLAMA_FUTURE_TRACE", "1")
+    command = native.isolated_command("/usr/bin/env", "A=1", "B=2", "C=3", "D=4")
+    proc = subprocess.run(command, capture_output=True, check=True, text=True, timeout=5)
+    assert "A=1" in proc.stdout and "LLAMA_" not in proc.stdout
 
 
 def test_public_inputs_are_paired_on_the_actual_question():
