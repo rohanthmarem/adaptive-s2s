@@ -32,6 +32,7 @@ from .reasoning_inventory import (
     supplies,
 )
 from .reasoning_quantity import NUMBER, Quantity, Unit, Unsupported, Words
+from .reasoning_semantic import analyze
 
 
 @dataclass(frozen=True)
@@ -423,6 +424,19 @@ def _parse(text: str) -> tuple[Question, bool]:
     return question, binary_only
 
 
+def _interpret(text: str):
+    try:
+        question, binary_only = _parse(text)
+    except Unsupported:
+        trace = analyze(text)
+        if trace.conclusion is None:
+            raise Unsupported(trace.reason) from None
+        result = trace.conclusion
+        answer = ReasoningPlan("answer", result.phrase(trace.binary_only), result.domain)
+        return (trace.program, trace.bindings), trace.binary_only, answer
+    return question, binary_only, question.solve(binary_only)
+
+
 def plan_reasoning(
     text: str,
     *,
@@ -434,13 +448,11 @@ def plan_reasoning(
     if not final or history or len(alternatives) > 8:
         return None
     try:
-        question, binary_only = _parse(text)
-        plan = question.solve(binary_only)
+        question, binary_only, plan = _interpret(text)
         for alternative in alternatives:
-            other, format_only = _parse(alternative)
+            other, format_only, _ = _interpret(alternative)
             if format_only != binary_only:
                 return None
-            other.solve(format_only)
             uncertain |= question != other
     except Unsupported:
         return None
