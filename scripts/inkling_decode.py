@@ -192,10 +192,19 @@ def check_sample(sample, starting_swap=None, previous_free_pct=0):
 def monitor_memory(proc, initial, record=None):
     previous = initial
     while proc.poll() is None:
-        sample = memory_sample()
-        if record is not None:
-            record(sample)
-        check_sample(sample, initial["swap_mib"], previous["free_pct"])
+        try:
+            sample = memory_sample()
+            if record is not None:
+                record(sample)
+            check_sample(sample, initial["swap_mib"], previous["free_pct"])
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            raise
         previous = sample
         try:
             proc.wait(timeout=1)

@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from benchmark_decode import engine_prompt, live_cases, stream_record
 from decode_controls import compare, ordered_replies, select_cases
-from inkling_decode import add_server_options, check_sample, download, server_command
+from inkling_decode import add_server_options, check_sample, download, monitor_memory, server_command
 
 
 def test_cached_artifacts_are_verified_even_if_already_present(tmp_path):
@@ -143,6 +144,31 @@ def test_memory_guard():
     for update in ({"swap_mib": 7350}, {"free_pct": 25}, {"free_pct": 28}, {"pressure": 2}, {"swap_mib": 6330}):
         with pytest.raises(RuntimeError):
             check_sample({**sample, **update}, 6200, 27)
+
+
+def test_pressure_stops_a_server_even_when_an_inflight_request_ignores_term(monkeypatch):
+    events = []
+
+    class Busy:
+        def poll(self):
+            return None
+
+        def terminate(self):
+            events.append("term")
+
+        def wait(self, timeout=None):
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("server", timeout)
+            events.append("reaped")
+
+        def kill(self):
+            events.append("kill")
+
+    initial = {"free_pct": 42, "swap_mib": 6100, "pressure": 1}
+    monkeypatch.setattr("inkling_decode.memory_sample", lambda: dict(initial, pressure=2))
+    with pytest.raises(RuntimeError, match="memory pressure"):
+        monitor_memory(Busy(), initial)
+    assert events == ["term", "kill", "reaped"]
 
 
 def test_replay_renders_recorded_cues_without_injecting_the_answer():

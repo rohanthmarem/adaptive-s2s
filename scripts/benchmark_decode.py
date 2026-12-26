@@ -54,7 +54,6 @@ def guarded_server(command, directory, port):
                 monitor_memory(proc, samples[0], samples.append)
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                 errors.append(exc)
-                proc.terminate()
 
         watcher = threading.Thread(target=monitor, daemon=True)
         watcher.start()
