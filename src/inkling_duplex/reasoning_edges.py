@@ -143,16 +143,16 @@ class Edges:
     weights: dict[str, list[int]]
     scale: int
 
+    def logits(self, features) -> dict[str, float]:
+        scores = self.bias.copy()
+        for feature in features:
+            if weights := self.weights.get(feature):
+                for i, value in enumerate(weights):
+                    scores[i] += value
+        return {k: v / self.scale for k, v in zip(self.labels, scores, strict=True)}
+
     def scores(self, p: Problem) -> list[dict[str, float]]:
-        output = []
-        for features in pair_features(p, self.mode):
-            scores = self.bias.copy()
-            for feature in features:
-                if weights := self.weights.get(feature):
-                    for i, value in enumerate(weights):
-                        scores[i] += value
-            output.append({k: v / self.scale for k, v in zip(self.labels, scores, strict=True)})
-        return output
+        return [self.logits(features) for features in pair_features(p, self.mode)]
 
     def predict(self, p: Problem) -> Selection:
         return select(p, self.scores(p))

@@ -115,14 +115,21 @@ def fit(vectors, labels, mode, alpha, minimum):
     if model.n_iter_.max() >= 450:
         raise ValueError("convergence")
     scale = 1024
+    bias = model.intercept_
+    coefficients = model.coef_
+    if len(model.classes_) == 2:
+        import numpy as np
+
+        bias = np.r_[0, bias]
+        coefficients = np.vstack((np.zeros_like(coefficients), coefficients))
     weights = {
         k: (column * scale).round().astype(int).tolist()
-        for k, column in zip(transform.get_feature_names_out(), model.coef_.T, strict=True)
+        for k, column in zip(transform.get_feature_names_out(), coefficients.T, strict=True)
     }
     return Edges(
         mode,
         tuple(model.classes_.tolist()),
-        (model.intercept_ * scale).round().astype(int).tolist(),
+        (bias * scale).round().astype(int).tolist(),
         weights,
         scale,
     )
