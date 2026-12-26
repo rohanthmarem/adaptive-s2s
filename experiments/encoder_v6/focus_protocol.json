@@ -1,0 +1,22 @@
+{
+  "reference": "https://arxiv.org/abs/2606.24648",
+  "reference_table": 3,
+  "benchmark": "https://raw.githubusercontent.com/jsujeon/ParaPairAudioBench/master/data/benchmarks/pairwise_emphasis.json",
+  "sha256": "99916fcb4a4d3052310e505f40edee0cb0d47157de8a133dc756e38fb67d5edd",
+  "audio": "https://huggingface.co/datasets/ylacombe/expresso",
+  "upstream": "https://github.com/facebookresearch/textlesslib/tree/main/examples/expresso/dataset",
+  "revision": "9fb79a189698de3255eff48edd2bc0d9e487adc0",
+  "license": "CC BY-NC 4.0, noncommercial evaluation and research only",
+  "shards": {"0": [7, 8, 9], "1": [3, 4], "3": [7, 8, 9], "4": [4], "6": [7, 8, 9], "7": [4], "9": [7, 8, 9], "10": [4]},
+  "sources": "10246cc3c8a9affbc2d6435d142b79f58088b559252ce3071f2fcb9a206f045c",
+  "scope": "Requested word emphasis in acted readings. This is a specialist trained on other Expresso speakers with reference words, distinct from published general audio judges and from spontaneous speech.",
+  "train": "Expresso emphasis readings minus all benchmark clips and marker-stripped benchmark transcripts. For each pair fit only on actors absent from both sides.",
+  "reference_words": "Strip stress markers, case and punctuation before wav2vec2 CTC alignment. Retain internal apostrophes. No style, speaker, clip filename, target index or reference labels in the input features.",
+  "evaluation": {"pairs": 860, "files": 198, "non_tie": 415, "tie": 445, "both_orders": true, "include_all": true},
+  "primary": "Balanced average of tie recall and non-tie accuracy, scored in both orders. Same transcript breakdown and distinct speakers reported separately.",
+  "controls": ["all ties", "word length and position", "duration", "acoustic measurements", "v5", "same words different emphasis", "same-position different audio"],
+  "trial": ["alpha157", "frozen_v6"],
+  "threshold": "Choose tie margin by equal-weight tie and non-tie accuracy on cross-fitted pairs constructed from training actors only. No tuning on published test answers.",
+  "secondary": "Within-speaker, same-wording stress localization compared with the specified word, and greedy ASR coverage",
+  "seed": 20261226
+}
