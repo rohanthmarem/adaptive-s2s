@@ -99,9 +99,12 @@ def evaluate(rows, planner, budget):
 
 
 def cluster_effect(evaluation, draws=2000):
-    teams, idx = np.unique([row["team"] for row in evaluation.rows], return_inverse=True)
+    return paired_ap(evaluation.rows, evaluation.y, evaluation.words, evaluation.fused, draws=draws)
+
+
+def paired_ap(rows, y, text, fused, *, draws=2000):
+    teams, idx = np.unique([row["team"] for row in rows], return_inverse=True)
     k = len(teams)
-    y, fused, text = evaluation.y, evaluation.fused, evaluation.words
     if k < 2:
         draws = 0
     counts = np.random.default_rng(42).multinomial(k, np.full(k, 1 / k), size=draws)

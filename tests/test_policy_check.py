@@ -218,3 +218,17 @@ def test_pcm_replay_reads_only_the_aligned_prefix_and_rejects_short_audio(tmp_pa
     assert before == after
     with pytest.raises(ValueError, match="Truncated"):
         list(replay(path, [row | {"end": 51}], planner, []))
+
+
+def test_v5_confidence_can_only_remove_the_independent_contour():
+    from types import SimpleNamespace
+
+    from benchmark_policy_check_v5 import screened
+
+    sample = {"text": "yeah", "target": 0}
+    real = contour(frames())
+    good = SimpleNamespace(evidence="good", appeal_likely=False, unit_probs={"appeal": 0.0})
+    assert screened(sample, real, good)["voice"] == real
+    weak = SimpleNamespace(evidence="noisy", appeal_likely=True, unit_probs={"appeal": 1.0})
+    assert screened(sample, real, weak)["voice"] == {}
+    assert "voice" not in sample
