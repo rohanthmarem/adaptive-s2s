@@ -1,6 +1,5 @@
 import argparse
 import json
-from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -8,28 +7,32 @@ import soundfile as sf
 import soxr
 import torch
 
-from adaptive_s2s.acoustic_tokens import TICK_MS, AcousticUnits, matching_words
+from adaptive_s2s.acoustic_tokens import TICK_MS, AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime
 from adaptive_s2s.asr import WhisperASR
 from adaptive_s2s.delivery_model import RATE, SAMPLES
 
 
 def tokenize(audio, path, transcript=None, chunk=1):
-    units = AcousticUnits.load(path)
-    stream = AffectRuntime.load(path).stream()
+    if chunk <= 0:
+        raise ValueError("A chunk must contain at least one tick")
+    runtime = AffectRuntime.load(path)
+    units = runtime.units or AcousticUnits.load(path)
+    stream = runtime.stream()
     n = len(audio) // SAMPLES
-    tokens = []
     for start in range(0, n, chunk):
         stream.push(audio[start * SAMPLES : min(start + chunk, n) * SAMPLES])
-        tokens.extend(units.decode(stream.segments[-1][0], start))
     words = transcript.words if transcript else []
-    indices = matching_words(tokens, words)
+    hidden = torch.cat(stream.segments, dim=1)[0] if n else torch.empty(0, units.weight.size(1))
+    timeline = units.timeline(hidden, words)
+    for word, original in zip(timeline["words"], words, strict=True):
+        word["prob"] = original.prob
     return {
-        "sample_rate": RATE, "tick_ms": TICK_MS, "delay_ms": units.lag * TICK_MS,
-        "audio_ms": len(audio) * 1000 / RATE, "uncovered_tail_ms": len(audio) * 1000 / RATE - len(tokens) * TICK_MS,
-        "codes_per_stream": units.size, "words": [asdict(w) for w in words],
+        **timeline,
+        "sample_rate": RATE,
+        "audio_ms": len(audio) * 1000 / RATE,
+        "uncovered_tail_ms": len(audio) * 1000 / RATE - len(timeline["tokens"]) * TICK_MS,
         "text": transcript.text if transcript else None,
-        "tokens": [asdict(t) | {"word_index": i} for t, i in zip(tokens, indices, strict=True)],
     }
 
 

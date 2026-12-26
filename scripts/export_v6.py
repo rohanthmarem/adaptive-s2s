@@ -1,5 +1,4 @@
 import argparse
-import hashlib
 import json
 import tempfile
 import time
@@ -10,9 +9,9 @@ import torch
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from torch import nn
 
-from adaptive_s2s.acoustic_tokens import AcousticUnits
+from adaptive_s2s.acoustic_tokens import AcousticUnits, LocalEvents
 from adaptive_s2s.affect_runtime import AffectRuntime, load_model
-from adaptive_s2s.speaker_change import SpeakerChange
+from adaptive_s2s.speaker_change import SpeakerChange, fingerprint
 from adaptive_s2s.streaming_affect import LayerState
 
 
@@ -51,12 +50,18 @@ def compress_stem(weights):
     return result
 
 
-def export(checkpoint, destination, layered=True, with_units=False, tone_threshold=None, speaker_change=None):
+def export(checkpoint, destination, layered=True, with_units=False, tone_threshold=None, speaker_change=None,
+           local_events=None):
     if tone_threshold is not None and not 0 <= tone_threshold <= 1:
         raise ValueError("Tone threshold must be a probability")
     destination.mkdir(exist_ok=True, parents=True)
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     units = AcousticUnits.load(checkpoint) if with_units else None
+    if local_events is not None:
+        if units is None:
+            raise ValueError("Event scores require --with-units for alignment")
+        probe = torch.load(local_events, map_location="cpu", weights_only=True)
+        LocalEvents(probe, fingerprint(checkpoint), units)
     model = load_model(state)
     c = model.cfg
     hidden = torch.zeros(c.layers, 1, c.heads, 2, c.width // c.heads)
@@ -100,10 +105,13 @@ def export(checkpoint, destination, layered=True, with_units=False, tone_thresho
     if "stem" in state:
         readout["stem"] = compress_stem(state["stem"])
     if units is not None:
-        with (destination / "ticks.onnx").open("rb") as f:
-            sha = hashlib.file_digest(f, "sha256").hexdigest()
-        readout["acoustic_units"] = dict(encoder_sha=sha, lag=units.lag,
-                                         units=dict(weight=units.weight.half(), bias=units.bias.half()))
+        sha = fingerprint(destination / "ticks.onnx")
+        readout["acoustic_units"] = {
+            "encoder_sha": sha, "lag": units.lag,
+            "units": {"weight": units.weight.half(), "bias": units.bias.half()},
+        }
+        if local_events is not None:
+            readout["acoustic_units"]["local_events"] = probe | {"encoder": sha}
     torch.save(readout, destination / "readout.pt")
 
 
@@ -150,7 +158,9 @@ if __name__ == "__main__":
     p.add_argument("--with-units", action="store_true")
     p.add_argument("--tone-threshold", type=float)
     p.add_argument("--speaker-change", type=Path)
+    p.add_argument("--local-events", type=Path)
     args = p.parse_args()
     torch.set_num_threads(1)
-    export(args.checkpoint, args.out, args.layered, args.with_units, args.tone_threshold, args.speaker_change)
+    export(args.checkpoint, args.out, args.layered, args.with_units, args.tone_threshold, args.speaker_change,
+           args.local_events)
     verify(args.checkpoint, args.out)

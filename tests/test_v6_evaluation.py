@@ -20,7 +20,7 @@ def test_gain_sweep_matches_individual_unpadded_inference(monkeypatch, tmp_path)
         model = StreamingAffect(EncoderConfig(width=32, layers=2)).eval()
     source = tmp_path / "source.pt"
     calibration = {"temperature": 0.8, "listener_weight": 0.4, "bias": np.linspace(-0.5, 0.5, 8).tolist()}
-    torch.save(dict(weights=model.state_dict(), config=asdict(model.cfg), calibration=calibration), source)
+    torch.save({"weights": model.state_dict(), "config": asdict(model.cfg), "calibration": calibration}, source)
     runtime = AffectRuntime.load(source)
     ticks = np.array([7, 2, 3, 4, 1, 6, 9, 5, 8])
     frames = np.random.default_rng(23).normal(size=(len(LEVELS), ticks.sum() * 4, CAUSAL_FEATURES)).astype(np.float16)
@@ -70,7 +70,15 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered, with
     if with_units:
         torch.save({"encoder_sha": hashlib.sha256(source.read_bytes()).hexdigest(),
                     "units": {"weight": torch.eye(32), "bias": torch.zeros(32)}, "lag": 2}, tmp_path / "units.pt")
-    export(source, tmp_path / "bundle", layered, with_units)
+    probe = None
+    if with_units:
+        from adaptive_s2s.acoustic_tokens import LOCAL_EVENTS
+
+        probe = tmp_path / "probe.pt"
+        projection = {"encoder": hashlib.sha256(source.read_bytes()).hexdigest(), "events": list(LOCAL_EVENTS),
+                          "lag": 2, "weight": torch.eye(5, 32), "bias": torch.zeros(5), "burn_in": 8}
+        torch.save(projection, probe)
+    export(source, tmp_path / "bundle", layered, with_units, local_events=probe)
     fp = AffectRuntime.load(source)
     portable = AffectRuntime.load(tmp_path / "bundle")
     audio = np.random.default_rng(12).normal(0, 0.1, 1280 * 19).astype(np.float32)
@@ -93,6 +101,10 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered, with
     assert timeline["tokens"][0]["available_ms"] == 240
     assert [t["word_index"] for t in timeline["tokens"][:4]] == [0, 0, None, 1]
     assert AcousticUnits.load(tmp_path / "bundle").lag == 2
+    assert timeline["tokens"][8]["event_scores"]["filled_pause"] == pytest.approx(
+        float(torch.cat(stream.segments, 1)[0, 10, 1].sigmoid())
+    )
+    assert "event_peaks" in timeline["words"][1]
     with (tmp_path / "bundle" / "ticks.onnx").open("ab") as f:
         f.write(b"other")
     with pytest.raises(ValueError, match="same pretraining"):
@@ -107,8 +119,8 @@ def test_selection_requires_every_seed_and_excludes_test(monkeypatch, tmp_path):
     path.write_text('{"split":"test"}')
     with pytest.raises(ValueError, match="development scores only"):
         entries([path])
-    row = dict(WA=0.62, CE=0.9, cremad=0.59, ravdess=0.65, majority=0.7, neutral_fp=0.2,
-               nonneutral_recall=0.6, vote_ce=1.5, params=5400000)
+    row = {"WA": 0.62, "CE": 0.9, "cremad": 0.59, "ravdess": 0.65, "majority": 0.7, "neutral_fp": 0.2,
+               "nonneutral_recall": 0.6, "vote_ce": 1.5, "params": 5400000}
     complete = {f"run_{s}": dict(row, seed=s) for s in (17, 29, 43)}
     complete["run_43"]["CE"] = 0.8
     pilot = {"pilot_17": dict(row, seed=17, WA=0.99)}

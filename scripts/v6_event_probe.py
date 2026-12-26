@@ -122,7 +122,7 @@ def score_model(training, held, path, work, batch_size):
             key = fingerprint(path)
             artifact = {
                 "protocol": fingerprint(PROTOCOL), "training": training.sha, "encoder": key,
-                "lag": lag, "events": EVENTS, **projection,
+                "lag": lag, "events": EVENTS, "burn_in": CONFIG["burn_in"], **projection,
             }
             torch.save(artifact, work / f"{key}_{lag}.pt")
         yield str(lag), metrics(held.target, test, held.teams)

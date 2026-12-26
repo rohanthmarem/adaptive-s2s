@@ -47,9 +47,41 @@ def test_units_require_the_exact_encoder_that_trained_the_projection(tmp_path):
     encoder = tmp_path / "pretrained.pt"
     encoder.write_bytes(b"one")
     role = vocabulary(2)
-    torch.save(dict(units={"weight": role.weight, "bias": role.bias}, lag=2,
-                    encoder_sha=hashlib.sha256(b"one").hexdigest()), tmp_path / "units.pt")
+    torch.save({"units": {"weight": role.weight, "bias": role.bias}, "lag": 2,
+                    "encoder_sha": hashlib.sha256(b"one").hexdigest()}, tmp_path / "units.pt")
     assert AcousticUnits.load(encoder).lag == 2
     encoder.write_bytes(b"two")
     with pytest.raises(ValueError, match="same pretraining"):
         AcousticUnits.load(encoder)
+
+
+def test_local_event_alignment_handles_cold_start_and_unspoken_gaps(tmp_path):
+    from adaptive_s2s.acoustic_tokens import LOCAL_EVENTS, LocalEvents
+
+    source = tmp_path / "source"
+    source.write_bytes(b"encoder")
+    sha = hashlib.sha256(b"encoder").hexdigest()
+    probe = {"encoder": sha, "lag": 2, "events": list(LOCAL_EVENTS), "burn_in": 8,
+                 "weight": torch.eye(5, 2), "bias": torch.zeros(5)}
+    units = vocabulary(2)
+    units.events = LocalEvents(probe, sha, units)
+    hidden = torch.zeros(15, 2)
+    hidden[10, 0] = 1.0
+    hidden[11, 0] = 2.0
+    hidden[12, 0] = 3.0
+    words = [Word("a", 0, 0.5), Word("b", 0.64, 0.80), Word("c", 1.1, 1.2)]
+    trace = units.timeline(hidden, words)
+    tokens = trace["tokens"]
+    assert len(tokens) == 13
+    assert all("event_scores" not in t for t in tokens[:8])
+    assert tokens[8]["start_ms"] == 640 and tokens[8]["available_ms"] == 880
+    assert tokens[8]["event_scores"]["laugh"] == pytest.approx(0.7310586)
+    assert tokens[10]["word_index"] is None and tokens[10]["event_scores"]["laugh"] > 0.94
+    assert "event_peaks" not in trace["words"][0] and "event_peaks" not in trace["words"][2]
+    assert trace["words"][1]["event_peaks"]["laugh"] == pytest.approx(0.880797)
+    assert units.timeline(hidden[:11], words)["tokens"] == tokens[:9]
+    assert units.timeline(hidden[:1], words)["tokens"] == []
+    for diff in [{"lag": 0}, {"events": list(reversed(LOCAL_EVENTS))}, {"encoder": "no"},
+                 {"weight": torch.eye(5, 3)}, {"burn_in": -1}, {"bias": torch.full((5,), torch.nan)}]:
+        with pytest.raises(ValueError):
+            LocalEvents(probe | diff, sha, units)

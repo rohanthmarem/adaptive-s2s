@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import torch
@@ -11,6 +11,25 @@ from .delivery_model import RATE, SAMPLES
 from .types import Word
 
 TICK_MS = SAMPLES * 1000 // RATE
+LOCAL_EVENTS = ("laugh", "filled_pause", "overlap", "reparans", "word_end")
+
+
+class LocalEvents:
+    def __init__(self, data: dict, sha: str, units: AcousticUnits):
+        if not sha or data["encoder"] != sha or data["lag"] != units.lag or tuple(data["events"]) != LOCAL_EVENTS:
+            raise ValueError("Event projection must match the encoder, unit delay and event schema")
+        self.start = data["burn_in"]
+        if type(self.start) is not int or self.start < 0:
+            raise ValueError("Invalid event history")
+        self.weight = data["weight"].float()
+        self.bias = data["bias"].float()
+        if self.weight.shape != (len(LOCAL_EVENTS), units.weight.size(1)) or self.bias.shape != (len(LOCAL_EVENTS),):
+            raise ValueError("Invalid event projection shape")
+        if not self.weight.isfinite().all() or not self.bias.isfinite().all():
+            raise ValueError("Non-finite event projection")
+
+    def scores(self, states: torch.Tensor):
+        return F.linear(states.float(), self.weight, self.bias).sigmoid()
 
 
 @dataclass(frozen=True)
@@ -34,6 +53,7 @@ class AcousticUnits:
         self.bias = bias.float()
         self.lag = lag
         self.size = weight.size(0) // 2
+        self.events: LocalEvents | None = None
 
     @classmethod
     def load(cls, encoder: Path):
@@ -51,7 +71,10 @@ class AcousticUnits:
         with encoder.open("rb") as f:
             if data.get("encoder_sha") != hashlib.file_digest(f, "sha256").hexdigest():
                 raise ValueError("Unit head and encoder must come from the same pretraining or fine-tuning checkpoint")
-        return cls(**data["units"], lag=data["lag"])
+        units = cls(**data["units"], lag=data["lag"])
+        if "local_events" in data:
+            units.events = LocalEvents(data["local_events"], data["encoder_sha"], units)
+        return units
 
     def logits(self, hidden: torch.Tensor):
         scores = F.linear(hidden.float(), self.weight, self.bias)
@@ -70,6 +93,26 @@ class AcousticUnits:
             end = (t + 1 - self.lag) * TICK_MS
             result.append(AcousticToken(end - TICK_MS, end, (t + 1) * TICK_MS, *pair, *p))
         return result
+
+    @torch.inference_mode()
+    def timeline(self, hidden: torch.Tensor, words: list[Word]) -> dict:
+        tokens = self.decode(hidden)
+        positions = matching_words(tokens, words)
+        rows = [asdict(t) | {"word_index": i} for t, i in zip(tokens, positions, strict=True)]
+        transcript = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
+        if self.events is not None:
+            start = self.events.start
+            scores = self.events.scores(hidden[start + self.lag:]).tolist()
+            for row, values in zip(rows[start:], scores, strict=True):
+                row["event_scores"] = dict(zip(LOCAL_EVENTS, values, strict=True))
+                if row["word_index"] is not None:
+                    peaks = transcript[row["word_index"]].setdefault("event_peaks", {})
+                    for event, score in row["event_scores"].items():
+                        peaks[event] = max(peaks.get(event, 0.0), score)
+        return {
+            "codes_per_stream": self.size, "tick_ms": TICK_MS, "delay_ms": self.lag * TICK_MS,
+            "words": transcript, "tokens": rows,
+        }
 
     def histograms(self, hidden: torch.Tensor, valid: torch.Tensor):
         current = valid[:, self.lag:]

@@ -1,13 +1,17 @@
-from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from .acoustic_tokens import TICK_MS, AcousticUnits, matching_words
+from .acoustic_tokens import AcousticUnits
 from .causal_frontend import CausalSpeechStem
 from .causal_prosody import (
-    AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, RANKING_AXES, CausalAcousticState, extract_causal_frames,
+    AFFECT_LABELS,
+    AFFECT_VA_ANCHORS,
+    CAUSAL_FEATURES,
+    RANKING_AXES,
+    CausalAcousticState,
+    extract_causal_frames,
 )
 from .delivery_model import SAMPLES
 from .speaker_change import SpeakerChange
@@ -132,16 +136,8 @@ class AffectStream:
         units = self.runtime.units
         if not units or not self.segments:
             return None
-        tokens = units.decode(torch.cat(self.segments, dim=1)[0])
         timings = [Word(text, float(start), float(end)) for text, start, end in words]
-        positions = matching_words(tokens, timings)
-        return {
-            "codes_per_stream": units.size,
-            "tick_ms": TICK_MS,
-            "delay_ms": units.lag * TICK_MS,
-            "words": [dict(text=w.text, start=w.start, end=w.end) for w in timings],
-            "tokens": [asdict(t) | {"word_index": i} for t, i in zip(tokens, positions, strict=True)],
-        }
+        return units.timeline(torch.cat(self.segments, dim=1)[0], timings)
 
     @torch.inference_mode()
     def ranking(self, base: dict[str, float]):
