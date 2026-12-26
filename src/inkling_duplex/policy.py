@@ -199,6 +199,46 @@ def _delivery(tags: dict[str, str], span: FinalSpan | None) -> str:
     return TONE_ACTION.get(tone, "plain")
 
 
+@dataclass(frozen=True)
+class ReplyTurn:
+    clean: str
+    words: str
+
+    @classmethod
+    def parse(cls, text: str) -> ReplyTurn:
+        clean = " ".join(text.split()).replace("<|", "< |")
+        words = " ".join(re.sub(r"[^\w':-]+", " ", clean.lower().replace("’", "'")).split())
+        return cls(clean, words)
+
+    def plan(self, action: str, reply: str = "") -> ReplyPlan:
+        hint = _HINTS.get(action)
+        rendered = f"{self.clean} [{hint}]" if hint and not reply else self.clean
+        return ReplyPlan(action, rendered, reply)
+
+    def protected(self, history: Sequence[str]) -> ReplyPlan | None:
+        clean, words, plan = self.clean, self.words, self.plan
+        if not words:
+            return plan("plain")
+        if "?" not in clean and _DECLINE.fullmatch(words):
+            return plan("decline", "No problem.")
+        request = _REQUEST_PREFIX.sub("", words)
+        if _LITERAL.search(request):
+            return plan("literal")
+        if _HOLD.search(request):
+            return plan("hold")
+        if _EXPLICIT.search(words):
+            return plan("confirm")
+        if request.startswith("please "):
+            return plan("literal")
+        if source_reply := _no_source(clean, words, history):
+            return plan("unknown", source_reply)
+        if _FACT.search(request):
+            return plan("answer")
+        if _SELF_REPORT.search(words):
+            return plan("plain")
+        return None
+
+
 def plan_reply(
     text: str,
     cue_suffix: str = "",
@@ -206,34 +246,10 @@ def plan_reply(
     history: Sequence[str] = (),
     span: FinalSpan | None = None,
 ) -> ReplyPlan:
-    clean = " ".join(text.split()).replace("<|", "< |")
-    words = " ".join(re.sub(r"[^\w':-]+", " ", clean.lower().replace("’", "'")).split())
-
-    def plan(action: str, reply: str = "") -> ReplyPlan:
-        hint = _HINTS.get(action)
-        rendered = f"{clean} [{hint}]" if hint and not reply else clean
-        return ReplyPlan(action, rendered, reply)
-
-    if not words:
-        return plan("plain")
-    if "?" not in clean and _DECLINE.fullmatch(words):
-        return plan("decline", "No problem.")
-    request = _REQUEST_PREFIX.sub("", words)
-    if _LITERAL.search(request):
-        return plan("literal")
-    if _HOLD.search(request):
-        return plan("hold")
-    if _EXPLICIT.search(words):
-        return plan("confirm")
-    if request.startswith("please "):
-        return plan("literal")
-    if source_reply := _no_source(clean, words, history):
-        return plan("unknown", source_reply)
-    if _FACT.search(request):
-        return plan("answer")
-    if _SELF_REPORT.search(words):
-        return plan("plain")
-
+    turn = ReplyTurn.parse(text)
+    if protected := turn.protected(history):
+        return protected
+    clean, words, plan = turn.clean, turn.words, turn.plan
     tags = final_cue(text, cue_suffix)
     if not tags or (span is not None and span.evidence != "good"):
         return plan("plain")
