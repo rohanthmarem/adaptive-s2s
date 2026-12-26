@@ -52,6 +52,32 @@ def encode_units(x, centers):
     return (x.float() @ centers.float().T).argmax(-1)
 
 
+def centered_gram(features):
+    x = features.float()
+    basis = F.normalize(x - x.mean(-2, keepdim=True), dim=-1, eps=1e-4)
+    return basis @ basis.transpose(-2, -1)
+
+
+def relational_loss(ticks, pooled, speech, mid, final, lag):
+    with torch.autocast(device_type=ticks.device.type, enabled=False):
+        length = ticks.size(1) - lag
+        target = torch.lerp(centered_gram(speech[:, :length]), centered_gram(mid[:, :length]), 0.5)
+        temporal = F.mse_loss(centered_gram(ticks[:, lag:]), target)
+        utterances = F.mse_loss(centered_gram(pooled), centered_gram(final))
+        return torch.stack((temporal, utterances))
+
+
+def mask_input(frames, center, fraction, width=3):
+    if fraction == 0:
+        return frames
+    if not 0 < fraction < 1 or width < 1 or frames.size(1) % 4:
+        raise ValueError("Mask whole ticks with a probability below one")
+    b, n = len(frames), frames.size(1) // 4
+    starts = torch.rand(b, 1, n + width - 1, device=frames.device) < 1 - (1 - fraction) ** (1 / width)
+    mask = F.max_pool1d(starts.float(), width, stride=1).bool().view(b, n, 1, 1)
+    return torch.where(mask, center, frames.unflatten(1, (n, 4))).flatten(1, 2)
+
+
 class PretrainingHeads(nn.Module):
     def __init__(self, width, codes=0):
         super().__init__()
@@ -81,6 +107,8 @@ class PretrainingHeads(nn.Module):
 
 
 def pretrain(args):
+    if args.relation_weight < 0 or not 0 <= args.masked_fraction < 1:
+        raise ValueError("Invalid pretraining weights")
     start = time.perf_counter()
     cuda = torch.cuda.is_available()
     device = torch.device("cuda" if cuda else "cpu")
@@ -128,6 +156,7 @@ def pretrain(args):
     log = {"unique_hours": n * 5.12 / 3600, "seed": seed, "index_sha": train_v6.digest(index),
            "lag_ticks": args.lag, "config": asdict(cfg), "batch": args.batch, "lr": args.pretrain_lr,
            "windows": n, "loss": [], "codebooks": clustering, "unit_weight": args.unit_weight if args.codes else 0,
+           "relation_weight": args.relation_weight, "masked_fraction": args.masked_fraction,
            "codes_per_stream": args.codes, "base_initialization": train_v6.digest(args.init) if args.init else None}
     print("SSL", n, round(log["unique_hours"], 3), "hours", cfg, flush=True)
     out = args.out / "pretrained.pt"
@@ -142,10 +171,15 @@ def pretrain(args):
             mask = torch.ones((len(x), x.size(1) // 4), device=device, dtype=torch.bool)
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
-                h, _ = encoder.encode(train_v6.distort(x, mask, 0.55))
+                batch = mask_input(train_v6.distort(x, mask, 0.55), encoder.center, args.masked_fraction)
+                h, _ = encoder.encode(batch)
                 pooled = encoder.pool(h, mask)
                 component = heads.loss(h, pooled, *y, args.lag, codebooks)
                 loss = component[:3].sum() + args.unit_weight * component[3:].sum()
+                if args.relation_weight:
+                    relations = relational_loss(h, pooled, *y, args.lag)
+                    loss = loss + args.relation_weight * relations.sum()
+                    component = torch.cat((component, relations))
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(params, 3.0)

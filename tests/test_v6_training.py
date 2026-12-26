@@ -10,6 +10,39 @@ def include_scripts(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
+def test_relational_alignment_respects_delay_and_ignores_constant_channel_offsets():
+    from pretrain_v6 import relational_loss
+
+    with torch.random.fork_rng():
+        torch.manual_seed(92)
+        x = torch.randn(12, 10, 8)
+        pooled = torch.randn(12, 6)
+        ticks = torch.roll(x, 2, 1) + torch.randn(12, 1, 8)
+        shifted = pooled + torch.randn(1, 6)
+        loss = relational_loss(ticks, shifted, x, x, pooled, 2)
+        torch.testing.assert_close(loss, torch.zeros(2))
+        bad = relational_loss(ticks.requires_grad_(), shifted.roll(1, 0), x, x, pooled, 0)
+        assert (bad > 0).all()
+        bad.sum().backward()
+        assert ticks.grad.isfinite().all()
+
+
+def test_teacher_mask_blanks_whole_ticks_and_tracks_requested_probability():
+    from pretrain_v6 import mask_input
+
+    with torch.random.fork_rng():
+        torch.manual_seed(7)
+        x = torch.ones(128, 256, 4)
+        center = torch.arange(4) - 4
+        assert mask_input(x, center, 0) is x
+        y = mask_input(x, center, 0.18).unflatten(1, (64, 4))
+        covered = (y == center).all(-1)
+        assert (covered.all(2) == covered.any(2)).all()
+        assert abs(covered.float().mean().item() - 0.18) < 0.03
+        with pytest.raises(ValueError):
+            mask_input(x, center, 1)
+
+
 def test_depth_decay_keeps_all_heads_and_frontend_parameters_once():
     from train_v6 import update_groups
 
