@@ -1,0 +1,213 @@
+{
+  "published_single_best_only": true,
+  "retired_not_independent": true,
+  "script": "128cd77909867cf671debcd553d85609d10b1313a15bec3a03cfff0499860727",
+  "source": {
+    "reasoning.py": "385703521d415770a0c6156482e4f2c92b5f55f7f1926fdf8d495c5d5dc5ee91",
+    "reasoning_audit.py": "264bbcd1295951132bc9c0b21710b079df56ba6719516b04129144d0c3ac342e",
+    "reasoning_binding.py": "11420d55de30ca3e29d56baf84c5807bb99fb31b7f3bcb50d11314c0b3c608ac",
+    "reasoning_clock.py": "e469215a74f9ee57fa05ccda149cb822d3a114a7eada29bae04b7f00574748bb",
+    "reasoning_edges.py": "b59b0d7440e864aed389ea5c026d3d40becbd7cfe3053cc58338062a1e2e47e7",
+    "reasoning_evidence.py": "6c4ecbd0b64d4492371556f8dc0be23e6a0277981e57ee1e85644f7328ae7a3b",
+    "reasoning_expression.py": "0540bcf6ec9d2c0b5854a51fdfa4dff02dbd2e6037b17e74e40fe6fc17015494",
+    "reasoning_factors.py": "5dde21d7f2d7b3db46eb29efafe5a3be3e73a7f282f811bd81832b3513ad9714",
+    "reasoning_inventory.py": "5370b2828555bb83c5bb678f12e45c3737489b63f9d1ef55e93a1e05c1a9bb5c",
+    "reasoning_language.py": "3e4986a9a20d57d783974bdf7894ff5e90aae1366ea9a7a19e23b44111d1c1b7",
+    "reasoning_learned.py": "b1b338f1fcfed353615ab3e16d643970f1d1d101df2324fa6dbc4c4ffb24fccb",
+    "reasoning_ledger.py": "fa99aeeb8261d364d03dc74d5ebc79568604957828643087f4a5bbdcb9c49320",
+    "reasoning_numeric.py": "aaa7bd6277bb66249c5801c0cef82aa0245f9a3bb47420ca0d89d2d27b40f06a",
+    "reasoning_program.py": "3b055dbcd8173d77fd8ebddcda73485d0a83df012bf0753c6a51963bd83ad7d5",
+    "reasoning_quantity.py": "01e38168fe0ab3dca602b2d487bba5a1b64d9d62c77fd238656e1927fdd85ab5",
+    "reasoning_reliability.py": "f604d3a73cc24163420700354c1bfe03db648d6fd4ed460d416b903ad140c339",
+    "reasoning_review.py": "4593f415b5c993a2fa43d2e0d004c5cc0b361ecdb1b8f6b5626966a122894f09",
+    "reasoning_roles.py": "7b4b50a7a62108b8e4ba8c1b2c270888bf9e3ac48da21a7fec1d71bab506dd27",
+    "reasoning_semantic.py": "1788427aca7b652c4907aaa9cd1836dcbe1d863f9e3c24aab0d4819d88f72a6e",
+    "reasoning_story.py": "301855093cf06224fe5fd5a8505884a98f5e059792e723f22efb4de4e3f027bd",
+    "reasoning_timeline.py": "3dbd5f2350fed337ef8d8e91fda4fc1618860bce8e7a67b0ea7fe4c9c63d1d0b",
+    "reasoning_tree.py": "c2fff1c3a34eb0597e13b1ff74be1bcc1fb7b492ea27d116c2dbc3dd1627779c"
+  },
+  "test_real": {
+    "metrics": {
+      "clean_expression": {
+        "control": {
+          "deferred": 120,
+          "n": 120
+        },
+        "target": {
+          "answered": 67,
+          "correct": 67,
+          "deferred": 53,
+          "n": 120,
+          "scalar_correct": 67
+        }
+      },
+      "clean_numeric": {
+        "control": {
+          "deferred": 120,
+          "n": 120
+        },
+        "target": {
+          "answered": 67,
+          "clarified": 10,
+          "correct": 67,
+          "deferred": 43,
+          "n": 120,
+          "scalar_correct": 67
+        }
+      },
+      "expression_gold_alternative_oracle": {
+        "control": {
+          "deferred": 120,
+          "n": 120
+        },
+        "target": {
+          "answered": 32,
+          "clarified": 2,
+          "correct": 32,
+          "deferred": 86,
+          "n": 120,
+          "scalar_correct": 32
+        }
+      },
+      "one_best_expression": {
+        "control": {
+          "deferred": 120,
+          "n": 120
+        },
+        "target": {
+          "answered": 34,
+          "correct": 32,
+          "deferred": 86,
+          "n": 120,
+          "scalar_correct": 32,
+          "wrong_slots": 2
+        }
+      },
+      "one_best_numeric": {
+        "control": {
+          "deferred": 120,
+          "n": 120
+        },
+        "target": {
+          "answered": 34,
+          "clarified": 5,
+          "correct": 32,
+          "deferred": 81,
+          "n": 120,
+          "scalar_correct": 32,
+          "wrong_slots": 2
+        }
+      }
+    },
+    "timing_us": {
+      "clean": {
+        "median_us": 19.771,
+        "n": 240,
+        "p95_us": 129.292
+      },
+      "one_best": {
+        "median_us": 17.541,
+        "n": 240,
+        "p95_us": 93.5
+      }
+    },
+    "transitions": {
+      "clarified_to_deferred": 5,
+      "correct_to_correct": 32,
+      "deferred_to_deferred": 201,
+      "wrong_slots_to_wrong_slots": 2
+    }
+  },
+  "train_real": {
+    "metrics": {
+      "clean_expression": {
+        "control": {
+          "deferred": 818,
+          "n": 818
+        },
+        "target": {
+          "answered": 468,
+          "correct": 468,
+          "deferred": 354,
+          "n": 822,
+          "scalar_correct": 468
+        }
+      },
+      "clean_numeric": {
+        "control": {
+          "deferred": 818,
+          "n": 818
+        },
+        "target": {
+          "answered": 468,
+          "clarified": 80,
+          "correct": 468,
+          "deferred": 274,
+          "n": 822,
+          "scalar_correct": 468
+        }
+      },
+      "expression_gold_alternative_oracle": {
+        "control": {
+          "deferred": 818,
+          "n": 818
+        },
+        "target": {
+          "answered": 172,
+          "clarified": 29,
+          "correct": 172,
+          "deferred": 621,
+          "n": 822,
+          "scalar_correct": 172
+        }
+      },
+      "one_best_expression": {
+        "control": {
+          "deferred": 818,
+          "n": 818
+        },
+        "target": {
+          "answered": 201,
+          "correct": 172,
+          "deferred": 621,
+          "n": 822,
+          "scalar_correct": 172,
+          "wrong_slots": 29
+        }
+      },
+      "one_best_numeric": {
+        "control": {
+          "deferred": 818,
+          "n": 818
+        },
+        "target": {
+          "answered": 201,
+          "clarified": 41,
+          "correct": 172,
+          "deferred": 580,
+          "n": 822,
+          "scalar_correct": 172,
+          "wrong_slots": 29
+        }
+      }
+    },
+    "timing_us": {
+      "clean": {
+        "median_us": 11.271,
+        "n": 1640,
+        "p95_us": 58.209
+      },
+      "one_best": {
+        "median_us": 9.084,
+        "n": 1640,
+        "p95_us": 51.958
+      }
+    },
+    "transitions": {
+      "clarified_to_deferred": 41,
+      "correct_to_correct": 172,
+      "deferred_to_deferred": 1398,
+      "wrong_slots_to_wrong_slots": 29
+    }
+  }
+}
