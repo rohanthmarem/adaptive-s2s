@@ -16,7 +16,6 @@ from scripts.maptask_download import (
     WORK,
     checksum,
     read_checked,
-    save,
 )
 from scripts.maptask_eval import match
 from scripts.maptask_report import DIR
@@ -204,11 +203,16 @@ def bytes_path(part, kind, quad):
 
 
 def written(path, array):
-    import io
-
     import numpy as np
 
-    buffer = io.BytesIO()
-    np.save(buffer, array, allow_pickle=False)
-    save(path, buffer.getvalue())
+    if path.exists():
+        current = np.load(path, mmap_mode="r", allow_pickle=False)
+        if current.dtype != array.dtype or not np.array_equal(current, array):
+            raise ValueError("Previous audio projection changed")
+    else:
+        path.parent.mkdir(exist_ok=True, parents=True)
+        temp = path.with_suffix(".part")
+        with temp.open("wb") as stream:
+            np.save(stream, array, allow_pickle=False)
+        temp.replace(path)
     return checksum(path)
