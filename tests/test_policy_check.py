@@ -168,3 +168,18 @@ def test_requests_hide_targets_and_keep_turn_context_identical(planner):
     assert all(set(item) == {"id", "history", "text", "a", "b"} for item in blind)
     with pytest.raises(ValueError, match="Incomplete"):
         score(replies[:-1], [], {})
+
+
+def test_actual_next_speaker_skips_unknown_overlap_ties_and_right_censoring():
+    from benchmark_policy_listener import next_speaker
+
+    def response(following, duration=5):
+        return next_speaker([(1.0, 2.0, "A", "okay"), *following], duration)[1.0, 2.0, "okay"]
+
+    assert response([(2.02, 2.43, "B", "yes")]) == 1
+    assert response([(2.02, 2.43, "A", "so")]) == 0
+    assert response([(4.0, 4.43, "B", "yes")]) == 0
+    assert response([(2.1, 2.4, None, "yes")]) is None
+    assert response([(1.9, 2.4, "B", "yes")]) is None
+    assert response([(2.1, 2.4, "A", "yes"), (2.11, 2.44, "B", "no")]) is None
+    assert response([], duration=2.7) is None

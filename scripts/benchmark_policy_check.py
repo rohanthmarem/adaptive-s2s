@@ -23,7 +23,7 @@ RESULTS = Path("experiments/policy/check_results.json")
 
 
 def load_experiment(out, artifact, split):
-    if split not in ("test", "other"):
+    if split not in ("validation", "test", "other"):
         raise ValueError("Only unseen SBC partitions can be evaluated")
     planner = CheckPlanner.from_file(artifact)
     selection = json.loads(artifact.read_text())["selection"]

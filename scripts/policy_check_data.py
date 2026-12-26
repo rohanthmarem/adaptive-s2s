@@ -19,7 +19,7 @@ from inkling_duplex.policy_planner import tokens
 
 DATA = Path("data/conversation/sbc")
 DEST = Path("out/policy/checks")
-SPLITS = ("train", "test", "other")
+SPLITS = ("train", "validation", "test", "other")
 
 
 def components(entries):
