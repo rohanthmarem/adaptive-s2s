@@ -69,7 +69,8 @@ def corpus():
         channels = json.loads(read_checked(folder / "channels.json", files["channels"]))
         if len(channels) != PLAN["split"][part]["dialogues"]:
             raise ValueError("Incomplete channel validation")
-        diag = [v[k] for v in channels.values() for k in ("g", "f")]
+        valid = [v for v in channels.values() if "rejected" not in v]
+        diag = [v[k] for v in valid for k in ("g", "f")]
         source = SOURCE / (part + ".json")
         raw = json.loads(source.read_bytes())
         if set(raw) != set(channels):
@@ -89,7 +90,9 @@ def corpus():
                 for d, v in channels.items()
                 if "physical_frames" in v
             },
-            "reversed_channels": sum(v["g"]["channel"] for v in channels.values()),
+            "reversed_channels": sum(v["g"]["channel"] for v in valid),
+            "usable_source_files": len(valid),
+            "failed_channel_checks": {d: v for d, v in channels.items() if "rejected" in v},
         }
     summary.update(unique_cuts=len(digests), unique_speakers=len(identities))
     return summary

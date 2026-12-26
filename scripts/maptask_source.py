@@ -244,6 +244,12 @@ def example(m, moves, intervals, info):
     return {"id": key, "text": " ".join(m.words)}, meta, {"id": key, **annotation(m, moves)}
 
 
+class ChannelIsolationError(ValueError):
+    def __init__(self, stats):
+        super().__init__("Unverified channel isolation")
+        self.stats = stats
+
+
 def assignment(audio, intervals, available=None):
     if sys.byteorder != "little":
         raise RuntimeError("Expected native little-endian PCM")
@@ -264,7 +270,8 @@ def assignment(audio, intervals, available=None):
             left, right = [1 + sum(x * x for x in pcm[i::16]) for i in (0, 1)]
             scores.append(10 * math.log10(left / right))
         if len(scores) < 10:
-            raise ValueError("Too few independent speech windows")
+            stats[role] = {"windows": len(scores)}
+            raise ChannelIsolationError(stats)
         median = statistics.median(scores)
         congruent = sum((x > 0) == (median > 0) for x in scores) / len(scores)
         stats[role] = {
@@ -276,7 +283,7 @@ def assignment(audio, intervals, available=None):
     if stats["g"]["channel"] == stats["f"]["channel"] or any(
         abs(x["median_db"]) < 3 or x["agreement"] < 0.70 for x in stats.values()
     ):
-        raise ValueError("Unverified channel isolation " + str(stats))
+        raise ChannelIsolationError(stats)
     return stats
 
 
@@ -350,7 +357,12 @@ def build(z, metadata, part, pilot=False, inventory=False):
         if not pilot and (checksum(raw) != expected[d]["sha256"] or available != expected[d]["frames"]):
             raise ValueError("Source WAV changed")
         with wave.open(str(raw), "rb") as audio:
-            channels = assignment(audio, intervals, available)
+            try:
+                channels = assignment(audio, intervals, available)
+            except ChannelIsolationError as err:
+                diagnostics[d] = {"rejected": "channel_isolation", "windows": err.stats}
+                removed["channel_isolation"] += len(wanted)
+                continue
             if available < audio.getnframes():
                 channels["physical_frames"] = available
                 channels["declared_frames"] = audio.getnframes()

@@ -17,8 +17,10 @@ from scripts.maptask_download import (
 )
 from scripts.maptask_source import (
     HZ,
+    ChannelIsolationError,
     Move,
     annotation,
+    assignment,
     example,
     exclusion,
     extract_moves,
@@ -33,6 +35,28 @@ def move(role, act, start, end):
 
 
 class MapTaskRecords(unittest.TestCase):
+    def test_isolation_rejects_shared_dominant_channel(self):
+        spans = {
+            "g": [(i * 2000, i * 2000 + 1800) for i in range(10)],
+            "f": [(i * 2000, i * 2000 + 1800) for i in range(10, 20)],
+        }
+        for good in (True, False):
+            stream = io.BytesIO()
+            with wave.open(stream, "wb") as w:
+                w.setparams((2, 2, HZ, 0, "NONE", "NONE"))
+                left = struct.pack("<hh", 1000, 10)
+                right = struct.pack("<hh", 10, 1000)
+                w.writeframes(left * 20000 + (right if good else left) * 20000)
+            stream.seek(0)
+            with wave.open(stream, "rb") as f:
+                if good:
+                    channels = assignment(f, spans)
+                    self.assertEqual([channels[r]["channel"] for r in ("g", "f")], [0, 1])
+                else:
+                    with self.assertRaises(ChannelIsolationError) as caught:
+                        assignment(f, spans)
+                    self.assertEqual(caught.exception.stats["f"]["channel"], 0)
+
     def test_physical_end_is_binding_when_source_header_is_too_long(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "prefix.wav"
