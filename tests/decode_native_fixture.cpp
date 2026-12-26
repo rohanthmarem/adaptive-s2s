@@ -84,6 +84,7 @@ llama_adapter_lora * llama_adapter_lora_init(llama_model *, const char *) {
 
 llama_context * llama_init_from_model(llama_model *, llama_context_params p) {
     check(p.n_ctx == 1024 && p.n_batch == 256 && p.n_ubatch == 256 && p.moe_cache_size == (349ULL << 20));
+    check(p.n_outputs_max == 1 && p.n_outputs_max_per_seq == 1 && p.n_rs_seq == 0 && p.n_seq_max == 1);
     logger(GGML_LOG_LEVEL_INFO, "reading the uploaded experts with direct I/O", logger_state);
     logger(GGML_LOG_LEVEL_INFO, "346.82 MiB for 1984.50 MiB of host experts, 0%", logger_state);
     return &ctx;

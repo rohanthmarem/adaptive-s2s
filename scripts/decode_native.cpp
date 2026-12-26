@@ -155,6 +155,8 @@ public:
         options.n_batch = options.n_ubatch = batch_size;
         options.n_threads = options.n_threads_batch = 4;
         options.n_seq_max = 1;
+        options.n_rs_seq = 0;
+        options.n_outputs_max = options.n_outputs_max_per_seq = 1;
         options.kv_unified = false;
         options.moe_cache_size = 349ULL << 20;
         options.moe_cache_cpu_share = 0;

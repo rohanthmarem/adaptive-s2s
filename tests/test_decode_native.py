@@ -101,6 +101,7 @@ def test_isolated_launch_excludes_unrecognized_debug_flags(monkeypatch):
 def test_public_inputs_are_paired_on_the_actual_question():
     pytest.importorskip("tml_renderers")
     protocol = native.render_protocol()
+    assert native.requests(native.frozen_protocol()) == native.requests(protocol)
     assert native.encode(protocol) == (native.EXPERIMENT / "native/protocol.json").read_text()
     requests = native.requests(protocol)
     assert len(requests) == 300
@@ -119,6 +120,19 @@ def test_public_inputs_are_paired_on_the_actual_question():
             positions[arm][j] += 1
     assert set(native.ORDERS) == set(permutations(native.ARMS))
     assert all(sorted(counts.values()) == [33, 33, 34] for counts in positions.values())
+
+
+def test_runtime_executes_the_exact_frozen_plan_without_the_renderer(tmp_path, monkeypatch):
+    payload = native.frozen_protocol()
+    records = native.requests(payload)
+    assert len(records) == 300
+    directory = tmp_path / "native"
+    directory.mkdir()
+    payload["questions"][records[0][0]]["suffix_ids"][0] += 1
+    (directory / "protocol.json").write_text(native.encode(payload))
+    monkeypatch.setattr(native, "EXPERIMENT", tmp_path)
+    with pytest.raises(ValueError, match="preregistered"):
+        native.frozen_protocol()
 
 
 def synthetic_row(**updates):

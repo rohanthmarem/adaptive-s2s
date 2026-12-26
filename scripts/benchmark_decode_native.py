@@ -32,6 +32,7 @@ CAP = 192
 ARMS = {"direct": 0.0, "native_none": 0.0, "native_low": 0.2}
 ORDERS = tuple(cycle[i:] + cycle[:i] for cycle in (tuple(ARMS), tuple(reversed(ARMS))) for i in range(len(ARMS)))
 INPUT_SHA = "c3b32f1fb0a001be3782293daa29ea3727e3c42f3b7432ef9d466ffb05aa1149"
+PROTOCOL_SHA = "3a5773d66f4e49915b21271e029ae84348c1ac847ad0050c36deb425cecbfa49"
 TOKEN_SHA = {
     0.0: "23eba9f8534adcab2b3b0b8403a775b85bb75cb472bf7e269d3ba0f613b36b5f",
     0.2: "b0eb296b03cb8e4e56b7601980959402937c55215c61959ea9a8c92d04e8799b",
@@ -46,6 +47,22 @@ def encode(data):
 
 def digest(value):
     return sha256(value.encode()).hexdigest()
+
+
+def frozen_protocol():
+    text = (EXPERIMENT / "native/protocol.json").read_text()
+    if digest(text) != PROTOCOL_SHA:
+        raise ValueError("The preregistered native protocol changed")
+    protocol = json.loads(text)
+    if (
+        protocol["max_generated_including_markers"] != CAP
+        or protocol["export_sha256"] != INPUT_SHA
+        or protocol["model_sha256"] != Q2_SHA256
+        or protocol["release"] != RELEASE
+        or protocol["contrast_sha256"] != file_sha256(CONTRAST)
+    ):
+        raise ValueError("The runtime and frozen inputs disagree")
+    return protocol
 
 
 def render_protocol():
@@ -262,7 +279,7 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.through <= 100 or (args.resume and not args.run):
         parser.error("Expected --through 1..100 and --resume only with --run")
-    protocol = render_protocol()
+    protocol = frozen_protocol() if args.run else render_protocol()
     records = requests(protocol)
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "protocol.json"
