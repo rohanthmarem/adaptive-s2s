@@ -61,3 +61,27 @@ def test_frozen_reweighting_preserves_everything_except_voice_strength(tmp_path)
         export(original, calibration, original)
     with pytest.raises(ValueError, match="unchanged"):
         export(out, calibration, tmp_path / "other.json")
+
+
+def test_natural_speech_uses_timed_lexical_spans_without_terminators_or_speaker_labels():
+    from xml.etree.ElementTree import Element
+
+    from benchmark_policy_check_transfer import ID, sentences
+
+    def item(text, i, start=0, end=0, mark=False):
+        e = Element("w", {ID: i, "starttime": str(start), "endtime": str(end)})
+        e.text = text
+        if mark:
+            e.set("punc", "true")
+        return e
+
+    first = [item("It", "w1", 0.02, 0.18), item(",", "c", mark=True), item("does", "w2", 0.2, 0.47)]
+    for marker, target in ((".", 0), ("?", 1)):
+        assert list(sentences(first + [item(marker, "end", mark=True)], {})) == [
+            ("end", 0.02, 0.47, "it does", target)
+        ]
+    gap = [item("anything", "w3", 2.0, 2.5), item("?", "end", mark=True)]
+    assert not list(sentences(first + gap, {}))
+    assert not list(sentences(first, {}))
+    fixes = [item("later", "broken", 0.2, 19), item(".", "end", mark=True)]
+    assert list(sentences(fixes, {"broken": 0.7})) == [("end", 0.2, 0.7, "later", 0)]
