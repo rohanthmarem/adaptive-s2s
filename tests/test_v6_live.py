@@ -15,9 +15,12 @@ def test_measured_onset_uses_output_samples_and_refuses_missing_audio(monkeypatc
     path = log.with_suffix(".wav")
     summary = {
         "events": [{"type": "endpoint", "heard": "what is that", "t": 1.0}],
-        "history": [{"role": "user", "text": "what is that", "cue_suffix": "evidence=good"},
-                 {"role": "assistant", "text": "I see."}],
-        "timings": [{"kind": "affect", "seconds": 0.001}], "endpoint_to_audio_s": [0.1],
+        "history": [
+            {"role": "user", "text": "what is that", "cue_suffix": "evidence=good"},
+            {"role": "assistant", "text": "I see."},
+        ],
+        "timings": [{"kind": "affect", "seconds": 0.001}],
+        "endpoint_to_audio_s": [0.1],
     }
     llm = SimpleNamespace(streams=[{"complete": True, "first_token_s": 0.08}])
     voice = SimpleNamespace(calls=[{"style": {"speed": 1.01}}])
@@ -65,3 +68,40 @@ def test_missing_optional_silero_package_keeps_streaming_vad(monkeypatch):
     assert 0 <= p < 0.1
     vad.reset()
     assert p == vad.feed(x)
+
+
+def test_live_timing_links_each_utterance_to_the_same_encoder_and_planner(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_live import measure
+
+    path = tmp_path / "turn.json"
+    sf.write(path.with_suffix(".wav"), np.r_[np.zeros(1500), np.ones(500) * 0.25], 1000)
+    token = {"word_index": None, "event_scores": {"laugh": 0.1}}
+    summary = {
+        "history": [
+            {"role": "user", "text": "Okay", "cue_suffix": ""},
+            {"role": "assistant", "text": "Hi."},
+        ],
+        "events": [
+            {
+                "type": "endpoint",
+                "t": 1.0,
+                "heard": "Okay",
+                "check": {"action": "hold"},
+                "acoustic_units": {"tokens": [token, {"word_index": 0}]},
+            }
+        ],
+        "timings": [
+            {"kind": "affect", "seconds": 0.002},
+            {"kind": "turn", "seconds": 0.01},
+        ],
+        "endpoint_to_audio_s": [0.46],
+        "last_voice_to_audio_s": [1.12],
+    }
+    result = measure(summary, path, SimpleNamespace(streams=[]), SimpleNamespace(calls=[]))
+    assert result["valid"] and result["earliest_pcm_after_last_voice_s"] == pytest.approx(1.16)
+    assert result["check_actions"] == ["hold"] and result["checks"] == 1
+    assert result["token_pairs"] == 2 and result["word_aligned_pairs"] == result["scored_pairs"] == 1
+    assert result["stage_ms"]["turn"] == 10.0
