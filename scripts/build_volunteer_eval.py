@@ -188,6 +188,30 @@ def build_pilot(root: Path, out: Path, original: Path, seed: int = 101) -> dict:
     return manifest
 
 
+def score_rank_export(directory, reference, axis, votes):
+    meta = json.loads((directory / "test.json").read_text())
+    if meta["phase"] != "test" or meta["v5"] != hashlib.sha256(reference.read_bytes()).hexdigest():
+        raise ValueError("The ranking comparison requires test scores from the same v5 checkpoint")
+    result = {}
+    with np.load(directory / "test.npz") as scores:
+        ids = scores["ids"].tolist()
+        index = {pid: i for i, pid in enumerate(ids)}
+        if len(index) != len(ids) or not votes.keys() <= index.keys():
+            raise ValueError("Missing or repeated human pairs in the ranking export")
+        take = [index[pid] for pid in votes]
+        margins = np.array([v[1] for v in votes.values()])
+        if not np.allclose(scores[f"{axis}_v5"][take], margins, atol=0.0002, rtol=1e-5):
+            raise ValueError("Mismatched baseline margins on the human pairs")
+        targets = np.array([1 if v[0] == "A" else -1 for v in votes.values()])
+        for name in meta["models"]:
+            for model in (name, f"{name}_mixed"):
+                diff = scores[f"{axis}_{model}"]
+                if diff.shape != (len(ids),) or not np.isfinite(diff).all() or model not in meta[axis]["models"]:
+                    raise ValueError(f"Invalid rank export for {model}")
+                result[model] = round(float(np.mean((np.sign(diff[take]) * targets + 1) / 2)), 4)
+    return result
+
+
 def score_volunteer_responses(
     kit_dir: Path,
     responses_dir: Path,
@@ -195,6 +219,7 @@ def score_volunteer_responses(
     v4_ckpt: Path,
     cache_path: Path,
     astra_rankings_path: Path | None,
+    rank_run: Path | None = None,
 ) -> dict:
     manifest = json.loads((kit_dir / "key.json").read_text())
     files = sorted(responses_dir.glob("*.json"))
@@ -283,6 +308,7 @@ def score_volunteer_responses(
         summary["human_decisive_counts"][axis] = len(pids)
         if not pids:
             continue
+        matched = {}
         v5_ok = v4_ok = astra_ok = astra_n = 0.0
         for pid in pids:
             r = rec_by_id[pid]
@@ -304,6 +330,7 @@ def score_volunteer_responses(
                 )
             key_l = f"{axis}_logit"
             d5 = pa[key_l] - pb[key_l]
+            matched[pid] = (hl, d5)
             d4 = (r["a"]["v4_hes_hist"] - r["b"]["v4_hes_hist"]) if k == 0 else (r["a"]["v4_act_hist"] - r["b"]["v4_act_hist"])
             v5_ok += 1.0 if ((d5 > 0 and hl == "A") or (d5 < 0 and hl == "B")) else (0.5 if d5 == 0 else 0.0)
             v4_ok += 1.0 if ((d4 > 0 and hl == "A") or (d4 < 0 and hl == "B")) else (0.5 if d4 == 0 else 0.0)
@@ -318,6 +345,8 @@ def score_volunteer_responses(
             "astra_teacher_acc_on_decisive": round(astra_ok / astra_n, 4) if astra_n else None,
             "astra_decisive_n": int(astra_n),
         }
+        if rank_run is not None:
+            summary["eval"][axis]["paired_accuracy"] = score_rank_export(rank_run, v5_ckpt, axis, matched)
     (kit_dir / "human_eval_report.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
     return summary
@@ -344,6 +373,7 @@ def main() -> None:
     s.add_argument("--v5", type=Path, default=DEFAULT_CAUSAL_MODEL)
     s.add_argument("--v4", type=Path, default=V4_CAUSAL_MODEL)
     s.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache_v3.pt"))
+    s.add_argument("--rank-run", type=Path)
     s.add_argument("--astra", type=Path, default=Path("experiments/ranking/astra_ami_sbc_rankings.json"))
     args = p.parse_args()
     if args.cmd == "pilot":
@@ -351,7 +381,7 @@ def main() -> None:
     elif args.cmd == "build":
         build_kit(args.dataset, args.out, args.n_ami, args.n_sbc, args.seed)
     else:
-        score_volunteer_responses(args.kit, args.responses, args.v5, args.v4, args.cache, args.astra)
+        score_volunteer_responses(args.kit, args.responses, args.v5, args.v4, args.cache, args.astra, args.rank_run)
 
 
 if __name__ == "__main__":

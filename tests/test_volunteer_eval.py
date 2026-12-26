@@ -67,3 +67,27 @@ def test_pilot_scores_absence_separately_and_never_rates_models(tmp_path):
         path.write_text(json.dumps({**votes, "neither": invalid}))
         with pytest.raises(ValueError):
             score_volunteer_responses(tmp_path, responses, tmp_path, tmp_path, tmp_path, None)
+
+
+def test_rank_exports_match_blind_ids_and_reference_margins(tmp_path):
+    import hashlib
+
+    import numpy as np
+    from build_volunteer_eval import score_rank_export
+
+    base = tmp_path / "v5.pt"
+    base.write_bytes(b"reference")
+    header = {"phase": "test", "v5": hashlib.sha256(base.read_bytes()).hexdigest(),
+              "models": {"chosen": "checkpoint"}, "hesitation": {"models": {"chosen": {}, "chosen_mixed": {}}}}
+    (tmp_path / "test.json").write_text(json.dumps(header))
+    arrays = {"ids": ["q", "r", "p"], "hesitation_chosen": [0.2, 2.0, -0.1],
+              "hesitation_chosen_mixed": [-0.2, 0.2, 0], "hesitation_v5": [1.0, 2.0, -0.3]}
+    args = tmp_path, base, "hesitation", {"p": ("B", -0.3), "q": ("B", 1.0)}
+    np.savez(tmp_path / "test.npz", **arrays)
+    result = score_rank_export(*args)
+    assert result == {"chosen": 0.5, "chosen_mixed": 0.75}
+    for broken in [{"ids": ["p", "r", "q"]}, {"ids": ["p", "p", "q"]},
+                   {"ids": ["q", "r", "s"]}, {"hesitation_chosen": [0.2, 2.0, np.nan]}]:
+        np.savez(tmp_path / "test.npz", **(arrays | broken))
+        with pytest.raises(ValueError):
+            score_rank_export(*args)
