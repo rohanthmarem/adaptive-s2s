@@ -1,4 +1,5 @@
 import sys
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Event
@@ -10,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from benchmark_synthesis_stream import Measure, trial
+from benchmark_synthesis_pacing import MAX_SKIP, MARGIN, Pacing, SILENT_PEAK, quiet_head
 from build_synthesis_stream import FEATURES, SOURCE_WAVE, dependencies
 from evaluate_synthesis_stream import measure, playback, positioned, voice_anchor
 from synthesis_schedule import anchor, event_stream, schedule
@@ -237,3 +239,55 @@ def test_complete_direct_reply_roundtrips_ordered_blocks_and_target_speed(tmp_pa
     assert voice.calls == [("First phrase.", 1.05)]
     assert sum(b["samples"] for b in record["blocks"]) == 2 * RATE
     assert all(b["ready_s"] >= record["confirmations"][0][0] for b in record["blocks"])
+
+
+@pytest.mark.parametrize("count", [0, 2, MARGIN, MARGIN + 10, 2 * MARGIN, MAX_SKIP + MARGIN + 30])
+def test_quiet_head_never_removes_audible_samples_or_the_safety_margin(count):
+    audio = np.full(RATE, 0.25, np.float32)
+    audio[:count] = np.linspace(-0.0005, 0.0004, count, dtype=np.float32)
+    drop = quiet_head(audio)
+    assert 0 <= drop <= min(MAX_SKIP, max(0, count - MARGIN))
+    assert np.abs(audio[:drop]).max(initial=0) < SILENT_PEAK
+    if count > MAX_SKIP + MARGIN:
+        assert drop >= MAX_SKIP - 24
+    assert quiet_head(np.zeros(RATE, np.float32)) == 0
+
+
+def test_cache_accepts_only_confirmed_phrases_and_distinguishes_style_voice_and_punctuation():
+    calls = []
+
+    def render(text, style):
+        calls.append((text, style.speed))
+        return np.ones(RATE, np.float32)
+
+    voice = SimpleNamespace(voice="af_heart", speed=1.0, synthesize=render, cancel=lambda: None)
+    cache = OrderedDict()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        stale = Pacing(pool, voice, cache, "combined", 1.0)
+        stale.preview("Wrong answer.")
+        stale.pending[1].result(timeout=1)
+        stale.finish()
+        assert not cache and not stale.blocks
+        for text, speed in (("Good.", 1.0), ("Good.", 1.0), ("Good!", 1.0), ("Good.", 0.94)):
+            run = Pacing(pool, voice, cache, "combined", speed)
+            assert run.submit(text)
+            run.finish()
+        voice.voice = "af_bella"
+        changed = Pacing(pool, voice, cache, "combined", 1.0)
+        changed.submit("Good.")
+        changed.finish()
+    assert calls == [("Wrong answer.", 1.0), ("Good.", 1.0), ("Good!", 1.0), ("Good.", 0.94), ("Good.", 1.0)]
+
+
+def test_trim_is_bounded_once_and_keeps_the_full_filler_budget_in_the_queue():
+    samples = np.ones(RATE, np.float32)
+    samples[:RATE // 10] = 0
+    voice = SimpleNamespace(voice="af_heart", speed=1.0, synthesize=lambda text, style: samples, cancel=lambda: None)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        run = Pacing(pool, voice, OrderedDict(), "trim", 1.0)
+        for text in ("Got it,", "Monday works.", "What time?"):
+            run.submit(text)
+        run.finish()
+    sizes = [len(audio) for at, index, audio in run.blocks]
+    assert sizes[0] == sizes[2] == RATE
+    assert RATE - MAX_SKIP <= sizes[1] <= RATE - MAX_SKIP + 24

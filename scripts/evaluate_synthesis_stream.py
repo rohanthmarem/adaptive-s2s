@@ -13,8 +13,9 @@ from rapidfuzz.distance import Levenshtein
 
 from build_synthesis_stream import OUT
 from spoken_reasoning import digest, write_json
-from synthesis_schedule import LEAD, anchor, panels, percentiles, schedule
-from synthesis_windows import RATE, FRAME
+from synthesis_schedule import LEAD, anchor, percentiles, schedule
+from synthesis_windows import RATE
+from benchmark_synthesis_pacing import MAX_SKIP, SILENT_PEAK, cases_for
 from adaptive_s2s.acoustic import HOP_MS, frame_levels_db, speech_mask
 from adaptive_s2s.textutil import tokens
 from check_synthesis_contour import NUMBER_WORDS, pitch, recognize as word_errors
@@ -133,7 +134,7 @@ def recognize(directory, hold_ms=0):
     settings = json.loads((directory / "config.json").read_text())
     recognizer = None
     count = 0
-    for case in panels()[settings["panel"]]:
+    for case in cases_for(settings["panel"]):
         for arm in settings["arms"]:
             record, audio = load(directory, case, arm)
             hold = 0 if arm == settings["arms"][0] else hold_ms
@@ -161,6 +162,26 @@ def pitch_frames(signal):
 
 
 def aligned_quality(reference, candidate, record):
+    original = reference
+    removals = [(r["drop"], r["text"]) for r in record["renders"] if "drop" in r]
+    peak_removed = 0.0
+    if removals:
+        if (
+            [p["text"] for p in record["schedule"]] != [text for drop, text in removals]
+            or sum(drop for drop, text in removals) > MAX_SKIP
+            or len(removals) != len(record["blocks"])
+        ):
+            raise ValueError("Invalid low-energy trimming record")
+        pieces = []
+        cursor = 0
+        for block, (drop, text) in zip(record["blocks"], removals, strict=True):
+            peak_removed = max(peak_removed, float(np.abs(reference[cursor:cursor + drop]).max(initial=0)))
+            cursor += drop
+            pieces.append(reference[cursor:cursor + block["samples"]])
+            cursor += block["samples"]
+        if cursor != len(reference) or peak_removed >= SILENT_PEAK:
+            raise ValueError("A change outside the allowed quiet lead was detected")
+        reference = np.concatenate(pieces)
     frames = min(len(reference), len(candidate))
     a, b = reference[:frames].astype(float), candidate[:frames].astype(float)
     snr = 10 * np.log10(np.mean(a * a) / max(1e-16, np.mean((a - b) ** 2)))
@@ -184,8 +205,9 @@ def aligned_quality(reference, candidate, record):
         for item in record["renders"] for event in item["events"] if "lead_head" in event
     ]
     return dict(
-        exact=bool(np.array_equal(reference, candidate)), snr_db=float(snr),
-        drift_ms=milliseconds(abs(len(reference) - len(candidate))),
+        exact=bool(np.array_equal(original, candidate)), retained_exact=bool(np.array_equal(reference, candidate)),
+        snr_db=float(snr), peak_removed=peak_removed, hits=sum(r.get("hit", False) for r in record["renders"]),
+        drift_ms=milliseconds(abs(len(original) - len(candidate))),
         head_drift_ms=milliseconds(max(event_drift, default=0)), joins=len(boundaries),
         joint=int(voiced.sum()), octave=int((deviation >= 6).sum()),
         voiced_mae_st=float(deviation[voiced].mean()) if voiced.any() else None,
@@ -222,11 +244,12 @@ def difference(first, second):
 
 def summarize_quality(items):
     keys = ("snr_db", "drift_ms", "head_drift_ms", "voiced_mae_st", "seam_mae_st", "boundary_level_mae_db", "peak4")
-    totals = ("exact", "joint", "octave", "boundary_voice_flips", "overrange", "joins")
+    totals = ("exact", "retained_exact", "hits", "joint", "octave", "boundary_voice_flips", "overrange", "joins")
     return {
         **{key: percentiles(r[key] for r in items if r[key] is not None) for key in keys},
         **{key: sum(r[key] for r in items) for key in totals},
         "max_duration_delta_ms": max(r["drift_ms"] for r in items),
+        "max_removed_peak": max(r["peak_removed"] for r in items),
         "peak4_overrange": sum(r["peak4"] >= 1 for r in items),
         "changed_size": sum(bool(r["drift_ms"]) for r in items),
     }
@@ -236,7 +259,7 @@ def report(directory, *, asr=False, hold_ms=0, phase=0, acoustic=True):
     settings = json.loads((directory / "config.json").read_text())
     reference = settings["arms"][0]
     records = []
-    for case in panels()[settings["panel"]]:
+    for case in cases_for(settings["panel"]):
         base_audio = None
         for arm in settings["arms"]:
             item, audio = load(directory, case, arm)

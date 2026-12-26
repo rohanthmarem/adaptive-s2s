@@ -1,0 +1,72 @@
+{
+  "design": {
+    "arm_order": "cyclic_rotation_within_each_completed_turn",
+    "cache": {
+      "admit": "confirmed_only",
+      "keys": [
+        "voice",
+        "speed",
+        "style.speed",
+        "exact_phrase"
+      ],
+      "max_samples": 48000,
+      "max_words": 4,
+      "slot_count": 16
+    },
+    "cache_start": "empty_per_panel_no_text_preload",
+    "control": "KokoroOnnxVoice_Accelerate_4_intra_no_spin_single_worker_with_punctuation_preview",
+    "fallback": "reuse_if_silence_change_fails_ASR_gate",
+    "listeners": false,
+    "main_arm": "combined",
+    "metrics": [
+      "first_lexical_word_ms",
+      "signal_onset_ms",
+      "confirmed_phrase_onset_ms",
+      "max_gap_ms",
+      "total_gap_ms",
+      "final_ms",
+      "WER",
+      "retained_exact",
+      "max_removed_peak"
+    ],
+    "schedule": {
+      "development": "current trim reuse combined",
+      "diagnostic": "current combined",
+      "held": "current trim reuse combined",
+      "reference": "current trim",
+      "slow": "current combined"
+    },
+    "slow": {
+      "data": "experiments/synthesis/replay.jsonl",
+      "hold_ms": [
+        0,
+        64,
+        128,
+        192
+      ],
+      "primary_ms": 192,
+      "sha256": "00e1026439a485430736e98412aeb13d8a4c6cdc41e1414705833079b68945a5",
+      "simulation": "delay_generic_opener_until_timer_or_next_block"
+    },
+    "study": "fixed_cached_decoder_at_recorded_token_times_plus_direct_text",
+    "threshold": {
+      "changed_retained_pcm": 0,
+      "new_overrange": 0,
+      "new_word_error_rate": 0.005,
+      "over_80ms_underflows": "no_increase_for_promotion"
+    },
+    "trigger": "all_windowed_probes_failed_the_45ms_duration_or_ASR_gate",
+    "trim": {
+      "first_nonfiller_only": true,
+      "guard_samples": 192,
+      "max_samples": 960,
+      "peak_exclusive": 0.001,
+      "retained_pcm": "identical"
+    },
+    "unchanged": "text_voice_speed_generator_full_phrase"
+  },
+  "parent_commit": "3acd008",
+  "prior_sha256": "60e2bf6b20c9f7626f4f31ffb6d23721228e74323d8085a9e7aecd202d62772c",
+  "source_sha256": "728815b4baf6bdde3e0eb2db04236166ebc20cf8d57e04c6744d079fd7580339",
+  "version": 1
+}

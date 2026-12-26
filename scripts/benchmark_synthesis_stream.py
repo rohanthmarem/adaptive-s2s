@@ -103,10 +103,10 @@ class Measure(PhraseSynthesis):
             self.completed.append(phrase)
 
 
-def trial(row, arm, voice, stages, pool, path):
+def trial(row, arm, voice, stages, pool, path, observer=Measure):
     wait = threading.Event()
     expected = schedule(row)
-    speech = Measure(pool, voice, stages, arm, row["speed"])
+    speech = observer(pool, voice, stages, arm, row["speed"])
     start_cpu = process_time()
     lag = 0
     for at, action, text in event_stream(row):
