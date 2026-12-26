@@ -58,6 +58,8 @@ def replay(data, rows, planner, student, quantiles):
                 fresh = contour(frames)
                 guarded = screened(row, fresh, span)
                 decision = planner.plan(text, frames, evidence=span.evidence)
+                if planner.plan(text, frames, evidence="weak") != planner.plan(text, mode="text"):
+                    raise ValueError("Weak evidence changed the recognized text plan")
                 expected = planner.score(text) + planner.strength * planner.voice(guarded["voice"])
                 if (decision.action == "answer_check") != (expected >= planner.threshold):
                     raise ValueError("Check planner differs from live evidence gate")

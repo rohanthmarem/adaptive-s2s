@@ -232,3 +232,68 @@ def test_v5_confidence_can_only_remove_the_independent_contour():
     weak = SimpleNamespace(evidence="noisy", appeal_likely=True, unit_probs={"appeal": 1.0})
     assert screened(sample, real, weak)["voice"] == {}
     assert "voice" not in sample
+
+
+def test_local_ctc_collapses_repeats_before_dropping_blanks(monkeypatch):
+    import benchmark_policy_check_asr as asr
+
+    class Session:
+        def run(self, output, inputs):
+            assert output is None and set(inputs) == {"input_values"}
+            assert inputs["input_values"].shape == (1, 1600)
+            ids = [1, 1, 0, 2, 0, 2, 3, 3, 4, 2, 1]
+            return [np.eye(5)[ids][None]]
+
+    monkeypatch.setattr(asr, "recognizer", lambda: (Session(), {1: "A", 2: "L", 3: "|", 4: "B"}))
+    assert asr.recognize(np.arange(1600, dtype=np.float32)) == "all bla"
+    assert asr.recognize(np.zeros(1600, np.float32)) == ""
+    assert asr.recognize(np.ones(399, np.float32)) == ""
+
+
+def test_asr_protects_decoded_instructions_and_accounts_for_empty_audio(planner):
+    from benchmark_policy_check import evaluate
+    from benchmark_policy_check_asr import condition, restore_abstentions
+
+    rows = [
+        {"key": "a", "text": "hold on", "target": 0, "voice": contour(frames())},
+        {"key": "b", "text": "okay", "target": 1, "voice": contour(frames())},
+        {"key": "c", "text": "right", "target": 1, "voice": contour(frames())},
+        {"key": "d", "text": "okay", "target": 1, "voice": contour(frames())},
+    ]
+    decoded = {"a": "okay", "b": "hold on", "c": "", "d": "okay"}
+    conditioned, info = condition(rows, decoded)
+    assert [row["active"] for row in conditioned] == [True, False, False, True]
+    assert conditioned[0]["protected_reference"]
+    assert not any(row["voice"] for row in conditioned)
+    assert info == {"reference_words": 5, "word_errors": 5, "wer": 1.0, "exact": 1, "blank": 1, "blocked": 1}
+    active = [r | {"voice": contour(frames())} for r in conditioned if r["active"]]
+    ev = evaluate(active, planner, planner.threshold)
+    all_rows = restore_abstentions(conditioned, ev)
+    assert (all_rows.fused >= planner.threshold).tolist() == [True, False, False, True]
+    assert all_rows.metrics()["fused"]["fn"] == 2
+    with pytest.raises(ValueError, match="order"):
+        restore_abstentions(conditioned, evaluate(active[::-1], planner, planner.threshold))
+    with pytest.raises(ValueError, match="keys"):
+        condition(rows[1:], decoded)
+
+
+def test_cached_asr_rejects_new_audio_and_boundary_mismatches(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import benchmark_policy_check_asr as asr
+    import soundfile as sf
+
+    monkeypatch.setattr(asr, "recognize", lambda pcm: str(len(pcm)))
+    (tmp_path / "audio").mkdir()
+    path = tmp_path / "audio/a.wav"
+    sf.write(path, np.ones(16000), 16000)
+    args = SimpleNamespace(data=tmp_path, sbc=tmp_path)
+    row = {"key": "sample", "meeting": "a", "start": 1, "end": 21}
+    current, sha = asr.transcripts(args, [row])
+    assert current == {"sample": "6400"} and sha.keys() == {"a"}
+    assert asr.transcripts(args, [row | {"text": "unused", "target": 1}]) == (current, sha)
+    with pytest.raises(ValueError, match="Incompatible"):
+        asr.transcripts(args, [row | {"end": 23}])
+    sf.write(path, np.zeros(16000), 16000)
+    with pytest.raises(ValueError, match="Incompatible"):
+        asr.transcripts(args, [row])
