@@ -1,0 +1,90 @@
+{
+  "plan": "72c8622bb5f457afb81a4cfd0e90dd3c41aee3ec67d6ed7c2541a51c50992fe3",
+  "payload_sha256": "e2aa44c9cfb0f3e1cf4960b3876b4ddcb79450a5ebeced1e4b47c6c916465510",
+  "local_sha256": "95b9002308495df4980f6cf0c05d90c22acd4a5144ac2a2fb13da090189cb2b1",
+  "payload_bytes": 7844426,
+  "unique": 13162,
+  "tiers": [
+    5864,
+    7204,
+    13162
+  ],
+  "arms": {
+    "v6_raw": 218,
+    "v6_realigned": 218,
+    "v6_aligned": 218,
+    "oracle": 218,
+    "CAST": 226,
+    "ContraProST": 1086,
+    "invariance": 48
+  },
+  "words": 1056640,
+  "max_chars": 618,
+  "code": {
+    "stress_understanding.py": "1d22ddaa1ccef988d85e9c77f4a73c8dfe1b898e74bf36bf5b2e78cb7c617459",
+    "stress_understanding_audit.py": "d3055a3cbf5b79446f4f824d112f3d2f706e7087314a66732fd2a0754d52c085",
+    "stress_understanding_compare.py": "4c7c43672b7b139bc04442047be71e6e9a3cecf68069de8a0ed6bd49c036569d",
+    "stress_understanding_eval.py": "93904b6a65724326b7d8382b64b32dfa91da5128ab11868f08e82123910c8244",
+    "stress_understanding_gpu.py": "8f500307e7c06adcc308edafd039b324490d693eae8375bac0eb346b5456fa88",
+    "stress_understanding_launch.py": "b644ddad652607ef098de9b2d0a612c6b1b70938d0b498ff17f58f685b95862f",
+    "stress_understanding_lm.py": "a11fca1b5bc2ea3a0161aece150d0656c97d09a3b8f310443e0899f249ac4a05",
+    "stress_understanding_lm_eval.py": "ceaee0f9241c292ee1bbad3760dff9d34a3967e982f0d56b019875cc6de69784",
+    "stress_understanding_source.py": "a24f11d3ea6a74c74fce24a3bc8eb96853ce19ea4a583208f02c9139219d77fe"
+  },
+  "pairs": {
+    "v6_raw": {
+      "same_words": 83,
+      "same_prompt": 79
+    },
+    "v6_realigned": {
+      "same_words": 83,
+      "same_prompt": 79
+    },
+    "v6_aligned": {
+      "same_words": 99,
+      "same_prompt": 99
+    },
+    "oracle": {
+      "same_words": 99,
+      "same_prompt": 99
+    },
+    "CAST": {
+      "same_words": 113,
+      "same_prompt": 113
+    },
+    "ContraProST": {
+      "same_words": 543,
+      "same_prompt": 543
+    }
+  },
+  "cmds": [
+    ".venv/bin/python -S -m scripts.stress_understanding_launch",
+    ".venv/bin/python -S -m scripts.stress_understanding_launch --launch",
+    ".venv/bin/python -S -m scripts.stress_understanding_lm_eval",
+    ".venv/bin/python -S -m scripts.stress_understanding_compare"
+  ],
+  "scope": {
+    "primary": [
+      "v6_realigned",
+      "cue_minus",
+      "no_cue",
+      "paired"
+    ],
+    "secondary": [
+      "identical_input",
+      "lexically_matched",
+      "above_gate",
+      "both_orders",
+      "symmetrized",
+      "cue_only",
+      "all_positions_invariance"
+    ],
+    "additional_checks": [
+      "single_stress",
+      "both_located",
+      "exact_2_sided_pair_exchange_on_byte_identical_inputs",
+      "paired_LM_minus_symbolic"
+    ],
+    "inference": "next_token_log_odds_only"
+  }
+}

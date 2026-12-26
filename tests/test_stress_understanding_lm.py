@@ -1,6 +1,7 @@
 import json
 import unittest
 
+from scripts.stress_understanding_compare import select
 from scripts.stress_understanding_eval import Input
 from scripts.stress_understanding_gpu import (
     ENDS,
@@ -125,6 +126,20 @@ class OfflineRunnerTests(unittest.TestCase):
 
 
 class PairedScoringTests(unittest.TestCase):
+    def test_reader_difference_uses_identical_matched_members(self):
+        items = {
+            "x": {"other": "y", "cluster": 1, "no_cue": ["l", "r"]},
+            "y": {"other": "x", "cluster": 1, "no_cue": ["r", "l"]},
+        }
+        model = {key: {"accuracy": 1.0, "both_orders": 1.0} for key in items}
+        numeric = select(items, list(items), {"x": 0.5, "y": 0}, model)
+        self.assertEqual(numeric["delta"]["mean"], 0.75)
+        self.assertEqual(numeric["solved_delta"]["mean"], 1)
+        self.assertEqual(numeric["exact_pair_exchange_two_sided_p"], 1)
+        items["y"]["no_cue"] = ["s", "t"]
+        different = select(items, list(items), {"x": 1, "y": 0}, model)
+        self.assertNotIn("exact_pair_exchange_two_sided_p", different)
+
     def test_order_bias_and_label_reversal(self):
         scores = {"l": (-0.1, -2.0, True), "r": (-2.0, -0.1, True)}
         direct = measure(["l", "r"], 0, scores)
@@ -215,3 +230,16 @@ class PairedScoringTests(unittest.TestCase):
         self.assertEqual(requests.keys(), prompts)
         self.assertEqual(len(requests), ENDS[-1])
         self.assertEqual(len({r["id"] for r in rows if r["arm"] == "v6_realigned"}), 218)
+        controls = {}
+        for row in rows:
+            plain = row["no_cue"]
+            self.assertNotEqual(plain[0], plain[1])
+            if row["arm"] != "invariance":
+                controls[row["arm"], row["id"]] = plain
+            for k in required(row):
+                self.assertIn(requests[k].replace("**", ""), [requests[x].replace("**", "") for x in plain])
+        for (arm, key), value in controls.items():
+            if arm == "v6_raw":
+                self.assertEqual(value, controls["v6_realigned", key])
+            if arm == "v6_aligned":
+                self.assertEqual(value, controls["oracle", key])
