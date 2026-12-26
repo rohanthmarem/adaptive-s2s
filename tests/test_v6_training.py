@@ -10,6 +10,41 @@ def include_scripts(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
+def test_retime_teacher_uses_valid_audio_and_repeats_single_tick():
+    from train_v6 import retime
+
+    targets = torch.tensor([[[1.0], [4.0], [99.0], [99.0]], [[3.0], [99.0], [99.0], [99.0]]])
+    before = torch.tensor([[1, 1, 0, 0], [1, 0, 0, 0]], dtype=torch.bool)
+    after = torch.tensor([[1, 1, 1, 1], [1, 1, 0, 0]], dtype=torch.bool)
+    actual = retime(targets, before, after)
+    torch.testing.assert_close(actual.squeeze(-1), torch.tensor([[1., 2., 3., 4.], [3., 3., 0., 0.]]))
+
+
+def test_preservation_targets_ignore_held_out_audio():
+    from train_v6 import Retention
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    model = StreamingAffect(EncoderConfig(width=32, layers=2))
+    features = torch.randn(4, 12, 42)
+    features[1] = torch.nan
+    valid = torch.ones(4, 3, dtype=torch.bool)
+    valid[2, -1] = False
+    ids = torch.tensor([0, 2, 3])
+    obj = Retention(model, features, valid, ids, 2)
+    assert model.training
+    assert not obj.targets[1].any() and not obj.targets[2, 2].any()
+    assert obj.center.isfinite().all()
+    h = obj.targets[ids].float()
+    loss = obj.loss(h, valid[ids], valid[ids], ids)
+    assert loss.item() == pytest.approx(0., abs=1e-5)
+    h = h.roll(1, 0).requires_grad_()
+    shifted = obj.loss(h, valid[ids], valid[ids], ids)
+    assert shifted > 0.1
+    shifted.backward()
+    assert h.grad.isfinite().all() and not h.grad[1, 2].any()
+
+
 def test_gain_views_follow_training_offsets_and_leave_padding_unchanged(tmp_path):
     from train_v6 import GainViews
 

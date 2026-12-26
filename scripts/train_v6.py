@@ -227,10 +227,48 @@ class ConversationBatches:
         return total
 
 
-def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0):
+def retime(targets, original, current):
+    index = torch.arange(targets.size(1), device=targets.device)
+    span = (original.sum(1, keepdim=True) - 1).clamp_min(0)
+    step = span / (current.sum(1, keepdim=True) - 1).clamp_min(1)
+    position = (step * index).minimum(span).masked_fill(~current, 0)
+    left = position.long()
+    right = (left + 1).minimum(span)
+    rows = torch.arange(len(targets), device=targets.device)[:, None]
+    output = torch.lerp(targets[rows, left].float(), targets[rows, right].float(), (position - left).unsqueeze(-1))
+    return output.masked_fill(~current.unsqueeze(2), 0)
+
+
+class Retention:
+    @torch.no_grad()
+    def __init__(self, model, x, valid, train, batch):
+        training = model.training
+        model.eval()
+        width = model.cfg.width
+        self.targets = torch.zeros((*valid.shape, width), device=x.device, dtype=torch.float16)
+        total = torch.zeros(width, device=x.device)
+        for ids in train.split(batch):
+            h = model.encode(x[ids])[0].masked_fill(~valid[ids].unsqueeze(-1), 0)
+            self.targets[ids] = h.half()
+            total += h.sum((0, 1))
+        model.train(training)
+        self.center = total / valid[train].sum()
+        if not self.center.isfinite().all():
+            raise ValueError("Invalid clean training targets")
+
+    def loss(self, h, original, current, ids):
+        target = retime(self.targets[ids], original, current)
+        distance = 1 - F.cosine_similarity(h.float() - self.center, target - self.center, dim=-1)
+        return ((distance * current).sum(1) / current.sum(1)).mean()
+
+
+def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None):
     x, mask, label, size, votes, target, *extra = data
+    original = mask
     x, mask = warp(x, mask, args.warp)
-    logits, listener, pooled = model(distort(x, mask, args.augment), mask)
+    h, _ = model.encode(distort(x, mask, args.augment))
+    pooled = model.pool(h, mask)
+    logits, listener = model.head(pooled), model.listener(pooled)
     logits = classify(logits, size)
     teacher_loss = 1 - F.cosine_similarity(projection(pooled).float(), target).mean()
     hard = F.cross_entropy(logits, label, reduction="none")
@@ -245,6 +283,8 @@ def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0):
     if critic is not None:
         discriminator, divergence = critic.objectives(pooled, size, rows)
         loss = loss + 0.25 * discriminator + args.speaker_weight * min(progress / 0.25, 1) * divergence
+    if retain is not None:
+        loss = loss + args.retain_weight * retain.loss(h, original, mask, rows)
     return loss + args.teacher_weight * teacher_loss
 
 
@@ -347,6 +387,9 @@ def train(args, data, train_ids, dev_ids, seed):
     best_epoch = 0
     name = f"{args.name}_{seed}"
     variants = GainViews(args.data, train_ids, args.gain_probability, seed) if args.gain_probability else None
+    if args.retain_weight < 0 or (args.retain_weight and not args.init):
+        raise ValueError("Representation retention requires a pretrained encoder and a positive loss weight")
+    retain = Retention(model, data[0], data[1], train_ids, args.batch) if args.retain_weight else None
     meta = {
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
@@ -375,7 +418,7 @@ def train(args, data, train_ids, dev_ids, seed):
                 batch = tuple(d[idx] for d in data)
                 if variants:
                     batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
-                loss = loss_fn(model, projection, batch, args, critic, idx, step / total)
+                loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain)
                 if spans:
                     loss = loss + args.cue_weight * spans.loss(model, cues, args.cue_batch, podcast, attributes,
                                                                args.podcast_weight)
@@ -432,6 +475,7 @@ def parse(pretraining=False):
     p.add_argument("--rav-weight", type=float, default=1.8)
     p.add_argument("--augment", type=float, default=0.8)
     p.add_argument("--gain-probability", type=float, default=0.0)
+    p.add_argument("--retain-weight", type=float, default=0.0)
     p.add_argument("--oof-weight", type=float, default=0)
     p.add_argument("--speaker-weight", type=float, default=0)
     p.add_argument("--spans", type=Path)
