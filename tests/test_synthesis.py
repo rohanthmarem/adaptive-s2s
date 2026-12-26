@@ -160,6 +160,39 @@ def fake_voice(tmp_path, create):
     return voice
 
 
+def test_finishing_preview_cannot_pass_its_late_cancellation_to_the_next_turn(tmp_path):
+    preview_started, finish_preview = Event(), Event()
+    next_started, cancelled = Event(), Event()
+    sent = []
+
+    def create(text, **kwargs):
+        if text == "Old preview.":
+            preview_started.set()
+            assert finish_preview.wait(2)
+        else:
+            next_started.set()
+            assert cancelled.wait(2)
+        return np.ones(32), OUTPUT_RATE
+
+    voice = fake_voice(tmp_path, create)
+
+    def cancel():
+        finish_preview.set()
+        next_started.wait(0.05)
+        voice.cancel()
+        cancelled.set()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        old = PhraseSynthesis(pool, voice.synthesize, lambda text, _: sent.append(text), lambda: True, cancel)
+        new = PhraseSynthesis(pool, voice.synthesize, lambda text, _: sent.append(text), lambda: True, voice.cancel)
+        old.preview("Old preview.")
+        assert preview_started.wait(1)
+        new.submit("New turn.")
+        old.preview(None)
+        new.finish()
+    assert sent == ["New turn."]
+
+
 def test_voice_warm_is_idempotent_and_preserves_speed_pause_and_sample_rate(tmp_path):
     calls = []
 

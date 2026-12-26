@@ -3,7 +3,7 @@ import sys
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar
-from threading import Event
+from threading import Event, Lock
 from types import SimpleNamespace
 
 import numpy as np
@@ -46,35 +46,40 @@ class PhraseSynthesis:
         self.is_current = is_current
         self.cancel = cancel
         self.pending: tuple[str, Future, Event] | None = None
+        self._preview_lock = Lock()
         self.confirmed: list[Future] = []
 
     def _discard(self):
         if self.pending is not None:
-            _, future, rejected = self.pending
+            _, future, closed = self.pending
             self.pending = None
-            rejected.set()
-            if not future.cancel() and self.cancel and self.is_current() and future.running():
-                self.cancel()
+            with self._preview_lock:
+                if closed.is_set():
+                    return
+                closed.set()
+                if not future.cancel() and self.cancel and self.is_current() and future.running():
+                    self.cancel()
 
-    def _render(self, phrase: str, rejected: Event | None = None):
+    def _render(self, phrase: str, closed: Event | None = None):
         def current():
-            return (rejected is None or not rejected.is_set()) and self.is_current()
+            return (closed is None or not closed.is_set()) and self.is_current()
 
-        if not current():
-            return None
         token = _speech_current.set(current)
         try:
-            return self.synthesize(phrase)
+            return self.synthesize(phrase) if current() else None
         finally:
             _speech_current.reset(token)
+            if closed is not None:
+                with self._preview_lock:
+                    closed.set()
 
     def preview(self, phrase: str | None):
         if self.pending is not None and self.pending[0] == phrase:
             return
         self._discard()
         if phrase and self.cancel is not None and self.is_current():
-            rejected = Event()
-            self.pending = phrase, self.pool.submit(self._render, phrase, rejected), rejected
+            closed = Event()
+            self.pending = phrase, self.pool.submit(self._render, phrase, closed), closed
 
     def _deliver(self, phrase: str, preview: Future | None):
         if not self.is_current():
