@@ -119,3 +119,40 @@ def test_delayed_word_probe_and_decoder_comparisons_are_separate(report):
     assert table["portable"]["mean_1_distilled"]["values"][2] == decoder["models"]["mean_1_distilled"]["cremad"]["listener_majority"]["accuracy"]
     assert table["window"]["mean_8_tone"]["values"][1] == pytest.approx(0.0854, abs=0.001)
     assert table["later"]["mean_8_tone"]["values"][1] == pytest.approx(0.108, abs=0.001)
+
+
+def test_word_panel_uses_both_orders_and_held_out_prompt_scores(report):
+    focus = report.read("focus")
+    chart = report.focus_section(focus)
+    by_id = {r["id"]: r["values"] for r in chart["rows"]}
+    assert by_id["v5"][0] == focus["systems"]["v5"]["aligned"]["all"]["balanced"]
+    assert by_id["alpha157"][1:3] == pytest.approx([397 / 415, 390 / 445])
+    focus["systems"]["v5"]["aligned"]["all"]["covered"] -= 1
+    with pytest.raises(ValueError, match="target"):
+        report.focus_section(focus)
+
+
+def test_long_note_panel_preserves_trials_units_and_missing_labels(report):
+    data = report.read("long_dev157")
+    hold, performance = report.long_sections(data)
+    cells = {r["id"]: r["values"] for r in hold["rows"]}
+    times = {r["id"]: r["values"] for r in performance["rows"]}
+    assert cells["stride32"][0] == pytest.approx(.8059, abs=.0001)
+    assert cells["turn"][1] == pytest.approx(.5737, abs=.0001)
+    assert len(cells["turn"]) == 4
+    reference = [m["modes"]["stride32"] for m in data["meetings"]]
+    assert times["stride32"][0] == pytest.approx(sum(m["compute_ms"] - m["readout_ms"] for m in reference) / 5000)
+    assert performance["unit"] == "seconds"
+    data["meetings"][1]["team"] = data["meetings"][0]["team"]
+    with pytest.raises(ValueError):
+        report.long_sections(data)
+
+
+def test_tabs_partition_the_experiments(report):
+    groups = {panel["id"]: panel["group"] for panel in report.panels()}
+    assert groups["focus"] == "Words"
+    assert groups["speaker"] == "Encoder"
+    assert groups["event"] == "Conversation"
+    assert groups["tone"] == "Tokens"
+    assert groups["decoder"] == "Reply"
+    assert all(groups[k] for k in groups)

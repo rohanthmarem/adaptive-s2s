@@ -341,6 +341,78 @@ def decode_sections():
     ]
 
 
+WORD_ROWS = {
+    "shape": "Word shape",
+    "duration": "Timing",
+    "raw": "Acoustics + timing",
+    "v5": "v5 + timing",
+    "frozen_v6": "v6 frozen + timing",
+    "alpha157": "v6 tuned + timing",
+    "codes": "4 IDs + timing",
+    "only_codes": "4 IDs only",
+    "alpha157_raw": "v6 + acoustics + timing",
+}
+
+
+def focus_section(doc):
+    rows = []
+    for key, label in WORD_ROWS.items():
+        item = doc["systems"][key]
+        source = item["aligned"]
+        all_pairs = source["all"]
+        if (all_pairs["count"], all_pairs["covered"], all_pairs["decisive"], all_pairs["ties"]) != (860, 860, 415, 445):
+            raise ValueError("Incomplete aligned target coverage")
+        if sum(fold["count"] for fold in source["excluded_actors"].values()) != 860:
+            raise ValueError("Wrong number of held-out comparisons")
+        values = [all_pairs[x] for x in ("balanced", "non_tie", "tie")]
+        values.extend([source["same_words"]["balanced"], source["across_speakers"]["balanced"],
+                       item["localization"]["aligned"]["accuracy"]])
+        rows.append(row(key, values, label=label))
+    return {"id": "focus", "label": "Emphasis", "rows": rows,
+            "metrics": ["Balanced", "Distinct", "Tie", "Same script", "Different speakers", "Marked word"]}
+
+
+def long_sections(data):
+    ids = {"turn": "Full history", "cap128": "Trim after 10.24 s",
+           "rolling": "1.28 s stride", "stride32": "2.56 s stride"}
+    meetings = data["meetings"]
+    if (data["seconds"] != 600 or data["split"] != "validation" or data["threads"] != 1 or len(meetings) != 5
+            or len({m["team"] for m in meetings}) != 5 or len({m["meeting"] for m in meetings}) != 5):
+        raise ValueError("Expected five independent ten-minute development trials")
+    results, timing = [], []
+    for key, label in ids.items():
+        values = [m["modes"][key] for m in meetings]
+        if not all(v["ticks"] == 7500 and v["tokens"] == 7498 for v in values):
+            raise ValueError("Different input length or delay")
+        events = []
+        for event in ("filled_pause", "word_end", "overlap", "laugh"):
+            scores = [v["events"][event]["ap"] for v in values if v["events"][event]["ap"] is not None]
+            events.append(sum(scores) / len(scores) if scores else None)
+        results.append(row(key, events, label=label))
+        durations = [(v["compute_ms"] - v["readout_ms"]) / 1000 for v in values]
+        if any(t <= 0 or not math.isfinite(t) for t in durations):
+            raise ValueError("Missing streaming times")
+        size = max(v["max_state_bytes"] for v in values) / 1e6
+        timing.append({"id": key, "label": label, "values": [sum(durations) / 5, *durations],
+                       "intervals": [None] * 6, "control": key == "turn",
+                       "detail": f"{label} · {size:.2f} MB max state"})
+    return [
+        {"id": "long", "label": "Long notes", "rows": results, "unit": "ap",
+         "metrics": ["Filled pause", "Word end", "Overlap", "Laughter"]},
+        {"id": "note_speed", "label": "Note speed", "rows": timing, "unit": "seconds",
+         "metrics": ["Mean ↓", *(m["meeting"] + " ↓" for m in meetings)]},
+    ]
+
+
+SUITES = {
+    "Encoder": ("clip", "speaker", "repeat", "linear", "fine"),
+    "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
+    "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
+    "Words": ("focus", "long", "note_speed"),
+    "Reply": ("decoder", "actions"),
+}
+
+
 def panels():
     paper = read("paper_comparison")
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
@@ -351,8 +423,10 @@ def panels():
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
         if (ROOT / (file + ".json")).exists():
             result.append(feedback_section(key, file, title))
+    result.extend([focus_section(read("focus")), *long_sections(read("long_dev157"))])
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
-    return [section | {"caption": captions[section["id"]]} for section in result]
+    groups = {key: label for label, members in SUITES.items() for key in members}
+    return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]
 
 
 def build(destination):

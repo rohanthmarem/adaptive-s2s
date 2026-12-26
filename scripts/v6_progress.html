@@ -25,7 +25,11 @@ button { color:var(--dim); font:inherit; cursor:pointer; border:none; background
 button:focus-visible { outline:2px solid var(--ring,var(--student)); outline-offset:2px }
 nav button { padding-bottom:3px; border-bottom:2px solid transparent }
 nav button[aria-pressed=true] { border-bottom-color:var(--student); color:var(--ink); font-weight:600 }
-#metrics { margin:12px 0 }
+#groups { gap:8px 15px }
+#groups button { font-size:13px; font-weight:550 }
+#tasks { border:none; padding:11px 0 0; gap:6px 12px }
+#tasks button[aria-pressed=true] { border-bottom-color:transparent; color:var(--student) }
+#metrics { margin:9px 0 11px }
 #metrics button { border:1px solid var(--edge); padding:4px 10px; border-radius:20px }
 #metrics button[aria-pressed=true] { color:var(--ink); background:color-mix(in srgb,var(--student) 12%,transparent); border-color:var(--student) }
 p { margin:7px 0 12px; max-width:77ch }
@@ -60,6 +64,7 @@ a { color:var(--base); text-underline-offset:3px }
 }
 </style>
 <header><h2>Adaptive speech</h2><small id="count"></small></header>
+<nav id="groups" aria-label="Benchmark group"></nav>
 <nav id="tasks" aria-label="Evaluation"></nav>
 <div id="metrics" aria-label="Metric"></div>
 <p id="scope"></p>
@@ -91,7 +96,7 @@ function render(i, metric) {
   const {id, metrics, rows} = panels[i]
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
-  const small = ['turn','event','discrete'].includes(id)
+  const small = panels[i].unit === 'ap' || ['turn','event','discrete'].includes(id)
   const seconds = panels[i].unit === 'seconds'
   const format = x => seconds ? x.toFixed(3)+' s' : small ? x.toFixed(3) : (100*x).toFixed(2) + '%'
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
@@ -101,7 +106,11 @@ function render(i, metric) {
   const chart = byId('chart')
   const referenceId = ['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5'
   const ref = visible.find(r => r.id === referenceId)
+  const groups = [...new Set(panels.map(p => p.group))]
+  const group = panels[i].group
+  controls(byId('groups'), groups, groups.indexOf(group), j => render(panels.findIndex(p => p.group === groups[j]), 0))
   controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
+  Array.from(byId('tasks').children).forEach((button,k) => {button.hidden = panels[k].group !== group})
   controls(byId('metrics'), metrics, metric, m => render(i, m))
   byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
@@ -119,7 +128,7 @@ function render(i, metric) {
     if (ci) parts.push('95% CI ' + ci.map(format).join(' – '))
     if (ref && ref !== row && row.id !== 'published') {
       const delta = x-ref.values[metric]
-      parts.push((delta>0?'+':'') + (small ? delta.toFixed(3) : (100*delta).toFixed(2)+' pp')+' vs '+ref.label)
+      parts.push((delta>0?'+':'') + (seconds ? delta.toFixed(3)+' s' : small ? delta.toFixed(3) : (100*delta).toFixed(2)+' pp')+' vs '+ref.label)
       const interval = row.paired?.[metric]
       if (interval) parts.push('Paired 95% CI ' + interval.map(v => (v*100).toFixed(2)).join(' to ') + ' pp')
     }
