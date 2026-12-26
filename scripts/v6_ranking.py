@@ -3,11 +3,20 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 import torch
 from e2v_features import ROOT, V4, V5, datasets, digest, load_features, read_turn
-from e2v_study import bootstrap, contrast, directions, earlier_ami_training, rank_hits, speaker_rows, split_indices
+from e2v_study import (
+    bootstrap,
+    contrast,
+    directions,
+    earlier_ami_training,
+    rank_hits,
+    speaker_rows,
+    split_indices,
+)
 from sklearn.decomposition import PCA
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
@@ -16,7 +25,11 @@ from v6_data import WORK
 from v6_evaluate import stem_identity
 
 from adaptive_s2s.affect_runtime import AffectRuntime
-from adaptive_s2s.causal_prosody import RANKING_AXES, extract_causal_frames, load_causal_student
+from adaptive_s2s.causal_prosody import (
+    RANKING_AXES,
+    extract_causal_frames,
+    load_causal_student,
+)
 
 BASELINE = Path("out/ranking_dataset/v4_features_cache_v3.pt")
 
@@ -39,6 +52,32 @@ def baseline(pairs):
         a, b = predict_pair_scores(model, _side_tensors(group, "a"), _side_tensors(group, "b"))
         scores.append(np.stack((a, b), axis=1))
     return np.concatenate(scores)
+
+
+def baseline_scores(pairs, out):
+    source = (Path(__file__), Path(__file__).with_name("train_v5_ranking.py"),
+              Path(__file__).resolve().parents[1] / "src/adaptive_s2s/causal_prosody.py")
+    stamp = hashlib.sha256(json.dumps([digest(BASELINE), digest(V5), digest(V4), pairs, list(RANKING_AXES)],
+                                      sort_keys=True, allow_nan=False).encode())
+    for path in source:
+        stamp.update(path.read_bytes())
+    key = stamp.hexdigest()
+    cache = out / "base_scores.npz"
+    shape = (len(pairs), 2, len(RANKING_AXES))
+    if cache.is_file():
+        with np.load(cache) as previous:
+            if str(previous["key"]) == key:
+                sides = previous["scores"]
+                if (sides.shape == shape and np.isfinite(sides).all()
+                        and hashlib.sha256(sides.tobytes()).hexdigest() == str(previous["digest"])):
+                    return sides
+    sides = baseline(pairs)
+    if sides.shape != shape or not np.isfinite(sides).all():
+        raise ValueError("Invalid v5 pair scores")
+    with NamedTemporaryFile(dir=out, delete=False) as f:
+        np.savez(f, key=key, scores=sides, digest=hashlib.sha256(sides.tobytes()).hexdigest())
+    Path(f.name).replace(cache)
+    return sides
 
 
 @torch.inference_mode()
@@ -96,8 +135,8 @@ def encode(keys, path, out):
     x = torch.from_numpy(frames)
     h = np.empty((len(keys), 2 * runtime.model.cfg.width), dtype=np.float32)
     order = np.argsort(sizes)
-    for start in range(0, len(keys), 48):
-        indices = order[start : start + 48]
+    for start in range(0, len(keys), 16):
+        indices = order[start : start + 16]
         batch = torch.nn.utils.rnn.pad_sequence([x[offsets[i]:offsets[i + 1]] for i in indices], batch_first=True)
         mask = torch.arange(batch.size(1) // 4)[None] < torch.from_numpy(sizes[indices])[:, None]
         h[indices] = runtime.model(batch.float(), mask)[2].numpy()
@@ -127,7 +166,7 @@ def fit(vectors, ids, train, valid, labels):
     delta = (vectors[ids[:, 0]] - vectors[ids[:, 1]]) @ direction
     if np.max(np.abs(delta - (x[:, 0] - x[:, 1]) @ w)) > 0.001:
         raise ValueError("PCA projection failed to collapse")
-    return delta, dict(regularization=reg, tie=tie, validation_auc=auc), direction, offset
+    return delta, {"regularization": reg, "tie": tie, "validation_auc": auc}, direction, offset
 
 
 def fusion(old, new, labels, train, valid, retain_base=False):
@@ -141,7 +180,7 @@ def fusion(old, new, labels, train, valid, retain_base=False):
         mixed = old * (1 - share) + new * (share * ratio)
         choices.append((float(roc_auc_score(labels[va] == "A", mixed[va])), share, mixed))
     auc, share, delta = max(choices, key=lambda row: row[0])
-    return delta, dict(validation_auc=auc, weight=share, scale=ratio)
+    return delta, {"validation_auc": auc, "weight": share, "scale": ratio}
 
 
 def matched_projection(old, pooled, ids, train, direction, recipe):
@@ -178,7 +217,7 @@ def run(args):
     ids = directions(pairs, turns)
     out = args.out
     out.mkdir(exist_ok=True, parents=True)
-    sides = baseline(pairs)
+    sides = baseline_scores(pairs, out)
     axis_baseline = sides[:, 0] - sides[:, 1]
     with np.load(ROOT / "causal_turns.npz") as f, np.load(ROOT / "turns.npz") as teacher:
         if not np.array_equal(f["hashes"], teacher["hashes"]):
