@@ -119,29 +119,54 @@ def logits(fitted, x):
     return F.linear(x.float(), fitted["weight"], fitted["bias"])
 
 
-def fit(features, labels, epochs=12):
+def event_batches(features, keep):
+    width = features.size(-1)
+    rows = keep.nonzero().flatten()
+    centers, scales = [], []
+    for block in features.split(16, dim=-1):
+        columns = block.reshape(-1, block.size(-1))[rows].float()
+        centers.append(columns.mean(0))
+        scales.append(columns.std(0, unbiased=False))
+    center, scale = torch.cat(centers), torch.cat(scales).clamp_min(.05)
+
+    def select(indices):
+        offsets = rows[indices]
+        return features[offsets // features.size(1), offsets % features.size(1)].reshape(-1, width).float()
+
+    return center, scale, select
+
+
+def fit(features, labels, epochs=12, *, bounded=False):
     if features.shape[:2] != labels.shape[:2] or labels.size(-1) != len(EVENTS):
         raise ValueError("Unaligned event data")
-    x = features.flatten(0, 1).float()
     y = labels.flatten(0, 1).float()
     keep = (y >= 0).any(1)
-    if not keep.all():
-        x, y = x[keep], y[keep]
+    y = y[keep]
     positive, negative = (y == 1).sum(0), (y == 0).sum(0)
     if not ((positive > 0) & (negative > 0)).all():
         raise ValueError("Both positive and negative training examples required")
-    mean = x.mean(0)
-    scale = x.std(0, unbiased=False).clamp_min(0.05)
-    scaled = (x - mean) / scale
+    if bounded:
+        mean, scale, select = event_batches(features, keep)
+
+        def normalized(indices):
+            return (select(indices) - mean) / scale
+    else:
+        x = features.flatten(0, 1).float()
+        if not keep.all():
+            x = x[keep]
+        mean = x.mean(0)
+        scale = x.std(0, unbiased=False).clamp_min(0.05)
+        scaled = (x - mean) / scale
+        select, normalized = x.__getitem__, scaled.__getitem__
     rng = torch.Generator().manual_seed(CONFIG["seed"])
-    weight = torch.zeros(len(EVENTS), x.size(-1), requires_grad=True)
+    weight = torch.zeros(len(EVENTS), features.size(-1), requires_grad=True)
     bias = (positive / negative).log().requires_grad_()
     opt = torch.optim.AdamW([weight, bias], lr=0.02, weight_decay=0.03)
-    batch_size = max(32, min(4096, len(x) // 16))
+    batch_size = max(32, min(4096, len(y) // 16))
     for epoch in range(epochs):
         opt.param_groups[0]["lr"] = 0.02 * (1 - 0.95 * epoch / epochs)
-        for idx in torch.randperm(len(x), generator=rng).split(batch_size):
-            output = F.linear(scaled[idx], weight, bias)
+        for idx in torch.randperm(len(y), generator=rng).split(batch_size):
+            output = F.linear(normalized(idx), weight, bias)
             valid = (y[idx] >= 0).float()
             loss = F.binary_cross_entropy_with_logits(output, y[idx].clamp_min(0), reduction="none")
             objective = ((loss * valid).sum(0) / valid.sum(0).clamp_min(1)).sum()
@@ -150,5 +175,7 @@ def fit(features, labels, epochs=12):
             opt.step()
     projection = weight.detach() / scale
     result = {"weight": projection, "bias": bias.detach() - projection @ mean}
-    torch.testing.assert_close(logits(result, x[:64]), F.linear(scaled[:64], weight, bias), atol=2e-5, rtol=2e-5)
+    sample = slice(64)
+    torch.testing.assert_close(logits(result, select(sample)), F.linear(normalized(sample), weight, bias),
+                               atol=2e-5, rtol=2e-5)
     return result

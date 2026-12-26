@@ -92,17 +92,22 @@ class Panel:
             return data["hidden"], data["native"]
         base = path == DEFAULT_CAUSAL_MODEL
         model = load_causal_student(path)[0].eval() if base else AffectRuntime.load(path).model
-        chunks, native = [], []
+        hidden, native, offset = None, [], 0
         for part in self.x.split(batch_size):
             if base:
                 h = model.encode_ticks(part.float())
                 native.append(torch.cat((model.event_head(h), model.overlap_head(h)), -1))
             else:
                 h = model.encode(part.float())[0]
-            chunks.append(h.half())
-        hidden = torch.cat(chunks)
+            values = h.half()
+            if values.shape[:2] != (len(part), CONFIG["window_ticks"]) or not values.isfinite().all():
+                raise ValueError("Invalid event encoder output")
+            if hidden is None:
+                hidden = values.new_empty((len(self.x), *values.shape[1:]))
+            hidden[offset:offset + len(part)] = values
+            offset += len(part)
         current = torch.cat(native) if native else None
-        if hidden.shape[:2] != (len(self.x), CONFIG["window_ticks"]) or not hidden.isfinite().all():
+        if hidden is None or offset != len(self.x):
             raise ValueError("Invalid event encoder output")
         temp = cache.with_suffix(".partial")
         torch.save({"encoder": key, "inputs": self.sha, "hidden": hidden, "native": current}, temp)
@@ -110,14 +115,15 @@ class Panel:
         return hidden, current
 
 
-def score_model(training, held, path, work, batch_size):
+def score_model(training, held, path, work, batch_size, *, bounded=False):
     a, _ = training.encode(path, work, batch_size)
     b, native = held.encode(path, work, batch_size)
     if native is not None:
         yield "v5_native", metrics(held.target, aligned(native, 0), held.teams)
     for lag in LAGS:
-        projection = fit(aligned(a, lag), training.target)
-        test = logits(projection, aligned(b, lag))
+        projection = fit(aligned(a, lag), training.target, bounded=bounded)
+        values = aligned(b, lag)
+        test = torch.cat([logits(projection, part) for part in values.split(batch_size)]) if bounded else logits(projection, values)
         if path:
             key = fingerprint(path)
             artifact = {
@@ -147,7 +153,7 @@ def run(args):
     for name, path in candidates.items():
         if path:
             data["encoders"][name] = fingerprint(path)
-        for lag, report in score_model(training, held, path, args.work, args.batch):
+        for lag, report in score_model(training, held, path, args.work, args.batch, bounded=args.bounded):
             key = lag if lag == "v5_native" else f"{name}_{lag}"
             models[key] = report
             print(key, *(round(v["average_precision"], 4) for v in report.values()), flush=True)
@@ -162,6 +168,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--bounded", action="store_true")
     parser.add_argument("--batch", type=int, default=48)
     torch.set_num_threads(1)
     run(parser.parse_args())

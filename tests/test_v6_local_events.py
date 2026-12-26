@@ -91,3 +91,16 @@ def test_event_comparison_uses_paired_teams_and_hides_missing_roles(local):
     assert report["word_end"]["ci95"] == [0.5, 0.5]
     assert report["reparans"]["ci95"] is None
     assert set(metrics(values, scores[:, :, :3], teams)) == set(local.EVENTS[:3])
+
+
+def test_bounded_projection_matches_dense_for_strided_half_and_partial_labels(local):
+    generator = torch.Generator().manual_seed(311)
+    x = torch.randn(73, 29, 80, generator=generator).half()[:, 2:-2]
+    y = (x[:, :, :5] > 0).float()
+    y[::3, :, -1] = -1
+    y[:8] = -1
+    x[:8] = torch.nan
+    expected = local.fit(x, y, epochs=3)
+    actual = local.fit(x, y, epochs=3, bounded=True)
+    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=2e-6)
+    assert torch.isnan(x[:8]).all()
