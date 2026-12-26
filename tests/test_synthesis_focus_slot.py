@@ -16,7 +16,7 @@ def sample(t, used=4000, available=7.3, free=1000, level=2):
 
 
 @pytest.mark.parametrize("change", [
-    {"available": 7.2}, {"free": 999.9}, {"used": 4000.1}, {"level": 4},
+    {"available": 7.1999}, {"free": 999.9}, {"used": 4000.1}, {"level": 4},
 ])
 def test_slot_requires_a_complete_window_after_an_unsafe_reading(change):
     stable = slot.Stability()
@@ -33,21 +33,23 @@ def test_slot_permits_decreasing_swap_and_checks_headroom_until_exit(monkeypatch
     assert not stable.ready(sample(0))
     assert not stable.ready(sample(5, used=3800))
     assert stable.ready(sample(10, used=3790))
-    readings = iter([8.0, 7.3, 7.2, 7.9])
+    assert sample(0, available=7.2).safe()
+    readings = iter([8.0, 6.7, 6.6999, 7.9])
     monkeypatch.setattr(slot, "MacMemory", lambda: SimpleNamespace(available=lambda: next(readings)))
     monitor = slot.Slot()
     assert monitor.check(1500) is None
-    assert monitor.check(1000) is None
+    assert monitor.check(900) is None
     assert monitor.check(1050) == "available_memory"
-    assert monitor.check(999) == "free_swap"
-    assert (monitor.minimum_gb, monitor.minimum_swap_mib) == (7.2, 999)
+    assert monitor.check(899) == "free_swap"
+    assert (monitor.minimum_gb, monitor.minimum_swap_mib) == (6.6999, 899)
 
 
 @pytest.mark.parametrize(("level", "available", "used", "free", "peak", "stop"), [
     (1, 7.4, 3916, 1000, 754, None),
     (1, 7.4, 3917, 1000, 500, "swap"),
-    (1, 7.4, 3900, 999, 500, "free_swap"),
-    (1, 7.2, 3900, 1050, 500, "available_memory"),
+    (2, 6.7, 3916, 900, 616, None),
+    (1, 7.4, 3900, 899, 500, "free_swap"),
+    (1, 6.6999, 3900, 1050, 500, "available_memory"),
     (2, 7.4, 3900, 1050, 755, "memory"),
     (4, 7.4, 3900, 1050, 500, "pressure"),
 ])

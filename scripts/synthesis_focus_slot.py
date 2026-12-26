@@ -14,6 +14,8 @@ from synthesis_focus_guard import swap
 
 MIN_GB = 7.2
 MIN_SWAP_MIB = 1000
+RUNNING_MIN_GB = 6.7
+RUNNING_MIN_SWAP_MIB = 900
 MAX_RSS_MIB = 755
 STABLE_SECONDS = 10
 
@@ -40,7 +42,7 @@ class MacMemory:
         if self.lib.host_statistics64(self.port, 4, ctypes.byref(self.stats), ctypes.byref(count)) or count.value < 24:
             raise OSError("Cannot read host VM statistics")
         pages = self.stats.free + self.stats.inactive + self.stats.purgeable
-        return round(pages * resource.getpagesize() / 2**30, 1)
+        return pages * resource.getpagesize() / 2**30
 
 
 @dataclass(frozen=True)
@@ -52,7 +54,7 @@ class Sample:
     free: float
 
     def safe(self):
-        return self.available > MIN_GB and self.free >= MIN_SWAP_MIB and self.pressure in (1, 2)
+        return self.available >= MIN_GB and self.free >= MIN_SWAP_MIB and self.pressure in (1, 2)
 
 
 class Stability:
@@ -82,9 +84,9 @@ class Slot:
         available = self.memory.available()
         self.minimum_gb = min(self.minimum_gb, available)
         self.minimum_swap_mib = min(self.minimum_swap_mib, free)
-        if available <= MIN_GB:
+        if available < RUNNING_MIN_GB:
             return "available_memory"
-        if free < MIN_SWAP_MIB:
+        if free < RUNNING_MIN_SWAP_MIB:
             return "free_swap"
         return None
 
@@ -114,7 +116,7 @@ class Slot:
     def start(self):
         from synthesis_focus_guard import preflight
 
-        preflight(7.3)
+        preflight(MIN_GB)
         if not self.sample().safe():
             raise SystemExit("Insufficient memory or free swap before launch")
         current = self.wait(STABLE_SECONDS + 2)
