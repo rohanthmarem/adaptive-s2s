@@ -8,6 +8,7 @@ import action_transfer_contour as c
 import action_transfer_draft as draft
 import action_transfer_readout as ro
 import numpy as np
+from action_transfer_audit import speakers
 from action_transfer_icsi import digest
 from action_transfer_stage import atomic, audio_path
 
@@ -81,6 +82,21 @@ def verified_inputs(row, keys, need_unit):
     return data, trace
 
 
+def by_track(population, safe, scores, issued):
+    if len(population) != len(safe) or not np.all(population > 0):
+        raise ValueError("Lost labeled actor")
+    summary = {}
+    for name, mask in (("single", population == 1), ("multiple", population > 1)):
+        summary[name] = {
+            "n": int(mask.sum()),
+            "safe": int(safe[mask].sum()),
+            "auc": ro.auc(safe[mask], scores[mask]),
+            "coverage": ro.share(issued, mask & safe)["rate"],
+            "fpr": ro.share(issued, mask & ~safe)["rate"],
+        }
+    return summary
+
+
 def run(expected, validation):
     choices, models = c.read_selection(expected)
     if not validation or digest(c.HOLD) != validation:
@@ -101,6 +117,7 @@ def run(expected, validation):
     arms = ["raw", selected]
     signals = []
     matched = []
+    population = []
     seconds = 0.0
     predictions = {k: [] for k in arms}
     for row, keys, idx in zip(dev.rows, dev.clip_ids, dev.selections, strict=True):
@@ -114,6 +131,8 @@ def run(expected, validation):
             predictions[arm].append(models[arm].scores(inputs))
         labels = json.loads(audio_path(row).with_suffix(".labels").read_text())
         seconds += labels["channels"] * labels["samples"] / draft.RATE
+        per_track = speakers(labels["spans"], labels["channels"])
+        population.extend(per_track[ch] for ch in keys[idx, 0])
         signals.extend(followup(labels["spans"], ch, cut, trace) for ch, cut in keys.tolist())
         available = np.zeros(len(keys), bool)
         available[idx] = True
@@ -147,6 +166,9 @@ def run(expected, validation):
                 record = report[policy]["metrics"][arm]
                 issued = ro.launch(scores, record["cut"])
                 table = tally(signals, scored, dev.safe, issued, seconds)
+                table["labeled_tracks"] = by_track(
+                    np.asarray(population), dev.safe, scores[scored], issued[scored]
+                )
                 if table["known_false"] != record["false"] or table["launched_scored"] != record["launch"]:
                     raise ValueError("Scored action mismatch")
                 result["metrics"][arm][policy] = table

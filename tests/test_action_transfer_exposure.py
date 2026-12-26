@@ -67,3 +67,14 @@ class ExposureTest(unittest.TestCase):
         ):
             risk.run("a", "")
         load.assert_not_called()
+
+    def test_track_purity_never_changes_scores_or_launch_cut(self):
+        population = np.array([1, 1, 2, 3])
+        safe = np.array([True, False, True, False])
+        scores = np.array([1.0, 0.2, 0.1, 0.7])
+        report = risk.by_track(population, safe, scores, scores >= 0.5)
+        self.assertEqual(report["single"]["auc"], 1.0)
+        self.assertEqual(report["multiple"]["fpr"], 1.0)
+        self.assertEqual(report["multiple"]["coverage"], 0.0)
+        with self.assertRaises(ValueError):
+            risk.by_track(np.array([1, 1, 2, 0]), safe, scores, scores >= 0.5)
