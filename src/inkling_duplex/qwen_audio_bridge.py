@@ -70,7 +70,7 @@ def resolve_qwen35_hidden_size(model: nn.Module) -> int:
 def resolve_qwen35_lora_targets(model: nn.Module) -> list[str]:
     linear_suffixes: set[str] = set()
     for name, module in model.named_modules():
-        if isinstance(module, nn.Linear):
+        if isinstance(module, nn.Linear) and "visual" not in name.split("."):
             linear_suffixes.add(name.rsplit(".", 1)[-1])
     matched = [s for s in QWEN35_LORA_TARGET_SUFFIXES if s in linear_suffixes]
     if not matched:

@@ -200,7 +200,12 @@ def compute_bridge_lm_loss(
 
 
 def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoModelForImageTextToText,
+        AutoTokenizer,
+        BitsAndBytesConfig,
+    )
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     kwargs: dict[str, Any] = {"device_map": "auto"}
@@ -213,7 +218,10 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
         )
     else:
         kwargs["torch_dtype"] = torch.bfloat16
-    model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
+    try:
+        model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
+    except ValueError:
+        model = AutoModelForImageTextToText.from_pretrained(model_id, **kwargs)
     model.config.use_cache = False
     return model, tokenizer
 
@@ -361,6 +369,47 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     bridge.save(args.out / "bridge.pt")
     if args.stage2_steps > 0:
         lm_model.save_pretrained(args.out / "lora")
+
+    inline_eval: dict[str, Any] | None = None
+    if getattr(args, "eval_after", False):
+        from eval_qwen35_audio import (
+            evaluate_pairwise_contrast_nll,
+            speaker_bootstrap_delta,
+        )
+
+        lm_model.eval()
+        bridge.eval()
+        shuffled_rows = make_random_shuffled_control(train_rows, seed=args.seed + 1)
+        shuffled_prepared = [
+            PreparedSample(
+                r,
+                p.prefix_ids,
+                p.user_text_ids,
+                p.suffix_ids,
+                p.reply_ids,
+                p.stop_id,
+                tick_cache.get(r.audio_path) if use_audio and r.needs_audio else None,
+            )
+            for r, p in zip(shuffled_rows, prepared, strict=True)
+        ]
+        res_text = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=False)
+        res_paired = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=use_audio)
+        res_shuf = evaluate_pairwise_contrast_nll(lm_model, bridge, shuffled_prepared, use_audio=use_audio)
+        inline_eval = {
+            "text_only_acc": res_text["accuracy"],
+            "paired_acc": res_paired["accuracy"],
+            "random_shuffled_acc": res_shuf["accuracy"],
+            "paired_mean_margin": res_paired["mean_margin"],
+            "mean_chunks_per_sec": res_paired["mean_chunks_per_sec"],
+            "paired_minus_text": speaker_bootstrap_delta(
+                res_paired["speaker_list"], res_paired["hits"], res_text["hits"]
+            ),
+            "paired_minus_shuffled": speaker_bootstrap_delta(
+                res_paired["speaker_list"], res_paired["hits"], res_shuf["hits"]
+            ),
+        }
+        print(json.dumps({"inline_eval": inline_eval}, indent=2), flush=True)
+
     result = {
         "model_id": args.model_id,
         "arm": args.arm,
@@ -370,6 +419,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "llm_dim": llm_dim,
         "lora_targets": lora_targets,
         "manifest_summary": val_summary,
+        "inline_eval": inline_eval,
         "history": history,
     }
     (args.out / "train_metrics.json").write_text(json.dumps(result, indent=2))
@@ -402,6 +452,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--no-check-files", action="store_true")
     p.add_argument("--allow-single-split", action="store_true")
+    p.add_argument("--eval-after", action="store_true")
     return p
 
 

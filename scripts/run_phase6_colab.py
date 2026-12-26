@@ -24,6 +24,7 @@ def build_colab_run_command(
     stage1_steps: int = 100,
     stage2_steps: int = 200,
     allow_single_split: bool = False,
+    eval_after: bool = True,
 ) -> list[str]:
     remote_out = f"/content/out_phase6/{arm}_{chunker}"
     remote_args = [
@@ -46,6 +47,8 @@ def build_colab_run_command(
     ]
     if allow_single_split:
         remote_args.append("--allow-single-split")
+    if eval_after:
+        remote_args.append("--eval-after")
 
     return [
         "colab-pool",
@@ -110,6 +113,7 @@ def main() -> None:
     parser.add_argument("--stage1-steps", type=int, default=100)
     parser.add_argument("--stage2-steps", type=int, default=200)
     parser.add_argument("--allow-single-split", action="store_true")
+    parser.add_argument("--no-eval-after", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
@@ -127,6 +131,7 @@ def main() -> None:
         stage1_steps=args.stage1_steps,
         stage2_steps=args.stage2_steps,
         allow_single_split=args.allow_single_split,
+        eval_after=not args.no_eval_after,
     )
     if args.dry_run:
         print(json.dumps({"command": cmd}, indent=2))
