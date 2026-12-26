@@ -24,11 +24,11 @@ def paired(hits, actors, draws=10000):
     } for i in range(panel.shape[1])]
 
 
-def validate(path, model, mode):
+def validate(path, model, mode, *, fold_seed=None):
     report = json.loads(path.read_text())
     if report.get("split", "clip") != mode or report["model_id"] != model:
         raise ValueError(f"Wrong paper evaluation: {path}")
-    seed = PROTOCOL["paper_style"]["seed"]
+    seed = PROTOCOL["paper_style"]["seed"] if fold_seed is None else fold_seed
     if report["fold_seed"] != seed or report["head_seed"] != 42 or report["epochs"] != 100:
         raise ValueError("Changed paper-style readout protocol")
     with np.load(path.with_suffix(".npz")) as data:
@@ -74,8 +74,8 @@ def track(root, mode):
         rows[name] = detail
     for row, stats in zip(rows.values(), paired(np.stack(hits, axis=1), actors), strict=True):
         row.update(stats)
-    return dict(split=mode, actors=24, clips=1440, shared_speakers=[f["shared_speakers"] for f in report["folds"]],
-                data=expected[0], head=expected[1], optimizer=expected[2], reference=REFERENCE, models=rows)
+    return {"split": mode, "actors": 24, "clips": 1440, "shared_speakers": [f["shared_speakers"] for f in report["folds"]],
+                "data": expected[0], "head": expected[1], "optimizer": expected[2], "reference": REFERENCE, "models": rows}
 
 
 if __name__ == "__main__":

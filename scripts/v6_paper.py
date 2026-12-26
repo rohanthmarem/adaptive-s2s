@@ -128,7 +128,7 @@ def build_features(args, rows, ids, frames, reference):
         x, lengths, err = causal_frames(ckpt, rows, frames[ids], args.device)
     else:
         x, lengths, err = speech_frames(rows, reference[ids], args.device)
-    data = dict(x=x, lengths=lengths, mean_error=err, fingerprint=fingerprint, clip_hash=clip_hash, source=mode)
+    data = {"x": x, "lengths": lengths, "mean_error": err, "fingerprint": fingerprint, "clip_hash": clip_hash, "source": mode}
     temp = cache.with_suffix(".partial")
     torch.save(data, temp)
     temp.replace(cache)
@@ -146,7 +146,7 @@ def speaker_folds(speakers, seed):
         yield np.flatnonzero(~(test | dev)), np.flatnonzero(dev), np.flatnonzero(test)
 
 
-def run(args):
+def run(args, *, fold_seed=None, destination=None):
     args.out.mkdir(exist_ok=True, parents=True)
     clips, frames, reference = aligned()
     ids = np.flatnonzero([r["corpus"] == "ravdess" for r in clips])
@@ -156,7 +156,7 @@ def run(args):
     if args.extract_only:
         return
     model_id = data["source"] if not args.encoder else f"{args.encoder.parent.name}_{args.encoder.stem}"
-    seed = PROTOCOL["paper_style"]["seed"]
+    seed = PROTOCOL["paper_style"]["seed"] if fold_seed is None else fold_seed
     torch.manual_seed(42)
     x = data["x"].to(device=args.device, dtype=torch.float32)
     length = data["lengths"]
@@ -167,7 +167,7 @@ def run(args):
     start = time.perf_counter()
     folds = speaker_folds(speakers, seed) if args.by_speaker else clip_folds(len(y), seed)
     for number, split in enumerate(folds):
-        train, valid, test = split
+        train, _, test = split
         if len(np.unique(np.concatenate(split))) != len(rows) or np.any(predicted[test] >= 0):
             raise ValueError("Invalid clip folds")
         report, pred = run_fold(x, weights, y, split, args.epochs)
@@ -185,7 +185,9 @@ def run(args):
                   readout_source="https://github.com/ddlBoJack/emotion2vec/tree/main/iemocap_downstream")
     print(summary, flush=True)
     result["split"] = "speaker" if args.by_speaker else "clip"
-    out = args.out / f"{model_id}{'_speaker' if args.by_speaker else ''}_{args.epochs}"
+    root = destination or args.out
+    root.mkdir(exist_ok=True, parents=True)
+    out = root / f"{model_id}{'_speaker' if args.by_speaker else ''}_{args.epochs}"
     out.with_suffix(".json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     np.savez(out.with_suffix(".npz"), ids=[r["id"] for r in rows], predicted=predicted, labels=y.cpu().numpy())
 

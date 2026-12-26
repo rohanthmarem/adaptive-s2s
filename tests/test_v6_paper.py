@@ -51,3 +51,19 @@ def test_paper_comparison_resamples_the_same_actors_for_every_model(monkeypatch)
     assert results[1]["delta_reference_ci95"] == [0, 0]
     assert results[2]["better_actors"] == 1
     assert results[2]["delta_reference_wa"] == 0.5
+
+
+def test_repeated_folds_never_inflate_the_actor_sample(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_paper_repeat import aggregate
+
+    actors = np.repeat(np.arange(3), 6)
+    a = np.stack([actors == 0, actors != 1], axis=1)
+    b = np.stack([actors == 1, actors == 0], axis=1)
+    single = aggregate(np.array([a, b]), actors)
+    many = aggregate(np.array([a, b] * 7), actors)
+    assert single == many
+    assert single[1]["better_actors"] == 2
+    assert single[1]["delta_reference_wa"] == pytest.approx(1 / 6)
+    with pytest.raises(ValueError):
+        aggregate(np.array([a, b]), actors[:-1])
