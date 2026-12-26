@@ -1,0 +1,122 @@
+{
+  "audio_source": "https://groups.inf.ed.ac.uk/ami/ICSIsignals/SPH/{meeting}/{channel}.sph",
+  "bytes": 3401801731,
+  "channels_shorter_than_mix_samples": {
+    "0": 94,
+    "42": 4,
+    "85": 1
+  },
+  "codec": "pcm,embedded-shorten-v2.00",
+  "coverage": {
+    "leakage": {
+      "both": 5733,
+      "neither": 1889,
+      "other_only": 11849,
+      "other_only_ge160": 10644,
+      "own_only": 25435,
+      "uncertain": 17183
+    },
+    "observed": {
+      "all_gate_events": 62089,
+      "duration": 13,
+      "joined": 1210,
+      "linked_tokens": 9812,
+      "no_gate_near_end": 7748,
+      "outside_join": 60879,
+      "same_speaker_before_decision": 135,
+      "same_speaker_prior": 494,
+      "truncated_context": 1,
+      "uncertain_timing": 211
+    },
+    "projected": {
+      "duration": 513,
+      "joined": 3579,
+      "linked_tokens": 9812,
+      "same_speaker_before_decision": 2304,
+      "same_speaker_prior": 2668,
+      "truncated_context": 4,
+      "uncertain_timing": 744
+    }
+  },
+  "decoder": "ffmpeg 9.0.2, one thread, source SHA-256 and decoded sample counts checked",
+  "definitions": {
+    "also_burst": "Within-frame subset with detected burst durations also within 32 ms.",
+    "leakage": "Reference activity during the last 320 ms before the detected pause. Other-only is a proxy for bleed or timing error, not direct source attribution. Other-only-ge160 is nested inside other-only.",
+    "no_other_in_cue": "Within-frame pairs with no other aligned speech or uncertain activity in either 320 ms pre-pause window.",
+    "stable_one_frame_jitter": "Within-frame pairs preserving the same primary activity targets at decision time plus and minus 32 ms.",
+    "within_frame": "Original one-to-one matched pairs further restricted to both reference duration and available gap within 32 ms."
+  },
+  "detector": "Frozen fixed RMS, 512 samples at 16 kHz, seven silent frames, no model",
+  "execution": "One guarded serial run via action_transfer_microphone.run(check). The external logging wrapper failed after printing coverage, matched counts and timing, before writing the full report. Only printed measurements and arithmetic on those counts are retained.",
+  "input_manifest_sha256": "0217a60df596a4d59e4ed7b98b27c04784068b4734b6b1d86380e6a89a084599",
+  "memory": {
+    "abort_combined_mib": 98,
+    "abort_growth_mib": 16,
+    "available_before_gb": 7.1,
+    "combined_peak_bound_mib": 58.265625,
+    "pressure_before": 2,
+    "swap_free_before_mib": 988,
+    "swap_growth_mib": 0.0
+  },
+  "other_only_ge160_share_all": 0.1714313324421395,
+  "other_only_share_all": 0.19083895698110775,
+  "other_only_share_resolved": 0.2638622901171336,
+  "physical_files": 99,
+  "protocol_sha256": "b871a0d69739a5b72cc2fc7094f6085537a216a03e8d63696127ba1ebe63b07d",
+  "recorded_utc": "2026-12-26T22:35:33Z",
+  "replay_seconds": 184.0436,
+  "reproduce": ".venv/bin/python -B -S scripts/action_transfer_microphone.py",
+  "samples": 5445520540,
+  "scope": "Favorable fixed user microphone. Previously visited pilot sessions only. Cached channels were originally selected for involvement research.",
+  "script_sha256": "cb995c70d6ed525330a46848c9b8577b389d6b285df1787df2d410fb80494d23",
+  "seconds": 340345.03375,
+  "uniquely_assigned_microphones": 99,
+  "views": {
+    "observed": {
+      "manual_contrast": {
+        "pairs": 60,
+        "within_frame": {
+          "also_burst": 17,
+          "no_other_in_cue": 3,
+          "pairs": 24,
+          "people": 8,
+          "recordings": 13,
+          "stable_one_frame_jitter": 22
+        }
+      },
+      "target": {
+        "pairs": 104,
+        "within_frame": {
+          "also_burst": 28,
+          "no_other_in_cue": 6,
+          "pairs": 46,
+          "people": 13,
+          "recordings": 20,
+          "stable_one_frame_jitter": 43
+        }
+      }
+    },
+    "projected": {
+      "manual_contrast": {
+        "pairs": 221,
+        "within_frame": {
+          "no_other_in_cue": 20,
+          "pairs": 92,
+          "people": 15,
+          "recordings": 26,
+          "stable_one_frame_jitter": 77
+        }
+      },
+      "target": {
+        "pairs": 400,
+        "within_frame": {
+          "no_other_in_cue": 16,
+          "pairs": 147,
+          "people": 16,
+          "recordings": 28,
+          "stable_one_frame_jitter": 124
+        }
+      }
+    }
+  }
+}

@@ -423,3 +423,49 @@ class Sensitivity(unittest.TestCase):
 
         long_burst = replace(item, event=replace(item.event, burst=800))
         self.assertFalse(uncontaminated(Reference([item.cue], {}), long_burst))
+
+
+class Microphones(unittest.TestCase):
+    def test_leakage_distinguishes_other_people_from_unknown_activity(self):
+        from action_transfer_microphone import leakage
+        from action_transfer_stream import Event
+
+        counts = Counter()
+        reference = Reference(
+            [
+                Span(0, 160, "y"),
+                Span(400, 500, "y"),
+                Span(810, 1050, "x"),
+                Span(1210, 1440, "x"),
+                Span(1260, 1390, "y"),
+                Span(1630, 1900, "x", uncertain=True),
+            ],
+            {},
+        )
+        decisions = [Event(544 + 400 * i, 160, 0, 0) for i in range(6)]
+        leakage(reference, "x", decisions, counts)
+        self.assertEqual(
+            dict(counts),
+            {"other_only_ge160": 1, "other_only": 2, "own_only": 1, "both": 1, "uncertain": 1, "neither": 1},
+        )
+
+    def test_sphere_metadata_and_decoded_sample_count(self):
+        from unittest.mock import patch
+
+        from action_transfer_microphone import decode, inspect_header
+
+        header = (
+            b"NIST_1A\n   1024\nchannel_count -i 1\nsample_count -i 513\nsample_rate -i 16000\n"
+            b"sample_n_bytes -i 2\nsample_coding -s26 pcm,embedded-shorten-v2.00\nend_head\n"
+        )
+        self.assertEqual(inspect_header(header), 513)
+        with self.assertRaises(ValueError):
+            inspect_header(header.replace(b"16000", b"8000"))
+        with patch("action_transfer_microphone.subprocess.Popen") as call:
+            proc = call.return_value.__enter__.return_value
+            proc.wait.return_value = 0
+            proc.stdout = io.BytesIO(bytes(1026))
+            self.assertEqual(decode("dummy", 513, lambda pid: None), bytes([0]))
+            proc.stdout = io.BytesIO(bytes(1024))
+            with self.assertRaises(ValueError):
+                decode("dummy", 513, lambda pid: None)
