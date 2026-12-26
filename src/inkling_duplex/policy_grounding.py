@@ -79,6 +79,23 @@ _ONGOING = re.compile(
     r"\b(?:from now on|always (?:answer|reply|speak|respond)|for the rest of|every answer)\b"
 )
 _ROUTE = re.compile(r"\b(?:(?:flight|train|bus|route) ((?:[a-z]{1,3} ?)?\d+)|([a-z]{2,3}\d{2,5}))\b")
+_COST = re.compile(r"\b(?:price|cost|rate|fee|fare|tax|charge|per night|how much)\b")
+_VEHICLE = re.compile(r"\b(?:flights?|airlines?|plane|train|bus|shuttle|airport|layovers?|itinerary)\b")
+_ENTERTAINMENT = re.compile(r"\b(?:concert|show|performance|game|match|movie|screening)\b")
+_OFFER = re.compile(r"[$£€]\d|\b(?:fare|costs?|dollars?|euros?|pounds?|layovers?)\b")
+_ACKNOWLEDGEMENT = re.compile(r"^(?:okay|ok|thanks|thank you|got it|i see|all right)[,.!] +", re.IGNORECASE)
+_GENERAL = re.compile(r"^(?:when|(?:at )?what time) (?:is|does|will) an? ")
+_SCHEDULE = re.compile(
+    r"^(?:(?:at )?what time|when|what is (?:the|my|our) .*(?:arrival|departure|start|time)|"
+    r"(?:arrival|departure) time)\b(?! (?:did|was|were|have|had)\b)"
+)
+_ARRIVAL = re.compile(r"\b(?:arriv(?:e|es|ing|al)|land(?:s|ing)?|reach|gets? (?:there|in)|come to)\b")
+_DEPARTURE = re.compile(r"\b(?:leav(?:e|es|ing)|depart(?:s|ing|ure)?|tak(?:e|es|ing) off)\b")
+_CLOCK = re.compile(
+    r"\b(?:\d{1,2}:\d\d(?:[ap]m)?|\d{1,2} ?[ap]m|noon|midnight|o'clock|"
+    r"(?:at|around|about|by) (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:[01]?\d|2[0-3])(?!:))|"
+    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) [ap]m)\b"
+)
 _ENVIRONMENTS = {
     "dev": ("dev", "development", "local", "localhost"),
     "test": ("test", "testing"),
@@ -166,9 +183,63 @@ def _defer_to_history(field: str, query: str, turn: Turn) -> bool:
     return False
 
 
-def grounded_lookup(text: str, history: Sequence[Turn] = ()) -> ReplyPlan | None:
+def _schedule_field(query: str, history: Sequence[Turn]) -> str | None:
+    if not _SCHEDULE.match(query):
+        return None
+    if _VEHICLE.search(query) or (
+        re.search(r"\b(?:it|we|i|us|arrival|departure)\b", query)
+        and any(_VEHICLE.search(t.text.casefold()) for t in history[-6:])
+    ):
+        if _ARRIVAL.search(query):
+            return "arrival"
+        if _DEPARTURE.search(query):
+            return "departure"
+    if re.search(r"\b(?:starts?|begins?)\b", query) and (
+        _EVENT.search(query)
+        or _ENTERTAINMENT.search(query)
+        or (
+            "it" in query.split()
+            and any(
+                _EVENT.search(t.text.casefold()) or _ENTERTAINMENT.search(t.text.casefold())
+                for t in history[-6:]
+            )
+        )
+    ):
+        return "start"
+    return None
+
+
+def _possible_time(field: str, history: Sequence[Turn]) -> bool:
+    other = {"arrival": _DEPARTURE, "departure": _ARRIVAL}.get(field)
+    duration = any(re.search(r"\b(?:hours?|minutes?)\b", t.text, re.IGNORECASE) for t in history)
+    for turn in history:
+        if turn.role == "assistant" and _UNCERTAIN.search(turn.text.casefold()):
+            continue
+        for clause in re.split(r"(?<=[.?!;])\s+", turn.text.casefold()):
+            clocks = list(_CLOCK.finditer(clause))
+            if (
+                field == "arrival"
+                and len(clocks) == 1
+                and not duration
+                and turn.role == "assistant"
+                and _VEHICLE.search(clause)
+                and _OFFER.search(clause)
+                and not _ARRIVAL.search(clause)
+            ):
+                continue
+            start = 0
+            for clock in clocks:
+                if duration or not other or not other.search(clause, start, clock.start()):
+                    return True
+                start = clock.end()
+    return False
+
+
+def _lookup(text: str, history: Sequence[Turn], *, schedules: bool) -> ReplyPlan | None:
     turn = ReplyTurn.parse(text)
     clean = _PREAMBLE.sub("", turn.clean)
+    if schedules:
+        clean = _ACKNOWLEDGEMENT.sub("", clean)
     if re.search(r"""[.,;!?]\s|["“”]|\s['‘]|<\s*\|""", clean):
         return None
     request = ReplyTurn.parse(clean)
@@ -176,13 +247,32 @@ def grounded_lookup(text: str, history: Sequence[Turn] = ()) -> ReplyPlan | None
     if protected and protected.action not in {"unknown", "answer", "plain"}:
         return None
     query = _request_words(request.words)
-    if query == request.words and not query.startswith(("what ", "which ", "how ", "when ")):
+    if schedules:
+        query = query.removeprefix("and ")
+        if _COST.search(query) or _GENERAL.search(query):
+            return None
+    time_field = _schedule_field(query, history) if schedules else None
+    if (
+        not time_field
+        and query == request.words
+        and not query.startswith(("what ", "which ", "how ", "when "))
+    ):
         return None
-    if _QUALIFIED.search(query) or not (field := _field(query)):
+    if _QUALIFIED.search(query) or not (field := time_field or _field(query)):
         return None
     if any(_defer_to_history(field, query, prior) for prior in history):
+        return None
+    if (
+        schedules
+        and field in {"arrival", "departure", "start"}
+        and (_CLOCK.search(query) or _possible_time(field, history))
+    ):
         return None
     reply = (
         "I'd need a reference time zone to compare." if field == "zone" else "I don't have that detail here."
     )
     return turn.plan("unknown", reply)
+
+
+def grounded_lookup(text: str, history: Sequence[Turn] = ()) -> ReplyPlan | None:
+    return _lookup(text, history, schedules=True)

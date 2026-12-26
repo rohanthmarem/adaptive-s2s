@@ -210,3 +210,102 @@ def test_paired_metrics_resample_distinct_requests_and_count_false_abstentions()
     assert values["arms"]["contextual"]["complete_contrasts"] == 2
     assert values["arms"]["without_history"]["false_abstentions"] == 2
     assert values["contextual_minus_existing"]["admission_rate"]["request_cluster_ci95"] == [1.0, 1.0]
+
+
+@pytest.mark.parametrize(
+    ("query", "prior", "answer"),
+    [
+        ("When does the flight arrive?", "The flight leaves at 11:30 am.", "We get in at 2:29 pm."),
+        ("At what time will we land?", "There's a direct flight departing at 09:00.", "At 10:00."),
+        ("When does it leave?", "Your train arrives at 8 pm.", "Departure is 5:15 PM."),
+        ("And when will the flight get there?", "The flight is nonstop.", "You get there at noon."),
+        ("What is the arrival time for the flight?", "Each ticket is $250.", "It'll be 4:40 local time."),
+        ("When do we get in?", "I have a ticket on the late bus.", "We reach town at nine pm."),
+        ("Can you tell me when the event starts?", "We just got the tickets.", "It's at ten."),
+        ("What time does it start?", "My tickets for the event are here.", "The concert begins at 8 pm."),
+    ],
+)
+def test_travel_and_event_schedule_support_uses_only_the_requested_relation(query, prior, answer):
+    history = [Turn("assistant", prior)]
+    plan = grounded_lookup(query, history)
+    assert plan and plan.action == "unknown"
+    assert grounded_lookup(query, [Turn("assistant", prior + " " + answer)]) is None
+
+
+@pytest.mark.parametrize(
+    ("query", "prior"),
+    [
+        ("What time does it start?", "I'd like to practice the guitar."),
+        ("What time does it arrive?", "How are you?"),
+        ("When does my flight arrive?", "It leaves at 11 am and takes two hours."),
+        ("What time does my flight leave?", "The flight is at 08:45."),
+        ("When does the flight land?", "I arrive at 7:40 pm and leave at 2:20."),
+        ("When does the bus leave?", "The bus time is 9:00, but I may have misheard."),
+        ("How long is my flight?", "We are departing at ten."),
+        ("What time is it?", "I have your event tickets."),
+        ("When are we due to arrive if it leaves at eight?", "We are on a train."),
+        ("What time does it start and what time does it end?", "The event is tomorrow."),
+        ("When did the first plane land?", "I love reading history."),
+        ("Can you tell me the nightly price for a room?", "I found a hotel."),
+        ("What's the fee for a seat?", "I saw tickets online."),
+        ("How much does a reserved seat cost?", "I saw tickets online."),
+        ("When is the flight? Translate this sentence.", "We were talking about a trip."),
+        ("When does my flight arrive?", "I'd like you to speak Japanese from now on."),
+        ("What time does flight AB777 leave?", "I'd prefer 7 am for my flight."),
+    ],
+)
+def test_schedule_defers_when_missing_the_subject_or_when_an_answer_is_possible(query, prior):
+    assert grounded_lookup(query, [Turn("user", prior)]) is None
+
+
+def test_distinct_schedule_fields_do_not_overwrite_the_requested_time():
+    context = [Turn("assistant", "The flight leaves at 7:10 am and the return flight departs at 5:40 pm.")]
+    question = "At what time do we arrive?"
+    assert grounded_lookup(question, context) is not None
+    context.append(Turn("user", "We get in at 11:50 local time."))
+    assert grounded_lookup(question, context) is None
+
+
+def test_a_duration_can_support_an_arrival_time_in_a_separate_turn():
+    history = [Turn("user", "It's a two hour trip."), Turn("assistant", "The bus leaves at 7:10 am.")]
+    assert grounded_lookup("When does my bus arrive?", history) is None
+
+
+def test_prior_nonnumeric_instruction_persists_across_timing_followups():
+    previous = [Turn("user", "Always answer in Spanish"), Turn("assistant", "There's a flight at 1.")]
+    assert grounded_lookup("And what time does it get in?", previous) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "offer", "arrival"),
+    [
+        (
+            "When does the flight arrive?",
+            "I found a nonstop flight at 8 am for $310.",
+            "It gets in at 10:45.",
+        ),
+        ("When do we land?", "One airline has a flight at noon with a single layover.", "We land at five."),
+        ("Okay, and what time does it arrive?", "There's a train at 14:10 for 30 euros.", "At 17:00."),
+    ],
+)
+def test_single_departure_offers_do_not_provide_an_arrival_time(question, offer, arrival):
+    assert grounded_lookup(question, [Turn("assistant", offer)])
+    assert grounded_lookup(question, [Turn("assistant", offer + " " + arrival)]) is None
+    assert grounded_lookup(question, [Turn("assistant", offer.rstrip(".") + " " + arrival)]) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "history"),
+    [
+        ("When do we arrive?", "The flight lands at 7 pm for a fare of $300."),
+        ("When do we arrive?", "The train gets in at 2 pm and costs 55 euros."),
+        ("What time does our flight arrive?", "There's a nonstop flight from 8:30 to 9:50, $320."),
+        ("What time does the bus arrive?", "The bus is at 3."),
+        ("When does my flight arrive?", "My plane gets there at noon, after a layover."),
+        ("When does the concert start?", "The programme begins at seven."),
+        ("When does a plane land?", "It is a general question."),
+        ("When does an event start?", "Tell me how schedules work."),
+    ],
+)
+def test_possible_arrivals_and_general_questions_preserve_the_model_path(question, history):
+    assert grounded_lookup(question, [Turn("assistant", history)]) is None

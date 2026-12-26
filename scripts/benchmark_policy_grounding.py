@@ -22,6 +22,7 @@ DEST = Path("experiments/policy")
 CASES = DEST / "grounding_cases.json"
 PROTOCOL = DEST / "grounding_protocol.json"
 FREEZE = DEST / "grounding_freeze.json"
+RELEASE = DEST / "grounding_sgd_freeze.json"
 SCRATCH = Path("out/policy/grounding")
 RUNTIME = Path("src/inkling_duplex/policy_grounding.py")
 RUNNER = Path("scripts/benchmark_policy_grounding.py")
@@ -270,11 +271,19 @@ def run(stage):
     if stage == "freeze":
         save(FREEZE, inputs)
         return inputs
-    if stage != "development" and inputs != json.loads(FREEZE.read_text()):
-        raise ValueError("Rules or evaluation changed since freeze")
+    changed = stage != "development" and inputs != json.loads(FREEZE.read_text())
+    if changed:
+        release = json.loads(RELEASE.read_text()) if RELEASE.is_file() else {}
+        if release.get("synthetic") != inputs or release.get("parent_sha256") != digest(FREEZE):
+            raise ValueError("Rules or evaluation changed since freeze")
     result = controls(protocol) if stage == "controls" else contrasts(stage, protocol)
     if stage == "development":
         save(SCRATCH / "development.json", result | {"inputs": inputs})
+    elif changed:
+        prior = json.loads((DEST / f"grounding_{stage}.json").read_text())
+        if result | {"freeze_sha256": digest(FREEZE)} != prior:
+            raise ValueError("Updated policy changed the original audit results")
+        save(SCRATCH / f"regression_{stage}.json", result | {"freeze_sha256": digest(RELEASE)})
     else:
         save(DEST / f"grounding_{stage}.json", result | {"freeze_sha256": digest(FREEZE)})
     return result
