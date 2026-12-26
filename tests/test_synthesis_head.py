@@ -46,6 +46,8 @@ def test_quietest_point_before_weak_attack_is_preserved_with_lookbehind():
 @pytest.mark.parametrize("phrase", [
     *BACKCHANNEL_CLIPS, "Got it,", "Oh, okay.", "I see.", "Sounds good!", "Oh no,", "Uh-huh.",
     "Thanks.", "Absolutely.", "Of course.", "Understood.", "Got it, let's go.", "Sure, I can help.", "",
+    "Got it thanks!", "Thank you so much!", "Mm hmm. I understand.", "Yes of course!", "I hear you now.",
+    "No problem.", "That makes sense.", "Sounds good to me.", "‘I   understand now.’",
 ])
 def test_acknowledgements_keep_their_entire_waveform(phrase):
     audio = clip()

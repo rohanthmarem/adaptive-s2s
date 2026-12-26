@@ -9,15 +9,15 @@ MAX_SKIP = OUTPUT_RATE * 40 // 1000
 MARGIN = OUTPUT_RATE * 8 // 1000
 SILENT_PEAK = 0.001
 ACKNOWLEDGEMENT = re.compile(
-    r"^(?:got it|sounds good|all right|i (?:see|understand|hear you)|understood|acknowledged|gotcha|"
-    r"absolutely|of course|thanks|thank you|oh[, ]+(?:okay|no|nice)|ok(?:ay)?|sure|alright|well|"
-    r"yeah|yep|yes|right|mm-hmm|uh-huh)(?:\s*[,;:.!?…—–]|$)",
+    r"^(?:(?:i )?got it|sounds good|all right|i (?:see|understand|hear you)|understood|acknowledged|gotcha|"
+    r"absolutely|of course|thanks|thank you|no problem|that makes sense|oh[, ]+(?:okay|no|nice)|"
+    r"ok(?:ay)?|sure|alright|well|yeah|yep|yes|right|mm[- ]?hmm|uh[- ]?huh)(?=\s|[,;:.!?…—–]|$)",
     re.IGNORECASE,
 )
 
 
 def eligible_opening(phrase: str) -> bool:
-    text = phrase.strip()
+    text = " ".join(phrase.split()).lstrip("\"'“‘")
     return bool(text) and not is_backchannel(text) and not ACKNOWLEDGEMENT.match(text)
 
 
