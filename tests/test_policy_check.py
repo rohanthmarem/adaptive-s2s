@@ -135,3 +135,36 @@ def test_matched_pairs_require_identical_words_and_local_speaker_without_reusing
     assert report["n"] == 3
     assert report["aligned"]["ap"] > report["shuffled_mean"]["ap"]
     assert cluster_effect(evaluation, draws=64)["groups"] == 2
+    one_group = cluster_effect(evaluation.subset(np.arange(len(rows)) < 3), draws=64)
+    assert one_group["bootstrap_draws"] == 0 and one_group["group_ci95"] is None
+
+
+def test_mrda_transfer_excludes_prior_qualification_acts_and_compound_dialogue_acts():
+    from benchmark_policy_check_mrda import intent
+    from policy_icsi import TAGS
+
+    assert intent("s") == "statement"
+    assert intent("qy^d^rt") == "declarative"
+    assert intent("qw") == "question"
+    assert intent("s|qy") is None and intent("qw.%--") is None
+    assert all(intent(tag) is None for tag in TAGS)
+
+
+def test_requests_hide_targets_and_keep_turn_context_identical(planner):
+    from policy_check_prompts import requests, score
+
+    prior = (("assistant", "We can use the new slot."),)
+    jobs = requests(planner, "case", prior, "okay", frames(), frames(-1))
+    prompts = {job["arm"]: job["prompt"] for job in jobs}
+    assert prompts["fused"] != prompts["swapped"]
+    assert prompts["text"] == prompts["weak"] == prompts["none"] == prompts["swapped"]
+    assert all("We can use the new slot." in prompt and "SBC" not in prompt for prompt in prompts.values())
+    replies = [job | {"reply": job["action"]} for job in jobs]
+    summary, blind, lookup = score(
+        replies, [{"id": "case", "history": prior, "text": "okay", "target": 1}], {}
+    )
+    assert summary["different_from_fused"]["swapped"] == 1
+    assert len(lookup) == 2
+    assert all(set(item) == {"id", "history", "text", "a", "b"} for item in blind)
+    with pytest.raises(ValueError, match="Incomplete"):
+        score(replies[:-1], [], {})

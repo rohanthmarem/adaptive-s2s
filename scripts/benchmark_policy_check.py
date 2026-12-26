@@ -102,6 +102,8 @@ def cluster_effect(evaluation, draws=2000):
     teams, idx = np.unique([row["team"] for row in evaluation.rows], return_inverse=True)
     k = len(teams)
     y, fused, text = evaluation.y, evaluation.fused, evaluation.words
+    if k < 2:
+        draws = 0
     counts = np.random.default_rng(42).multinomial(k, np.full(k, 1 / k), size=draws)
     deltas = []
     for start in range(0, draws, 32):
@@ -118,7 +120,7 @@ def cluster_effect(evaluation, draws=2000):
         "groups_improved": sum(delta > 0 for delta in per_team),
         "bootstrap_draws": int(np.isfinite(deltas).sum()),
         "ap_delta": float(average_precision_score(y, fused) - average_precision_score(y, text)),
-        "group_ci95": np.nanquantile(deltas, [0.025, 0.975]).tolist(),
+        "group_ci95": np.nanquantile(deltas, [0.025, 0.975]).tolist() if draws else None,
     }
 
 
