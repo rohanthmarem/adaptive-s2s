@@ -113,9 +113,11 @@ def loop_placement(count):
     return rf"blk\.({cpu_layers})\.ffn_.*_exps\.weight=CPU"
 
 
-def server_command(args):
+def server_command(args, *, append_prefill=False):
     if args.ctx <= 0:
         raise ValueError("Specify a positive context length")
+    if append_prefill and args.profile == "reference":
+        raise ValueError("Append prefill needs the b13718 server")
     if args.profile == "resident" and not args.base_gguf:
         raise ValueError("Specify a GGUF that fits entirely on Metal with --base-gguf")
     model = args.base_gguf or cached_model()
@@ -171,6 +173,8 @@ def server_command(args):
         ]
     elif args.profile == "reference":
         command.extend(["--n-cpu-moe", str(args.reference_cpu_layers)])
+    if append_prefill:
+        command.extend(["--ctx-checkpoints", "0"])
     return command
 
 
@@ -220,7 +224,7 @@ def monitor_memory(proc, initial, record=None):
 
 
 def serve(args):
-    command = server_command(args)
+    command = server_command(args, append_prefill=args.append_prefill)
     initial = memory_sample()
     check_sample(initial)
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -235,6 +239,11 @@ def main():
     parser = argparse.ArgumentParser(description="Run the local Inkling voice adapter on a single Metal slot.")
     parser.add_argument("action", choices=("install", "fetch-q2", "serve"))
     add_server_options(parser)
+    parser.add_argument(
+        "--append-prefill",
+        action="store_true",
+        help="Pair with Inkling(append_prefill=True) for one committed prefix per turn. Revisions require a full prefill.",
+    )
     args = parser.parse_args()
     if args.action == "install":
         install_server()

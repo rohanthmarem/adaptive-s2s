@@ -52,6 +52,16 @@ def test_cache_single_slot_and_warmup(tmp_path):
         server_command(args)
 
 
+def test_append_prefill_disables_only_rolling_checkpoints(tmp_path):
+    args = server_args(tmp_path, "loop")
+    default = server_command(args)
+    assert "--ctx-checkpoints" not in default
+    assert server_command(args, append_prefill=True) == [*default, "--ctx-checkpoints", "0"]
+    args.profile = "reference"
+    with pytest.raises(ValueError, match="b13718"):
+        server_command(args, append_prefill=True)
+
+
 def test_reference_distinguishes_original_layout_from_lower_metal_run(tmp_path):
     args = server_args(tmp_path, "reference")
     assert args.reference_cpu_layers == 20

@@ -67,6 +67,85 @@ def test_prime_matches_the_stable_part_of_a_rendered_turn(tagged):
         assert llm.prime(system, turns=history, partial_user=text) == len(expected.encode())
 
 
+def test_append_prefill_ignores_interim_asr_and_forwards_the_complete_revised_turn():
+    system = "Speak briefly." + RANKING_GUIDANCE
+    history = [Turn("user", "Hi"), Turn("assistant", "Hello!")]
+    text = 'Cancel the "café" booking.'
+    cue = f"{json.dumps(text, ensure_ascii=False)} w1-w4 urgency=high evidence=good"
+    prompt = render_prompt(system, history + [Turn("user", text, cue)], effort=0.5)
+    prefix = prompt.removesuffix(cue + END + MODEL + TEXT)
+    lora = [{"id": 0, "scale": 1.0}]
+    calls = []
+
+    def server(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if request.url.path == "/tokenize":
+            assert body["content"] == prefix
+            return httpx.Response(200, json={"tokens": list(prefix.encode())})
+        assert body["id_slot"] == 1 and body["lora"] == lora and body["cache_prompt"]
+        if not body.get("stream"):
+            assert bytes(body["prompt"]).decode() == prefix
+            assert body["n_predict"] == 1
+            return httpx.Response(200, json={"content": "Discard this prediction"})
+        assert body["prompt"] == prompt
+        return httpx.Response(200, text='data: {"content":"Which booking?","stop":true}\n\n')
+
+    llm = Inkling(slot=1, lora=lora, ban_thinking=False, append_prefill=True)
+    llm._stop_ids = set()
+    llm.client.close()
+    with httpx.Client(transport=httpx.MockTransport(server)) as llm.client:
+        assert llm.prime(system, 0.5, history) == len(prefix.encode())
+        assert llm.prime(system, 0.5, history, "Confirm the hotel tomorrow") == 0
+        assert llm.prime(system, 0.5, history, "Cancel the hotel") == 0
+        assert llm.complete(prompt) == "Which booking?"
+        assert len(calls) == 3
+
+
+def test_append_prefill_does_not_replay_stale_text_after_abort_or_adapter_change():
+    prompts = []
+    old = render_prompt("old system", [Turn("user", "Book it")])
+    revised = render_prompt("new system", [Turn("user", "Stop")])
+
+    class Interrupted(httpx.SyncByteStream):
+        closed = False
+
+        def __iter__(self):
+            yield b'data: {"content":"First"}\n\n'
+            raise AssertionError("Read from an aborted reply")
+
+        def close(self):
+            self.closed = True
+
+    interrupted = Interrupted()
+
+    def server(request):
+        body = json.loads(request.content)
+        if request.url.path == "/lora-adapters":
+            return httpx.Response(200, json={})
+        if request.url.path == "/tokenize":
+            return httpx.Response(200, json={"tokens": list(body["content"].encode())})
+        if not body.get("stream"):
+            return httpx.Response(200, json={"content": "stale"})
+        prompts.append((body["prompt"], body["lora"][0]["scale"]))
+        if body["prompt"] == old:
+            return httpx.Response(200, stream=interrupted)
+        return httpx.Response(200, text='data: {"content":"Stopped.","stop":true}\n\n')
+
+    llm = Inkling(lora=[{"id": 0, "scale": 1.0}], ban_thinking=False, append_prefill=True)
+    llm._stop_ids = set()
+    llm.client.close()
+    with httpx.Client(transport=httpx.MockTransport(server)) as llm.client:
+        llm.prime("old system")
+        stream = llm.stream(old)
+        assert next(stream) == "First"
+        stream.close()
+        assert interrupted.closed
+        llm.set_lora([{"id": 0, "scale": 0.0}])
+        assert llm.complete(revised) == "Stopped."
+        assert prompts == [(old, 1.0), (revised, 0.0)]
+
+
 def test_tinker_control_tags_are_single_tokens_but_their_names_are_text():
     pytest.importorskip("tml_renderers")
     llm = TinkerInkling()

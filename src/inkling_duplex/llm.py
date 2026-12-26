@@ -134,6 +134,8 @@ class Inkling:
         slot: int = 0,
         lora: list[dict] | None = None,
         ban_thinking: bool = True,
+        *,
+        append_prefill: bool = False,
     ):
         self.url = url.rstrip("/")
         self.max_tokens = max_tokens
@@ -141,6 +143,7 @@ class Inkling:
         self.slot = slot
         self.lora = lora
         self.ban_thinking = ban_thinking
+        self.append_prefill = append_prefill
         self.client = httpx.Client(timeout=120)
         self._thinking_token_id: int | None = None
         self._stop_ids: set[int] | None = None
@@ -245,6 +248,8 @@ class Inkling:
         return response.json()["tokens"]
 
     def prime(self, system: str, effort: float = 0.0, turns: list[Turn] | None = None, partial_user: str = "") -> int:
+        if self.append_prefill and partial_user:
+            return 0
         history = "".join(f"{USER if t.role == 'user' else MODEL}{TEXT}{t.rendered_text}{END}" for t in turns or [])
         partial = stable_prefix(partial_user)
         if partial and RANKING_GUIDANCE in system:
@@ -253,7 +258,7 @@ class Inkling:
 
     def prime_prefix(self, text: str) -> int:
         prefix = self.tokenize(text)
-        filler = self.tokenize(" so so so so")[:4]
+        filler = [] if self.append_prefill else self.tokenize(" so so so so")[:4]
         body: dict = {"prompt": prefix + filler, "id_slot": self.slot, "n_predict": 1, "cache_prompt": True}
         if self.lora is not None:
             body["lora"] = self.lora
