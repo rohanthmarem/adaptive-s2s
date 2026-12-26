@@ -1,0 +1,15 @@
+{
+  "subset": "experiments/encoder_v6/boundary_protocol.json",
+  "baseline": "https://huggingface.co/pipecat-ai/smart-turn-v3",
+  "revision": "f766f81d3cfdf7737ac64aad813d91bbfd56bf93",
+  "sha256": "ab8dc64b88713f90b571c15b714bd1330e6c883cad8763dacf65c9376dc539be",
+  "signal": "identical last eight seconds, stop 200 to 280 ms after the word, fresh acoustic state",
+  "controls": ["smart_turn_v3_2", "v5", "raw_frames", "shuffled_audio_within_last_word"],
+  "features": "no transcript, word timestamps, speaker or gap duration supplied to the readout",
+  "target": "next annotated speaker differs",
+  "primary": "within-team AUROC delta over Smart Turn, then mean across teams",
+  "secondary": ["pooled AUROC", "Brier score", "false release risk among top 25 percent of predicted changes"],
+  "intervals": "10000 paired bootstrap draws over held-out teams",
+  "selector": "none",
+  "limitations": ["manual pause trigger", "speaker change includes backchannels", "not a ground-truth assistant endpoint"]
+}
