@@ -48,3 +48,25 @@ def test_ssl_only_never_includes_emotion_labels_or_conversation_labels(validate,
     command = capsys.readouterr().out
     assert "development.npz" not in command and "spans.npz" not in command
     assert "unit.npz" in command and "--pretrain-only" in command
+
+
+def test_rehearsal_samples_match_only_the_supplied_shards(validate, tmp_path):
+    import numpy as np
+    from run_v6_colab import rehearsal
+
+    records = []
+    for i in range(2):
+        path = tmp_path / f"ssl_{i}.npz"
+        x = np.full((8, 64, 4, 42), i, np.int8)
+        np.savez(path, x=x, speech=np.ones(8))
+        records.append({"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "examples": 8})
+    manifest = tmp_path / "ssl.json"
+    manifest.write_text(json.dumps({"shards": records}))
+    with np.load(rehearsal(tmp_path, tmp_path, 12)) as subset:
+        assert set(subset.files) == {"x", "split", "index_sha"}
+        assert subset["x"].shape == (12, 64, 4, 42)
+        assert set(np.unique(subset["x"])) == {0, 1}
+        assert str(subset["index_sha"]) == hashlib.sha256(manifest.read_bytes()).hexdigest()
+    path.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="checksum"):
+        rehearsal(tmp_path, tmp_path, 12)

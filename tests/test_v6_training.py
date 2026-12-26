@@ -45,6 +45,31 @@ def test_preservation_targets_ignore_held_out_audio():
     assert h.grad.isfinite().all() and not h.grad[1, 2].any()
 
 
+def test_conversation_rehearsal_only_uses_the_initial_encoders_training_set(tmp_path):
+    from train_v6 import Rehearsal
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    model = StreamingAffect(EncoderConfig(width=16, layers=1, dropout=0.0)).train()
+    path = tmp_path / "training.npz"
+    data = np.random.default_rng(1).integers(-80, 80, (5, 64, 4, 42), dtype=np.int8)
+    np.savez(path, x=data, index_sha="index", split="train")
+    with pytest.raises(ValueError, match="pretraining"):
+        Rehearsal(model, path, "other", 5, 17)
+    obj = Rehearsal(model, path, "index", 5, 17)
+    assert model.training and not obj.anchor.targets.requires_grad
+    assert obj.loss(model, 3).item() == pytest.approx(0, abs=1e-5)
+    with torch.no_grad():
+        model.frame[0].weight.neg_()
+    loss = obj.loss(model, 3)
+    assert loss.item() > 0.05
+    loss.backward()
+    assert torch.isfinite(model.frame[0].weight.grad).all()
+    np.savez(path, x=data, index_sha="index", split="test")
+    with pytest.raises(ValueError, match="pretraining"):
+        Rehearsal(model, path, "index", 5, 17)
+
+
 def test_gain_views_follow_training_offsets_and_leave_padding_unchanged(tmp_path):
     from train_v6 import GainViews
 
@@ -148,7 +173,7 @@ def test_teacher_rejects_mixed_train_and_test_before_fitting():
     from v6_soft import training_posteriors
 
     with pytest.raises(ValueError, match="Test clips"):
-        training_posteriors([dict(split="test")], np.zeros((1, 768)))
+        training_posteriors([{"split": "test"}], np.zeros((1, 768)))
 
 
 def test_speaker_loss_is_conditional_and_keeps_opposing_gradients_separate(tmp_path):

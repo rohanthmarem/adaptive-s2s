@@ -40,6 +40,17 @@ def uploads(path, name, temp):
             number += 1
 
 
+def rehearsal(source, directory, count=3072):
+    import numpy as np
+    from v6_selection import sample_windows
+
+    index = source / "ssl.json"
+    selected = np.concatenate([x for x, in sample_windows(index, count, ("x",))])
+    path = directory / "rehearsal.npz"
+    np.savez(path, split="train", x=selected, index_sha=hashlib.sha256(index.read_bytes()).hexdigest())
+    return path
+
+
 def launch(args, directory):
     target = args.out / args.run
     job = uuid.uuid4().hex
@@ -60,6 +71,11 @@ def launch(args, directory):
     if args.spans:
         for local, remote in uploads(args.spans, "spans.npz", directory):
             command.extend(["--upload", f"{local}:/content/{remote}"])
+    if getattr(args, "rehearsal", None):
+        if not args.init or args.ssl or "--pretrain-only" in args.training:
+            raise ValueError("Rehearsal requires an already pretrained checkpoint")
+        sample = rehearsal(args.rehearsal, directory)
+        command.extend(["--upload", f"{sample}:/content/rehearsal.npz"])
     script = "scripts/train_v6.py"
     if args.ssl:
         script = "scripts/pretrain_v6.py"
@@ -76,6 +92,8 @@ def launch(args, directory):
         command.extend(["--init", "init.pt"])
     if args.spans:
         command.extend(["--spans", "spans.npz"])
+    if getattr(args, "rehearsal", None):
+        command.extend(["--rehearsal", "rehearsal.npz"])
     command.extend(args.training[1:] if args.training[:1] == ["--"] else args.training)
     env = os.environ | {"COLAB_CLI_ASSIGN_RETRIES": "0", "COLAB_CLI_REQUEST_TIMEOUT": "120", "PYTHONUNBUFFERED": "1"}
     if args.preview:
@@ -93,6 +111,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=WORK)
     parser.add_argument("--ssl", type=Path)
     parser.add_argument("--spans", type=Path)
+    parser.add_argument("--rehearsal", type=Path)
     parser.add_argument("--init", type=Path)
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("training", nargs=argparse.REMAINDER)

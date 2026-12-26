@@ -13,7 +13,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from adaptive_s2s.streaming_affect import ConversationHead, EncoderConfig, StreamingAffect
+from adaptive_s2s.streaming_affect import (
+    ConversationHead,
+    EncoderConfig,
+    StreamingAffect,
+)
 
 
 def assemble(path):
@@ -178,8 +182,8 @@ class PodcastTargets:
         return ((dimension + category) * valid).sum() / valid.sum().clamp_min(1)
 
     def checkpoint(self, projection):
-        return dict(weight=projection.weight.detach().cpu().float(), bias=projection.bias.detach().cpu().float(),
-                    center=self.center.cpu(), scale=self.scale.cpu(), teachers=self.meta)
+        return {"weight": projection.weight.detach().cpu().float(), "bias": projection.bias.detach().cpu().float(),
+                    "center": self.center.cpu(), "scale": self.scale.cpu(), "teachers": self.meta}
 
 
 class ConversationBatches:
@@ -260,6 +264,29 @@ class Retention:
         target = retime(self.targets[ids], original, current)
         distance = 1 - F.cosine_similarity(h.float() - self.center, target - self.center, dim=-1)
         return ((distance * current).sum(1) / current.sum(1)).mean()
+
+
+class Rehearsal:
+    def __init__(self, model, path, index_sha, batch, seed):
+        device = model.center.device
+        self.rng = torch.Generator(device=device).manual_seed(seed)
+        with np.load(path) as archive:
+            if not index_sha or archive["split"] != "train" or archive["index_sha"] != index_sha:
+                raise ValueError("Rehearsal must use the original pretraining index")
+            frames = archive["x"]
+        if not len(frames) or frames.dtype != np.int8 or frames.shape[1:] != (64, 4, model.cfg.features):
+            raise ValueError("Invalid rehearsal window layout")
+        self.frames = torch.from_numpy(frames).to(device).flatten(1, 2).float() / 31.75
+        valid = torch.ones((len(frames), 64), device=device, dtype=torch.bool)
+        rows = torch.arange(len(frames), device=device)
+        self.anchor = Retention(model, self.frames, valid, rows, batch)
+
+    def loss(self, model, count):
+        ids = torch.randint(len(self.frames), (count,), device=self.frames.device, generator=self.rng)
+        h = model.encode(self.frames[ids])[0].float()
+        target = self.anchor.targets[ids].float()
+        mean = self.anchor.center
+        return 1 - F.cosine_similarity(h - mean, target - mean, dim=-1).mean()
 
 
 def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None):
@@ -390,11 +417,18 @@ def train(args, data, train_ids, dev_ids, seed):
     if args.retain_weight < 0 or (args.retain_weight and not args.init):
         raise ValueError("Representation retention requires a pretrained encoder and a positive loss weight")
     retain = Retention(model, data[0], data[1], train_ids, args.batch) if args.retain_weight else None
+    rehearsal = None
+    if args.rehearsal:
+        if not args.init or args.rehearsal_weight <= 0 or args.rehearsal_batch <= 0:
+            raise ValueError("Rehearsal requires a pretrained encoder and positive weight and batch size")
+        manifest = ckpt.get("pretraining", {}).get("index_sha")
+        rehearsal = Rehearsal(model, args.rehearsal, manifest, args.batch, seed)
     meta = {
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "init_sha": digest(args.init) if args.init else None,
         "cue_index_sha": spans.index_sha if spans else None,
+        "rehearsal_sha": digest(args.rehearsal) if rehearsal else None,
         "podcast_targets": podcast.meta if podcast else None,
         "code_sha": {
             "train_v6.py": args.source_sha or digest(Path(inspect.getfile(train))),
@@ -419,6 +453,8 @@ def train(args, data, train_ids, dev_ids, seed):
                 if variants:
                     batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
                 loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain)
+                if rehearsal:
+                    loss = loss + args.rehearsal_weight * rehearsal.loss(model, args.rehearsal_batch)
                 if spans:
                     loss = loss + args.cue_weight * spans.loss(model, cues, args.cue_batch, podcast, attributes,
                                                                args.podcast_weight)
@@ -476,6 +512,9 @@ def parse(pretraining=False):
     p.add_argument("--augment", type=float, default=0.8)
     p.add_argument("--gain-probability", type=float, default=0.0)
     p.add_argument("--retain-weight", type=float, default=0.0)
+    p.add_argument("--rehearsal", type=Path)
+    p.add_argument("--rehearsal-weight", type=float, default=1.5)
+    p.add_argument("--rehearsal-batch", type=int, default=32)
     p.add_argument("--oof-weight", type=float, default=0)
     p.add_argument("--speaker-weight", type=float, default=0)
     p.add_argument("--spans", type=Path)

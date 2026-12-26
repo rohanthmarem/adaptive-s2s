@@ -3,11 +3,11 @@ import json
 import shutil
 from pathlib import Path
 
-import numpy as np
 import torch
 from pretrain_v6 import encode_units
 from torch.nn import functional as F
 from train_v6 import digest
+from v6_selection import sample_windows
 from v6_ssl_cache import REVISION, WEIGHTS
 
 from adaptive_s2s.acoustic_tokens import AcousticUnits
@@ -18,22 +18,8 @@ def selection(index, samples):
     info = json.loads(index.read_text())
     if info["teacher"] != WEIGHTS or info["wavlm"] != REVISION:
         raise ValueError("Teacher identities differ")
-    counts = [r["examples"] for r in info["shards"]]
-    n = sum(counts)
-    if not 1 <= samples <= n:
-        raise ValueError(f"Expected between 1 and {n} training windows")
-    rows = np.sort(np.random.default_rng(17).choice(n, size=samples, replace=False))
-    start = 0
-    for record in info["shards"]:
-        path = index.parent / record["path"]
-        stop = start + record["examples"]
-        selected = rows[(rows >= start) & (rows < stop)] - start
-        if len(selected):
-            if path.parent != index.parent or digest(path) != record["sha256"]:
-                raise ValueError("Invalid training shard")
-            with np.load(path) as data:
-                yield [torch.from_numpy(data[k][selected]).float() for k in ("x", "speech", "mid")]
-        start = stop
+    for batch in sample_windows(index, samples, ("x", "speech", "mid")):
+        yield [torch.from_numpy(x).float() for x in batch]
 
 
 @torch.no_grad()
