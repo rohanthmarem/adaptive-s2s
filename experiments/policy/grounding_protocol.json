@@ -1,0 +1,23 @@
+{
+  "task": "Directly admit a missing local fact or ask for the missing reference. Otherwise leave the request with the normal response path.",
+  "baseline": "Existing planner_guard, counting only its direct unknown answers",
+  "inputs": {
+    "experiments/policy/grounding_cases.json": "57444984c07570070d614e8a4d3a5217e9eb77d4ba32f8396bdb7d8e3b4acdcd",
+    "src/inkling_duplex/policy.py": "d49654c38d1d3d1724147ae939131ff38464f38c618840b398a66e06f190030f",
+    "src/inkling_duplex/policy_planner.py": "85f21c1b138698adf5c4e915b850f4546917750586abbb5a48d558fa3f4578a2",
+    "scripts/policy_metrics.py": "088c6cb1ec72b086f0a18fff010fc46733eec4a2e63afa70b1eadf038412489a"
+  },
+  "legacy": {
+    "q4": ["out/decode/loop4/eval_final.jsonl", "3d2d204cc55e75d9823e917e8ce9c89288f0b8c17ec9c0a73d595dab97ed06bc"],
+    "q2": ["out/decode/q2joined/eval_final.jsonl", "def030d27a09fccde8c620df308fa63bc1f3da48889a29a3e68074b72059abad"]
+  },
+  "data": "Synthetic English requests and contrastive histories authored for this test. All prompts were visible to the author. Audit outcomes are withheld through the development iterations.",
+  "split": {"development": 8, "audit": 20},
+  "admit_missing": ["empty", "unrelated_conversation", "explicit_absence", "other_detail", "assistant_guess"],
+  "defer": ["user_supplied", "assistant_supplied", "earlier_supplied", "inline_supplied", "nearby_answerable", "literal_instruction"],
+  "controls": ["prior Phase 4 factual invariants", "phase 5 held questions", "protected planner requests and compounds", "human AMI elicitation text", "SBC live Whisper transcripts"],
+  "metrics": ["unavailable direct admissions", "missed admissions", "unwarranted abstentions", "full within-request context contrasts", "paired bootstrap over request groups"],
+  "secondary": "Strip punctuation and lowercase requests and histories. Synthetic robustness check only.",
+  "promotion": "Require higher audit admission coverage than the existing guard, no lost admissions on the six historical requests, no forced abstention on supplied, public or explicit requests, and review natural triggers before any integration. Keep opt-in.",
+  "references": ["https://aclanthology.org/P18-2124/", "https://aclanthology.org/2021.emnlp-main.586/", "https://aclanthology.org/2020.acl-main.503/"]
+}
