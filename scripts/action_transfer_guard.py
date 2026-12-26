@@ -1,26 +1,58 @@
 import argparse
 import json
 import os
+import re
 import resource
 import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
 
 import synthesis_focus_guard as limits
 from action_transfer_stage import CACHE
 from guard_spoken_reasoning import environment, pressure, usage
 
 
+def snapshot():
+    stats = subprocess.check_output(["vm_stat"], stdin=subprocess.DEVNULL, text=True, timeout=3)
+    pages = int(re.search(r"File-backed pages:\s+(\d+)", stats)[1])
+    size = int(re.search(r"page size of (\d+) bytes", stats)[1])
+    swapouts = int(re.search(r"Swapouts:\s+(\d+)", stats)[1])
+    return pages * size / 2**30, swapouts
+
+
+def stable_preflight():
+    before, swapouts = snapshot()
+    started = monotonic()
+    limits.MIN_FREE_SWAP_MIB = 1100
+    used, available = limits.preflight(6.1)
+    remaining = 3 - (monotonic() - started)
+    if remaining > 0:
+        sleep(remaining)
+    after, current = snapshot()
+    _, free = limits.swap()
+    page_report = {
+        "before_GiB": before,
+        "after_GiB": after,
+        "swapouts": current - swapouts,
+        "seconds": monotonic() - started,
+        "free_mib": free,
+    }
+    print(page_report, flush=True)
+    required_gib = 2.5 if available >= 6.8 else 3.5
+    if min(before, after) < required_gib or current != swapouts or free < 1100 or pressure() not in (1, 2):
+        raise SystemExit("Insufficient file-backed pages or swap stability")
+    return used, available, page_report
+
+
 def guard(script, args, seconds, cap):
-    if script not in {"action_transfer_draft.py", "action_transfer_readout.py"}:
+    if script not in {"action_transfer_draft.py", "action_transfer_readout.py", "action_transfer_audit.py"}:
         raise ValueError("Expected a draft experiment")
     if not 0 < cap <= 720 or not 0 < seconds <= 7200:
         raise ValueError("Invalid local resource limits")
     os.setpriority(os.PRIO_PROCESS, 0, 16)
-    limits.MIN_FREE_SWAP_MIB = 750
-    initial, available = limits.preflight(6.8)
+    initial, available, page_report = stable_preflight()
     started = monotonic()
     peak = growth = 0.0
     least_free = float("inf")
@@ -73,6 +105,7 @@ def guard(script, args, seconds, cap):
             "cap_mib": cap,
             "pressure": pressure(),
             "available_before_gb": available,
+            "preflight": page_report,
             "status": proc.returncode,
             "elapsed": round(monotonic() - started, 3),
             "peak_mib": round(peak, 3),
