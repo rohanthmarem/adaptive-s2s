@@ -11,12 +11,31 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .engine import BACKCHANNEL_CLIPS, REPLY_POLICIES, Settings, generate_reply, preview_prosody, prior_turns, synthesize_with_style
+from .engine import (
+    BACKCHANNEL_CLIPS,
+    REPLY_POLICIES,
+    Settings,
+    generate_reply,
+    preview_prosody,
+    prior_turns,
+    synthesize_with_style,
+)
 from .fdb import load_settings
 from .floor import FloorController
 from .llm import Inkling, Turn
 from .policy_check_live import decide_check
-from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, PhraseSynthesis, Recognizer, TurnEnd, Voice, VoiceActivity, to_rate, warm_recognizer
+from .speech import (
+    INPUT_RATE,
+    OUTPUT_RATE,
+    VAD_FRAME,
+    PhraseSynthesis,
+    Recognizer,
+    TurnEnd,
+    Voice,
+    VoiceActivity,
+    to_rate,
+    warm_recognizer,
+)
 from .turns import TurnTaker
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -467,6 +486,7 @@ def converse(
         )
         if prosody is not None or check:
             record_timing("cue", time.perf_counter() - began_cue)
+        decision = {} if settings.use_reasoning else None
 
         with state_lock:
             state["reply"] += 1
@@ -474,6 +494,8 @@ def converse(
             revision = state["revision"]
             state["last_voice_for_reply"][reply_id] = last_voice_key
             state["turn_units"] = (reply_id, aligned_units)
+            if decision is not None:
+                state["turn_decision"] = (reply_id, decision)
             if check:
                 state["turn_check"] = (reply_id, check.trace())
 
@@ -498,7 +520,7 @@ def converse(
 
             try:
                 generate_reply(
-                    llm, settings, prior + [user_turn], _on_phrase, span=final_span, check=check,
+                    llm, settings, prior + [user_turn], _on_phrase, span=final_span, check=check, decision=decision,
                     on_preview=speech.preview if settings.preview_speech and cancel_speech else None,
                 )
             finally:
@@ -513,6 +535,9 @@ def converse(
         owner, units = state.pop("turn_units", (None, None))
         if owner == reply_id and units is not None:
             events[-1]["acoustic_units"] = units
+        owner, decision = state.pop("turn_decision", (None, None))
+        if owner == reply_id:
+            events[-1]["decision"] = decision
         owner, check = state.pop("turn_check", (None, None))
         if owner == reply_id:
             events[-1]["check"] = check
@@ -685,6 +710,7 @@ def main():
     parser.add_argument("--check-baseline")
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--use-reasoning", action=argparse.BooleanOptionalAction)
     parser.add_argument("--asr-prefetch", choices=["off", "always", "predicted"])
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
@@ -693,7 +719,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch"):
+    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

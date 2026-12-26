@@ -5,9 +5,17 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .llm import RANKING_GUIDANCE, VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
+from .llm import (
+    RANKING_GUIDANCE,
+    VOICE_PERSONA,
+    Inkling,
+    StreamStats,
+    ThinkingStripper,
+    Turn,
+    render_prompt,
+)
 from .phrases import PhraseSplitter
-from .policy import POLICY_GUIDANCE, plan_reply
+from .policy import POLICY_GUIDANCE, ReplyTurn, plan_reply
 from .policy_check_live import CHECK_POLICIES, CheckPolicy, decide_check
 from .policy_planner import ReplyPlanner
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
@@ -17,6 +25,7 @@ FRAME_S = VAD_FRAME / INPUT_RATE
 FADE_S = 0.03
 BACKCHANNEL_CLIPS = ("Mm-hmm.", "Yeah.", "Right.")
 PLANNER_MODES = {"planner": "fused", "planner-text": "text"}
+PLAIN_ASSISTANT_PROMPTS = (VOICE_PERSONA, VOICE_PERSONA + POLICY_GUIDANCE, VOICE_PERSONA + RANKING_GUIDANCE)
 REPLY_POLICIES = ("raw", "guarded", "policy", *PLANNER_MODES, *CHECK_POLICIES)
 
 __all__ = ["DuplexEngine", "Settings", "Chunk", "Reply", "Result", "is_backchannel", "spoken_text", "generate_reply", "synthesize_with_style"]
@@ -37,8 +46,11 @@ class Settings(TurnSettings):
     preview_speech: bool = False
     asr_prefetch: str = "off"
     check_baseline: str | None = None
+    use_reasoning: bool = False
 
     def __post_init__(self):
+        if not isinstance(self.use_reasoning, bool):
+            raise TypeError("Expected boolean use_reasoning")
         if self.asr_prefetch not in ("off", "always", "predicted"):
             raise ValueError("Unknown ASR prefetch policy")
         if self.asr_prefetch != "off" and self.floor == "model":
@@ -135,7 +147,7 @@ def prior_turns(settings: Settings, history: list[Turn]) -> list[Turn]:
     return [Turn(turn.role, turn.text.replace("<|", "< |")) for turn in history]
 
 
-def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None):
+def _policy_turn(settings: Settings, history: list[Turn], span=None, *, check=None):
     if settings.reply_policy == "raw" or not history or history[-1].role != "user":
         return history, ""
     previous = prior_turns(settings, history[:-1])
@@ -153,13 +165,36 @@ def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None)
     else:
         calibrated = settings.reply_policy == "policy" and settings.use_span_policy and settings.affect_encoder is None
         plan = plan_reply(user.text, user.cue_suffix, history=messages, span=span if calibrated else None)
-    plain_assistant = settings.system in (VOICE_PERSONA, VOICE_PERSONA + POLICY_GUIDANCE, VOICE_PERSONA + RANKING_GUIDANCE)
+    plain_assistant = settings.system in PLAIN_ASSISTANT_PROMPTS
     current = user if settings.reply_policy == "guarded" else Turn("user", plan.rendered_text)
     return [*previous, current], plan.direct_reply if plain_assistant else ""
 
 
-def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *, on_preview=None, span=None, check=None):
-    history, direct = plan_turn(settings, history, span, check=check)
+def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None, decision=None):
+    messages, direct = _policy_turn(settings, history, span, check=check)
+    if decision is not None:
+        decision.update(source="policy" if direct else "model")
+    if direct or not settings.use_reasoning or len(history) != 1 or history[0].role != "user":
+        return messages, direct
+    if settings.system not in PLAIN_ASSISTANT_PROMPTS:
+        return messages, direct
+    text = history[0].text
+    protected = ReplyTurn.parse(text).protected(())
+    if protected and protected.action != "answer":
+        return messages, direct
+    from .reasoning import plan_reasoning
+
+    proof = plan_reasoning(text)
+    if proof is None:
+        return messages, direct
+    if decision is not None:
+        decision.update(source="reasoning", domain=proof.domain, action=proof.action)
+    return messages, proof.direct_reply
+
+
+def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *,
+                   on_preview=None, span=None, check=None, decision=None):
+    history, direct = plan_turn(settings, history, span, check=check, decision=decision)
     if direct:
         on_phrase(direct, 0.0)
         return StreamStats()
@@ -417,9 +452,10 @@ class DuplexEngine:
             cue_s = (time.perf_counter() - began_cue) * scale
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
         phrases: list[tuple[str, float]] = []
+        decision = {} if self.settings.use_reasoning else None
         stats = generate_reply(
             self.llm, self.settings, history + [user_turn],
-            lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span, check=check,
+            lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span, check=check, decision=decision,
         )
         rendered = []
         tts_done = tts_total = 0.0
@@ -439,6 +475,7 @@ class DuplexEngine:
             **({"check_stream": affect_stream} if affect_stream is not None else {}),
             "costs": {
                 **({"check": check.trace()} if check else {}),
+                **({"decision": decision} if decision else {}),
                 "asr_s": round(asr_s, 4),
                 "cue_s": round(cue_s, 4),
                 "llm_first_token_s": round(stats.first_token_s * scale, 4),
