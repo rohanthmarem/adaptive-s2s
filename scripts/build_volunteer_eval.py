@@ -9,79 +9,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 import torch
 
-from adaptive_s2s.causal_prosody import (
-    DEFAULT_CAUSAL_MODEL,
-    RANKING_AXES,
-    CausalAcousticState,
-    CausalProsodyAnalyzer,
-    extract_causal_frames,
-    extract_ranking_summary,
-    get_speaker_ranking_baseline,
-    load_causal_student,
-    update_speaker_ranking_baseline,
-)
-from adaptive_s2s.delivery_model import STEPS
+from adaptive_s2s.causal_prosody import DEFAULT_CAUSAL_MODEL, RANKING_AXES, V4_CAUSAL_MODEL, load_causal_student
 
-HTML_TEMPLATE = """<!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adaptive S2S Volunteer Listening Eval</title>
-<style>
-body{margin:5vh auto;padding:0 5%;max-width:680px;background:#f7f6ef;color:#1c3435;font:17px/1.5 system-ui}
-header,footer{font-size:13px}header{display:flex;justify-content:space-between;letter-spacing:.06em}
-progress{width:100%;accent-color:#14766b;margin:12px 0}
-h1{font:normal clamp(28px,4.5vw,40px)/1.15 Georgia}
-label{display:flex;align-items:center;gap:18px;padding:14px;background:#fff;margin-bottom:10px;border-radius:14px;font-weight:bold}
-audio{width:100%}section{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
-button{font:inherit;border:0;background:#11655f;color:#fff;border-radius:10px;padding:14px;cursor:pointer}
-button:disabled{opacity:.42;cursor:default}footer{margin-top:36px;color:#4a5e5f}a{color:inherit}
-</style>
-<header>VOLUNTEER EVAL · UNSEEN SPEAKERS <span id="count"></span></header>
-<progress id="bar"></progress>
-<main>
-<h1 id="question"></h1>
-<p id="hint"></p>
-<p>Wear headphones and play both clips fully. Pick <b>Equal</b> if they sound alike, or <b>Unclear</b> for overlap or poor audio.</p>
-<label>A<audio controls preload="auto"></audio></label>
-<label>B<audio controls preload="auto"></audio></label>
-<section><button value="A">A more</button><button value="B">B more</button><button value="tie">Equal</button><button value="unclear">Unclear</button></section>
-</main>
-<footer>Audio excerpts from <a href="https://groups.inf.ed.ac.uk/ami/download/">AMI Meeting Corpus</a> (CC BY 4.0) and <a href="https://www.linguistics.ucsb.edu/research/santa-barbara-corpus">Santa Barbara Corpus of Spoken American English</a> (OpenSLR 155). Offline only; share the downloaded JSON when finished.</footer>
-<script>
-const {key,task,axis,clips}=TASK_DATA;
-const answers=[],players=Array.from(document.querySelectorAll('audio')),buttons=Array.from(document.querySelectorAll('button'));
-const hesitant=axis==='hesitation';
-document.querySelector('#question').textContent=hesitant?'Which delivery sounds more hesitant?':'Which delivery sounds more urgent?';
-document.querySelector('#hint').textContent=hesitant?'Listen for tentativeness, pauses, restarts, or stalling. A single “um” is only one clue.':'Listen for pressing energy or pressure to act/respond. Fast speech alone is not urgency.';
-function show(){
- const i=answers.length;
- document.querySelector('#count').textContent=Math.min(i+1,clips.length)+' / '+clips.length;
- document.querySelector('#bar').value=i/clips.length;
- if(i===clips.length){
-  const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([JSON.stringify({key,task,axis,answers})],{type:'application/json'}));
-  link.download=task+'.json';
-  link.textContent='Download responses ('+task+'.json)';
-  document.querySelector('main').replaceChildren('Thank you! Save this file and send it back: ',link);
-  return;
- }
- buttons.forEach(b=>b.disabled=true);
- const heard=new Set();
- players.forEach((p,j)=>{
-  p.src='data:audio/wav;base64,'+clips[i][j];
-  p.onplay=()=>players[1-j].pause();
-  p.onended=()=>{
-   if(p.played.length===1 && p.played.start(0)<0.15 && p.played.end(0)>=p.duration-0.15)heard.add(j);
-   if(heard.size===2)buttons.forEach(b=>b.disabled=false);
-  };
- });
-}
-buttons.forEach(b=>b.onclick=()=>{if(!b.disabled){answers.push(b.value);show()}});
-show();
-</script>"""
+HTML_TEMPLATE = Path(__file__).with_name("volunteer.html").read_text()
 
 
 def build_kit(dataset_root: Path, out_dir: Path, n_ami: int = 30, n_sbc: int = 30, seed: int = 101) -> dict:
@@ -150,6 +82,7 @@ def build_kit(dataset_root: Path, out_dir: Path, n_ami: int = 30, n_sbc: int = 3
         data = {
             "key": key,
             "task": task_name,
+            "sessions": list(tasks),
             "axis": spec["axis"],
             "clips": [[sounds[i][f], sounds[i][1 - f]] for i, f in rows],
         }
@@ -187,6 +120,12 @@ def score_volunteer_responses(
         spec = manifest["tasks"][task]
         rows = spec["rows"]
         answers = sub["answers"]
+        if (
+            not isinstance(answers, list)
+            or sub.get("axis", spec["axis"]) != spec["axis"]
+            or any(v not in ("A", "B", "tie", "unclear") for v in answers)
+        ):
+            raise ValueError(f"Invalid votes in {fp}")
         if len(answers) != len(rows):
             raise ValueError(f"Wrong answer count in {fp}")
         first = {}
@@ -212,6 +151,8 @@ def score_volunteer_responses(
             human_labels[(axis, pid)] = winner
 
     cache = torch.load(cache_path, weights_only=False, map_location="cpu")
+    if cache["v4_fingerprint"] != hashlib.sha256(v4_ckpt.read_bytes()).hexdigest():
+        raise ValueError("The cached features do not match the requested v4 checkpoint")
     rec_by_id = {r["pair_id"]: r for r in cache["records"]}
     v5_model, _, _ = load_causal_student(v5_ckpt)
     v5_model.eval()
@@ -279,9 +220,9 @@ def main() -> None:
     s = sub.add_parser("score")
     s.add_argument("--kit", type=Path, default=Path("out/volunteer_eval"))
     s.add_argument("--responses", type=Path, required=True)
-    s.add_argument("--v5", type=Path, default=Path("out/causal_prosody_v5_rank/student.pt"))
-    s.add_argument("--v4", type=Path, default=DEFAULT_CAUSAL_MODEL)
-    s.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache.pt"))
+    s.add_argument("--v5", type=Path, default=DEFAULT_CAUSAL_MODEL)
+    s.add_argument("--v4", type=Path, default=V4_CAUSAL_MODEL)
+    s.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache_v3.pt"))
     s.add_argument("--astra", type=Path, default=Path("experiments/ranking/astra_ami_sbc_rankings.json"))
     args = p.parse_args()
     if args.cmd == "build":

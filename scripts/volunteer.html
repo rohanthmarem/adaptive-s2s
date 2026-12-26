@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cadence · Listening study</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182838;--muted:#556779;--a:#056959;--b:#6843af;--mint:#def6ea;--lav:#efe8ff}
+body{margin:0;color:var(--ink);background:#f1f4f6;font:15px/1.45 system-ui,sans-serif;overscroll-behavior:none}
+button,select,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,select{background:none;border:0;font-weight:630;border-radius:14px}
+button:disabled{cursor:default;opacity:.53}
+button:enabled:active{transform:scale(.97)}
+:focus-visible{outline:3px solid #0077cc;outline-offset:3px}
+main{width:min(620px,94%);margin:clamp(14px,4vh,48px) auto 16px}
+header,.row,.brand,.clip,.pick,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:780;letter-spacing:-.8px;font-size:22px}
+.brand svg{background:var(--ink);border-radius:10px;padding:5px}
+select{font-size:14px;background:white;padding:9px 10px;border:1px solid #dce1e6}
+.row{font-size:13px;font-weight:620;margin:18px 2px 7px;color:var(--muted)}
+progress{appearance:none;width:100%;height:6px;border:0;display:block;background:#dbe1e6;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dbe1e6}progress::-webkit-progress-value{background:var(--a)}progress::-moz-progress-bar{background:var(--a)}
+article{margin-top:16px;background:white;border:1px solid #dfe5ea;border-radius:26px;box-shadow:0 6px 0 -2px #fff,0 7px 0 -2px #d8e0e8,0 12px 27px #19343e0a;padding:clamp(16px,4vw,30px);touch-action:none;user-select:none;position:relative;text-align:center;transition:transform .14s}
+h1{font-size:clamp(23px,4.6vw,32px);letter-spacing:-1.05px;line-height:1.15;margin:0 0 9px}
+p{margin:0 auto 20px;color:var(--muted);max-width:440px}
+.clip{width:100%;height:80px;padding:0 16px;margin:10px 0;font-size:18px;background:var(--mint);color:var(--a)}
+.clip[data-clip="1"]{background:var(--lav);color:var(--b)}
+.play{border-radius:50%;display:grid;place-items:center;width:36px;height:36px;background:white;flex:none;font-size:14px}
+canvas{width:0;flex:1;height:50px}
+.time{font-size:13px;font-variant-numeric:tabular-nums}
+.tools{margin-top:16px;font-size:14px}
+#both,#export{background:var(--ink);color:white;padding:11px 16px}
+label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600}
+input{accent-color:var(--a);width:18px;height:18px}
+#signal{position:absolute;inset:0;background:#ffffffed;display:grid;place-items:center;font-weight:800;font-size:34px;border-radius:inherit;pointer-events:none}
+#hint{text-align:center;margin:19px 0 10px;font-size:13px;color:var(--muted)}
+#votes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pick{padding:13px 16px;justify-content:center;background:white;border:1px solid #dae1e7;font-size:16px}
+.pick:nth-child(-n+2){font-size:19px;background:var(--a);color:white;border:0;min-height:59px}
+.pick:nth-child(2){background:var(--b)}
+kbd{border:1px solid currentColor;border-radius:6px;font:600 12px system-ui;padding:2px 5px;opacity:.75}
+#saved{color:var(--a)}#undo{padding:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:15px}
+[hidden]{display:none!important}
+@media(max-width:470px),(max-height:750px){.clip{height:63px;padding:0 10px;gap:7px}.pick{padding:11px}.tools{margin-top:10px}p{font-size:14px;margin-bottom:12px}main{margin-top:12px}article{margin-top:11px;padding:16px}.row{margin-top:12px}#hint{font-size:12px}select{max-width:53%}}
+@media(pointer:coarse){kbd{display:none}}
+@media(prefers-reduced-motion:reduce){article{transition:none}}
+</style>
+<main>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 24 24" stroke="#86efca" stroke-width="2.5" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Cadence</div><select id="deck" aria-label="Listening session"></select></header>
+<div class="row"><span id="count"></span><span id="saved" role="status"></span></div>
+<progress aria-label="Session progress"></progress>
+<article id="card">
+<h1></h1><p id="guide"></p>
+<div id="clips">
+<button class="clip" data-clip="0" aria-label="Replay clip A"><span class="play">▶</span>A<canvas></canvas><span class="time"></span><kbd>1</kbd></button>
+<button class="clip" data-clip="1" aria-label="Replay clip B"><span class="play">▶</span>B<canvas></canvas><span class="time"></span><kbd>2</kbd></button>
+<div class="tools"><button id="both">Play A → B &nbsp; <kbd>Space</kbd></button><label><input type="checkbox" id="auto" checked>Auto-play next</label></div>
+</div>
+<button hidden id="export">↓ Export votes</button>
+<div id="signal" hidden></div>
+</article>
+<div id="hint" aria-live="polite"></div>
+<div id="votes">
+<button class="pick" value="A">← Clip A <kbd>A</kbd></button>
+<button class="pick" value="B">Clip B → <kbd>B</kbd></button>
+<button class="pick" value="tie">↓ Tie <kbd>T</kbd></button>
+<button class="pick" value="unclear">↑ Unclear <kbd>U</kbd></button>
+</div>
+<div class="tools"><button id="undo">↶ Undo <kbd>Z</kbd></button><small id="total"></small></div>
+<footer>Use headphones. Votes stay in this browser until you export.<br>
+Edited clips from the <a href="https://groups.inf.ed.ac.uk/ami/download/">AMI Meeting Corpus</a> (CC BY 4.0) and <a href="https://www.linguistics.ucsb.edu/research/santa-barbara-corpus">Santa Barbara Corpus</a> (OpenSLR 155).</footer>
+</main>
+<script>
+const {key,task,axis,clips,sessions}=TASK_DATA;
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const picks=all('.pick'), tracks=all('.clip'), card=$('#card'), hint=$('#hint'), auto=$('#auto');
+const storage='cadence-v1:'+key+':'+task;
+const values=picks.map(b=>b.value);
+const answers=[];
+let memoryOnly=false, context, buffers, peaks, epoch=0, source, frame, drag, suppress=false;
+const heard=new Set();
+for(const name of sessions){
+ const [,kind,num]=name.split('_');
+ const option=new Option(kind[0].toUpperCase()+kind.slice(1)+' · '+num.replace('part','Part '),name);
+ $('#deck').add(option);
+}
+$('#deck').value=task;
+$('#deck').onchange=e=>location.href=e.target.value+'.html';
+try{
+ const state=JSON.parse(localStorage.getItem(storage));
+ if(state){
+  if(!Array.isArray(state.answers)||state.answers.length>clips.length||!state.answers.every(v=>values.includes(v)))throw Error();
+  answers.push(...state.answers);
+  auto.checked=state.auto;
+ }
+}catch{memoryOnly=true}
+function save(){
+ if(!memoryOnly){
+  try{localStorage.setItem(storage,JSON.stringify({answers,auto:auto.checked}))}catch{memoryOnly=true}
+ }
+ $('#saved').textContent=memoryOnly?'Storage blocked · keep open':'✓ Saved locally';
+}
+auto.onchange=save;
+function waveform(buffer,j){
+ const c=tracks[j].querySelector('canvas');
+ c.width=Math.round(c.clientWidth*2);
+ c.height=100;
+ const bars=Math.max(1,Math.floor(c.width/9)),data=buffer.getChannelData(0);
+ const heights=new Float32Array(bars);
+ for(let i=0;i<data.length;i+=3){
+  const k=Math.floor(i*bars/data.length);
+  heights[k]=Math.max(heights[k],Math.abs(data[i]));
+ }
+ c.getContext('2d').fillStyle=getComputedStyle(tracks[j]).color;
+ return heights.map(peak=>6+Math.min(90,peak*155));
+}
+function paint(j,ratio=0){
+ const c=tracks[j].querySelector('canvas'),ctx=c.getContext('2d');
+ ctx.clearRect(0,0,c.width,c.height);
+ peaks[j].forEach((h,k)=>{
+  ctx.globalAlpha=k/peaks[j].length<ratio?1:.42;
+  ctx.fillRect(k*9,50-h/2,5,h);
+ });
+}
+function stop(){
+ epoch++;
+ cancelAnimationFrame(frame);
+ if(source){source.stop();source=null}
+ tracks.forEach((b,j)=>b.querySelector('.play').textContent=heard.has(j)?'✓':'▶');
+}
+function buttons(){
+ picks.forEach(b=>b.disabled=heard.size!==2);
+ hint.textContent=heard.size===2?'Swipe, tap or press a key · Tie for equal delivery, Unclear for poor audio':'Listen to both clips to unlock voting';
+}
+async function play(order){
+ if(!buffers)return;
+ stop();
+ const token=epoch;
+ try{
+  await context.resume();
+  for(const j of order){
+   if(token!==epoch)return;
+   source=context.createBufferSource();
+   source.buffer=buffers[j];
+   source.connect(context.destination);
+   tracks[j].querySelector('.play').textContent='♫';
+   const start=context.currentTime;
+   const tick=()=>{paint(j,(context.currentTime-start)/buffers[j].duration);frame=requestAnimationFrame(tick)};
+   tick();
+   await new Promise(resolve=>{source.onended=resolve;source.start()});
+   if(token!==epoch)return;
+   cancelAnimationFrame(frame);
+   source=null;
+   heard.add(j);paint(j,1);buttons();
+   tracks[j].querySelector('.play').textContent='✓';
+   if(order.length===2&&j===0)await new Promise(resolve=>setTimeout(resolve,230));
+  }
+ }catch{hint.textContent='Audio paused. Tap Play to retry.'}
+}
+async function show(start=false){
+ stop();heard.clear();buffers=null;buttons();save();
+ const i=answers.length,done=i===clips.length,token=epoch;
+ $('#count').textContent=done?'Session complete':'Pair '+(i+1)+' of '+clips.length;
+ $('progress').value=i/clips.length;
+ $('#total').textContent=i+' votes recorded';
+ $('#undo').disabled=!i;
+ $('#export').hidden=!done;
+ for(const id of ['#votes','#clips','#hint'])$(id).hidden=done;
+ $('h1').textContent=done?'All pairs complete':axis==='hesitation'?'Which sounds more hesitant?':'Which sounds more urgent?';
+ $('#guide').textContent=done?'Download your JSON before moving to another session.':axis==='hesitation'?'Listen for stalling, restarts and tentative delivery. A single “um” is only one clue.':'Listen for pressure to act immediately. Fast speech alone can be misleading.';
+ if(done)return;
+ tracks.forEach(t=>{t.querySelector('.play').textContent='▶';t.querySelector('.time').textContent='…'});
+ try{
+  context??=new AudioContext();
+  const decoded=await Promise.all(clips[i].map(s=>context.decodeAudioData(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)));
+  if(token!==epoch)return;
+  peaks=decoded.map(waveform);
+  buffers=decoded;
+  tracks.forEach((t,j)=>{paint(j);t.querySelector('.time').textContent=buffers[j].duration.toFixed(1)+'s'});
+  if(start&&auto.checked)play([0,1]);
+ }catch{hint.textContent='Audio unavailable. Open this file in a browser and reload.'}
+}
+function vote(value){
+ if(heard.size!==2||answers.length>=clips.length)return;
+ answers.push(value);show(true);
+}
+function undo(){if(answers.length){answers.pop();show(true)}}
+$('#undo').onclick=undo;
+$('#export').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({key,task,axis,answers})],{type:'application/json'}));
+ link.download=task+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+picks.forEach(b=>b.onclick=()=>vote(b.value));
+tracks.forEach((b,j)=>b.onclick=()=>play([j]));
+$('#both').onclick=()=>play([0,1]);
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select:focus-visible')||e.repeat)return;
+ const k=e.key.toLowerCase(),val=new Map([['a','A'],['arrowleft','A'],['b','B'],['arrowright','B'],['t','tie'],['arrowdown','tie'],['u','unclear'],['arrowup','unclear']]).get(k);
+ if(val)vote(val);
+ else if(k==='z')undo();
+ else if(k==='1'||k==='2')play([+k-1]);
+ else if(k===' '&&buffers)play([0,1]);
+ else return;
+ e.preventDefault();
+});
+function direction(x,y){return Math.abs(x)>Math.abs(y)?(x<0?'A':'B'):(y<0?'unclear':'tie')}
+card.onpointerdown=e=>{
+ suppress=false;
+ if(!e.isPrimary||e.button!==0||heard.size!==2||e.target.closest('label'))return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+};
+card.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ const x=e.clientX-drag.x,y=e.clientY-drag.y;
+ if(Math.hypot(x,y)<8&&!drag.moved)return;
+ drag.moved=true;card.setPointerCapture(e.pointerId);
+ card.style.transition='none';
+ card.style.transform='translate('+x*.48+'px,'+y*.48+'px) rotate('+x*.035+'deg)';
+ drag.vote=Math.max(Math.abs(x),Math.abs(y))>=58?direction(x,y):null;
+ $('#signal').hidden=!drag.vote;
+ if(drag.vote)$('#signal').textContent={A:'← Clip A',B:'Clip B →',tie:'↓ Tie',unclear:'↑ Unclear'}[drag.vote];
+};
+function release(e){
+ if(!drag||e.pointerId!==drag.id)return;
+ const choice=drag.vote;suppress=drag.moved;drag=null;
+ card.style.transform='';card.style.transition='';$('#signal').hidden=true;
+ if(choice&&e.type==='pointerup')vote(choice);
+}
+card.onpointerup=card.onpointercancel=release;
+card.addEventListener('click',e=>{if(suppress&&e.detail){e.stopPropagation();e.preventDefault();suppress=false}},true);
+let wheelX=0,wheelY=0,lastWheel=0,locked=false;
+card.addEventListener('wheel',e=>{
+ if(e.ctrlKey||heard.size!==2)return;
+ e.preventDefault();
+ if(e.timeStamp-lastWheel>240){locked=false;wheelX=wheelY=0}
+ lastWheel=e.timeStamp;
+ if(locked)return;
+ wheelX-=e.deltaX;wheelY-=e.deltaY;
+ if(Math.max(Math.abs(wheelX),Math.abs(wheelY))>95){locked=true;vote(direction(wheelX,wheelY))}
+},{passive:false});
+show();
+</script>
+</html>
