@@ -256,6 +256,8 @@ def benchmark(args):
             for arm, plan in plans.items()
         },
     }
+    if args.comparison == "q2-residency":
+        report["quality_order"] = list(reversed(ARMS))
     if args.inspect:
         print(json.dumps(report, indent=2))
         return report
@@ -278,7 +280,8 @@ def benchmark(args):
     for turn in range(args.rounds + 1):
         quality = turn == args.rounds
         rows = {}
-        for arm in ARMS if turn % 2 == 0 else reversed(ARMS):
+        order = ARMS if turn % 2 == 0 else tuple(reversed(ARMS))
+        for arm in report.get("quality_order", order) if quality else order:
             directory = args.out / (f"controls-{arm}" if quality else f"live-{turn}-{arm}")
             options = arm_options(
                 directory,
