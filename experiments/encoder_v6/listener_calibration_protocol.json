@@ -1,0 +1,80 @@
+{
+  "starting_point": {
+    "listener_focus_protocol": "86b91ed815552ea4e03e97f3da680890a701a593de7a06f851f66720fb881ef0",
+    "listener_focus": "a3e2065274c1dbe35b46d365aebebcf3dbf62a4fd54d121e4d99873d5e9f5408",
+    "listener_conversation": "f7ca9d02c41c57e250f8a76fd39a4dcc424a5b859a03aebb66740810451da6e7"
+  },
+  "calibration": {
+    "source": "LibriTTS",
+    "type": "nested_reader",
+    "group_count": 5,
+    "groups": "round_robin_sha256_utf8",
+    "reader_seed": "listener-ho-20261226:",
+    "inner": "exclude_outer_and_current_fold",
+    "stage": "follow_up",
+    "scores": "quantized_strict_gap",
+    "rates": {
+      "conservative": 0.025,
+      "expanded": 0.1
+    },
+    "rule": "lowest_cut_with_calls_not_above_floor_rate_times_all_training_turns",
+    "readout": "pooled_turns_and_reader_macro",
+    "fixed_control": "expresso",
+    "primary": "listeners",
+    "primary_rate": "conservative",
+    "export": "five_fold_reader_oof_gap_on_all_readers"
+  },
+  "transfer": {
+    "data": "IViE",
+    "clocks": "existing",
+    "status": "previously_opened",
+    "control_features": [
+      "shape",
+      "duration"
+    ],
+    "primary": "listener_minus_fitted_timing_only",
+    "check": "exact_audio_mask_match",
+    "additional": [
+      "duration",
+      "expresso",
+      "blend"
+    ]
+  },
+  "replay": {
+    "path": "FocusCue.annotate",
+    "phrasing": "native",
+    "group": "recording",
+    "classification": "annotation_P",
+    "retention": [
+      "eligible",
+      "with_locations",
+      "above_gap",
+      "marked"
+    ],
+    "label_type": "presence_within_predicted_word"
+  },
+  "synthesis": {
+    "source": "previously_opened",
+    "reference_clock": "whisper_base_en",
+    "timing": "unchanged",
+    "mapping": "original",
+    "selection": "none",
+    "signals": "fdb4af6ae5d68fb372241d5bbba5c0d362bd917c8a2a74184fb1527c12c87d6b",
+    "targets": "29a4a9ff6d90d7ffc4907ec7fb9673eedead7c23adf6da7085a820aa7be3f63c",
+    "asr": "af4d41b9bc31e70939d73711fb8de6aa7bb1aa85713877d1cc9ae5242decaff0",
+    "counts": "c9479cbadfb4f46ccf0206a19556ac4a7c90cf08c41891208865c994c6b93eb4",
+    "compare": [
+      "expresso",
+      "listeners",
+      "blend",
+      "timing"
+    ],
+    "arms": [
+      "native",
+      "level",
+      "prior",
+      "sham"
+    ]
+  },
+  "live_default": false
+}
