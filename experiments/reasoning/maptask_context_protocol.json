@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "split": [
+    "train",
+    "dev"
+  ],
+  "purpose": "separate_development_ablation",
+  "hypothesis": "completed_prior_dialogue_improves_explicit_act_decisions_at_controlled_out_of_scope_cost",
+  "corpus": "91046e0c895e957266db7cb880148728112f6ffa4a57ff76427601738a174783",
+  "frozen_open_scores": "eebee4e7ad16851f1a7d59732ca917db265d674973533520cc68716d87d81633",
+  "selection_recipe": "911e76ff6f7e00d8f5b65cff07b817adf13deb449de9d41f16b598c152362ac5",
+  "evidence": [
+    "https://www.isca-archive.org/icslp_1996/taylor96_icslp.html",
+    "https://arxiv.org/abs/cs/0006024",
+    "https://groups.inf.ed.ac.uk/maptask/interface/expl.html"
+  ],
+  "source": {
+    "archive": "pinned_NXT_2.2_train_dev_timed_units_only",
+    "target_time": "invert_opaque_move_id_over_lexical_start_and_known_duration",
+    "target": "original_all_moves_and_targets",
+    "channels": [
+      "self",
+      "partner"
+    ],
+    "sample_rate": 20000,
+    "lookback_ms": 6400,
+    "quiet_ms": 160,
+    "grid_ms": 80,
+    "words_per_channel": 8,
+    "endpoint": "latest_lexical_burst_followed_by_observed_quiet_at_target_start",
+    "word_condition": "start_inside_lookback_and_end_at_or_before_cutoff",
+    "partial_units": "activity_only_clipped_to_observed_interval",
+    "controls": "no_prior_move_labels_no_future_tokens_no_dialogue_identity_no_overlap_flags_no_speaker_identity"
+  },
+  "leakage_checks": [
+    "all_target_intervals_resolve",
+    "future_lexeme_and_endpoint_perturbation_invariance_all_rows",
+    "truncate_at_onset_invariance",
+    "whole_dialogue_repeated_speaker_group_held_out",
+    "same_current_content_all_swaps",
+    "no_source_dialogue_in_swapped_donor",
+    "no_test_inputs"
+  ],
+  "models": {
+    "text": [
+      "none",
+      "gaps",
+      "history",
+      "full"
+    ],
+    "alpha157": [
+      "none",
+      "gaps",
+      "history",
+      "full"
+    ],
+    "frames": [
+      "full"
+    ]
+  },
+  "text": "current_lexical_features_duration_role_and_previous_oof_text_duration_role_scores",
+  "frames": "text_plus_frame_scores",
+  "alpha157": "frames_plus_pooled_alpha157_current_scores",
+  "current_features": "non_membership_logits_and_normalization_from_original_three_class_stack",
+  "gap_features": [
+    "channel_last_observed_activity_gap",
+    "completed_burst_gap",
+    "completed_burst_span",
+    "channel_activity_last_80_320_1280_ms",
+    "most_recent_channel",
+    "role_and_current_words_interactions"
+  ],
+  "history_features": [
+    "last_completed_lexical_burst_unigrams_bigrams",
+    "terminal_words",
+    "role_specific_ends",
+    "word_count",
+    "lexical_intersection",
+    "surface_repetition",
+    "no_prior_labels"
+  ],
+  "feature_vocabulary": "training_only_unlabeled_count_at_least_four",
+  "swaps": {
+    "stage": "development_context_only",
+    "mechanism": "one_to_one_rotate_largest_block_across_distinct_dialogues_deterministic_blind_id_order_leave_unmatchable_fixed",
+    "main": "role_and_exact_current_text",
+    "secondary": "role_and_current_token_count",
+    "unchanged": "current_inputs_and_fitted_parameters",
+    "usage": "negative_controls_only"
+  },
+  "model": {
+    "kind": "linear_3_class_softmax_and_conditional_reply_logistic",
+    "ridge": 4,
+    "maxiter": 200,
+    "maxcor": 5,
+    "ftol": 1e-8,
+    "dense_scale": "training_subset_standardize_clip_6",
+    "sparse": "binary_indicators",
+    "fit": "train_only",
+    "heads": [
+      "target",
+      "next_reply"
+    ],
+    "next_reply": "original_eligible_only_class_balanced_binary",
+    "current_head": "request_acknowledge_other_natural_frequency",
+    "oof": "four_existing_training_quads_non_nested_cached_logits_for_decision_selection",
+    "decision": "same_plain_utility_and_odds_grid_as_stack_no_pair_membership",
+    "budgets": [
+      0.04,
+      0.06,
+      0.08
+    ]
+  },
+  "primary": {
+    "candidate": "alpha157/full",
+    "baseline": "alpha157/none",
+    "request_budget": 0.06,
+    "unit": "same_speaker_role_normalized_text_opposite_dialogue_act_pairs",
+    "measure": "explicit_both_right_abstain_never_correct"
+  },
+  "secondary": [
+    "text/full_vs_text/none",
+    "alpha157/full_vs_text/full",
+    "alpha157/full_vs_frames/full",
+    "alpha157/full_vs_alpha157/gaps",
+    "alpha157/full_vs_alpha157/history",
+    "alpha157/full_vs_context_swaps",
+    "speaker_clustered_and_conversation_group_checks",
+    "no_overlap_rematch",
+    "duration_ratio_1.25",
+    "omit_two_most_frequent_training_surfaces",
+    "conditional_log_odds_rank",
+    "next_reply"
+  ],
+  "criteria": {
+    "min_strict_gain": 0.05,
+    "speaker_delta_ci95_lower_above": 0,
+    "min_request_precision": 0.7,
+    "min_request_recall": 0.45,
+    "max_each_false_request_rate": 0.1,
+    "positive_no_overlap_gain": true,
+    "positive_matched_swap_gain": true
+  },
+  "limits": [
+    "development_set_previously_used",
+    "four_conversation_groups",
+    "gold_transcripts_timing_roles",
+    "lexical_gaps_are_not_measured_silence",
+    "context_controls_use_other_dialogues_only_offline",
+    "turn_segmentation_unverified_in_live_speech",
+    "no_test_or_rollout"
+  ]
+}
