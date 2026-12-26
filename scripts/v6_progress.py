@@ -1,5 +1,6 @@
 import argparse
 import csv
+import hashlib
 import json
 import math
 from collections import Counter
@@ -453,6 +454,75 @@ def listener_sections(doc):
     ]
 
 
+def continuation_sections():
+    root = ROOT.parent / "reasoning"
+    lock = (root / "stress_epd_lock.json").read_bytes()
+    report = (root / "stress_epd_readout.json").read_bytes()
+    verdict = json.loads((root / "stress_epd_verdict.json").read_text())
+    data = json.loads(report)
+    arms = ["incremental", "raw", "reference"]
+    records = read("epd_reference")["outputs"] | read("epd_recognized")["outputs"]
+    if (data["prediction_lock"] != hashlib.sha256(lock).hexdigest()
+            or verdict["readout"] != hashlib.sha256(report).hexdigest()
+            or not verdict["identical_asr_surfaces"]
+            or json.loads(lock)["inputs"] != {arm: records[arm]["sha256"] for arm in arms}):
+        raise ValueError("Unmatched continuation predictions")
+    methods = {"neutral": "Text only", "randomized": "Random focus", "other": "Swapped audio",
+               "position": "Position", "peak": "Peak only", "contrast": "Contrast rule"}
+    trials = []
+    pairs = []
+    for key, label in methods.items():
+        rows = [data[arm]["methods"][key] for arm in arms]
+        trials.append(row(key, [r["accuracy"] for r in rows], label=label))
+        if key != "randomized":
+            for r in rows:
+                if (r["n"] != 550 or r["pairs"] != 275 or r["both_right"] > r["both_decided"]
+                        or not math.isclose(r["accuracy"], (r["correct"] + (550 - r["answered"]) / 2) / 550)):
+                    raise ValueError("Wrong abstention accounting or unpaired clauses")
+            pairs.append(row(key, [r["both_right"] / 275 for r in rows], label=label))
+    lifts = []
+    for key, prefix, suffix, label in [("words", "", "", "ASR words"),
+                                        ("projected", "projected_", "_projected", "Mapped to reference")]:
+        d = data[prefix + "incremental_minus_raw"]
+        scores = [data[arm + suffix]["methods"]["contrast"]["accuracy"] for arm in arms[:2]]
+        if d["clusters"] != 46 or not math.isclose(d["delta"], scores[0] - scores[1]):
+            raise ValueError("Incorrect paired timing contrast")
+        lifts.append(row(key, [d["delta"]], [d["ci95"]], label=label, signed=True))
+    metrics = ["Aligned Whisper", "Raw Whisper", "Reference text"]
+    return [
+        {"id": "epd", "label": "Which ending?", "rows": trials, "metrics": metrics, "baseline": "neutral"},
+        {"id": "epd_both", "label": "Both correct", "rows": pairs, "metrics": metrics},
+        {"id": "epd_delta", "label": "Timing gain", "rows": lifts, "metrics": ["Paired gain"], "unit": "pp"},
+    ]
+
+
+def control_sections(doc):
+    systems = read("pragsim_controls_protocol")["systems"]
+    panels = []
+    for key, title, choices in [
+        ("prag_adjust", "Within condition", [("cosine", "Human"), ("uniform", "320 ms"),
+                                             ("ridge_train_human_only", "Fit on humans")]),
+        ("prag_swap", "Source swap", [("shuffled", "Swapped"), ("cosine", "Matched")]),
+    ]:
+        labels, sources = [], []
+        for session, count, label in [("EN2", 197, "English 2"), ("ES", 200, "Spanish")]:
+            human = doc["sessions"][session]["human"]
+            if human["n"] != count:
+                raise ValueError("Different human listener sample")
+            for mode, group in choices:
+                labels.append(label + " · " + group)
+                sources.append(human[mode])
+        rows = []
+        for name in systems:
+            series = [entry[name] for entry in sources]
+            entry = row(name, [r["partial_r"] for r in series], [r["ci95"] for r in series],
+                        label="Acoustics" if name == "frames" else None, signed=True)
+            entry["paired"] = [r["vs_v5_ci95"] for r in series]
+            rows.append(entry)
+        panels.append({"id": key, "label": title, "rows": rows, "metrics": labels, "unit": "correlation"})
+    return panels
+
+
 def timing_sections(doc):
     names = {"raw": "Whisper base.en", "teacher": "Wav2Vec2 CTC", "student": "v6 timing head"}
     scores, times = [], []
@@ -523,7 +593,8 @@ SUITES = {
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
-    "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer"),
+    "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
+    "Meaning": ("epd", "epd_both", "epd_delta"),
     "Reply": ("decoder", "actions"),
 }
 
@@ -541,7 +612,8 @@ def panels():
     result.extend([focus_section(read("focus")), packed_section(read("focus_pipeline")),
                    *reversed(timing_sections(read("alignment_transfer"))),
                    *long_sections(read("long_dev157")), packet_section(read("packet_dev157")),
-                   *listener_sections(read("pragsim"))])
+                   *listener_sections(read("pragsim")), *control_sections(read("pragsim_controls")),
+                   *continuation_sections()])
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]

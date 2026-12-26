@@ -101,14 +101,14 @@ function render(i, metric) {
   const duration = ['seconds','ms'].includes(unit)
   const decimals = unit === 'ms' ? 2 : 3
   const suffix = unit === 'ms' ? ' ms' : duration ? ' s' : ''
-  const format = x => duration || small ? x.toFixed(decimals) + suffix : (100*x).toFixed(2) + '%'
+  const format = x => duration || small ? x.toFixed(decimals) + suffix : (100*x).toFixed(2) + (unit === 'pp' ? ' pp' : '%')
   const change = x => small || duration ? format(x) : (100*x).toFixed(2)+' pp'
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
-  const min = Math.max(unit === 'correlation' ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
+  const min = Math.max(['pp','correlation'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
   const max = Math.min(duration ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
-  const referenceId = ['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5'
+  const referenceId = panels[i].baseline || (['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5')
   const ref = visible.find(r => r.id === referenceId)
   const groups = [...new Set(panels.map(p => p.group))]
   const group = panels[i].group
@@ -118,7 +118,7 @@ function render(i, metric) {
   controls(byId('metrics'), metrics, metric, m => render(i, m))
   byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
-  byId('unit').textContent = ({seconds:'Seconds', ms:'ms', correlation:'Pearson r'})[unit] || (small ? 'Score' : 'Percent')
+  byId('unit').textContent = ({seconds:'Seconds', ms:'ms', correlation:'Pearson r', pp:'Points'})[unit] || (small ? 'Score' : 'Percent')
   byId('ticks').replaceChildren(...Array.from({length:5}, (_,j)=>{
     const x = min + j/4 * (max-min)
     return element('span', small || duration ? x.toFixed(2) : +(100*x).toFixed(1))

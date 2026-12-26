@@ -210,3 +210,27 @@ def test_packet_comparison_discards_mixed_label_sets(report):
     source["meetings"][0]["byte_only"]["word_end"]["positives"] -= 1
     with pytest.raises(ValueError):
         report.packet_section(source)
+
+
+def test_continuation_and_listener_controls_are_distinct_and_matched(report):
+    views = {panel["id"]: panel for panel in report.panels()}
+
+    def rows(name):
+        return {r["id"]: r for r in views[name]["rows"]}
+
+    assert rows("epd")["contrast"]["values"] == pytest.approx([493 / 550, 366 / 550, 512 / 550])
+    assert rows("epd_both")["contrast"]["values"] == pytest.approx([210 / 275, 90 / 275, 237 / 275])
+    assert rows("epd")["neutral"]["values"] == [.5] * 3
+    assert rows("epd_both")["neutral"]["values"] == [0.] * 3
+    assert rows("epd_delta")["words"]["intervals"][0][0] > .18
+    assert rows("prag_adjust")["medium232"]["values"][0] == pytest.approx(.153, abs=.001)
+    assert rows("prag_adjust")["medium232"]["paired"][0][0] < 0
+    assert rows("prag_swap")["medium232"]["values"][0] == pytest.approx(.024, abs=.001)
+    assert rows("prag_swap")["medium232"]["values"][1] == rows("prag_adjust")["medium232"]["values"][0]
+
+
+def test_adjustment_panel_rejects_unknown_cohort_sizes(report):
+    controls = report.read("pragsim_controls")
+    controls["sessions"]["EN2"]["human"]["n"] -= 1
+    with pytest.raises(ValueError):
+        report.control_sections(controls)
