@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -159,16 +160,21 @@ def pair_report(evaluation, *, require_voice):
     }
 
 
-def shuffle_report(evaluation, draws=256):
+def shuffle_report(evaluation, draws=256, *, match_duration=False):
     buckets = defaultdict(list)
     for i, row in enumerate(evaluation.rows):
         if row["voice"]:
-            buckets[row["speaker"], len(row["text"].split())].append(i)
+            key = (row["speaker"], len(row["text"].split()))
+            if match_duration:
+                key += (math.floor(row["voice"]["duration"] / math.log(1.2)),)
+            buckets[key].append(i)
     groups = [np.array(v) for v in buckets.values() if len(v) > 1]
     if not groups:
         return {"n": 0}
     indices = np.concatenate(groups)
     y = evaluation.y[indices]
+    if y.sum() == 0 or y.sum() == len(y):
+        return {"n": len(y), "positive": int(y.sum())}
     rng = np.random.default_rng(42)
     source = np.arange(len(evaluation.y))
     results = []

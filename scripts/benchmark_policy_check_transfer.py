@@ -140,6 +140,7 @@ def summary(rows, reference, balanced, budget, seen):
         "balanced_vs_text": cluster_effect(ev),
         "balanced_vs_original": paired_ap(rows, ev.y, old.fused, ev.fused),
         "within_recording_speaker_length_shuffle": shuffle_report(ev),
+        "matched_duration_shuffle": shuffle_report(ev, match_duration=True),
         "novel_without_question_opener": {
             "n": len(implicit.y),
             "positive": int(implicit.y.sum()),
@@ -189,6 +190,8 @@ def report(args):
         raise ValueError("Unexpected interview sample")
     interviews, _ = records(args, json.loads(manifest.read_text()), model)
     prior["coraal"] = assess(interviews)
+    for role in ("participant", "interviewer"):
+        prior["coraal_" + role] = assess([r | {"team": r["person"]} for r in interviews if r["role"] == role])
     return metrics
 
 

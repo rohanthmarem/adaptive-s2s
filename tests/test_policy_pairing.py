@@ -70,3 +70,25 @@ def test_recent_speech_placebo_uses_only_preceding_clear_same_speaker_and_length
     assert result["n"] == 2 and result["positive"] == 1
     assert result["aligned"]["ap"] == 1 and result["earlier"]["ap"] == 0.5
     assert result["aligned_vs_earlier"]["group_ci95"] is None
+
+
+def test_donor_matching_can_also_hold_the_played_duration_within_twenty_percent():
+    from benchmark_policy_check import shuffle_report
+
+    ev = sample(
+        [
+            ("a1", "same", 10, 1, 1),
+            ("a1", "also", 20, 0, 0),
+            ("a1", "long", 40, 1, 1),
+            ("a2", "same", 55, 0, 0),
+            ("a1", "two words", 60, 0, 0),
+        ]
+    )
+    for row, n in zip(ev.rows, (50, 52, 100, 52, 50), strict=True):
+        row["voice"]["duration"] = np.log(n)
+    assert shuffle_report(ev, draws=8)["n"] == 3
+    matched = shuffle_report(ev, draws=8, match_duration=True)
+    assert matched["n"] == 2 and matched["positive"] == 1
+    assert matched["aligned"]["ap"] == 1 and matched["shuffled_mean"]["ap"] == 0.5
+    ev.y[0] = 0
+    assert shuffle_report(ev, draws=8, match_duration=True) == {"n": 2, "positive": 0}
