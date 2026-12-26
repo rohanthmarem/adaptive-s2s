@@ -132,12 +132,17 @@ def input_features(rows, indices, frames, runtime, cache):
 
 
 @torch.inference_mode()
-def infer(model, data, rows):
+def infer(model, data, rows, indices=None):
+    selected = np.arange(len(data)) if indices is None else np.asarray(indices)
+    if selected.shape != (len(rows),) or not len(rows):
+        raise ValueError("Expected one feature index per evaluation row")
     sizes = torch.tensor([row["n_ticks"] for row in rows])
     mask = torch.arange(data.shape[1] // 4)[None] < sizes[:, None]
     result = []
-    for x, valid in zip(torch.from_numpy(data).split(48), mask.split(48), strict=True):
-        result.append(model(x, valid))
+    for start in range(0, len(rows), 48):
+        batch = slice(start, start + 48)
+        frames = data[selected[batch]] if indices is not None else data[batch]
+        result.append(model(torch.from_numpy(frames).float(), mask[batch]))
     return tuple(torch.cat(values).numpy() for values in zip(*result, strict=True))
 
 
@@ -211,15 +216,16 @@ def run(args):
         if name in report["runs"]:
             raise ValueError(f"Duplicate run {name}")
         bundle = output / f"{name}.pt"
-        if not args.test:
-            torch.save(ckpt, bundle)
-        elif "calibration" not in ckpt:
+        if args.test and "calibration" not in ckpt:
             raise ValueError("Use a development-calibrated checkpoint for test")
-        runtime = AffectRuntime.load(bundle if not args.test else path)
-        key = (runtime.model.cfg.features, stem_identity(runtime))
-        if key not in cached:
-            cached[key] = input_features(rows, indices, frames, runtime, args.frontend)
-        actor, listener, pooled = infer(runtime.model, cached[key], part)
+        runtime = AffectRuntime.from_checkpoint(ckpt)
+        if runtime.stem is None:
+            actor, listener, pooled = infer(runtime.model, frames, part, indices)
+        else:
+            key = (runtime.model.cfg.features, stem_identity(runtime))
+            if key not in cached:
+                cached[key] = input_features(rows, indices, frames, runtime, args.frontend)
+            actor, listener, pooled = infer(runtime.model, cached[key], part)
         if not args.test:
             ckpt["perceptual"], ckpt["calibration"] = development_calibration(part, actor, listener)
             torch.save(ckpt, bundle)
@@ -241,6 +247,7 @@ def run(args):
         predictions[f"{name}_balanced"] = combined
         np.savez(output / f"{name}_{split}.npz", ids=[r["id"] for r in part], pooled=pooled, actor=actor,
                  listener=listener, calibrated=combined)
+        del runtime, ckpt, pooled
         print(name, split, [(k, round(r["WA"], 4)) for k, r in run["actor"].items()],
               "listener", round(run["calibrated"]["cremad"]["listener_majority"]["accuracy"], 4), flush=True)
     if args.test:

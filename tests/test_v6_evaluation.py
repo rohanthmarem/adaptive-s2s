@@ -142,3 +142,36 @@ def test_discovery_skips_replay_metrics_and_retains_candidates(monkeypatch, tmp_
         path.write_text('{"split":"validation","versions":{},"summaries":{}}' if name == "tone_dev"
                         else '{"split":"validation","base_sha":"model","runs":{}}')
     assert candidates(tmp_path) == [tmp_path / folder / "validation.json" for folder in ("development", "warm23_dev")]
+
+
+def test_indexed_evaluation_never_materializes_the_full_split(monkeypatch):
+    from dataclasses import asdict
+
+    from adaptive_s2s.affect_runtime import AffectRuntime
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_evaluate import infer
+
+    torch.set_num_threads(1)
+    m = StreamingAffect(EncoderConfig(width=24, layers=2)).eval()
+    checkpoint = {"weights": m.state_dict(), "config": asdict(m.cfg), "calibration": {"temperature": .97}}
+    frames = np.random.default_rng(41).normal(size=(109, 16, 42)).astype("f2")
+    ids = np.arange(107, 3, -2)
+    rows = [{"n_ticks": 1 + k % 4} for k in range(len(ids))]
+    reference = infer(m, frames[ids].astype("f4"), rows)
+    actual = AffectRuntime.from_checkpoint(checkpoint)
+    assert actual.temperature == .97
+
+    class Bounded:
+        shape = frames.shape
+
+        def __getitem__(self, indices):
+            assert 0 < len(indices) <= 48
+            return frames[indices]
+
+    result = infer(actual.model, Bounded(), rows, ids)
+    for a, b in zip(reference, result, strict=True):
+        np.testing.assert_array_equal(a, b)
+    with pytest.raises(ValueError):
+        infer(actual.model, Bounded(), rows, ids[:4])

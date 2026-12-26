@@ -69,6 +69,10 @@ class AffectRuntime:
 
             return load_bundle(path)
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+        return cls.from_checkpoint(checkpoint)
+
+    @classmethod
+    def from_checkpoint(cls, checkpoint: dict):
         stem = None
         if "stem" in checkpoint:
             stem = CausalSpeechStem(checkpoint["stem"]["projection.weight"].shape[0])
