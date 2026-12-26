@@ -1,0 +1,11 @@
+{
+  "source": "decode117.json",
+  "original": "tone_decode_protocol.json",
+  "fit": "Frozen ID-to-logit tables from the initial development comparison",
+  "mixtures": [0, 0.0625, 0.125, 0.25, 0.375, 0.5, 1],
+  "mixing": "Convex weight on supervised logits, remaining weight on conversation distillation. Collapse to a single 256 by 8 float table before export.",
+  "eligibility": {"maximum_absolute_drop": 0.03, "metrics": ["cremad", "ravdess", "cremad_listener_majority"]},
+  "selection": "Original minimum AMI divergence rule for eligible candidates. Report each smoothing and projection setting separately for the lexical and transition trade-off.",
+  "inference": "Training clips are excluded from replay. Bootstraps resample actors after grouping all clips. This is a post-hoc development diagnostic and not a new held-out result.",
+  "draws": 10000
+}
