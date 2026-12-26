@@ -1,0 +1,162 @@
+{
+  "hardware": {
+    "chip": "Apple M5",
+    "logical_cpus": 10,
+    "unified_memory_gib": 32,
+    "metal_limit_gb": 25.5
+  },
+  "software": {
+    "os": "macOS 27.3 26C62",
+    "arch": "arm64",
+    "python": "3.12.13",
+    "compiler": "Apple clang 21.0.0 (clang-2100.5.3.3)",
+    "compiler_flags": [
+      "-std=c++17",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "llama_cpp": "b13718",
+    "renderer": "tml-renderers==0.5.2",
+    "pinned_checksums": "scripts/build_decode_native.py"
+  },
+  "probe": {
+    "status": "colab-pool status",
+    "kernel": "sysctl -n kern.memorystatus_vm_pressure_level vm.swapusage",
+    "free": "memory_pressure -Q",
+    "lock": "scripts/local_gpu.py",
+    "gpu_sessions": 1,
+    "min_free_pct_start": 58,
+    "stop": {
+      "pressure_level_not": 1,
+      "swap_mib_ge": 7300,
+      "swap_growth_mib_gt": 128,
+      "free_pct_le": 25,
+      "consecutive_free_pct_le": 28
+    }
+  },
+  "prepare": "HF_HUB_OFFLINE=1 .venv/bin/python scripts/benchmark_decode_native.py",
+  "frozen_prompts_revision": "8c996eb",
+  "frozen_protocol_sha256": "3a5773d66f4e49915b21271e029ae84348c1ac847ad0050c36deb425cecbfa49",
+  "original_attempts": [
+    {
+      "decoder_source_revision": "8c996eb",
+      "segment": "out/decode/native-reasoning/segment-0000",
+      "launch": "daemon-run --name inkling-native-reasoning --log out/decode/native-reasoning.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_native.py --run </dev/null",
+      "stop": "memory_guard_before_first_result"
+    },
+    {
+      "decoder_source_revision": "aaacfe6",
+      "segment": "out/decode/native-reasoning/segment-0001",
+      "launch": "daemon-run --name inkling-native-reasoning-r1 --log out/decode/native-reasoning-r1.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_native.py --run --resume </dev/null",
+      "stop": "manual_after_53_parser_failures"
+    }
+  ],
+  "boundary_check": {
+    "test": "HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q tests/test_decode_native.py",
+    "synthetic_reply": "Yes.",
+    "sft_completion_ids": [
+      200001,
+      200004,
+      4393,
+      13,
+      200010
+    ],
+    "parser_results": {
+      "sft": [
+        "Text"
+      ],
+      "sft_plus_200006": [
+        "Text",
+        "ModelEndSampling"
+      ],
+      "sft_minus_200010": "ParseError"
+    },
+    "efforts": [
+      0,
+      0.2
+    ],
+    "speech_end": 200010,
+    "separate_sampling_marker": 200006,
+    "require_sampling_marker_after_speech": false,
+    "private_block_end_releases_text": false,
+    "official_renderer_methods": [
+      "render_for_completion",
+      "render_for_sft",
+      "parse_tokens",
+      "stop"
+    ]
+  },
+  "corrected_trial": [
+    {
+      "decoder_source_revision": "54418db",
+      "segment": "out/decode/native-speech/segment-0000",
+      "launch": "daemon-run --name inkling-native-speech-smoke --log out/decode/native-speech-smoke.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_native.py --run --through 1 </dev/null",
+      "first_index": 0,
+      "last_index": 2
+    },
+    {
+      "decoder_source_revision": "54418db",
+      "segment": "out/decode/native-speech/segment-0001",
+      "launch": "daemon-run --name inkling-native-speech-rest --log out/decode/native-speech-rest.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_native.py --run --resume </dev/null",
+      "first_index": 3,
+      "last_index": 299
+    }
+  ],
+  "placement_checks": {
+    "gpu_layers": 49,
+    "lora_tensors": 288,
+    "host_expert_mib": 1984.5,
+    "allocated_expert_cache_mib": 346.82,
+    "direct_io": true,
+    "cpu_share": 0,
+    "warmup": false,
+    "repack": false,
+    "load_mode": "mmap"
+  },
+  "timing": {
+    "seconds": "steady_clock",
+    "prime_s": [
+      "clear_state",
+      "static_prefix",
+      "synchronize"
+    ],
+    "prefill_s": [
+      "user_suffix",
+      "conditioned_opener_if_direct",
+      "synchronize"
+    ],
+    "total_s": [
+      "prime_s",
+      "prefill_s",
+      "generation_through_speech_end_or_failure",
+      "validated_speech_detokenization"
+    ],
+    "includes_model_load": false,
+    "includes_disk_serialization": false,
+    "includes_http": false,
+    "includes_tts": false,
+    "prime_recomputed_each_request": true
+  },
+  "check_progress": "HF_HUB_OFFLINE=1 .venv/bin/python scripts/report_decode_native.py --source out/decode/native-speech",
+  "export": "HF_HUB_OFFLINE=1 .venv/bin/python scripts/report_decode_native.py --source out/decode/native-speech --reference out/decode/reasoning-q2 --parser-failures out/decode/native-reasoning --out experiments/decode/native",
+  "reference": {
+    "published": "experiments/reasoning/q2_comparison.json",
+    "reply_integrity": "decoder.rows[id].response_sha256",
+    "source_run": "out/decode/reasoning-q2",
+    "max_generated": 56,
+    "time_metric_comparable": false,
+    "rows_sha256": "5eaa959662f0c1da7377480fcea900bfffe1ac8856ff76d7a3f227fac45f874c",
+    "settings_sha256": "5fd849825b9298aad1969913898181ea738154a34f227923f752dd29f1e7447e"
+  },
+  "date_utc": "2026-12-26",
+  "budget": {
+    "includes_forced_opener": false,
+    "cap_per_request": 192,
+    "includes_generated_markers": true,
+    "includes_private_tokens": true,
+    "includes_spoken_tokens": true,
+    "first_complete_speech_at_cap_is_valid": true
+  }
+}

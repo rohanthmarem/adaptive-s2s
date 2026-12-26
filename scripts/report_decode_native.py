@@ -188,6 +188,7 @@ def reference_parity(directory, protocol, rows):
         raise ValueError("Different reference prompt set")
     return {
         "source_rows_sha256": file_sha256(source),
+        "settings_sha256": file_sha256(directory / "settings.json"),
         "reference_max_tokens": settings["max_tokens"],
         "n": len(direct),
         "exact": sum(t == reference[k] for k, t in direct.items()),

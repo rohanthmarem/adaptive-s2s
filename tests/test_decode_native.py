@@ -325,3 +325,55 @@ def test_parser_failure_audit_keeps_unscored_attempts_and_checks_their_replaceme
         first.write_text(json.dumps(other) + "\n")
         with pytest.raises(ValueError):
             parser_failures(tmp_path, protocol, [corrected])
+
+
+def test_published_native_scores_replay_against_frozen_questions_and_http_hashes():
+    folder = native.EXPERIMENT / "native"
+    protocol = native.frozen_protocol()
+    plan = native.requests(protocol)
+    report = json.loads((folder / "summary.json").read_text())
+    assert report["protocol_sha256"] == native.PROTOCOL_SHA
+    assert report["overall_token_budget"] == native.CAP
+    assert report["terminal"]["renderer_sampling_stop_id"] == protocol["stop_id"]
+    assert report["terminal"]["end_message_id"] == 200010
+    assert not report["release_after_sampling_stop"]
+    assert len({s["binary_sha256"] for s in report["segments"]}) == 1
+    assert all(s["exit"] == 0 and not s["memory_guard_stop"] for s in report["segments"])
+
+    def checked_rows(path, expected_hash, failures=False):
+        assert native.file_sha256(path) == expected_hash
+        rows = []
+        for i, line in enumerate(path.read_text().splitlines()):
+            row = json.loads(line)
+            key, arm = row.pop("id"), row.pop("arm")
+            assert (key, arm) == plan[i][:2]
+            if failures:
+                assert row["status"] == "parser_failure"
+                row["status"] = row.pop("decoder_status")
+                assert row["status"] == "malformed" and row["text"] == ""
+            native.validate(row, i, arm)
+            rows.append({"id": key, "arm": arm, **row})
+        return rows
+
+    rows = checked_rows(folder / "rows.jsonl", report["rows_sha256"])
+    assert len(rows) == len(plan) == sum(s["completed"] for s in report["segments"])
+    for key, score in grade(contrast_cases(), rows).items():
+        assert score == report[key]
+    audit = report["initial_parser_failures"]
+    failed = checked_rows(folder / audit["rows_file"], audit["rows_sha256"], failures=True)
+    assert len(failed) == audit["attempts"] == sum(s["completed"] for s in audit["segments"]) == 53
+    assert not audit["included_in_corrected_scores"]
+    assert Counter(r["arm"] for r in failed) == audit["by_arm"]
+    assert audit["corrected_ok_matching_speech_count"] == sum(
+        b["status"] == "ok" and a["speech_count"] == b["speech_count"] for a, b in zip(failed, rows)
+    )
+    reference = json.loads((ROOT / "experiments/reasoning/q2_comparison.json").read_text())["decoder"]
+    parity = report["direct_parity"]
+    assert parity["source_rows_sha256"] == reference["source_rows"]
+    assert parity["settings_sha256"] == reference["settings_sha256"]
+    direct = {r["id"]: native.digest(r["text"]) for r in rows if r["arm"] == "direct"}
+    assert direct.keys() == reference["rows"].keys()
+    assert all(
+        protocol["questions"][k]["direct_prompt_sha256"] == r["prompt_sha256"] for k, r in reference["rows"].items()
+    )
+    assert parity["exact"] == sum(direct[k] == r["response_sha256"] for k, r in reference["rows"].items())
