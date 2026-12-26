@@ -34,6 +34,11 @@ def dataset(path, device, exclude_ravdess=False):
         teacher = torch.from_numpy(f["teacher"]).float()
         teacher = F.normalize((teacher - teacher[train].mean(0)) / teacher[train].std(0).clamp_min(1e-5))
         fields = [data, mask[:, ::4], *(torch.from_numpy(f[k]) for k in ("y", "classes", "votes")), teacher]
+        if "posterior" in f:
+            posterior = torch.from_numpy(f["posterior"].astype(np.float32))
+            if not torch.allclose(posterior[train].sum(1), torch.ones(len(train)), atol=1e-3) or posterior[valid].any():
+                raise ValueError("Invalid out-of-fold distillation targets")
+            fields.append(posterior)
         return tuple(x.to(device) for x in fields), train.to(device), valid.to(device)
 
 
@@ -57,16 +62,42 @@ def distort(x, valid, strength):
     return x.masked_fill(freq | time_mask, 0)
 
 
+def warp(frames, valid, amount):
+    if amount == 0:
+        return frames, valid
+    b, t, n = frames.shape
+    device = frames.device
+    ratio = 1 + amount * (torch.rand(b, 1, device=device) - 0.5) * 0.22
+    formant = 1 + amount * (torch.rand(b, 1, device=device) - 0.5) * 0.14
+    sizes = valid.sum(1, keepdim=True)
+    changed = (sizes / ratio).round().clamp(min=1, max=t // 4)
+    valid = torch.arange(t // 4, device=device)[None] < changed
+    time_index = torch.arange(t, device=device)[None] * ((sizes * 4 - 1) / (changed * 4 - 1))
+    band = torch.arange(n, device=device)[None]
+    acoustic_index = ((band + 1) * formant - 1).clamp(min=0, max=31)
+    freq_index = torch.where(band < 32, acoustic_index, band)
+    grid = torch.stack((freq_index[:, None].expand(-1, t, -1) * (2 / (n - 1)) - 1,
+                        time_index[:, :, None].expand(-1, -1, n) * (2 / (t - 1)) - 1), -1)
+    sampled = F.grid_sample(frames[:, None], grid, align_corners=True, padding_mode="border")
+    return sampled[:, 0].masked_fill(~valid.repeat_interleave(4, 1).unsqueeze(-1), 0), valid
+
+
 def classify(logits, sizes):
     return logits.float().masked_fill(torch.arange(8, device=sizes.device)[None] >= sizes[:, None], -1e4)
 
 
 def loss_fn(model, projection, data, args):
-    x, mask, label, size, votes, target = data
+    x, mask, label, size, votes, target, *extra = data
+    x, mask = warp(x, mask, args.warp)
     logits, listener, pooled = model(distort(x, mask, args.augment), mask)
     logits = classify(logits, size)
     teacher_loss = 1 - F.cosine_similarity(projection(pooled).float(), target).mean()
     hard = F.cross_entropy(logits, label, reduction="none")
+    if args.oof_weight:
+        if not extra or not 0 <= args.oof_weight <= 1:
+            raise ValueError("Supply training-only posterior targets and a weight in [0, 1]")
+        knowledge = F.cross_entropy(logits, extra[0], reduction="none")
+        hard = torch.lerp(hard, knowledge, args.oof_weight)
     soft = F.cross_entropy(classify(listener, size), votes, reduction="none")
     weight = torch.where(size == 8, args.rav_weight, 1.0)
     loss = ((hard + args.listener_weight * soft) * weight).sum() / weight.sum()
@@ -187,6 +218,8 @@ def parse(pretraining=False):
     p.add_argument("--teacher-weight", type=float, default=1.0)
     p.add_argument("--rav-weight", type=float, default=1.8)
     p.add_argument("--augment", type=float, default=0.8)
+    p.add_argument("--oof-weight", type=float, default=0)
+    p.add_argument("--warp", type=float, default=0)
     p.add_argument("--exclude-ravdess", action="store_true")
     p.add_argument("--control", action="store_true")
     p.add_argument("--smoke", action="store_true")
