@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import torch
 
+from adaptive_s2s.acoustic_tokens import AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime
 from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, CausalProsodyStudent, ProsodyQuantiles
 from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
@@ -24,6 +25,25 @@ def encoder(tmp_path):
 def sample():
     t = np.arange(32000 + 407, dtype=np.float32) / 16000
     return 0.3 * np.sin(2 * np.pi * (180 + 2 * t) * t)
+
+
+def test_acoustic_tokens_follow_word_times_but_never_enter_the_prompt(encoder):
+    student = CausalProsodyStudent(with_affect_head=True, with_ranking_head=True).eval()
+    plain = CausalProsodyAnalyzer(student, affect=encoder)
+    units = AcousticUnits(torch.eye(32), torch.zeros(32), lag=2)
+    augmented = CausalProsodyAnalyzer(student, affect=AffectRuntime(encoder.model, units=units))
+    audio = sample()
+    words = [("I", 0.0, 0.16), ("see", 0.40, 1.9)]
+    old, _ = preview_prosody(plain, audio, "I see", words)
+    new, _ = preview_prosody(augmented, audio, "I see", words)
+    assert "acoustic_units" not in old.to_dict()
+    trace = new.to_dict()["acoustic_units"]
+    assert [t["word_index"] for t in trace["tokens"][:6]] == [0, 0, None, None, None, 1]
+    assert len(trace["tokens"]) == 23 and trace["delay_ms"] == 160
+    assert (new.formatted, new.style, new.ranking_logits) == (old.formatted, old.style, old.ranking_logits)
+    unaligned, _ = preview_prosody(augmented, audio, "I see", [])
+    assert not unaligned.acoustic_units["words"]
+    assert all(t["word_index"] is None for t in unaligned.acoustic_units["tokens"])
 
 
 def test_rank_fusion_checks_identity_and_changes_only_the_requested_axis(encoder):

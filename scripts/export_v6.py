@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import tempfile
 import time
@@ -9,6 +10,7 @@ import torch
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from torch import nn
 
+from adaptive_s2s.acoustic_tokens import AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime, load_model
 from adaptive_s2s.streaming_affect import LayerState
 
@@ -48,9 +50,10 @@ def compress_stem(weights):
     return result
 
 
-def export(checkpoint, destination, layered=True):
+def export(checkpoint, destination, layered=True, with_units=False):
     destination.mkdir(exist_ok=True, parents=True)
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    units = AcousticUnits.load(checkpoint) if with_units else None
     model = load_model(state)
     c = model.cfg
     hidden = torch.zeros(c.layers, 1, c.heads, 2, c.width // c.heads)
@@ -87,6 +90,11 @@ def export(checkpoint, destination, layered=True):
         readout["rank_fusion"] = state["rank_fusion"]
     if "stem" in state:
         readout["stem"] = compress_stem(state["stem"])
+    if units is not None:
+        with (destination / "ticks.onnx").open("rb") as f:
+            sha = hashlib.file_digest(f, "sha256").hexdigest()
+        readout["acoustic_units"] = dict(encoder_sha=sha, lag=units.lag,
+                                         units=dict(weight=units.weight.half(), bias=units.bias.half()))
     torch.save(readout, destination / "readout.pt")
 
 
@@ -130,7 +138,8 @@ if __name__ == "__main__":
     p.add_argument("checkpoint", type=Path)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--layered", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--with-units", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(1)
-    export(args.checkpoint, args.out, args.layered)
+    export(args.checkpoint, args.out, args.layered, args.with_units)
     verify(args.checkpoint, args.out)

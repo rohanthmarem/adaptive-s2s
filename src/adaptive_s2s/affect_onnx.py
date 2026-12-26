@@ -53,10 +53,14 @@ class OnnxTicks:
 
 
 def load_bundle(path: Path):
+    from .acoustic_tokens import AcousticUnits
     from .affect_runtime import AffectRuntime
     from .causal_frontend import CausalSpeechStem
 
     readout = torch.load(path / "readout.pt", map_location="cpu", weights_only=True)
+    units = None
+    if "acoustic_units" in readout:
+        units = AcousticUnits.from_bound_projection(path / "ticks.onnx", readout["acoustic_units"])
     model = OnnxTicks(path / "ticks.onnx", readout)
     stem = None
     if "stem" in readout:
@@ -66,4 +70,4 @@ def load_bundle(path: Path):
         stem = CausalSpeechStem(state["projection.weight"].size(0))
         stem.load_state_dict(state)
         stem.requires_grad_(False)
-    return AffectRuntime(model, readout["calibration"], stem, readout.get("rank_fusion"))
+    return AffectRuntime(model, readout["calibration"], stem, readout.get("rank_fusion"), units)

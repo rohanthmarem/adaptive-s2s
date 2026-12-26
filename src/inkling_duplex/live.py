@@ -371,6 +371,7 @@ def converse(
         cue_suffix = ""
         style = None
         final_span = None
+        aligned_units = None
         if prosody is not None:
             began_cue = time.perf_counter()
             tp, next_state = preview_prosody(
@@ -379,6 +380,7 @@ def converse(
             record_timing("cue", time.perf_counter() - began_cue)
             cue_suffix = tp.formatted
             style = tp.style
+            aligned_units = getattr(tp, "acoustic_units", None)
             if getattr(tp, "spans", None) and (settings.planner or affect is None):
                 final_span = tp.spans[-1]
 
@@ -387,6 +389,7 @@ def converse(
             reply_id = state["reply"]
             revision = state["revision"]
             state["last_voice_for_reply"][reply_id] = last_voice_key
+            state["turn_units"] = (reply_id, aligned_units)
 
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
 
@@ -422,6 +425,9 @@ def converse(
         return reply_id, revision, text, cue_suffix, next_state
 
     def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray, str]], next_state):
+        owner, units = state.pop("turn_units", (None, None))
+        if owner == reply_id and units is not None:
+            events[-1]["acoustic_units"] = units
         if next_state is not None:
             prosody.state = next_state
         state["endpoint"][reply_id] = t

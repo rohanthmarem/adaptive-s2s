@@ -1054,6 +1054,7 @@ class TurnProsody:
     elapsed_ms: float = 0.0
     urgency_score: float = 0.0
     ranking_logits: dict[str, float] = field(default_factory=dict)
+    acoustic_units: dict | None = None
 
     def to_dict(self) -> dict:
         out = {
@@ -1069,6 +1070,8 @@ class TurnProsody:
         if self.ranking_logits:
             out["urgency_score"] = round(self.urgency_score, 4)
             out["ranking_logits"] = {k: round(v, 4) for k, v in self.ranking_logits.items()}
+        if self.acoustic_units is not None:
+            out["acoustic_units"] = self.acoustic_units
         return out
 
 
@@ -1540,6 +1543,7 @@ class CausalProsodyAnalyzer:
         if ev != "good":
             hes = 0.0
             urgency_score = 0.0
+        units = affect_stream.align(words or ()) if affect_stream is not None else None
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         return TurnProsody(
             transcript=transcript,
@@ -1552,4 +1556,5 @@ class CausalProsodyAnalyzer:
             elapsed_ms=elapsed_ms,
             urgency_score=urgency_score,
             ranking_logits=ranking_logits,
+            acoustic_units=units,
         )

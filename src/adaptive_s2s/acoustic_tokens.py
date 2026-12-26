@@ -37,10 +37,20 @@ class AcousticUnits:
 
     @classmethod
     def load(cls, encoder: Path):
-        data = torch.load(encoder.with_name("units.pt"), map_location="cpu", weights_only=True)
+        if encoder.is_dir():
+            bundle = torch.load(encoder / "readout.pt", map_location="cpu", weights_only=True)
+            return cls.from_bound_projection(encoder / "ticks.onnx", bundle.get("acoustic_units"))
+        return cls.from_bound_projection(
+            encoder, torch.load(encoder.with_name("units.pt"), map_location="cpu", weights_only=True)
+        )
+
+    @classmethod
+    def from_bound_projection(cls, encoder: Path, data: dict | None):
+        if not data:
+            raise ValueError("Encoder bundle does not have an acoustic vocabulary")
         with encoder.open("rb") as f:
             if data.get("encoder_sha") != hashlib.file_digest(f, "sha256").hexdigest():
-                raise ValueError("Unit head and encoder must come from the same pretraining checkpoint")
+                raise ValueError("Unit head and encoder must come from the same pretraining or fine-tuning checkpoint")
         return cls(**data["units"], lag=data["lag"])
 
     def logits(self, hidden: torch.Tensor):

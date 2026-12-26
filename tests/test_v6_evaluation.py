@@ -20,12 +20,14 @@ def test_probability_calibration_on_development(monkeypatch):
         calibrate(x, x, target, groups[:80])
 
 
-@pytest.mark.parametrize("layered", [False, True])
-def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered):
+@pytest.mark.parametrize("layered,with_units", [(False, False), (True, False), (True, True)])
+def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered, with_units):
     pytest.importorskip("onnx")
     pytest.importorskip("onnxruntime")
+    import hashlib
     from dataclasses import asdict
 
+    from adaptive_s2s.acoustic_tokens import AcousticUnits
     from adaptive_s2s.affect_runtime import AffectRuntime
     from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
 
@@ -38,7 +40,10 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered):
     state = {"weights": model.state_dict(), "config": asdict(model.cfg), "calibration": {}}
     source = tmp_path / "source.pt"
     torch.save(state, source)
-    export(source, tmp_path / "bundle", layered)
+    if with_units:
+        torch.save({"encoder_sha": hashlib.sha256(source.read_bytes()).hexdigest(),
+                    "units": {"weight": torch.eye(32), "bias": torch.zeros(32)}, "lag": 2}, tmp_path / "units.pt")
+    export(source, tmp_path / "bundle", layered, with_units)
     fp = AffectRuntime.load(source)
     portable = AffectRuntime.load(tmp_path / "bundle")
     audio = np.random.default_rng(12).normal(0, 0.1, 1280 * 19).astype(np.float32)
@@ -53,6 +58,18 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered):
         assert all(kv.shape[2] == 19 for kv in stream.state[1:])
     else:
         assert stream.state[0].shape[3] == 19
+    timeline = stream.align([("hmm", 0.0, 0.15), ("yes", 0.24, 1.0)])
+    if not with_units:
+        assert timeline is None
+        return
+    assert len(timeline["tokens"]) == 17
+    assert timeline["tokens"][0]["available_ms"] == 240
+    assert [t["word_index"] for t in timeline["tokens"][:4]] == [0, 0, None, 1]
+    assert AcousticUnits.load(tmp_path / "bundle").lag == 2
+    with (tmp_path / "bundle" / "ticks.onnx").open("ab") as f:
+        f.write(b"other")
+    with pytest.raises(ValueError, match="same pretraining"):
+        AffectRuntime.load(tmp_path / "bundle")
 
 
 def test_selection_requires_every_seed_and_excludes_test(monkeypatch, tmp_path):
