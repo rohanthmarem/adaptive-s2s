@@ -1,0 +1,146 @@
+{
+  "registered_after": "maptask_open_dev",
+  "training": "frozen_out_of_fold_head_logits_only",
+  "base_lock": "eebee4e7ad16851f1a7d59732ca917db265d674973533520cc68716d87d81633",
+  "datasets": [
+    "train",
+    "dev"
+  ],
+  "evidence": {
+    "stacked_scores": "https://doi.org/10.1007/BF00117832",
+    "constraint_shift": "https://proceedings.mlr.press/v97/cotter19b.html"
+  },
+  "inputs": [
+    "text",
+    "text_duration_role",
+    "frames",
+    "alpha157"
+  ],
+  "cumulative": true,
+  "raw_features": {
+    "all": [
+      "scope",
+      "choice"
+    ],
+    "alpha157_extra": [
+      "request",
+      "acknowledge"
+    ],
+    "exclude_all": [
+      "paired",
+      "speaker_identity",
+      "transcript_lookup",
+      "partner",
+      "future"
+    ]
+  },
+  "feature_expansion": {
+    "text": "current_text_logits_only",
+    "other": [
+      "log_duration",
+      "log_duration_squared",
+      "words_log",
+      "one_word",
+      "role",
+      "seconds_per_word_log",
+      "each_logit_by_log_duration",
+      "each_logit_by_one_word",
+      "each_logit_by_role"
+    ]
+  },
+  "estimator": {
+    "kind": "three_class_softmax_reference_other",
+    "labels": [
+      "acknowledge",
+      "request",
+      "other"
+    ],
+    "loss": "sum_log_loss_plus_half_ridge_squared_norm",
+    "ridge": 10,
+    "intercept_ridge": 0,
+    "normalization": "training_subset_standardize",
+    "clip": 6,
+    "optimizer": "L-BFGS-B",
+    "maxiter": 200,
+    "ftol": 1e-9
+  },
+  "selection": {
+    "train_folds": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "unit": "leave_one_quad_out_over_existing_non_nested_oof_features",
+    "dev": "full_train_meta_estimator_on_four_fold_mean_base_logits",
+    "cuts": "upper_order_statistics_strict",
+    "utility_weights": {
+      "both_right": 0.4,
+      "request_recall": 0.35,
+      "ack_recall": 0.25
+    },
+    "minimum_training_request_recall_if_feasible": 0.45,
+    "tie_breaks": [
+      "higher_request_recall",
+      "higher_ack_recall",
+      "first_grid_setting"
+    ],
+    "cut_request_on": [
+      "other",
+      "nonrequest",
+      "instruction"
+    ],
+    "cut_ack_on": [
+      "other",
+      "request"
+    ],
+    "max_request_to_ack": 0.15,
+    "max_other_to_ack": 0.09,
+    "request_budgets": [
+      0.04,
+      0.06,
+      0.08
+    ],
+    "priority": [
+      "request",
+      "acknowledge",
+      "abstain"
+    ],
+    "odds": "class_probability/(other_probability+relative_cost*competing_probability)",
+    "relative_cost": [
+      0.125,
+      0.25,
+      0.5,
+      1,
+      2,
+      4
+    ]
+  },
+  "primary": {
+    "input": "alpha157",
+    "budget": 0.06,
+    "membership_weight": 0,
+    "criterion": "all_three_false_request_rates_below_10pct_request_recall_at_least_45pct_and_strict_pair_gain_at_least_5pp_vs_frozen_alpha157"
+  },
+  "exploratory": {
+    "model": "same_posteriors_plus_two_conditional_logistic_training_match_probability_estimates",
+    "inputs": "identical_logits_and_metadata",
+    "multipliers": [
+      0,
+      1,
+      3,
+      9,
+      27
+    ],
+    "action_score": "odds_times_one_plus_multiplier_times_membership",
+    "control": "same_arm_and_grid_with_multiplier_fixed_to_zero"
+  },
+  "caveats": [
+    "open_dev_previously_exposed",
+    "paired_labels_only_used_for_selection_objective_and_exploratory_membership",
+    "base_feature_folds_not_nested_inside_calibration_folds",
+    "no_conformal_claim",
+    "no_test_data",
+    "no_live_rollout"
+  ]
+}
