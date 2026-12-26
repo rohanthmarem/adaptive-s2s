@@ -1,6 +1,7 @@
 import argparse
 import copy
 import hashlib
+import inspect
 import json
 import math
 import time
@@ -140,6 +141,8 @@ def train(args, data, train_ids, dev_ids, seed):
     model = StreamingAffect(cfg).to(device)
     if args.init:
         ckpt = torch.load(args.init, map_location="cpu", weights_only=True)
+        if ckpt["config"] | {"dropout": cfg.dropout} != asdict(cfg):
+            raise ValueError("Initialization must match the requested encoder configuration")
         model.load_state_dict(ckpt["weights"])
     else:
         sample = train_ids[: min(4096, len(train_ids))]
@@ -163,6 +166,11 @@ def train(args, data, train_ids, dev_ids, seed):
     meta = {
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+        "init_sha": digest(args.init) if args.init else None,
+        "code_sha": {
+            "train_v6.py": args.source_sha or digest(Path(inspect.getfile(train))),
+            "streaming_affect.py": digest(Path(inspect.getfile(StreamingAffect))),
+        },
         "data_sha": digest(args.data), "device": torch.cuda.get_device_name() if cuda else str(device),
         "n_train": len(train_ids), "n_development": len(dev_ids), "epochs": history,
     }
@@ -193,7 +201,8 @@ def train(args, data, train_ids, dev_ids, seed):
         if key > best:
             best, best_epoch = key, epoch
             torch.save({"weights": {k: v.cpu().half() for k, v in ema.state_dict().items()}, "config": asdict(cfg),
-                        "seed": seed, "epoch": epoch, "model": name, "data_sha": meta["data_sha"]},
+                        "seed": seed, "epoch": epoch, "model": name, "data_sha": meta["data_sha"],
+                        "init_sha": meta["init_sha"]},
                        args.out / f"{name}.pt")
         meta.update(best_epoch=best_epoch, seconds=round(time.perf_counter() - start, 2))
         (args.out / f"{name}.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
@@ -206,6 +215,8 @@ def parse(pretraining=False):
     p.add_argument("--data", type=Path, default=Path("development.npz"))
     p.add_argument("--out", type=Path, default=Path("results"))
     p.add_argument("--name", default="end")
+    p.add_argument("--source-sha")
+    p.add_argument("--job")
     p.add_argument("--seeds", nargs="+", type=int, default=[17])
     p.add_argument("--width", type=int, default=256)
     p.add_argument("--layers", type=int, default=8)
@@ -249,6 +260,9 @@ def main(args):
         if args.control:
             train(argparse.Namespace(**(vars(args) | {"name": args.name + "_control", "teacher_weight": 0.0})),
                   data, training, development, seed)
+    if args.job:
+        outputs = {p.name: digest(p) for p in args.out.iterdir() if p.is_file() and p.name != "complete.json"}
+        (args.out / "complete.json").write_text(json.dumps({"job": args.job, "outputs": outputs}, indent=2))
 
 
 if __name__ == "__main__":

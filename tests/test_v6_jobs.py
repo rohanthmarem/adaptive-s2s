@@ -1,0 +1,34 @@
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def validate(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_v6_colab import verify_download
+
+    return verify_download
+
+
+def test_colab_requires_completion_for_this_run(validate, tmp_path):
+    with pytest.raises(RuntimeError, match="completion"):
+        validate(tmp_path, "a")
+    (tmp_path / "complete.json").write_text(json.dumps({"job": "b", "outputs": {"best.pt": "1"}}))
+    with pytest.raises(RuntimeError, match="completion"):
+        validate(tmp_path, "a")
+
+
+def test_colab_verifies_all_artifacts(validate, tmp_path):
+    receipt = {"job": "a", "outputs": {"best.pt": hashlib.sha256(b"weights").hexdigest()}}
+    (tmp_path / "complete.json").write_text(json.dumps(receipt))
+    model = tmp_path / "best.pt"
+    with pytest.raises(RuntimeError, match="best.pt"):
+        validate(tmp_path, "a")
+    model.write_bytes(b"partial")
+    with pytest.raises(RuntimeError, match="best.pt"):
+        validate(tmp_path, "a")
+    model.write_bytes(b"weights")
+    validate(tmp_path, "a")

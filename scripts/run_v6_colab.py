@@ -1,13 +1,30 @@
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 
 MAX_PART = 44_000_000
 WORK = Path("out/encoder_v6")
+
+
+def verify_download(target, job):
+    path = target / "complete.json"
+    receipt = json.loads(path.read_text()) if path.is_file() else {}
+    outputs = receipt.get("outputs", {})
+    if receipt.get("job") != job or not any(n.endswith(".pt") for n in outputs):
+        raise RuntimeError("No matching completion receipt. Inspect the remote training log.")
+    for name, expected in outputs.items():
+        artifact = target / name
+        if Path(name).name != name or not artifact.is_file():
+            raise RuntimeError(f"Missing training output {name}")
+        with artifact.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+                raise RuntimeError(f"Training output checksum mismatch for {name}")
 
 
 def uploads(path, name, temp):
@@ -25,6 +42,7 @@ def uploads(path, name, temp):
 
 def launch(args, directory):
     target = args.out / args.run
+    job = uuid.uuid4().hex
     target.mkdir(exist_ok=True, parents=True)
     package = directory / "adaptive_s2s"
     package.mkdir()
@@ -46,6 +64,7 @@ def launch(args, directory):
     if args.init:
         command.extend(["--upload", f"{args.init}:/content/init.pt"])
     command.extend(["--download", f"/content/results:{target}", "--download-on-fail", "--timeout", "1200", script, "--"])
+    command.extend(["--job", job, "--source-sha", hashlib.sha256(Path("scripts/train_v6.py").read_bytes()).hexdigest()])
     if args.init:
         command.extend(["--init", "init.pt"])
     command.extend(args.training[1:] if args.training[:1] == ["--"] else args.training)
@@ -54,6 +73,7 @@ def launch(args, directory):
         print(command)
         return
     subprocess.run(command, env=env, check=True)
+    verify_download(target, job)
 
 
 if __name__ == "__main__":
