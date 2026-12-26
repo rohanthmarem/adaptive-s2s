@@ -127,13 +127,17 @@ def supervise(proc, stage):
         raise SystemExit(75)
 
 
-def guarded(stage):
+def guarded(stage, *, replay=None):
     OUT.mkdir(exist_ok=True, parents=True)
     os.setpriority(os.PRIO_PROCESS, 0, max(18, os.getpriority(os.PRIO_PROCESS, 0)))
-    with (OUT / "run.lock").open("a") as lock:
+    with (ROOT / "out/synthesis/spoken_reasoning/run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         preflight()
         env = environment() | {"SPOKEN_REASONING_PARENT": str(os.getpid())}
-        command = [sys.executable, "-u", str(ROOT / "scripts/benchmark_spoken_reasoning.py"), stage]
+        command = [sys.executable, "-u"]
+        if replay is None:
+            command += [str(ROOT / "scripts/benchmark_spoken_reasoning.py"), stage]
+        else:
+            command += [str(ROOT / "scripts/replay_spoken_reasoning.py"), stage, "--name", replay]
         proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
         supervise(proc, stage)

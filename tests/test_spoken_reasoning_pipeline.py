@@ -1,7 +1,9 @@
 import json
 import os
 import signal
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from subprocess import TimeoutExpired
 from types import SimpleNamespace
@@ -15,7 +17,7 @@ import benchmark_spoken_reasoning as bench
 import guard_spoken_reasoning as guard
 import summarize_spoken_reasoning as summary
 from score_spoken_reasoning import case_index, score
-from spoken_reasoning import FEATURES, NOISE, frozen
+from spoken_reasoning import FEATURES, NOISE, OUT, ROOT, digest, frozen
 
 
 def test_frozen_manifest_and_runtime_identity_are_reproducible():
@@ -207,3 +209,26 @@ def test_native_guard_measures_its_own_process():
     stats = guard.usage(os.getpid())
     assert stats.resident_bytes > 0 and stats.peak_physical_bytes >= stats.physical_bytes > 0
     assert guard.pressure() in (1, 2, 4)
+
+
+def test_replication_changes_only_local_evidence_paths_and_the_new_calibration_digest(tmp_path):
+    from replay_spoken_reasoning import check_protocol
+
+    reference = {"calibration_sha256": "a", "arms": ["spacing"], "prototype_sha256": "abc"}
+    local = tmp_path / "local.json"
+    changed = reference | {"calibration_sha256": "b"}
+    local.write_text(json.dumps(changed))
+    check_protocol(reference, local)
+    local.write_text(json.dumps(changed | {"arms": ["clock"]}))
+    with pytest.raises(ValueError):
+        check_protocol(reference, local)
+    destination = OUT / "replays"
+    destination.mkdir(exist_ok=True, parents=True)
+    frozen()
+    command = [sys.executable, str(ROOT / "scripts/replay_spoken_reasoning.py"), "prepare"]
+    with tempfile.TemporaryDirectory(dir=destination) as work:
+        subprocess.run(command + ["--name", Path(work).name], check=True, stdin=subprocess.DEVNULL, timeout=15)
+        assert digest(Path(work) / "stimuli.jsonl") == digest(OUT / "stimuli.jsonl")
+    for flags in ([], ["--name", "../held"]):
+        rejected = subprocess.run(command + flags, stdin=subprocess.DEVNULL, capture_output=True, timeout=15)
+        assert rejected.returncode == 2
