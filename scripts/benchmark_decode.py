@@ -126,6 +126,8 @@ def stream_record(llm, prompt, cache_prompt):
     reply = "".join(pieces)
     if not reply.strip() or any(tag in reply for tag in (END_SAMPLING, THINKING, TEXT, END, USER, MODEL)):
         raise ValueError(f"Unexpected model output {reply!r}")
+    if not {"cache_n", "prompt_n", "predicted_n"}.issubset(stats.server_timings):
+        raise RuntimeError("Incomplete decoder stream, missing final server timings")
     return {
         "text": reply,
         "first_token_s": stats.first_token_s,

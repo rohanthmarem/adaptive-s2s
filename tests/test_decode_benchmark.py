@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from benchmark_decode import LIVE, benchmark_command, engine_prompt, live_cases, stream_record
-from decode_controls import compare, ordered_replies, select_cases
+from decode_controls import compare, control_rows, ordered_replies, select_cases
 from inkling_decode import add_server_options, check_sample, download, monitor_memory, server_command
 
 
@@ -332,3 +332,19 @@ def test_replay_rejects_a_leaked_control_token():
 
     with pytest.raises(ValueError, match="Unexpected model output"):
         stream_record(FakeModel(), "test", True)
+
+
+def test_interrupted_nonempty_stream_cannot_count_as_a_completed_control(tmp_path):
+    class Interrupted:
+        def stream(self, prompt, stats, *, cache_prompt):
+            yield "Got it, we'll ship"
+
+    with pytest.raises(RuntimeError, match="missing final server timings"):
+        stream_record(Interrupted(), "test", True)
+    completed = {"suite": "control", "id": "ok", "text": "OK", "server": {"predicted_n": 2}}
+    aborted = {"suite": "control", "id": "bad", "text": "Got it, we'll ship", "server": {}}
+    (tmp_path / "rows.jsonl").write_text(json.dumps(completed) + "\n" + json.dumps(aborted) + "\n")
+    assert control_rows([tmp_path]) == [completed]
+    cases = [SimpleNamespace(example_id=key) for key in ("ok", "bad")]
+    with pytest.raises(ValueError, match="exactly one output"):
+        ordered_replies(cases, control_rows([tmp_path]))

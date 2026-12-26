@@ -30,7 +30,7 @@ def control_rows(runs):
         row
         for run in runs
         for row in map(json.loads, (run / "rows.jsonl").read_text().splitlines())
-        if row["suite"] == "control"
+        if row["suite"] == "control" and "predicted_n" in row.get("server", {})
     ]
 
 
