@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections.abc import Callable
 from contextvars import ContextVar
@@ -93,22 +94,29 @@ class KokoroTTS:
         import onnxruntime as ort
         from kokoro_onnx import Kokoro
 
-        try:
-            from kokoro_onnx.session import resolve_providers
-        except ImportError:
-            if self.cpu_bundle:
-                raise RuntimeError("The synthesis bundle requires kokoro-onnx with session support") from None
+        if not hasattr(Kokoro, "from_session"):
+            if self.cpu_bundle or self.cpu_threads:
+                raise RuntimeError("CPU synthesis controls require a kokoro-onnx release with Kokoro.from_session")
             return Kokoro(str(self.model_path), str(self.voices_path))
 
         class SpeechSession(ort.InferenceSession):
             def run(self, output_names, input_feed, run_options=None):
                 return super().run(output_names, input_feed, run_options or _active_run.get())
 
-        providers = ["CPUExecutionProvider"] if self.cpu_bundle else resolve_providers()
         options = ort.SessionOptions()
         if library:
+            providers = ["CPUExecutionProvider"]
             options.add_session_config_entry("session.intra_op.allow_spinning", "0")
             options.register_custom_ops_library(str(library))
+        else:
+            try:
+                from kokoro_onnx.session import resolve_providers
+            except ImportError as error:
+                if error.name != "kokoro_onnx.session":
+                    raise
+                providers = [os.environ.get("ONNX_PROVIDER") or "CPUExecutionProvider"]
+            else:
+                providers = resolve_providers()
         if providers == ["CPUExecutionProvider"]:
             options.intra_op_num_threads = self.cpu_threads
         session = SpeechSession(str(self.model_path), options, providers=providers)

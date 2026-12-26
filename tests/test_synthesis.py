@@ -1,3 +1,4 @@
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from types import SimpleNamespace
@@ -284,6 +285,40 @@ def test_thread_limit_respects_small_hosts_and_runtime_override(monkeypatch):
     assert KokoroOnnxVoice(cpu_threads=0).tts.cpu_threads == 0
     with pytest.raises(ValueError):
         KokoroTTS(cpu_threads=-1)
+
+
+def test_older_kokoro_from_session_still_caps_cpu_and_receives_cancel(tmp_path, monkeypatch):
+    import onnxruntime as ort
+
+    runs = []
+
+    class Session:
+        def __init__(self, path, options, providers):
+            assert providers == ["CPUExecutionProvider"]
+            assert options.intra_op_num_threads == 2
+
+        def run(self, outputs, inputs, options):
+            runs.append(options)
+            return np.ones(32), OUTPUT_RATE
+
+    class LegacyKokoro:
+        @classmethod
+        def from_session(cls, session, path):
+            return SimpleNamespace(create=lambda text, **kwargs: session.run(None, {}))
+
+    monkeypatch.setattr(ort, "InferenceSession", Session)
+    monkeypatch.setitem(sys.modules, "kokoro_onnx", SimpleNamespace(Kokoro=LegacyKokoro))
+    monkeypatch.setitem(sys.modules, "kokoro_onnx.session", None)
+    monkeypatch.setenv("ONNX_PROVIDER", "CPUExecutionProvider")
+    model = tmp_path / "model.onnx"
+    voices = tmp_path / "voices.bin"
+    model.touch()
+    voices.touch()
+    voice = KokoroOnnxVoice(model_path=model, voices_path=voices, cpu_threads=2)
+    assert len(voice.synthesize("First.")) == 32
+    voice.cancel()
+    assert len(voice.synthesize("Next.")) == 32
+    assert runs[0].terminate and not runs[1].terminate
 
 
 def test_cancel_is_scoped_to_one_voice(tmp_path):
