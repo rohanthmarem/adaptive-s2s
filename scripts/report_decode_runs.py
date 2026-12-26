@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 
 from benchmark_decode import LIVE
-from benchmark_decode_placement import ARMS, frozen_inputs, p95, read_rows, scheduling_checks
+from benchmark_decode_placement import ARMS, compare_parity, frozen_inputs, p95, read_rows, scheduling_checks
 from benchmark_decode_prefill import MODES, replay_cases
 from decode_controls import compare
 from inkling_decode import ADAPTER, Q2, Q4_NAME, RELEASE, SERVER, loop_placement
@@ -169,6 +169,10 @@ def measure_leg(folder, plan, mode, expected, experiment, arm, iteration, action
                 "prompt_n": task["prompt_n"],
                 "passes": task["passes"],
                 "predicted_n": entry["server"]["predicted_n"],
+                "server_prefill_ms": entry["server"]["prompt_ms"],
+                "server_decode_ms": entry["server"]["predicted_ms"],
+                "decode_tokens_per_s": round(entry["server"]["predicted_per_second"], 6),
+                "phrase_at_stream_end": entry["first_phrase_s"] == entry["total_s"],
                 "prime_to_phrase_s": round(entry["prime_s"] + entry["first_phrase_s"], 6),
                 **{
                     field: round(entry[field], 6) if field in entry else None
@@ -198,6 +202,11 @@ def group_summary(rows):
         "prefix_hits": sum(r["prefix_tokens"] == r["cache_n"] for r in rows),
         "single_pass": sum(r["passes"] == 1 for r in rows),
         "at_token_cap": sum(r["predicted_n"] == 56 for r in rows),
+        "phrase_at_stream_end": sum(r["phrase_at_stream_end"] for r in rows),
+        "server": {
+            field: distribution([r[field] for r in rows])
+            for field in ("prompt_n", "predicted_n", "server_prefill_ms", "server_decode_ms", "decode_tokens_per_s")
+        },
         "times_s": {k: distribution([r[k] for r in rows]) for k in FIELDS if all(r[k] is not None for r in rows)},
     }
     if rows[0]["next_extension"] is not None:
@@ -288,6 +297,12 @@ def compare_rows(reference, candidate):
         }
         if suite == "control":
             result[suite]["phrase_quantiles"] = phrase_reductions(group)
+            result[suite]["lost_action_ids"] = sorted(
+                a["id"] for a, b in group if a["action_hit"] and not b["action_hit"]
+            )
+            result[suite]["gained_action_ids"] = sorted(
+                a["id"] for a, b in group if b["action_hit"] and not a["action_hit"]
+            )
             if all(a["passes"] == b["passes"] == 1 and a["prompt_n"] == b["prompt_n"] for a, b in group):
                 bins = defaultdict(list)
                 for a, b in group:
@@ -298,6 +313,7 @@ def compare_rows(reference, candidate):
                     key: {"n": len(values), "exact_replies": sum(values)} for key, values in bins.items()
                 }
         if suite == "scheduling":
+            result[suite]["matching_lead_decisions"] = sum(a["answer"] == b["answer"] for a, b in group)
             result[suite]["reference_only_correct"] = sum(
                 a["answer"] == a["expected_answer"] != b["answer"] for a, b in group
             )
@@ -332,6 +348,36 @@ def split_check(folder, rows):
     }
 
 
+def adapter_report(folder, expected, token_hashes):
+    probes = [read_json(folder / f"live-0-{arm}/summary.json")["parity"] for arm in ARMS]
+    if compare_parity(*probes) != expected:
+        raise ValueError("Adapter probe summary disagrees with the raw log probabilities")
+    report = {}
+    for arm, rows in zip(ARMS, probes, strict=True):
+        if len(rows) != 2 or len({row["id"] for row in rows}) != 2:
+            raise ValueError("Two distinct adapter probes required")
+        report[arm] = []
+        for row in rows:
+            sha = digest(json.dumps(row["prompt_ids"]))
+            if token_hashes.setdefault(row["id"], sha) != sha:
+                raise ValueError("Adapter token IDs changed")
+            off, on = row["off"], row["on"]
+            delta = max(abs(on[token] - off[token]) for token in off.keys() & on.keys())
+            if not row["repeat_exact"] or delta != row["max_logprob_delta"] or delta < 1e-4:
+                raise ValueError("Unstable or inactive adapter")
+            report[arm].append(
+                {
+                    "id": row["id"],
+                    "token_ids_sha256": sha,
+                    "off_top1": max(off, key=off.get),
+                    "on_top1": max(on, key=on.get),
+                    "max_logprob_delta": delta,
+                    "repeat_exact": row["repeat_exact"],
+                }
+            )
+    return report
+
+
 def replay_measurements(args):
     saved = read_json(LIVE.with_name("m5.json"))
     results = {
@@ -348,6 +394,11 @@ def replay_measurements(args):
         "control_order": "one_arm_at_a_time",
         "live_order": "ABBA",
         "latency_endpoint": "first_phrase_released_for_tts",
+        "first_phrase_start": "after_committed_prefix",
+        "prime_to_phrase_start": "before_committed_prefix",
+        "audio_timed": False,
+        "factual_accuracy_in_action_score": False,
+        "power_or_background_load_controlled": False,
         "sources": {
             "live": digest(LIVE.read_text()),
             "plans": digest(args.plans.read_text()),
@@ -359,7 +410,7 @@ def replay_measurements(args):
         "runs": {},
         "launches": [],
     }
-    runs, scores = {}, {}
+    runs, scores, token_hashes = {}, {}, {}
     plans = read_rows(args.plans)
     live = {(suite, key): digest(prompt) for suite, key, prompt, _ in replay_cases(read_json(LIVE), plans)}
     checks = scheduling_checks()
@@ -387,7 +438,8 @@ def replay_measurements(args):
         expected.update({("control", case.example_id): digest(case.render_inkling()[0]) for case in cases})
         expected.update({("scheduling", key): digest(prompt) for key, (prompt, _) in checks.items()})
         results["runs"][name] = {
-            **{k: summary[k] for k in ("arms", "cache", "controls", "scheduling_checks", "adapter", "live_rounds")},
+            **{k: summary[k] for k in ("arms", "cache", "controls", "scheduling_checks", "live_rounds")},
+            "adapter": adapter_report(folder, summary["adapter"], token_hashes),
             "control_order": summary.get("quality_order", list(ARMS)),
         }
         for arm in ARMS:
