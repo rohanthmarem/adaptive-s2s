@@ -122,3 +122,28 @@ def test_accept_native_recognizer_scalars_and_reject_coercible_text():
         first.update(prob=prob)
         with pytest.raises(ValueError):
             codec.pack(trace)
+
+
+def test_focus_stream_is_one_byte_per_word_after_the_utterance():
+    from adaptive_s2s.note_codec import split
+
+    codec = codebook()
+    trace = example(20)
+    old = codec.pack(trace)
+    trace["focus"] = {"kind": "requested_emphasis", "available_ms": trace["audio_ms"]}
+    trace["words"][0]["focus_id"] = 147
+    packet = codec.pack(trace)
+    assert packet[:4] == b"S2N2"
+    assert len(split(b"S2N2", packet)[1]) == len(split(b"S2N1", old)[1]) + 2
+    result = codec.unpack(packet)
+    assert result["focus"] == trace["focus"]
+    assert result["words"][0]["focus_id"] == 147
+    assert "focus_id" not in result["words"][1]
+    assert "focus" not in codec.unpack(old)
+    trace["words"][0]["focus_id"] = -2
+    with pytest.raises(ValueError):
+        codec.pack(trace)
+    trace["words"][0]["focus_id"] = 12
+    trace["focus"]["available_ms"] = 60
+    with pytest.raises(ValueError):
+        codec.pack(trace)

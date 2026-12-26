@@ -65,6 +65,12 @@ def parse_words(rows):
     return words
 
 
+def validate_focus(meta):
+    expected = dict(kind="requested_emphasis", available_ms=meta["audio_ms"])
+    if meta.get("focus") != expected:
+        raise ValueError("Word emphasis is available only after completing the utterance")
+
+
 def softmax(logits):
     peak = max(logits)
     exp = [math.exp(v - peak) for v in logits]
@@ -141,16 +147,35 @@ class NoteCodec:
         meta = {"decoder": self.identity, "words": words, "text": trace["text"], "audio_ms": trace["audio_ms"]}
         if "context" in trace:
             meta["context"] = trace["context"]
+        if "focus" in trace:
+            meta["focus"] = trace["focus"]
+            validate_focus(meta)
+            for row in trace["words"]:
+                code = row.get("focus_id", 0)
+                if type(code) is not int or not 0 <= code <= 255:
+                    raise ValueError("Invalid word emphasis code")
+                data.append(code)
+            return envelope(b"S2N2", meta, data)
+        if any("focus_id" in r for r in trace["words"]):
+            raise ValueError("Missing emphasis metadata")
         return envelope(b"S2N1", meta, data)
 
     def unpack(self, raw):
-        meta, data = split(b"S2N1", raw)
+        focus = raw[:4] == b"S2N2"
+        meta, data = split(b"S2N2" if focus else b"S2N1", raw)
         if meta.get("decoder") != self.identity:
             raise ValueError("Wrong codebook for this note")
         count = self.count(meta["audio_ms"])
-        if len(data) != 3 * count + max(0, count - self.burn_in):
-            raise ValueError("Incomplete ID stream")
+        size = 3 * count + max(0, count - self.burn_in)
         words = parse_words(meta["words"])
+        if len(data) != size + focus * len(words) or focus != ("focus" in meta):
+            raise ValueError("Incomplete ID stream")
+        if focus:
+            validate_focus(meta)
+            for row, code in zip(words, data[size:], strict=True):
+                if code:
+                    row["focus_id"] = code
+            data = data[:size]
         matches = align_intervals(((i * TICK, (i + 1) * TICK) for i in range(count)),
                                   [(r["start"] * 1000, r["end"] * 1000) for r in words])
         requested = {}
