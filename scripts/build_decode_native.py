@@ -1,3 +1,4 @@
+import fcntl
 import hashlib
 import platform
 import subprocess
@@ -29,6 +30,8 @@ LIBRARIES = {
 
 def file_sha256(path: Path):
     with path.open("rb") as source:
+        if hasattr(fcntl, "F_NOCACHE") and path.stat().st_size >= 1 << 30:
+            fcntl.fcntl(source.fileno(), fcntl.F_NOCACHE, 1)
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 

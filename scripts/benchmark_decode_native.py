@@ -180,13 +180,17 @@ def read_rows(directory, records):
 def execute(directory, protocol, records, start, stop):
     if not start < stop <= len(records):
         raise ValueError("No remaining requests in this range")
+    initial = memory_sample()
+    check_sample(initial)
+    if initial["free_pct"] < 58:
+        raise RuntimeError("Insufficient headroom for the streamed Q2 configuration")
     if sha256(template(Q2)).hexdigest() != protocol["gguf_template_sha256"]:
         raise ValueError("Unexpected GGUF template")
     if file_sha256(ADAPTER) != protocol["adapter"]["sha256"] or file_sha256(Q2) != Q2_SHA256:
         raise ValueError("Unexpected model or LoRA")
     binary = build()
     first = memory_sample()
-    check_sample(first)
+    check_sample(first, initial["swap_mib"], initial["free_pct"])
     if first["free_pct"] < 58:
         raise RuntimeError("Insufficient headroom for the streamed Q2 configuration")
     folder = directory / f"segment-{len(list(directory.glob('segment-*'))):04d}"
@@ -196,13 +200,13 @@ def execute(directory, protocol, records, start, stop):
         for i in range(start, stop):
             _, arm, prefix, ids = records[i]
             print(i, int(arm == "direct"), prefix, len(ids), *ids, file=stream)
-    samples = [first]
+    samples = [initial, first]
     started = monotonic()
     command = [binary, Q2, ADAPTER, plan, folder / "rows.jsonl"]
     status = None
     try:
         with local_server(command, Path(os.devnull)) as proc:
-            monitor_memory(proc, first, samples.append)
+            monitor_memory(proc, initial, samples.append)
             status = proc.returncode
         if status != 0:
             raise RuntimeError(f"Native decoder exited with code {status}")
@@ -213,6 +217,15 @@ def execute(directory, protocol, records, start, stop):
             "elapsed_s": monotonic() - started,
             "exit": status,
             "binary_sha256": file_sha256(binary),
+            "source_sha256": {
+                name: file_sha256(ROOT / "scripts" / name)
+                for name in (
+                    "decode_native.cpp",
+                    "decode_native_gate.hpp",
+                    "build_decode_native.py",
+                    "benchmark_decode_native.py",
+                )
+            },
             "input_sha256": file_sha256(plan),
             "memory": samples,
         }

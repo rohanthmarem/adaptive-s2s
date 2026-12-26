@@ -169,7 +169,13 @@ def main():
         raise ValueError("Protocol changed")
     report = grade(contrast_cases(), rows)
     report["segments"] = verify_segments(args.source, records)
+    if len({r["binary_sha256"] for r in report["segments"] if r["completed"]}) != 1:
+        raise ValueError("Multiple native binaries contributed results")
     report["protocol_sha256"] = file_sha256(protocol_file)
+    report["question_source"] = "experiments/reasoning/contrast.json"
+    report["renderer_protocol"] = "experiments/decode/effort.json"
+    report["entrypoint"] = "scripts/benchmark_decode_native.py --run"
+    report["bootstrap"] = {"groups": 50, "resamples": 5000, "seed": 1723}
     report["overall_token_budget"] = CAP
     report["release_after_sampling_stop"] = True
     report["audio_included"] = False

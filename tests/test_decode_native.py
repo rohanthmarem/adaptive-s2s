@@ -37,6 +37,46 @@ def test_native_gate(tmp_path):
     subprocess.run([binary], check=True, timeout=5)
 
 
+@pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("clang++"), reason="Native decoder targets Darwin")
+def test_complete_native_executable_with_fake_logits(tmp_path):
+    include = native.ARTIFACTS / "native/include"
+    if not (include / "llama.h").is_file():
+        pytest.skip("Run scripts/build_decode_native.py first to install the pinned headers")
+    binary = tmp_path / "synthetic"
+    subprocess.run(
+        [
+            "clang++",
+            "-std=c++17",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-isystem",
+            include,
+            "scripts/decode_native.cpp",
+            "tests/decode_native_fixture.cpp",
+            "-o",
+            binary,
+        ],
+        cwd=ROOT,
+        check=True,
+        timeout=30,
+    )
+    plan, results = tmp_path / "input.txt", tmp_path / "rows.jsonl"
+    plan.write_text(
+        "0 1 2 7 200000 200004 3 4 200010 200001 200004\n"
+        + "".join(f"{i} 0 2 5 200000 200004 3 4 200010\n" for i in range(1, 7))
+    )
+    proc = subprocess.run([binary, "fixture", "fixture", plan, results], capture_output=True, check=True, timeout=8)
+    assert not proc.stdout and not proc.stderr
+    rows = list(map(json.loads, results.read_text().splitlines()))
+    for i, row in enumerate(rows):
+        native.validate(row, i, "direct" if i == 0 else "native_low")
+        assert row["text"] == ("Yes." if i in (0, 1, 2, 5) else "")
+    assert [r["status"] for r in rows] == ["ok", "ok", "ok", "capped", "malformed", "ok", "malformed"]
+    assert rows[3]["private_count"] == 190
+
+
 def test_public_inputs_are_paired_on_the_actual_question():
     pytest.importorskip("tml_renderers")
     protocol = native.render_protocol()
