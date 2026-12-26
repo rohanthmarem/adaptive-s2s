@@ -1,0 +1,89 @@
+{
+  "dataset": "https://openslr.org/152/",
+  "license": "CC0-1.0",
+  "corpus": "https://arxiv.org/abs/2403.14808",
+  "estimator": "https://www.isca-archive.org/interspeech_2024/ward24_interspeech.html",
+  "mirror": "https://openslr.elda.org/resources/152/",
+  "archives": {
+    "EN-reenactments.tgz": "b4bab788384dff65ef6760f92769ecf5226c7a465ca5d53bb908d7c020b2c90f",
+    "EN-seeds.tgz": "3e441916a7b1125c2d4bef8947b4286d3022e31aeffe46c17043501b1846e8c8",
+    "ES-reenactments.tgz": "75d8e636f6165e1e68d64fd757afeb4064fe4ed653b03b70fec0fc4b13f7d542",
+    "ES-seeds.tgz": "627e1af3e59102f49db735f862548c41ebdaf5060c1c6855cea89dfef782980a",
+    "judgment-data.tgz": "b5d139683633b46b09ed72829dc64bc675c3b1a8d4e6008b028a07b3a91b858c",
+    "metadata.tgz": "6e32f63d0c3c8ea5735e2d54c9c6a9dbeef56f4af08327a7ddaf262dc957415d"
+  },
+  "retained": {
+    "EN1": 215,
+    "EN2": 229,
+    "ES": 230
+  },
+  "drop_child_stimuli_per_session": 5,
+  "context": "isolated_utterance",
+  "sample_rate": 16000,
+  "step": 1280,
+  "alignment": "complete_ticks",
+  "aggregate": "mean_rating_within_session",
+  "primary": {
+    "metric": "pearson_mean_cosine",
+    "split": "EN2",
+    "reference": "v5",
+    "candidate": "medium232",
+    "fit": false
+  },
+  "secondary": [
+    "EN1",
+    "ES",
+    "human_only",
+    "same_script",
+    "different_words",
+    "paired_voice_vs_words",
+    "uniform_4ticks",
+    "reference_permutation",
+    "trained_distance"
+  ],
+  "matched": {
+    "methods": [
+      1,
+      5
+    ],
+    "key": [
+      "seed",
+      "reader",
+      "session"
+    ],
+    "rating_tie": "omit",
+    "prediction_tie": 0.5
+  },
+  "input_controls": [
+    "seconds",
+    "frames",
+    "v5"
+  ],
+  "encoders": [
+    "unit117",
+    "natural157",
+    "unit232",
+    "medium157",
+    "medium232",
+    "scale232",
+    "rel157"
+  ],
+  "fits": {
+    "reference": "EN1",
+    "test": [
+      "EN2",
+      "ES"
+    ],
+    "exclusion": "entire_source_recording",
+    "features": [
+      "log_duration_ratio",
+      "mean_cosine",
+      "normalized_absolute_difference_in_mean_std_first_last"
+    ],
+    "ridge": 1.0
+  },
+  "cluster": "source_recording",
+  "seed": 20261226,
+  "draws": 10000,
+  "selection": false
+}
