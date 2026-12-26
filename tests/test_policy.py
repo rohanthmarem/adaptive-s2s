@@ -117,6 +117,53 @@ def test_explicit_intent_is_invariant_to_delivery(text, action):
 
 
 @pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("Could you say only the word ready?", "literal"),
+        ("Can you answer in exactly three words?", "literal"),
+        ("Would you please repeat 'definitely'?", "literal"),
+        ("Repeat no need to ask.", "literal"),
+        ("I need you to spell only my surname.", "literal"),
+        ("Do not respond with anything except red.", "literal"),
+        ("Please stop asking questions and just answer.", "literal"),
+        ("Without explanation, give me only a number.", "literal"),
+        ("Would you please hold off on ordering?", "hold"),
+        ("Can you tell me how many miles are in a kilometer?", "answer"),
+        ("Do you know what time my next appointment is?", "answer"),
+        ("What do you get if you add five and six?", "answer"),
+        ("How do you spell Wednesday?", "answer"),
+    ],
+)
+def test_indirect_instructions_take_precedence_over_delivery(text, action):
+    no_cue = plan_reply(text)
+    assert no_cue.action == action and not no_cue.direct_reply
+    assert no_cue == plan(text, "urgency=high tone=fearful")
+    assert no_cue == plan(text, "hesitation=high tone=angry")
+    if action == "literal":
+        assert no_cue.rendered_text == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I'm thrilled with the result.",
+        "I am really upset about that.",
+        "I feel angry about the announcement.",
+        "I'm not happy about the delay.",
+        "I am very worried about what happened.",
+    ],
+)
+def test_a_first_person_emotion_statement_needs_no_competing_diagnosis(text):
+    for tags in ("tone=happy", "tone=sad", "tone=angry", "tone=fearful"):
+        assert plan(text, tags) == plan_reply(text)
+
+
+def test_a_first_person_update_can_still_use_delivery():
+    assert plan("I'm on my way.", "tone=happy").action == "warm"
+    assert plan("I just heard back.", "tone=sad").action == "support"
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "No thanks.",

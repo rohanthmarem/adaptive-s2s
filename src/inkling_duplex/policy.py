@@ -47,9 +47,18 @@ _EXPLICIT = re.compile(
     r"keep|set|confirm|send|book|cancel|choose|pick|schedule|sign|put|use|start|go with)\b"
     r"|\b(?:definitely|for sure|no need to ask|don't ask|do not ask|as planned)$"
 )
+_REQUEST_PREFIX = re.compile(
+    r"^(?:(?:can|could|would|will) you |(?:i need|i want|i'd like) you to |do you know )(?:please )?"
+)
 _LITERAL = re.compile(
-    r"^(?:please|repeat|translate|say|write|spell|explain|give me|answer|reply|respond|"
-    r"just (?:give|say|tell|answer)|don't forget)\b"
+    r"^(?:please )?(?:repeat|translate|say|write|spell|explain|give me|answer|reply|respond|"
+    r"just (?:give|say|tell|answer)|don't forget|without (?:an )?explanation|"
+    r"(?:don't|do not|stop) (?:asking questions|respond|answer|explain|say|repeat))\b"
+)
+_SELF_REPORT = re.compile(
+    r"^(?:i'm|i am|i feel) (?:feeling )?(?:(?:not|very|really|so|pretty|quite) ){0,2}"
+    r"(?:angry|furious|upset|frustrated|sad|anxious|worried|nervous|scared|disappointed|"
+    r"thrilled|delighted|excited|happy|relieved|grateful)\b"
 )
 _LOOKUP = re.compile(
     r"^(?:(?:what|which) (?:time|gate|platform|slot|terminal|track) "
@@ -65,8 +74,8 @@ _LOOKUP = re.compile(
     r"(?:[\w-]+ ){0,4}(?:open|close|arrive|depart|start|finish|end)\b)"
 )
 _FACT = re.compile(
-    r"^(?:what(?:'s| is| are| time| number| date| day| year| room| gate| port| does| comes)|"
-    r"who(?:'s| is| was| will)|when|where|which|how (?:many|much|long|far|old|late|early)|"
+    r"^(?:what(?:'s| is| are| time| number| date| day| year| room| gate| port| do| does| comes)|"
+    r"who(?:'s| is| was| will)|when|where|which|how (?:do|does|many|much|long|far|old|late|early)|"
     r"calculate|convert|tell me)\b"
 )
 _CHOICE = re.compile(
@@ -209,16 +218,21 @@ def plan_reply(
         return plan("plain")
     if "?" not in clean and _DECLINE.fullmatch(words):
         return plan("decline", "No problem.")
-    if _HOLD.search(words):
+    request = _REQUEST_PREFIX.sub("", words)
+    if _LITERAL.search(request):
+        return plan("literal")
+    if _HOLD.search(request):
         return plan("hold")
     if _EXPLICIT.search(words):
         return plan("confirm")
-    if _LITERAL.search(words):
+    if request.startswith("please "):
         return plan("literal")
     if source_reply := _no_source(clean, words, history):
         return plan("unknown", source_reply)
-    if _FACT.search(words):
+    if _FACT.search(request):
         return plan("answer")
+    if _SELF_REPORT.search(words):
+        return plan("plain")
 
     tags = final_cue(text, cue_suffix)
     if not tags or (span is not None and span.evidence != "good"):
