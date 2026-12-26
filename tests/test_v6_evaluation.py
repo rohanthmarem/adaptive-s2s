@@ -5,6 +5,33 @@ import pytest
 import torch
 
 
+def test_gain_sweep_matches_individual_unpadded_inference(monkeypatch, tmp_path):
+    from dataclasses import asdict
+
+    from adaptive_s2s.affect_runtime import AffectRuntime
+    from adaptive_s2s.causal_prosody import AFFECT_LABELS, CAUSAL_FEATURES
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_gain_eval import LEVELS, predictions
+
+    with torch.random.fork_rng():
+        torch.manual_seed(17)
+        model = StreamingAffect(EncoderConfig(width=32, layers=2)).eval()
+    source = tmp_path / "source.pt"
+    calibration = {"temperature": 0.8, "listener_weight": 0.4, "bias": np.linspace(-0.5, 0.5, 8).tolist()}
+    torch.save(dict(weights=model.state_dict(), config=asdict(model.cfg), calibration=calibration), source)
+    runtime = AffectRuntime.load(source)
+    ticks = np.array([7, 2, 3, 4, 1, 6, 9, 5, 8])
+    frames = np.random.default_rng(23).normal(size=(len(LEVELS), ticks.sum() * 4, CAUSAL_FEATURES)).astype(np.float16)
+    scores = predictions(frames, ticks, source)
+    for row, (start, length) in enumerate(zip(ticks.cumsum() - ticks, ticks, strict=True)):
+        for view in range(len(LEVELS)):
+            inputs = torch.from_numpy(frames[view, 4 * start:4 * (start + length)]).float()
+            reference = runtime.predict(runtime.model.encode(inputs[None])[0])["probs"]
+            np.testing.assert_allclose(scores[row, view], [reference[key] for key in AFFECT_LABELS], atol=2e-6)
+
+
 def test_probability_calibration_on_development(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     from v6_evaluate import calibrate, calibrated
