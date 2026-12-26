@@ -1,9 +1,11 @@
 import io
+import json
 import sys
 import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -33,6 +35,30 @@ def mark(a=320, b=960, channel=0, speaker=0, act="complete"):
 
 
 class DraftDecisionTest(unittest.TestCase):
+    def test_nearest_ms_annotations_keep_strict_observation_horizon(self):
+        path = next(
+            f"file{j}_seg1_active.json" for j in range(500) if fold(f"file{j}_seg1_active.json") == "train"
+        )
+        row = {"audio": "a", "annotation": "b", "clip": path}
+        samples = 1824 * 48 - 1
+        data = {
+            **row,
+            "rate": draft.RATE,
+            "samples": samples,
+            "channels": 2,
+            "spans": [mark(), mark(1000, 1824, channel=1)],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "example.wav"
+            with patch.object(draft, "audio_path", return_value=base):
+                base.with_suffix(".labels").write_text(json.dumps(data))
+                counts, _ = draft.outcomes(row, np.array([[0, 1184]]), samples)
+                self.assertEqual(counts, {"right_censored": 1})
+                data["spans"][1][1] += 1
+                base.with_suffix(".labels").write_text(json.dumps(data))
+                with self.assertRaisesRegex(ValueError, "outside"):
+                    draft.outcomes(row, np.array([[0, 1184]]), samples)
+
     def test_channel_independence_and_future_invariance(self):
         n = draft.NATIVE
         signal = np.zeros((n * 45 + 21, 2), np.int16)

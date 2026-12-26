@@ -292,7 +292,8 @@ def outcomes(row, ids, samples):
     ):
         raise ValueError("Incorrect label provenance")
     if not all(
-        0 <= x[2] < labels["channels"] and 0 <= x[0] < x[1] <= samples * 1000 // RATE for x in labels["spans"]
+        0 <= x[2] < labels["channels"] and 0 <= x[0] < x[1] <= round(samples * 1000 / RATE)
+        for x in labels["spans"]
     ):
         raise ValueError("Annotation outside recording")
     counts = Counter()
