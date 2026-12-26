@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive speech · Evaluation</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ink:var(--foreground,light-dark(#192326,#e0e9ea));
+  --dim:color-mix(in srgb,var(--muted-foreground,light-dark(#56656c,#afc0c9)) 69%,var(--ink));
+  --edge:var(--border,light-dark(#dce2e5,#344049));
+  --student:var(--chart-2,light-dark(#037c70,#54ddbc));
+  --base:var(--chart-1,light-dark(#4365b2,#a6bdfd));
+  --published:var(--chart-5,light-dark(#a56610,#ffc675));
+  --columns:minmax(110px, 29%) minmax(0,1fr) 72px;
+}
+* { box-sizing:border-box }
+body { margin:0 auto; max-width:830px; font:14px/1.45 var(--font-sans,system-ui,sans-serif); color:var(--ink) }
+header,nav,#metrics,footer { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
+header,footer { justify-content:space-between }
+h2 { font-size:17px; letter-spacing:-.03em; margin:0 }
+small,footer,p { font-size:12px; color:var(--dim) }
+nav { padding:12px 0; gap:7px 12px; border-bottom:1px solid var(--edge) }
+button { color:var(--dim); font:inherit; cursor:pointer; border:none; background:transparent; padding:0; font-size:12px }
+button:focus-visible { outline:2px solid var(--ring,var(--student)); outline-offset:2px }
+nav button { padding-bottom:3px; border-bottom:2px solid transparent }
+nav button[aria-pressed=true] { border-bottom-color:var(--student); color:var(--ink); font-weight:600 }
+#metrics { margin:12px 0 }
+#metrics button { border:1px solid var(--edge); padding:4px 10px; border-radius:20px }
+#metrics button[aria-pressed=true] { color:var(--ink); background:color-mix(in srgb,var(--student) 12%,transparent); border-color:var(--student) }
+p { margin:7px 0 12px; max-width:77ch }
+#chart { max-height:504px; overflow:auto; scrollbar-width:thin; scrollbar-gutter:stable }
+.row,.scale { width:100%; display:grid; grid-template-columns:var(--columns); align-items:center; gap:6px; font-size:13px }
+.row { --color:var(--student); padding:3px 0; color:var(--ink); text-align:left; min-height:34px }
+.row[data-control=true] { --color:var(--base) }
+.row[data-id=published] { --color:var(--published) }
+.row:hover,.row[aria-pressed=true] { background:color-mix(in srgb,var(--color) 8%,transparent) }
+.row span { overflow-wrap:anywhere; line-height:1.2 }
+.scale { font-size:11px; color:var(--dim); margin-bottom:4px }
+.scale div { display:flex; justify-content:space-between }
+.track { height:28px; position:relative; background:linear-gradient(90deg,var(--edge) 1px,transparent 1px) left/25% 100%; border-right:1px solid var(--edge) }
+.track::before,.whisker,.point,.rule { height:1px; position:absolute; top:50%; display:block }
+.track::before { content:""; width:100%; background:var(--edge) }
+.whisker { background:var(--color); height:2px; opacity:.65; transform:translateY(-50%); border-radius:1px }
+.rule { height:100%; top:0; border-left:1px dashed var(--base); opacity:.7 }
+.point { width:9px; height:9px; border-radius:50%; background:var(--color); transform:translate(-50%,-50%) }
+.row[data-id=published] .point { border-radius:1px; transform:translate(-50%,-50%) rotate(45deg) }
+b,.scale span:last-child { text-align:right }
+b { font-size:13px; font-variant-numeric:tabular-nums; font-weight:600; color:color-mix(in srgb,var(--color) 70%,var(--ink)) }
+footer { margin-top:9px; border-top:1px solid var(--edge); padding:9px 0 }
+#detail { min-height:32px; font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+a { color:var(--base); text-underline-offset:3px }
+@media(max-width:510px) {
+  :root { --columns:minmax(89px, 33%) minmax(0,1fr) 54px }
+  .row,.row b { font-size:11px }
+  .row { min-height:35px }
+  h2 { font-size:15px }
+  nav { gap:7px 10px }
+  #metrics button { padding:4px 7px; font-size:11px }
+}
+</style>
+<header><h2>Adaptive speech</h2><small id="count"></small></header>
+<nav id="tasks" aria-label="Evaluation"></nav>
+<div id="metrics" aria-label="Metric"></div>
+<p id="scope"></p>
+<div class="scale" aria-hidden="true"><span>Encoder</span><div id="ticks"></div><span id="unit"></span></div>
+<div id="chart" aria-label="Comparison"></div>
+<footer><span id="legend"></span><a href="https://aclanthology.org/2024.findings-acl.931/" target="_blank" rel="noreferrer">Ma et al. · ACL 2024 ↗</a></footer>
+<div id="detail" aria-live="polite"></div>
+<script>
+const panels = %%REPORT%%
+const captions = [
+  "These 1,440 RAVDESS clips were divided into ten random folds with overlapping speakers, using different folds than the original paper.",
+  "Across 24 RAVDESS actors, eight folds each hold out three unseen actors, with 95% confidence intervals computed by resampling actors.",
+  "Matched logistic classifiers predict emotions from frozen features, and the chart shows scores only for the development speakers.",
+  "Scores reflect the average development performance of each fine-tuned encoder measured across three separate training runs with different seeds.",
+  "This task asks whether the next speaker changes, counting brief backchannels as speaker changes even when a chatbot should wait.",
+  "Astra judged which voice clip sounded more urgent or hesitant, while human ratings remain too sparse to support firm conclusions.",
+  "AMI · average precision · 80 ms frames · 160 ms delay · development speakers"
+]
+const byId = id => document.getElementById(id)
+const element = (tag, text, cls) => {
+  const item = document.createElement(tag)
+  if (cls) item.className = cls
+  if (text !== undefined) item.textContent = text
+  return item
+}
+function controls(group, options, active, onSelect) {
+  group.replaceChildren(...options.map((name, index) => {
+    const button = element('button', name)
+    button.setAttribute('aria-pressed', index === active)
+    button.onclick = () => {
+      onSelect(index)
+      group.children[index].focus({preventScroll:true})
+    }
+    return button
+  }))
+}
+function render(i, metric) {
+  const {id, metrics, rows} = panels[i]
+  const visible = rows.filter(row => row.values[metric] !== null)
+  const label = metrics[metric]
+  const small = id === 'turn' || id === 'event'
+  const format = x => small ? x.toFixed(3) : (100*x).toFixed(2) + '%'
+  const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
+  const min = Math.max(0, Math.floor((Math.min(...scale)-.02)*10)/10)
+  const max = Math.min(1, Math.ceil((Math.max(...scale)+.02)*10)/10)
+  const pos = x => 100 * (x-min)/(max-min)
+  const chart = byId('chart')
+  const referenceId = ['clip','speaker'].includes(id) ? 'emotion2vec_base' : 'v5'
+  const ref = visible.find(r => r.id === referenceId)
+  controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
+  controls(byId('metrics'), metrics, metric, m => render(i, m))
+  byId('scope').textContent = captions[i]
+  byId('count').textContent = visible.length + ' results · ' + label
+  byId('unit').textContent = small ? 'Score' : 'Percent'
+  byId('ticks').replaceChildren(...Array.from({length:5}, (_,j)=>{
+    const x = min + j/4 * (max-min)
+    return element('span', small ? x.toFixed(2) : +(100*x).toFixed(1))
+  }))
+  const hasIntervals = visible.some(r=>r.intervals[metric])
+  byId('legend').textContent = [hasIntervals ? 'Lines · 95% intervals' : '', ref ? 'Dashed · '+ref.label : '', 'Select a row'].filter(Boolean).join('   /   ')
+  const entries = []
+  const select = row => {
+    const x = row.values[metric], ci = row.intervals[metric]
+    const parts = [row.detail || row.label, label + ' ' + format(x)]
+    if (ci) parts.push('95% CI ' + ci.map(format).join(' – '))
+    if (ref && ref !== row && row.id !== 'published') {
+      const delta = x-ref.values[metric]
+      parts.push((delta>0?'+':'') + (small ? delta.toFixed(3) : (100*delta).toFixed(2)+' pp')+' vs '+ref.label)
+    }
+    byId('detail').textContent = parts.join(' · ')
+    for (const entry of entries) entry.setAttribute('aria-pressed', entry.dataset.id === row.id)
+  }
+  for (const row of visible) {
+    const x = row.values[metric], ci = row.intervals[metric]
+    const button = element('button', undefined, 'row')
+    button.dataset.id = row.id
+    button.dataset.control = row.control
+    button.title = row.detail || row.label
+    const track = element('div', undefined, 'track')
+    track.setAttribute('aria-hidden', true)
+    function mark(kind, value, end) {
+      const item = element('i', undefined, kind)
+      item.style.left = pos(value)+'%'
+      if (end !== undefined) item.style.width = (pos(end)-pos(value))+'%'
+      track.append(item)
+    }
+    if (ref) mark('rule',ref.values[metric])
+    if (ci) mark('whisker', ci[0], ci[1])
+    mark('point', x)
+    button.append(element('span',row.label), track, element('b',format(x)))
+    button.onclick = () => select(row)
+    entries.push(button)
+  }
+  chart.replaceChildren(...entries)
+  chart.scrollTop = 0
+  const direction = label.includes('↓') ? -1 : 1
+  const students = visible.filter(r => !r.control)
+  select((students.length ? students : visible).reduce((a,b) => direction*(a.values[metric]-b.values[metric])>=0?a:b))
+}
+render(0,0)
+</script>
+</html>
