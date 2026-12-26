@@ -1,0 +1,91 @@
+{
+  "reference": "unit232",
+  "teacher": "scale232",
+  "stage": "unlabeled_only",
+  "index_sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+  "initial": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c",
+  "target": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+  "teacher_layers": [
+    4,
+    8,
+    12
+  ],
+  "student_layers": [
+    3,
+    6,
+    9
+  ],
+  "hop_ms": 80,
+  "teacher_shift_ticks": 0,
+  "other_shift_ticks": 2,
+  "activation": "pre_final_norm",
+  "initialization": {
+    "sample_windows": 128,
+    "projection": "normalized_ridge",
+    "ridge": 0.01
+  },
+  "objective": {
+    "distance": "cosine",
+    "absolute": 1.0,
+    "change": 0.5,
+    "weight": 0.6,
+    "view": "teacher_clean_student_corrupted"
+  },
+  "continuation": {
+    "runs": [
+      "resume232",
+      "guided232"
+    ],
+    "seed": 17,
+    "epochs": 6,
+    "learning_rate": 0.00015,
+    "batch": 128,
+    "codes": 256,
+    "unit_weight": 0.1,
+    "dropout": 0.16,
+    "width": 320,
+    "layers": 9,
+    "masked_fraction": 0.0,
+    "same_shuffle": true
+  },
+  "references": [
+    "https://arxiv.org/abs/2110.01900",
+    "https://arxiv.org/abs/2507.02911",
+    "https://aclanthology.org/2024.findings-acl.931/"
+  ],
+  "comparisons": {
+    "primary": [
+      "guided232",
+      "resume232"
+    ],
+    "secondary": [
+      "guided232",
+      "unit232"
+    ],
+    "local": {
+      "recipe": "medium232",
+      "split": "validation",
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "frozen": 3,
+      "mean": "actor_WA_equal_corpus"
+    },
+    "paper": {
+      "base_only": true,
+      "repeat": "repeat_protocol.json",
+      "select": false
+    },
+    "conversation": [
+      "ami_events",
+      "turn_pause",
+      "yap"
+    ],
+    "inference": {
+      "extra_weights": 0,
+      "extra_lookahead": 0
+    }
+  }
+}
