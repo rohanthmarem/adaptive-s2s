@@ -64,21 +64,19 @@ def pcm(path, intervals):
 def transcripts(args, rows):
     import onnxruntime as ort
 
-    root = args.data / "ctc"
+    config = {"weights": WEIGHTS, "vocab": VOCAB, "onnxruntime": ort.__version__, "decoder": "greedy_v1"}
+    return decode_recordings(args, rows, "ctc", config, recognize)
+
+
+def decode_recordings(args, rows, folder, config, decode):
+    root = args.data / folder
     root.mkdir(exist_ok=True)
     result, fingerprints = {}, {}
     for meeting, members in groupby(rows, key=lambda row: row["meeting"]):
         records = list(members)
         path = args.sbc / "audio" / f"{meeting}.wav"
         intervals = [[r["start"], r["end"]] for r in records]
-        metadata = {
-            "intervals": intervals,
-            "pcm": digest(path),
-            "weights": WEIGHTS,
-            "vocab": VOCAB,
-            "onnxruntime": ort.__version__,
-            "decoder": "greedy_v1",
-        }
+        metadata = config | {"intervals": intervals, "pcm": digest(path)}
         target = root / f"{meeting}.json"
         if target.exists():
             artifact = json.loads(target.read_text())
@@ -86,7 +84,7 @@ def transcripts(args, rows):
                 raise ValueError(f"Incompatible cached recognition {target}")
             words = artifact["words"]
         else:
-            words = [recognize(audio) for audio in pcm(path, intervals)]
+            words = [decode(audio) for audio in pcm(path, intervals)]
             temporary = target.with_suffix(".tmp")
             temporary.write_text(json.dumps({"source": metadata, "words": words}, sort_keys=True) + "\n")
             temporary.replace(target)

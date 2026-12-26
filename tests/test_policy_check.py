@@ -297,3 +297,34 @@ def test_cached_asr_rejects_new_audio_and_boundary_mismatches(tmp_path, monkeypa
     sf.write(path, np.zeros(16000), 16000)
     with pytest.raises(ValueError, match="Incompatible"):
         asr.transcripts(args, [row])
+
+
+def test_whisper_quarter_uses_only_keys_and_includes_recognizer_punctuation_as_baseline(planner):
+    from benchmark_policy_check import evaluate
+    from benchmark_policy_check_asr import condition
+    from benchmark_policy_check_whisper import evaluate_coverage, sample
+
+    rows = [
+        {
+            "key": str(i),
+            "team": str(i),
+            "speaker": str(i),
+            "text": "okay",
+            "target": int(i % 2 == 0),
+            "voice": {},
+        }
+        for i in range(100)
+    ]
+    selected = [r["key"] for r in sample(rows)]
+    assert selected and selected == [r["key"] for r in sample([{"key": str(i)} for i in range(100)])]
+    current, _ = condition(rows[:4], {"0": "Okay?", "1": "Hold on.", "2": "Okay.", "3": ""})
+    assert [row["active"] for row in current] == [False, False, True, False]
+    ev = evaluate([current[2] | {"voice": contour(frames())}], planner, planner.threshold)
+    measured = evaluate_coverage(current, planner, ev)
+    assert measured["n"] == 4 and measured["positive"] == 2
+    assert measured["asr_mark"]["tp"] == measured["asr_mark_or_text_hint"]["tp"] == 1
+    assert measured["asr_mark_or_fused_hint"]["tp"] == 2
+    assert measured["added_hints"]["tp"] == 1
+    current[0]["active"] = True
+    with pytest.raises(ValueError, match="redundant"):
+        evaluate_coverage(current, planner, evaluate([current[0], current[2]], planner, planner.threshold))
