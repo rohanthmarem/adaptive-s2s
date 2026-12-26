@@ -53,9 +53,9 @@ class AuditTest(unittest.TestCase):
 
     def test_guard_pages_stability_and_headroom(self):
         for available, pages, growth, free, level, ok in [
-            (6.8, 2.5, 0, 1100, 2, True),
-            (6.1, 3.5, 0, 1100, 1, True),
-            (6.7, 2.8, 0, 1111, 1, False),
+            (6.3, 2.7, 0, 1100, 2, True),
+            (6.8, 3.5, 0, 1100, 1, True),
+            (6.7, 2.69, 0, 1111, 1, False),
             (6.8, 2.49, 0, 1111, 1, False),
             (7.0, 4.0, 1, 1300, 1, False),
             (7.0, 4.0, 0, 1099, 1, False),
@@ -64,7 +64,7 @@ class AuditTest(unittest.TestCase):
             with (
                 patch.object(guard, "snapshot", side_effect=[(4, 7), (pages, 7 + growth)]),
                 patch.object(guard, "sleep"),
-                patch.object(guard.limits, "preflight", return_value=(200.0, available)),
+                patch.object(guard.limits, "preflight", return_value=(200.0, available)) as launch,
                 patch.object(guard.limits, "swap", return_value=(200.0, free)),
                 patch.object(guard, "pressure", return_value=level),
                 patch("builtins.print"),
@@ -74,3 +74,4 @@ class AuditTest(unittest.TestCase):
                 else:
                     with self.assertRaises(SystemExit):
                         guard.stable_preflight()
+                launch.assert_called_once_with(6.3)

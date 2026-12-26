@@ -26,7 +26,7 @@ def stable_preflight():
     before, swapouts = snapshot()
     started = monotonic()
     limits.MIN_FREE_SWAP_MIB = 1100
-    used, available = limits.preflight(6.1)
+    used, available = limits.preflight(6.3)
     remaining = 3 - (monotonic() - started)
     if remaining > 0:
         sleep(remaining)
@@ -40,8 +40,7 @@ def stable_preflight():
         "free_mib": free,
     }
     print(page_report, flush=True)
-    required_gib = 2.5 if available >= 6.8 else 3.5
-    if min(before, after) < required_gib or current != swapouts or free < 1100 or pressure() not in (1, 2):
+    if min(before, after) < 2.7 or current != swapouts or free < 1100 or pressure() not in (1, 2):
         raise SystemExit("Insufficient file-backed pages or swap stability")
     return used, available, page_report
 
