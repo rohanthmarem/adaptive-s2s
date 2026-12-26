@@ -286,7 +286,7 @@ def run_benchmark(args):
     print("Saved", output / "summary.json", flush=True)
 
 
-def main():
+def argument_parser():
     parser = argparse.ArgumentParser(description="Replay saved live prompts against a single local Inkling slot.")
     add_server_options(parser)
     parser.set_defaults(port=18827)
@@ -313,6 +313,11 @@ def main():
         action="store_true",
         help="Stage selected CPU experts for the old Q4 reference using the separate build_decode_reference.py library.",
     )
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     if args.max_tokens <= 0:
         parser.error("--max-tokens must be positive")

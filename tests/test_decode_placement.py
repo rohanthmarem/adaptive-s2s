@@ -117,3 +117,113 @@ MTL0 MoE cache size = 346.82 MiB for 1984.50 MiB of host experts
     for field in ("= 3", "= 48", "= 8", "288", "direct I/O on", "346.82", "1984.50"):
         with pytest.raises(ValueError):
             verify_server(log.replace(field, "0"), expected)
+
+
+def measurement(suite, name, response, delay, *, hit=True):
+    return {
+        "id": name,
+        "suite": suite,
+        "prompt_sha256": sha256(name.encode()).hexdigest(),
+        "prefix_tokens": 50,
+        "prime_s": 1.0,
+        "first_token_wall_s": delay,
+        "first_phrase_s": delay + 0.2,
+        "total_s": delay + 1,
+        "text": response,
+        "server": {"cache_n": 50 if hit else 0, "prompt_n": 30 if hit else 80, "predicted_n": 12},
+    }
+
+
+def test_timing_pairs_reject_prompt_drift_and_report_cold_and_changed_replies():
+    from benchmark_decode_placement import pair_timings, timing_summary
+
+    a = [measurement("live", "a", "Hi", 0.7), measurement("live", "b", "Go", 1)]
+    b = [measurement("live", "b", "Hold", 2, hit=False), measurement("live", "a", "Hi", 0.4)]
+    prompts = {("live", r["id"]): r["prompt_sha256"] for r in a}
+    report = timing_summary(pair_timings(a, b, prompts))
+    assert report["exact_replies"] == report["both_prefix_hits"] == 1
+    assert report["distinct_prompts"] == report["pairs"] == 2
+    assert report["loop"]["prefix_hits"] == 2 and report["optimized"]["prefix_hits"] == 1
+    assert report["all_median_paired_reduction_s"]["first_phrase_s"] == pytest.approx(-0.35)
+    assert report["both_hits_median_paired_reduction_s"]["prime_to_phrase_s"] == pytest.approx(0.3)
+    assert report["exact_replies_median_paired_reduction_s"]["first_token_wall_s"] == pytest.approx(0.3)
+    for invalid in (b[:1], b + b[:1], [b[0], b[0]]):
+        with pytest.raises(ValueError, match="duplicate"):
+            pair_timings(a, invalid, prompts)
+    for field, value in (
+        ("prompt_sha256", "changed"),
+        ("prefix_tokens", 48),
+        ("server", {"cache_n": 0, "prompt_n": 3}),
+    ):
+        with pytest.raises(ValueError, match="changed"):
+            pair_timings(a, [b[0], {**b[1], field: value}], prompts)
+
+
+def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import benchmark_decode_placement as bench
+
+    case = SimpleNamespace(example_id="case", group_id="g", condition="happy", render_inkling=lambda: ("case", "ok"))
+    prompts = {("live", "a"): sha256(b"a").hexdigest(), ("engine", "e"): sha256(b"e").hexdigest()}
+    launches, scored = [], []
+    monkeypatch.setattr(bench, "ARTIFACTS", tmp_path)
+    monkeypatch.setattr(bench, "read_index", lambda *args: None)
+    monkeypatch.setattr(bench, "frozen_inputs", lambda path: ([case], prompts))
+    monkeypatch.setattr(bench, "benchmark_command", lambda args, append_prefill: ["local", args.cache_mib])
+    monkeypatch.setattr(bench, "verify_server", lambda log, plan: plan["host_expert_mib"])
+    monkeypatch.setattr(bench, "save_cases", lambda cases, path: path.write_text("[]"))
+
+    def replay(args):
+        assert args.cache == "append" and args.ctx == 1024 and args.lora_scale == 1
+        assert args.parity == (len(launches) < 2)
+        launches.append((args.out.name, args.cache_mib))
+        args.out.mkdir()
+        (args.out / "server.log").write_text("")
+        if args.controls:
+            assert args.rounds == 0
+            rows = [measurement("control", "case", "ok", 1)]
+        else:
+            assert args.rounds == 1 and args.engine_prompt
+            rows = [measurement(suite, key, "ok", 0.9) for suite, key in prompts]
+        if args.parity:
+            probe = {"id": "p", "prompt_ids": [42], "off": {"a": 0}, "on": {"b": 0}, "max_logprob_delta": 1}
+            (args.out / "summary.json").write_text(json.dumps({"parity": [probe]}))
+        (args.out / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    def score(cases, runs, directory):
+        assert len(launches) == 6 and runs == [directory] and cases == [case]
+        scored.append(directory.name)
+        row = {
+            "id": "case",
+            "action_hit": True,
+            "reply": "ok",
+            "cue_suffix": "",
+            "condition": "happy",
+            "prompt_family": "f",
+            "group_id": "g",
+            "allowed_action": "a",
+        }
+        (directory / "eval_final.jsonl").write_text(json.dumps(row) + "\n")
+
+    monkeypatch.setattr(bench, "run_benchmark", replay)
+    monkeypatch.setattr(bench, "score", score)
+    args = SimpleNamespace(out=tmp_path / "run", inspect=True, controls=None, groups_per_pattern=None, rounds=2, port=1)
+    assert bench.benchmark(args)["controls"] == 1 and not args.out.exists() and not launches
+    args.inspect = False
+    result = bench.benchmark(args)
+    assert launches == [
+        ("live-0-loop", 1858),
+        ("live-0-optimized", 349),
+        ("live-1-optimized", 349),
+        ("live-1-loop", 1858),
+        ("controls-loop", 1858),
+        ("controls-optimized", 349),
+    ]
+    assert scored == ["controls-loop", "controls-optimized"]
+    assert result["timing"]["live"]["pairs"] == result["timing"]["engine"]["pairs"] == 2
+    assert result["phase4"]["n"] == result["phase4"]["exact_text"] == 1
+    assert result["adapter"][0]["top1_match"] == {"off": True, "on": True}
+    assert json.loads((args.out / "summary.json").read_text()) == result
+    with pytest.raises(FileExistsError):
+        bench.benchmark(args)
