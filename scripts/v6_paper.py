@@ -135,6 +135,17 @@ def build_features(args, rows, ids, frames, reference):
     return data
 
 
+def speaker_folds(speakers, seed):
+    unique = np.unique(speakers)
+    if len(unique) != 24:
+        raise ValueError("Expected the 24 RAVDESS actors")
+    groups = np.random.default_rng(seed).permutation(unique).reshape(8, 3)
+    for i, held in enumerate(groups):
+        test = np.isin(speakers, held)
+        dev = np.isin(speakers, groups[(i + 1) % len(groups)])
+        yield np.flatnonzero(~(test | dev)), np.flatnonzero(dev), np.flatnonzero(test)
+
+
 def run(args):
     args.out.mkdir(exist_ok=True, parents=True)
     clips, frames, reference = aligned()
@@ -154,7 +165,8 @@ def run(args):
     y = torch.tensor([r["label_idx"] for r in rows], device=args.device)
     results, predicted = [], np.full(len(rows), -1)
     start = time.perf_counter()
-    for number, split in enumerate(clip_folds(len(y), seed)):
+    folds = speaker_folds(speakers, seed) if args.by_speaker else clip_folds(len(y), seed)
+    for number, split in enumerate(folds):
         train, valid, test = split
         if len(np.unique(np.concatenate(split))) != len(rows) or np.any(predicted[test] >= 0):
             raise ValueError("Invalid clip folds")
@@ -172,7 +184,8 @@ def run(args):
                   head="frame_linear256_relu_masked_mean_linear", optimizer="RMSprop_CyclicLR",
                   readout_source="https://github.com/ddlBoJack/emotion2vec/tree/main/iemocap_downstream")
     print(summary, flush=True)
-    out = args.out / f"{model_id}_{args.epochs}"
+    result["split"] = "speaker" if args.by_speaker else "clip"
+    out = args.out / f"{model_id}{'_speaker' if args.by_speaker else ''}_{args.epochs}"
     out.with_suffix(".json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     np.savez(out.with_suffix(".npz"), ids=[r["id"] for r in rows], predicted=predicted, labels=y.cpu().numpy())
 
@@ -184,5 +197,6 @@ if __name__ == "__main__":
     parser.add_argument("--device", default="cpu", choices=["cpu", "mps", "cuda"])
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--extract-only", action="store_true")
+    parser.add_argument("--by-speaker", action="store_true")
     torch.set_num_threads(1)
     run(parser.parse_args())

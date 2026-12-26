@@ -1,0 +1,260 @@
+{
+  "paper": {
+    "RAVDESS_speech": {
+      "WA": 0.8243,
+      "UA": 0.8286,
+      "WF1": 0.8239,
+      "random_clip_folds": 10,
+      "train_val_test": [
+        0.8,
+        0.1,
+        0.1
+      ]
+    }
+  },
+  "url": "https://aclanthology.org/2024.findings-acl.931/",
+  "resampling": "10000 paired draws of 24 actors with frozen out-of-fold predictions",
+  "clip": {
+    "split": "clip",
+    "actors": 24,
+    "clips": 1440,
+    "shared_speakers": [
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24
+    ],
+    "data": "85cf426cc66490ca004f2e4db08a030a52db69f59afc9ddc5b3fa8f22c26097e",
+    "head": "frame_linear256_relu_masked_mean_linear",
+    "optimizer": "RMSprop_CyclicLR",
+    "reference": "emotion2vec_base",
+    "models": {
+      "emotion2vec_base": {
+        "fingerprint": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+        "source": "emotion2vec_base",
+        "WA": 0.8076388888888889,
+        "UA": 0.8115740042914903,
+        "WF1": 0.8075256543547462,
+        "wa_ci95": [
+          0.7854166666666669,
+          0.8298611111111112
+        ],
+        "delta_reference_wa": 0.0,
+        "delta_reference_ci95": [
+          0.0,
+          0.0
+        ],
+        "better_actors": 0
+      },
+      "code23_pretrained": {
+        "fingerprint": "1009e43fb674d83c04801ba166aefe1d78433b465bc1fc4d37082e853e50d193",
+        "source": "conversation_pretraining",
+        "WA": 0.7895833333333334,
+        "UA": 0.7940070900996795,
+        "WF1": 0.7886806519824858,
+        "hours": 22.769777777777776,
+        "lag": 2,
+        "config": {
+          "features": 42,
+          "width": 320,
+          "layers": 9,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 18,
+        "codes": 256,
+        "index_sha": "c281efc12996fb0b25a11027e80b307860bb79e16e8d57f65836ecc0160b445a",
+        "wa_ci95": [
+          0.7604166666666666,
+          0.8187500000000001
+        ],
+        "delta_reference_wa": -0.01805555555555556,
+        "delta_reference_ci95": [
+          -0.04097222222222241,
+          0.00347222222222221
+        ],
+        "better_actors": 10
+      },
+      "cont0_pretrained": {
+        "fingerprint": "90bac2d1210a0b98caaf0107b6623c64b49e521620ed4c7c44369fb65439f2a3",
+        "source": "conversation_pretraining",
+        "WA": 0.7604166666666667,
+        "UA": 0.7641207052566978,
+        "WF1": 0.7584597139204189,
+        "hours": 9.28711111111111,
+        "lag": 0,
+        "config": {
+          "features": 42,
+          "width": 256,
+          "layers": 8,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 8,
+        "codes": 0,
+        "index_sha": "fc3f82592e3b5bbf84ee98b65a8d6a55fe31e9b501fa278df2ae5b2cfbf02475",
+        "wa_ci95": [
+          0.729861111111111,
+          0.7923611111111111
+        ],
+        "delta_reference_wa": -0.04722222222222224,
+        "delta_reference_ci95": [
+          -0.06805555555555554,
+          -0.025694444444444575
+        ],
+        "better_actors": 3
+      },
+      "continuous_pretrained": {
+        "fingerprint": "4d696145083a9d89df7a743ff3d426c409257b7db632c9bf8b230bcf12e60fdf",
+        "source": "conversation_pretraining",
+        "WA": 0.7729166666666667,
+        "UA": 0.7735797690830163,
+        "WF1": 0.7724506071333078,
+        "hours": 9.28711111111111,
+        "lag": 2,
+        "config": {
+          "features": 42,
+          "width": 256,
+          "layers": 8,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 8,
+        "codes": 0,
+        "index_sha": "fc3f82592e3b5bbf84ee98b65a8d6a55fe31e9b501fa278df2ae5b2cfbf02475",
+        "wa_ci95": [
+          0.7402777777777777,
+          0.8048611111111112
+        ],
+        "delta_reference_wa": -0.034722222222222224,
+        "delta_reference_ci95": [
+          -0.06319444444444444,
+          -0.009027777777777635
+        ],
+        "better_actors": 8
+      },
+      "crema_source_crema_source_17": {
+        "fingerprint": "e1befd60ce7558839b0a2710254769b9911b585278a28303ce568d81aeaedda6",
+        "source": "crema_only",
+        "WA": 0.725,
+        "UA": 0.7206703624663205,
+        "WF1": 0.7243930168096512,
+        "wa_ci95": [
+          0.6881944444444446,
+          0.7618055555555556
+        ],
+        "delta_reference_wa": -0.0826388888888889,
+        "delta_reference_ci95": [
+          -0.11249999999999993,
+          -0.05347222222222214
+        ],
+        "better_actors": 3
+      },
+      "lag0_pretrained": {
+        "fingerprint": "1b24ba729a9062209e9e5b2d54293547da42bbeb9878cb0736ce6bd47f74ec77",
+        "source": "conversation_pretraining",
+        "WA": 0.7701388888888888,
+        "UA": 0.7679093414904111,
+        "WF1": 0.7707257355773386,
+        "hours": 9.28711111111111,
+        "lag": 0,
+        "config": {
+          "features": 42,
+          "width": 256,
+          "layers": 8,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 8,
+        "codes": 256,
+        "index_sha": "fc3f82592e3b5bbf84ee98b65a8d6a55fe31e9b501fa278df2ae5b2cfbf02475",
+        "wa_ci95": [
+          0.7388888888888889,
+          0.8013888888888889
+        ],
+        "delta_reference_wa": -0.03750000000000001,
+        "delta_reference_ci95": [
+          -0.05902777777777801,
+          -0.015277777777777835
+        ],
+        "better_actors": 7
+      },
+      "pre10_pretrained": {
+        "fingerprint": "789c2774fc18e04bd623af5931473cc4c28aa1e7b020504b336bbbd701cc2831",
+        "source": "conversation_pretraining",
+        "WA": 0.7826388888888889,
+        "UA": 0.7901892160045825,
+        "WF1": 0.7822025106645033,
+        "hours": 9.28711111111111,
+        "lag": 2,
+        "config": {
+          "features": 42,
+          "width": 320,
+          "layers": 9,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 18,
+        "codes": 0,
+        "index_sha": "fc3f82592e3b5bbf84ee98b65a8d6a55fe31e9b501fa278df2ae5b2cfbf02475",
+        "wa_ci95": [
+          0.751388888888889,
+          0.8159722222222223
+        ],
+        "delta_reference_wa": -0.02500000000000001,
+        "delta_reference_ci95": [
+          -0.05138888888888882,
+          0.0013888888888889978
+        ],
+        "better_actors": 8
+      },
+      "trial_pretrained": {
+        "fingerprint": "b9c2f54394e0f9675caf949bbdabe2534c224e940e4f27ceda47a64674a14069",
+        "source": "conversation_pretraining",
+        "WA": 0.7569444444444444,
+        "UA": 0.7532311186143494,
+        "WF1": 0.7550392599327465,
+        "hours": 9.28711111111111,
+        "lag": 2,
+        "config": {
+          "features": 42,
+          "width": 256,
+          "layers": 8,
+          "heads": 4,
+          "expansion": 3,
+          "kernel": 5,
+          "dropout": 0.16
+        },
+        "epochs": 8,
+        "codes": 256,
+        "index_sha": "fc3f82592e3b5bbf84ee98b65a8d6a55fe31e9b501fa278df2ae5b2cfbf02475",
+        "wa_ci95": [
+          0.7284722222222223,
+          0.7861111111111113
+        ],
+        "delta_reference_wa": -0.05069444444444445,
+        "delta_reference_ci95": [
+          -0.0701388888888892,
+          -0.03055555555555567
+        ],
+        "better_actors": 3
+      }
+    }
+  }
+}
