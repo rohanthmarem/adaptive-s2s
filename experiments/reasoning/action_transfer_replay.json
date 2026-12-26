@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-26T23:41:31+00:00",
+  "corpus": "SmoothConv",
+  "source": "https://huggingface.co/datasets/qualialabsAI/SmoothConv",
+  "license": "CC BY-NC 4.0",
+  "condition": "frozen development engineering replay, no selection, no held data, no fresh acoustic inference",
+  "support_train_sha256": "2c3aec66a5a11b2b9b8380149d78c2688a3950f5c492392129345478f71c8e95",
+  "support_dev_sha256": "69101943094f8add13a07db96220adaa6cfbc74ed84ca5be1c2b75c2f25fb9c0",
+  "support_report_sha256": "9678ffe2255f2af6fb5aaa9cc309a449b6e064469fb546e73fd5f33571d4df57",
+  "stage_one_sha256": "5a0d4bfc00d0787c7132cf9cd3c4e1fd126e96c36a4c1ac49ffc9939580b4224",
+  "decisions": 3729,
+  "clips": 48,
+  "windows": "same 2,400 ms causal frames and 224 ms trigger, stream the quantized gate trace from frame one; do not use future activity, labels or speaker identity",
+  "history_ms": 4992,
+  "gate_frame_ms": 32,
+  "cost_arms": [
+    "base",
+    "acoustic_eager",
+    "acoustic_first",
+    "duration_strength_eager",
+    "duration_strength_first"
+  ],
+  "same_policy_pairs": [
+    [
+      "acoustic_eager",
+      "acoustic_first"
+    ],
+    [
+      "duration_strength_eager",
+      "duration_strength_first"
+    ]
+  ],
+  "order": "rotate by decision index then reverse for second pass",
+  "passes": 2,
+  "untimed_warmup_events": 8,
+  "correctness": "same timestamp and clock on every pause, matching support and final decisions, absolute score tolerance 1e-5, at most one unit pool request for each invocation",
+  "timing": {
+    "clock": "perf_counter_ns",
+    "unit": "microseconds per decision",
+    "includes": [
+      "pooling from cached 20 ms acoustic features",
+      "gate summaries from bounded history",
+      "lazy request for cached unit232 pool",
+      "linear decisions and thresholds"
+    ],
+    "excludes": [
+      "file loads",
+      "gate trace streaming reported separately",
+      "actual encoder work",
+      "speech renderer",
+      "ASR",
+      "turn-end latency"
+    ],
+    "resample_source_roots": 2000,
+    "seed": 251226
+  },
+  "frozen_cost_scenarios": {
+    "shared_continuous_encoder_incremental_us": 0,
+    "trigger_only_encoder_proxy_us": 2046.2772607306572,
+    "source": "archived training batch 4 wall time less model load divided by two feature orders and uncached windows",
+    "seconds": 29.5027,
+    "load_seconds": 0.0404,
+    "total_training_events": 7394,
+    "cached_training_events": 195,
+    "views": 2,
+    "proxy_includes": [
+      "pooling",
+      "file I/O",
+      "fingerprint checks",
+      "independent window encodes"
+    ],
+    "proxy_is_measured_online_latency": false
+  },
+  "live_changes": false
+}
