@@ -388,6 +388,8 @@ def predictions(domain, rows, source, active, protocol):
             raise ValueError("Incomplete frozen inference")
         scores[name + "_standalone"] = words + voice
         scores[name + "_combined"] = words + both
+        if name == "code67":
+            scores["code67_fixed_contour"] = words + planner.combined.contour_weight * pitch
         if selected:
             if not np.isfinite(best):
                 raise ValueError("No usable speech to check protected controls")
@@ -428,6 +430,9 @@ def assessment(rows, scores, active, threshold, selected, seen, *, controls=True
         ("text", full),
         ("text", "limited"),
         ("contour", full),
+        ("contour", "code67_combined"),
+        ("code23_combined", "code67_combined"),
+        ("code67_combined", full),
         ("random_combined", full),
         ("limited_contour", "limited"),
     ]
@@ -468,11 +473,15 @@ def assessment(rows, scores, active, threshold, selected, seen, *, controls=True
         return Evaluation(rows, y, reference, scores[label] - reference, threshold, threshold).subset(active)
 
     result["identical_words_same_speaker"] = {
-        name: all_pairs(view(name)) for name in ("contour", standalone, full)
+        name: all_pairs(view(name))
+        for name in ("contour", standalone, full, "code67_standalone", "code67_combined")
     }
     result["matched_duration_shuffle"] = {
         "all_audio": shuffle_report(view(full), match_duration=True),
         "hidden_only_pitch_held": shuffle_report(view(full, scores["fixed_contour"]), match_duration=True),
+        "code67_only_pitch_held": shuffle_report(
+            view("code67_combined", scores["code67_fixed_contour"]), match_duration=True
+        ),
     }
     return result
 
