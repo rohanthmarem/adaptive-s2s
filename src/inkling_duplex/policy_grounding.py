@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from .policy import ReplyPlan, ReplyTurn
 from .policy_planner import _PREAMBLE
@@ -85,6 +85,9 @@ _ENTERTAINMENT = re.compile(r"\b(?:concert|show|performance|game|match|movie|scr
 _OFFER = re.compile(r"[$£€]\d|\b(?:fare|costs?|dollars?|euros?|pounds?|layovers?)\b")
 _ACKNOWLEDGEMENT = re.compile(r"^(?:okay|ok|thanks|thank you|got it|i see|all right)[,.!] +", re.IGNORECASE)
 _GENERAL = re.compile(r"^(?:when|(?:at )?what time) (?:is|does|will) an? ")
+_TIME_NOUN = re.compile(r"\btime(?:$| (?:for|of|on|to|at|in)\b)")
+_TIME_MODAL = re.compile(r"^((?:at )?what time|when) would ")
+_HYPOTHETICAL = re.compile(r"\b(?:either|scenario|hypothetical|hypothetically|supposing|imagine)\b")
 _SCHEDULE = re.compile(
     r"^(?:(?:at )?what time|when|what is (?:the|my|our) .*(?:arrival|departure|start|time)|"
     r"(?:arrival|departure) time)\b(?! (?:did|was|were|have|had)\b)"
@@ -183,12 +186,16 @@ def _defer_to_history(field: str, query: str, turn: Turn) -> bool:
     return False
 
 
-def _schedule_field(query: str, history: Sequence[Turn]) -> str | None:
+def _schedule_field(query: str, history: Sequence[Turn], *, strict: bool) -> str | None:
     if not _SCHEDULE.match(query):
         return None
+    if strict and query.startswith("what is ") and not _TIME_NOUN.search(query):
+        return None
+    refers_back = re.search(r"\b(?:it|we|i|us|arrival|departure)\b", query) or (
+        strict and re.search(r"\b(?:this|that) (?:arrive|depart|leave|land|reach|get)\b", query)
+    )
     if _VEHICLE.search(query) or (
-        re.search(r"\b(?:it|we|i|us|arrival|departure)\b", query)
-        and any(_VEHICLE.search(t.text.casefold()) for t in history[-6:])
+        refers_back and any(_VEHICLE.search(t.text.casefold()) for t in history[-6:])
     ):
         if _ARRIVAL.search(query):
             return "arrival"
@@ -235,7 +242,10 @@ def _possible_time(field: str, history: Sequence[Turn]) -> bool:
     return False
 
 
-def _lookup(text: str, history: Sequence[Turn], *, schedules: bool) -> ReplyPlan | None:
+def _lookup(
+    text: str, history: Sequence[Turn], *, version: Literal["contextual", "schedule", "strict"]
+) -> ReplyPlan | None:
+    schedules = version != "contextual"
     turn = ReplyTurn.parse(text)
     clean = _PREAMBLE.sub("", turn.clean)
     if schedules:
@@ -247,11 +257,17 @@ def _lookup(text: str, history: Sequence[Turn], *, schedules: bool) -> ReplyPlan
     if protected and protected.action not in {"unknown", "answer", "plain"}:
         return None
     query = _request_words(request.words)
+    time_field = None
     if schedules:
         query = query.removeprefix("and ")
+        time_field = _schedule_field(query, history, strict=version == "strict")
+        if version == "strict":
+            if _HYPOTHETICAL.search(query):
+                return None
+            if time_field:
+                query = _TIME_MODAL.sub(r"\1 will ", query)
         if _COST.search(query) or _GENERAL.search(query):
             return None
-    time_field = _schedule_field(query, history) if schedules else None
     if (
         not time_field
         and query == request.words
@@ -275,4 +291,4 @@ def _lookup(text: str, history: Sequence[Turn], *, schedules: bool) -> ReplyPlan
 
 
 def grounded_lookup(text: str, history: Sequence[Turn] = ()) -> ReplyPlan | None:
-    return _lookup(text, history, schedules=True)
+    return _lookup(text, history, version="strict")

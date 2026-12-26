@@ -13,6 +13,7 @@ from inkling_duplex.llm import Turn
 
 DATA = Path("out/policy/grounding/sgd")
 PROTOCOL = Path("experiments/policy/grounding_sgd_protocol.json")
+TRANSFER = Path("experiments/policy/grounding_transfer_protocol.json")
 SOURCE = "https://raw.githubusercontent.com/google-research-datasets/dstc8-schema-guided-dialogue"
 
 
@@ -42,7 +43,7 @@ def normalize(text):
 
 def files(split, source, fetch=False):
     revision = source["revision"]
-    if not re.fullmatch("[0-9a-f]{40}", revision) or split not in ("dev", "test"):
+    if not re.fullmatch("[0-9a-f]{40}", revision) or split not in ("dev", "test", "train"):
         raise ValueError("Invalid release")
     n, expected = source["split_files"][split]
     paths = [DATA / split / f"dialogues_{i:03}.json" for i in range(1, n + 1)]
@@ -144,6 +145,8 @@ def requests(dialogue, slots, stats):
 
 def collect(split, fetch=False):
     protocol = json.loads(PROTOCOL.read_text())
+    if split == "train":
+        protocol["source"]["split_files"][split] = json.loads(TRANSFER.read_text())["split_files"]
     stats = {"time": Counter(), "other": Counter()}
     slots = protocol["design"]["temporal_slots"]
     selected, meetings = [], set()

@@ -309,3 +309,40 @@ def test_single_departure_offers_do_not_provide_an_arrival_time(question, offer,
 )
 def test_possible_arrivals_and_general_questions_preserve_the_model_path(question, history):
     assert grounded_lookup(question, [Turn("assistant", history)]) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "And what is the arrival station for this train?",
+        "What is the departure airport for the flight?",
+        "What's the arrival terminal for our flight?",
+        "What is the arrival date for my bus?",
+        "What is the starting point of this event?",
+        "What is the arrival time zone for this flight?",
+        "What is the scheduled departure city of this flight?",
+        "When would a train arrive?",
+        "When would the train arrive if it left at one?",
+        "What time would the flight land in either scenario?",
+    ],
+)
+def test_a_schedule_relation_is_not_sufficient_to_establish_a_time_request(text):
+    history = [Turn("assistant", "The train goes to the main station. The flight leaves from Seattle.")]
+    assert grounded_lookup(text, history) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "When would my flight arrive in town?",
+        "At what time would it get in?",
+        "What time would that flight land?",
+        "What is the arrival time for my flight?",
+        "What's the time of arrival for the plane?",
+        "When will this arrive at the destination?",
+    ],
+)
+def test_travel_request_with_a_modal_still_needs_a_source(text):
+    prior = [Turn("assistant", "Your flight takes off at 10:15 am.")]
+    assert grounded_lookup(text, prior)
+    assert grounded_lookup(text, [*prior, Turn("assistant", "You land at 5 pm.")]) is None

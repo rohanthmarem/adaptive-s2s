@@ -17,13 +17,15 @@ from benchmark_policy_grounding import (
     sources,
 )
 from benchmark_policy_grounding import PROTOCOL as BASE_PROTOCOL
-from policy_grounding_sgd import DATA, PROTOCOL, collect, normalize
+from policy_grounding_sgd import DATA, PROTOCOL, TRANSFER, collect, normalize
 
 from inkling_duplex.policy import ReplyTurn
 from inkling_duplex.policy_grounding import _lookup, grounded_lookup
 from inkling_duplex.policy_planner import planner_guard
 
-ARMS = ("existing", "contextual", "schedule")
+ARMS = ("existing", "contextual", "schedule", "strict")
+PREVIOUS = DEST / "grounding_sgd_freeze.json"
+PREVIOUS_RESULT = DEST / "grounding_sgd_test.json"
 
 
 def manifest():
@@ -31,8 +33,20 @@ def manifest():
     parent = json.loads(FREEZE.read_text())
     if source["runtime_sha256"] != parent["src/inkling_duplex/policy_grounding.py"]:
         raise ValueError("Wrong initial policy")
+    transfer = json.loads(TRANSFER.read_text())
+    previous = json.loads(PREVIOUS.read_text())
+    if (
+        digest(PROTOCOL) != transfer["design_sha256"]
+        or digest(PREVIOUS) != transfer["previous_freeze_sha256"]
+        or digest(PREVIOUS_RESULT) != transfer["previous_results_sha256"]
+        or previous["synthetic"]["src/inkling_duplex/policy_grounding.py"]
+        != transfer["previous_runtime_sha256"]
+        or transfer["arms"] != list(ARMS)
+    ):
+        raise ValueError("Changed original dialogue evaluation")
     files = (
         PROTOCOL,
+        TRANSFER,
         Path("scripts/policy_grounding_sgd.py"),
         Path("scripts/benchmark_policy_grounding_sgd.py"),
     )
@@ -46,9 +60,9 @@ def manifest():
 def predict(text, history):
     guard = planner_guard(ReplyTurn.parse(text), [t.text for t in history])
     existing = guard if guard and guard.action == "unknown" else None
-    contextual = _lookup(text, history, schedules=False)
-    schedule = grounded_lookup(text, history)
-    answers = (existing, contextual, schedule)
+    contextual = _lookup(text, history, version="contextual")
+    schedule = _lookup(text, history, version="schedule")
+    answers = (existing, contextual, schedule, grounded_lookup(text, history))
     for plan in answers:
         if plan and (plan.action != "unknown" or not check_reply(UNAVAILABLE, plan.direct_reply)):
             raise ValueError("Direct reply failed the archived admission check")
@@ -71,8 +85,8 @@ def outcomes(rows, arm):
     return np.asarray(cleared, dtype=np.int64)
 
 
-def changes(rows, arm):
-    delta = outcomes(rows, "schedule") - outcomes(rows, arm)
+def changes(rows, arm, candidate):
+    delta = outcomes(rows, candidate) - outcomes(rows, arm)
     names, index = np.unique([r["key"].split("/")[0] for r in rows], return_inverse=True)
     n = len(names)
     draws = np.random.default_rng(42).multinomial(n, np.full(n, 1 / n), size=2000)
@@ -87,7 +101,7 @@ def changes(rows, arm):
     }
 
 
-def panel(rows):
+def panel(rows, candidate):
     if not rows:
         return {"n": 0}
     by_service = defaultdict(list)
@@ -96,11 +110,11 @@ def panel(rows):
     return {
         "n": len(rows),
         "service_slots": dict(Counter(r["service"] + "/" + r["slot"] for r in rows)),
-        "schedule_by_service": {
+        candidate + "_by_service": {
             key: {
                 "n": len(group),
-                "both_correct": int(outcomes(group, "schedule").sum()),
-                "false_abstentions": sum(r["supplied"]["schedule"] for r in group),
+                "both_correct": int(outcomes(group, candidate).sum()),
+                "false_abstentions": sum(r["supplied"][candidate] for r in group),
             }
             for key, group in by_service.items()
         },
@@ -110,26 +124,34 @@ def panel(rows):
                 "false_abstentions": sum(r["supplied"][arm] for r in rows),
                 "both_correct": int(outcomes(rows, arm).sum()),
             }
-            for arm in ARMS
+            for arm in ARMS[: ARMS.index(candidate) + 1]
         },
-        "schedule_vs": {arm: changes(rows, arm) for arm in ARMS if arm != "schedule"},
+        candidate + "_vs": {arm: changes(rows, arm, candidate) for arm in ARMS[: ARMS.index(candidate)]},
     }
 
 
-def evaluate(split, cases, stats, seen):
+def evaluate(split, cases, stats, seen, candidate="strict"):
     rows = [observe(r, seen) for r in cases]
     time = [r for r in rows if r["absent"]]
     controls = [r for r in rows if not r["absent"]]
     save(DATA / f"{split}_decisions.json", rows)
-    return {
+    result = {
         "selection": stats,
-        "all_time": panel(time),
-        "novel_time": panel([r for r in time if not r["seen"]]) if split == "test" else None,
+        "all_time": panel(time, candidate),
+        "novel_time": panel([r for r in time if not r["seen"]], candidate) if split != "dev" else None,
         "other_supplied": {
             "n": len(controls),
-            "false_abstentions": {arm: sum(r["supplied"][arm] for r in controls) for arm in ARMS},
+            "false_abstentions": {
+                arm: sum(r["supplied"][arm] for r in controls) for arm in ARMS[: ARMS.index(candidate) + 1]
+            },
         },
     }
+    if candidate == "strict":
+        wordings = {normalize(r.text) for r in cases if r.temporal}
+        result["all_time"]["unique_wordings"] = len(wordings)
+        if split != "dev":
+            result["novel_time"]["unique_wordings"] = len(wordings - seen)
+    return result
 
 
 def run(stage, fetch):
@@ -137,25 +159,31 @@ def run(stage, fetch):
     if stage == "freeze":
         save(RELEASE, inputs)
         return inputs
-    if stage == "test" and inputs != json.loads(RELEASE.read_text()):
+    if stage in ("test", "transfer") and inputs != json.loads(RELEASE.read_text()):
         raise ValueError("Changed candidate or test construction after freeze")
     cases, stats = collect("dev", fetch)
     seen = set()
-    if stage == "test":
+    if stage in ("test", "transfer"):
         seen = {normalize(r.text) for r in cases}
         cases, stats = collect("test", fetch)
+        prior = evaluate("test", cases, stats, seen, "schedule") | {"freeze_sha256": digest(PREVIOUS)}
+        if prior != json.loads(PREVIOUS_RESULT.read_text()):
+            raise ValueError("Earlier frozen test decisions changed")
+    if stage == "transfer":
+        seen.update(normalize(r.text) for r in cases)
+        cases, stats = collect("train", fetch)
     result = evaluate(stage, cases, stats, seen)
-    if stage == "test":
+    if stage == "transfer":
         result["freeze_sha256"] = digest(RELEASE)
-        save(DEST / "grounding_sgd_test.json", result)
+        save(DEST / "grounding_transfer.json", result)
     else:
-        save(DATA / "development.json", result | {"inputs": inputs})
+        save(DATA / f"{stage}_regression.json", result | {"inputs": inputs})
     return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("dev", "freeze", "test"))
+    parser.add_argument("stage", choices=("dev", "freeze", "test", "transfer"))
     parser.add_argument("--fetch", action="store_true", help="Fetch missing release JSON files from GitHub")
     args = parser.parse_args()
     print(json.dumps(run(args.stage, args.fetch), indent=2))

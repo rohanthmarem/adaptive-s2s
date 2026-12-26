@@ -150,6 +150,8 @@ def test_novelty_and_confidence_use_normalized_queries_and_dialogue_clusters(tmp
     ]
     report = benchmark.evaluate("test", rows, {}, {"when does it arrive"})
     assert report["all_time"]["n"] == 3 and report["novel_time"]["n"] == 1
-    assert report["all_time"]["schedule_vs"]["existing"]["dialogues"] == 2
+    assert report["all_time"]["unique_wordings"] == 2
+    assert report["novel_time"]["unique_wordings"] == 1
+    assert report["all_time"]["strict_vs"]["existing"]["dialogues"] == 2
     assert report["other_supplied"]["n"] == 1
     assert json.loads((tmp_path / "test_decisions.json").read_text())[0]["key"] == "test/2"
