@@ -32,7 +32,10 @@ ARMS = (PRIOR, LEXICAL, COLD, STATE)
 def make_book(session):
     if not session.rows or not session.labels:
         return None
-    return RecordBook([Column(k, *SCHEMA.get(k.lower(), ((), ()))) for k in session.labels], session.rows)
+    return RecordBook(
+        [Column(k, *SCHEMA.get(k.lower(), ((), ())), suggest=k in ("event", "poi")) for k in session.labels],
+        session.rows,
+    )
 
 
 @dataclass(frozen=True)

@@ -137,3 +137,64 @@ def test_row_order_does_not_break_ties_and_recognized_ambiguity_is_not_an_answer
     p = plan_records("What time is Summer?", book=b)
     assert p.action == "clarify" and p.cells == ()
     assert plan_records("Actually, no.", book=b, state=p.state) is None
+
+
+def test_partial_names_are_only_used_after_explicit_confirmation():
+    fields = [Column("topic", suggest=True), Column("room")]
+    b = RecordBook(fields, [("Forest walks", "Beech"), ("Nature crafts", "Oak")])
+    hint = plan_records("Which room is Forest in?", book=b)
+    assert hint.action == "clarify" and not hint.cells and "Forest walks" in hint.direct_reply
+    assert plan_records("Yes.", book=b, state=hint.state).cells == ((0, 1),)
+    assert plan_records("No.", book=b, state=hint.state) is None
+    assert plan_records("Yes, except for Friday", book=b, state=hint.state) is None
+    assert plan_records("Yes.", book=b, state=hint.state, alternatives=["No"]) is None
+    repeated = RecordBook(fields, [("Forest walks", "Beech"), ("Forest art", "Fir")])
+    assert plan_records("Which room is Forest in?", book=repeated) is None
+
+
+def test_ordered_selection_and_pronouns_remain_within_the_original_set():
+    b = RecordBook(
+        [Column("team"), Column("group"), Column("points"), Column("color")],
+        [("Blue", "A1", "14", "White"), ("Yellow", "A1", "9", "Red"), ("Green", "B2", "23", "Black")],
+    )
+    start = plan_records("What are the teams in A1?", book=b)
+    assert start.cells == ((0, 0), (1, 0))
+    top = plan_records("Which of those had the highest points?", book=b, state=start.state)
+    assert top.cells == ((0, 0),)
+    assert plan_records("And the color?", book=b, state=top.state).direct_reply == "White."
+    assert plan_records("Which team has the highest points?", book=b).direct_reply == "Green."
+    assert plan_records("Which team has the lowest color?", book=b) is None
+    assert plan_records("Which team has the highest points next year?", book=b) is None
+
+
+def test_equal_order_keys_do_not_choose_the_first_row():
+    rows = [("Art", "32"), ("Dance", "32"), ("Film", "5")]
+    for data in (rows, rows[::-1]):
+        b = RecordBook([Column("event"), Column("capacity")], data)
+        assert plan_records("Which event has the largest capacity?", book=b).action == "clarify"
+
+
+def test_ordinals_bind_only_to_choices_already_spoken(book):
+    assert plan_records("The first one.", book=book) is None
+    offered = plan_records("What time is Orientation?", book=book)
+    chosen = plan_records("The second one.", book=book, state=offered.state)
+    assert chosen.direct_reply == "11 AM."
+    assert plan_records("And the room?", book=book, state=chosen.state).direct_reply == "Oak."
+    assert plan_records("The third one.", book=book, state=offered.state) is None
+    assert plan_records("What time is listed first?", book=book) is None
+    assert plan_records("No, the first one.", book=book, state=chosen.state) is None
+
+
+def test_a_subset_is_only_carried_from_an_explicit_previous_turn():
+    b = RecordBook(
+        [Column("exhibitor"), Column("zone"), Column("theme")],
+        [("Lake", "West", "Space"), ("Bay", "West", "Rocks"), ("Sea", "East", "Water")],
+    )
+    listing = plan_records("What are the exhibitors in West?", book=b)
+    assert plan_records("Of those, who is in Rocks?", book=b, state=listing.state).direct_reply == "Bay."
+    assert plan_records("What is the theme for each exhibitor?", book=b, state=listing.state).cells == (
+        (0, 2),
+        (1, 2),
+    )
+    assert plan_records("Which exhibitor was listed first?", book=b, state=listing.state).cells == ((0, 0),)
+    assert plan_records("Of those, who is in Rocks?", book=b) is None
