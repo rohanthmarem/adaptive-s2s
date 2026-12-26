@@ -1,0 +1,25 @@
+{
+  "source": "https://groups.inf.ed.ac.uk/ami/corpus/",
+  "references": ["https://arxiv.org/abs/2205.09812", "https://aclanthology.org/2022.sigdial-1.51/", "https://arxiv.org/abs/2406.14294"],
+  "dataset": "AMI scenario only, human word intervals, mixed headset audio",
+  "grouping": "speaker and team disjoint, training subset shared with v6 conversation pretraining",
+  "timing": {
+    "tick_ms": 80,
+    "history_ticks": 32,
+    "observation": "first complete tick after 200 ms of silence",
+    "eligible_gap_seconds": [0.32, 2.0],
+    "last_speaker_only_seconds": 0.48,
+    "next_speaker_only_seconds": 0.24,
+    "word_duration_seconds": [0.08, 1.28]
+  },
+  "tasks": {
+    "word": "balanced accuracy over the 16 most frequent final words on train, oracle boundaries",
+    "shift": "AUROC for a change of speaker after the gap, including acknowledgements",
+    "increment": "AUROC change when audio is added to manual prefix text and duration",
+    "control": "replace acoustics by a permutation within the same last word for repeated words"
+  },
+  "selector": "none",
+  "seed": 20261226,
+  "paired_resample": "mean team AUROC differences, 10000 bootstrap draws",
+  "scope": "diagnostic after a pause, no measurement of ASR accuracy or appropriate time for a chatbot to interrupt"
+}
