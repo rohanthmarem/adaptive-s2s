@@ -20,7 +20,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from torch.nn import functional as F
 
 from adaptive_s2s.causal_prosody import (
-    DEFAULT_CAUSAL_MODEL,
+    V4_CAUSAL_MODEL,
     RANKING_AXES,
     RANKING_SUMMARY_DIM,
     RANKING_SUMMARY_NAMES,
@@ -91,6 +91,8 @@ def extract_or_load_pair_cache(
     needed_keys = {p["timeline_key"] for p in rankings["pairs"]}
     turn_cache: dict[tuple[str, int], dict] = {}
 
+    prior_states = {}
+    ad_hoc_keys = {p["timeline_key"] for p in rankings["pairs"] if p.get("turn_indices") is None}
     for key in sorted(needed_keys):
         turns = timelines.get(key)
         if not turns:
@@ -101,7 +103,7 @@ def extract_or_load_pair_cache(
             x = _load_slice(corpus, meeting, float(t["start"]), float(t["end"]))
             if len(x) < STEPS * 320:
                 continue
-            frames, aux, _ = extract_causal_frames(x, state)
+            frames, aux, _ = extract_causal_frames(x, state.clone())
             if len(frames) < STEPS:
                 continue
             pred = student.predict_events(frames)
@@ -114,7 +116,7 @@ def extract_or_load_pair_cache(
             tp_cold = an_cold.analyze(x, t.get("text", ""), words)
 
             an_hist = CausalProsodyAnalyzer(student=student, quantiles=quantiles)
-            an_hist.state = state.clone()
+            an_hist.state = state
             tp_hist = an_hist.analyze(x, t.get("text", ""), words)
 
             h_pad, mask = _pad_ticks(hidden)
@@ -133,7 +135,10 @@ def extract_or_load_pair_cache(
                 "v4_disfl": float(summary[45]),
                 "v4_filler_max": float(summary[34]),
             }
-            update_speaker_ranking_baseline(state, mean_tick, summary)
+            if tp_hist.spans and tp_hist.spans[-1].evidence == "good":
+                update_speaker_ranking_baseline(state, mean_tick, summary)
+            if key in ad_hoc_keys:
+                prior_states[(key, int(t["turn_index"]))] = state.clone()
 
     def _extract_ad_hoc(corpus: str, meeting: str, key: str, start: float, end: float) -> dict:
         turns = timelines.get(key, [])
@@ -141,17 +146,9 @@ def extract_or_load_pair_cache(
         for t in turns:
             if float(t["end"]) >= start - 0.1:
                 break
-            x_p = _load_slice(corpus, meeting, float(t["start"]), float(t["end"]))
-            if len(x_p) < STEPS * 320:
-                continue
-            fr_p, ax_p, _ = extract_causal_frames(x_p, state)
-            if len(fr_p) < STEPS:
-                continue
-            pr_p = student.predict_events(fr_p)
-            sm_p, mt_p = extract_ranking_summary(fr_p, ax_p, student, pr_p, quantiles)
-            update_speaker_ranking_baseline(state, mt_p, sm_p)
+            state = prior_states.get((key, int(t["turn_index"])), state)
         x = _load_slice(corpus, meeting, start, end)
-        frames, aux, _ = extract_causal_frames(x, state)
+        frames, aux, _ = extract_causal_frames(x, state.clone())
         pred = student.predict_events(frames)
         hidden = pred["hidden"]
         summary, _ = extract_ranking_summary(frames, aux, student, pred, quantiles)
@@ -393,12 +390,48 @@ def train_convex_ranking_head(
             "baseline_gamma": best[4],
         }
 
+    biases = np.zeros(2, dtype=np.float32)
+    calibrated_thresholds = {}
+    for k, ax in enumerate(RANKING_AXES):
+        w_k = weights[k]
+        g = gammas[k]
+        raw_a = Na_va @ w_k - g * ha_va * (Ba_va @ w_k)
+        raw_b = Nb_va @ w_k - g * hb_va * (Bb_va @ w_k)
+        all_va_scores = np.concatenate([raw_a, raw_b])
+        med = float(np.median(all_va_scores))
+        biases[k] = -med
+        centered_a = 1.0 / (1.0 + np.exp(-(raw_a + biases[k])))
+        centered_b = 1.0 / (1.0 + np.exp(-(raw_b + biases[k])))
+        all_probs = np.concatenate([centered_a, centered_b])
+        pos_probs, neg_probs = [], []
+        for i, r in enumerate(val_records):
+            v = r[ax]
+            if v == "A":
+                pos_probs.append(float(centered_a[i]))
+                neg_probs.append(float(centered_b[i]))
+            elif v == "B":
+                pos_probs.append(float(centered_b[i]))
+                neg_probs.append(float(centered_a[i]))
+        best_thr, best_f1 = 0.58, -1.0
+        for q_pct in (70, 74, 78, 82, 85):
+            thr = max(0.58, float(np.percentile(all_probs, q_pct)))
+            tp = sum(p >= thr for p in pos_probs)
+            fp = sum(p >= thr for p in neg_probs)
+            fn = len(pos_probs) - tp
+            f1 = (2.0 * tp) / max(1.0, 2.0 * tp + fp + fn)
+            if f1 > best_f1:
+                best_f1, best_thr = f1, thr
+        calibrated_thresholds[f"ranking_{ax}_high_thr"] = round(float(best_thr), 4)
+        tuning[ax]["val_median_bias"] = round(float(biases[k]), 4)
+        tuning[ax]["val_high_thr"] = round(float(best_thr), 4)
+        tuning[ax]["val_high_fire_rate"] = round(float((all_probs >= best_thr).mean()), 4)
+
     assert model.ranking_head is not None
     model.ranking_head.set_feature_stats(feat_mean, feat_std)
     model.ranking_head.set_baseline_gamma(gammas)
     with torch.no_grad():
         model.ranking_head.proj.weight.copy_(torch.from_numpy(weights))
-        model.ranking_head.proj.bias.zero_()
+        model.ranking_head.proj.bias.copy_(torch.from_numpy(biases))
     model.eval()
 
     for k, v in base_obj["weights"].items():
@@ -415,7 +448,7 @@ def train_convex_ranking_head(
             "top_negative": [(feat_names[int(i)], round(float(w[int(i)]), 4)) for i in order[:8]],
         }
 
-    return model, {"tuning": tuning, "top_features": top_features}
+    return model, {"tuning": tuning, "top_features": top_features, "calibrated_thresholds": calibrated_thresholds}
 
 
 @torch.inference_mode()
@@ -742,8 +775,12 @@ def save_v5_checkpoint(
     v4_path: Path,
     out_path: Path,
     metadata: dict,
+    extra_quantiles: dict | None = None,
 ) -> str:
     base_obj = torch.load(v4_path, weights_only=True, map_location="cpu")
+    q_dict = dict(base_obj.get("quantiles", {}))
+    if extra_quantiles:
+        q_dict.update(extra_quantiles)
     ckpt = {
         "version": "causal_prosody_v5_rank",
         "in_features": int(base_obj.get("in_features", 42)),
@@ -756,7 +793,7 @@ def save_v5_checkpoint(
         "with_affect_head": True,
         "with_ranking_head": True,
         "ranking_summary_dim": RANKING_SUMMARY_DIM,
-        "quantiles": base_obj.get("quantiles", {}),
+        "quantiles": q_dict,
         "ranking_metadata": metadata,
         "weights": model.state_dict(),
     }
@@ -968,7 +1005,13 @@ def run_all(args: argparse.Namespace) -> dict:
         "n_test_speakers": len(test_spks),
         "frozen_v4_fingerprint": payload["v4_fingerprint"],
     }
-    ckpt_sha = save_v5_checkpoint(model_v5, args.v4, args.out_dir / "student.pt", meta)
+    ckpt_sha = save_v5_checkpoint(
+        model_v5,
+        args.v4,
+        args.out_dir / "student.pt",
+        meta,
+        extra_quantiles=v5_info["calibrated_thresholds"],
+    )
 
     report = {
         "checkpoint": str(args.out_dir / "student.pt"),
@@ -1005,8 +1048,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--rankings", type=Path, default=Path("experiments/ranking/astra_ami_sbc_rankings.json"))
     p.add_argument("--timelines", type=Path, default=Path("out/ranking_dataset/speaker_timelines.json"))
-    p.add_argument("--v4", type=Path, default=DEFAULT_CAUSAL_MODEL)
-    p.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache.pt"))
+    p.add_argument("--v4", type=Path, default=V4_CAUSAL_MODEL)
+    p.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache_v3.pt"))
     p.add_argument("--out-dir", type=Path, default=Path("out/causal_prosody_v5_rank"))
     args = p.parse_args()
     run_all(args)

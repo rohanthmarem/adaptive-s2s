@@ -5,8 +5,8 @@ from pathlib import Path
 from adaptive_s2s import causal_prosody as cp
 
 
-def test_default_causal_model_is_v4_and_excludes_auto_v5(tmp_path: Path, monkeypatch) -> None:
-    assert cp.DEFAULT_CAUSAL_MODEL == Path("out/causal_prosody_v4/student.pt")
+def test_default_causal_model_prefers_rank_and_excludes_unranked_v5(tmp_path: Path, monkeypatch) -> None:
+    assert cp.DEFAULT_CAUSAL_MODEL == Path("out/causal_prosody_v5_rank/student.pt")
     assert Path("out/causal_prosody_v5/student.pt") not in cp.FALLBACK_CAUSAL_MODELS
 
     loaded: list[Path] = []
@@ -38,3 +38,9 @@ def test_default_causal_model_is_v4_and_excludes_auto_v5(tmp_path: Path, monkeyp
     analyzer_default = cp.CausalProsodyAnalyzer.from_checkpoint()
     assert analyzer_default.student is not None
     assert loaded == [v4_path]
+
+    cp.DEFAULT_CAUSAL_MODEL.parent.mkdir(parents=True)
+    cp.DEFAULT_CAUSAL_MODEL.write_bytes(b"rank")
+    loaded.clear()
+    cp.CausalProsodyAnalyzer.from_checkpoint()
+    assert loaded == [cp.DEFAULT_CAUSAL_MODEL]

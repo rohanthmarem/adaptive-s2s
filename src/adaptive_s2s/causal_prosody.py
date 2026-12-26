@@ -28,6 +28,8 @@ STANCE_CUES = ("uncertain", "partial_agree", "disfluent_hesit")
 AFFECT_LABELS = ("angry", "disgusted", "fearful", "happy", "neutral", "sad", "calm", "surprised")
 RANKING_AXES = ("hesitation", "urgency")
 RANKING_SUMMARY_DIM = 56
+RANKING_BASELINE_MIN_TURNS = 10
+RANKING_BASELINE_RAMP_TURNS = 15
 RANKING_SUMMARY_NAMES = (
     "voiced_frac",
     "active_frac",
@@ -90,8 +92,10 @@ _MIN_LAG = max(1, int(RATE / 550))  # 550 Hz ceiling (~29 samples)
 _MAX_LAG = int(RATE / 65)  # 65 Hz floor (~246 samples)
 _VOWEL_RE = re.compile(r"[aeiouy]+", re.IGNORECASE)
 
-DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v4/student.pt")
+V4_CAUSAL_MODEL = Path("out/causal_prosody_v4/student.pt")
+DEFAULT_CAUSAL_MODEL = Path("out/causal_prosody_v5_rank/student.pt")
 FALLBACK_CAUSAL_MODELS = (
+    V4_CAUSAL_MODEL,
     Path("out/causal_prosody_v3/student.pt"),
     Path("out/causal_prosody/student.pt"),
 )
@@ -647,6 +651,8 @@ def extract_ranking_summary(
 def get_speaker_ranking_baseline(
     state: CausalAcousticState,
     tick_dim: int = 128,
+    min_turns: int = RANKING_BASELINE_MIN_TURNS,
+    ramp_turns: int = RANKING_BASELINE_RAMP_TURNS,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     if state.speaker_turns_seen <= 0 or state.speaker_tick_ema is None or state.speaker_summary_ema is None:
         return (
@@ -654,10 +660,11 @@ def get_speaker_ranking_baseline(
             np.zeros(RANKING_SUMMARY_DIM, dtype=np.float32),
             0.0,
         )
+    has_hist = float(np.clip((state.speaker_turns_seen - min_turns) / max(1, ramp_turns), 0.0, 1.0))
     return (
         state.speaker_tick_ema.astype(np.float32, copy=False),
         state.speaker_summary_ema.astype(np.float32, copy=False),
-        float(min(1.0, state.speaker_turns_seen / 3.0)),
+        has_hist,
     )
 
 
@@ -906,6 +913,8 @@ class ProsodyQuantiles:
     valence_neg_thr: float = -0.22
     arousal_high_thr: float = 0.28
     arousal_low_thr: float = -0.25
+    ranking_hesitation_high_thr: float = 0.65
+    ranking_urgency_high_thr: float = 0.65
 
     @classmethod
     def from_dict(cls, data: dict | None) -> ProsodyQuantiles:
@@ -976,6 +985,10 @@ class SpanCue:
     affect_probs: dict[str, float] = field(default_factory=dict)
     hesitation_score: float = 0.0
     activation_score: float = 0.0
+    urgency_score: float = 0.0
+    hesitation_likely: bool = False
+    urgency_likely: bool = False
+    ranking_active: bool = False
 
     def to_compact_str(self) -> str:
         # Gate unreliable acoustic attributes when evidence is missing/noisy/overlap so downstream LLMs cannot overfit noise
@@ -996,6 +1009,10 @@ class SpanCue:
             parts.append(f"valence={self.valence_bin}")
         if self.arousal_bin != "mid":
             parts.append(f"arousal={self.arousal_bin}")
+        if self.hesitation_likely:
+            parts.append("hesitation=high")
+        if self.urgency_likely:
+            parts.append("urgency=high")
         if self.appeal_likely:
             parts.append("appeal=high")
         if self.uncertain_likely:
@@ -1311,6 +1328,15 @@ def style_directive_from_cues(spans: Sequence[SpanCue]) -> StyleDirective:
     if best_ev != "good":
         return StyleDirective(speed=1.0, instruct="calm, natural, direct", clarify_hint=False, evidence=best_ev, tone="neutral")
 
+    if last_good is not None and last_good.ranking_active:
+        if last_good.urgency_likely and last_good.hesitation_likely:
+            return StyleDirective(speed=1.0, instruct="brief, clear, reassuring", clarify_hint=True, evidence=best_ev, tone=tone)
+        if last_good.hesitation_likely:
+            return StyleDirective(speed=0.94, instruct="gentle, unhurried, reassuring", clarify_hint=True, evidence=best_ev, tone=tone)
+        if last_good.urgency_likely:
+            distressed = tone in {"angry", "fearful", "sad", "disgusted"}
+            return StyleDirective(speed=1.0 if distressed else 1.06, instruct="steady, concise, direct", clarify_hint=False, evidence=best_ev, tone=tone)
+
     if tone == "angry":
         return StyleDirective(speed=0.95, instruct="calm, steady, grounded, matter-of-fact", clarify_hint=False, evidence=best_ev, tone=tone)
     if tone == "sad":
@@ -1325,6 +1351,8 @@ def style_directive_from_cues(spans: Sequence[SpanCue]) -> StyleDirective:
         return StyleDirective(speed=1.02, instruct="engaged, clear, responsive", clarify_hint=False, evidence=best_ev, tone=tone)
     if tone == "calm":
         return StyleDirective(speed=0.98, instruct="relaxed, smooth, natural", clarify_hint=False, evidence=best_ev, tone=tone)
+    if last_good is not None and last_good.ranking_active:
+        max_hes = 0.0
     if max_hes >= 0.55:
         return StyleDirective(
             speed=0.94,
@@ -1456,26 +1484,35 @@ class CausalProsodyAnalyzer:
             self.state.speaker_sps_ema = (1.0 - alpha) * self.state.speaker_sps_ema + alpha * turn_sps
             self.state.speaker_sps_seen += 1
 
-        formatted = format_cue_suffix(transcript, spans, max_spans=self.max_spans)
-        style = style_directive_from_cues(spans)
-        hes = max((s.hesitation_score for s in spans), default=0.0)
-        act = max((s.activation_score for s in spans), default=0.0)
-        ev = style.evidence
         urgency_score = 0.0
         ranking_logits: dict[str, float] = {}
         if self.student is not None and self.student.ranking_head is not None and pred is not None and hidden_ticks is not None and len(hidden_ticks) > 0:
             summary, mean_tick = extract_ranking_summary(frames, aux, self.student, pred, self.quantiles)
             h_base, u_base, has_hist = get_speaker_ranking_baseline(self.state, tick_dim=hidden_ticks.shape[1])
             rank_out = self.student.predict_ranking_turn(hidden_ticks, summary, h_base, u_base, has_hist)
-            update_speaker_ranking_baseline(self.state, mean_tick, summary)
+            if spans and spans[-1].evidence == "good":
+                update_speaker_ranking_baseline(self.state, mean_tick, summary)
             if rank_out is not None:
                 ranking_logits = {
                     "hesitation": rank_out["hesitation_logit"],
                     "urgency": rank_out["urgency_logit"],
                 }
-                if ev == "good":
-                    hes = rank_out["hesitation_score"]
+                if spans and spans[-1].evidence == "good":
+                    final_span = spans[-1]
+                    final_span.ranking_active = True
+                    final_span.hesitation_score = rank_out["hesitation_score"]
+                    final_span.urgency_score = rank_out["urgency_score"]
+                    final_span.hesitation_likely = rank_out["hesitation_score"] >= self.quantiles.ranking_hesitation_high_thr
+                    final_span.urgency_likely = rank_out["urgency_score"] >= self.quantiles.ranking_urgency_high_thr
                     urgency_score = rank_out["urgency_score"]
+        formatted = format_cue_suffix(transcript, spans, max_spans=self.max_spans)
+        style = style_directive_from_cues(spans)
+        hes = spans[-1].hesitation_score if spans and spans[-1].ranking_active else max((s.hesitation_score for s in spans), default=0.0)
+        act = max((s.activation_score for s in spans), default=0.0)
+        ev = style.evidence
+        if ev != "good":
+            hes = 0.0
+            urgency_score = 0.0
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         return TurnProsody(
             transcript=transcript,
