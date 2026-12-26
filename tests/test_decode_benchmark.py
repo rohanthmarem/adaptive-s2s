@@ -1,0 +1,152 @@
+import argparse
+import hashlib
+import re
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from benchmark_decode import engine_prompt, live_cases, stream_record
+from decode_controls import ordered_replies, select_cases
+from inkling_decode import add_server_options, check_sample, download, server_command
+
+
+def test_cached_artifacts_are_verified_even_if_already_present(tmp_path):
+    artifact = tmp_path / "server.tar.gz"
+    artifact.write_bytes(b"release")
+    checksum = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    download("unused", checksum, artifact)
+    artifact.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        download("unused", checksum, artifact)
+
+
+def server_args(tmp_path, profile):
+    parser = argparse.ArgumentParser()
+    add_server_options(parser)
+    args = parser.parse_args(["--profile", profile])
+    args.server_bin = tmp_path / "llama-server"
+    args.lora_gguf = tmp_path / "lora.gguf"
+    args.base_gguf = tmp_path / "model.gguf"
+    for path in (args.server_bin, args.lora_gguf, args.base_gguf):
+        path.touch()
+    return args
+
+
+def test_cache_single_slot_and_warmup(tmp_path):
+    args = server_args(tmp_path, "cache")
+    command = server_command(args)
+    assert command[command.index("--lora") + 1] == str(args.lora_gguf)
+    assert command[command.index("--host") + 1] == "127.0.0.1"
+    assert command[command.index("-np") + 1] == "1"
+    assert command[command.index("--moe-cache-mib") + 1] == "4096"
+    assert "LLAMA_MOE_CACHE_WARMUP=0" in command and "--no-repack" in command
+    assert "--cpu-moe" in command and "--special" in command
+    args.cache_mib = 0
+    with pytest.raises(ValueError):
+        server_command(args)
+
+
+def test_resident_profile_does_not_silently_switch_quantizations(tmp_path):
+    args = server_args(tmp_path, "resident")
+    command = server_command(args)
+    assert command[command.index("-m") + 1] == str(args.base_gguf)
+    assert "--moe-cache-mib" not in command
+    args.base_gguf = None
+    with pytest.raises(ValueError, match="base-gguf"):
+        server_command(args)
+
+
+@pytest.mark.parametrize("count", [1, 8, 12])
+def test_loop_placement_leaves_selected_repeated_experts_on_device(tmp_path, count):
+    args = server_args(tmp_path, "loop")
+    args.loop_layers = count
+    command = server_command(args)
+    placement = command[command.index("-ot") + 1]
+    pattern, backend = placement.split("=")
+    assert backend == "CPU"
+    for layer in range(24):
+        for name in ("ffn_down_exps", "ffn_gate_up_exps"):
+            placed_on_cpu = re.fullmatch(pattern, f"blk.{layer}.{name}.weight")
+            assert bool(placed_on_cpu) == (layer < 6 or layer >= 6 + count)
+        assert not re.fullmatch(pattern, f"blk.{layer}.attn_q.weight")
+    assert "--cpu-moe" not in command
+
+
+def test_control_scoring_joins_by_id_and_rejects_missing_or_duplicate_outputs():
+    cases = [SimpleNamespace(example_id="a"), SimpleNamespace(example_id="b")]
+    rows = [{"id": "b", "text": "B"}, {"id": "a", "text": "A"}]
+    assert ordered_replies(cases, rows) == ["A", "B"]
+    for invalid in (rows[:1], rows + rows[:1], rows[:1] * 2):
+        with pytest.raises(ValueError):
+            ordered_replies(cases, invalid)
+
+
+def test_control_scoring_rejects_reused_ids_with_edited_prompts():
+    cases = [SimpleNamespace(example_id="a", render_inkling=lambda: ("actual", "target"))]
+    rows = [{"id": "a", "text": "response", "prompt_sha256": hashlib.sha256(b"other").hexdigest()}]
+    with pytest.raises(ValueError, match="Prompt changed"):
+        ordered_replies(cases, rows)
+    rows[0]["prompt_sha256"] = hashlib.sha256(b"actual").hexdigest()
+    assert ordered_replies(cases, rows) == ["response"]
+
+
+def test_control_subsets_keep_pairs_together_and_resume_only_missing_ids():
+    cases = [
+        SimpleNamespace(example_id=group + condition, group_id=group, condition=condition)
+        for group in ("first", "second")
+        for condition in ("happy", "neutral")
+    ]
+    cases.append(SimpleNamespace(example_id="wait", group_id="wait", condition="explicit_hold"))
+    assert select_cases(cases, 1, set()) == [cases[0], cases[1], cases[-1]]
+    assert select_cases(cases, None, {"firsthappy"}) == cases[1:]
+
+
+def test_memory_guard():
+    sample = {"swap_mib": 6200, "free_pct": 38, "pressure": 1}
+    check_sample(sample)
+    check_sample(dict(sample, free_pct=28), 6200, 35)
+    for update in ({"swap_mib": 7350}, {"free_pct": 25}, {"free_pct": 28}, {"pressure": 2}, {"swap_mib": 6330}):
+        with pytest.raises(RuntimeError):
+            check_sample({**sample, **update}, 6200, 27)
+
+
+def test_replay_renders_recorded_cues_without_injecting_the_answer():
+    item = {
+        "speaker": "sample",
+        "sentence_code": "turn",
+        "asr_text": "Friday works",
+        "cue_suffix": '"Friday works" urgency=high evidence=good',
+        "reply_adapted_lora_on": "Thanks for confirming!",
+        "latency_ms": {"llm_total": 875},
+    }
+    (case,) = live_cases({"live_e2e_audio_demos": [item]})
+    assert case["prompt"].count("Friday works") == 1
+    assert item["cue_suffix"] in case["prompt"]
+    assert case["expected"] not in case["prompt"]
+    assert case["previous_s"] == 0.875
+
+
+def test_engine_prompt_uses_the_separate_endpoint_transcript():
+    cue = '"The flight is early." w1-w4 urgency=high evidence=good'
+    report = {
+        "duplex_engine": {"cue_suffix": cue, "endpoint_to_audio_s": 35.167},
+        "live_e2e_audio_demos": [{"asr_text": "The flight is late."}],
+    }
+    prompt = engine_prompt(report)
+    assert cue in prompt
+    assert "late" not in prompt and "35.167" not in prompt
+
+
+def test_replay_rejects_a_leaked_control_token():
+    class FakeModel:
+        def stream(self, prompt, stats, *, cache_prompt):
+            yield "OK"
+            yield "<|message_"
+            yield "user|>"
+
+    with pytest.raises(ValueError, match="Unexpected model output"):
+        stream_record(FakeModel(), "test", True)
