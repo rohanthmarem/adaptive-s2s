@@ -53,6 +53,7 @@ class Settings(TurnSettings):
     asr_numeric_spacing: bool = False
     trim_leading_quiet: bool = False
     word_focus: str | None = None
+    word_timing: str | None = None
 
     def delivery(self, observation, stream, samples):
         if self.focus is None:
@@ -80,12 +81,14 @@ class Settings(TurnSettings):
         if self.asr_prefetch != "off" and self.floor == "model":
             raise ValueError("ASR prefetch requires a separate turn detector")
         self.focus = None
+        if self.word_timing is not None and self.word_focus is None:
+            raise ValueError("A word timing head needs a word focus profile")
         if self.word_focus is not None:
             from adaptive_s2s.focus_cue import FocusCue
 
             if not self.affect_encoder:
                 raise ValueError("Word focus requires a compatible affect encoder")
-            self.focus = FocusCue.load(self.word_focus, self.affect_encoder)
+            self.focus = FocusCue.load(self.word_focus, self.affect_encoder, self.word_timing)
         if self.local_affect and not self.affect_encoder:
             raise ValueError("Local affect requires an affect encoder")
         if self.affect_encoder:

@@ -146,3 +146,41 @@ def test_file_source_carries_only_verified_emphasis_into_the_prompt(tmp_path, mo
     tags = final_cue(heard["text"], heard["cue_suffix"])
     assert tags.get("emphasis") == ("w3(Tuesday)" if active else None)
     assert tags["tone"] == "angry"
+
+
+def test_timing_head_never_rewrites_transcript_or_recognizer_intervals(tmp_path):
+    from adaptive_s2s.tick_alignment import SYMBOLS, TickAlignment
+    from adaptive_s2s.word_focus import FEATURES, WordFocus
+    from inkling_duplex.engine import Settings
+
+    with pytest.raises(ValueError, match="focus"):
+        Settings(word_timing="alignment.npz")
+    graph = tmp_path / "ticks.onnx"
+    graph.write_bytes(b"graph")
+    stamp = hashlib.sha256(graph.read_bytes()).hexdigest()
+    head = tmp_path / "focus.npz"
+    WordFocus(3, np.zeros(12 + FEATURES), 0., 2).save(head, tmp_path)
+    gate = tmp_path / "gate.json"
+    gate.write_text(json.dumps({"version": 1, "encoder": stamp, "min_gap_exclusive": 206,
+                                "projection": hashlib.sha256(head.read_bytes()).hexdigest()}))
+    n = len(SYMBOLS) * 4
+    path = tmp_path / "alignment.npz"
+    clock = TickAlignment(np.zeros((9, 8)), np.zeros(8), np.zeros((8, n)), np.zeros(n), 1.)
+    clock.save(path, "other")
+    with pytest.raises(ValueError, match="encoder"):
+        Settings(affect_encoder=str(tmp_path), word_focus=str(gate), word_timing=str(path))
+    clock.save(path, stamp)
+    model = Settings(affect_encoder=str(tmp_path), word_focus=str(gate), word_timing=str(path))
+    words = sample()
+    hints = [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in words]
+    trace = {"words": hints, "delay_ms": 160, "audio_ms": 800}
+    hidden = np.ones((10, 3), np.float32)
+    model.focus.annotate(trace, hidden)
+    assert trace["focus"]["timing"] == "tick_ctc"
+    assert [w["text"] for w in hints] == [w["text"] for w in words]
+    assert [(w["start"], w["end"]) for w in hints] == [(w["start"], w["end"]) for w in words]
+    assert any(w["focus_start"] != w["start"] for w in hints)
+    hints[-1]["text"] = "6.5"
+    model.focus.annotate(trace, hidden)
+    assert trace["focus"]["timing"] == "asr_fallback"
+    assert not any("focus_start" in w or "focus_end" in w for w in hints)

@@ -37,15 +37,16 @@ def mark(text, words, spans, threshold):
 
 
 class FocusCue:
-    def __init__(self, head, stamp, threshold):
+    def __init__(self, head, stamp, threshold, timing=None):
         if type(threshold) is not int or not 0 <= threshold <= 254:
             raise ValueError("Expected a calibrated word gap")
         self.head = head
         self.encoder_sha = stamp
         self.threshold = threshold
+        self.timing = timing
 
     @classmethod
-    def load(cls, path, encoder):
+    def load(cls, path, encoder, timing=None):
         path = Path(path)
         encoder = Path(encoder)
         record = json.loads(path.read_text())
@@ -56,7 +57,11 @@ class FocusCue:
         if (record.get("version") != 1 or record.get("encoder") != stamp
                 or record.get("projection") != checksum):
             raise ValueError("Word cue profile requires the corresponding encoder and projection")
-        return cls(WordFocus.load(projection, encoder), stamp, record.get("min_gap_exclusive"))
+        if timing is not None:
+            from .tick_alignment import TickAlignment
+
+            timing = TickAlignment.load(Path(timing), stamp)
+        return cls(WordFocus.load(projection, encoder), stamp, record.get("min_gap_exclusive"), timing)
 
     def attach(self, trace, stream, samples):
         if getattr(stream.runtime.units, "encoder_sha", None) != self.encoder_sha:
@@ -65,7 +70,30 @@ class FocusCue:
             return
         trace["audio_ms"] = samples / 16
         hidden = np.concatenate([x[0].detach().cpu().numpy() for x in stream.segments])
-        self.head.attach(trace, hidden)
+        self.annotate(trace, hidden)
+
+    def annotate(self, trace, hidden):
+        words = trace["words"]
+        for word in words:
+            word.pop("focus_start", None)
+            word.pop("focus_end", None)
+        if self.timing is None:
+            self.head.attach(trace, hidden)
+            return
+        spans = self.timing.align(hidden, [w["text"] for w in words], trace["audio_ms"] / 1000)
+        if spans is None:
+            self.head.attach(trace, hidden)
+            trace["focus"]["timing"] = "asr_fallback"
+            return
+        scored = [{**w, "start": a, "end": b} for w, (a, b) in zip(words, spans, strict=True)]
+        local = {**trace, "words": scored}
+        self.head.attach(local, hidden)
+        trace["focus"] = {**local["focus"], "timing": "tick_ctc"}
+        for word, source in zip(words, scored, strict=True):
+            word.pop("focus_id", None)
+            if "focus_id" in source:
+                word["focus_id"] = source["focus_id"]
+            word["focus_start"], word["focus_end"] = source["start"], source["end"]
 
     def render(self, turn, stream, samples):
         trace = getattr(turn, "acoustic_units", None)

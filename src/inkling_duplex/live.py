@@ -712,6 +712,7 @@ def main():
     parser.add_argument("--file", type=Path)
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
+    parser.add_argument("--word-timing", help="Use a matching tick alignment head for emphasis scores only")
     parser.add_argument("--word-focus", help="Optional word emphasis gate.json paired with the selected encoder")
     parser.add_argument("--local-affect", action=argparse.BooleanOptionalAction)
     parser.add_argument("--reply-policy", choices=REPLY_POLICIES)
@@ -741,7 +742,7 @@ def main():
     for name in (
         "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
         "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "trim_leading_quiet",
-        "word_focus",
+        "word_focus", "word_timing",
     ):
         if (value := getattr(args, name)) is not None:
             options[name] = value
