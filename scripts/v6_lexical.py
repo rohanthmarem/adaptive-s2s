@@ -40,9 +40,11 @@ def word_ticks(events, windows):
             yield starts[offset], a, b, text
 
 
-def vocabulary(words, size):
+def vocabulary(words, size, offset=0):
     counts = Counter(words)
-    return sorted(counts, key=lambda name: (-counts[name], name))[:size]
+    if size < 1 or offset < 0 or offset + size > len(counts):
+        raise ValueError("Expected a nonempty vocabulary from available words")
+    return sorted(counts, key=lambda name: (-counts[name], name))[offset:offset + size]
 
 
 def features(data, spans, size=None, shift=0):
@@ -121,7 +123,7 @@ def classify(train, held, x, z):
 
 
 class WordPanel:
-    def __init__(self, split, vocab=None):
+    def __init__(self, split, vocab=None, *, skip=0):
         self.panel = Panel(split)
         words = []
         offset = 0
@@ -137,7 +139,9 @@ class WordPanel:
                 offset += len(windows)
         if offset != len(self.panel.x):
             raise ValueError("Wrong number of windows")
-        self.vocab = vocabulary([w[-1] for w in words], SPEC["vocabulary_size"]) if vocab is None else vocab
+        if vocab is not None and skip:
+            raise ValueError("Training vocabulary offsets cannot change during evaluation")
+        self.vocab = vocabulary([w[-1] for w in words], SPEC["vocabulary_size"], skip) if vocab is None else vocab
         rows = [(i, a, b, self.vocab.index(k)) for i, a, b, k in words if k in self.vocab]
         self.spans = np.array(rows)[:, :3]
         self.y = np.array(rows)[:, 3]

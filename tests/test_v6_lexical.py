@@ -53,3 +53,12 @@ def test_clustered_intervals_on_the_same_words_and_teams(lex):
     assert report["learner"]["delta_v5_ci95"] == [1.0, 1.0]
     assert report["learner"]["ci95"] == [1.0, 1.0]
     assert report["v5"]["delta_v5_ci95"] == [0, 0]
+
+
+def test_secondary_word_probe_skips_training_targets(lex):
+    words = ["hi"] * 10 + ["a"] * 5 + ["b"] * 5 + ["more"] * 3 + ["less"]
+    assert lex.vocabulary(words, 2, offset=2) == ["b", "more"]
+    with pytest.raises(ValueError):
+        lex.vocabulary(words, 2, offset=-1)
+    with pytest.raises(ValueError):
+        lex.vocabulary(words, 2, offset=4)
