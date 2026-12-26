@@ -1219,7 +1219,9 @@ def _analyze_span(
                 best_k, best_p = non_neu[0]
                 second_p = non_neu[1][1] if len(non_neu) > 1 else 0.0
                 p_neu = float(af["probs"].get("neutral", 0.0))
-                if best_p >= q.affect_min_prob and best_p >= p_neu + q.affect_margin:
+                if affect_stream is not None and max(best_p, p_neu) < affect_stream.runtime.tone_threshold:
+                    tone = ""
+                elif best_p >= q.affect_min_prob and best_p >= p_neu + q.affect_margin:
                     if q.affect_top2_margin > 0.0 and (best_p - second_p) < q.affect_top2_margin:
                         # Ambiguous non-neutral tie: abstain from hard discrete tone and let continuous valence/arousal carry signal
                         tone = ""

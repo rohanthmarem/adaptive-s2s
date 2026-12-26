@@ -50,7 +50,9 @@ def compress_stem(weights):
     return result
 
 
-def export(checkpoint, destination, layered=True, with_units=False):
+def export(checkpoint, destination, layered=True, with_units=False, tone_threshold=None):
+    if tone_threshold is not None and not 0 <= tone_threshold <= 1:
+        raise ValueError("Tone threshold must be a probability")
     destination.mkdir(exist_ok=True, parents=True)
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     units = AcousticUnits.load(checkpoint) if with_units else None
@@ -84,6 +86,8 @@ def export(checkpoint, destination, layered=True, with_units=False):
                          per_channel=True, weight_type=QuantType.QInt8)
     readout = {k: getattr(model, k).state_dict() for k in ("pool", "head", "listener")}
     readout.update(calibration=state["calibration"], config=state["config"])
+    if tone_threshold is not None:
+        readout["calibration"] = state["calibration"] | {"tone_threshold": tone_threshold}
     if layered:
         readout["layered_cache"] = True
     if "rank_fusion" in state:
@@ -139,7 +143,8 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--layered", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--with-units", action="store_true")
+    p.add_argument("--tone-threshold", type=float)
     args = p.parse_args()
     torch.set_num_threads(1)
-    export(args.checkpoint, args.out, args.layered, args.with_units)
+    export(args.checkpoint, args.out, args.layered, args.with_units, args.tone_threshold)
     verify(args.checkpoint, args.out)

@@ -1,6 +1,7 @@
 import argparse
 import json
 import time
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -57,6 +58,12 @@ def observed(row, turn):
                       hesitation_score=round(turn.hesitation_score, 4))
 
 
+def distribution(rows):
+    calls = Counter(r["tone"] or "unreported" for r in rows)
+    return dict(n=len(rows), good_evidence=sum(r["good"] for r in rows),
+                nonneutral=len(rows) - calls["unreported"] - calls["neutral"], counts=dict(sorted(calls.items())))
+
+
 def compare(results):
     ref = next(iter(results.values()))
     summary = {}
@@ -80,6 +87,13 @@ def compare(results):
             entry = report["models"][name]
             entry["abstained"] = sum(not r["pred_tone"] for r in active)
             entry["good_evidence"] = sum(r["evidence"] == "good" for r in active)
+            emitted = [r for r in active if r["pred_tone"]]
+            emotional_calls = [r for r in emitted if r["pred_tone"] != "neutral"]
+            entry["tone_coverage"] = len(emitted) / len(active)
+            entry["nonneutral_calls"] = len(emotional_calls)
+            entry["tone_precision"] = sum(r["pred_tone"] == r[field] for r in emitted) / len(emitted) if emitted else None
+            entry["nonneutral_precision"] = (sum(r["pred_tone"] == r[field] for r in emotional_calls)
+                                             / len(emotional_calls) if emotional_calls else None)
             neutral = [r for r in active if r[field] == "neutral"]
             emotional = [r for r in active if r[field] != "neutral"]
             if neutral:
@@ -139,6 +153,7 @@ def replay(args):
             else:
                 last = turn.spans[-1] if turn.spans else None
                 ranked[name].append({
+                    "source": key[0], "tone": last.tone if last else "", "good": bool(last and last.evidence == "good"),
                     "logits": turn.ranking_logits, "active": int(bool(last and last.ranking_active)),
                     **{axis: int(bool(last and last.ranking_active and getattr(last, axis + "_likely")))
                        for axis in RANKING_AXES},
@@ -153,6 +168,11 @@ def replay(args):
         "summaries": compare(results),
     }
     if ranked["v5"] and seen == len(all_turns):
+        report["ranking_turn_tones"] = {
+            name: {source: distribution([r for r in records if r["source"] == source])
+                   for source in sorted({r["source"] for r in records})}
+            for name, records in ranked.items()
+        }
         report["ranking"] = ranking_metrics([p for p in pairs if p["split"] == split], ranked)
         for axis in RANKING_AXES:
             print(axis, {n: round(d["accuracy"], 4) for n, d in report["ranking"][axis]["models"].items()})

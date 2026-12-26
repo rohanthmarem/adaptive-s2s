@@ -116,6 +116,25 @@ def test_encoder_configuration_is_explicit(encoder, tmp_path):
     with pytest.raises(ValueError):
         CausalProsodyAnalyzer(affect=encoder)
     assert Settings(affect_encoder="x.pt").use_prosody
+
+
+def test_confidence_controls_only_the_discrete_tone(encoder):
+    with pytest.raises(ValueError, match="probability"):
+        AffectRuntime(encoder.model, {"tone_threshold": float("nan")})
+    student = CausalProsodyStudent(with_affect_head=True, with_ranking_head=True).eval()
+    with torch.no_grad():
+        encoder.model.head[1].weight.zero_()
+        encoder.model.head[1].bias.zero_()
+        encoder.model.head[1].bias[5] = 1.8
+    audio = sample()
+    base = CausalProsodyAnalyzer(student, affect=encoder).analyze(audio, "I see")
+    filtered = AffectRuntime(encoder.model, {"tone_threshold": 0.5})
+    restrained = CausalProsodyAnalyzer(student, affect=filtered).analyze(audio, "I see")
+    assert "tone=sad" in base.formatted and base.spans[-1].affect_probs["sad"] < 0.5
+    assert "tone=" not in restrained.formatted
+    assert base.ranking_logits == restrained.ranking_logits
+    for left, right in zip(base.spans, restrained.spans, strict=True):
+        assert asdict(left) | {"tone": ""} == asdict(right)
     assert Settings().affect_encoder is None
     with pytest.raises(ValueError):
         AffectRuntime(encoder.model, {"temperature": 0})

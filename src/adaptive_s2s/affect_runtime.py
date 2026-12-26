@@ -34,6 +34,9 @@ class AffectRuntime:
         self.temperature = float(params.get("temperature", 1.0))
         self.bias = torch.tensor(params.get("bias", [0.0] * 8), dtype=torch.float32)
         self.listener_weight = float(params.get("listener_weight", 0.0))
+        self.tone_threshold = float(params.get("tone_threshold", 0.0))
+        if not 0 <= self.tone_threshold <= 1:
+            raise ValueError("Tone threshold must be a probability")
         if not (0 < self.temperature < float("inf") and 0 <= self.listener_weight <= 1):
             raise ValueError("Invalid affect calibration")
         if self.bias.shape != (len(AFFECT_LABELS),) or not self.bias.isfinite().all():
