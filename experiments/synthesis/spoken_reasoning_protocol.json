@@ -1,0 +1,172 @@
+{
+  "audio": {
+    "channels": 1,
+    "hz": 16000,
+    "noise_fir": [
+      1,
+      2,
+      3,
+      2,
+      1
+    ],
+    "noise_rms": "full_clip",
+    "noise_snr_db": {
+      "noise0": 0,
+      "noise8": 8
+    },
+    "peak_matching": false,
+    "subtype": "FLOAT"
+  },
+  "calibration_voices": [
+    "af_kore",
+    "bm_daniel"
+  ],
+  "counts": {
+    "calibration/calibration/fast": 56,
+    "calibration/calibration/noise0": 56,
+    "calibration/calibration/noise8": 56,
+    "calibration/calibration/slow": 56,
+    "calibration/calibration/spoken": 56,
+    "held/clocks/fast": 48,
+    "held/clocks/literal": 48,
+    "held/clocks/noise0": 48,
+    "held/clocks/noise8": 48,
+    "held/clocks/slow": 48,
+    "held/clocks/spoken": 48,
+    "held/first/fast": 92,
+    "held/first/literal": 66,
+    "held/first/noise0": 92,
+    "held/first/noise8": 92,
+    "held/first/slow": 92,
+    "held/first/spoken": 92,
+    "held/quote/fast": 32,
+    "held/quote/literal": 32,
+    "held/quote/noise0": 32,
+    "held/quote/noise8": 32,
+    "held/quote/slow": 32,
+    "held/quote/spoken": 32,
+    "held/swap/fast": 32,
+    "held/swap/literal": 32,
+    "held/swap/noise0": 32,
+    "held/swap/noise8": 32,
+    "held/swap/slow": 32,
+    "held/swap/spoken": 32
+  },
+  "data_sha256": "a4f38c61fe1fe0dfa3af776c09c44e6dcbac3f075e66599884c7d6e34a5402c7",
+  "first_panel_commit": "fadd04015345a21fb80f5d7346311638e167034a",
+  "held_voices": [
+    "af_heart",
+    "bm_george"
+  ],
+  "human_recordings": 0,
+  "paired_metrics": [
+    "typed_slots_ordered",
+    "operators",
+    "same_multiset_wrong_order",
+    "answer_or_fallback",
+    "opposite_counterfactual",
+    "correct_decision_and_numeric_result",
+    "both_sides_correct"
+  ],
+  "planner_revision": "a2ff6c160286064a273477918b081c2b4d51387b",
+  "recognition": {
+    "beam": 5,
+    "cpu_threads": 1,
+    "device": "cpu",
+    "endpoint": "whole_file",
+    "model": "Systran/faster-whisper-base.en",
+    "precision": "int8",
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "transcript": "joined_words_else_segment",
+    "weights": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "word_timestamps": true
+  },
+  "records": 1478,
+  "scheduling_sha256": "10e66fed3abfb5926b0bb89e46b37dd1091642f37ff1bdd65caaccc8014e0e4f",
+  "schema": 1,
+  "seed": 170218,
+  "selection": {
+    "alternatives": [
+      "number_min",
+      "word_min",
+      "word_mean"
+    ],
+    "baselines": [
+      "no_gate",
+      "always_uncertain",
+      "fact_min_0.90",
+      "matched_random_expectation"
+    ],
+    "confidence_edges": [
+      0.0,
+      0.5,
+      0.75,
+      0.9,
+      0.95,
+      0.99,
+      1.0
+    ],
+    "confidence_error_targets": [
+      "strict_input",
+      "unsafe_direct",
+      "wrong_direct"
+    ],
+    "empty_feature": 0,
+    "matched_random": "expected_uniform_deferral_at_same_direct_answer_coverage",
+    "objective": [
+      "most_unsafe_answers_removed",
+      "fewest_answers_withheld",
+      "lowest_cut"
+    ],
+    "primary": "fact_min",
+    "retained": "strict_correct_direct",
+    "retention_per_voice": 0.95,
+    "split": "calibration",
+    "threshold_rule": "score_below_cut",
+    "thresholds": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      0.975,
+      0.99
+    ],
+    "unsafe": "direct_without_correct_verdict_result_ordered_typed_slots_and_relations"
+  },
+  "stimulus_code": {
+    "spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0"
+  },
+  "synthesis": {
+    "cpu_bundle": "accelerate",
+    "graph": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+    "kernels": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f",
+    "model": "Kokoro-82M",
+    "pitch_override": false,
+    "rates": {
+      "fast": 1.06,
+      "literal": 1.0,
+      "slow": 0.94,
+      "spoken": 1.0
+    },
+    "threads": 1,
+    "voices": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+  },
+  "training": false
+}
