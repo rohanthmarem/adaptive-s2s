@@ -1,0 +1,109 @@
+{
+  "baseline": "96567169af112b28f37c4e5fdd01247d2adbe5f1",
+  "status": "offline_opt_in_only",
+  "predictor_input": "one_unedited_transcript",
+  "training": "none",
+  "tuning": "authored_examples_only",
+  "freeze_before": [
+    "reading_public_rows",
+    "answer_annotation",
+    "evaluating_heldout_controls"
+  ],
+  "public": {
+    "timers": {
+      "url": "https://zenodo.org/records/4623772/files/timers-and-such-v1.0.zip",
+      "paper": "https://arxiv.org/abs/2104.01604",
+      "file_size": 13133746587,
+      "member": "test-real.csv",
+      "offset": 1392794604,
+      "range_length": 10107,
+      "csv_bytes": 76859,
+      "csv_sha256": "4ff4bc6adb862ce1784b44a181b3ed2c865561e3f450975e7e8a61b12dfcf5e7",
+      "rows": 240,
+      "predict_separately": [
+        "transcription",
+        "formatted_transcription",
+        "asr_transcription"
+      ],
+      "intent_targets": [
+        "SimpleMath",
+        "UnitConversion"
+      ],
+      "controls": [
+        "SetTimer",
+        "SetAlarm"
+      ],
+      "evaluation_keys": [
+        "semantics",
+        "speakerId"
+      ],
+      "asr": "published_single_best_no_local_audio",
+      "exposure": "paper_and_public_generator_search_snippets_prior_to_freeze",
+      "test_audio_download": false,
+      "speaker_grouping": true,
+      "template_reuse": true
+    },
+    "clinc": {
+      "url": "https://raw.githubusercontent.com/clinc/oos-eval/828f8093932c8fe6ca7936c3d2e52903b1c523de/data/data_full.json",
+      "paper": "https://aclanthology.org/D19-1131/",
+      "bytes": 2495390,
+      "sha256": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+      "splits": {
+        "test": 4500,
+        "oos_test": 1000
+      },
+      "intent_targets": [
+        "calculator",
+        "measurement_conversion"
+      ],
+      "gold": "annotate_all_60_targets_after_parser_freeze_before_predictions",
+      "controls": "all_other_intents_including_oos",
+      "exposure": "label_names_and_counts_only"
+    }
+  },
+  "comparison": [
+    "frozen_role_planner",
+    "numeric_only",
+    "frozen_first_union",
+    "diagnostic_oracle_reject_disagreement_not_deployable"
+  ],
+  "metrics": [
+    "n",
+    "answered",
+    "numeric_match",
+    "exact_input_slots",
+    "wrong_or_unscored",
+    "clarification",
+    "unsupported",
+    "intent_false_positives",
+    "median_us",
+    "p95_us",
+    "both_correct_after_intervention"
+  ],
+  "controls": [
+    "swap_order_noncommutative_operands",
+    "change_requested_unit",
+    "ask_to_quote",
+    "add_irrelevant_condition",
+    "add_correction",
+    "ambiguous_alternative",
+    "incomplete_turn"
+  ],
+  "constraints": [
+    "no_unit_or_number_guessing",
+    "no_automatic_asr_repair",
+    "ambiguity_requires_clarification_or_fallback",
+    "fully_consumed_input",
+    "exact_rational_arithmetic",
+    "bounded_explicit_rounding",
+    "one_binary_operation_or_one_conversion",
+    "speech_contains_bindings",
+    "no_new_audio_or_inference",
+    "no_transcripts_or_private_data_in_git"
+  ],
+  "sources": {
+    "temperature": "https://www.nist.gov/pml/owm/si-units-temperature",
+    "units": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8",
+    "semantic_parsing": "https://aclanthology.org/2021.emnlp-main.779/"
+  }
+}
