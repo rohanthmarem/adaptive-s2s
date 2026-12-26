@@ -8,6 +8,8 @@ from time import perf_counter
 
 from benchmark_synthesis import compare, measure
 from benchmark_synthesis_contour import DESTINATION, ROOT, KokoroOnnxVoice, digest, plans, rows
+from check_synthesis import unpack
+from inkling_duplex.synthesis_contour import PITCH_INPUT
 
 TRACES = ROOT / "experiments/synthesis"
 ARMS = ("speed_only", "confirmed", "preview")
@@ -43,6 +45,7 @@ def replay(source, bundle, output):
     metadata = output / f"{source}-config.json"
     config = dict(
         graph=digest(bundle / "kokoro.onnx"), traces=digest(TRACES / f"{source}.jsonl"),
+        contour_runtime_sha256=digest(ROOT / "src/inkling_duplex/synthesis_contour.py"),
         cpu_threads=1, voice="af_heart", arms=list(ARMS),
     )
     if metadata.is_file() and json.loads(metadata.read_text()) != config:
@@ -52,7 +55,10 @@ def replay(source, bundle, output):
     voice = KokoroOnnxVoice(cpu_threads=1, cpu_bundle=bundle)
     voice.warm()
     session = voice.tts._load().sess
-    if not voice._contour or session.get_providers() != ["CPUExecutionProvider"] or session.get_session_options().intra_op_num_threads != 1:
+    if (
+        PITCH_INPUT not in {spec.name for spec in session.get_inputs()}
+        or session.get_providers() != ["CPUExecutionProvider"] or session.get_session_options().intra_op_num_threads != 1
+    ):
         raise RuntimeError("Expected the explicit single-threaded contour bundle")
     with ThreadPoolExecutor(max_workers=1) as pool, log.open("a") as stream:
         for trace, repeat, arm, style in cases(source):
@@ -67,12 +73,16 @@ def replay(source, bundle, output):
             print(json.dumps(recorded, allow_nan=False), file=stream, flush=True)
             print(trace["id"], repeat, arm, recorded["first_ms"], recorded["gap_ms"], flush=True)
     records = rows(log)
-    if len(records) != len(list(cases(source))):
-        raise ValueError("Incomplete or repeated attempts")
+    for (trace, repeat, arm, style), row in zip(cases(source), records, strict=True):
+        if (trace["id"], repeat, arm, style.speed) != (row["id"], row["round"], row["arm"], row["speed"]):
+            raise ValueError("Unexpected replay condition or order")
+        unpack(output, row)
     summary = compare(records, list(ARMS))
     paired = summary["preview"]["relative_to"]["confirmed"]
     if paired["identical_pcm"] != paired["phrases"]:
         raise ValueError("Preview changed published audio")
+    first = {arm: [r["phrases"][0]["pcm_sha256"] for r in records if r["arm"] == arm] for arm in ARMS}
+    summary["first_changed_vs_speed_only"] = sum(a != b for a, b in zip(first["speed_only"], first["preview"], strict=True))
     (output / f"{source}-summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print(source, paired["phrases"], paired["first_ms"], flush=True)
 

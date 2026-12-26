@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections import defaultdict
 from dataclasses import asdict
 from importlib.metadata import version
 from pathlib import Path
@@ -27,6 +28,30 @@ def waveform(directory, row):
     ):
         raise ValueError(f"Audio does not match {row['file']}")
     return audio
+
+
+def peak_audit(directory):
+    root = directory / "contour"
+    config = json.loads((root / "config.json").read_text())
+    groups = defaultdict(list)
+    for clip in rows(root / "renders.jsonl"):
+        if clip["arm"].startswith("negative_"):
+            continue
+        audio = waveform(directory, clip)
+        values = dict(native=clip["native_peak"], played=float(np.abs(audio).max()))
+        for factor in (4, 16):
+            interpolated = soxr.resample(audio, OUTPUT_RATE, factor * OUTPUT_RATE, quality="VHQ")
+            values[f"peak_{factor}x"] = float(np.abs(interpolated).max())
+        groups[clip["split"], "active" if clip["control"] else "neutral"].append(values)
+    report = {"config": config, "soxr": version("soxr"), "quality": "VHQ"}
+    for (split, condition), records in groups.items():
+        metrics = {"clips": len(records)}
+        for field in records[0]:
+            levels = [r[field] for r in records]
+            metrics[field] = dict(overrange=sum(v >= 1 for v in levels), maximum=max(levels))
+        report.setdefault(split, {})[condition] = metrics
+        print(split, condition, metrics)
+    (directory / "peaks.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 def validated(directory, split):
@@ -89,11 +114,13 @@ def acoustics(pcm, head, raw_samples):
     mfcc = np.einsum("ij,jk->ik", mel, basis)
     embedding = np.concatenate([mfcc.mean(axis=0), mfcc.std(axis=0)])
     high = np.abs(np.fft.rfft(pcm[:len(pcm) // 240 * 240].reshape(-1, 240) * np.hanning(240))) ** 2
+    oversampled = soxr.resample(pcm, OUTPUT_RATE, 4 * OUTPUT_RATE)
     return dict(
         f0=f0, causal=causal, embedding=embedding, active=active, start=where[0], stop=where[-1] + 1,
         strength=float(np.median(strength[f0 > 0])) if (f0 > 0).any() else None,
         high_db=float(10 * np.log10(max(1e-12, high[:, 80:].sum() / high.sum()))),
         rms_db=float(10 * np.log10(np.mean(pcm**2))), peak=float(np.max(np.abs(pcm))),
+        peak_4x=float(np.max(np.abs(oversampled))),
         jump=float(np.max(np.abs(np.diff(pcm)))), clipped=int((np.abs(pcm) >= 1).sum()),
         boundary=float(np.abs(pcm[[0, -1]]).max()),
     )
@@ -175,12 +202,15 @@ def transcribe(directory, model):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Transcribe each distinct local waveform once, without a reference prompt")
-    parser.add_argument("model", choices=("whisper", "ctc"))
+    parser = argparse.ArgumentParser(description="Check rendered peak levels or transcribe distinct local waveforms")
+    parser.add_argument("model", choices=("whisper", "ctc", "peaks"))
     parser.add_argument("--directory", type=Path, default=DESTINATION)
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
-    transcribe(args.directory, args.model)
+    if args.model == "peaks":
+        peak_audit(args.directory)
+    else:
+        transcribe(args.directory, args.model)
 
 
 if __name__ == "__main__":

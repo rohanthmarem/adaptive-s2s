@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import random
+import subprocess
 import sys
 import time
 from dataclasses import asdict, replace
@@ -21,9 +22,10 @@ from inkling_duplex.engine import synthesize_with_style
 from inkling_duplex.speech import OUTPUT_RATE, KokoroOnnxVoice
 from inkling_duplex.synthesis_contour import PITCH_INPUT
 
-DESTINATION = ROOT / "out/synthesis/expression/study"
+DESTINATION = ROOT / "out/synthesis/expression/verified"
 SEED = 52061
 VOICES = ("af_heart", "am_michael", "bf_emma", "af_bella")
+TRANSFER_VOICES = ("af_nova", "am_fenrir", "bf_isabella", "bm_george")
 TEXTS = {
     "main": (
         "The next opening is at half past three.",
@@ -40,6 +42,16 @@ TEXTS = {
         "Are you asking about the morning train?",
     ),
     "short": ("Right.", "Okay,", "Sounds good,", "Which one?"),
+    "transfer": (
+        "I'm right here.",
+        "Can you stay a moment?",
+        "Let's check that again.",
+        "You can leave it open.",
+        "Is the address still correct?",
+        "Keep the left one closed until the number reaches fifteen.",
+        "I won't change your appointment unless you ask me to.",
+        "Do you mean room number forty or room number fourteen?",
+    ),
 }
 BACKENDS = {"reference": "accelerate", "contour": "contour"}
 
@@ -75,16 +87,17 @@ def plans():
 
 def blocks(split):
     texts = TEXTS[split]
+    voices = TRANSFER_VOICES if split == "transfer" else VOICES
     rng = random.Random(SEED + len(texts))
     order = list(range(len(texts)))
     rng.shuffle(order)
     swaps = set()
     for a, b in zip(order[::2], order[1::2], strict=True):
-        flipped = set(rng.sample(VOICES, len(VOICES) // 2))
-        swaps.update((a if voice in flipped else b, voice) for voice in VOICES)
+        flipped = set(rng.sample(voices, len(voices) // 2))
+        swaps.update((a if voice in flipped else b, voice) for voice in voices)
     records = [
         dict(key=f"{split}-{i:02}-{voice}", text=text, index=i, voice=voice, split=split, swap=(i, voice) in swaps)
-        for i, text in enumerate(texts) for voice in VOICES
+        for i, text in enumerate(texts) for voice in voices
     ]
     rng.shuffle(records)
     return records
@@ -124,7 +137,7 @@ class Inference:
 
     def capture(self, outputs, feed, options=None):
         result = self.run(outputs, feed, options)
-        self.calls.append((feed, result[0].ravel()))
+        self.calls.append((feed, result[0].ravel(), float(np.abs(result[0]).max())))
         return result
 
     def render(self, voice, text, style):
@@ -134,7 +147,7 @@ class Inference:
         stop, used = time.perf_counter(), time.process_time() - cpu
         if pcm.ndim != 1 or not len(pcm) or not np.isfinite(pcm).all() or pcm.dtype != np.float32:
             raise ValueError(f"Invalid audio for {text}")
-        (feed, raw), = self.calls
+        (feed, raw, raw_peak), = self.calls
         head = raw.tobytes().find(pcm.tobytes())
         if head < 0 or head % pcm.itemsize:
             raise ValueError("Expected a single trimmed copy of the raw audio")
@@ -143,7 +156,7 @@ class Inference:
             input_sha256={k: hash_array(feed[k]) for k in ("tokens", "style", "speed")},
             phonemes=feed["tokens"].size - 2, engine_speed=feed["speed"].item(),
             control=feed[PITCH_INPUT].item() if PITCH_INPUT in feed else None,
-            raw_samples=len(raw), trimmed_head=head // pcm.itemsize, samples=len(pcm),
+            raw_samples=len(raw), trimmed_head=head // pcm.itemsize, samples=len(pcm), native_peak=raw_peak,
             pcm_sha256=hash_array(pcm), raw_sha256=hash_array(raw),
         )
         return pcm, audit
@@ -161,6 +174,7 @@ def render(args):
     voice = KokoroOnnxVoice(cpu_bundle=bundle, cpu_threads=1)
     config = dict(
         manifest=manifest, seed=SEED, cpu_threads=1, sample_rate=OUTPUT_RATE,
+        contour_runtime_sha256=digest(ROOT / "src/inkling_duplex/synthesis_contour.py"),
         voices_sha256=digest(voice.tts.voices_path), versions={k: version(k) for k in ("numpy", "kokoro-onnx", "onnxruntime")},
     )
     metadata = target / "config.json"
@@ -193,9 +207,35 @@ def render(args):
             print(j, description["file"], round(audit["wall_ms"]), round(audit["cpu_ms"]), flush=True)
 
 
+def suite_steps(directory):
+    for split in TEXTS:
+        count = len(blocks(split))
+        order = ("reference", "contour") if split == "short" else ("contour", "reference")
+        for i in range(0, count + 8, 8):
+            yield [
+                "benchmark_synthesis_contour.py", order[(i // 8) % 2], "--directory", directory,
+                "--split", split, "--start", str(max(0, i - 8)), "--stop", str(min(count, i + 8)),
+            ]
+    for model in ("ctc", "whisper"):
+        yield ["check_synthesis_contour.py", model, "--directory", directory]
+    for source in ("replay", "misses"):
+        yield ["replay_synthesis_contour.py", source, "--output", directory / "stream"]
+    yield ["summarize_synthesis_contour.py", "--directory", directory, "--output", directory / "contour"]
+
+
+def suite(directory):
+    env = os.environ.copy()
+    for key in ("OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        env[key] = "1"
+    env["TOKENIZERS_PARALLELISM"] = "false"
+    os.nice(15)
+    for script, *args in suite_steps(directory.resolve()):
+        subprocess.run([sys.executable, ROOT / "scripts" / script, *args], cwd=ROOT, env=env, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Render matched local Kokoro directives on one CPU thread")
-    parser.add_argument("backend", choices=BACKENDS)
+    parser.add_argument("backend", choices=(*BACKENDS, "suite"))
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--directory", type=Path, default=DESTINATION)
     parser.add_argument("--split", choices=TEXTS, default="main")
@@ -203,7 +243,12 @@ def main():
     parser.add_argument("--stop", type=int, default=sys.maxsize)
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
-    render(args)
+    if args.backend == "suite":
+        if args.bundle or args.split != "main" or args.start or args.stop != sys.maxsize:
+            parser.error("The complete suite uses both default bundles and all blocks")
+        suite(args.directory)
+    else:
+        render(args)
 
 
 if __name__ == "__main__":

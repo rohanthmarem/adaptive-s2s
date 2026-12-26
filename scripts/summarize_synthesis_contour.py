@@ -9,10 +9,11 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from benchmark_synthesis_contour import BACKENDS, DESTINATION, OUTPUT_RATE, SEED, TEXTS, VOICES, rows
+from benchmark_synthesis_contour import BACKENDS, DESTINATION, OUTPUT_RATE, SEED, TEXTS, TRANSFER_VOICES, VOICES, rows
 from check_synthesis_contour import acoustics, matched, median_st, recognize, regions, validated, waveform
 
 from adaptive_s2s.textutil import tokens
+from inkling_duplex.synthesis_contour import FULL_PHONEMES, MIN_PHONEMES, PEAK_LIMIT
 
 ARMS = ("fixed", "speed_h", "speed_u", "hold_h", "hold_u", "both_h", "both_u")
 ASR = ("ctc", "whisper")
@@ -65,10 +66,17 @@ def controls(cases):
                 if feeds != expected["input_sha256"] or clip["raw_samples"] != expected["raw_samples"]:
                     raise ValueError(f"Changed token, voice or duration input for {clip['file']}")
                 if arm.startswith(("both_", "hold_")):
-                    checks["active_total"] += 1
-                    checks["active_pcm_changed"] += clip["pcm_sha256"] != expected["pcm_sha256"]
-                    checks["active_trim_changed"] += clip["samples"] != expected["samples"]
-                    checks["active_control_nonzero"] += clip["control"] != 0
+                    applied = clip["control"] != 0
+                    if not applied and clip["pcm_sha256"] != expected["pcm_sha256"]:
+                        raise ValueError(f"Bypassed contour changed {clip['file']}")
+                    if applied and (clip["control"] > 0) != arm.endswith("_u"):
+                        raise ValueError(f"Reversed contour request {clip['file']}")
+                    checks["requested_total"] += 1
+                    checks["active_total"] += applied
+                    checks["active_pcm_changed"] += applied and clip["pcm_sha256"] != expected["pcm_sha256"]
+                    checks["active_trim_changed"] += applied and clip["samples"] != expected["samples"]
+                    checks["bypassed_short_exact"] += not applied and clip["pcm_sha256"] == expected["pcm_sha256"]
+                    checks["active_attenuated"] += applied and clip["native_peak"] >= 1
                 elif clip["control"] != 0 or clip["raw_sha256"] != expected["raw_sha256"] or clip["pcm_sha256"] != expected["pcm_sha256"]:
                     raise ValueError(f"Baseline mismatch on neutral control {clip['file']}")
                 else:
@@ -112,7 +120,7 @@ def measurements(directory, cases, transcripts):
             f0 = signal["f0"]
             row = {k: clip[k] for k in (
                 "key", "index", "voice", "text", "swap", "arm", "engine_speed", "control", "phonemes",
-                "raw_samples", "trimmed_head", "samples", "pcm_sha256", "wall_ms", "cpu_ms",
+                "raw_samples", "trimmed_head", "samples", "pcm_sha256", "wall_ms", "cpu_ms", "native_peak",
             )}
             row.update(
                 duration_ms=1000 * len(audio) / OUTPUT_RATE, rtf=clip["wall_ms"] * OUTPUT_RATE / (1000 * len(audio)),
@@ -120,7 +128,7 @@ def measurements(directory, cases, transcripts):
                 reference_cpu_ms=ref["cpu_ms"], reference_wall_ms=ref["wall_ms"],
                 median_hz=float(np.median(f0[f0 > 0])) if (f0 > 0).any() else None,
                 voiced_fraction=float((f0 > 0).mean()), embedding=signal["embedding"],
-                **{k: signal[k] for k in ("strength", "rms_db", "peak", "jump", "high_db", "clipped", "boundary")},
+                **{k: signal[k] for k in ("strength", "rms_db", "peak", "peak_4x", "jump", "high_db", "clipped", "boundary")},
             )
             for region, span in regions(signal).items():
                 row[region + "_pitch_st"] = median_st(f0[span])
@@ -143,13 +151,14 @@ def measurements(directory, cases, transcripts):
 
 
 def compare_voices(data, enrollment):
+    voices = sorted({r["voice"] for r in enrollment})
     neutral = [r for r in enrollment if r["arm"] == "fixed"]
     anchors = {(r["index"], r["voice"]): r["embedding"] for r in data if r["arm"] == "fixed"}
     for r in data:
         training = [s for s in neutral if s["text"] != r["text"]]
         scale = np.maximum(1e-6, np.std([s["embedding"] for s in training], axis=0))
         distance, matched_text = {}, {}
-        for voice in VOICES:
+        for voice in voices:
             centroid = np.mean([s["embedding"] for s in training if s["voice"] == voice], axis=0)
             distance[voice] = np.linalg.norm((r["embedding"] - centroid) / scale)
             anchor = anchors[r["index"], voice]
@@ -162,6 +171,8 @@ def compare_voices(data, enrollment):
 def arm_summary(group, reference):
     summary = dict(
         renders=len(group), clipped=sum(r["clipped"] for r in group),
+        applied=sum(r["control"] != 0 for r in group),
+        overrange_4x=sum(r["peak_4x"] >= 1 for r in group),
         nearest_voice=sum(r["voice"] == r["nearest_neutral_voice"] for r in group),
         retained_nearest=sum(
             r["nearest_neutral_voice"] == reference[r["key"]]["nearest_neutral_voice"] for r in group
@@ -170,7 +181,7 @@ def arm_summary(group, reference):
     )
     for k in (
         "duration_ms", "ms_from_fixed", "wall_ms", "cpu_ms", "rtf", "median_hz", "rms_db", "distance_ratio",
-        "peak", "jump", "boundary", "strength", "opening_st", "middle_st", "end_st", "second_opening_st",
+        "peak", "peak_4x", "jump", "boundary", "strength", "opening_st", "middle_st", "end_st", "second_opening_st",
         "unmatched_peak_db", "trim_delta_ms", "relative_cpu", "relative_wall", "delta_rms_db", "delta_high_db",
         "delta_jump", "delta_strength", "delta_boundary", "voicing_flips", "lost_ms",
     ):
@@ -216,7 +227,37 @@ def contrasts(data):
     return results
 
 
-def aggregate(cases, data):
+def paired_timing(cases, pauses):
+    renders = [r for case in cases.values() for r in case.values()]
+    holds = [
+        dict(file=r["file"], backend=r["backend"], pause_ms=1000 * (end - start))
+        for r in renders for start, end in pauses if r["started"] <= start <= end <= r["stopped"]
+    ]
+    report = dict(
+        total_cpu_s=sum(r["cpu_ms"] for r in renders) / 1000,
+        total_wall_s=sum(r["wall_ms"] for r in renders) / 1000,
+        holds_included=holds,
+    )
+    for clock in ("cpu_ms", "wall_ms"):
+        groups = defaultdict(list)
+        differences = []
+        for case in cases.values():
+            for direction in ("h", "u"):
+                a, b = case["contour", "both_" + direction], case["contour", "speed_" + direction]
+                groups[a["text"]].append(a[clock] / b[clock])
+                differences.append(a[clock] - b[clock])
+        ratios = np.array(list(groups.values()))
+        generator = np.random.default_rng(SEED)
+        samples = generator.integers(len(groups), size=(5000, len(groups)))
+        bootstrap = np.median(ratios[samples], axis=(1, 2))
+        report[clock] = dict(
+            paired_difference=describe(differences), paired_ratio=describe(ratios.ravel()),
+            resampled_text_median_ratio_95=[round(float(v), 5) for v in np.percentile(bootstrap, (2.5, 97.5))],
+        )
+    return report
+
+
+def aggregate(cases, data, pauses):
     by_arm = {arm: {r["key"]: r for r in data if r["arm"] == arm} for arm in ARMS}
     arms = {}
     for arm, group in by_arm.items():
@@ -235,9 +276,10 @@ def aggregate(cases, data):
     return dict(
         blocks=len(cases), renders=sum(map(len, cases.values())), controls=controls(cases), arms=arms,
         direct_minus_gentle_st=contrasts(data), paired_against_original_graph=timings,
+        directive_vs_same_graph_speed_only=paired_timing(cases, pauses),
         by_voice={
             voice: {arm: describe(r["opening_st"] for r in by_arm[arm].values() if r["voice"] == voice)
-                    for arm in ("hold_h", "hold_u", "both_h", "both_u")} for voice in VOICES
+                    for arm in ("hold_h", "hold_u", "both_h", "both_u")} for voice in sorted({r["voice"] for r in data})
         },
     )
 
@@ -246,6 +288,9 @@ def listening(directory, cases, data):
     target = directory / "listen"
     target.mkdir(exist_ok=True)
     selected = [f"main-{i:02}-{voice}" for i, voice in enumerate(VOICES)]
+    selected.append("main-11-af_heart")
+    if "transfer-07-bm_george" in cases:
+        selected.append("transfer-07-bm_george")
     risk = max(
         (r for r in data if r["arm"].startswith("hold_")),
         key=lambda r: (r["whisper_errors"] + r["ctc_errors"], r["distance_ratio"]),
@@ -266,6 +311,9 @@ def listening(directory, cases, data):
             pause = np.zeros(round(0.4 * OUTPUT_RATE), dtype=np.float32)
             audio = np.concatenate((clips[0], pause, clips[1], pause, clips[2]))
             sf.write(target / name, gain * audio, OUTPUT_RATE, subtype="PCM_16")
+            check, sr = sf.read(target / name, dtype="float32")
+            if sr != OUTPUT_RATE or check.shape != audio.shape or np.max(np.abs(check - gain * audio)) > 1 / 32768:
+                raise ValueError(f"Listening clip does not match the recorded renders: {name}")
             ordering[name] = dict(order=arms, gain=gain, text=case["contour", "fixed"]["text"])
     (target / "key.json").write_text(json.dumps(ordering, indent=2) + "\n")
     return dict(selection=selected, stress_case=risk["key"], seed=SEED)
@@ -279,17 +327,21 @@ def rounded(value):
     return value
 
 
-def summarize(directory, output, splits):
+def summarize(directory, output, splits, guard_log=None):
     asr = {m: {r["pcm_sha256"]: r["transcript"] for r in rows(directory / f"{m}.jsonl")} for m in ASR}
+    if guard_log is not None and not guard_log.is_file():
+        raise ValueError(f"Missing process guard log {guard_log}")
+    pauses = [p for run in rows(guard_log) for p in run.get("pauses", []) if len(p) == 2] if guard_log else []
     config = {b: json.loads((directory / b / "config.json").read_text()) for b in BACKENDS}
     for k in ("seed", "cpu_threads", "sample_rate", "voices_sha256", "versions"):
         if config["reference"][k] != config["contour"][k]:
             raise ValueError(f"Different runtime settings for {k}")
     report = {
-        "backends": config, "voices": VOICES, "texts": TEXTS, "sources": SOURCES,
+        "backends": config, "voices": VOICES, "transfer_voices": TRANSFER_VOICES, "texts": TEXTS, "sources": SOURCES,
+        "envelope": dict(min_phonemes=MIN_PHONEMES, full_phonemes=FULL_PHONEMES, overrange_peak_limit=PEAK_LIMIT),
         "recognizers": {m: json.loads((directory / f"{m}.json").read_text()) for m in ASR},
         "shuffle_seed": SEED, "grouping": "one balanced within-pair label permutation per text and voice",
-        "scope": "warm single-phrase synthesis", "human_ratings": 0,
+        "scope": "warm single-phrase synthesis", "human_ratings": 0, "checked_pauses": guard_log is not None,
         "arm_key": {"h": "hesitation cue", "u": "urgency cue", "hold": "contour with speed fixed at one",
                     "speed": "speed only", "both": "contour and calibrated speed", "fixed": "no directive"},
         "signal": {"pitch_hz": [60, 500], "window_ms": 40, "hop_ms": 10, "periodicity_floor": 0.55,
@@ -299,13 +351,33 @@ def summarize(directory, output, splits):
     for split in splits:
         cases = validated(directory, split)
         data = measurements(directory, cases, asr)
-        if split == "main":
+        if split in ("main", "transfer"):
             enrollment = data
         compare_voices(data, enrollment)
-        report[split] = aggregate(cases, data)
+        report[split] = aggregate(cases, data, pauses)
         all_rows.extend(data)
         all_cases.update(cases)
     report["listening"] = listening(directory, all_cases, all_rows)
+    stream = directory / "stream"
+    if stream.exists():
+        report["streaming"] = {}
+        for source in ("replay", "misses"):
+            settings = json.loads((stream / f"{source}-config.json").read_text())
+            if (
+                settings["graph"] != config["contour"]["manifest"]["graph_sha256"]
+                or settings["contour_runtime_sha256"] != config["contour"]["contour_runtime_sha256"]
+            ):
+                raise ValueError("The replay and matched renders used different models")
+            records = rows(stream / f"{source}.jsonl")
+            result = json.loads((stream / f"{source}-summary.json").read_text())
+            if len(records) != result["preview"]["pairs"] * len(settings["arms"]):
+                raise ValueError("Incomplete streaming benchmark")
+            result["config"] = settings
+            result["holds_included"] = [
+                dict(file=r["file"], pause_ms=1000 * (end - start))
+                for r in records for start, end in pauses if r["started"] <= start <= end <= r["stopped"]
+            ]
+            report["streaming"][source] = result
     output.parent.mkdir(parents=True, exist_ok=True)
     columns = dict.fromkeys(k for r in all_rows for k in r if k != "embedding")
     with output.with_suffix(".csv").open("w") as stream:
@@ -321,8 +393,9 @@ def main():
     parser.add_argument("--directory", type=Path, default=DESTINATION)
     parser.add_argument("--output", type=Path, default=Path("experiments/synthesis/contour"))
     parser.add_argument("--main-only", action="store_true")
+    parser.add_argument("--guard-log", type=Path, help="Optional JSONL with monotonic process pause intervals")
     args = parser.parse_args()
-    summarize(args.directory, args.output, ("main",) if args.main_only else tuple(TEXTS))
+    summarize(args.directory, args.output, ("main",) if args.main_only else tuple(TEXTS), args.guard_log)
 
 
 if __name__ == "__main__":

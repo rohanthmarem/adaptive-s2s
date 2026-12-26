@@ -7,18 +7,35 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from benchmark_synthesis_contour import TEXTS, VOICES, blocks, schedule
+from benchmark_synthesis_contour import TEXTS, TRANSFER_VOICES, VOICES, blocks, schedule, suite_steps
 from check_synthesis_contour import acoustics, matched, recognize, validated
 from inkling_duplex.speech import OUTPUT_RATE
 from replay_synthesis_contour import ARMS, Delivery, cases
-from summarize_synthesis_contour import compare_voices, contrasts, controls, unmatched_peak
+from summarize_synthesis_contour import compare_voices, contrasts, controls, paired_timing, unmatched_peak
+
+
+def test_suite_interleaves_each_render_once_and_runs_analysis_after_synthesis(tmp_path):
+    steps = list(suite_steps(tmp_path))
+    coverage = {}
+    for script, backend, *args in steps[:-5]:
+        assert script == "benchmark_synthesis_contour.py"
+        config = dict(zip(args[::2], args[1::2], strict=True))
+        seen = coverage.setdefault((config["--split"], backend), [])
+        seen.extend(range(int(config["--start"]), int(config["--stop"])))
+    for split in TEXTS:
+        expected = list(range(len(blocks(split))))
+        assert coverage[split, "contour"] == coverage[split, "reference"] == expected
+    assert [step[1] for step in steps[-5:-1]] == ["ctc", "whisper", "replay", "misses"]
+    assert steps[-1][0] == "summarize_synthesis_contour.py"
 
 
 @pytest.mark.parametrize("split", TEXTS)
 def test_crossover_balances_each_text_and_voice_and_matches_reference_speed(split):
     records = blocks(split)
     assert records == blocks(split)
-    for key, categories in (("text", TEXTS[split]), ("voice", VOICES)):
+    voices = TRANSFER_VOICES if split == "transfer" else VOICES
+    assert not set(TRANSFER_VOICES).intersection(VOICES)
+    for key, categories in (("text", TEXTS[split]), ("voice", voices)):
         for name in categories:
             swaps = [r["swap"] for r in records if r[key] == name]
             assert len(swaps) == 2 * sum(swaps)
@@ -52,6 +69,7 @@ def test_pitch_from_waveforms_checks_real_changes_independently_of_gain_and_sile
     assert change["opening_st"] == pytest.approx(1, abs=0.03)
     assert change["end_st"] == pytest.approx(1, abs=0.03)
     assert fixed["clipped"] == 0 and acoustics(tone(hz, 1.1), 0, OUTPUT_RATE)["clipped"] > 0
+    assert fixed["peak_4x"] == pytest.approx(0.3, abs=0.001)
     with pytest.raises(ValueError, match="speech"):
         acoustics(np.zeros(OUTPUT_RATE, np.float32), 0, OUTPUT_RATE)
 
@@ -110,7 +128,8 @@ def test_neutral_guard_checks_raw_and_played_audio_and_exact_style_inputs():
             key = backend, arm
             case[key] = dict(
                 arm=arm, file=arm, pcm_sha256="audio", raw_sha256="raw", raw_samples=2400, samples=1200,
-                control=0 if backend == "contour" else None, input_sha256=dict(tokens="text", style="voice", speed="one"),
+                control=0 if backend == "contour" else None, native_peak=0.7,
+                input_sha256=dict(tokens="text", style="voice", speed="one"),
             )
     assert controls({"one": case})["stock_held_pcm_exact"] == 2
     for field in ("raw_sha256", "pcm_sha256"):
@@ -134,6 +153,25 @@ def test_speaker_proxy_never_enrolls_the_query_sentence():
     compare_voices(rows, rows)
     assert rows[0]["nearest_neutral_voice"] == VOICES[1]
     assert rows[0]["same_text_voice"] == VOICES[0]
+
+
+def test_timing_includes_pressure_holds_and_keeps_the_two_directions_together():
+    groups = {}
+    for index in range(4):
+        case = {}
+        for j, arm in enumerate(("speed_h", "speed_u", "both_h", "both_u")):
+            start = 4 * index + j
+            case["contour", arm] = dict(
+                text=str(index // 2), started=start, stopped=start + 0.6, backend="contour", file=arm,
+                wall_ms=600 if start == 2 else 100, cpu_ms=100,
+            )
+        groups[index] = case
+    stats = paired_timing(groups, [(2.05, 2.55), (17, 18)])
+    assert len(stats["holds_included"]) == 1
+    assert stats["holds_included"][0]["pause_ms"] == pytest.approx(500)
+    assert stats["wall_ms"]["paired_difference"]["max"] == 500
+    assert stats["cpu_ms"]["paired_ratio"]["n"] == 8
+    assert stats["cpu_ms"]["resampled_text_median_ratio_95"] == [1, 1]
 
 
 @pytest.mark.parametrize("source", ("replay", "misses"))
