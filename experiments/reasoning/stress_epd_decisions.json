@@ -1,0 +1,73 @@
+{
+  "type": "separate_secondary_decision_before_EPD_label_join",
+  "protocol": "689351994cd16da3696ca9a1e98772fe1c666d2f299a3237db9d17cea21bc554",
+  "negative": "b56ae4279a0aad8740d00f74bdd3787a5438d6f014023d6247aecdd0e994338d",
+  "script": "4695ea8e9cb2f4ea02910c3b0907f98dd374d02274aca1c4862cdc7e30be87ce",
+  "known_at_freeze": {
+    "reference_sha256": "77b38b7a85341c9760ccb2f7436ac085a8868b2cfafc9e22d3850ed8bb92b8ef",
+    "tick_ctc": 538,
+    "missing": 12,
+    "earlier_negative_controls": true,
+    "epd_answers_joined": false,
+    "epd_performance_known": false
+  },
+  "primary_unchanged": "reference_half_credit_advantage_vs_no_cue_ci95_lower_bound_above_zero",
+  "secondary": {
+    "scope": "candidate_for_independent_offline_reply_trial_only",
+    "logic": "intersection_of_all_checks_no_arm_selection",
+    "all_arms": [
+      "reference",
+      "raw",
+      "incremental"
+    ],
+    "each_arm": [
+      "positive_lower_95pct_prompt_cluster_bound_vs_equal_scores",
+      "positive_lower_bound_vs_uniform_code_permutations",
+      "positive_lower_bound_vs_matched_opposite_recording",
+      "positive_lower_bound_vs_increasing_word_index",
+      "positive_lower_bound_vs_equal_scores_on_byte_identical_pairs",
+      "positive_lower_bound_on_both_correct_minus_both_wrong_over_all_pairs",
+      "each_actor_half_credit_mean_strictly_above_half"
+    ],
+    "shared_check": "raw_and_incremental_ASR_surface_sequences_identical_by_clip",
+    "timing_improvement_claim": "identical_ASR_sequences_and_paired_incremental_minus_raw_lower_95pct_prompt_cluster_bound_positive",
+    "uncertainty": "exploratory_research_gate_no_familywise_confidence_claim"
+  },
+  "live_reply_decision": {
+    "epd_only": "STOP",
+    "task_boundary": "speaker_continuation_is_not_listener_response",
+    "missing_outcomes": [
+      "blind_independently_authored_appropriate_listener_response",
+      "counterfactual_response_correctness_under_matched_ASR_and_audio",
+      "factual_noninterference_on_focus_irrelevant_user_statements",
+      "end_to_end_response_timing_vs_frozen_control"
+    ],
+    "trial_design": {
+      "held_units": [
+        "conversation",
+        "speaker",
+        "lexical_item"
+      ],
+      "conditions": [
+        "intact",
+        "unmarked",
+        "opposite_recording_same_words",
+        "randomized"
+      ],
+      "scoring": [
+        "both_matched_replies_appropriate",
+        "single_turn_correctness",
+        "abstention_and_coverage",
+        "fact_flips",
+        "first_spoken_response_latency"
+      ],
+      "independent_judges": [
+        "role_correctness",
+        "fact_preservation",
+        "emotional_appropriateness"
+      ],
+      "text_preservation": "same_original_transcript_to_each_arm_no_silent_rewrite",
+      "deployment_authorization": false
+    }
+  }
+}
