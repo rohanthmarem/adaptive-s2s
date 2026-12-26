@@ -1,0 +1,41 @@
+{
+  "baseline": "04ea47f108b114143c7fb4ce9e2d99ae2a0f83dd",
+  "new_api": "inkling_duplex.reasoning_learned.plan_reasoning",
+  "opt_in": true,
+  "supervision": "operand_roles",
+  "features_exclude": ["digits", "spoken_numbers", "expected_answer", "arithmetic_result", "correct_direction_of_numeric_inequality", "dataset_name", "example_id"],
+  "train": "authored_role_templates",
+  "calibrate": "disjoint_authored_role_templates",
+  "calibration_unit": "template",
+  "criterion": "reject_below_maximum_observed_error_score_plus_margin_on_calibration",
+  "risk_guarantee": false,
+  "public_training": false,
+  "public_calibration": false,
+  "released_panels": "development_only",
+  "after_model_freeze": {
+    "custodian_four_sha256": "a509c518d1b82174947f7487a1fc8b8431870a0dd89f481b62622f50a3f3ca2a",
+    "custodian_four": {"answerable":48,"correction":6,"controls":24},
+    "new_surfaces": {"minimum_pairs":12,"unit":"template"},
+    "new_programs": {"minimum_pairs":10,"unit":"template","excluded_train_and_calibration":["window_with_multiple_durations","multiple_inflows_and_outflows","stored_quantity_minus_group_cost"]},
+    "asdiv": {
+      "url": "https://github.com/chaochun/nlu-asdiv-dataset",
+      "paper": "https://aclanthology.org/2020.acl-main.92/",
+      "revision": "883f90a9a65bf00304ba8f37423910fe743abc47",
+      "sha256": "ef8904068482919ac48c8eeaaf6df344b8a308ba66d048c2d4d87eab82dc4929",
+      "rows": 2305,
+      "input": ["Body","Question"],
+      "metric": "exact_scalar_vs_leading_numeric_gold",
+      "abstentions": "retained_in_denominator",
+      "raw_data_in_git": false
+    }
+  },
+  "prior_external_evaluation": ["spoken_mqa","svamp","tot_arithmetic"],
+  "arms": ["combined","roles_only","guarded_uncalibrated","learned_opt_in"],
+  "references": {
+    "alignment": "https://aclanthology.org/P14-1026/",
+    "state_transitions": "https://aclanthology.org/D14-1058/",
+    "unit_graphs": "https://arxiv.org/abs/1612.00969",
+    "constrained_decoding": "https://aclanthology.org/2021.emnlp-main.779/",
+    "selective_prediction": "https://arxiv.org/abs/1705.08500"
+  }
+}
