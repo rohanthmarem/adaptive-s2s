@@ -43,8 +43,11 @@ class RollingAffect:
             windows.append(torch.cat(self.active[0].segments, 1)[0])
         return windows
 
-    @torch.inference_mode()
     def timeline(self, words: list[Word], units: AcousticUnits, *, prefix: torch.Tensor | None = None) -> dict:
+        return self.timeline_states(words, units, prefix=prefix)[0]
+
+    @torch.inference_mode()
+    def timeline_states(self, words: list[Word], units: AcousticUnits, *, prefix: torch.Tensor | None = None):
         if units.events and units.events.start + units.lag > self.overlap:
             raise ValueError("Insufficient overlap for the event readout")
         windows = self.windows()
@@ -63,7 +66,8 @@ class RollingAffect:
             raise RuntimeError("Incomplete rolling history")
         result = units.timeline(hidden, words)
         result["context"] = {"stride_ms": self.stride * TICK_MS, "overlap_ms": self.overlap * TICK_MS}
-        return self.runtime.add_word_affect(result, history, ticks, stride=self.stride, overlap=self.overlap)
+        trace = self.runtime.add_word_affect(result, history, ticks, stride=self.stride, overlap=self.overlap)
+        return trace, hidden
 
 
 class LocalToneStream(AffectStream):

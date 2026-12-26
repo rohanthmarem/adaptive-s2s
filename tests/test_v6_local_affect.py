@@ -226,3 +226,26 @@ def test_voice_note_uses_measured_stride_and_restarts_causally(monkeypatch):
     assert local["probs"] == pytest.approx(prefix["words"][0]["affect"]["probs"], abs=2e-6)
     for tag in ("delivery_id", "speech_id"):
         assert [r[tag] for r in result["tokens"][:48]] == [r[tag] for r in prefix["tokens"]]
+
+
+@pytest.mark.parametrize("context", ["turn", "rolling", "note"])
+def test_optional_word_projection_uses_stitched_ticks_and_preserves_base_codes(context, monkeypatch):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.types import Transcript
+    from adaptive_s2s.word_focus import WordFocus
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_tokens import encode_note
+
+    model = runtime()
+    audio = np.random.default_rng(16).normal(0, .08, 93 * SAMPLES + 13).astype(np.float32)
+    text = Transcript("not today", [Word("not", 3.9, 4.2), Word("today", 4.26, 4.6)], "locked")
+    head = WordFocus(32, np.zeros(139), 0., 2)
+    a = encode_note(audio, model, model.units, text, 49, context)
+    b = encode_note(audio, model, model.units, text, 49, context, focus=head)
+    assert all("focus_id" not in w for w in a["words"])
+    assert [w["focus_id"] for w in b["words"]] == [128, 128]
+    assert a["tokens"] == b["tokens"]
+    assert b["focus"]["available_ms"] == b["audio_ms"]

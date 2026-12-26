@@ -13,6 +13,7 @@ from adaptive_s2s.asr import WhisperASR
 from adaptive_s2s.delivery_model import RATE, SAMPLES
 from adaptive_s2s.note_codec import NoteCodec
 from adaptive_s2s.rolling_affect import RollingAffect
+from adaptive_s2s.word_focus import WordFocus
 
 
 @torch.inference_mode()
@@ -23,7 +24,7 @@ def tokenize(audio, path, transcript=None, chunk=1, context="turn"):
 
 
 @torch.inference_mode()
-def encode_note(audio, runtime, units, transcript, chunk, context):
+def encode_note(audio, runtime, units, transcript, chunk, context, *, focus=None):
     if context not in ("turn", "rolling", "note"):
         raise ValueError("Expected turn, rolling or note context")
     if chunk <= 0:
@@ -34,19 +35,22 @@ def encode_note(audio, runtime, units, transcript, chunk, context):
         stream.push(audio[start * SAMPLES : min(start + chunk, n) * SAMPLES])
     words = transcript.words if transcript else []
     if isinstance(stream, RollingAffect):
-        timeline = stream.timeline(words, units)
+        timeline, hidden = stream.timeline_states(words, units)
     else:
         hidden = torch.cat(stream.segments, dim=1)[0] if n else torch.empty(0, units.weight.size(1))
         timeline = runtime.timeline(hidden, words, units)
     for word, original in zip(timeline["words"], words, strict=True):
         word["prob"] = original.prob
-    return {
+    result = {
         **timeline,
         "sample_rate": RATE,
         "audio_ms": len(audio) * 1000 / RATE,
         "uncovered_tail_ms": len(audio) * 1000 / RATE - len(timeline["tokens"]) * TICK_MS,
         "text": transcript.text if transcript else None,
     }
+    if focus is not None:
+        focus.attach(result, hidden.numpy())
+    return result
 
 
 if __name__ == "__main__":
@@ -55,10 +59,13 @@ if __name__ == "__main__":
     parser.add_argument("--encoder", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--asr")
+    parser.add_argument("--word-focus", type=Path, help="Score word emphasis after completing transcription")
     parser.add_argument("--context", choices=["turn", "rolling", "note"], default="note",
                         help="note resets every 2.56 s with 1.28 s overlap, rolling every 1.28 s, turn retains all history")
     parser.add_argument("--pack", type=Path, help="Write ASR words and four aligned byte streams to an S2N file")
     args = parser.parse_args()
+    if args.word_focus and not args.asr:
+        parser.error("Word emphasis requires a transcript from --asr")
     if args.audio.resolve() == args.out.resolve():
         parser.error("Keep the source recording separate from the JSON output")
     if args.pack:
@@ -66,7 +73,11 @@ if __name__ == "__main__":
         outputs = [path.resolve() for path in (args.out, args.pack, table)]
         if len(set(outputs)) != 3 or args.audio.resolve() in outputs:
             parser.error("Audio, JSON, packet and decoder table require separate paths")
+    if args.word_focus and (args.word_focus.resolve() == args.out.resolve()
+                            or (args.pack and args.word_focus.resolve() in outputs)):
+        parser.error("Keep the word projection separate from all outputs")
     torch.set_num_threads(1)
+    head = WordFocus.load(args.word_focus, args.encoder) if args.word_focus else None
     wave, rate = sf.read(args.audio, dtype="float32", always_2d=True)
     x = np.ascontiguousarray(wave.mean(1))
     if rate != RATE:
@@ -76,7 +87,7 @@ if __name__ == "__main__":
     vocabulary = runtime.units or AcousticUnits.load(args.encoder)
     if args.pack:
         codec = NoteCodec.from_units(vocabulary)
-    result = encode_note(x, runtime, vocabulary, text, 1, args.context)
+    result = encode_note(x, runtime, vocabulary, text, 1, args.context, focus=head)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     if args.pack:
