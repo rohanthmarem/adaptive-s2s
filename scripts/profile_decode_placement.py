@@ -108,8 +108,19 @@ def verify_server(log, expected):
     for key, value in checks.items():
         if not re.search(rf"\b{re.escape(key)}\s*=\s*{value}\s*$", log, re.MULTILINE):
             raise ValueError(f"Missing or unexpected {key}")
-    if "loaded 288 tensors from lora file" not in log or "direct I/O on (LLAMA_MOE_CACHE_DIRECT_IO)" not in log:
-        raise ValueError("Missing adapter or direct I/O")
+    if "loaded 288 tensors from lora file" not in log:
+        raise ValueError("Missing adapter")
+    if not expected["host_expert_layers"]:
+        mapped = sum(map(float, re.findall(r"MTL0_Mapped model buffer size =\s*([\d.]+) MiB", log)))
+        if (
+            "offloaded 49/49 layers to GPU" not in log
+            or "MoE cache size =" in log
+            or abs(mapped - expected["metal_mapped_mib"]) > 0.02
+        ):
+            raise ValueError("Expected the complete Q2 expert set on Metal")
+        return {"cache_allocated_mib": 0, "host_expert_mib": 0, "metal_mapped_mib": round(mapped, 2)}
+    if "direct I/O on (LLAMA_MOE_CACHE_DIRECT_IO)" not in log:
+        raise ValueError("Missing direct I/O")
     match = re.search(r"MTL0 MoE cache size =\s*([\d.]+) MiB for ([\d.]+) MiB of host experts", log)
     if not match or "MoE cache budget is too small" in log:
         raise ValueError("Missing or insufficient expert cache")
@@ -287,6 +298,10 @@ def inspect_weights(verify_runs=False):
             "q4_equal_budget_optimized": minimize_host_visits(baseline, Q4_BUDGET_MIB, Q4_MIN_SLOTS),
             "q2_loop8": placement(compact, range(6, 14), 512),
             "q2_loop12": placement(compact, CORE, 768),
+            "q2_resident": {
+                **placement(compact, BLOCKS, 0),
+                "metal_mapped_mib": sum(t.size for k, t in q2.items() if k != "token_embd.weight") / MIB,
+            },
             "q2_equal_budget_loop": placement(compact, CORE, BUDGET_MIB - ceil(loop_bytes / MIB)),
             "q2_equal_budget_optimized": minimize_host_visits(compact, BUDGET_MIB, MIN_SLOTS),
         },

@@ -2,6 +2,7 @@ import argparse
 import json
 import re
 from collections import Counter
+from dataclasses import asdict
 from hashlib import sha256
 from math import ceil
 from pathlib import Path
@@ -20,7 +21,9 @@ ARMS = ("loop", "optimized")
 COMPARISONS = {
     "q4-prefill": ("q4_loop4", "q4_loop4"),
     "q2-placement": ("q2_equal_budget_loop", "q2_equal_budget_optimized"),
+    "q2-residency": ("q2_equal_budget_optimized", "q2_resident"),
     "q4-placement": ("q4_loop8", "q4_equal_budget_optimized"),
+    "q4-checkpoint-placement": ("q4_loop8", "q4_equal_budget_optimized"),
     "q4-vs-q2": ("q4_loop4", "q2_equal_budget_optimized"),
 }
 TIMES = ("prime_s", "first_token_wall_s", "first_phrase_s", "prime_to_phrase_s", "total_s")
@@ -99,13 +102,15 @@ def arm_options(directory, plan, model, port, *, cache="append", controls=None, 
         str(port),
         "--cache",
         cache,
-        "--cache-mib",
-        str(plan["cache_mib"]),
-        "--host-expert-layers",
-        *map(str, plan["host_expert_layers"]),
         "--rounds",
         "0" if controls else "1",
     ]
+    if plan["host_expert_layers"]:
+        options.extend(
+            ["--cache-mib", str(plan["cache_mib"]), "--host-expert-layers", *map(str, plan["host_expert_layers"])]
+        )
+    else:
+        options.extend(["--profile", "resident"])
     options.extend(["--controls", str(controls)] if controls else ["--engine-prompt"])
     if parity:
         options.append("--parity")
@@ -114,6 +119,39 @@ def arm_options(directory, plan, model, port, *, cache="append", controls=None, 
 
 def read_rows(path):
     return list(map(json.loads, path.read_text().splitlines()))
+
+
+def continue_controls(options, cases, scheduling, prompts):
+    root = options.out
+    folders = []
+    done = set()
+    attempt = 0
+    while options.out.is_dir():
+        settings = json.loads((options.out / "settings.json").read_text())
+        if (
+            settings["command"] != benchmark_command(options, append_prefill=options.cache == "append")
+            or any(settings[key] != getattr(options, key) for key in ("max_tokens", "lora_scale", "cache", "rounds"))
+            or settings["temperature"] != 0
+        ):
+            raise ValueError(f"Cannot resume different launch settings in {options.out}")
+        path = options.out / "rows.jsonl"
+        if path.exists():
+            for row in read_rows(path):
+                key = row["suite"], row["id"]
+                if key in done or prompts.get(key) != row["prompt_sha256"] or "predicted_n" not in row["server"]:
+                    raise ValueError(f"Unverified or duplicate completed reply for {key}")
+                done.add(key)
+            if path.stat().st_size:
+                folders.append(options.out)
+        attempt += 1
+        options.out = root.with_name(f"{root.name}-resume-{attempt}")
+    if done != prompts.keys():
+        options.controls = options.out.with_suffix(".json")
+        save_cases([case for case in cases if ("control", case.example_id) not in done], options.controls)
+        pending = [(key, prompt) for key, prompt in scheduling if ("scheduling", key) not in done]
+        run_benchmark(options, scheduling=pending)
+        folders.append(options.out)
+    return folders
 
 
 def p95(values):
@@ -199,6 +237,8 @@ def benchmark(args):
     plans = json.loads(MANIFEST.read_text())["predicted_allocations"]
     plans = {arm: plans[name] for arm, name in selected.items()}
     cache = {"loop": "checkpoint" if args.comparison == "q4-prefill" else "append", "optimized": "append"}
+    if args.comparison == "q4-checkpoint-placement":
+        cache = dict.fromkeys(ARMS, "checkpoint")
     report = {
         "comparison": args.comparison,
         "cache": cache,
@@ -219,11 +259,22 @@ def benchmark(args):
     if args.inspect:
         print(json.dumps(report, indent=2))
         return report
-    args.out.mkdir(parents=True, exist_ok=False)
     selection = args.out / "controls.json"
-    save_cases(cases, selection)
-    (args.out / "scheduling.json").write_text(json.dumps(checks, indent=2) + "\n")
+    resume = getattr(args, "resume", False)
+    if resume:
+        prior = json.loads((args.out / "timing.json").read_text())
+        if any(prior[key] != value for key, value in report.items()):
+            raise ValueError("Cannot resume a different placement protocol")
+        if json.loads(selection.read_text()) != [asdict(case) for case in cases]:
+            raise ValueError("Held-out controls changed since the first launch")
+        if json.loads((args.out / "scheduling.json").read_text()) != json.loads(json.dumps(checks)):
+            raise ValueError("Scheduling checks changed since the first launch")
+    else:
+        args.out.mkdir(parents=True, exist_ok=False)
+        save_cases(cases, selection)
+        (args.out / "scheduling.json").write_text(json.dumps(checks, indent=2) + "\n")
     measurements, probes, observations = [], {}, {}
+    control_runs = {}
     for turn in range(args.rounds + 1):
         quality = turn == args.rounds
         rows = {}
@@ -238,11 +289,21 @@ def benchmark(args):
                 controls=selection if quality else None,
                 parity=turn == 0,
             )
-            run_benchmark(options, scheduling=check_prompts if quality else ())
-            observations[directory.name] = verify_server((directory / "server.log").read_text(), plans[arm])
+            folders = [directory]
+            if resume and directory.exists():
+                if quality:
+                    folders = continue_controls(options, cases, check_prompts, quality_prompts)
+                elif not (directory / "summary.json").is_file():
+                    raise ValueError("Cannot resume an interrupted live round")
+            else:
+                run_benchmark(options, scheduling=check_prompts if quality else ())
+            if quality:
+                control_runs[arm] = folders
+            for folder in folders:
+                observations[folder.name] = verify_server((folder / "server.log").read_text(), plans[arm])
             if turn == 0:
                 probes[arm] = json.loads((directory / "summary.json").read_text())["parity"]
-            rows[arm] = read_rows(directory / "rows.jsonl")
+            rows[arm] = [row for folder in folders for row in read_rows(folder / "rows.jsonl")]
         measurements.extend(pair_timings(rows["loop"], rows["optimized"], quality_prompts if quality else prompts))
         if quality:
             report["scheduling"] = {arm: scheduling_scores(checks, rows[arm]) for arm in ARMS}
@@ -257,7 +318,7 @@ def benchmark(args):
     scored = {}
     for arm in ARMS:
         folder = args.out / f"controls-{arm}"
-        score(cases, [folder], folder)
+        score(cases, control_runs[arm], folder)
         scored[arm] = read_rows(folder / "eval_final.jsonl")
     report["phase4"] = compare(scored["loop"], scored["optimized"])
     for prior in ("loop4", "q2joined"):
@@ -278,7 +339,7 @@ def main():
         "--comparison",
         choices=COMPARISONS,
         default="q2-placement",
-        help="Compare Q4 committed prefixes, matched placement budgets, or Q4 loop4 vs optimized Q2.",
+        help="Compare prefill, placement, full Q2 residency, or Q4 loop4 vs optimized Q2.",
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--controls", type=Path, default=ARTIFACTS / "phase4-rows.json")
@@ -286,6 +347,9 @@ def main():
         "--rounds", type=int, default=2, help="Alternating AB then BA with four live and one engine prompt."
     )
     parser.add_argument("--groups-per-pattern", type=int, help="Optional short run with intact control groups.")
+    parser.add_argument(
+        "--resume", action="store_true", help="Reuse verified live rounds and continue interrupted control legs."
+    )
     parser.add_argument("--port", type=int, default=18827)
     parser.add_argument(
         "--inspect", action="store_true", help="Check local headers, prompts and commands without inference."
