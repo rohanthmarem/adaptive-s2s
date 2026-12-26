@@ -34,3 +34,30 @@ def test_modal_only_projection_cannot_hide_collapse(units):
     assert metrics["top5"] == 5 / 8
     assert metrics["student"]["effective"] == 1.0
     assert metrics["teacher"]["effective"] == pytest.approx(8.0)
+
+
+def test_freeze_and_refit_applies_the_delay_only_once(units):
+    from v6_unitfit import hidden_examples
+
+    class Echo:
+        def encode(self, x):
+            return x[:, ::4], ()
+
+    x = torch.arange(5).view(1, 5, 1, 1).expand(1, -1, 4, -1).float()
+    target = torch.eye(5).unsqueeze(0)
+    book = dict(lag=2, means=[0, 0], scales=[1, 1], books=[target[0], target[0]])
+    inputs, ids = hidden_examples(Echo(), book, [[x * 31.75, target, target.flip(1)]])
+    assert inputs.flatten().tolist() == [2, 3, 4]
+    assert ids.tolist() == [[0, 4], [1, 3], [2, 2]]
+
+
+def test_refitted_projection_needs_only_raw_encoder_states(units):
+    from v6_unitfit import train_projection
+
+    x = torch.eye(4).repeat(256, 1) * 3 + 8
+    label = torch.arange(4).repeat(256)
+    expected = torch.stack((label, 3 - label), 1)
+    fitted, losses = train_projection(x, expected, 4, 80)
+    scores = units.AcousticUnits(**fitted, lag=0).logits(x)
+    assert losses[-1] < losses[0] * 0.5
+    torch.testing.assert_close(scores.argmax(2), expected)
