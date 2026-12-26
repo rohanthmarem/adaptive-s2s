@@ -1,0 +1,21 @@
+{
+  "source": "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf",
+  "related": "https://www.sri.com/wp-content/uploads/2021/12/can_prosody_aid_the_automatic_classification_of_dialog_acts.pdf",
+  "corpus": "AMI scenario, mixed headsets, manual word and dialogue boundaries",
+  "positive": "ami_da_1",
+  "negative": "ami_da_9",
+  "words": ["yeah", "yes", "okay", "right", "yep", "mm", "mhm", "uhhuh", "alright", "sure", "no", "oh"],
+  "speaker": "same global speaker and exact normalized word",
+  "primary": "backchannel above assessment, one-to-one minimum duration difference assignment",
+  "secondary": "within 80ms and same number of complete ticks per pair",
+  "overlap": "no other annotated words",
+  "context": "causal front-end from meeting, reset backbone at first completed tick strictly inside word",
+  "tick_limits": [2,20],
+  "fit": {"c": 0.01, "class_weight": "balanced", "solver": "lbfgs"},
+  "selection": "none",
+  "controls": ["text", "duration", "acoustics", "v5", "permuted_train_labels"],
+  "caveat": "Single words with manually identified boundaries and function. No automatic turn release and no inference of agreement or consent.",
+  "cluster": "team",
+  "seed": 20261226,
+  "draws": 10000
+}

@@ -161,7 +161,7 @@ def build_scenario_manifest_plan(archive_path: Path = ANNOTATIONS) -> list[dict]
     return scen_entries
 
 
-def parse_meeting_annotations(archive: ZipFile, entry: dict) -> tuple[list[dict], list[tuple[float, float, str, str]], dict[str, list[tuple[float, float]]]]:
+def parse_meeting_annotations(archive: ZipFile, entry: dict, *, all_acts: bool = False) -> tuple[list[dict], list[tuple[float, float, str, str]], dict[str, list[tuple[float, float]]]]:
     """Extract all adjacency-pair DAs, disfluency tags, frame events (laugh/filler), and per-speaker speech spans."""
     m = entry["meeting"]
     namelist = set(archive.namelist())
@@ -312,7 +312,7 @@ def parse_meeting_annotations(archive: ZipFile, entry: dict) -> tuple[list[dict]
     # Include all AP target DAs + all clean/tagged DAs in disfluency meetings (for rich hesitation supervision)
     for did, info in da_info.items():
         ap_t = sorted(tgt_types.get(did, set()))
-        if not ap_t and not has_dsfl:
+        if not all_acts and not ap_t and not has_dsfl:
             continue
         ov = _overlap_ratio(info["speaker"], info["start"], info["end"])
         dsfl_tags = sorted(da_dsfl.get(did, set()))
