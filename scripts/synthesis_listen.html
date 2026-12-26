@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Reply listening study</title>
+<style>
+:root {
+  --paper:var(--background,#f4f0e6); --ink:var(--foreground,#11141c); --quiet:var(--muted-foreground,#5f6065);
+  --sheet:var(--card,#fbf8f1); --line:var(--border,#d7d3c7); --soft:var(--secondary,#e3ded1);
+  --violet:var(--chart-3,#2200ff); --wash:#eceafe; --wave:#adaab6;
+  --serif:Merriweather,Georgia,"Times New Roman",serif;
+  font:16px/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
+  color:var(--ink); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    --paper:var(--background,#0c0c0e); --ink:var(--foreground,#ecebe6); --quiet:var(--muted-foreground,#a9a9b1);
+    --sheet:var(--card,#131316); --line:var(--border,#35353f); --soft:var(--secondary,#26262b);
+    --violet:#8c84ff; --wash:#292749; --wave:#716e82; color-scheme:dark
+  }
+}
+*,*::before,*::after { box-sizing:border-box }
+[hidden] { display:none!important }
+body,p,h1,h2 { margin:0 }
+html.local { background:var(--paper) }
+main { max-width:686px; margin:auto; padding-block:18px }
+.local main { padding:clamp(20px,5vw,56px) clamp(16px,4vw,27px) }
+button { font:inherit; cursor:pointer; color:inherit; background:none; padding:0; border:0; touch-action:manipulation }
+button:disabled { cursor:default; opacity:.52 }
+button:focus-visible { outline:3px solid var(--violet); outline-offset:4px }
+.row { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.brand { display:flex; gap:9px; align-items:center; font-weight:600; font-size:14px; letter-spacing:-.02em }
+.brand svg { width:25px; height:23px; stroke:var(--violet); stroke-width:2.5; stroke-linecap:round }
+.sub { color:var(--quiet); font-size:13px }
+.counter { display:flex; gap:11px; align-items:center; font-size:13px }
+.counter button { width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50% }
+.counter button:disabled { opacity:.33 }
+.counter svg,#export svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+#progress { display:flex; gap:4px; margin:15px 0 32px }
+#progress i { flex:1; height:4px; background:var(--soft); border-radius:2px }
+#progress .done { background:var(--violet) }
+#progress .now { background:var(--ink) }
+h1,h2 { font:400 clamp(29px,5.2vw,40px)/1.13 var(--serif); letter-spacing:-.035em; text-wrap:balance }
+#cue,#finish p { margin-top:11px; color:var(--quiet); font-size:16px }
+#tracks { margin-top:24px; border:1px solid var(--line); border-radius:12px; background:var(--sheet); overflow:hidden }
+.track { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:16px; width:100%; min-height:87px; padding:18px 20px; text-align:left }
+.track+.track { border-top:1px solid var(--line) }
+.track:focus-visible { outline-offset:-4px; border-radius:10px }
+.track .play { display:flex; align-items:center; gap:12px; font-weight:600; font-size:15px; white-space:nowrap }
+.circle { width:37px; height:37px; border-radius:50%; background:var(--violet); display:grid; place-items:center; color:var(--sheet) }
+.circle::after { content:""; margin-left:3px; border:6px solid transparent; border-left:10px solid currentColor; border-right:0 }
+.playing .circle::after { margin:0; border:none; height:12px; width:12px; border-radius:2px; background:currentColor }
+.waveform { width:100%; height:40px; display:block; overflow:visible }
+.time { color:var(--quiet); font-family:var(--font-mono,ui-monospace,Menlo,monospace); font-size:12px; min-width:3.9ch; text-align:right }
+kbd { display:inline-flex; align-items:center; justify-content:center; color:var(--quiet); border:1px solid var(--line); box-shadow:0 1px var(--line); border-radius:5px; min-width:21px; height:21px; font:500 12px/1 var(--font-mono,ui-monospace,monospace); background:var(--sheet) }
+.actions { margin:12px 0 30px; flex-wrap:wrap }
+#replay { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:500; color:var(--violet); min-height:30px }
+#replay svg { fill:none; stroke:currentColor; width:16px; height:16px; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+#status { text-align:right }
+#votes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px }
+#votes button { min-height:53px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:15px; font-weight:550; border:1px solid var(--line); border-radius:8px; background:var(--sheet) }
+#votes button:disabled { background:transparent }
+#votes button[aria-pressed="true"] { background:var(--wash); color:var(--violet); border-color:var(--violet); box-shadow:inset 0 0 0 1px var(--violet) }
+footer { margin-top:32px; padding-top:16px; border-top:1px solid var(--line); flex-wrap:wrap }
+#export,#review { display:inline-flex; gap:7px; align-items:center; min-height:39px; padding:7px 13px; border-radius:7px; border:1px solid var(--line); font-size:14px; font-weight:550 }
+#export:not(:disabled) { color:var(--paper); background:var(--ink); border-color:var(--ink) }
+#review { margin-top:18px }
+#save { max-width:65% }
+#save.warn { color:var(--destructive,#b84132) }
+@media(hover:hover) {
+  #votes button:enabled:hover,.counter button:enabled:hover,#review:hover { border-color:var(--violet); color:var(--violet) }
+  .track:hover,.track.playing { background:var(--wash) }
+}
+@media(max-width:540px) {
+  #votes { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .track { padding:12px 13px; gap:11px; min-height:74px }
+  .track .play { gap:8px }
+  .circle { width:32px; height:32px }
+  .counter { gap:7px }
+  .counter button { width:31px; height:31px }
+  #progress { margin-bottom:25px }
+  .actions { margin-bottom:20px }
+  #save { max-width:55% }
+  footer { margin-top:24px }
+}
+@media(max-width:365px) {
+  .track kbd,.brand span { display:none }
+  .track { grid-template-columns:auto minmax(0,1fr) auto }
+  #status { text-align:left }
+  #save { max-width:none }
+  #export { width:100%; justify-content:center }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="row">
+    <div class="brand">
+      <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M2 10v2m5-7v12m5-15v18m5-14v10m5-7v4"/></svg>
+      <span>Listening study</span>
+    </div>
+    <div class="counter">
+      <button id="previous" aria-label="Previous pair" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+      <span id="count" aria-live="polite"></span>
+      <button id="next" aria-label="Next pair" aria-keyshortcuts="ArrowRight"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+    </div>
+  </header>
+  <div id="progress" aria-hidden="true"></div>
+  <section id="pair">
+    <h1>Which reply fits better?</h1>
+    <p id="cue"></p>
+    <div id="tracks" role="group" aria-label="Two versions of the same reply"></div>
+    <div class="actions row">
+      <button id="replay" aria-keyshortcuts="R"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 6A6 6 0 1 1 3 11M2 2v4h4"/></svg>Replay both <kbd>R</kbd></button>
+      <p id="status" class="sub" role="status"></p>
+    </div>
+    <div id="votes" role="group" aria-label="Your choice">
+      <button data-choice="A" aria-keyshortcuts="A">Prefer A <kbd>A</kbd></button>
+      <button data-choice="B" aria-keyshortcuts="B">Prefer B <kbd>B</kbd></button>
+      <button data-choice="T" aria-keyshortcuts="T">Tie <kbd>T</kbd></button>
+      <button data-choice="U" aria-keyshortcuts="U">Unsure <kbd>U</kbd></button>
+    </div>
+  </section>
+  <section id="finish" hidden>
+    <h2>Thanks for listening.</h2>
+    <p>You can review your choices or export them as a JSON file.</p>
+    <button id="review">Review choices</button>
+  </section>
+  <footer class="row">
+    <div class="sub" id="save" role="status"></div>
+    <button id="export" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.6 8 10l3.5-3.4M2 11v3h12v-3"/></svg>Export votes</button>
+  </footer>
+</main>
+<script>
+const study = "__STUDY_ID__"
+const pairs = __PAIRS__
+const byId = id => document.getElementById(id)
+const votes = [...document.querySelectorAll("[data-choice]")]
+const choices = votes.map(button => button.dataset.choice)
+const storageKey = "kokoro-listen-" + study
+const answers = {}
+let canSave = true
+let playback = null
+if (location.protocol === "file:") document.documentElement.classList.add("local")
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || "{}")
+  for (const {id} of pairs) {
+    const row = saved[id]
+    if (row && ["A","B"].every(side => Number.isSafeInteger(row[side]) && row[side] >= 0)) {
+      answers[id] = {A:row.A, B:row.B, choice:row.A && row.B && choices.includes(row.choice) ? row.choice : null}
+    }
+  }
+} catch { canSave = false }
+const answered = pair => !!answers[pair.id]?.choice
+const current = () => answers[pairs[position].id]
+let position = pairs.findIndex(pair => !answered(pair))
+if (position < 0) position = pairs.length
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(answers)); canSave = true }
+  catch { canSave = false }
+}
+function sync() {
+  const count = pairs.filter(answered).length
+  byId("save").textContent = canSave ? count + " of " + pairs.length + " saved on this device" : "Storage unavailable. Export before closing."
+  byId("save").classList.toggle("warn", !canSave)
+  byId("export").disabled = !count
+  byId("previous").disabled = position === 0
+  byId("next").disabled = position === pairs.length || !answered(pairs[position])
+  byId("count").textContent = position === pairs.length ? "Complete" : "Pair " + (position + 1) + " of " + pairs.length
+  byId("progress").replaceChildren(...pairs.map((item,i) => {
+    const tick = document.createElement("i")
+    tick.className = i === position ? "now" : answered(item) ? "done" : ""
+    return tick
+  }))
+  if (position === pairs.length) return
+  const row = current()
+  const ready = row.A > 0 && row.B > 0
+  for (const button of votes) {
+    button.disabled = !ready
+    button.setAttribute("aria-pressed", String(row.choice === button.dataset.choice))
+  }
+  byId("status").textContent = ready ? (row.choice ? "Choose again to edit" : "Choose one to continue") :
+    row.A ? "Listen to B to vote" : row.B ? "Listen to A to vote" : "Listen to both clips to vote"
+}
+function resetTrack(side) {
+  const button = byId("play" + side)
+  button.classList.remove("playing")
+  button.setAttribute("aria-label", "Play " + side)
+  button.querySelector(".verb").textContent = "Play " + side
+  button.querySelector("stop").setAttribute("offset", "0")
+  button.querySelector(".time").textContent = pairs[position][side].duration.toFixed(1) + "s"
+}
+function stop() {
+  if (!playback) return
+  const {audio, side} = playback
+  playback = null
+  audio.pause()
+  resetTrack(side)
+}
+function play(side, chained=false) {
+  if (position === pairs.length) return
+  stop()
+  const clip = pairs[position][side]
+  const button = byId("play" + side)
+  const audio = new Audio("data:audio/wav;base64," + clip.wav)
+  playback = {audio, side}
+  button.classList.add("playing")
+  button.setAttribute("aria-label", "Stop " + side)
+  button.querySelector(".verb").textContent = "Stop " + side
+  const cursor = button.querySelector("stop")
+  const clock = button.querySelector(".time")
+  audio.ontimeupdate = () => {
+    if (playback?.audio !== audio) return
+    cursor.setAttribute("offset", String(Math.min(1, audio.currentTime / clip.duration)))
+    clock.textContent = Math.max(0, clip.duration - audio.currentTime).toFixed(1) + "s"
+  }
+  audio.onended = () => {
+    if (playback?.audio !== audio) return
+    stop()
+    current()[side]++
+    save()
+    sync()
+    if (chained) play("B")
+  }
+  const failed = () => {
+    if (playback?.audio !== audio) return
+    stop()
+    byId("status").textContent = "Playback failed. Try the play button again."
+  }
+  audio.onerror = failed
+  audio.play().catch(failed)
+}
+function track(side, shortcut) {
+  const button = document.createElement("button")
+  button.className = "track"
+  button.id = "play" + side
+  button.setAttribute("aria-label", "Play " + side)
+  button.setAttribute("aria-keyshortcuts", shortcut)
+  const clip = pairs[position][side]
+  const path = clip.bars.map((v,i) => {
+    const height = Math.max(5, v)
+    return "M" + (i*4 + 2) + " " + ((100-height)/2) + "v" + height
+  }).join("")
+  button.innerHTML = '<span class="play"><i class="circle"></i><span class="verb">Play '+side+'</span></span>'+
+    '<svg class="waveform" viewBox="0 0 384 100" preserveAspectRatio="none" aria-hidden="true">'+
+    '<defs><linearGradient id="wave'+side+'"><stop offset="0" stop-color="var(--violet)"/><stop offset="0" stop-color="var(--wave)"/></linearGradient></defs>'+
+    '<path d="'+path+'" stroke="url(#wave'+side+')" stroke-width="2.2"/></svg>'+
+    '<span class="time">'+clip.duration.toFixed(1)+'s</span><kbd>'+shortcut+'</kbd>'
+  button.onclick = () => playback?.side === side ? stop() : play(side)
+  return button
+}
+function show(index) {
+  stop()
+  position = index
+  const done = index === pairs.length
+  byId("pair").hidden = done
+  byId("finish").hidden = !done
+  if (!done) {
+    const item = pairs[index]
+    answers[item.id] ||= {A:0, B:0, choice:null}
+    byId("cue").textContent = item.cue === "h" ? "Imagine a caller who pauses, unsure how to continue." : "Imagine a caller in a hurry who needs a quick answer."
+    byId("tracks").replaceChildren(track("A","1"), track("B","2"))
+  }
+  sync()
+}
+function choose(value) {
+  if (position === pairs.length || !current().A || !current().B) return
+  current().choice = value
+  save()
+  show(position + 1)
+}
+for (const button of votes) button.onclick = () => choose(button.dataset.choice)
+byId("previous").onclick = () => show(position - 1)
+byId("next").onclick = () => show(position + 1)
+byId("review").onclick = () => show(0)
+byId("replay").onclick = () => play("A", true)
+byId("export").onclick = () => {
+  const responses = pairs.filter(answered).map(({id}) => {
+    const {A,B,choice} = answers[id]
+    return {id, choice, plays:{A,B}}
+  })
+  const json = JSON.stringify({study, responses}, null, 2)
+  const link = document.createElement("a")
+  link.download = "listening-" + study + ".json"
+  link.href = URL.createObjectURL(new Blob([json], {type:"application/json"}))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+  const key = event.key.toUpperCase()
+  if (key === "ARROWLEFT") byId("previous").click()
+  else if (key === "ARROWRIGHT") byId("next").click()
+  else if (key === "ESCAPE") stop()
+  else if (key === "R") play("A", true)
+  else if (key === "1" || key === "2") play(key === "1" ? "A" : "B")
+  else if (choices.includes(key)) choose(key)
+  else return
+  event.preventDefault()
+})
+show(position)
+</script>
+</body>
+</html>
