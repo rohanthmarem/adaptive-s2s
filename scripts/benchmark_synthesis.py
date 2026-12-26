@@ -27,8 +27,9 @@ from inkling_duplex.speech import KokoroOnnxVoice, OUTPUT_RATE, PhraseSynthesis
 
 
 class Replay:
-    def __init__(self, row, realtime=True):
+    def __init__(self, row, realtime=True, *, include_first_token=False):
         self.row = row
+        self.skip_s = 0 if include_first_token else row["first_token_s"]
         self.timer = Event() if realtime else None
 
     def stream(self, prompt, stats):
@@ -45,7 +46,7 @@ class Replay:
         self.at = at
         if self.timer is None:
             return
-        deadline = self.origin + at - self.row["first_token_s"]
+        deadline = self.origin + at - self.skip_s
         delay = deadline - perf_counter()
         if delay > 0.015:
             self.timer.wait(delay - 0.012)

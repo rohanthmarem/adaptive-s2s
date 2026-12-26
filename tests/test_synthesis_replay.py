@@ -18,6 +18,7 @@ import benchmark_synthesis_cancel
 from benchmark_synthesis import compare, inspect_schedule, measure
 from benchmark_synthesis_cancel import interrupt
 from check_synthesis import compare_clip, metrics, timing_control, unpack
+from check_synthesis_playback import check_recording
 
 
 class WaveVoice:
@@ -27,6 +28,38 @@ class WaveVoice:
 
     def cancel(self):
         pytest.fail("An exact preview should be accepted")
+
+
+def test_replay_can_include_decoder_startup_for_real_time_playback(monkeypatch):
+    row = dict(first_token_s=2.5, pieces=["Thank", " you."], token_times=[2.5, 2.7], total_s=2.9)
+    clock = SimpleNamespace(now=0.0)
+
+    def advance(delay):
+        clock.now += delay
+
+    monkeypatch.setattr(benchmark_synthesis, "perf_counter", lambda: clock.now)
+    for include, expected in ((False, [0, 0.2, 0.4]), (True, [2.5, 2.7, 2.9])):
+        replay = benchmark_synthesis.Replay(row, include_first_token=include)
+        replay.timer = SimpleNamespace(wait=advance)
+        observed = [clock.now - replay.origin for _ in replay.stream("", None)]
+        observed.append(clock.now - replay.origin)
+        assert observed == pytest.approx(expected)
+
+
+def test_recorded_playback_rejects_leaked_audio_and_truncation(tmp_path):
+    path = tmp_path / "speech.wav"
+    first = np.full(512, 0.12345, np.float32)
+    second = np.full(237, -0.37, np.float32)
+    clips = [("First.", first), ("Second.", second)]
+    silence = np.zeros(100, np.float32)
+    joined = np.concatenate((silence, first, silence, second))
+    sf.write(path, joined, OUTPUT_RATE)
+    offsets, onset = check_recording(path, clips)
+    assert offsets == [100, 712] and onset == pytest.approx(100 / OUTPUT_RATE)
+    for broken in (joined[:-1], np.concatenate((first, joined)), np.concatenate((joined, second))):
+        sf.write(path, broken, OUTPUT_RATE)
+        with pytest.raises(AssertionError):
+            check_recording(path, clips)
 
 
 def test_interruption_records_worker_release_and_rejects_stale_samples():
@@ -174,7 +207,7 @@ def test_benchmark_interleaves_matching_cases_across_multiple_trace_files(tmp_pa
     class Voice(WaveVoice):
         def __init__(self, cpu_threads, cpu_bundle):
             assert cpu_bundle == (tmp_path if native else None)
-            threads = (3 if native else 4) if cpu_threads is None else cpu_threads
+            threads = 4 if cpu_threads is None else cpu_threads
             created_threads.append(threads)
             session = SimpleNamespace(
                 get_providers=lambda: ["CPUExecutionProvider"],
@@ -202,8 +235,8 @@ def test_benchmark_interleaves_matching_cases_across_multiple_trace_files(tmp_pa
     ])
     benchmark_synthesis.main()
     summary = json.loads((tmp_path / "summary.json").read_text())
-    assert created_threads == ([3] if native else [0, 4])
-    assert summary["threads"] == ({"accelerate": 3} if native else {"bounded": 4, "runtime": 0})
+    assert created_threads == ([4] if native else [0, 4])
+    assert summary["threads"] == ({"accelerate": 4} if native else {"bounded": 4, "runtime": 0})
     assert summary["arms"][arms[-1]]["relative_to"][arms[0]]["identical_pcm"] == 2
     records = [json.loads(s) for s in (tmp_path / "measurements.jsonl").read_text().splitlines()]
     assert [r["case"] for r in records] == [0, 0, 0, 1, 1, 1]
