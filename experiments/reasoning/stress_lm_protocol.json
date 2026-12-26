@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "status": "pre_model_readout",
+  "prior_exposure": {
+    "symbolic_freeze": "1002d4f60851a6cc71f1347c74b6db034228bfb4",
+    "first_readout": "87c9d340c865abb1ae978212c68df01a5a4f8cf255c71a567705520d72daaf58",
+    "aggregate_metrics_seen": true,
+    "item_selection": false
+  },
+  "model": {
+    "name": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "license": "Apache-2.0",
+    "url": "https://huggingface.co/Qwen/Qwen3-1.7B/commit/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "device": "T4",
+    "dtype": "float16",
+    "transformers": "4.57.3",
+    "enable_thinking": false,
+    "use_cache": false,
+    "logits_to_keep": 1,
+    "generated_tokens": 0,
+    "forced_suffixes": [
+      "A",
+      "B"
+    ],
+    "token_validation": "exactly_one_new_token_after_each_rendered_chat_prefix",
+    "response_limit": "constrained_next_token_preference_only"
+  },
+  "prompt": "Choose the reading or context that best fits the speaker. Words between ** are emphasized. Consider what alternative the speaker contrasts with those words. With no marked words, use the text alone. Preserve stated facts and negation. Distinguish ability and access from permission. Reply with A or B only.\nUtterance: {speech}\nA. {first}\nB. {second}",
+  "theory": "https://compling.cis.cornell.edu/mr249/papers/rooth-2016-alternative.pdf",
+  "position_bias": "https://arxiv.org/abs/2309.03882",
+  "primary": {
+    "dataset": "StressTest",
+    "prior_choice_basis": "Whisper_words_with_independent_CTC_timing",
+    "arm": "v6_realigned",
+    "subset": "all_99_matched_pairs",
+    "endpoint": "mean_both_order_credit_difference_cue_minus_same_text_without_cue",
+    "strict": "pairs_with_both_recordings_correct_under_both_orders",
+    "uncertainty": "normal_95pct_paired_sandwich_by_exact_original_transcript"
+  },
+  "secondary": [
+    "all_218_StressTest",
+    "identical_ASR_pairs",
+    "v6_raw",
+    "v6_aligned",
+    "oracle",
+    "ContraProST_543_English_reading_pairs",
+    "CAST_113_inverse_context_pairs",
+    "synthetic_access_permission_ability_negation"
+  ],
+  "arms": [
+    "unchanged_no_cue",
+    "peak_or_oracle",
+    "cyclic_plus_one",
+    "other_recording_peak_on_current_words",
+    "occurrence_count_preserving_shuffle"
+  ],
+  "shuffle": {
+    "StressTest": "enumerate_all_eligible_k_subsets",
+    "secondary_text": "one_deterministic_uniform_subset_per_item",
+    "seed": 873041
+  },
+  "calibration": {
+    "use": "secondary_only",
+    "gap_strictly_greater_than": 206,
+    "source": "Expresso_out_of_fold_unmarked_training_prompts"
+  },
+  "scoring": {
+    "order_credit": "1_correct_0_wrong_half_tie_then_mean_both_orders",
+    "strict_credit": "correct_in_both_orders_without_ties",
+    "symmetrized": "sign_of_mean_order_corrected_log_odds",
+    "cue_attribution": "sign_of_order_corrected_change_in_log_odds_relative_to_no_cue",
+    "diagnose": [
+      "observed_order_disagreement",
+      "mass_on_A_or_B",
+      "full_vocab_argmax_in_A_or_B",
+      "microseconds_per_prompt",
+      "tokens_per_second"
+    ],
+    "neutral_or_missing": "no_cue_prompt_if_no_peak",
+    "permutation": "both_presentations_scored_independently"
+  },
+  "invariance_controls": {
+    "authored": true,
+    "paired_fact_flip": true,
+    "distractors": "available_access_vs_explicit_permission_and_polarity",
+    "arms": [
+      "no_cue",
+      "every_single_occurrence"
+    ],
+    "strict": "correct_in_every_position_in_both_orders_for_both_polarities"
+  },
+  "confidentiality": {
+    "sources": "verified_public_text_and_synthetic_only",
+    "upload_fields": [
+      "digest",
+      "prompt"
+    ],
+    "local_only": [
+      "clip_ids",
+      "word_scores",
+      "gold",
+      "audio",
+      "case_map"
+    ],
+    "dedup": "utf8_prompt_sha256"
+  },
+  "execution": {
+    "tier_order": [
+      "StressTest_and_synthetic",
+      "CAST",
+      "ContraProST"
+    ],
+    "incomplete_policy": "only_fully_scored_groups_with_explicit_missing_counts_no_partial_headline",
+    "runner_limit_seconds": 2820,
+    "allocation_limit_seconds": 3300,
+    "allow_new_models": false
+  }
+}
