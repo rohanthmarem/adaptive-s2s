@@ -1,14 +1,16 @@
 from contextvars import ContextVar
 
 import numpy as np
+import soxr
 
 from adaptive_s2s.config import DEFAULT_POLICY
-from adaptive_s2s.tts import KokoroTTS
+from adaptive_s2s.tts import SAMPLE_RATE, KokoroTTS
 
 PITCH_INPUT = "opening_semitones"
 MIN_PHONEMES = 10
 FULL_PHONEMES = 20
 PEAK_LIMIT = 0.98
+PEAK_OVERSAMPLE = 8
 
 
 def opening_semitones(style) -> float:
@@ -43,10 +45,11 @@ class _PitchSession:
             steps *= min(1.0, max(0.0, support))
         extra = np.array([steps], dtype=np.float32)
         outputs = self.session.run(output_names, {**input_feed, PITCH_INPUT: extra}, run_options)
-        if steps:
+        if steps and outputs[0].size:
             audio = outputs[0]
-            peak = np.max(np.abs(audio), initial=0.0)
-            if peak >= 1:
+            interpolated = soxr.resample(audio.ravel(), SAMPLE_RATE, SAMPLE_RATE * PEAK_OVERSAMPLE)
+            peak = max(np.abs(audio).max(), np.abs(interpolated).max())
+            if peak > PEAK_LIMIT:
                 audio *= PEAK_LIMIT / peak
         return outputs
 

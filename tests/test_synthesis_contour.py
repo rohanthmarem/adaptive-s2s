@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import soxr
 
 from adaptive_s2s.causal_prosody import SpanCue, StyleDirective, style_directive_from_cues
 from adaptive_s2s.tts import KokoroTTS
@@ -214,11 +215,20 @@ def test_short_windows_fade_in_and_overrange_active_audio_is_scaled_without_clip
         np.testing.assert_array_equal(voice.synthesize(str(n), style), original)
     for n, style in ((15, gentle), (20, direct), (44, gentle)):
         actual = voice.synthesize(str(n), style)
-        np.testing.assert_allclose(actual, original * (0.98 / np.max(np.abs(original))))
+        np.testing.assert_allclose(actual, original * (actual[0] / original[0]), rtol=2e-7)
         assert np.abs(actual).max() < 1
     requested = original * np.float32(0.5)
     np.testing.assert_array_equal(voice.synthesize("42", direct), requested)
     assert controls == [0, 0, 0, -0.5, 1, -1, 1]
+    n = np.arange(2400)
+    requested = (1.12 * np.hanning(len(n)) * np.sin(0.5 * np.pi * n + 0.25 * np.pi)).astype(np.float32)
+    assert np.abs(requested).max() < 0.8
+    np.testing.assert_array_equal(voice.synthesize("32"), requested)
+    corrected = voice.synthesize("32", gentle)
+    peak = np.abs(soxr.resample(corrected, OUTPUT_RATE, 16 * OUTPUT_RATE, quality="VHQ")).max()
+    assert 0.975 <= peak < 1
+    gain = corrected[np.argmax(requested)] / np.max(requested)
+    np.testing.assert_allclose(corrected, gain * requested, atol=1e-7)
 
 
 @pytest.mark.slow
