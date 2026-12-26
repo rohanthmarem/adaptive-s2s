@@ -519,6 +519,38 @@ def replay_measurements(args):
     return [row for batch in runs.values() for row in batch], results
 
 
+def summary_rows(groups):
+    for arm, suites in groups.items():
+        for suite, result in suites.items():
+            yield {
+                "arm": arm,
+                "suite": suite,
+                "samples": result["n"],
+                "prompts": result["distinct_prompts"],
+                **{
+                    f"{field}_{quantile}": result["times_s"][field][quantile]
+                    for field in ("first_token_wall_s", "first_phrase_s", "prime_to_phrase_s", "total_s", "prime_s")
+                    for quantile in ("p50", "p95")
+                },
+                "decode_tokens_per_s_p50": result["server"]["decode_tokens_per_s"]["p50"],
+                "prefix_hits": result["prefix_hits"],
+                "action_hits": result.get("action_hit"),
+                "action_and_policy_hits": result.get("policy_checks", {})
+                .get("nonempty_action_and_check", {})
+                .get("hits"),
+                "correct_lead_decisions": result.get("correct"),
+                "both_correct_pairs": result.get("both_correct"),
+            }
+
+
+def export_csv(path, rows):
+    with path.open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys(), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    return sha256(path.read_bytes()).hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Join recorded placements to server traces and score matched speech releases."
@@ -531,13 +563,9 @@ def main():
     args = parser.parse_args()
     rows, summary = replay_measurements(args)
     args.out.mkdir(exist_ok=True, parents=True)
-    path = args.out / "rows.csv"
-    with path.open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=rows[0].keys(), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
     summary["rows"] = len(rows)
-    summary["rows_sha256"] = sha256(path.read_bytes()).hexdigest()
+    summary["rows_sha256"] = export_csv(args.out / "rows.csv", rows)
+    summary["metrics_sha256"] = export_csv(args.out / "metrics.csv", list(summary_rows(summary["groups"])))
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print(args.out, len(rows), "verified completions")
 
