@@ -16,6 +16,13 @@ from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
 
 
 def dataset(path, device, exclude_ravdess=False):
+    if not path.is_file():
+        parts = sorted(path.parent.glob(path.name + ".part*"))
+        if not parts:
+            raise FileNotFoundError(path)
+        with path.open("wb") as dest:
+            for part in parts:
+                dest.write(part.read_bytes())
     with np.load(path) as f:
         lengths = f["ticks"]
         data = torch.zeros(len(lengths), int(lengths.max()) * 4, f["frames"].shape[1])
@@ -37,7 +44,7 @@ def distort(x, valid, strength):
     device = x.device
     rand = lambda: torch.rand((b, 1, 1), device=device)
     bands = torch.arange(d, device=device)[None, None, :]
-    mel = d - 10
+    mel = 32
     gain = strength * (rand() - 0.5) * 0.36
     slope = strength * (rand() - 0.5) * 0.42
     x = x + (bands < mel) * (gain + slope * (bands / mel - 0.5))
@@ -163,7 +170,7 @@ def train(args, data, train_ids, dev_ids, seed):
               "best", best_epoch, f"{meta['seconds']}s", flush=True)
 
 
-def parse():
+def parse(pretraining=False):
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, default=Path("development.npz"))
     p.add_argument("--out", type=Path, default=Path("results"))
@@ -184,6 +191,11 @@ def parse():
     p.add_argument("--control", action="store_true")
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--init", type=Path)
+    if pretraining:
+        p.add_argument("--index", type=Path, default=Path("ssl.json"))
+        p.add_argument("--lag", type=int, choices=(0, 1, 2), default=2)
+        p.add_argument("--pretrain-epochs", type=int, default=12)
+        p.add_argument("--pretrain-lr", type=float, default=0.0006)
     return p.parse_args()
 
 
