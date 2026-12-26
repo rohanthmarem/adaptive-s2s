@@ -1,0 +1,627 @@
+{
+  "control_code": {
+    "scripts/synthesis_focus_study.py": "49139635df681da2889c4da371db326baa50cc924417c80f1fd9361a286e5019",
+    "scripts/synthesis_windows.py": "c65534058f3b77d654fa8f6ff5bf3f70d2daf1af26a5b05f7da9f799fb7cf414",
+    "src/inkling_duplex/synthesis_focus.py": "cbece0db72b7cacda14a14a5e66b5a8f2b206c73d1727461ee438678344c74c1",
+    "src/inkling_duplex/synthesis_focus_kokoro.py": "8ca74b9b5c7e519983ca75e70a8be5cbded44aad479316942f775fa0bc7598ec"
+  },
+  "design": {
+    "affected": [
+      "duration_ms",
+      "f0_median_st",
+      "f0_p90_st",
+      "rms_db",
+      "peak_8x",
+      "boundary_jump"
+    ],
+    "alignment": "one_english_word_per_ipa_group_fail_closed_with_index_and_spelling",
+    "arms": [
+      "neutral",
+      "accent_a",
+      "accent_b",
+      "level_a",
+      "level_b",
+      "length_a",
+      "length_b"
+    ],
+    "arms_order": "cyclic_by_draw",
+    "asr": {
+      "beam": 5,
+      "device": "cpu",
+      "model": "faster-whisper-base.en",
+      "precision": "int8",
+      "primary_arms": [
+        "neutral",
+        "accent_a",
+        "accent_b"
+      ],
+      "scores": [
+        "word_error_rate",
+        "target_recall",
+        "new_error_turns",
+        "alignment_coverage"
+      ]
+    },
+    "checks_for_followup": {
+      "default_change": false,
+      "detector_strict_rate_lower_ci_gt": 0.5,
+      "max_added_wer": 0.01,
+      "max_non_target_changes": 0,
+      "max_warm_dsp_p95_ms": 10,
+      "minimum_mapped_fraction": 0.9,
+      "new_8x_overrange": 0
+    },
+    "controls": [
+      "neutral",
+      "same_sentence_other_target",
+      "unmodified_accelerate_graph"
+    ],
+    "detector": {
+      "alignment": "word_level_levenshtein_exact_matches_exclude_ambiguous_repeated_words",
+      "human_judgments": false,
+      "interval": "paired_sentence_cluster_bootstrap_5000_seed_67521",
+      "missing": "report_coverage_and_count_as_failures_in_strict_rate",
+      "primary": "(score_a_minus_b_in_a)-(score_a_minus_b_in_b)",
+      "secondary": [
+        "within_clip_choice",
+        "target_lift_over_neutral",
+        "level",
+        "length"
+      ],
+      "source": "frozen_v6_held_out_evaluation_only",
+      "tie_credit": 0.5,
+      "tune": false,
+      "word_clock": "independent_ASR"
+    },
+    "draw_order": "edab7e312fa3885b97a2142274de578273d23ca1dec85ba4db595ec55c7d2f4a",
+    "draws": 48,
+    "drop_failed_draws": false,
+    "index_origin": 0,
+    "latency": {
+      "clock": "perf_counter_and_process_time",
+      "exclude": [
+        "decode",
+        "device",
+        "load"
+      ],
+      "include": [
+        "render",
+        "word_mapping",
+        "local_dsp"
+      ],
+      "matched": "alternating_blocks_of_six_full_graph_vs_timed_graph_same_cpu_threads",
+      "percentiles": [
+        50,
+        95
+      ],
+      "pool_workers": 1,
+      "threads": [
+        1,
+        4
+      ],
+      "warm": true
+    },
+    "primary": "accent",
+    "same_pcm_per_pair": true,
+    "secondary": [
+      "level",
+      "length"
+    ],
+    "seed": 67521,
+    "sentences": [
+      {
+        "id": "contrast-00",
+        "suite": "contrast",
+        "targets": {
+          "a": 0,
+          "b": 6
+        },
+        "text": "Maya booked the early train to Boston.",
+        "words": [
+          "Maya",
+          "booked",
+          "the",
+          "early",
+          "train",
+          "to",
+          "Boston"
+        ]
+      },
+      {
+        "id": "contrast-01",
+        "suite": "contrast",
+        "targets": {
+          "a": 4,
+          "b": 8
+        },
+        "text": "You asked for the blue folder, not the green one.",
+        "words": [
+          "You",
+          "asked",
+          "for",
+          "the",
+          "blue",
+          "folder",
+          "not",
+          "the",
+          "green",
+          "one"
+        ]
+      },
+      {
+        "id": "contrast-02",
+        "suite": "contrast",
+        "targets": {
+          "a": 5,
+          "b": 7
+        },
+        "text": "We moved the meeting from Monday to Friday.",
+        "words": [
+          "We",
+          "moved",
+          "the",
+          "meeting",
+          "from",
+          "Monday",
+          "to",
+          "Friday"
+        ]
+      },
+      {
+        "id": "contrast-03",
+        "suite": "contrast",
+        "targets": {
+          "a": 1,
+          "b": 5
+        },
+        "text": "The scanner needs a new battery tonight.",
+        "words": [
+          "The",
+          "scanner",
+          "needs",
+          "a",
+          "new",
+          "battery",
+          "tonight"
+        ]
+      },
+      {
+        "id": "contrast-04",
+        "suite": "contrast",
+        "targets": {
+          "a": 3,
+          "b": 7
+        },
+        "text": "I said to save the file, not send it.",
+        "words": [
+          "I",
+          "said",
+          "to",
+          "save",
+          "the",
+          "file",
+          "not",
+          "send",
+          "it"
+        ]
+      },
+      {
+        "id": "contrast-05",
+        "suite": "contrast",
+        "targets": {
+          "a": 2,
+          "b": 7
+        },
+        "text": "We can switch rooms without changing the booking.",
+        "words": [
+          "We",
+          "can",
+          "switch",
+          "rooms",
+          "without",
+          "changing",
+          "the",
+          "booking"
+        ]
+      },
+      {
+        "id": "contrast-06",
+        "suite": "contrast",
+        "targets": {
+          "a": 2,
+          "b": 5
+        },
+        "text": "Please bring coffee for the morning shift.",
+        "words": [
+          "Please",
+          "bring",
+          "coffee",
+          "for",
+          "the",
+          "morning",
+          "shift"
+        ]
+      },
+      {
+        "id": "contrast-07",
+        "suite": "contrast",
+        "targets": {
+          "a": 3,
+          "b": 6
+        },
+        "text": "I'll call the clinic before the pharmacy.",
+        "words": [
+          "I'll",
+          "call",
+          "the",
+          "clinic",
+          "before",
+          "the",
+          "pharmacy"
+        ]
+      },
+      {
+        "id": "contrast-08",
+        "suite": "contrast",
+        "targets": {
+          "a": 2,
+          "b": 5
+        },
+        "text": "That was her idea, not mine.",
+        "words": [
+          "That",
+          "was",
+          "her",
+          "idea",
+          "not",
+          "mine"
+        ]
+      },
+      {
+        "id": "contrast-09",
+        "suite": "contrast",
+        "targets": {
+          "a": 1,
+          "b": 6
+        },
+        "text": "The older draft still has the revised numbers.",
+        "words": [
+          "The",
+          "older",
+          "draft",
+          "still",
+          "has",
+          "the",
+          "revised",
+          "numbers"
+        ]
+      },
+      {
+        "id": "contrast-10",
+        "suite": "contrast",
+        "targets": {
+          "a": 1,
+          "b": 6
+        },
+        "text": "The small parcel goes to the front office.",
+        "words": [
+          "The",
+          "small",
+          "parcel",
+          "goes",
+          "to",
+          "the",
+          "front",
+          "office"
+        ]
+      },
+      {
+        "id": "contrast-11",
+        "suite": "contrast",
+        "targets": {
+          "a": 1,
+          "b": 6
+        },
+        "text": "The late bus leaves from the lower platform.",
+        "words": [
+          "The",
+          "late",
+          "bus",
+          "leaves",
+          "from",
+          "the",
+          "lower",
+          "platform"
+        ]
+      },
+      {
+        "id": "contrast-12",
+        "suite": "contrast",
+        "targets": {
+          "a": 2,
+          "b": 6
+        },
+        "text": "You can email the receipt or print a copy.",
+        "words": [
+          "You",
+          "can",
+          "email",
+          "the",
+          "receipt",
+          "or",
+          "print",
+          "a",
+          "copy"
+        ]
+      },
+      {
+        "id": "contrast-13",
+        "suite": "contrast",
+        "targets": {
+          "a": 2,
+          "b": 9
+        },
+        "text": "Book the morning flight and call me in the morning.",
+        "words": [
+          "Book",
+          "the",
+          "morning",
+          "flight",
+          "and",
+          "call",
+          "me",
+          "in",
+          "the",
+          "morning"
+        ]
+      },
+      {
+        "id": "contrast-14",
+        "suite": "contrast",
+        "targets": {
+          "a": 0,
+          "b": 4
+        },
+        "text": "Move the chair, then move the table.",
+        "words": [
+          "Move",
+          "the",
+          "chair",
+          "then",
+          "move",
+          "the",
+          "table"
+        ]
+      },
+      {
+        "id": "contrast-15",
+        "suite": "contrast",
+        "targets": {
+          "a": 1,
+          "b": 6
+        },
+        "text": "She found your notebook. I brought mine.",
+        "words": [
+          "She",
+          "found",
+          "your",
+          "notebook",
+          "I",
+          "brought",
+          "mine"
+        ]
+      },
+      {
+        "id": "p5_hf26-firm",
+        "suite": "phase5",
+        "targets": {
+          "a": 3,
+          "b": 6
+        },
+        "text": "Let's print fifty copies for the fair.",
+        "words": [
+          "Let's",
+          "print",
+          "fifty",
+          "copies",
+          "for",
+          "the",
+          "fair"
+        ]
+      },
+      {
+        "id": "p5_hf27-hesitant",
+        "suite": "phase5",
+        "targets": {
+          "a": 2,
+          "b": 5
+        },
+        "text": "Would two separate visits be easier to manage?",
+        "words": [
+          "Would",
+          "two",
+          "separate",
+          "visits",
+          "be",
+          "easier",
+          "to",
+          "manage"
+        ]
+      },
+      {
+        "id": "p5_hf30-firm",
+        "suite": "phase5",
+        "targets": {
+          "a": 2,
+          "b": 7
+        },
+        "text": "Okay, the sewing machine stays there until Tuesday.",
+        "words": [
+          "Okay",
+          "the",
+          "sewing",
+          "machine",
+          "stays",
+          "there",
+          "until",
+          "Tuesday"
+        ]
+      },
+      {
+        "id": "p5_ss27-sarcastic",
+        "suite": "phase5",
+        "targets": {
+          "a": 6,
+          "b": 9
+        },
+        "text": "Yikes, did you end up chasing groceries down the street?",
+        "words": [
+          "Yikes",
+          "did",
+          "you",
+          "end",
+          "up",
+          "chasing",
+          "groceries",
+          "down",
+          "the",
+          "street"
+        ]
+      },
+      {
+        "id": "p5_fs21-fearful",
+        "suite": "phase5",
+        "targets": {
+          "a": 5,
+          "b": 11
+        },
+        "text": "We can pull up the original reservation and show them the dates.",
+        "words": [
+          "We",
+          "can",
+          "pull",
+          "up",
+          "the",
+          "original",
+          "reservation",
+          "and",
+          "show",
+          "them",
+          "the",
+          "dates"
+        ]
+      },
+      {
+        "id": "p5_fs25-surprised",
+        "suite": "phase5",
+        "targets": {
+          "a": 4,
+          "b": 9
+        },
+        "text": "Whoa, what did you say that got a whole page?",
+        "words": [
+          "Whoa",
+          "what",
+          "did",
+          "you",
+          "say",
+          "that",
+          "got",
+          "a",
+          "whole",
+          "page"
+        ]
+      },
+      {
+        "id": "p5_q17-sad",
+        "suite": "phase5",
+        "targets": {
+          "a": 3,
+          "b": 7
+        },
+        "text": "I'm sorry, it's disappointing to see the story left out.",
+        "words": [
+          "I'm",
+          "sorry",
+          "it's",
+          "disappointing",
+          "to",
+          "see",
+          "the",
+          "story",
+          "left",
+          "out"
+        ]
+      },
+      {
+        "id": "p5_q21-neutral",
+        "suite": "phase5",
+        "targets": {
+          "a": 2,
+          "b": 5
+        },
+        "text": "How many new people are joining?",
+        "words": [
+          "How",
+          "many",
+          "new",
+          "people",
+          "are",
+          "joining"
+        ]
+      }
+    ],
+    "source": "34cef902fe79ffa695f49dd44ee169f301e97cce59e4431f350e490623c3eb89",
+    "speakers": [
+      "af_heart",
+      "am_michael"
+    ],
+    "speed_rotation": [
+      0.94,
+      1.0,
+      1.05
+    ],
+    "unaffected": [
+      "exact_prefix",
+      "exact_shifted_suffix",
+      "unchanged_unselected_word"
+    ],
+    "voiced_edit": {
+      "fallback": "level_only",
+      "gain_db": 2.25,
+      "max_added_samples": 1440,
+      "max_periodic_extension_fraction": 0.4,
+      "peak_pitch_st": 1.8,
+      "rate": 24000,
+      "target_added_fraction": 0.18
+    }
+  },
+  "model": {
+    "accelerate": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f",
+    "full_utterance_stages": {
+      "utterance.onnx": "0ee28dbbda44275cdf9a865623122bae2c1e71c32156e53b00e1c753429b8c5f",
+      "vocoder.onnx": "96fe493a3cf4b333ec5cea79aea0e2f161ba782a51c1df1f1fcf69fb195bd2a7"
+    },
+    "reference": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+    "versions": {
+      "faster-whisper": "1.2.1",
+      "kokoro-onnx": "0.6.1",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "praat-parselmouth": "0.4.7",
+      "soxr": "1.2.0"
+    },
+    "voices": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+    "whisper_base_en": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+  },
+  "sources": {
+    "duration": "https://arxiv.org/abs/2307.07062",
+    "emphasis_evaluation": "https://www.isca-archive.org/ssw_2025/bauer25_ssw.pdf",
+    "model": "https://github.com/hexgrad/kokoro/blob/main/kokoro/model.py",
+    "overlap_add": "https://www.fon.hum.uva.nl/praat/manual/overlap-add.html",
+    "pause_behavior": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/pauses.py",
+    "phoneme_clock": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/sliding.py",
+    "pulses": "https://www.fon.hum.uva.nl/praat/manual/Sound__To_PointProcess__periodic__cc____.html"
+  },
+  "version": 1
+}
