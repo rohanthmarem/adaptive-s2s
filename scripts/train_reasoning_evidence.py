@@ -88,8 +88,8 @@ def select_rankers(rows, development):
     return results, models
 
 
-def refit(rows, reports):
-    for mode in MODES:
+def refit(rows, reports, modes):
+    for mode in modes:
         chosen = reports[mode]["trials"][reports[mode]["chosen"]]
         x, y = samples(rows, mode)
         model = fit(x, y, mode, chosen["alpha"], chosen["minimum"])
