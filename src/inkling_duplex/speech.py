@@ -170,25 +170,64 @@ class MlxRecognizer:
         return join_words([t for s in result.sentences for t in s.tokens])
 
 
-class VoiceActivity:
-    def __init__(self):
-        import torch
-        from silero_vad import load_silero_vad
+class FrameVoiceActivity:
+    def frame_probabilities(self, audio16: np.ndarray) -> np.ndarray:
+        self.reset()
+        count = len(audio16) // VAD_FRAME
+        return np.array([self.feed(frame) for frame in audio16[:count * VAD_FRAME].reshape(count, VAD_FRAME)],
+                        dtype=np.float32)
 
+
+class SileroStream(FrameVoiceActivity):
+    def __init__(self):
+        from faster_whisper.vad import get_vad_model
+
+        self.session = get_vad_model().session
+        if [p.name for p in self.session.get_inputs()] != ["input", "h", "c"]:
+            raise ValueError("Streaming VAD requires faster-whisper's Silero v6 model")
+        self.reset()
+
+    def reset(self):
+        self.context = np.zeros(64, dtype=np.float32)
+        self.hidden = np.zeros((1, 1, 128), dtype=np.float32)
+        self.cell = np.zeros_like(self.hidden)
+
+    def feed(self, frame: np.ndarray) -> float:
+        if frame.shape != (VAD_FRAME,) or not np.isfinite(frame).all():
+            raise ValueError("Expected a finite 512-sample mono VAD frame")
+        x = np.concatenate((self.context, frame.astype(np.float32, copy=False)))
+        inputs = {"input": x[None], "h": self.hidden, "c": self.cell}
+        scores, self.hidden, self.cell = self.session.run(None, inputs)
+        self.context[:] = x[-64:]
+        return float(scores.item())
+
+
+class VoiceActivity(FrameVoiceActivity):
+    def __init__(self):
+        try:
+            from silero_vad import load_silero_vad
+        except ModuleNotFoundError as exc:
+            if exc.name != "silero_vad":
+                raise
+            self.stream = SileroStream()
+            return
+        import torch
+
+        self.stream = None
         self.torch = torch
         self.model = load_silero_vad(onnx=True)
 
     def reset(self):
-        self.model.reset_states()
+        if self.stream is not None:
+            self.stream.reset()
+        else:
+            self.model.reset_states()
 
     def feed(self, frame: np.ndarray) -> float:
+        if self.stream is not None:
+            return self.stream.feed(frame)
         with self.torch.no_grad():
             return float(self.model(self.torch.from_numpy(np.ascontiguousarray(frame, dtype=np.float32)), INPUT_RATE))
-
-    def frame_probabilities(self, audio16: np.ndarray) -> np.ndarray:
-        self.reset()
-        count = len(audio16) // VAD_FRAME
-        return np.array([self.feed(audio16[i * VAD_FRAME : (i + 1) * VAD_FRAME]) for i in range(count)], dtype=np.float32)
 
 
 class MlxTurnEnd:
