@@ -267,6 +267,48 @@ def token_sections():
     ]
 
 
+def portable_section(report, key, label):
+    if report["split"] != "validation":
+        raise ValueError("Expected development-only tone decoders")
+    rows = []
+    for name, arm in {"continuous": report["continuous"], **report["models"]}.items():
+        held = arm["cremad"]
+        rows.append(row(name, [held["WA"], arm["ravdess"]["WA"], held["listener_majority"]["accuracy"],
+                               arm.get("ami", {}).get("top1")], label=name.replace("_", " ")))
+    return {"id": key, "label": label, "metrics": ["CREMA-D", "RAVDESS", "CREMA-D votes", "AMI agreement"], "rows": rows}
+
+
+def window_sections():
+    timing = read("later117")
+    earlier = read("window117")
+    decoder = read("decode117")
+    if len({data["encoder"] for data in (timing, earlier, decoder)}) != 1:
+        raise ValueError("Expected the same encoder for the tone tables")
+    if earlier["train"] != timing["train_sha"] or earlier["held"] != timing["held_sha"]:
+        raise ValueError("Inconsistent AMI meeting panels")
+    rows = []
+    for name in earlier["selection"]["candidates"]:
+        word = [earlier["lexical"][k][name] for k in ("0", "1")]
+        match = [earlier[k]["assignment"]["models"][name] for k in ("cremad", "ravdess")]
+        rows.append(row(name, [r["macro"] for r in word] + [r["accuracy"] for r in match],
+                        [r["ci95"] for r in word + match], label=name.removesuffix("_tone").replace("_", " · ")))
+    later = []
+    for name, values in timing["panels"]["other"]["curves"].items():
+        peak = values.index(max(values))
+        offset = timing["offsets"][peak]
+        later.append(row(name, [values[0], values[peak], values[-1]], detail=f"Peak at +{80 * offset} ms",
+                         label=name.removesuffix("_tone").replace("_", " · ")))
+    result = [
+        {"id": "window", "label": "Tone smoothing", "rows": rows,
+         "metrics": ["Seen words ↓", "Other words ↓", "CREMA-D match", "RAVDESS match"]},
+        {"id": "later", "label": "Word timing", "rows": later, "metrics": ["Aligned ↓", "Peak ↓", "+1280 ms ↓"]},
+        portable_section(decoder, "portable", "Tone decoder"),
+    ]
+    if (ROOT / "balance117.json").exists():
+        result.append(portable_section(read("balance117"), "balanced", "Decoder mixes"))
+    return result
+
+
 def decode_sections():
     methods = {"q2-placement/loop": "Q2 · loop placement", "q2-placement/optimized": "Q2 · optimized placement",
                "q2-residency/loop": "Q2 · streamed", "q2-residency/optimized": "Q2 · resident",
@@ -303,7 +345,7 @@ def panels():
     paper = read("paper_comparison")
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
-              recency_section(), *token_sections(), *decode_sections()]
+              recency_section(), *token_sections(), *window_sections(), *decode_sections()]
     if (ROOT / "paper_repeated.json").exists():
         result.insert(2, repeat_section(paper, read("paper_repeated")))
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:

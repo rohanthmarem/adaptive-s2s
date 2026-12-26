@@ -110,3 +110,12 @@ def test_word_tone_and_paired_decoder_charts_use_their_original_measurements(rep
     assert lookup["decoder"][q2]["values"][4] == pytest.approx(1.36, abs=0.001)
     assert lookup["actions"][q2]["values"] == pytest.approx([64/110, 58/110])
     assert all(k.endswith("↓") for k in panels["decoder"]["metrics"])
+
+
+def test_delayed_word_probe_and_decoder_comparisons_are_separate(report):
+    table = {p["id"]: {r["id"]: r for r in p["rows"]} for p in report.panels()}
+    decoder = report.read("decode117")
+    assert table["portable"]["continuous"]["values"][-1] is None
+    assert table["portable"]["mean_1_distilled"]["values"][2] == decoder["models"]["mean_1_distilled"]["cremad"]["listener_majority"]["accuracy"]
+    assert table["window"]["mean_8_tone"]["values"][1] == pytest.approx(0.0854, abs=0.001)
+    assert table["later"]["mean_8_tone"]["values"][1] == pytest.approx(0.108, abs=0.001)

@@ -15,5 +15,9 @@
   "tone": "Emotion matching assigns two emotion labels to two same-words recordings from one actor, with a 50% chance baseline.",
   "ablation": "Frozen 117h gain and plain encoders comparing matched assignment and reduced word recall in one-byte tone codes, where lower word identity is desirable.",
   "decoder": "Local Apple M5 Inkling runs on 110 text controls and eight short live-prompt replays, reporting post-prime and prime-inclusive seconds to first phrase without TTS.",
-  "actions": "Evaluation on 110 text controls where joint success requires both action correctness and policy compliance to pass."
+  "actions": "Evaluation on 110 text controls where joint success requires both action correctness and policy compliance to pass.",
+  "window": "On development data, lower macro recall is better across 24 eraser-seen and 24 unseen words, while higher same-word emotion matching is better.",
+  "later": "Peak score across 12 timing offsets from 0 to 1280 ms later, evaluated on the same 724 AMI development words held outside the erasure vocabulary.",
+  "portable": "Trained only on training speakers and evaluated on dev, the decoder reads only tone IDs. CREMA-D majority is listeners, and AMI agreement is with the model.",
+  "balanced": "Post hoc mixtures of two frozen logit tables drawn from the same development experiments, showing how blending their predictions shifts development metrics."
 }
