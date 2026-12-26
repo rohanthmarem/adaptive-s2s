@@ -1,7 +1,7 @@
 import argparse
 import csv
-import math
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -24,11 +24,12 @@ def read(name):
     return json.loads((ROOT / f"{name}.json").read_text())
 
 
-def row(name, values, intervals=None, detail="", label=None):
+def row(name, values, intervals=None, detail="", label=None, *, signed=False):
+    low = -1 if signed else 0
     intervals = intervals or [None] * len(values)
-    if len(intervals) != len(values) or any(x is not None and not 0 <= x <= 1 for x in values):
+    if len(intervals) != len(values) or any(x is not None and not low <= x <= 1 for x in values):
         raise ValueError(f"Invalid chart data for {name}")
-    if any(pair and not (0 <= pair[0] <= pair[1] <= 1) for pair in intervals):
+    if any(pair and not (low <= pair[0] <= pair[1] <= 1) for pair in intervals):
         raise ValueError(f"Invalid interval in {name}")
     return {"id": name, "label": label or LABELS.get(name, name.removesuffix("_pretrained")),
             "control": name in LABELS, "values": values, "intervals": intervals, "detail": detail}
@@ -408,11 +409,121 @@ def long_sections(data):
     ]
 
 
+def listener_sections(doc):
+    retained = read("pragsim_protocol")["retained"]
+    data = doc["sessions"]
+    splits = ["EN2", "EN1", "ES"]
+    labels = ["English 2", "English 1", "Spanish"]
+    readers = {"EN1": 187, "EN2": 197, "ES": 200}
+    alias = {"seconds": "Duration", "frames": "Acoustics", "v5": "v5"}
+
+    def compare(identifier, title, metrics, entries, matched=False):
+        field = "accuracy" if matched else "pearson"
+        rows = []
+        for name in dict.fromkeys(k for entry in entries for k in entry):
+            results = [entry.get(name, {}) for entry in entries]
+            line = row(name, [v.get(field) for v in results], [v.get("ci95") for v in results],
+                       label=alias.get(name), signed=not matched)
+            line["paired"] = [v.get("vs_v5_ci95") for v in results]
+            line["control"] = name in alias
+            rows.append(line)
+        return {"id": identifier, "label": title, "rows": rows, "metrics": metrics,
+                "unit": "percent" if matched else "correlation"}
+
+    def gather(session, scoring, group):
+        sample = data[session][scoring][group]
+        count = readers[session] if group == "human" else retained[session]
+        if (sample["n"] != count or data[session]["n"] != retained[session]
+                or {"v5", "medium232"} - sample["models"].keys()):
+            raise ValueError("Wrong listener subset")
+        return sample["models"]
+
+    modes = ["cosine", "uniform", "shuffled"]
+    paired = [doc["matched"][m] for m in modes]
+    if doc["ratings"] != 5147 or any(r["pairs"] != 41 or r["vote_for_imitation"] != 37 for r in paired):
+        raise ValueError("Changed listener trials")
+    return [
+        compare("prag", "All readings", labels + [f"320 ms · {s}" for s in labels] + [f"Shuffled · {s}" for s in labels],
+                [gather(k, mode, "all") for mode in modes for k in splits]),
+        compare("prag_human", "Human voices", labels, [gather(k, "cosine", "human") for k in splits]),
+        compare("prag_pair", "Same speaker", ["80 ms", "320 ms", "Shuffled"],
+                [r["models"] for r in paired], matched=True),
+        compare("prag_transfer", "Fitted scores", ["English 2", "Spanish", "English 2 · human", "Spanish · human"],
+                [gather(k, "fit", group) for group in ("all", "human") for k in ("EN2", "ES")]),
+    ]
+
+
+def timing_sections(doc):
+    names = {"raw": "Whisper base.en", "teacher": "Wav2Vec2 CTC", "student": "v6 timing head"}
+    scores, times = [], []
+    reference = doc["stress"]["raw"]
+    for key, title in names.items():
+        item = doc["stress"][key]
+        if (item["clips"], item["pairs"], item["reference_words"]) != (218, 99, 1444) or any(
+            item[k] != reference[k] for k in ("word_edits", "asr_exact", "word_error_rate")
+        ):
+            raise ValueError("Expected identical transcripts across timing systems")
+        values = [item["first_max"], item["top1_accuracy"], item["pair_both_peaks_correct"] / item["pairs"],
+                  item["called"] / item["clips"], item["conditional"]]
+        scores.append(row(key, values, label=title, detail=f'{title} · {item["called"]} / {item["clips"]} above threshold'))
+        if key != "raw":
+            values = doc["teacher_cached_ms" if key == "teacher" else "student_ms"]
+            if len(values) != 2 or not 0 < values[0] <= values[1] < math.inf:
+                raise ValueError("Missing timing data")
+            times.append({"id": key, "label": title, "values": values, "intervals": [None, None], "control": key == "teacher"})
+    return [
+        {"id": "clock_speed", "label": "Time to align", "rows": times, "unit": "ms", "metrics": ["p50 ↓", "p95 ↓"]},
+        {"id": "clock", "label": "Stressed word", "rows": scores,
+         "metrics": ["First peak", "Ties split", "Both readings", "Coverage", "When issued"]},
+    ]
+
+
+def packet_section(doc):
+    meetings = doc["meetings"]
+    if (doc["seconds"], doc["split"], doc["words"], len(meetings)) != (600, "validation", "ami_reference", 5):
+        raise ValueError("Unexpected meeting windows")
+    events = ("filled_pause", "word_end", "overlap", "laugh", "reparans")
+    values = {"continuous": [], "byte_only": []}
+    for event in events:
+        scores = {k: [] for k in values}
+        for meeting in meetings:
+            pair = [meeting[k][event] for k in values]
+            if any(pair[0][field] != pair[1][field] for field in ("ticks", "positives")):
+                raise ValueError("Mismatched event labels")
+            if (pair[0]["ap"] is None) != (pair[1]["ap"] is None):
+                raise ValueError("Different event support")
+            if pair[0]["ap"] is not None:
+                for k in values:
+                    scores[k].append(meeting[k][event]["ap"])
+        for k, results in scores.items():
+            values[k].append(sum(results) / len(results) if results else None)
+    return {"id": "note_bytes", "label": "Packet replay", "unit": "ap",
+            "rows": [row("continuous", values["continuous"], label="Continuous"),
+                     row("byte_only", values["byte_only"], label="Decoded IDs")],
+            "metrics": ["Filled pause", "Word end", "Overlap", "Laughter", "Repair · 1 meeting"]}
+
+
+def packed_section(doc):
+    rows = []
+    for context, name in (("turn", "Full turn"), ("note", "Bounded")):
+        for timing, clock in (("native", "Whisper"), ("spoken", "Numbers"), ("ctc", "CTC")):
+            entry = doc["results"][context][timing]
+            metrics, info = entry["all"], entry["packet"]
+            if ([metrics[f] for f in ("count", "decisive", "ties")] != [860, 415, 445]
+                    or info["utterances"] != 198 or info["words"] != 1652 or info["max_error"] > 1e-5):
+                raise ValueError("Incomplete decoded focus coverage")
+            rows.append(row(f"{context}_{timing}", [metrics[k] for k in ("balanced", "non_tie", "tie")] +
+                            [metrics["covered"] / metrics["count"]], label=f"{name} · {clock}"))
+    return {"id": "packed", "label": "Whisper + bytes", "rows": rows,
+            "metrics": ["Balanced", "Distinct", "Tie", "Coverage"]}
+
+
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "linear", "fine"),
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
-    "Words": ("focus", "long", "note_speed"),
+    "Words": ("focus", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
+    "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer"),
     "Reply": ("decoder", "actions"),
 }
 
@@ -427,7 +538,10 @@ def panels():
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
         if (ROOT / (file + ".json")).exists():
             result.append(feedback_section(key, file, title))
-    result.extend([focus_section(read("focus")), *long_sections(read("long_dev157"))])
+    result.extend([focus_section(read("focus")), packed_section(read("focus_pipeline")),
+                   *reversed(timing_sections(read("alignment_transfer"))),
+                   *long_sections(read("long_dev157")), packet_section(read("packet_dev157")),
+                   *listener_sections(read("pragsim"))])
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]

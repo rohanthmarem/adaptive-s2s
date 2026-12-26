@@ -177,3 +177,36 @@ def test_bounded_event_replay_tolerates_only_tiny_numerical_drift(report, monkey
     copy.write_text(json.dumps(base))
     with pytest.raises(ValueError, match="v5"):
         report.event_section()
+
+
+def test_listener_charts_keep_signed_intervals_and_separate_human_controls(report):
+    original = report.read("pragsim")
+    views = {r["id"]: r for r in report.listener_sections(original)}
+    assert views["prag"]["unit"] == "correlation"
+    values = {row["id"]: row for row in views["prag"]["rows"]}
+    assert values["medium232"]["values"][0] == original["sessions"]["EN2"]["cosine"]["all"]["models"]["medium232"]["pearson"]
+    assert values["medium232"]["paired"][0][0] < 0
+    human = {row["id"]: row for row in views["prag_human"]["rows"]}
+    assert human["medium232"]["values"][0] > .5
+    assert human["medium232"]["paired"][0][0] > 0
+    original["sessions"]["EN2"]["cosine"]["human"]["n"] -= 1
+    with pytest.raises(ValueError):
+        report.listener_sections(original)
+
+
+def test_time_comparisons_reject_inconsistent_transcripts(report):
+    recorded = report.read("alignment_transfer")
+    speed, timing = report.timing_sections(recorded)
+    assert speed["unit"] == "ms"
+    assert timing["rows"][0]["values"][0] == pytest.approx(151 / 218)
+    recorded["stress"]["student"]["word_edits"] += 1
+    with pytest.raises(ValueError):
+        report.timing_sections(recorded)
+
+
+def test_packet_comparison_discards_mixed_label_sets(report):
+    source = report.read("packet_dev157")
+    assert len(report.packet_section(source)["rows"]) == 2
+    source["meetings"][0]["byte_only"]["word_end"]["positives"] -= 1
+    with pytest.raises(ValueError):
+        report.packet_section(source)
