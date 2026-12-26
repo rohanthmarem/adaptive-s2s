@@ -34,7 +34,7 @@ def swap():
     return value.used / 2**20, value.available / 2**20
 
 
-def preflight():
+def preflight(minimum=MIN_AVAILABLE_GB):
     if sys.platform != "darwin":
         raise RuntimeError("The measured Accelerate graph requires macOS")
     status = subprocess.run(
@@ -44,23 +44,24 @@ def preflight():
     used, free = swap()
     available, level = float(memory[1]) if memory else 0, pressure()
     print(dict(available_gb=available, pressure=level, swap_free_mib=round(free)), flush=True)
-    if level not in (1, 2) or available < MIN_AVAILABLE_GB or free < MIN_FREE_SWAP_MIB:
+    if level not in (1, 2) or available < minimum or free < MIN_FREE_SWAP_MIB:
         raise SystemExit("Insufficient CPU headroom, exiting before loading models")
     return used, available
 
 
-def stop_reason(level, peak, growth):
+def stop_reason(level, peak, growth, cap=CAP_MIB):
     if level not in (1, 2):
         return "pressure"
-    if peak >= CAP_MIB:
+    if peak >= cap:
         return "memory"
     if growth > MAX_GROWTH_MIB:
         return "swap"
     return None
 
 
-def supervise(stage, command):
-    used, available = preflight()
+def supervise(stage, command, compact):
+    used, available = preflight(7.1 if compact else MIN_AVAILABLE_GB)
+    cap = 735 if compact else CAP_MIB
     started = monotonic()
     peak, growth, stop = 0.0, 0.0, None
     env = environment() | {"SYNTHESIS_FOCUS_PARENT": str(os.getpid())}
@@ -75,7 +76,7 @@ def supervise(stage, command):
                 raise
             peak = max(peak, max(stats.resident_bytes, stats.physical_bytes, stats.peak_physical_bytes) / 2**20)
             growth = max(growth, swap()[0] - used)
-            stop = stop_reason(pressure(), peak, growth)
+            stop = stop_reason(pressure(), peak, growth, cap)
             if stop:
                 break
             try:
@@ -89,9 +90,9 @@ def supervise(stage, command):
         peak = max(peak, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2**20)
         growth = max(growth, swap()[0] - used)
         level = pressure()
-        stop = stop or stop_reason(level, peak, growth)
+        stop = stop or stop_reason(level, peak, growth, cap)
         report = encode(dict(
-            stage=stage, ended=datetime.now(timezone.utc).isoformat(), status=child.returncode,
+            stage=stage, ended=datetime.now(timezone.utc).isoformat(), status=child.returncode, cap_mib=cap,
             elapsed_s=round(monotonic() - started, 3), available_gb=available,
             pressure=level, peak_mib=round(peak, 3), swap_growth_mib=round(growth, 3), stop=stop,
         ))
@@ -102,9 +103,9 @@ def supervise(stage, command):
         raise SystemExit(75)
 
 
-def guarded(stage):
+def guarded(stage, compact=False):
     OUT.mkdir(parents=True, exist_ok=True)
     os.setpriority(os.PRIO_PROCESS, 0, 19)
     with (OUT / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        supervise(stage, [sys.executable, "-u", *sys.argv])
+        supervise(stage, [sys.executable, "-u", *sys.argv], compact)

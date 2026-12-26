@@ -107,7 +107,7 @@ def render_draw(folder, index, row, kind, voice, model):
     return metadata | dict(latency=latency, clips=clips, **base)
 
 
-def render(folder, threads):
+def render(folder, threads, compact):
     from adaptive_s2s.tts import CACHE, calibration_path
 
     cfg = read(PROTOCOL)
@@ -129,15 +129,15 @@ def render(folder, threads):
                 file = folder / kind / (row["pair"] + ".json")
                 if not file.exists():
                     todo.append((index, row, file))
-            if not todo:
-                continue
-            voice, model = renderer(kind, threads)
-            for index, row, file in todo:
-                item = render_draw(folder, index, row, kind, voice, model)
-                write_json(file, item)
-                print(kind, index + 1, round(item["latency"]["wall_ms"]), flush=True)
-            del model, voice
-            gc.collect()
+            step = 3 if compact else 6
+            for offset in range(0, len(todo), step):
+                voice, model = renderer(kind, threads)
+                for index, row, file in todo[offset:offset + step]:
+                    item = render_draw(folder, index, row, kind, voice, model)
+                    write_json(file, item)
+                    print(kind, index + 1, round(item["latency"]["wall_ms"]), flush=True)
+                del model, voice
+                gc.collect()
     signals = [
         dict(id=item["id"], pcm_sha256=item["pcm_sha256"], file=f"clips/{item['id']}.wav")
         for item in all_clips(folder, ARMS)
@@ -228,17 +228,20 @@ if __name__ == "__main__":
     parser.add_argument("--name", required=True)
     parser.add_argument("--threads", type=int, choices=(1, 4), default=1)
     parser.add_argument("--controls", action="store_true")
+    parser.add_argument("--compact", action="store_true", help="Three draws per load with a 735 MiB limit after verifying stable swap for one minute")
     args = parser.parse_args()
     if Path(args.name).name != args.name or args.name in {"", ".."}:
         parser.error("Expected a local experiment name")
     if os.environ.get("SYNTHESIS_FOCUS_PARENT") != str(os.getppid()):
         from synthesis_focus_guard import guarded
 
-        guarded(f"{args.name}-{args.stage}")
+        guarded(f"{args.name}-{args.stage}", args.compact)
     else:
         folder = OUT / args.name
-        locked(folder / "config.json", dict(protocol=frozen(), threads=args.threads, runner=digest(Path(__file__))))
+        locked(folder / "config.json", dict(
+            protocol=frozen(), threads=args.threads, compact=args.compact, runner=digest(Path(__file__)),
+        ))
         if args.stage == "render":
-            render(folder, args.threads)
+            render(folder, args.threads, args.compact)
         else:
             evaluate(folder, args.stage, args.controls)

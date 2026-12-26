@@ -133,6 +133,8 @@ def test_guard_stops_on_process_growth_swap_or_critical_pressure():
     from synthesis_focus_guard import stop_reason
 
     assert stop_reason(2, 979, 16) is None
+    assert stop_reason(2, 734, 16, 735) is None
+    assert stop_reason(2, 735, 0, 735) == "memory"
     assert stop_reason(2, 980, 0) == "memory"
     assert stop_reason(1, 100, 16.1) == "swap"
     assert stop_reason(4, 100, 0) == "pressure"
