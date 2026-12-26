@@ -122,6 +122,7 @@ class StreamStats:
     total_s: float = 0.0
     tokens: int = 0
     token_times: list[float] = field(default_factory=list)
+    server_timings: dict[str, float] = field(default_factory=dict)
 
 
 class Inkling:
@@ -168,9 +169,9 @@ class Inkling:
             self._stop_ids = ids
         return self._stop_ids
 
-    def stream(self, prompt: str, stats: StreamStats | None = None, special: bool = False) -> Iterator[str]:
-        # Stop on Inkling-2 control tokens via BOTH string stop markers (when llama-server runs --special)
-        # AND streamed token IDs (when llama-server omits special tokens from content text).
+    def stream(
+        self, prompt: str, stats: StreamStats | None = None, special: bool = False, *, cache_prompt: bool = True
+    ) -> Iterator[str]:
         stop_markers = (END_SAMPLING, END, USER, MODEL)
         stop_ids = set() if special else self._stop_token_ids()
         body: dict = {
@@ -178,7 +179,7 @@ class Inkling:
             "id_slot": self.slot,
             "stream": True,
             "n_predict": self.max_tokens,
-            "cache_prompt": True,
+            "cache_prompt": cache_prompt,
             "temperature": self.temperature,
             "top_p": 0.95,
             "stop": [] if special else list(stop_markers),
@@ -195,6 +196,8 @@ class Inkling:
                 if not line.startswith("data: "):
                     continue
                 chunk = json.loads(line[6:])
+                if stats is not None and chunk.get("timings"):
+                    stats.server_timings.update(chunk["timings"])
                 chunk_tokens = chunk.get("tokens") or ()
                 if not special and stop_ids and any(int(t) in stop_ids for t in chunk_tokens):
                     break
@@ -243,7 +246,13 @@ class Inkling:
 
     def prime(self, system: str, effort: float = 0.0, turns: list[Turn] | None = None, partial_user: str = "") -> int:
         history = "".join(f"{USER if t.role == 'user' else MODEL}{TEXT}{t.rendered_text}{END}" for t in turns or [])
-        prefix = self.tokenize(render_header(system, effort) + history + USER + TEXT + stable_prefix(partial_user))
+        partial = stable_prefix(partial_user)
+        if partial and RANKING_GUIDANCE in system:
+            partial = json.dumps(partial, ensure_ascii=False)[:-1]
+        return self.prime_prefix(render_header(system, effort) + history + USER + TEXT + partial)
+
+    def prime_prefix(self, text: str) -> int:
+        prefix = self.tokenize(text)
         filler = self.tokenize(" so so so so")[:4]
         body: dict = {"prompt": prefix + filler, "id_slot": self.slot, "n_predict": 1, "cache_prompt": True}
         if self.lora is not None:
