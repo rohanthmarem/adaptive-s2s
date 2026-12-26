@@ -1,0 +1,81 @@
+{
+  "initial_sha256": {
+    "grounding_multiwoz_protocol": "2279ca51e501db3d7a37e166762f3404e9ef85253d6b68c3ed1529bf9c3253ed",
+    "grounding_multiwoz": "f97a99c9b6c48fd07f561e560a960732ad4cc3e71b2eeddb05ce546868d39b54",
+    "grounding_final_freeze": "b3596864980f8397b5f2d387711a1a86c902743bba82fde4f03203849a054ac0",
+    "grounding_sgd_regression": "8f34389dbe48ed5fe78dbb7786c9d659dfbae97766a333c94e1f89343f32bb5d"
+  },
+  "source": {
+    "dataset": "MultiWOZ 2.2",
+    "revision": "fe0c8e65cfcd8462bd33c86e35f21addc84ca82b",
+    "split": "train",
+    "git_blobs": {
+      "dialogues_001.json": "1ab08d377750e83493095b0eb1249df81a99ba21",
+      "dialogues_002.json": "d182eae43341a44ebe3807ed61e829d73dc34a84",
+      "dialogues_003.json": "2544e4c90a5eeef4c290fe2cf0c4c4d70c4f69ff",
+      "dialogues_004.json": "ec487da741ebc423770ae2d09c9cb5c70b81bd1f",
+      "dialogues_005.json": "34d733cbc334bb39c79e6f06652b1d1aa997307e",
+      "dialogues_006.json": "8d390b5dac386dd87c927eafaec63699fde304ea",
+      "dialogues_007.json": "ee6a677c78d8416779840e2dd306d668851061b6",
+      "dialogues_008.json": "cf849daab0a6f0caa3f543a6f6d171e443a80dce",
+      "dialogues_009.json": "ee088d84d2c274c6f3fb3e119346bfd3321c986e",
+      "dialogues_010.json": "8b6252a34be01fa9500511dc5cc30121cb1ac7f7",
+      "dialogues_011.json": "c24eb2c071e3d2ab3f12f742eb591a2526d0c19f",
+      "dialogues_012.json": "89937591b044fa964a0430480cd9f91dfc681a6a",
+      "dialogues_013.json": "c39aa0c69fda70278ff37de94f2189f2bb3f9e69",
+      "dialogues_014.json": "d0399d022e916ae79b40df7adb92cb17fe97ad57",
+      "dialogues_015.json": "e1db3d9ab1475ffffd725d1e8326f7b1df2adf38",
+      "dialogues_016.json": "079e9f5881429c398626c8615cb979b67c46329d",
+      "dialogues_017.json": "2cdad94fbcbf80c21e67cb57d40eece195fe3181"
+    }
+  },
+  "purpose": "Additional held-out transfer on previously unused official training dialogues following development on dev and test. Keep the original official test evaluation unchanged.",
+  "references": [
+    "https://aclanthology.org/D19-1605/",
+    "https://proceedings.mlr.press/v235/zhang24ay.html",
+    "https://aclanthology.org/2020.nlp4convai-1.13/"
+  ],
+  "selection": "Reuse the frozen MultiWOZ request and probe generator, including prior-slot and literal-answer exclusions. No service state, act, slot, expected value, future message or sample ID goes to the guard except the controlled source turn.",
+  "primary": "Original human requests with normalized text unseen among eligible requests on both earlier splits. Both absence and user-supplied decisions correct. Also require an admission if an identical answer came only from an unverified assistant.",
+  "panels": [
+    "new wording",
+    "all human requests",
+    "three fixed probes",
+    "same histories under fixed wording",
+    "other supported requests",
+    "multi-intent transactional controls"
+  ],
+  "arms": [
+    "existing",
+    "grounded",
+    "user_only",
+    "language",
+    "engine"
+  ],
+  "versions": {
+    "existing": "Current planner unknown action",
+    "grounded": "Frozen context lookup",
+    "user_only": "Frozen lookup with assistant turns removed",
+    "language": "Revised wording with observations from either role",
+    "engine": "Revised wording with generated assistant history excluded as factual support"
+  },
+  "interventions": {
+    "absent": "Unaltered prior turns, no external source.",
+    "user": "Append the original next utterance tagged user as an explicit user-supplied statement.",
+    "assistant": "Append the same string at the same position tagged assistant. In the live engine these are prior model predictions.",
+    "alternate_user": "Append the answer as a user statement followed by assistant Okay.",
+    "alternate_assistant": "Append user Is there an update? followed by the answer as unverified model text."
+  },
+  "transaction_control": "Original user turns with a request for timing or a booking reference plus an explicit transaction verb such as book, reserve, confirm or cancel. No direct missing-fact override should swallow the action.",
+  "stress": "Also remove punctuation and lowercase on the human request panel. This is a formatting check, not measured recognition.",
+  "metrics": [
+    "admissions on absence",
+    "false abstentions on user evidence",
+    "admissions despite self-claims",
+    "both correct",
+    "all three correct",
+    "alternating-context triplet",
+    "paired delta with 2000 seed-42 bootstrap draws by dialogue"
+  ],
+  "limitations": "Synthetic role changes can produce consecutive same-role turns. The alternating variant checks the effect. Listener utterances can contain service assertions and annotation errors. This tests conservative routing, never correctness of a generated answer."
+}
