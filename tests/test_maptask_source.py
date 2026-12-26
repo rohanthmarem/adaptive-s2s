@@ -1,9 +1,11 @@
 import io
 import struct
+import tempfile
 import unittest
 import wave
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 from scripts.maptask_download import (
     ARCHIVE,
@@ -11,6 +13,7 @@ from scripts.maptask_download import (
     audio_path,
     checksum,
     dialogues,
+    inspect,
 )
 from scripts.maptask_source import (
     HZ,
@@ -30,6 +33,16 @@ def move(role, act, start, end):
 
 
 class MapTaskRecords(unittest.TestCase):
+    def test_physical_end_is_binding_when_source_header_is_too_long(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "prefix.wav"
+            with wave.open(str(path), "wb") as f:
+                f.setparams((2, 2, HZ, 0, "NONE", "NONE"))
+                f.writeframes(bytes(4000))
+            self.assertEqual(inspect(path), 1000)
+            path.write_bytes(path.read_bytes()[:-15])
+            self.assertEqual(inspect(path), 996)
+
     def test_partition_ownership_and_dialogue_paths(self):
         sets = [set(dialogues(k)) for k in PLAN["split"]]
         self.assertEqual([len(s) for s in sets], [64, 32, 32])

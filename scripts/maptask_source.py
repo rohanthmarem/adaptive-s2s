@@ -244,16 +244,18 @@ def example(m, moves, intervals, info):
     return {"id": key, "text": " ".join(m.words)}, meta, {"id": key, **annotation(m, moves)}
 
 
-def assignment(audio, intervals):
+def assignment(audio, intervals, available=None):
     if sys.byteorder != "little":
         raise RuntimeError("Expected native little-endian PCM")
+    if available is None:
+        available = audio.getnframes()
     stats = {}
     for role in ("g", "f"):
         scores = []
         for lo, hi in intervals[role]:
             mid = (lo + hi) // 2
             a, b = mid - 600, mid + 600
-            if hi - lo < 1400 or a < 0 or b > audio.getnframes():
+            if hi - lo < 1400 or a < 0 or b > available:
                 continue
             if any(x < b and y > a for x, y in intervals[opposite(role)]):
                 continue
@@ -344,13 +346,18 @@ def build(z, metadata, part, pilot=False, inventory=False):
                 rows[row[0]["id"]] = tuple(map(encode, row))
             continue
         raw = audio_path(d)
-        if not pilot and (checksum(raw) != expected[d]["sha256"] or inspect(raw) != expected[d]["frames"]):
+        available = inspect(raw)
+        if not pilot and (checksum(raw) != expected[d]["sha256"] or available != expected[d]["frames"]):
             raise ValueError("Source WAV changed")
         with wave.open(str(raw), "rb") as audio:
-            channels = assignment(audio, intervals)
+            channels = assignment(audio, intervals, available)
+            if available < audio.getnframes():
+                channels["physical_frames"] = available
+                channels["declared_frames"] = audio.getnframes()
+                moves = [m for m in moves if m.end <= available]
             diagnostics[d] = channels
             for m in wanted:
-                if m.end > audio.getnframes():
+                if m.end > available:
                     removed["outside_source"] += 1
                     continue
                 row = example(m, moves, intervals, info)

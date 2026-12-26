@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import struct
 import urllib.request
 import wave
 from pathlib import Path
@@ -103,7 +104,17 @@ def inspect(path):
             raise ValueError("Empty dialogue")
         f.setpos(n - 1)
         if len(f.readframes(1)) != 4:
-            raise ValueError("Truncated dialogue")
+            with path.open("rb") as raw:
+                header = raw.read(44)
+            if header[36:40] != b"data" or struct.unpack_from("<I", header, 40)[0] != 4 * n:
+                raise ValueError("Unrecognized truncated source")
+            available = (path.stat().st_size - 44) // 4
+            if not 0 < available < n:
+                raise ValueError("Invalid dialogue length")
+            f.setpos(available - 1)
+            if len(f.readframes(1)) != 4:
+                raise ValueError("Unusable dialogue prefix")
+            return available
         return n
 
 
