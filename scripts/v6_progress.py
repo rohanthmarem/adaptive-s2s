@@ -142,6 +142,55 @@ def pair_metrics(arms, reference):
     return [f"{name} · {n}" for name, n in zip(PAIR_LABELS, counts, strict=True)]
 
 
+def listener_emphasis(report):
+    labels = {"shape": "Word shape", "duration": "Add timing", "raw": "Raw acoustics", "v5": "v5",
+              "alpha157": "v6 · int8", "unit232": "v6 · 9 layers", "scale232": "v6 · 12 layers",
+              "chosen": "Selected v6", "frozen_gate": "Fixed cue head"}
+    design = read("libri_protocol")
+    scores = report["results"]
+    required = set(design["features"]) | {"frozen_gate"}
+    if (report["primary"] != design["primary"] or set(scores) not in (required, required - {"chosen"})
+            or set(report["cues"]["decisions"]) != set(design["gates"])):
+        raise ValueError("Unmatched reader experiment")
+    rows, picks, alerts = [], [], []
+    v5 = scores["v5"]["paired_v5"]["mean"]
+    for name, label in labels.items():
+        if name not in scores:
+            continue
+        data = scores[name]
+        paired = data["paired_v5"]
+        held, swapped, shared = data["held"], data["swap"], data["authors"]
+        if (paired["readers"] != design["speaker_ids"] or shared["turns"] != design["splits"]["test"]
+                or not math.isclose(paired["mean"] - v5, paired["delta"], abs_tol=1e-10)
+                or any(v["turns"] != design["utterances"] or v["words"] != design["words"]
+                       or v["has_vote"] != scores["v5"]["held"]["has_vote"] for v in (held, swapped))):
+            raise ValueError("Inconsistent reader samples")
+        values = [paired["mean"], held["pearson"], held["within_pearson"], held["four_plus_pearson"],
+                  swapped["pearson"], shared["pearson"]]
+        detail = f'{paired["wins"]}/{paired["readers"]} readers above v5'
+        item = row(name, values, [paired["ci95"], None, None, None, None, None], detail, label, signed=True)
+        item["paired"] = [paired["delta95"], None, None, None, None, None]
+        rows.append(item)
+        picks.append(row(name, [held["top1_hit"], swapped["top1_hit"], held["top1_mass"], held["chance_mass"]],
+                         detail=f'{held["has_vote"]} readings with votes', label=label))
+    for name in design["gates"]:
+        result = report["cues"]["decisions"][name]
+        n = result["calls"]
+        if not math.isclose(result["rate"], n / design["utterances"]):
+            raise ValueError("Unexpected alert rate")
+        alerts.append(row(name, [result["rate"], result["among_strongest"], result["mean_vote"],
+                                 result["no_vote"] / n if n else None, result["agreement"]],
+                          detail=f'{n:,} calls · {result["no_vote"]:,} received no votes', label=name.capitalize()))
+    return [
+        {"id": "libri", "label": "Emphasis", "rows": rows, "unit": "correlation", "baseline": "v5",
+         "metrics": ["Reader mean", "All words", "Within turn", "4+ listeners", "Rotated", "Shared readers"]},
+        {"id": "libri_top", "label": "Top word", "rows": picks, "baseline": "v5",
+         "metrics": ["Top word", "Rotated", "Mean vote", "Random vote"]},
+        {"id": "libri_gate", "label": "Live rules", "rows": alerts,
+         "metrics": ["Coverage", "Top word", "Mean vote", "No votes", "Hits per turn"]},
+    ]
+
+
 def qwen_sections(report, split="dev"):
     if report["part"] != split:
         raise ValueError("Unexpected Qwen split")
@@ -771,7 +820,7 @@ SUITES = {
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
-    "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
+    "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
@@ -806,6 +855,8 @@ def panels():
         result.append(capacity_section(sized))
     if (ROOT / "pruning.json").exists():
         result.append(prune_section(read("pruning")))
+    if (ROOT / "libri.json").exists():
+        result.extend(listener_emphasis(read("libri")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

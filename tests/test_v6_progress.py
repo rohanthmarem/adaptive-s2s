@@ -359,3 +359,18 @@ def test_pruning_tracks_routes_and_never_scores_emotions_from_cosine(report):
     result["audit"]["greedy"]["score"] -= .1
     with pytest.raises(ValueError, match="pruning"):
         report.prune_section(result)
+
+
+def test_emphasis_uses_reader_not_word_intervals(report):
+    result = report.read("libri")
+    panel, picks, alerts = report.listener_emphasis(result)
+    main = next(r for r in panel["rows"] if r["id"] == "unit232")
+    record = result["results"]["unit232"]
+    assert main["values"][0] == record["paired_v5"]["mean"]
+    assert main["values"][1] == record["held"]["pearson"]
+    assert main["paired"][0] == record["paired_v5"]["delta95"]
+    assert len(picks["rows"]) == len(panel["rows"])
+    assert alerts["rows"][0]["values"][0] == result["cues"]["decisions"]["gap"]["rate"]
+    record["paired_v5"]["readers"] -= 1
+    with pytest.raises(ValueError, match="reader"):
+        report.listener_emphasis(result)
