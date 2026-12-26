@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter_ns
 
 from benchmark_reasoning import EXPERIMENT, describe_us, digest, source_hashes
-from benchmark_reasoning_numeric import count, grade
+from benchmark_reasoning_numeric import count, grade, run_arm, signature
 from reasoning_confusions import Channel, gated, retention_threshold
 from reasoning_numeric_references import PUBLIC, clean_test_csv, labeled_question
 
@@ -186,7 +186,22 @@ def summary(rows, n_speakers):
     }
 
 
-def heldout(test, speakers, fold, prior, models, thresholds, counts, durations):
+def change(item):
+    decoded = signature("numeric", item.text)
+    if not decoded or item.slots[0] != decoded[0]:
+        return "operation_or_intent"
+    if item.slots[0] == "convert" and item.slots[2:] != decoded[2:]:
+        return "unit"
+    numerical = (1,) if item.slots[0] == "convert" else (1, 2)
+    different = [i for i in numerical if decoded[i] != item.slots[i]]
+    if any((decoded[i] < 0) != (item.slots[i] < 0) for i in different):
+        return "changed_sign"
+    if not different:
+        return "unscored_or_output"
+    return "one_amount" if len(different) == 1 else "both_amounts"
+
+
+def heldout(test, speakers, fold, prior, models, thresholds, counts, durations, errors):
     direct = []
     for i, r in enumerate(test):
         t = r["asr_transcription"]
@@ -200,10 +215,17 @@ def heldout(test, speakers, fold, prior, models, thresholds, counts, durations):
         novel = utterance(r) not in prior
         original = replace(item, text=r["formatted_transcription"])
         category = "control" if item.kind == "control" else "target"
+        recognized = grade(item, "numeric", plan)
+        if recognized not in ("deferred", "clarified", "correct"):
+            errors[change(item)] += 1
+        frozen_asr = grade(item, *run_arm("frozen", item.text))
+        frozen_clean = grade(original, *run_arm("frozen", original.text))
         for pop in ("all", "novel") if novel else ("all",):
             for mode, label in (
                 ("clean", grade(original, "numeric", plan_numeric(original.text))),
-                ("asr", grade(item, "numeric", plan)),
+                ("asr", recognized),
+                ("frozen_asr", frozen_asr),
+                ("frozen_clean", frozen_clean),
                 ("guarded", grade(item, "numeric", decision)),
             ):
                 count(counts[pop][mode][category], label)
@@ -255,6 +277,7 @@ def analyze():
     persons = speaker_map(rows)
     direct = []
     folds = []
+    errors = Counter()
     counts = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
     durations = defaultdict(list)
     for fold in range(FOLDS):
@@ -266,7 +289,7 @@ def analyze():
             Channel.train(pairs, strength, shuffle=SPEC["grouping"]["seed"] + fold),
         )
         n, thresholds = cutoffs(models, cal)
-        selected = heldout(test, persons, fold, old_text, models, thresholds, counts, durations)
+        selected = heldout(test, persons, fold, old_text, models, thresholds, counts, durations, errors)
         direct.extend(selected)
         folds.append(
             {
@@ -289,6 +312,7 @@ def analyze():
         "training": digest(Path(__file__).with_name("reasoning_confusions.py")),
         "source": source_hashes(),
         "folds": folds,
+        "asr_error_groups": errors,
         "counts": counts,
         "timing": {k: describe_us(v) for k, v in durations.items()},
         "all": summary(direct, len(persons)),

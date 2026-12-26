@@ -72,6 +72,17 @@ def test_reference_temperature_formula_is_independently_anchored_at_absolute_zer
     assert temperature(Fraction(-1), "Kelvin", "Celsius") is None
 
 
+def test_metric_volumes_do_not_require_a_customary_system():
+    slots = {"unit1": "liter", "unit2": "milliliter", "amount": 7}
+
+    def reference(a):
+        return labeled_question(0, "", {"intent": "UnitConversion", "slots": a}).gold
+
+    assert reference(slots) == 7000
+    assert reference(dict(slots, unit2="liter", unit1="milliliter")) == Fraction(7, 1000)
+    assert reference(dict(slots, unit1="quart")) is None
+
+
 def test_counterfactuals_change_once_and_recompute_all_slots():
     trial = labeled_question(
         1,

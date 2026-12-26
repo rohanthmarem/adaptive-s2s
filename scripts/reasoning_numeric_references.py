@@ -119,6 +119,9 @@ def labeled_question(i, text, sem):
                 target,
                 key,
             )
+        if {source, target} == {"liter", "milliliter"}:
+            value = a * 1000 if source == "liter" else a / 1000
+            return Trial(i, text, intent, "metric_volume", value, target, key)
         if {source, target} <= VOLUMES:
             return Trial(i, text, intent, "unmarked_volume", None, target, key)
     if intent not in PUBLIC["timers"]["controls"]:
