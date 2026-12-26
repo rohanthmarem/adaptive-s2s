@@ -4,6 +4,8 @@ SENTENCE_END = re.compile(r"[.!?…]+[\"')\]]*\s")
 CLAUSE_END = re.compile(r"[,;:—–]\s")
 WORD_END = re.compile(r"\S+\s")
 MARKUP = re.compile(r"[*_#`>|]+")
+POSSIBLE_END = re.compile(r"[.!?…][\"')\]]*$|[,;:—–]$")
+AMBIGUOUS_END = re.compile(r"(?:\d[.,:]|\b(?:mr|mrs|ms|dr|prof|sr|jr|st|mt|vs|[a-z])\.)$", re.IGNORECASE)
 
 
 TYPOGRAPHY = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
@@ -25,27 +27,35 @@ class PhraseSplitter:
         self.min_words = min_words
         self.first_max_words = first_max_words
 
-    def _cut(self) -> int:
+    def _cut(self, text: str) -> int:
         floor = self.first_min_words if self.emitted == 0 else self.min_words
-        for match in SENTENCE_END.finditer(self.buffer):
-            if len(self.buffer[: match.end()].split()) >= min(floor, 2):
+        for match in SENTENCE_END.finditer(text):
+            if len(text[: match.end()].split()) >= min(floor, 2):
                 return match.end()
         if self.emitted == 0:
-            for match in CLAUSE_END.finditer(self.buffer):
-                if len(self.buffer[: match.end()].split()) >= floor:
+            for match in CLAUSE_END.finditer(text):
+                if len(text[: match.end()].split()) >= floor:
                     return match.end()
             if self.first_max_words:
-                return self._word_cut(self.first_max_words)
+                for count, match in enumerate(WORD_END.finditer(text), 1):
+                    if count == self.first_max_words:
+                        return match.end()
         return -1
 
-    def _word_cut(self, words: int) -> int:
-        boundaries = [m.end() for m in WORD_END.finditer(self.buffer)]
-        return boundaries[words - 1] if len(boundaries) >= words else -1
+    def preview(self) -> str | None:
+        if not POSSIBLE_END.search(self.buffer) or AMBIGUOUS_END.search(self.buffer):
+            return None
+        if plain_typography(self.buffer).count('"') % 2:
+            return None
+        candidate = self.buffer + " "
+        if self._cut(candidate) == len(candidate):
+            return speakable(self.buffer) or None
+        return None
 
     def feed(self, piece: str) -> list[str]:
         self.buffer += piece
         out = []
-        while (cut := self._cut()) > 0:
+        while (cut := self._cut(self.buffer)) > 0:
             phrase = speakable(self.buffer[:cut])
             self.buffer = self.buffer[cut:]
             if phrase:

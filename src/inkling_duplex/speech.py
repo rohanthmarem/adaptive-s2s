@@ -1,5 +1,9 @@
 import os
 import sys
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextvars import ContextVar
+from threading import Event
 from types import SimpleNamespace
 
 import numpy as np
@@ -24,6 +28,78 @@ WARM_PHRASES = (
     "Sure, here is a quick answer.",
     "Start with something simple, then build up slowly as you get more comfortable with it.",
 )
+_speech_current: ContextVar[Callable[[], bool] | None] = ContextVar("speech_current", default=None)
+
+
+class PhraseSynthesis:
+    def __init__(
+        self,
+        pool: ThreadPoolExecutor,
+        synthesize: Callable[[str], np.ndarray],
+        publish: Callable[[str, np.ndarray], None],
+        is_current: Callable[[], bool],
+        cancel: Callable[[], None] | None = None,
+    ):
+        self.pool = pool
+        self.synthesize = synthesize
+        self.publish = publish
+        self.is_current = is_current
+        self.cancel = cancel
+        self.pending: tuple[str, Future, Event] | None = None
+        self.confirmed: list[Future] = []
+
+    def _discard(self):
+        if self.pending is not None:
+            _, future, rejected = self.pending
+            self.pending = None
+            rejected.set()
+            if not future.cancel() and self.cancel and self.is_current() and future.running():
+                self.cancel()
+
+    def _render(self, phrase: str, rejected: Event | None = None):
+        def current():
+            return (rejected is None or not rejected.is_set()) and self.is_current()
+
+        if not current():
+            return None
+        token = _speech_current.set(current)
+        try:
+            return self.synthesize(phrase)
+        finally:
+            _speech_current.reset(token)
+
+    def preview(self, phrase: str | None):
+        if self.pending is not None and self.pending[0] == phrase:
+            return
+        self._discard()
+        if phrase and self.cancel is not None and self.is_current():
+            rejected = Event()
+            self.pending = phrase, self.pool.submit(self._render, phrase, rejected), rejected
+
+    def _deliver(self, phrase: str, preview: Future | None):
+        if not self.is_current():
+            return
+        audio = preview.result() if preview is not None else self._render(phrase)
+        if audio is not None and len(audio) and self.is_current():
+            self.publish(phrase, audio)
+
+    def submit(self, phrase: str) -> bool:
+        if not self.is_current():
+            self._discard()
+            return False
+        preview = None
+        if self.pending is not None and self.pending[0] == phrase:
+            _, preview, _ = self.pending
+            self.pending = None
+        else:
+            self._discard()
+        self.confirmed.append(self.pool.submit(self._deliver, phrase, preview))
+        return True
+
+    def finish(self):
+        self._discard()
+        for job in self.confirmed:
+            job.result()
 
 
 def warm_recognizer(recognizer, voice):
@@ -244,12 +320,27 @@ class TorchVoice:
 class KokoroOnnxVoice:
     """Local Kokoro-82M ONNX TTS backed by adaptive_s2s.tts.KokoroTTS with calibrated StyleDirective speed."""
 
-    def __init__(self, voice: str = "af_heart", speed: float = 1.0, model_path=None, voices_path=None):
+    def __init__(
+        self, voice: str = "af_heart", speed: float = 1.0, model_path=None, voices_path=None, *,
+        cpu_threads: int | None = None, cpu_bundle=None,
+    ):
         from adaptive_s2s.tts import KokoroTTS
 
-        self.tts = KokoroTTS(model_path=model_path, voices_path=voices_path)
+        if cpu_bundle is None and model_path is None:
+            cpu_bundle = os.environ.get("INKLING_KOKORO_CPU")
+        if cpu_threads is None:
+            cpu_threads = min(3 if cpu_bundle else 4, os.cpu_count() or 1)
+        self.tts = KokoroTTS(model_path=model_path, voices_path=voices_path, cpu_threads=cpu_threads, cpu_bundle=cpu_bundle)
         self.voice = voice
         self.speed = speed
+        self._ready = False
+
+    def warm(self) -> None:
+        if not self._ready:
+            self.synthesize(WARM_PHRASES[0])
+
+    def cancel(self) -> None:
+        self.tts.cancel()
 
     def synthesize(self, text: str, style=None) -> np.ndarray:
         from adaptive_s2s.types import VoiceControls
@@ -260,8 +351,10 @@ class KokoroOnnxVoice:
         if style is not None and getattr(style, "speed", None) is not None:
             target_speed = float(np.clip(self.speed * float(style.speed), 0.85, 1.15))
         controls = VoiceControls(voice=self.voice, speed=target_speed)
-        samples, sr = self.tts.synthesize(text, controls)
-        return to_rate(samples, sr, OUTPUT_RATE)
+        samples, sr = self.tts.synthesize(text, controls, is_current=_speech_current.get())
+        if len(samples):
+            self._ready = True
+        return samples if sr == OUTPUT_RATE else to_rate(samples, sr, OUTPUT_RATE)
 
 
 class WhisperWordRecognizer:

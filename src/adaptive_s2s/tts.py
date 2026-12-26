@@ -3,20 +3,23 @@
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Callable
+from contextvars import ContextVar
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 
 from .config import DEFAULT_POLICY, PolicyConfig
-from .textutil import sentences
+from .textutil import tokens
 from .types import VoiceControls
 
 CACHE = Path.home() / ".cache/adaptive-s2s/kokoro"
+SAMPLE_RATE = 24000
+_active_run = ContextVar("kokoro_run", default=None)
+SENTENCE_GAP = re.compile(r"""(?<=[.!?])\s+|(?<=[.!?]["')\]”’])\s+""")
 
-# Kokoro does not deliver the speed it is asked for. Small changes are partly lost (asking for 0.90x
-# gives about 0.95x) and large ones overshoot. This table maps the engine's `speed` argument to the
-# speed measured in the audio (speaking time against the same words at 1.0x). Measured on this
-# project's Mac with the voice `af_heart` and four sentences. Re-measure with `s2s calibrate-tts`.
 DEFAULT_SPEED_CALIBRATION: list[tuple[float, float]] = [
     (0.6, 0.585), (0.7, 0.682), (0.8, 0.793), (0.9, 0.946), (1.0, 1.0),
     (1.1, 1.049), (1.2, 1.133), (1.3, 1.208), (1.4, 1.512),
@@ -35,11 +38,25 @@ def calibration_path(voice: str) -> Path:
 
 
 class KokoroTTS:
-    def __init__(self, model_path=None, voices_path=None, calibrate: bool = True):
-        self.model_path = Path(model_path or CACHE / "kokoro-v1.0.onnx")
+    def __init__(
+        self, model_path=None, voices_path=None, calibrate: bool = True, *,
+        cpu_threads: int = 0, cpu_bundle: str | Path | None = None,
+    ):
+        from onnxruntime import RunOptions
+
+        if cpu_threads < 0:
+            raise ValueError("cpu_threads must be nonnegative")
+        if cpu_bundle and model_path:
+            raise ValueError("Select either a model_path or a cpu_bundle")
+        self.cpu_bundle = Path(cpu_bundle).expanduser().resolve() if cpu_bundle else None
+        self.model_path = self.cpu_bundle / "kokoro.onnx" if self.cpu_bundle else Path(model_path or CACHE / "kokoro-v1.0.onnx")
         self.voices_path = Path(voices_path or CACHE / "voices-v1.0.bin")
         self.calibrate = calibrate
+        self.cpu_threads = cpu_threads
         self._model = None
+        self._load_lock = Lock()
+        self._run_lock = Lock()
+        self._run = RunOptions()
         self._tables: dict[str, list[tuple[float, float]]] = {}
 
     def _table(self, voice: str) -> list[tuple[float, float]]:
@@ -61,30 +78,83 @@ class KokoroTTS:
         return float(np.interp(target, realised, requested))
 
     def _load(self):
+        with self._load_lock:
+            if self._model is None:
+                self._model = self._create_model()
+            return self._model
+
+    def _create_model(self):
+        library = self.cpu_bundle / "synthesis.dylib" if self.cpu_bundle else None
+        if library and (not library.is_file() or not self.model_path.is_file()):
+            raise RuntimeError(f"Incomplete Kokoro bundle at {self.cpu_bundle}, run scripts/build_synthesis_cpu.py")
         for path in (self.model_path, self.voices_path):
             if not path.is_file():
                 raise RuntimeError(f"Missing {path}; run s2s fetch-models")
-        if self._model is None:
-            from kokoro_onnx import Kokoro
+        import onnxruntime as ort
+        from kokoro_onnx import Kokoro
 
-            self._model = Kokoro(str(self.model_path), str(self.voices_path))
-        return self._model
+        try:
+            from kokoro_onnx.session import resolve_providers
+        except ImportError:
+            if self.cpu_bundle:
+                raise RuntimeError("The synthesis bundle requires kokoro-onnx with session support") from None
+            return Kokoro(str(self.model_path), str(self.voices_path))
 
-    def synthesize(self, text: str, voice: VoiceControls, cfg: PolicyConfig = DEFAULT_POLICY) -> tuple[np.ndarray, int]:
+        class SpeechSession(ort.InferenceSession):
+            def run(self, output_names, input_feed, run_options=None):
+                return super().run(output_names, input_feed, run_options or _active_run.get())
+
+        providers = ["CPUExecutionProvider"] if self.cpu_bundle else resolve_providers()
+        options = ort.SessionOptions()
+        if library:
+            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+            options.register_custom_ops_library(str(library))
+        if providers == ["CPUExecutionProvider"]:
+            options.intra_op_num_threads = self.cpu_threads
+        session = SpeechSession(str(self.model_path), options, providers=providers)
+        return Kokoro.from_session(session, str(self.voices_path))
+
+    def cancel(self) -> None:
+        from onnxruntime import RunOptions
+
+        with self._run_lock:
+            self._run.terminate = True
+            self._run = RunOptions()
+
+    def synthesize(
+        self, text: str, voice: VoiceControls, cfg: PolicyConfig = DEFAULT_POLICY, *,
+        is_current: Callable[[], bool] | None = None,
+    ) -> tuple[np.ndarray, int]:
         """Speak `text`. `voice.speed` is the speed wanted in the audio, not the raw engine setting."""
+        with self._run_lock:
+            run = self._run
+        if is_current is not None and not is_current():
+            return np.empty(0, dtype=np.float32), SAMPLE_RATE
         model = self._load()
         speed = self.engine_speed(voice.speed, voice.voice)
-        pause = np.zeros(round(24000 * cfg.base_pause_ms * voice.pause_scale / 1000), dtype=np.float32)
         chunks: list[np.ndarray] = []
-        sr = 24000
-        for sentence in sentences(text):
-            samples, rate = model.create(sentence, voice=voice.voice, speed=speed, lang="en-us")
-            if rate != sr:
-                raise RuntimeError(f"Kokoro returned {rate} Hz, expected {sr} Hz")
-            if chunks:
-                chunks.append(pause)
-            chunks.append(np.asarray(samples, dtype=np.float32).reshape(-1))
-        return (np.concatenate(chunks) if chunks else np.empty(0, dtype=np.float32)), sr
+        sr = SAMPLE_RATE
+        token = _active_run.set(run)
+        try:
+            for sentence in SENTENCE_GAP.split(text.strip()):
+                if run.terminate:
+                    break
+                if not tokens(sentence):
+                    continue
+                samples, rate = model.create(sentence, voice=voice.voice, speed=speed, lang="en-us")
+                if rate != sr:
+                    raise RuntimeError(f"Kokoro returned {rate} Hz, expected {sr} Hz")
+                if chunks:
+                    chunks.append(np.zeros(round(sr * cfg.base_pause_ms * voice.pause_scale / 1000), dtype=np.float32))
+                chunks.append(np.asarray(samples, dtype=np.float32).reshape(-1))
+        except Exception:
+            if not run.terminate:
+                raise
+        finally:
+            _active_run.reset(token)
+        if run.terminate or not chunks:
+            return np.empty(0, dtype=np.float32), sr
+        return (chunks[0] if len(chunks) == 1 else np.concatenate(chunks)), sr
 
 
 def measure_speed_calibration(
