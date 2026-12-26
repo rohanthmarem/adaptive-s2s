@@ -24,7 +24,7 @@ def tokenize(audio, path, transcript=None, chunk=1):
         stream.push(audio[start * SAMPLES : min(start + chunk, n) * SAMPLES])
     words = transcript.words if transcript else []
     hidden = torch.cat(stream.segments, dim=1)[0] if n else torch.empty(0, units.weight.size(1))
-    timeline = units.timeline(hidden, words)
+    timeline = runtime.timeline(hidden, words, units)
     for word, original in zip(timeline["words"], words, strict=True):
         word["prob"] = original.prob
     return {

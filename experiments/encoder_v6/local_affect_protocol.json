@@ -1,0 +1,18 @@
+{
+  "source": "CREMA-D and RAVDESS matched spoken utterances",
+  "task": "Detect changes across repeated readings by the same speaker of the same sentence",
+  "type": "synthetic sequence of real acted clips",
+  "selection": "none",
+  "order_seed": 20261226,
+  "order": ["shuffle_within_speaker_sentence", "reverse_same_permutation"],
+  "minimum_distinct_labels": 2,
+  "input": "16 kHz mono, nonoverlapping complete ticks from each clip, two silent ticks between clips",
+  "encoder_state": "continuous across every sequence",
+  "primary": "actor accuracy after a label change, known corpus label mask",
+  "secondary": ["strict_listener_majority", "unrestricted_actor_accuracy", "all_positions"],
+  "reference": "all ticks through each final annotated tick",
+  "arms": ["prefix", "trailing_32", "known_span", "independent_reset"],
+  "tick_ms": 80,
+  "intervals": "paired by speaker, 10000 draws",
+  "caveat": "Known evaluation boundaries. Sequence targets are performances and listener votes, not private feelings."
+}

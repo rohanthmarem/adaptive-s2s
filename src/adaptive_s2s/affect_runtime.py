@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .acoustic_tokens import AcousticUnits
+from .acoustic_tokens import TICK_MS, AcousticUnits
 from .causal_frontend import CausalSpeechStem
 from .causal_prosody import (
     AFFECT_LABELS,
@@ -77,13 +77,47 @@ class AffectRuntime:
     def stream(self):
         return AffectStream(self)
 
-    def predict(self, hidden: torch.Tensor):
-        mask = torch.ones(hidden.shape[:2], dtype=torch.bool)
+    def probabilities(self, hidden: torch.Tensor, mask: torch.Tensor):
         features = self.model.pool(hidden, mask)
         scores = torch.lerp(self.model.head(features), self.model.listener(features), self.listener_weight)
-        probs = torch.softmax(scores[0] / self.temperature + self.bias, dim=0)
+        return torch.softmax(scores / self.temperature + self.bias, dim=-1)
+
+    def describe(self, probs: torch.Tensor):
         valence, arousal = (probs @ self.anchors).tolist()
         return {"probs": dict(zip(AFFECT_LABELS, probs.tolist(), strict=True)), "valence": valence, "arousal": arousal}
+
+    def predict(self, hidden: torch.Tensor):
+        mask = torch.ones(hidden.shape[:2], dtype=torch.bool)
+        return self.describe(self.probabilities(hidden, mask)[0])
+
+    @torch.inference_mode()
+    def window_probabilities(self, hidden, spans):
+        if hidden.ndim != 2 or any(not 0 <= a < b <= len(hidden) for a, b in spans):
+            raise ValueError("Expected completed, nonempty spans")
+        if not spans:
+            return hidden.new_empty((0, len(AFFECT_LABELS)))
+        results = []
+        for start in range(0, len(spans), 64):
+            first, end = torch.tensor(spans[start:start + 64]).T
+            offsets = torch.arange(int((end - first).max()))
+            ticks = first[:, None] + offsets
+            valid = ticks < end[:, None]
+            batch = hidden[ticks.masked_fill(~valid, 0)]
+            results.append(self.probabilities(batch, valid))
+        return torch.cat(results)
+
+    def timeline(self, hidden: torch.Tensor, words: list[Word], units: AcousticUnits):
+        result = units.timeline(hidden, words)
+        spans, covered = [], []
+        for word in result["words"]:
+            end = min(len(hidden), int((word["end"] * 1000 + 1e-6) // TICK_MS))
+            if end * TICK_MS > word["start"] * 1000 + 1e-6:
+                spans.append((max(0, end - 32), end))
+                covered.append(word)
+        probabilities = self.window_probabilities(hidden, spans)
+        for word, (a, b), probs in zip(covered, spans, probabilities, strict=True):
+            word["affect"] = {"pool_start_ms": a * TICK_MS, "pool_end_ms": b * TICK_MS, **self.describe(probs)}
+        return result
 
 
 class AffectStream:
@@ -137,7 +171,7 @@ class AffectStream:
         if not units or not self.segments:
             return None
         timings = [Word(text, float(start), float(end)) for text, start, end in words]
-        return units.timeline(torch.cat(self.segments, dim=1)[0], timings)
+        return self.runtime.timeline(torch.cat(self.segments, dim=1)[0], timings, units)
 
     @torch.inference_mode()
     def ranking(self, base: dict[str, float]):
