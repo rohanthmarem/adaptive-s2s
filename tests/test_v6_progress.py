@@ -156,3 +156,24 @@ def test_tabs_partition_the_experiments(report):
     assert groups["tone"] == "Tokens"
     assert groups["decoder"] == "Reply"
     assert all(groups[k] for k in groups)
+
+
+def test_bounded_event_replay_tolerates_only_tiny_numerical_drift(report, monkeypatch, tmp_path):
+    import json
+
+    base = report.read("events_67")
+    monkeypatch.setattr(report, "ROOT", tmp_path)
+    (tmp_path / "events_67.json").write_text(json.dumps(base))
+    copy = tmp_path / "events_repeat.json"
+    seen = report.event_section()
+    base["models"]["v5_2"]["laugh"]["average_precision"] += 1e-7
+    copy.write_text(json.dumps(base))
+    assert seen == report.event_section()
+    base["models"]["v5_2"]["laugh"]["average_precision"] += 1e-5
+    copy.write_text(json.dumps(base))
+    with pytest.raises(ValueError, match="event scores"):
+        report.event_section()
+    base["encoders"]["v5"] = "different"
+    copy.write_text(json.dumps(base))
+    with pytest.raises(ValueError, match="v5"):
+        report.event_section()

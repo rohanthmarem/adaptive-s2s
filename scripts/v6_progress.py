@@ -164,7 +164,7 @@ def pair_section():
 
 
 def event_section():
-    rows, base = {}, read("events_67")
+    rows, identities, base = {}, {}, read("events_67")
     for path in sorted(ROOT.glob("events_*.json")):
         data = read(path.stem)
         if any(data.get(key) != base[key] for key in ("held_sha", "training_sha", "protocol", "split")):
@@ -172,7 +172,11 @@ def event_section():
         for name, event in data["models"].items():
             if name.endswith("_2"):
                 values = [event[k]["average_precision"] for k in ("filled_pause", "word_end", "overlap", "laugh")]
-                merge(rows, name, row(name.removesuffix("_2"), values))
+                model = name.removesuffix("_2")
+                merge(identities, model, "frames" if model == "frames" else data["encoders"][model])
+                original = rows.setdefault(name, row(model, values))
+                if any(abs(x - y) > 1e-6 for x, y in zip(original["values"], values, strict=True)):
+                    raise ValueError(f"Different event scores for {model}")
     ordered = sorted(rows.values(), key=lambda r: (not r["control"], r["id"]))
     return {"id": "event", "label": "Events", "metrics": ["Filled pause", "Word end", "Overlap", "Laughter"],
             "rows": ordered}
