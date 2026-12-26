@@ -1,0 +1,390 @@
+{
+  "artifacts": [
+    {
+      "mtime_utc": "2026-12-26T20:27:54+00:00",
+      "path": "experiments/reasoning/mapaction_protocol.json",
+      "sha256": "46339c50921dee8699aef9c4853ccb09e0a1212aa16850a23279340dea34cb3e"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:33:58+00:00",
+      "path": "experiments/reasoning/mapaction_inputs.json",
+      "sha256": "80bccb28300e5f9017d7c2e662ce4577432608f2d2e16bfa83f54b8eb1f5fcfa"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:41:29+00:00",
+      "path": "experiments/reasoning/mapaction_lock.json",
+      "sha256": "23f4a55526451dc48483f1f7730ba38ab114e18ca2338611d8e1d038727a7a4f"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:42:03+00:00",
+      "path": "experiments/reasoning/mapaction_dev.json",
+      "sha256": "30043f9e9246d2e59a5c42f0abe9b8fd9eb46154e405b0ef5f08e40d3caa1ba0"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:42:03+00:00",
+      "path": "out/mapaction/metrics.json",
+      "sha256": "81a62a634b32b5d0e9f6b5a9956d4c584c97054b6acb2e1ebaec54191698aaca"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:44:53+00:00",
+      "path": "scripts/mapaction_guard.py",
+      "sha256": "e969faada4d9c88db0a7a38b0dcd8d9b91669f68f36ae646b0428d52f4ce1d9f"
+    },
+    {
+      "mtime_utc": "2026-12-26T20:44:53+00:00",
+      "path": "scripts/mapaction_audit.py",
+      "sha256": "d35d33e861185957c539e3031b67acf67287e5842d1471ae7659d5f1a35dbc28"
+    }
+  ],
+  "commands": [
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard tests",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard audio",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard fit",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard calibrate",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard report",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard join",
+    "PYTHONPATH=scripts .venv/bin/python -S -m scripts.mapaction_guard audit"
+  ],
+  "decision": {
+    "false_ack": true,
+    "false_requests": true,
+    "positive_speaker_ci": false,
+    "precision": false,
+    "recall": true,
+    "strict_gain": false
+  },
+  "false_requests_by_act": {
+    "audio": {
+      "acknowledge": 34,
+      "clarify": 5,
+      "explain": 54,
+      "instruct": 19,
+      "query_w": 26,
+      "query_yn": 60,
+      "ready": 17,
+      "reply_n": 3,
+      "reply_w": 12,
+      "reply_y": 5,
+      "uncodable": 1
+    },
+    "coarse": {
+      "acknowledge": 29,
+      "clarify": 11,
+      "explain": 41,
+      "instruct": 43,
+      "query_w": 16,
+      "query_yn": 73,
+      "ready": 27,
+      "reply_n": 0,
+      "reply_w": 12,
+      "reply_y": 4,
+      "uncodable": 2
+    },
+    "current": {
+      "acknowledge": 47,
+      "clarify": 11,
+      "explain": 32,
+      "instruct": 23,
+      "query_w": 10,
+      "query_yn": 85,
+      "ready": 29,
+      "reply_n": 0,
+      "reply_w": 11,
+      "reply_y": 5,
+      "uncodable": 1
+    },
+    "direct": {
+      "acknowledge": 22,
+      "clarify": 15,
+      "explain": 35,
+      "instruct": 41,
+      "query_w": 17,
+      "query_yn": 66,
+      "ready": 19,
+      "reply_n": 1,
+      "reply_w": 11,
+      "reply_y": 4,
+      "uncodable": 2
+    },
+    "duration": {
+      "acknowledge": 93,
+      "clarify": 3,
+      "explain": 94,
+      "instruct": 4,
+      "query_w": 29,
+      "query_yn": 37,
+      "ready": 8,
+      "reply_n": 13,
+      "reply_w": 26,
+      "reply_y": 27,
+      "uncodable": 2
+    },
+    "full": {
+      "acknowledge": 37,
+      "clarify": 10,
+      "explain": 39,
+      "instruct": 32,
+      "query_w": 14,
+      "query_yn": 71,
+      "ready": 32,
+      "reply_n": 2,
+      "reply_w": 10,
+      "reply_y": 5,
+      "uncodable": 2
+    },
+    "full/exact": {
+      "acknowledge": 38,
+      "clarify": 10,
+      "explain": 39,
+      "instruct": 32,
+      "query_w": 14,
+      "query_yn": 72,
+      "ready": 30,
+      "reply_n": 2,
+      "reply_w": 9,
+      "reply_y": 5,
+      "uncodable": 2
+    },
+    "full/history_broad": {
+      "acknowledge": 52,
+      "clarify": 15,
+      "explain": 53,
+      "instruct": 31,
+      "query_w": 13,
+      "query_yn": 72,
+      "ready": 41,
+      "reply_n": 1,
+      "reply_w": 16,
+      "reply_y": 9,
+      "uncodable": 0
+    },
+    "full/history_exact": {
+      "acknowledge": 52,
+      "clarify": 10,
+      "explain": 39,
+      "instruct": 32,
+      "query_w": 14,
+      "query_yn": 74,
+      "ready": 54,
+      "reply_n": 3,
+      "reply_w": 10,
+      "reply_y": 6,
+      "uncodable": 2
+    },
+    "full/reversed": {
+      "acknowledge": 45,
+      "clarify": 10,
+      "explain": 42,
+      "instruct": 36,
+      "query_w": 14,
+      "query_yn": 73,
+      "ready": 28,
+      "reply_n": 2,
+      "reply_w": 14,
+      "reply_y": 6,
+      "uncodable": 3
+    },
+    "full/ticks": {
+      "acknowledge": 37,
+      "clarify": 10,
+      "explain": 39,
+      "instruct": 33,
+      "query_w": 14,
+      "query_yn": 72,
+      "ready": 34,
+      "reply_n": 2,
+      "reply_w": 10,
+      "reply_y": 5,
+      "uncodable": 2
+    },
+    "gaps": {
+      "acknowledge": 24,
+      "clarify": 6,
+      "explain": 31,
+      "instruct": 18,
+      "query_w": 13,
+      "query_yn": 78,
+      "ready": 14,
+      "reply_n": 0,
+      "reply_w": 13,
+      "reply_y": 1,
+      "uncodable": 1
+    },
+    "history": {
+      "acknowledge": 46,
+      "clarify": 16,
+      "explain": 41,
+      "instruct": 35,
+      "query_w": 16,
+      "query_yn": 77,
+      "ready": 38,
+      "reply_n": 0,
+      "reply_w": 8,
+      "reply_y": 7,
+      "uncodable": 2
+    },
+    "no_words": {
+      "acknowledge": 25,
+      "clarify": 5,
+      "explain": 43,
+      "instruct": 29,
+      "query_w": 35,
+      "query_yn": 72,
+      "ready": 19,
+      "reply_n": 4,
+      "reply_w": 18,
+      "reply_y": 6,
+      "uncodable": 0
+    },
+    "pool": {
+      "acknowledge": 39,
+      "clarify": 14,
+      "explain": 37,
+      "instruct": 34,
+      "query_w": 20,
+      "query_yn": 66,
+      "ready": 24,
+      "reply_n": 2,
+      "reply_w": 5,
+      "reply_y": 7,
+      "uncodable": 2
+    },
+    "random": {
+      "acknowledge": 116,
+      "clarify": 16,
+      "explain": 35,
+      "instruct": 56,
+      "query_w": 18,
+      "query_yn": 27,
+      "ready": 51,
+      "reply_n": 37,
+      "reply_w": 14,
+      "reply_y": 60,
+      "uncodable": 6
+    },
+    "raw": {
+      "acknowledge": 31,
+      "clarify": 9,
+      "explain": 27,
+      "instruct": 26,
+      "query_w": 12,
+      "query_yn": 63,
+      "ready": 19,
+      "reply_n": 0,
+      "reply_w": 8,
+      "reply_y": 3,
+      "uncodable": 2
+    },
+    "text": {
+      "acknowledge": 58,
+      "clarify": 8,
+      "explain": 40,
+      "instruct": 21,
+      "query_w": 9,
+      "query_yn": 75,
+      "ready": 29,
+      "reply_n": 1,
+      "reply_w": 13,
+      "reply_y": 3,
+      "uncodable": 1
+    },
+    "text_context": {
+      "acknowledge": 43,
+      "clarify": 16,
+      "explain": 44,
+      "instruct": 37,
+      "query_w": 18,
+      "query_yn": 66,
+      "ready": 20,
+      "reply_n": 1,
+      "reply_w": 9,
+      "reply_y": 7,
+      "uncodable": 3
+    },
+    "words": {
+      "acknowledge": 57,
+      "clarify": 9,
+      "explain": 37,
+      "instruct": 23,
+      "query_w": 10,
+      "query_yn": 72,
+      "ready": 30,
+      "reply_n": 1,
+      "reply_w": 12,
+      "reply_y": 4,
+      "uncodable": 1
+    }
+  },
+  "partitions": [
+    "train",
+    "dev"
+  ],
+  "passes": false,
+  "source_blocks": 128,
+  "test_joins": 0,
+  "timing": {
+    "audio": {
+      "first_ended": "2026-12-26T20:33:58+00:00",
+      "jobs": 1,
+      "last_ended": "2026-12-26T20:33:58+00:00",
+      "max_swap_growth_mib": 0,
+      "peak_mib": 152.27,
+      "wall_seconds": 1.6244
+    },
+    "calibrate": {
+      "first_ended": "2026-12-26T20:39:21+00:00",
+      "jobs": 15,
+      "last_ended": "2026-12-26T20:39:31+00:00",
+      "max_swap_growth_mib": 0,
+      "peak_mib": 81.17,
+      "wall_seconds": 9.4108
+    },
+    "fit": {
+      "first_ended": "2026-12-26T20:38:15+00:00",
+      "jobs": 45,
+      "last_ended": "2026-12-26T20:39:11+00:00",
+      "max_swap_growth_mib": 0,
+      "peak_mib": 126.52,
+      "wall_seconds": 47.2684
+    },
+    "head_latency_after_features_excluding_thresholds": {
+      "audio": [256, 24.5205, 26.54175, 56.1081499999999],
+      "coarse": [256, 28.375, 63.37475, 96.95159999999997],
+      "current": [256, 28.0835, 87.41624999999999, 142.12849999999986],
+      "direct": [256, 21.4795, 77.094, 95.43954999999997],
+      "duration": [256, 20.75, 50.52075, 92.7078499999998],
+      "full": [256, 29.1455, 93.25, 136.82309999999987],
+      "gaps": [256, 23.708, 56.51075, 90.99199999999996],
+      "history": [256, 27.0, 62.33275, 111.40204999999999],
+      "no_words": [256, 25.333, 27.427, 40.35814999999999],
+      "pool": [256, 23.8545, 73.3335, 111.43954999999974],
+      "random": [256, 28.2705, 93.8335, 196.86249999999978],
+      "raw": [256, 28.936999999999998, 88.636, 123.27294999999994],
+      "text": [256, 34.3125, 108.0205, 288.66875],
+      "text_context": [256, 35.146, 113.96925, 233.0127999999995],
+      "words": [256, 21.875, 30.927, 65.62934999999996]
+    },
+    "interrupted": [
+      {
+        "job": [
+          "-m",
+          "scripts.mapaction_audio"
+        ],
+        "peak": 176.75,
+        "stop": "memory",
+        "swap": 0,
+        "utc": "2026-12-26T20:32:56+00:00"
+      }
+    ],
+    "join": "2026-12-26T20:42:03+00:00",
+    "join_count": 1,
+    "latency_columns": [
+      "n",
+      "p50_us",
+      "p95_us",
+      "p99_us"
+    ],
+    "seal": "2026-12-26T20:41:29+00:00"
+  },
+  "verified_variants": 20
+}

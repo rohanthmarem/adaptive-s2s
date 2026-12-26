@@ -43,6 +43,16 @@ def tasks(stage):
                 yield ["-m", "scripts.mapaction_calibrate", arm]
     if stage == "report":
         yield ["-S", "-m", "scripts.mapaction_report", "--freeze"]
+    if stage == "audit":
+        yield ["-S", "-m", "scripts.mapaction_audit"]
+    if stage == "join":
+        yield [
+            "-S",
+            "-m",
+            "scripts.mapaction_report",
+            "--lock-sha",
+            "23f4a55526451dc48483f1f7730ba38ab114e18ca2338611d8e1d038727a7a4f",
+        ]
 
 
 def run(command, context, deadline, initial_swap):
@@ -138,7 +148,7 @@ def execute(stage, limit, count):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=("audio", "tests", "fit", "calibrate", "report"))
+    p.add_argument("stage", choices=("audio", "tests", "fit", "calibrate", "report", "join", "audit"))
     p.add_argument("--limit", type=int, default=90)
     p.add_argument("--count", type=int, default=64)
     args = p.parse_args()
