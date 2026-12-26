@@ -31,7 +31,7 @@ def stats(h, valid):
 def features(spans, checkpoint, folder, batch_size):
     base = checkpoint == DEFAULT_CAUSAL_MODEL
     tokens = checkpoint.with_name("units.pt")
-    unit_sha = digest(tokens) if checkpoint.stem == "pretrained" and tokens.exists() else ""
+    unit_sha = digest(tokens) if checkpoint.stem in ("pretrained", "encoder") and tokens.exists() else ""
     cache = folder / f"{spans.id}_{digest(checkpoint)}_{unit_sha}.npz"
     if cache.exists():
         with np.load(cache) as data:
@@ -113,13 +113,16 @@ def evaluate(held, panels, draws):
         if len(np.unique(target)) != 2:
             continue
         reference = panels["v5_specialized"][mask, i]
-        baseline = cluster_auc(target, reference, groups, draws)
+        baseline = cluster_auc(target, reference, groups, draws) if report["groups"] > 1 else None
         for name, panel in panels.items():
             pred = panel[mask, i]
-            delta = cluster_auc(target, pred, groups, draws) - baseline
+            interval = None
+            if baseline is not None:
+                delta = cluster_auc(target, pred, groups, draws) - baseline
+                interval = np.quantile(delta, [0.025, 0.975]).tolist()
             report["methods"][name] = dict(auc=float(roc_auc_score(target, pred)),
                                            ap=float(average_precision_score(target, pred)),
-                                           delta_auc_95=np.quantile(delta, [0.025, 0.975]).tolist())
+                                           delta_auc_95=interval)
     return scores
 
 
@@ -134,7 +137,7 @@ def run(args):
     hashes = {}
     start = time.perf_counter()
     for path in [DEFAULT_CAUSAL_MODEL, *args.models]:
-        name = "v5" if path == DEFAULT_CAUSAL_MODEL else path.parent.name if path.stem == "pretrained" else path.stem
+        name = "v5" if path == DEFAULT_CAUSAL_MODEL else path.parent.name if path.stem in ("pretrained", "encoder") else path.stem
         if name in hashes:
             raise ValueError(f"Repeated model {name}")
         hashes[name] = digest(path)

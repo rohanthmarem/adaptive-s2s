@@ -55,6 +55,19 @@ def test_span_history_and_padding_never_enter_pooling(spans, monkeypatch, tmp_pa
         spans.Spans(tmp_path, "train")
 
 
+def test_scoring_one_annotated_team_does_not_imply_certain_transfer(spans):
+    from types import SimpleNamespace
+
+    from v6_probe import TASKS, evaluate
+
+    labels = np.repeat([[0], [1]], len(TASKS), axis=1)
+    held = SimpleNamespace(labels=labels, groups=np.array(["only", "only"]))
+    row = evaluate(held, {"v5_specialized": labels, "inverted": 1 - labels}, 100)[TASKS[0]]
+    assert row["groups"] == 1
+    assert row["methods"]["inverted"]["auc"] == 0
+    assert row["methods"]["inverted"]["delta_auc_95"] is None
+
+
 def test_cluster_auc_matches_repeated_rows_with_tied_scores(spans):
     from sklearn.metrics import roc_auc_score
     from v6_probe import cluster_auc
