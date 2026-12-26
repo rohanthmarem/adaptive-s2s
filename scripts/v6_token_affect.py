@@ -44,17 +44,25 @@ def shuffled(rows):
     return order
 
 
+def classifier(data, labels, classes, ridge=SPEC["ridge"]):
+    if data.ndim != 2 or labels.shape != (len(data),) or not np.array_equal(np.unique(labels), np.arange(classes)):
+        raise ValueError("Incompatible example or label shapes")
+    mu = data.mean(0)
+    scale = np.maximum(data.std(0), 0.01)
+    a = (data - mu) / scale
+    gram = a.T @ a / len(a)
+    gram.flat[::len(gram) + 1] += ridge
+    target = np.eye(classes, dtype=a.dtype)[labels]
+    coef = solve(gram, a.T @ target / len(a), assume_a="pos")
+    weight = coef.T / scale
+    return weight, target.mean(0) - weight @ mu
+
+
 def fit(x, y, train, held):
     if len(np.intersect1d(train, held)) or not len(train) or not len(held):
         raise ValueError("Expected disjoint nonempty train and evaluation data")
-    mu = x[train].mean(0)
-    scale = np.maximum(x[train].std(0), 0.01)
-    a = (x[train] - mu) / scale
-    gram = a.T @ a / len(a)
-    gram.flat[::len(gram) + 1] += SPEC["ridge"]
-    target = np.eye(int(y[train].max()) + 1, dtype=a.dtype)[y[train]]
-    coef = solve(gram, a.T @ target / len(a), assume_a="pos")
-    return (x[held] - mu) / scale @ coef + target.mean(0)
+    weight, bias = classifier(x[train], y[train], int(y[train].max()) + 1)
+    return x[held] @ weight.T + bias
 
 
 @torch.inference_mode()
@@ -92,7 +100,7 @@ def compare(rows, systems, corpus, split):
         raise ValueError("Speaker leakage")
     scores = {k: fit(x, y, train, held) for k, x in systems.items()}
     order = shuffled(part)
-    scores.update({k + "_shuffle": score[order] for k, score in list(scores.items()) if k.endswith("_both")})
+    scores.update({k + "_shuffle": score[order] for k, score in list(scores.items()) if k.endswith(("_both", "_tone"))})
     hits = {k: np.equal(z.argmax(1), y[held]) for k, z in scores.items()}
     report, draws = bootstrap(part, hits)
     for key in hits:

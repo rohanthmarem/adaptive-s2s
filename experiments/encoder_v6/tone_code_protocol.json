@@ -1,0 +1,16 @@
+{
+  "goal": "Preserve vocal affect under a one-byte per tick budget using a dedicated discrete channel",
+  "basis": "Joint class directions from mean hidden states of training speakers",
+  "classes": {"cremad": 6, "ravdess": 8},
+  "feature": "14 raw ridge coordinates projected separately for each hidden frame",
+  "ridge": 0.2,
+  "delay_ticks": 2,
+  "fit": "Standardize each coordinate across equally sampled AMI scenario, CREMA-D and RAVDESS training ticks. Learn a shared codebook using minibatch k-means and fold the distance calculation into a linear classifier.",
+  "centers": 256,
+  "ticks_per_domain": 32768,
+  "seed": 20261226,
+  "evaluations": ["token_affect_protocol.json", "lexical_protocol.json"],
+  "controls": ["general delivery codes", "continuous embedding", "same-speaker and sentence permutation", "temporal shift"],
+  "separation": "Lexical accuracy measures retained word identity. Lower recall alone does not establish independence.",
+  "restrictions": "The quantizer sees acted training labels. Keep its measurements out of self-supervised paper comparisons."
+}
