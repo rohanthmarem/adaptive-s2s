@@ -38,6 +38,7 @@ from .speech import (
     to_rate,
     warm_recognizer,
 )
+from .synthesis_head import trim_leading_quiet
 from .turns import TurnTaker
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -558,6 +559,8 @@ def converse(
         if audio is None:
             schedule_prime()
             return
+        if settings.trim_leading_quiet and reply_id not in state["first_audio"]:
+            audio = trim_leading_quiet(phrase, audio)
         state["first_audio"].setdefault(reply_id, written / INPUT_RATE)
         player.enqueue(audio, phrase)
         if history and history[-1].role == "assistant":
@@ -715,6 +718,10 @@ def main():
     parser.add_argument("--check-baseline")
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
+    parser.add_argument(
+        "--trim-leading-quiet", action=argparse.BooleanOptionalAction,
+        help="Skip up to 40 ms of quiet audio at the start of a reply. Keep acknowledgements and later pauses intact.",
+    )
     parser.add_argument("--use-reasoning", action=argparse.BooleanOptionalAction)
     parser.add_argument("--use-grounding", action=argparse.BooleanOptionalAction,
                         help="Check factual requests in English sessions with full history and no tools or retrieval")
@@ -732,7 +739,7 @@ def main():
         options["affect_encoder"] = str(args.affect_encoder)
     for name in (
         "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
-        "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect",
+        "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "trim_leading_quiet",
     ):
         if (value := getattr(args, name)) is not None:
             options[name] = value

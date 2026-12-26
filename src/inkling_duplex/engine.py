@@ -19,6 +19,7 @@ from .policy import POLICY_GUIDANCE, ReplyTurn, plan_reply
 from .policy_check_live import CHECK_POLICIES, CheckPolicy, decide_check
 from .policy_planner import ReplyPlanner
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, recognize_speech
+from .synthesis_head import trim_leading_quiet
 from .turns import TurnSettings, TurnTaker, is_backchannel
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -50,6 +51,7 @@ class Settings(TurnSettings):
     use_grounding: bool = False
     local_affect: bool = False
     asr_numeric_spacing: bool = False
+    trim_leading_quiet: bool = False
 
     def affect_stream(self, runtime):
         if self.local_affect:
@@ -65,6 +67,8 @@ class Settings(TurnSettings):
             raise TypeError("Expected boolean use_reasoning")
         if not isinstance(self.asr_numeric_spacing, bool):
             raise TypeError("Expected boolean asr_numeric_spacing")
+        if not isinstance(self.trim_leading_quiet, bool):
+            raise TypeError("Expected boolean trim_leading_quiet")
         if self.asr_prefetch not in ("off", "always", "predicted"):
             raise ValueError("Unknown ASR prefetch policy")
         if self.asr_prefetch != "off" and self.floor == "model":
@@ -520,6 +524,8 @@ class DuplexEngine:
         chunks: list[Chunk] = []
         previous_end = endpoint_at
         for phrase, ready, audio in prepared["rendered"]:
+            if self.settings.trim_leading_quiet and not chunks:
+                audio = trim_leading_quiet(phrase, audio)
             chunk = Chunk(phrase, max(ready, previous_end, endpoint_at), audio)
             chunks.append(chunk)
             previous_end = chunk.end
