@@ -1,0 +1,213 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from fractions import Fraction
+
+
+class Unsupported(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Unit:
+    domain: str
+    scale: Fraction
+    singular: str
+    plural: str
+
+
+_UNITS: dict[str, Unit] = {}
+
+
+def _register(domain: str, scale: int | str, *forms: str) -> Unit:
+    unit = Unit(domain, Fraction(scale), forms[0], forms[1])
+    _UNITS.update(dict.fromkeys(forms, unit))
+    return unit
+
+
+NUMBER = Unit("arithmetic", Fraction(1), "", "")
+SECOND = _register("duration", 1, "second", "seconds", "sec", "secs")
+MINUTE = _register("duration", 60, "minute", "minutes", "min", "mins")
+HOUR = _register("duration", 3600, "hour", "hours", "hr", "hrs")
+CENT = _register("money", 1, "cent", "cents", "¢")
+DOLLAR = _register("money", 100, "dollar", "dollars", "buck", "bucks")
+INCH = _register("length", "25.4", "inch", "inches")
+FOOT = _register("length", "304.8", "foot", "feet", "ft")
+_register("length", "914.4", "yard", "yards", "yd")
+_register("length", 1609344, "mile", "miles")
+_register("length", 1, "millimeter", "millimeters", "millimetre", "millimetres", "mm")
+_register("length", 10, "centimeter", "centimeters", "centimetre", "centimetres", "cm")
+_register("length", 1000, "meter", "meters", "metre", "metres")
+_register("length", 1000000, "kilometer", "kilometers", "kilometre", "kilometres", "km")
+_register("volume", 1, "milliliter", "milliliters", "millilitre", "millilitres", "ml")
+_register("volume", 1000, "liter", "liters", "litre", "litres", "l")
+_register("mass", 1, "gram", "grams", "g")
+_register("mass", 1000, "kilogram", "kilograms", "kg", "kilo", "kilos")
+
+_SMALL = {
+    word: n
+    for n, word in enumerate(
+        [
+            "zero",
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+            "thirteen",
+            "fourteen",
+            "fifteen",
+            "sixteen",
+            "seventeen",
+            "eighteen",
+            "nineteen",
+        ]
+    )
+}
+_TENS = {
+    word: 10 * n
+    for n, word in enumerate(
+        ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"],
+        2,
+    )
+}
+_COMPOUND = {HOUR: MINUTE, MINUTE: SECOND, FOOT: INCH, DOLLAR: CENT}
+_DECIMAL = re.compile(r"(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,4})?")
+_HYPHEN = re.compile(
+    r"\b("
+    + "|".join(_TENS)
+    + r")-(?=one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b)"
+)
+
+
+class Words:
+    def __init__(self, text: str):
+        if not 1 <= len(text) <= 512:
+            raise Unsupported
+        text = text.lower().replace("’", "'").replace("×", "*").replace("÷", "/")
+        text = re.sub(r"\b([ap])\.m\.(?=\s|$|\?)", r"\1m", text)
+        text = re.sub(r"(?<=\d)(?=am\b|pm\b|[a-z]+\b)", " ", text)
+        text = _HYPHEN.sub(r"\1 ", text)
+        text = re.sub(r"([+$*/%¢])", r" \1 ", text)
+        text = re.sub(r"([,.?!])(?=\s|$)", r" \1 ", text)
+        self.tokens = text.split()
+        self.index = 0
+
+    @property
+    def first(self) -> str:
+        return self.tokens[self.index] if self.index < len(self.tokens) else ""
+
+    def take(self, *phrases: str) -> str:
+        for phrase in phrases:
+            words = phrase.split()
+            end = self.index + len(words)
+            if self.tokens[self.index : end] == words:
+                self.index = end
+                return phrase
+        return ""
+
+    def need(self, *phrases: str) -> str:
+        phrase = self.take(*phrases)
+        if not phrase:
+            raise Unsupported
+        return phrase
+
+    def word(self) -> str:
+        word = self.first
+        if not word:
+            raise Unsupported
+        self.index += 1
+        return word
+
+    def unit(self) -> Unit:
+        unit = _UNITS.get(self.word())
+        if not unit:
+            raise Unsupported
+        return unit
+
+    def _below_hundred(self) -> int:
+        word = self.word()
+        if word in _SMALL:
+            return _SMALL[word]
+        if word not in _TENS:
+            raise Unsupported
+        ones = _SMALL.get(self.first, 0)
+        if 0 < ones < 10:
+            self.index += 1
+            return _TENS[word] + ones
+        return _TENS[word]
+
+    def number(self) -> Fraction:
+        if _DECIMAL.fullmatch(self.first):
+            return Fraction(self.word())
+        n = self._below_hundred()
+        if 0 < n < 10 and self.take("hundred"):
+            n *= 100
+            self.take("and")
+            if self.first in _SMALL or self.first in _TENS:
+                n += self._below_hundred()
+        if self.take("point"):
+            digits = ""
+            while self.first in _SMALL and _SMALL[self.first] < 10:
+                digits += str(_SMALL[self.word()])
+            if not 1 <= len(digits) <= 4:
+                raise Unsupported
+            return Fraction(f"{n}.{digits}")
+        return Fraction(n)
+
+    def quantity(self) -> Quantity:
+        if self.take("$"):
+            return Quantity(self.number(), DOLLAR)
+        if self.take("half an", "half a", "one half of a", "one half of an"):
+            return Quantity(Fraction(1, 2), self.unit())
+        if self.take("a quarter of an", "a quarter of a", "a quarter"):
+            return Quantity(Fraction(1, 4), self.unit())
+        if self.take("an", "a"):
+            n = Fraction(1)
+            unit = self.unit()
+        else:
+            n = self.number()
+            if self.take("and a half"):
+                n += Fraction(1, 2)
+            unit = self.unit() if self.first in _UNITS else NUMBER
+        if unit in _COMPOUND:
+            if self.take("and a half"):
+                return Quantity(n + Fraction(1, 2), unit)
+            index = self.index
+            self.take("and")
+            try:
+                small = self.number()
+                if self.first in _UNITS and _UNITS[self.first] == _COMPOUND[unit]:
+                    return Quantity(n + small * self.unit().scale / unit.scale, unit)
+            except Unsupported:
+                pass
+            self.index = index
+        return Quantity(n, unit)
+
+
+@dataclass(frozen=True)
+class Quantity:
+    value: Fraction
+    unit: Unit = NUMBER
+
+    def in_unit(self, unit: Unit) -> Fraction:
+        if self.unit.domain != unit.domain:
+            raise Unsupported
+        return self.value * self.unit.scale / unit.scale
+
+    def spoken(self) -> str:
+        scaled = abs(self.value) * 10000
+        if scaled.denominator != 1 or abs(self.value) > 999999:
+            raise Unsupported
+        whole, fraction = divmod(int(scaled), 10000)
+        digits = f"{whole}.{fraction:04d}".rstrip("0").rstrip(".")
+        name = self.unit.singular if abs(self.value) == 1 else self.unit.plural
+        return f"{'minus ' if self.value < 0 else ''}{digits} {name}".strip()
