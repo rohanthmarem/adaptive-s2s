@@ -114,8 +114,10 @@ def _attrs_from_record(rec: dict, *, strip_non_hes_tone: bool = False) -> str:
     return raw or "terminal=flat length=usual rate=stable evidence=good"
 
 
-def verify_ranking_clips(student: Path = DEFAULT_CAUSAL_MODEL, root: Path = Path("out/ranking_dataset")) -> list[dict]:
-    analyzer = CausalProsodyAnalyzer.from_checkpoint(student)
+def verify_ranking_clips(
+    student: Path = DEFAULT_CAUSAL_MODEL, root: Path = Path("out/ranking_dataset"), *, affect_path: Path | None = None
+) -> list[dict]:
+    analyzer = CausalProsodyAnalyzer.from_checkpoint(student, affect_path=affect_path)
     if analyzer.student is None or analyzer.student.ranking_head is None:
         raise ValueError(f"Expected a ranking checkpoint at {student}")
     pairs = json.loads((root / "master_manifest.json").read_text())["pairs"]

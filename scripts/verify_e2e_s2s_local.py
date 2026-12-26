@@ -64,7 +64,7 @@ def run_e2e_verification(args) -> dict:
     if not args.student.is_file():
         raise FileNotFoundError(args.student)
     use_rank = args.ranking_only or args.student.resolve() == DEFAULT_CAUSAL_MODEL.resolve()
-    ranking_clips = verify_ranking_clips(args.student) if use_rank else []
+    ranking_clips = verify_ranking_clips(args.student, affect_path=args.affect_encoder) if use_rank else []
     base_gguf = Path(args.base_gguf) if args.base_gguf else _find_cached_gguf()
     lora_gguf = Path(args.lora_gguf)
     assert base_gguf.is_file(), f"Missing base GGUF: {base_gguf}"
