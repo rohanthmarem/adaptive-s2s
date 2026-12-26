@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "freeze": "before_any_benchmark_scores",
+  "code": {
+    "stress_understanding.py": "1d22ddaa1ccef988d85e9c77f4a73c8dfe1b898e74bf36bf5b2e78cb7c617459",
+    "stress_understanding_eval.py": "93904b6a65724326b7d8382b64b32dfa91da5128ab11868f08e82123910c8244",
+    "stress_understanding_source.py": "a24f11d3ea6a74c74fce24a3bc8eb96853ce19ea4a583208f02c9139219d77fe"
+  },
+  "target": {
+    "paper": "https://aclanthology.org/2026.findings-acl.64.pdf",
+    "source": "https://huggingface.co/datasets/slprl/StressTest/tree/cf2730d7d2a6276d91b7ecc7ccabeae03429b26d",
+    "license": "CC-BY-NC-4.0",
+    "audio": "datasets-server WAV",
+    "speakers": 1,
+    "clips": 218,
+    "transcripts": 101,
+    "paired": 99,
+    "other_clips": 20,
+    "pair_keys": ["identical_transcript", "identical_unordered_readings", "opposite_correct_choice", "different_stress_masks", "exactly_two_items"],
+    "primary": ["v6_raw", "observed", "contrast", "paired_cue_minus_no_cue"],
+    "strict": ["both_clips", "both_answer_orders"],
+    "oracle": "reference_transcript_and_all_requested_stressed_positions",
+    "gold_boundaries": false
+  },
+  "secondary_text_only": {
+    "ContraProST": {
+      "paper": "https://aclanthology.org/2024.wmt-1.119.pdf",
+      "source": "https://github.com/apple-aiml-research/ml-speech-is-more-than-words/tree/b6e82fd9a629e0ad9664871e31092f356fd5a8cb",
+      "license": "CC-BY-NC-ND-4.0",
+      "category": "Sentence Stress",
+      "task": "English_meaning_selection",
+      "deduplication": "first_casefolded_source_in_en_de_en_es_en_ja_order",
+      "pairs": 543
+    },
+    "CAST": {
+      "paper": "https://www.isca-archive.org/interspeech_2026/turetzky26_interspeech.pdf",
+      "source": "https://huggingface.co/datasets/slprl/CAST-benchmark/tree/5678b4302418b62a5654a6d726991355002e5a68",
+      "license": "CC-BY-4.0",
+      "task": "inverse_generated_context_selection",
+      "pairs": 113
+    }
+  },
+  "excluded": {
+    "StressPresso": "Expresso_overlap",
+    "EARS": "no_matched_stress_to_interpretation_labels",
+    "EARS_paper": "https://arxiv.org/abs/2406.06185"
+  },
+  "decision": {
+    "theory": "https://compling.cis.cornell.edu/mr249/papers/rooth-2016-alternative.pdf",
+    "dictionary": "https://github.com/globalwordnet/english-wordnet/releases/tag/2025-edition",
+    "dictionary_credit": "Open English WordNet Community, derived from Princeton WordNet",
+    "dictionary_license": "CC-BY-4.0",
+    "dictionary_sha256": "73355e48f8117a24ca9ebc23ed75b35434e6cd21cc9dd3984e80aff5a5f63636",
+    "features": ["ordered_surface_words", "two_unlabeled_options", "word_peak_indices"],
+    "primary_method": "contrast",
+    "ablations": ["word_overlap", "centered_overlap"],
+    "contrast": "sign_of_focused_minus_background_mean_difference_in_maximum_affinity_to_unshared_option_terms",
+    "affinity": ["none", "shared_dictionary_domain", "common_parent_or_question_role", "direct_relation", "lemma_or_synset"],
+    "repeats": "adjacent_matches_for_repeated_exact_terms",
+    "no_cue": "sum_of_word_evidence",
+    "peak": "all_maximum_code_occurrences_with_at_least_two_distinct_codes",
+    "missing_peak": "abstain",
+    "tie": "abstain",
+    "orders": "independent_forward_and_reversed",
+    "credit": {"correct_both": 1, "abstention": 0.5, "incorrect_both": 0},
+    "strict_credit": {"correct_both": 1, "abstention": 0, "incorrect_both": 0},
+    "shuffled": "uniform_independent_k_subsets_of_eligible_positions",
+    "exact_null_up_to": 1024,
+    "larger_null_draws": 1024,
+    "seed": 873041,
+    "counterfactual": "other_recording_peak_projected_onto_fixed_current_transcript",
+    "uncertainty": "paired_differences_normal_95pct_sandwich_clustered_by_exact_source_transcript"
+  },
+  "acoustic": {
+    "protocol_sha256": "a5185bd63b8755a8b8df936868cfcc70ca944ad7b52c38dbae9cf72556857908",
+    "v6_raw": "Whisper_base.en_original",
+    "v6_realigned": "Whisper_base.en_CTC",
+    "v6_aligned": "unmarked_reference_CTC",
+    "scope": "post_utterance",
+    "alignment": "casefolded_lexical_occurrences_equal_in_every_minimum_edit_path",
+    "projection": "keep_only_unambiguously_aligned_peak_positions_without_promoting_other_words",
+    "top1": "fraction_of_tied_maxima_aligned_to_a_gold_position_missing_scores_count_as_miss",
+    "reliability": "(byte-1)/254_diagnostic_only",
+    "word_scope": "unambiguously_aligned_scored_occurrences",
+    "peak_scope": "available_peaks_including_unmapped_as_misses",
+    "metrics": ["Brier", "ECE10", "reference_coverage", "gold_coverage", "top1", "word_error_rate"],
+    "selective": {
+      "source_sha256": "0721e7ef789785b6460bbae824238d0d1c805c852eca1abc26fe1a9edccea24d",
+      "script_sha256": "c686c8aee63d7b440606a83b0b4d4f9db2197353e0fd27bb0b20318853555d3c",
+      "calibration": "Expresso_out_of_fold_unmarked_training_prompts",
+      "n": 193,
+      "k": "ceil(.95*(n+1))",
+      "min_scored_occurrences": 2,
+      "byte_gap_strictly_greater_than": 206,
+      "coverage": "decided_and_above_gap_divided_by_all_clips"
+    }
+  },
+  "commands": [
+    ".venv/bin/python -S -m scripts.stress_understanding_source --fetch --resources --verify",
+    ".venv/bin/python -S -m unittest discover -s tests -p 'test_stress_understanding*.py'",
+    ".venv/bin/python -S -m scripts.stress_understanding_eval --gold --controls --delivery out/stress_understanding/delivery.json --predictions out/stress_understanding/v6_raw.jsonl --predictions out/stress_understanding/v6_realigned.jsonl --predictions out/stress_understanding/v6_aligned.jsonl --gap 206 --out out/stress_understanding/locked.json"
+  ]
+}
