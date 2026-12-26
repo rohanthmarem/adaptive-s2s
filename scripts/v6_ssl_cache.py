@@ -21,7 +21,15 @@ VERSION = "window64-centred-teachers-projection96-1"
 
 
 def record_version(source):
-    return VERSION + ("-pcm16" if source == "sbc" else "")
+    return VERSION + {"sbc": "-pcm16", "naturalvoices": "-per-window"}.get(source, "")
+
+
+def training_sources(extension=None):
+    yield from sources()
+    if extension is not None:
+        from v6_naturalvoices import sources as podcast_sources
+
+        yield from podcast_sources(extension)
 
 
 def sources():
@@ -107,10 +115,9 @@ def generate_record(path, source, causal, cached_wavlm, target, models, batch, s
             n = min(n, 3)
         first = f.read(WIDTH, dtype="float32", always_2d=True).mean(1)
         f.seek(0)
-        if source in {"coraal", "sbc"} and causal and causal.exists():
-            if causal.with_suffix(".sha256").read_text() != digest(path):
-                raise ValueError(f"Stale acoustic cache for {path}")
         if causal and causal.exists():
+            if source in {"coraal", "sbc"} and causal.with_suffix(".sha256").read_text() != digest(path):
+                raise ValueError(f"Stale acoustic cache for {path}")
             acoustic_frames = np.load(causal, mmap_mode="r")[: n * WINDOW * STEPS]
         else:
             acoustic_frames = acoustic(path, n * WIDTH)[: n * WINDOW * STEPS]
@@ -151,7 +158,7 @@ def build(args):
     folder = args.out / "records"
     folder.mkdir(exist_ok=True, parents=True)
     models = {}
-    available = [s for s in sources() if s[0].is_file()]
+    available = [s for s in training_sources(args.naturalvoices) if s[0].is_file()]
     count = 0
     for path, source, causal, wavlm in available:
         if args.sources and source not in args.sources:
@@ -173,10 +180,10 @@ def build(args):
             break
 
 
-def pack(root, limit=48_000_000, include=None, destination=None, complete=False):
+def pack(root, limit=48_000_000, include=None, destination=None, complete=False, naturalvoices=None):
     output = destination or root / "shards"
     entries = [(p, key, root / "records" / f"{p.stem}.npz")
-               for p, key, _, _ in sources() if not include or key in include]
+               for p, key, _, _ in training_sources(naturalvoices) if not include or key in include]
     if include and set(include) != {key for _, key, _ in entries}:
         raise ValueError("Missing requested source")
     if complete and any(not cache.exists() for _, _, cache in entries):
@@ -236,6 +243,7 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, default=CACHE)
     p.add_argument("--sources", nargs="+")
     p.add_argument("--destination", type=Path)
+    p.add_argument("--naturalvoices", type=Path)
     p.add_argument("--complete", action="store_true")
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--limit", type=int, default=0)
@@ -250,4 +258,5 @@ if __name__ == "__main__":
     elif args.command == "build":
         build(args)
     else:
-        pack(args.out, include=args.sources, destination=args.destination, complete=args.complete)
+        pack(args.out, include=args.sources, destination=args.destination, complete=args.complete,
+             naturalvoices=args.naturalvoices)
