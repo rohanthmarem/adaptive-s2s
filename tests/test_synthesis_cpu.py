@@ -34,7 +34,7 @@ def test_optional_cpu_selection_does_not_override_an_explicit_model(tmp_path, mo
     monkeypatch.setattr("inkling_duplex.speech.os.cpu_count", lambda: 10)
     native = KokoroOnnxVoice()
     assert native.tts.cpu_bundle == tmp_path.resolve()
-    assert native.tts.cpu_threads == 3
+    assert native.tts.cpu_threads == KokoroOnnxVoice(cpu_bundle="").tts.cpu_threads == 4
     assert KokoroOnnxVoice(cpu_bundle="").tts.cpu_bundle is None
     assert KokoroOnnxVoice(model_path="another.onnx").tts.cpu_bundle is None
     with pytest.raises(ValueError, match="either"):
@@ -73,8 +73,8 @@ def test_native_voice_preserves_speed_and_waveform(bundle, monkeypatch):
     monkeypatch.setenv("ONNX_PROVIDER", "CPUExecutionProvider")
     from adaptive_s2s.causal_prosody import StyleDirective
 
-    original = KokoroOnnxVoice(cpu_bundle="", cpu_threads=3)
-    accelerated = KokoroOnnxVoice(cpu_bundle=bundle, cpu_threads=3)
+    original = KokoroOnnxVoice(cpu_bundle="")
+    accelerated = KokoroOnnxVoice(cpu_bundle=bundle)
     lengths = []
     for speed in (0.85, 1.0, 1.15):
         text = "Sounds good, let's plan on Friday."
@@ -86,6 +86,11 @@ def test_native_voice_preserves_speed_and_waveform(bundle, monkeypatch):
         assert candidate.dtype == np.float32 and len(candidate) > OUTPUT_RATE
         np.testing.assert_allclose(candidate, reference, atol=3e-5, rtol=1e-4)
     assert lengths[0] > lengths[1] > lengths[2]
+    text = "Second, practice answering common questions out loud with a friend."
+    style = StyleDirective(speed=0.94)
+    np.testing.assert_allclose(
+        accelerated.synthesize(text, style), original.synthesize(text, style), atol=3e-5, rtol=1e-4,
+    )
     session = accelerated.tts._load().sess
     assert session.get_providers() == ["CPUExecutionProvider"]
     assert session.get_session_options().get_session_config_entry("session.intra_op.allow_spinning") == "0"

@@ -334,7 +334,7 @@ class KokoroOnnxVoice:
         if cpu_bundle is None and model_path is None:
             cpu_bundle = os.environ.get("INKLING_KOKORO_CPU")
         if cpu_threads is None:
-            cpu_threads = min(3 if cpu_bundle else 4, os.cpu_count() or 1)
+            cpu_threads = min(4, os.cpu_count() or 1)
         self.tts = KokoroTTS(model_path=model_path, voices_path=voices_path, cpu_threads=cpu_threads, cpu_bundle=cpu_bundle)
         self.voice = voice
         self.speed = speed
