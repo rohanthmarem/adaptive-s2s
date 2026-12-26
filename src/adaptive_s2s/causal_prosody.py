@@ -8,7 +8,7 @@ import re
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
 
 import numpy as np
 import torch
@@ -16,6 +16,9 @@ from torch import nn
 from torch.nn import functional as F
 
 from .delivery_model import BANDS, HOP, MEL, RATE, STEPS
+
+if TYPE_CHECKING:
+    from .affect_runtime import AffectRuntime, AffectStream
 
 TICK_S = (HOP * STEPS) / RATE  # 0.08 s (12.5 Hz)
 FRAME_S = HOP / RATE  # 0.02 s (50 Hz)
@@ -1093,6 +1096,7 @@ def _analyze_span(
     student: CausalProsodyStudent | None = None,
     hidden_ticks: np.ndarray | None = None,
     overlap_probs: np.ndarray | None = None,
+    affect_stream: AffectStream | None = None,
 ) -> SpanCue:
     a, b = word_slice
     sub = words[a:b]
@@ -1191,7 +1195,7 @@ def _analyze_span(
             stance_probs = {k: round(v, 4) for k, v in st_p.items()}
         # Strictly causal full-turn affect pooling (up to end of finalized turn if this is the final span, else t1)
         aff_end = len(hidden_ticks) if b == len(words) else t1
-        af = student.predict_affect_span(
+        af = affect_stream.predict(aff_end) if affect_stream is not None else student.predict_affect_span(
             hidden_ticks,
             0,
             aff_end,
@@ -1380,25 +1384,36 @@ class CausalProsodyAnalyzer:
         student: CausalProsodyStudent | None = None,
         quantiles: ProsodyQuantiles | None = None,
         max_spans: int = 2,
+        affect: AffectRuntime | None = None,
     ):
+        if affect is not None and student is None:
+            raise ValueError("An affect encoder requires the base prosody student")
+        self.affect = affect
         self.student = student
         self.quantiles = quantiles or ProsodyQuantiles()
         self.max_spans = max_spans
         self.state = CausalAcousticState()
 
     @classmethod
-    def from_checkpoint(cls, path: Path | None = None, max_spans: int = 2) -> CausalProsodyAnalyzer:
+    def from_checkpoint(
+        cls, path: Path | None = None, max_spans: int = 2, *, affect_path: Path | None = None
+    ) -> CausalProsodyAnalyzer:
+        affect = None
+        if affect_path is not None:
+            from .affect_runtime import AffectRuntime
+
+            affect = AffectRuntime.load(Path(affect_path))
         if path is not None:
             target = Path(path)
             if target.is_file():
                 student, quantiles, _ = load_causal_student(target)
-                return cls(student=student, quantiles=quantiles, max_spans=max_spans)
-            return cls(student=None, quantiles=ProsodyQuantiles(), max_spans=max_spans)
+                return cls(student=student, quantiles=quantiles, max_spans=max_spans, affect=affect)
+            return cls(student=None, quantiles=ProsodyQuantiles(), max_spans=max_spans, affect=affect)
         for candidate in (DEFAULT_CAUSAL_MODEL, *FALLBACK_CAUSAL_MODELS):
             if candidate.is_file():
                 student, quantiles, _ = load_causal_student(candidate)
-                return cls(student=student, quantiles=quantiles, max_spans=max_spans)
-        return cls(student=None, quantiles=ProsodyQuantiles(), max_spans=max_spans)
+                return cls(student=student, quantiles=quantiles, max_spans=max_spans, affect=affect)
+        return cls(student=None, quantiles=ProsodyQuantiles(), max_spans=max_spans, affect=affect)
 
     def reset(self) -> None:
         self.state = CausalAcousticState()
@@ -1408,10 +1423,16 @@ class CausalProsodyAnalyzer:
         audio16: np.ndarray,
         transcript: str,
         words: Sequence[tuple[str, float, float]] | None = None,
+        *,
+        affect_stream: AffectStream | None = None,
     ) -> TurnProsody:
         import time
 
         started = time.perf_counter()
+        if affect_stream is not None and affect_stream.runtime is not self.affect:
+            raise ValueError("Affect stream belongs to another encoder")
+        if self.affect is not None:
+            affect_stream = (affect_stream or self.affect.stream()).complete(audio16)
         frames, aux, _ = extract_causal_frames(audio16, self.state)
         event_probs = None
         hidden_ticks = None
@@ -1458,14 +1479,14 @@ class CausalProsodyAnalyzer:
             fa, fb = clauses[-1]
             fa = max(fa, fb - 4)
             final_cue = _analyze_span(
-                word_list, (fa, fb), aux, event_probs, prior_sps, self.quantiles, self.student, hidden_ticks, overlap_probs
+                word_list, (fa, fb), aux, event_probs, prior_sps, self.quantiles, self.student, hidden_ticks, overlap_probs, affect_stream
             )
 
             # Optional earlier salient clause if hesitation/filler is high
             earlier_best: SpanCue | None = None
             for ca, cb in clauses[:-1]:
                 cue = _analyze_span(
-                    word_list, (max(ca, cb - 4), cb), aux, event_probs, prior_sps, self.quantiles, self.student, hidden_ticks, overlap_probs
+                    word_list, (max(ca, cb - 4), cb), aux, event_probs, prior_sps, self.quantiles, self.student, hidden_ticks, overlap_probs, affect_stream
                 )
                 if cue.evidence != "missing" and (cue.hesitation_score >= 0.50 or cue.filler_likely or cue.cutoff_likely):
                     if earlier_best is None or cue.hesitation_score > earlier_best.hesitation_score:

@@ -168,7 +168,7 @@ def run_e2e_verification(args) -> dict:
         voice = KokoroOnnxVoice(voice="af_heart", speed=1.0)
         vad = EnergyVoiceActivity()
         turn_end = StaticTurnEnd()
-        prosody = CausalProsodyAnalyzer.from_checkpoint(args.student)
+        prosody = CausalProsodyAnalyzer.from_checkpoint(args.student, affect_path=args.affect_encoder)
         sys_prompt = Settings(use_prosody=True).system if args.ranking_only else PHASE4_HELDOUT_PROMPTS["p4_held_a"]
 
         # Pick a single held-out CREMA-D speaker saying the EXACT same sentence in 5-6 real emotions!
@@ -306,6 +306,7 @@ def run_e2e_verification(args) -> dict:
             "base_gguf": str(base_gguf),
             "lora_gguf": str(lora_gguf),
             "student_ckpt": str(args.student),
+            "affect_encoder": str(args.affect_encoder) if args.affect_encoder else None,
             "server_parity": parity,
             "duplex_engine": engine_check,
             "local_eval": local_eval,
@@ -324,6 +325,7 @@ def main() -> None:
     p.add_argument("--server-bin", type=Path, default=DEFAULT_SERVER_BIN)
     p.add_argument("--base-gguf", type=Path, default=None)
     p.add_argument("--lora-gguf", type=Path, required=True)
+    p.add_argument("--affect-encoder", type=Path)
     p.add_argument("--student", type=Path, default=DEFAULT_CAUSAL_MODEL)
     p.add_argument("--ranking-only", action="store_true", help="Run AMI/SBC audio with LoRA on and skip the separate comparison suites")
     p.add_argument("--v4-dir", type=Path, default=Path("out/causal_prosody_v4"))

@@ -1,0 +1,83 @@
+from dataclasses import asdict
+
+import numpy as np
+import pytest
+import torch
+
+from adaptive_s2s.affect_runtime import AffectRuntime
+from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, CausalProsodyStudent, ProsodyQuantiles
+from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+from inkling_duplex.engine import Settings, preview_prosody
+from inkling_duplex.llm import Turn, render_prompt
+
+
+@pytest.fixture
+def encoder(tmp_path):
+    with torch.random.fork_rng():
+        torch.manual_seed(12)
+        model = StreamingAffect(EncoderConfig(width=32, layers=2)).eval()
+    target = tmp_path / "encoder.pt"
+    torch.save({"config": asdict(model.cfg), "weights": model.state_dict()}, target)
+    return AffectRuntime.load(target)
+
+
+def sample():
+    t = np.arange(32000 + 407, dtype=np.float32) / 16000
+    return 0.3 * np.sin(2 * np.pi * (180 + 2 * t) * t)
+
+
+def test_stream_handles_incomplete_tail_and_stale_prefix(encoder):
+    audio = sample()
+    stream = encoder.stream()
+    stream.push(audio[:1280])
+    stream.push(audio[1280:12800])
+    older = stream.predict(7)
+    full = stream.complete(audio)
+    baseline = encoder.stream().complete(audio).predict(25)
+    assert full.predict(25)["probs"] == pytest.approx(baseline["probs"], abs=2e-6)
+    assert full.predict(7)["probs"] == pytest.approx(older["probs"], abs=2e-6)
+    assert full.samples == 32000
+    replacement = stream.complete(-audio[:16000])
+    assert replacement is not stream
+    assert replacement.samples == 15360
+    assert encoder.stream().complete(audio[:1000]).predict(1) is None
+    with pytest.raises(ValueError):
+        stream.push(audio[:15])
+
+
+def test_only_affect_changes_and_a_speculative_preview_does_not_commit(encoder):
+    student = CausalProsodyStudent(with_affect_head=True, with_ranking_head=True).eval()
+    base = CausalProsodyAnalyzer(student)
+    with torch.no_grad():
+        encoder.model.head[1].weight.zero_()
+        encoder.model.head[1].bias.zero_()
+        encoder.model.head[1].bias[5] = 20
+    hybrid = CausalProsodyAnalyzer(student, ProsodyQuantiles(), affect=encoder)
+    audio = sample()
+    ordinary, old_state = preview_prosody(base, audio, "I see", [])
+    stream = encoder.stream()
+    stream.push(audio[:1280])
+    upgraded, new_state = preview_prosody(hybrid, audio, "I see", [], affect_stream=stream)
+    assert ordinary.ranking_logits == upgraded.ranking_logits
+    np.testing.assert_array_equal(old_state.speaker_tick_ema, new_state.speaker_tick_ema)
+    assert old_state.speaker_turns_seen == new_state.speaker_turns_seen == 1
+    assert hybrid.state.speaker_turns_seen == 0
+    assert upgraded.style.tone == "sad"
+    assert upgraded.spans[-1].affect_probs["sad"] > 0.99
+    prompt = render_prompt("Reply", [Turn("user", "I see", upgraded.formatted)])
+    assert "tone=sad" in prompt
+    silent = hybrid.analyze(np.zeros_like(audio), "I see")
+    assert "tone=" not in silent.formatted
+    assert silent.style.tone == "neutral"
+
+
+def test_encoder_configuration_is_explicit(encoder, tmp_path):
+    no_model = tmp_path / "missing.pt"
+    with pytest.raises(FileNotFoundError):
+        CausalProsodyAnalyzer.from_checkpoint(affect_path=no_model)
+    with pytest.raises(ValueError):
+        CausalProsodyAnalyzer(affect=encoder)
+    assert Settings(affect_encoder="x.pt").use_prosody
+    assert Settings().affect_encoder is None
+    with pytest.raises(ValueError):
+        AffectRuntime(encoder.model, {"temperature": 0})

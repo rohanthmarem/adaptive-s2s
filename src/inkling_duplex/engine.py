@@ -25,8 +25,11 @@ class Settings(TurnSettings):
     first_max_words: int = 0
     floor_respond_threshold: float = 0.5
     use_prosody: bool = False
+    affect_encoder: str | None = None
 
     def __post_init__(self):
+        if self.affect_encoder:
+            self.use_prosody = True
         if self.use_prosody and RANKING_GUIDANCE not in self.system:
             self.system += RANKING_GUIDANCE
 
@@ -82,12 +85,13 @@ def synthesize_with_style(voice, phrase: str, style=None) -> np.ndarray:
     return voice.synthesize(phrase)
 
 
-def preview_prosody(analyzer, audio, text, words):
+def preview_prosody(analyzer, audio, text, words, *, affect_stream=None):
     if not hasattr(analyzer, "state") or not hasattr(analyzer.state, "clone"):
         return analyzer.analyze(audio, text, words), None
     preview = copy.copy(analyzer)
     preview.state = analyzer.state.clone()
-    return preview.analyze(audio, text, words), preview.state
+    options = {"affect_stream": affect_stream} if affect_stream is not None else {}
+    return preview.analyze(audio, text, words, **options), preview.state
 
 
 def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase):
@@ -133,6 +137,10 @@ class DuplexEngine:
         self.llm = llm
         self.settings = settings or Settings()
         self.floor = floor
+        if prosody is None and self.settings.affect_encoder:
+            from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
+
+            prosody = CausalProsodyAnalyzer.from_checkpoint(affect_path=self.settings.affect_encoder)
         self.prosody = prosody
         if self.settings.floor == "model" and floor is None:
             raise ValueError("floor='model' needs a floor controller")

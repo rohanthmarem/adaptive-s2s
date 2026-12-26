@@ -1,0 +1,82 @@
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from .causal_prosody import AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, CausalAcousticState, extract_causal_frames
+from .delivery_model import SAMPLES
+from .streaming_affect import EncoderConfig, StreamingAffect
+
+
+def load_model(checkpoint: dict):
+    model = StreamingAffect(EncoderConfig(**checkpoint["config"]))
+    model.load_state_dict(checkpoint["weights"])
+    return model.requires_grad_(False).eval()
+
+
+class AffectRuntime:
+    def __init__(self, model: StreamingAffect, calibration: dict | None = None):
+        self.model = model.eval()
+        if model.cfg.features != CAUSAL_FEATURES:
+            raise ValueError("Checkpoint has incompatible acoustic features")
+        params = calibration or {}
+        self.temperature = float(params.get("temperature", 1.0))
+        self.bias = torch.tensor(params.get("bias", [0.0] * 8), dtype=torch.float32)
+        self.listener_weight = float(params.get("listener_weight", 0.0))
+        if not (0 < self.temperature < float("inf") and 0 <= self.listener_weight <= 1):
+            raise ValueError("Invalid affect calibration")
+        if self.bias.shape != (len(AFFECT_LABELS),) or not self.bias.isfinite().all():
+            raise ValueError("Invalid affect class biases")
+        self.anchors = torch.tensor([AFFECT_VA_ANCHORS[k] for k in AFFECT_LABELS])
+
+    @classmethod
+    def load(cls, path: Path):
+        checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+        return cls(load_model(checkpoint), checkpoint.get("calibration"))
+
+    def stream(self):
+        return AffectStream(self)
+
+    def predict(self, hidden: torch.Tensor):
+        mask = torch.ones(hidden.shape[:2], dtype=torch.bool)
+        features = self.model.pool(hidden, mask)
+        scores = torch.lerp(self.model.head(features), self.model.listener(features), self.listener_weight)
+        probs = torch.softmax(scores[0] / self.temperature + self.bias, dim=0)
+        valence, arousal = (probs @ self.anchors).tolist()
+        return {"probs": dict(zip(AFFECT_LABELS, probs.tolist(), strict=True)), "valence": valence, "arousal": arousal}
+
+
+class AffectStream:
+    tick_samples = SAMPLES
+
+    def __init__(self, runtime: AffectRuntime):
+        self.runtime = runtime
+        self.acoustic = CausalAcousticState()
+        self.state = None
+        self.samples = 0
+        self.audio = []
+        self.segments = []
+
+    @torch.inference_mode()
+    def push(self, audio: np.ndarray):
+        if not len(audio) or len(audio) % SAMPLES:
+            raise ValueError("Push complete 80 ms ticks")
+        frames, _, self.acoustic = extract_causal_frames(audio, self.acoustic)
+        hidden, self.state = self.runtime.model.encode(torch.from_numpy(frames)[None], self.state)
+        self.segments.append(hidden)
+        self.samples += len(audio)
+        self.audio.append(audio.copy())
+
+    def complete(self, audio: np.ndarray):
+        stop = len(audio) // SAMPLES * SAMPLES
+        if self.samples and not np.array_equal(np.concatenate(self.audio), audio[: self.samples]):
+            return self.runtime.stream().complete(audio)
+        if stop > self.samples:
+            self.push(audio[self.samples : stop])
+        return self
+
+    @torch.inference_mode()
+    def predict(self, end_tick: int):
+        if not self.segments or end_tick < 1:
+            return None
+        return self.runtime.predict(torch.cat(self.segments, dim=1)[:, :end_tick])

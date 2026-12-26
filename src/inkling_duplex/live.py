@@ -231,7 +231,7 @@ def converse(
         if settings.use_prosody:
             from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
 
-            prosody = CausalProsodyAnalyzer.from_checkpoint()
+            prosody = CausalProsodyAnalyzer.from_checkpoint(affect_path=settings.affect_encoder)
     else:
         recognizer = components.recognizer
         vad = components.vad
@@ -254,6 +254,9 @@ def converse(
     recorder: list = []
     ring = np.zeros(RING_S * INPUT_RATE, dtype=np.float32)
     written = 0
+    affect = getattr(prosody, "affect", None)
+    affect_stream = None
+    affect_start = None
     history: list[Turn] = []
     # Ready synthesized audio tuples: (reply_id, revision, audio, phrase)
     ready_audio: queue.Queue = queue.Queue()
@@ -364,7 +367,9 @@ def converse(
         style = None
         if prosody is not None:
             began_cue = time.perf_counter()
-            tp, next_state = preview_prosody(prosody, turn_audio, text, words)
+            tp, next_state = preview_prosody(
+                prosody, turn_audio, text, words, affect_stream=affect_stream if start_s == affect_start else None
+            )
             record_timing("cue", time.perf_counter() - began_cue)
             cue_suffix = tp.formatted
             style = tp.style
@@ -450,6 +455,15 @@ def converse(
                     player.duck(False)
 
                 events_now = taker.step(t, vad_p, FRAME_S, player.active, elapsed)
+                if affect is not None and taker.turn_open:
+                    if affect_start != taker.turn_start:
+                        affect_start = taker.turn_start
+                        affect_stream = affect.stream()
+                    offset = int(affect_start * INPUT_RATE) + affect_stream.samples
+                    available = (written - offset) // affect_stream.tick_samples * affect_stream.tick_samples
+                    if available > 0 and written - int(affect_start * INPUT_RATE) <= len(ring):
+                        chunk = np.take(ring, np.arange(offset, offset + available) % len(ring))
+                        timed("affect", affect_stream.push, chunk)
                 held = state["held"]
                 if held and not held["released"] and taker.last_voice != held["key"]:
                     invalidate("user_resumed")
@@ -558,11 +572,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", type=Path)
     parser.add_argument("--settings")
+    parser.add_argument("--affect-encoder", type=Path)
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
     source = FileSource(args.file) if args.file else MicSource()
     settings = load_settings(args.settings, use_prosody=True)
+    if args.affect_encoder is not None:
+        settings.affect_encoder = str(args.affect_encoder)
     summary = converse(source, settings, args.llm_url, args.log)
     print(json.dumps(summary["latency"], indent=2))
 
