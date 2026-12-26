@@ -155,10 +155,11 @@ def run(args, *, fold_seed=None, destination=None):
     data = build_features(args, rows, ids, frames, reference)
     if args.extract_only:
         return
+    del frames, reference, clips
     model_id = data["source"] if not args.encoder else f"{args.encoder.parent.name}_{args.encoder.stem}"
     seed = PROTOCOL["paper_style"]["seed"] if fold_seed is None else fold_seed
     torch.manual_seed(42)
-    x = data["x"].to(device=args.device, dtype=torch.float32)
+    x = data.pop("x").to(device=args.device, dtype=torch.float32)
     length = data["lengths"]
     mask = torch.arange(x.shape[1])[None] < length[:, None]
     weights = (mask.float() / length[:, None]).to(args.device)
