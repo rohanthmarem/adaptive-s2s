@@ -47,8 +47,7 @@ def histogram(ids, counts, size, delay):
     return result / valid.sum(1)[:, None]
 
 
-def learn(rows, means, samples):
-    weight, bias = directions(rows, means)
+def learn(weight, bias, samples):
     data = np.concatenate(samples) @ weight.T + bias
     scale = np.maximum(data.std(0), 1e-4)
     kmeans = MiniBatchKMeans(n_clusters=SPEC["centers"], batch_size=2048, max_iter=35,
@@ -66,7 +65,7 @@ def sample(data, rng):
     return data[rng.choice(len(data), SPEC["ticks_per_domain"], replace=False)].float().numpy()
 
 
-def train_head(rows, hidden, lengths, train, ami):
+def train_heads(rows, hidden, lengths, train, ami, words, remove):
     rng = np.random.default_rng(SPEC["seed"])
     train_rows = [rows[i] for i in train]
     means = reduce(hidden[train].float(), lengths[train])["hidden"]
@@ -75,7 +74,14 @@ def train_head(rows, hidden, lengths, train, ami):
         index = train[np.array([r["corpus"] == corpus for r in train_rows])]
         valid = torch.arange(DELAY, hidden.size(1))[None] < lengths[index, None]
         samples.append(sample(hidden[index, DELAY:][valid], rng))
-    return learn(train_rows, means, samples)
+    weight, bias = directions(train_rows, means)
+    if not remove:
+        yield "", learn(weight, bias, samples)
+        return
+    from v6_lexical_removal import PROTOCOL as REMOVAL, ablate
+
+    for label, w, b, rank in ablate(weight, bias, ami, words.y, words.spans):
+        yield "_" + label, learn(w, b, samples) | {"removal": digest(REMOVAL), "rank": rank}
 
 
 def actor_states(rows, frames, indices, path):
@@ -105,6 +111,8 @@ def words(train, held, source, target, size):
 
 @torch.inference_mode()
 def run(args):
+    if args.test and args.remove_lexical:
+        raise ValueError("Lexical removal is a development experiment")
     rows, frames, _ = aligned()
     split = "test" if args.test else "validation"
     indices = np.flatnonzero([r["split"] in ("train", split) for r in rows])
@@ -120,30 +128,36 @@ def run(args):
               "ami_held": held.panel.sha, "encoders": {}, "lexical": records}
     args.out.mkdir(parents=True, exist_ok=True)
     for name, path in args.model:
-        if not name.isidentifier() or name in result["encoders"] or name == "v5":
+        if not name.isidentifier() or name + "_hidden" in systems or name == "v5":
             raise ValueError("Expected unique model names")
         path = Path(path)
         source, target = panel_data(train, path), panel_data(held, path)
         hidden, counts = actor_states(selected, frames, indices, path)
-        saved = args.out / (name + ".pt")
-        if args.test:
-            model = torch.load(saved, map_location="cpu", weights_only=True)
-            if any(model[k] != v for k, v in (("encoder_sha", digest(path)), ("protocol", result["protocol"]),
-                                             ("ami_train", train.panel.sha))):
-                raise ValueError("Mismatched frozen tone vocabulary")
-        else:
-            model = train_head(selected, hidden, counts, training, source)
-            model.update(encoder_sha=digest(path), protocol=result["protocol"], lag=DELAY, ami_train=train.panel.sha)
-            torch.save(model, saved)
-        ids = encode(hidden, model)
-        width = len(model["values"])
         systems[name + "_hidden"] = reduce(hidden, counts)["hidden"]
-        systems[name + "_tone"] = histogram(ids, counts, width, DELAY).numpy()
-        systems[name + "_centers"] = systems[name + "_tone"] @ model["values"].numpy()
-        a, b = encode(source, model), encode(target, model)
-        records[name + "_tone"], records[name + "_shifted"] = words(train, held, a[..., None], b[..., None], width)
-        result["encoders"][name] = {"encoder": digest(path), "head": digest(saved), "ami": statistics(b, width)}
-        print(name, "word macro", records[name + "_tone"]["macro"], flush=True)
+        binding = {"encoder_sha": digest(path), "protocol": result["protocol"], "lag": DELAY, "ami_train": train.panel.sha}
+        if args.test:
+            frozen = torch.load(args.out / (name + ".pt"), map_location="cpu", weights_only=True)
+            if any(frozen[k] != v for k, v in binding.items()) or "removal" in frozen:
+                raise ValueError("Mismatched frozen tone vocabulary")
+            candidates = [("", frozen)]
+        else:
+            candidates = train_heads(selected, hidden, counts, training, source, train, args.remove_lexical)
+        for suffix, model in candidates:
+            key = name + suffix
+            saved = args.out / (key + ".pt")
+            if not args.test:
+                torch.save(model | binding, saved)
+            ids = encode(hidden, model)
+            width = len(model["values"])
+            systems[key + "_tone"] = histogram(ids, counts, width, DELAY).numpy()
+            systems[key + "_centers"] = systems[key + "_tone"] @ model["values"].numpy()
+            a, b = encode(source, model), encode(target, model)
+            records[key + "_tone"], records[key + "_shifted"] = words(train, held, a[..., None], b[..., None], width)
+            result["encoders"][key] = {"encoder": binding["encoder_sha"], "head": digest(saved),
+                                       "ami": statistics(b, width), "removed": model.get("rank", 0)}
+            if "removal" in model:
+                result["removal"] = model["removal"]
+            print(key, "word macro", records[key + "_tone"]["macro"], flush=True)
         del hidden, source, target
     paired(records, held.y, held.teams)
     for key in SPEC["classes"]:
@@ -156,5 +170,6 @@ if __name__ == "__main__":
     cli.add_argument("--model", nargs=2, action="append", required=True)
     cli.add_argument("--out", required=True, type=Path)
     cli.add_argument("--test", action="store_true")
+    cli.add_argument("--remove-lexical", action="store_true")
     torch.set_num_threads(1)
     run(cli.parse_args())

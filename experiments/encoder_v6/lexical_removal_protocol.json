@@ -1,0 +1,29 @@
+{
+  "reference": "https://arxiv.org/abs/2306.03819",
+  "target": "Lower AMI word recognition from tone codes while retaining assignment accuracy under matched wording",
+  "source": "tone_code_protocol.json",
+  "scope": "Post-hoc, development only, no changes to the general speech and delivery codes",
+  "fit": "Training teams only, one shared linear operator across ticks, training mean preserved, re-cluster after projection",
+  "regularization": 0.001,
+  "conditions": {
+    "base": 0,
+    "half": 0.5,
+    "mean": 1,
+    "position": 1
+  },
+  "features": {
+    "mean": ["mean"],
+    "half": ["mean"],
+    "position": ["first", "mean", "last"]
+  },
+  "covariance": "Pooled within-position covariance across training words with a ridge of 0.001 times the average variance",
+  "concepts": "Centered per-position means for each of the 24 training vocabulary words, balanced by class",
+  "models": ["gain117_17", "plain117_17"],
+  "gate": {
+    "maximum_loss_pp_per_corpus_same_words": 1.0,
+    "maximum_loss_pp_per_corpus_recognition": 2.0,
+    "minimum_relative_reduction_in_word_recall": 0.15,
+    "readout": "normalized ID histogram"
+  },
+  "limitations": "A weaker word probe does not establish content independence, privacy or spontaneous emotion accuracy."
+}
