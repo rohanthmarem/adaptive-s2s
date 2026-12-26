@@ -1,0 +1,17 @@
+{
+  "training_templates":114,
+  "diagnostic_templates":36,
+  "diagnostics_used_for_guard_design":true,
+  "calibration_templates_minimum":36,
+  "template_variants":10,
+  "supervised_calibration_inputs":["role_calibration.json"],
+  "score":"min(min_assigned_operand_probability, 1 - exp(-log_likelihood_margin))",
+  "groups":["time","comparison","open"],
+  "threshold":"max(floor, min(1, maximum_template_error_score + margin))",
+  "floor":0.35,
+  "margin":0.01,
+  "error_events":["non_reject_assignment_with_incorrect_role_on_answerable","incorrect_relation_after_verification","accepted_control_after_verification"],
+  "all_variants_count_as_single_template_for_threshold":true,
+  "guaranteed_error_rate":null,
+  "exclude":["public_corpora","released_panels","sealed_panels","new_surface_forms","new_operator_compositions","role_diagnostics.json","role_train.json"]
+}
