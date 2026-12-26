@@ -22,12 +22,12 @@ def snapshot():
     return pages * size / 2**30, swapouts
 
 
-def stable_preflight():
+def stable_preflight(contour=False):
     before, swapouts = snapshot()
     started = monotonic()
-    limits.MIN_FREE_SWAP_MIB = 1100
-    used, available = limits.preflight(6.3)
-    remaining = 3 - (monotonic() - started)
+    limits.MIN_FREE_SWAP_MIB = 900 if contour else 1100
+    used, available = limits.preflight(6.2 if contour else 6.3)
+    remaining = (5 if contour else 3) - (monotonic() - started)
     if remaining > 0:
         sleep(remaining)
     after, current = snapshot()
@@ -40,18 +40,28 @@ def stable_preflight():
         "free_mib": free,
     }
     print(page_report, flush=True)
-    if min(before, after) < 2.7 or current != swapouts or free < 1100 or pressure() not in (1, 2):
+    if (
+        min(before, after) < 2.7
+        or current != swapouts
+        or free < limits.MIN_FREE_SWAP_MIB
+        or pressure() not in (1, 2)
+    ):
         raise SystemExit("Insufficient file-backed pages or swap stability")
     return used, available, page_report
 
 
 def guard(script, args, seconds, cap):
-    if script not in {"action_transfer_draft.py", "action_transfer_readout.py", "action_transfer_audit.py"}:
+    contour = script == "action_transfer_contour.py"
+    if not contour and script not in {
+        "action_transfer_draft.py",
+        "action_transfer_readout.py",
+        "action_transfer_audit.py",
+    }:
         raise ValueError("Expected a draft experiment")
-    if not 0 < cap <= 720 or not 0 < seconds <= 7200:
+    if not 0 < cap <= (540 if contour else 720) or not 0 < seconds <= 7200:
         raise ValueError("Invalid local resource limits")
     os.setpriority(os.PRIO_PROCESS, 0, 16)
-    initial, available, page_report = stable_preflight()
+    initial, available, page_report = stable_preflight(contour)
     started = monotonic()
     peak = growth = 0.0
     least_free = float("inf")
