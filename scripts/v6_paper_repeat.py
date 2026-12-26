@@ -1,5 +1,6 @@
 import argparse
 import json
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -7,6 +8,7 @@ import torch
 from e2v_features import WEIGHTS, digest
 from v6_data import WORK
 from v6_paper import run
+from v6_paper_lineage import DEPTH, DISTILL, proof
 from v6_paper_pairs import contrasts
 from v6_paper_track import REFERENCE, paired, validate
 
@@ -14,8 +16,9 @@ PROTOCOL = Path("experiments/encoder_v6/repeat_protocol.json")
 SPEC = json.loads(PROTOCOL.read_text())
 EXTENSION = PROTOCOL.with_name("scale_followup.json")
 EXTRA = json.loads(EXTENSION.read_text())
-DISTILL = PROTOCOL.with_name("distill_protocol.json")
-PAIRS = contrasts(EXTRA, json.loads(DISTILL.read_text()))
+CONTINUATION = json.loads(DISTILL.read_text())
+GROWTH = json.loads(DEPTH.read_text())
+PAIRS = contrasts(EXTRA, CONTINUATION, GROWTH)
 MATCHED = {child for child, _ in PAIRS.values()}
 ROOT = WORK / "paper"
 SEEDS = [SPEC["first_observed"], *SPEC["additional_fold_seeds"]]
@@ -31,11 +34,21 @@ def folder(seed):
     return ROOT if seed == SEEDS[0] else ROOT / "repeats" / str(seed)
 
 
+@cache
+def verified_identity(directory):
+    return proof(directory, json.loads((directory / "pretraining.json").read_bytes()))
+
+
 def read(name, mode, seed):
     path = folder(seed) / f"{name}{'_speaker' if mode == 'speaker' else ''}_{SPEC['epochs']}.json"
     if not path.exists() or not path.with_suffix(".npz").exists():
         return None
-    return validate(path, name, mode, fold_seed=seed)
+    result = validate(path, name, mode, fold_seed=seed)
+    run_name = name.removesuffix("_pretrained")
+    if run_name in GROWTH["variants"] or run_name in CONTINUATION["continuation"]["runs"]:
+        if result[0]["fingerprint"] != verified_identity(WORK / run_name):
+            raise ValueError("Unmatched continuation fingerprint")
+    return result
 
 
 def repeat(model):
@@ -120,7 +133,10 @@ if __name__ == "__main__":
         report = {"protocol": digest(PROTOCOL), **{k: summarize(args.names, k) for k in SPEC["splits"]}}
         if MATCHED & set(args.names):
             report["extension"] = digest(EXTENSION)
-            if (MATCHED - set(EXTRA["parents"])) & set(args.names):
+            models = {name.removesuffix("_pretrained") for name in args.names}
+            if models.intersection(GROWTH["variants"]):
+                report["depth"] = digest(DEPTH)
+            if models.intersection(CONTINUATION["continuation"]["runs"]):
                 report["distillation"] = digest(DISTILL)
         args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     else:

@@ -100,7 +100,7 @@ def repeat_section(original, repeats):
 
 
 def scale_section(report):
-    parents = contrasts(read("scale_followup"), read("distill_protocol"))
+    parents = contrasts(read("scale_followup"), read("distill_protocol"), read("depth_ssl_protocol"))
     pairs = report["clip"]["matched"]
     if not pairs or pairs.keys() != report["speaker"]["matched"].keys():
         raise ValueError("Missing paired estimates")

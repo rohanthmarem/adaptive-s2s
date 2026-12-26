@@ -13,13 +13,22 @@ from torch import nn
 from torch.nn import functional as F
 from train_causal_v4 import _load_audio_16k
 from v6_data import WORK, aligned
+from v6_paper_lineage import proof
 from v6_reference import PROTOCOL, clip_folds, score
 
 from adaptive_s2s.affect_runtime import load_model
 
 
 def require_independent(checkpoint, source):
-    if "pretraining" in checkpoint and "model" not in checkpoint and not checkpoint["pretraining"].get("base_initialization"):
+    if "pretraining" in checkpoint:
+        log = checkpoint["pretraining"]
+        if {"model", "training", "pruning"} & checkpoint.keys():
+            raise ValueError("Supervised and pruned checkpoints require a separate protocol")
+        if log.get("base_initialization"):
+            if (source.name != "pretrained.json" or checkpoint.get("config") != log.get("config")
+                    or checkpoint.get("epoch") != len(log.get("loss", ())) or checkpoint.get("seed") != log.get("seed")):
+                raise ValueError("Incorrect continuation checkpoint")
+            proof(source.parent, log)
         return "conversation_pretraining"
     if not source.is_file():
         raise ValueError("Missing training provenance")
