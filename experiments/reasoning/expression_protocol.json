@@ -1,0 +1,154 @@
+{
+  "version": "expression_chart_v1",
+  "base": "769023e85db9e525615f0db0f5e06bb09569ef8b",
+  "stage": "offline_experiment",
+  "target": "explicit_standalone_calculations",
+  "hypothesis": "unique_executable_expression_increases_coverage_without_more_incorrect_answers",
+  "development": [
+    "authored_unit_tests",
+    "CLINC_test",
+    "timers_and_such",
+    "previously_released_only"
+  ],
+  "model": "deterministic_bounded_chart_with_typed_exact_execution_and_ambiguity_rejection",
+  "input": "unmodified_english_question_only",
+  "public_exposure": "only_schema_row_counts_intent_and_entity_counts_and_checksums_for_new_splits",
+  "held_out": {
+    "slurp": {
+      "revision": "8eb16545762be97ace75334109d73824217311f1",
+      "url": "https://raw.githubusercontent.com/pswietojanski/slurp/{revision}/dataset/slurp/{split}.jsonl",
+      "targets": [
+        "qa_maths"
+      ],
+      "paper": "https://aclanthology.org/2020.emnlp-main.588/",
+      "field": "sentence",
+      "splits": {
+        "devel": [
+          2033,
+          13,
+          2221203,
+          "00d346b183ecc2d160853cd3dc20e8ccd207d9e1809cf6e2c05182076bd0ecc9"
+        ],
+        "test": [
+          2974,
+          25,
+          3267569,
+          "fe3449af69b42fda7163345482556066c35a80f7e552a6d67e212a0e2f0783cc"
+        ]
+      },
+      "mode": "canonical_text_only_no_audio_or_asr"
+    },
+    "clinc": {
+      "source": "numeric_protocol.json/public/clinc",
+      "targets": [
+        "calculator",
+        "measurement_conversion"
+      ],
+      "splits": {
+        "train": [
+          15000,
+          200
+        ],
+        "val": [
+          3000,
+          40
+        ],
+        "oos_train": [
+          100,
+          0
+        ],
+        "oos_val": [
+          100,
+          0
+        ]
+      },
+      "prior": "same_archive_test_split_previously_used_for_evaluation_now_retired",
+      "paper": "https://aclanthology.org/D19-1131/"
+    }
+  },
+  "labeling": {
+    "order": [
+      "freeze_predictor",
+      "manually_label_all_target_intents_without_running_any_predictor",
+      "commit_reference",
+      "evaluate_all"
+    ],
+    "units": "canonical_English_singular_or_none",
+    "unsupported": [
+      "asks_for_method",
+      "missing_or_inconsistent_information",
+      "indeterminate_conversion_system",
+      "ambiguous_scope",
+      "not_mathematics"
+    ],
+    "scoring": "exact_final_scalar_and_unit_or_explicit_about_nearest_four_decimals_with_relative_error_at_most_0.001",
+    "separate_failure_modes": [
+      "invalid_format",
+      "wrong_output",
+      "unscored_direct",
+      "control_trigger"
+    ],
+    "unchanged_reference": true,
+    "store_prompts": false
+  },
+  "comparisons": [
+    "direct_v3",
+    "numeric_v6",
+    "v3_then_v6",
+    "chart_only",
+    "v3_then_v6_then_chart"
+  ],
+  "primary": "all_targets_v3_then_v6_vs_same_then_chart",
+  "also_report": [
+    "slurp_only",
+    "clinc_only",
+    "controls_by_source",
+    "no_match_against_retired_clinc_and_timers_numeric_templates",
+    "target_template_macro",
+    "nonanswers",
+    "speaker_and_audio_measurements_unavailable"
+  ],
+  "anti_shortcut": {
+    "hold_out_overlap": "independent_lowercase_surface_collapse_runs_of_numeric_tokens_to_one_placeholder",
+    "contrast": [
+      "switch_operator",
+      "swap_operands",
+      "add_refusal_or_repair",
+      "same_output_different_grouping",
+      "ambiguous_spoken_scope",
+      "known_conflicting_alternative"
+    ],
+    "format": "authored_seeded_compositional_pairs_separate_from_external_metrics",
+    "safety": "complete_requests_only_no_unknown_words_or_edited_facts",
+    "inference": "no_intent_id_labels_templates_or_augmentation_metadata"
+  },
+  "metrics": [
+    "answers_correct",
+    "wrong",
+    "abstentions",
+    "clarifications",
+    "coverage",
+    "supported_conditional_accuracy",
+    "gain_loss",
+    "cluster_bootstrap_pp_by_masked_prompt",
+    "warm_median_and_p95_cpu_microseconds",
+    "pairs_both_correct",
+    "control_triggers"
+  ],
+  "timing": "single_core_warm_direct_call_without_audio_or_scoring",
+  "inference_budget": {
+    "max_operators": 4,
+    "max_characters": 320,
+    "max_words": 56
+  },
+  "bootstrap": {
+    "unit": "masked_prompt",
+    "replicates": 4000,
+    "seed": 278105
+  },
+  "references": {
+    "spoken_ambiguity": "https://people.eecs.berkeley.edu/~fateman/papers/speakmath.pdf",
+    "expression_trees": "https://arxiv.org/abs/1608.01413",
+    "grounded_equations": "https://arxiv.org/abs/1609.08824"
+  }
+}
