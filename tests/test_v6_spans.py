@@ -43,3 +43,27 @@ def test_span_history_and_padding_never_enter_pooling(spans, monkeypatch, tmp_pa
     (tmp_path / "train.f16").write_bytes(b"stale")
     with pytest.raises(ValueError, match="Mismatched"):
         spans.Spans(tmp_path, "train")
+
+
+def test_cluster_auc_matches_repeated_rows_with_tied_scores(spans):
+    from sklearn.metrics import roc_auc_score
+    from v6_probe import cluster_auc
+
+    labels = np.array([1, 1, 0, 1, 0, 0])
+    groups = np.array(["a", "b", "c", "c", "a", "b"])
+    score = np.array([0.8, 0.4, 0.3, 0.8, 0.4, 0.6])
+    weights = np.random.default_rng(20261226).multinomial(3, np.full(3, 1 / 3), 20)
+    expected = []
+    for row in weights:
+        idx = np.repeat(np.arange(6), row[np.unique(groups, return_inverse=True)[1]])
+        expected.append(roc_auc_score(labels[idx], score[idx]))
+    np.testing.assert_allclose(cluster_auc(labels, score, groups, 20), expected)
+
+
+def test_matching_linear_pool_keeps_only_target_span(spans):
+    import torch
+    from v6_probe import stats
+
+    h = torch.tensor([[[5.0], [1.0], [3.0], [11.0]]])
+    valid = torch.tensor([[False, True, True, False]])
+    torch.testing.assert_close(stats(h, valid), torch.tensor([[2.0, 1.0]]))
