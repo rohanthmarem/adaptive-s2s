@@ -65,11 +65,15 @@ if __name__ == "__main__":
     parser.add_argument("--encoder", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--asr")
+    parser.add_argument("--align-ctc", action="store_true",
+                        help="Refine English ASR timing with the optional Wav2Vec2 model after recording")
     parser.add_argument("--word-focus", type=Path, help="Score word emphasis after completing transcription")
     parser.add_argument("--context", choices=["turn", "rolling", "note"], default="note",
                         help="note resets every 2.56 s with 1.28 s overlap, rolling every 1.28 s, turn retains all history")
     parser.add_argument("--pack", type=Path, help="Write ASR words and four aligned byte streams to an S2N file")
     args = parser.parse_args()
+    if args.align_ctc and not args.asr:
+        parser.error("CTC time alignment requires --asr")
     if args.word_focus and not args.asr:
         parser.error("Word emphasis requires a transcript from --asr")
     if args.audio.resolve() == args.out.resolve():
@@ -89,6 +93,12 @@ if __name__ == "__main__":
     if rate != RATE:
         x = soxr.resample(x, rate, RATE)
     text = WhisperASR(args.asr).transcribe(x) if args.asr else None
+    if args.align_ctc:
+        from v6_note_alignment import PronouncedFocus, align
+
+        text = align(x, text)
+        if head is not None:
+            head = PronouncedFocus(head)
     runtime = AffectRuntime.load(args.encoder)
     vocabulary = runtime.units or AcousticUnits.load(args.encoder)
     if args.pack:

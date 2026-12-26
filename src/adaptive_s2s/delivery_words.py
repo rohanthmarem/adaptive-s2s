@@ -231,10 +231,10 @@ def transcribe_turbo(audio16k: np.ndarray) -> Transcript:
     return filtered_transcript(audio, intervals, recognize)
 
 
-def refine_times(audio, transcript):
+def refine_times(audio, transcript, *, aligner=None):
     if not transcript.words:
         return transcript
-    session, vocab = _aligner()
+    session, vocab = _aligner() if aligner is None else aligner
     centers = np.array([(w.start + w.end) / 2 for w in transcript.words])
     if (np.diff(centers) < 0).any() or not 0 <= centers[0] <= centers[-1] <= len(audio) / _SAMPLE_RATE:
         raise ValueError("Expected ordered word centers within the source recording")
