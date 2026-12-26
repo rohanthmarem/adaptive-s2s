@@ -180,6 +180,20 @@ class PairedScoringTests(unittest.TestCase):
         self.assertEqual(estimate_["mean"], 0.5)
         self.assertAlmostEqual(estimate_["ci95"][1], 1.48)
 
+    def test_case_distinct_asr_prompts_count_as_lexical_matches_only(self):
+        data = [
+            Question("a", "red blue", ("red", "blue"), 0, (0,)),
+            Question("b", "red blue", ("blue", "red"), 0, (1,)),
+        ]
+        req = Requests()
+        req.add("fixture", data, {"a": Input(("RED", "blue"), (0,), (0, 1)), "b": Input.oracle(data[1])}, 0)
+        neutral = {key: (-0.1, -3.0, True) for key in req.prompts}
+        result = assess(req.rows, neutral)["fixture"]
+        self.assertEqual(result["identical_input"]["pairs"], 0)
+        self.assertEqual(result["lexically_matched"]["pairs"], 1)
+        self.assertEqual(result["cue_minus"]["no_cue"]["paired_original"]["mean"], 0)
+        self.assertEqual(result["cue_minus"]["no_cue"]["paired_reversed"]["mean"], 0)
+
     def test_constant_response_cannot_pass_invariance(self):
         req = Requests()
         req.facts()

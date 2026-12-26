@@ -97,6 +97,10 @@ def summary(rows, results):
             "paired_both_orders": estimate(
                 rows, {k: cue[k]["both_orders"] - values[k]["both_orders"] for k in paired}
             ),
+            **{
+                "paired_" + metric: estimate(rows, {k: cue[k][metric] - values[k][metric] for k in paired})
+                for metric in ("original", "reversed", "symmetrized")
+            },
             "solved_pairs": estimate(rows, {k: success[k] - joint[k] for k in strict_keys}),
         }
     return {"clips": len(keys), "pairs": len(strict_keys), "conditions": aggregates, "cue_minus": deltas}
@@ -107,8 +111,14 @@ def speech(rows, scores):
     data = {k: by_item(row, scores) for k, row in items.items()}
     result = summary(items, data)
     same = {k: r for k, r in items.items() if r["same_input"]}
-    if len(same) != result["pairs"] * 2:
-        result["identical_input"] = summary(same, data)
+    identical = {
+        k: r
+        for k, r in items.items()
+        if r["other"] in items and set(r["no_cue"]) == set(items[r["other"]]["no_cue"])
+    }
+    if len(identical) != result["pairs"] * 2:
+        result["identical_input"] = summary(identical, data)
+        result["lexically_matched"] = summary(same, data)
     admitted = {k: r for k, r in items.items() if r["admitted"]}
     if admitted:
         result["above_gate"] = summary(admitted, data)
