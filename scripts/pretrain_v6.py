@@ -105,7 +105,8 @@ class PretrainingHeads(nn.Module):
 
 
 def pretrain(args):
-    if args.pretrain_only and (args.timeline or args.pool_width or args.frozen_layers or args.history_weight):
+    if args.pretrain_only and (args.timeline or args.pool_width or args.frozen_layers or args.history_weight
+                               or args.contrast_weight):
         raise ValueError("Supervised history, timeline labels, adapters and freezing require fine-tuning")
     if args.relation_weight < 0 or not 0 <= args.masked_fraction < 1:
         raise ValueError("Invalid pretraining weights")

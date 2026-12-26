@@ -123,24 +123,40 @@ def classify(logits, sizes):
     return logits.float().masked_fill(torch.arange(8, device=sizes.device)[None] >= sizes[:, None], -1e4)
 
 
+def speaker_indices(path, rows):
+    with np.load(path) as data:
+        ids = data["ids"]
+        corpus = data["classes"]
+        train = data["train"]
+    keys = np.array(["_".join(s.split("_")[:2]) for s in ids])
+    selected = rows.cpu().numpy()
+    if not train[selected].all() or set(keys[selected]) & set(keys[~train]):
+        raise ValueError("Speaker objectives require disjoint training speakers")
+    _, first, index = np.unique(keys[selected], return_index=True, return_inverse=True)
+    targets = torch.full((len(ids),), -1, dtype=torch.long)
+    targets[selected] = torch.from_numpy(index)
+    return targets, torch.from_numpy(corpus[selected[first]])
+
+
+def cross_speaker_loss(z, speakers, labels, corpus):
+    embedding = F.normalize(z.float())
+    logits = (embedding @ embedding.T).float() / 0.1
+    valid = (speakers[:, None] != speakers) & (corpus[:, None] == corpus)
+    positive = valid & (labels[:, None] == labels)
+    count = positive.sum(1)
+    logp = F.log_softmax(logits.masked_fill(~valid, -1e4), dim=1)
+    loss = -(logp * positive).sum(1) / count.clamp_min(1)
+    return loss.sum() / (count > 0).sum().clamp_min(1)
+
+
 class SpeakerCritic(nn.Module):
     def __init__(self, path, rows, features):
         super().__init__()
-        with np.load(path) as data:
-            ids = data["ids"]
-            corpus = data["classes"]
-            train = data["train"]
-        keys = np.array(["_".join(s.split("_")[:2]) for s in ids])
-        selected = rows.cpu().numpy()
-        if not train[selected].all() or set(keys[selected]) & set(keys[~train]):
-            raise ValueError("Speaker critic requires disjoint training speakers")
-        _, first, index = np.unique(keys[selected], return_index=True, return_inverse=True)
-        targets = torch.full((len(ids),), -1, dtype=torch.long)
-        targets[selected] = torch.from_numpy(index)
+        targets, corpus = speaker_indices(path, rows)
         self.register_buffer("targets", targets)
-        self.register_buffer("corpus", torch.from_numpy(corpus[selected[first]]))
+        self.register_buffer("corpus", corpus)
         self.hidden = nn.Linear(features, 192)
-        self.head = nn.Linear(192, len(first))
+        self.head = nn.Linear(192, len(corpus))
 
     def objectives(self, z, size, rows):
         outside = size[:, None] != self.corpus[None, :]
@@ -393,13 +409,16 @@ def affect_loss(model, projection, pooled, args, label, size, votes, target, *ex
     return loss + args.teacher_weight * teacher_loss
 
 
-def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None):
+def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None, speakers=None):
     x, mask, *targets = data
     original = mask
     x, mask = warp(x, mask, args.warp)
     h, _ = model.encode(distort(x, mask, args.augment))
     pooled = model.pool(h, mask)
     loss = affect_loss(model, projection, pooled, args, *targets)
+    if speakers is not None:
+        contrast = cross_speaker_loss(pooled, speakers[rows], targets[0], targets[1])
+        loss = loss + args.contrast_weight * min(progress / 0.15, 1.0) * contrast
     if critic is not None:
         discriminator, divergence = critic.objectives(pooled, targets[1], rows)
         loss = loss + 0.25 * discriminator + args.speaker_weight * min(progress / 0.25, 1) * divergence
@@ -501,6 +520,9 @@ def train(args, data, train_ids, dev_ids, seed):
     fixed = freeze_prefix(model, args.frozen_layers)
     params = [p for p in model.parameters() if p.requires_grad] + list(projection.parameters())
     cuda = device.type == "cuda"
+    if not 0 <= args.contrast_weight < math.inf:
+        raise ValueError("Invalid contrastive weight")
+    speakers = speaker_indices(args.data, train_ids)[0].to(device) if args.contrast_weight else None
     critic = None
     if args.speaker_weight:
         with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
@@ -592,7 +614,7 @@ def train(args, data, train_ids, dev_ids, seed):
                 batch = tuple(d[idx] for d in data)
                 if variants:
                     batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
-                loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain)
+                loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain, speakers)
                 if context:
                     loss = loss + args.history_weight * context.loss(model, projection, data[2:], args)
                 if timeline:
@@ -668,6 +690,7 @@ def parse(pretraining=False):
     p.add_argument("--rehearsal-weight", type=float, default=1.5)
     p.add_argument("--rehearsal-batch", type=int, default=32)
     p.add_argument("--oof-weight", type=float, default=0)
+    p.add_argument("--contrast-weight", type=float, default=0.0)
     p.add_argument("--speaker-weight", type=float, default=0)
     p.add_argument("--spans", type=Path)
     p.add_argument("--cue-weight", type=float, default=0.5)

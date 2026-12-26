@@ -291,12 +291,39 @@ def test_freezing_preserves_prefix_and_adapter_is_causal(depth):
         initialize(model, {"config": state["config"], "weights": {}})
 
 
-@pytest.mark.parametrize("invalid", [{"pool_width": 384}, {"frozen_layers": 9}, {"timeline": "train.npz"}, {"history_weight": 1}])
+@pytest.mark.parametrize("invalid", [{"pool_width": 384}, {"frozen_layers": 9}, {"timeline": "train.npz"}, {"history_weight": 1}, {"contrast_weight": 1}])
 def test_ssl_only_rejects_ignored_readout_options(invalid):
     from argparse import Namespace
 
     from pretrain_v6 import pretrain
 
-    args = {"pool_width": 0, "frozen_layers": 0, "timeline": None, "pretrain_only": True, "history_weight": 0}
+    args = {"pool_width": 0, "frozen_layers": 0, "timeline": None, "pretrain_only": True, "history_weight": 0, "contrast_weight": 0}
     with pytest.raises(ValueError, match="fine-tuning"):
         pretrain(Namespace(**(args | invalid)))
+
+
+def test_cross_speaker_contrast_rewards_same_labels_and_skips_missing_peers():
+    from train_v6 import cross_speaker_loss
+
+    speaker = torch.tensor([0, 0, 1, 1, 2])
+    label = torch.tensor([0, 1, 0, 1, 1])
+    corpus = torch.tensor([6, 6, 6, 6, 8])
+    z = torch.tensor([[2., 0.], [0., 1.], [0.8, 0.4], [0.2, 1.0], [0., 5.]], requires_grad=True)
+    positive = cross_speaker_loss(z, speaker, label, corpus)
+    negative = cross_speaker_loss(z, speaker, torch.tensor([0, 1, 1, 0, 1]), corpus)
+    assert 0 <= positive < negative
+    positive.backward()
+    assert z.grad.isfinite().all() and z.grad[:4].abs().sum() > 0
+    assert z.grad[4].abs().sum() == 0
+    assert cross_speaker_loss(z, speaker * 0, label, corpus).item() == 0
+    assert cross_speaker_loss(z, speaker, torch.arange(5), corpus).item() == 0
+
+
+def test_contrast_training_rejects_speakers_who_cross_splits(tmp_path):
+    from train_v6 import speaker_indices
+
+    path = tmp_path / "overlap.npz"
+    np.savez(path, ids=["x_01_a", "x_01_b", "x_02_a"], classes=[6, 6, 6],
+             train=np.array([True, False, True]))
+    with pytest.raises(ValueError, match="disjoint"):
+        speaker_indices(path, torch.tensor([0, 2]))
