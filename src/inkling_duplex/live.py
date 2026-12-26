@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, preview_prosody, synthesize_with_style
+from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, preview_prosody, prior_turns, synthesize_with_style
 from .fdb import load_settings
 from .floor import FloorController
 from .llm import Inkling, Turn
-from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, Recognizer, TurnEnd, Voice, VoiceActivity, to_rate, warm_recognizer
+from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, PhraseSynthesis, Recognizer, TurnEnd, Voice, VoiceActivity, to_rate, warm_recognizer
 from .turns import TurnTaker
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -250,6 +250,9 @@ def converse(
         floor.prime([])
 
     backchannels = [voice.synthesize(t) for t in BACKCHANNEL_CLIPS] if settings.backchannel else []
+    if components is not None and not backchannels and hasattr(voice, "warm"):
+        voice.warm()
+    cancel_speech = getattr(voice, "cancel", None)
     player = Player()
     recorder: list = []
     ring = np.zeros(RING_S * INPUT_RATE, dtype=np.float32)
@@ -337,6 +340,8 @@ def converse(
             state["revision"] += 1
             state["reply"] += 1
             state["held"] = None
+        if cancel_speech is not None:
+            cancel_speech()
         for fut in active_futures:
             fut.cancel()
         active_futures.clear()
@@ -346,7 +351,7 @@ def converse(
 
         def _do():
             if hasattr(llm, "prime"):
-                llm.prime(settings.system, settings.effort, hist_snapshot, partial_user)
+                llm.prime(settings.system, settings.effort, prior_turns(settings, hist_snapshot), partial_user)
             if floor is not None and not partial_user:
                 floor.prime(hist_snapshot)
 
@@ -365,6 +370,7 @@ def converse(
         next_state = None
         cue_suffix = ""
         style = None
+        final_span = None
         if prosody is not None:
             began_cue = time.perf_counter()
             tp, next_state = preview_prosody(
@@ -373,6 +379,8 @@ def converse(
             record_timing("cue", time.perf_counter() - began_cue)
             cue_suffix = tp.formatted
             style = tp.style
+            if getattr(tp, "spans", None) and affect is None:
+                final_span = tp.spans[-1]
 
         with state_lock:
             state["reply"] += 1
@@ -383,7 +391,13 @@ def converse(
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
 
         def _run_llm():
-            phrase_queue: list[concurrent.futures.Future] = []
+            speech = PhraseSynthesis(
+                tts_pool,
+                synthesize=lambda phrase: timed("tts", synthesize_with_style, voice, phrase, style),
+                publish=lambda phrase, audio: ready_audio.put((reply_id, revision, audio, phrase)),
+                is_current=lambda: is_current(reply_id, revision),
+                cancel=cancel_speech,
+            )
 
             def _on_phrase(phrase: str, ready_s: float) -> bool:
                 if not is_current(reply_id, revision):
@@ -391,19 +405,15 @@ def converse(
                 with state_lock:
                     state["first_token"].setdefault(reply_id, ready_s)
 
-                def _synth(p=phrase):
-                    if not is_current(reply_id, revision):
-                        return
-                    audio = timed("tts", synthesize_with_style, voice, p, style)
-                    if is_current(reply_id, revision):
-                        ready_audio.put((reply_id, revision, audio, p))
+                return speech.submit(phrase)
 
-                phrase_queue.append(tts_pool.submit(_synth))
-                return True
-
-            generate_reply(llm, settings, prior + [user_turn], _on_phrase)
-            for f in phrase_queue:
-                f.result()
+            try:
+                generate_reply(
+                    llm, settings, prior + [user_turn], _on_phrase, span=final_span,
+                    on_preview=speech.preview if settings.preview_speech and cancel_speech else None,
+                )
+            finally:
+                speech.finish()
             if is_current(reply_id, revision):
                 ready_audio.put((reply_id, revision, None, ""))
                 schedule_prime()
@@ -538,6 +548,7 @@ def converse(
                 if e["type"] in ("endpoint", "barge_in"):
                     print(f"[{e['t']:6.2f}s] {e['type']}: {e['heard']}", flush=True)
     finally:
+        invalidate("shutdown")
         reply_pool.shutdown(wait=False, cancel_futures=True)
         tts_pool.shutdown(wait=False, cancel_futures=True)
         prime_pool.shutdown(wait=False, cancel_futures=True)
@@ -573,13 +584,20 @@ def main():
     parser.add_argument("--file", type=Path)
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
+    parser.add_argument("--reply-policy", choices=("raw", "guarded", "policy"))
+    parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
     source = FileSource(args.file) if args.file else MicSource()
-    settings = load_settings(args.settings, use_prosody=True)
+    options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
-        settings.affect_encoder = str(args.affect_encoder)
+        options["affect_encoder"] = str(args.affect_encoder)
+    for name in ("reply_policy", "use_span_policy", "preview_speech"):
+        if (value := getattr(args, name)) is not None:
+            options[name] = value
+    settings = load_settings(json.dumps(options), use_prosody=True)
     summary = converse(source, settings, args.llm_url, args.log)
     print(json.dumps(summary["latency"], indent=2))
 

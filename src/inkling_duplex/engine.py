@@ -7,6 +7,7 @@ import numpy as np
 
 from .llm import RANKING_GUIDANCE, VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
 from .phrases import PhraseSplitter
+from .policy import POLICY_GUIDANCE, plan_reply
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
 from .turns import TurnSettings, TurnTaker, is_backchannel
 
@@ -26,11 +27,18 @@ class Settings(TurnSettings):
     floor_respond_threshold: float = 0.5
     use_prosody: bool = False
     affect_encoder: str | None = None
+    reply_policy: str = "raw"
+    use_span_policy: bool = False
+    preview_speech: bool = False
 
     def __post_init__(self):
         if self.affect_encoder:
             self.use_prosody = True
-        if self.use_prosody and RANKING_GUIDANCE not in self.system:
+        if self.reply_policy not in {"raw", "guarded", "policy"}:
+            raise ValueError("Unknown reply policy")
+        if self.reply_policy == "policy":
+            self.system = self.system.removesuffix(RANKING_GUIDANCE).removesuffix(POLICY_GUIDANCE) + POLICY_GUIDANCE
+        elif self.use_prosody and RANKING_GUIDANCE not in self.system:
             self.system += RANKING_GUIDANCE
 
 
@@ -77,11 +85,11 @@ class Result:
 def synthesize_with_style(voice, phrase: str, style=None) -> np.ndarray:
     if style is not None:
         try:
-            sig = inspect.signature(voice.synthesize)
-            if "style" in sig.parameters:
-                return voice.synthesize(phrase, style=style)
+            supports_style = "style" in inspect.signature(voice.synthesize).parameters
         except (TypeError, ValueError):
-            pass
+            supports_style = False
+        if supports_style:
+            return voice.synthesize(phrase, style=style)
     return voice.synthesize(phrase)
 
 
@@ -94,7 +102,31 @@ def preview_prosody(analyzer, audio, text, words, *, affect_stream=None):
     return preview.analyze(audio, text, words, **options), preview.state
 
 
-def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase):
+def prior_turns(settings: Settings, history: list[Turn]) -> list[Turn]:
+    if settings.reply_policy == "raw":
+        return history
+    return [Turn(turn.role, turn.text.replace("<|", "< |")) for turn in history]
+
+
+def plan_turn(settings: Settings, history: list[Turn], span=None):
+    if settings.reply_policy == "raw" or not history or history[-1].role != "user":
+        return history, ""
+    previous = prior_turns(settings, history[:-1])
+    user = history[-1]
+    plan = plan_reply(
+        user.text, user.cue_suffix, history=[t.text for t in previous],
+        span=span if settings.reply_policy == "policy" and settings.use_span_policy and settings.affect_encoder is None else None,
+    )
+    plain_assistant = settings.system in (VOICE_PERSONA, VOICE_PERSONA + POLICY_GUIDANCE, VOICE_PERSONA + RANKING_GUIDANCE)
+    current = Turn("user", plan.rendered_text) if settings.reply_policy == "policy" else user
+    return [*previous, current], plan.direct_reply if plain_assistant else ""
+
+
+def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *, on_preview=None, span=None):
+    history, direct = plan_turn(settings, history, span)
+    if direct:
+        on_phrase(direct, 0.0)
+        return StreamStats()
     # Effort=0 forces content_text and strips any leaked <|content_thinking|> span before TTS
     prompt = render_prompt(settings.system, history, effort=settings.effort, think=False)
     stats = StreamStats()
@@ -108,6 +140,8 @@ def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase):
         for phrase in splitter.feed(clean):
             if on_phrase(phrase, time.perf_counter() - started) is False:
                 return stats
+        if on_preview is not None:
+            on_preview(splitter.preview())
     tail = stripper.flush()
     if tail:
         for phrase in splitter.feed(tail):
@@ -232,7 +266,7 @@ class DuplexEngine:
                 elif event.kind == "partial":
                     heard = taker.hear(event.start, event.end)
                     if heard and hasattr(self.llm, "prime"):
-                        self.llm.prime(self.settings.system, self.settings.effort, result.history, heard)
+                        self.llm.prime(self.settings.system, self.settings.effort, prior_turns(self.settings, result.history), heard)
                 elif event.kind == "candidate":
                     speculation = (taker.last_voice, self._prepare(span(event.start, event.end), now, result.history))
                     if speculation[1] is not None:
@@ -262,7 +296,7 @@ class DuplexEngine:
 
     def _prime(self, history: list[Turn]):
         if hasattr(self.llm, "prime"):
-            self.llm.prime(self.settings.system, self.settings.effort, history)
+            self.llm.prime(self.settings.system, self.settings.effort, prior_turns(self.settings, history))
         if self.floor is not None:
             self.floor.prime(history)
 
@@ -301,15 +335,21 @@ class DuplexEngine:
         style = None
         next_state = None
         cue_s = 0.0
+        final_span = None
         if self.prosody is not None:
             began_cue = time.perf_counter()
             tp, next_state = preview_prosody(self.prosody, turn_audio, text, words)
             cue_s = (time.perf_counter() - began_cue) * scale
             cue_suffix = tp.formatted
             style = tp.style
+            if getattr(tp, "spans", None) and getattr(self.prosody, "affect", None) is None:
+                final_span = tp.spans[-1]
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
         phrases: list[tuple[str, float]] = []
-        stats = generate_reply(self.llm, self.settings, history + [user_turn], lambda phrase, ready: phrases.append((phrase, ready * scale)))
+        stats = generate_reply(
+            self.llm, self.settings, history + [user_turn],
+            lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span,
+        )
         rendered = []
         tts_done = tts_total = 0.0
         for phrase, ready in phrases:
