@@ -20,12 +20,19 @@ CACHE = Path("out/encoder_v6/ssl")
 VERSION = "window64-centred-teachers-projection96-1"
 
 
+def record_version(source):
+    return VERSION + ("-pcm16" if source == "sbc" else "")
+
+
 def sources():
     rows, _ = inventory()
     for row in rows:
         folder = Path(row["folder"])
         name = row["meeting"]
-        yield file_for(row), row["source"], folder / "causal" / f"{name}.npy", folder / "wavlm" / f"{name}.npy"
+        if row["source"] == "sbc":
+            yield file_for(row), "sbc", folder / "causal_pcm16" / f"{name}.npy", None
+        else:
+            yield file_for(row), row["source"], folder / "causal" / f"{name}.npy", folder / "wavlm" / f"{name}.npy"
     interviews = BASE / "coraal" / "manifest.json"
     if interviews.exists():
         for group in json.loads(interviews.read_text())["archives"]:
@@ -48,7 +55,7 @@ def acoustic(path, limit=None):
 
 def prepare_acoustics(args):
     for path, source, causal, _ in sources():
-        if source != "coraal" or not path.exists():
+        if source not in {"coraal", "sbc"} or not path.exists():
             continue
         stamp = causal.with_suffix(".sha256")
         checksum = digest(path)
@@ -100,7 +107,7 @@ def generate_record(path, source, causal, cached_wavlm, target, models, batch, s
             n = min(n, 3)
         first = f.read(WIDTH, dtype="float32", always_2d=True).mean(1)
         f.seek(0)
-        if source == "coraal" and causal and causal.exists():
+        if source in {"coraal", "sbc"} and causal and causal.exists():
             if causal.with_suffix(".sha256").read_text() != digest(path):
                 raise ValueError(f"Stale acoustic cache for {path}")
         if causal and causal.exists():
@@ -109,7 +116,7 @@ def generate_record(path, source, causal, cached_wavlm, target, models, batch, s
             acoustic_frames = acoustic(path, n * WIDTH)[: n * WINDOW * STEPS]
         anchor = extract_causal_frames(first)[0]
         err = float(np.mean(np.abs(acoustic_frames[: len(anchor)] - anchor)))
-        if err > 0.01:
+        if not np.isfinite(err) or err > 0.0005:
             raise ValueError(f"Acoustic input differs for {path}: {err}")
         frames = quantize(acoustic_frames).reshape(n, WINDOW, STEPS, -1)
         prior = np.load(cached_wavlm, mmap_mode="r") if cached_wavlm and cached_wavlm.exists() else None
@@ -134,7 +141,7 @@ def generate_record(path, source, causal, cached_wavlm, target, models, batch, s
     amount = n * WINDOW * 0.08
     temp = target.with_suffix(".tmp.npz")
     np.savez(temp, x=frames, mid=np.concatenate(contextual), speech=np.concatenate(words),
-             final=np.concatenate(targets), source=source, seconds=amount, version=VERSION,
+             final=np.concatenate(targets), source=source, seconds=amount, version=record_version(source),
              audio_sha=digest(path), e2v_sha=WEIGHTS, wavlm_revision=REVISION, frame_error=err)
     temp.replace(target)
     print(path.stem, n, round(amount / (time.perf_counter() - start), 1), "x realtime", flush=True)
@@ -152,9 +159,12 @@ def build(args):
         target = folder / f"{path.stem}.npz"
         if target.exists():
             with np.load(target) as f:
-                if f["version"] != VERSION or f["audio_sha"] != digest(path):
+                if f["audio_sha"] != digest(path):
                     raise ValueError(f"Stale cache at {target}")
-            continue
+                if f["version"] == record_version(source):
+                    continue
+                if source != "sbc" or f["version"] != VERSION:
+                    raise ValueError(f"Wrong feature version at {target}")
         if not models:
             models.update(teacher=load_teacher(args.device), basis=projection(args.device))
         generate_record(path, source, causal, wavlm, target, models, args.batch, args.smoke)
@@ -184,7 +194,7 @@ def pack(root, limit=48_000_000):
             continue
         with np.load(target) as f:
             sha = str(f["audio_sha"])
-            if sha in audio_seen or str(f["version"]) != VERSION or str(f["source"]) != source:
+            if sha in audio_seen or str(f["version"]) != record_version(source) or str(f["source"]) != source:
                 raise ValueError(f"Invalid or duplicate record {target}")
             audio_seen.add(sha)
             data = {k: f[k] for k in ("x", "mid", "speech", "final")}
@@ -195,7 +205,7 @@ def pack(root, limit=48_000_000):
             size = 0
         buffers.append(data)
         size += nbytes
-        report["records"][path.stem] = {"source": source, "seconds": seconds, "sha256": sha}
+        report["records"][path.stem] = {"source": source, "version": record_version(source), "seconds": seconds, "sha256": sha}
         report["seconds"][source] = report["seconds"].get(source, 0.0) + seconds
     if buffers:
         flush()
