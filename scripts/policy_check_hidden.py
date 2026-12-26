@@ -118,6 +118,13 @@ def checked_blocks(blocks):
 def encode(model, blocks, sizes, batch=32):
     import torch
 
+    from adaptive_s2s.affect_onnx import OnnxTicks
+
+    if isinstance(model, OnnxTicks):
+        with torch.inference_mode():
+            return np.concatenate(
+                [model.encode(torch.from_numpy(b.copy())[None])[0][0].numpy() for b in blocks]
+            )
     if model.training or next(model.parameters()).device.type != "cpu":
         raise ValueError("Use an immutable CPU evaluation model")
     offsets = np.r_[0, sizes.cumsum()]
@@ -137,7 +144,17 @@ def encode(model, blocks, sizes, batch=32):
 
 class FrozenCache:
     def __init__(self, name, *, root=ROOT, cache=CACHE):
-        if name == "random":
+        if isinstance(name, Path):
+            from adaptive_s2s.affect_runtime import AffectRuntime
+
+            self.path = name / "ticks.onnx" if name.is_dir() else name
+            sha = digest(self.path)
+            self.model = AffectRuntime.load(name).model
+            if self.model.cfg.features != 42:
+                raise ValueError("Requires an encoder using 42 causal features")
+            self.info = {"encoder_sha256": sha, "width": self.model.cfg.width}
+            self.training = None
+        elif name == "random":
             import torch
 
             from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect

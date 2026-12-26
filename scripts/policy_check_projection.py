@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 from benchmark_policy_check import eligible
@@ -19,6 +20,7 @@ from train_policy_planner import fit, scores_at
 from inkling_duplex.policy_check import CheckPlanner, check_words
 
 SCENE = CACHE / "ami/baseline.json"
+FROZEN_SCENE = Path("experiments/policy/check_scene.json")
 PENALTIES = (30, 300, 3000)
 
 
@@ -38,7 +40,8 @@ def training(domain):
         if {r["split"] for r in rows} != {"scene_train"}:
             raise ValueError("Only scenario training speakers can supply AMI punctuation labels")
         rows = [r | {"split": "train"} for r in rows]
-        source, frames = SCENE, frame_path("scene_train")
+        source = FROZEN_SCENE if FROZEN_SCENE.exists() else SCENE
+        frames = frame_path("scene_train")
         if not source.exists():
             planner, details = train(rows)
             details["train_sha256"] = inputs["sha256"]
@@ -210,7 +213,7 @@ def search(rows, selection, planner, splits, x, lower_limit):
     return heads, summary
 
 
-def build(domain, encoders):
+def fit_models(domain, caches):
     rows, source, path, selection = training(domain)
     limit = None
     if domain == "sbc":
@@ -220,8 +223,7 @@ def build(domain, encoders):
         limit = prior["all_eligible_oof"]["balanced"]["false_hints"]
     planner = CheckPlanner.from_file(source)
     parts = list(folds(rows, selection))
-    for name in encoders:
-        cache = FrozenCache(name)
+    for name, cache in caches:
         x = last_steps(cache, rows, path)
         heads, scores = search(rows, selection, planner, parts, x, limit)
         result = heads | {
@@ -230,8 +232,13 @@ def build(domain, encoders):
             "train_sha256": selection["train_sha256"],
             "oof": scores,
         }
+        yield name, result
+
+
+def build(domain, encoders):
+    for name, result in fit_models(domain, ((name, FrozenCache(name)) for name in encoders)):
         write(CACHE / domain / f"{name}.json", result)
-        print(domain, name, scores, flush=True)
+        print(domain, name, result["oof"], flush=True)
 
 
 if __name__ == "__main__":

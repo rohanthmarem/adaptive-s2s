@@ -50,14 +50,23 @@ class HiddenCheckPlanner:
 
     @classmethod
     def from_file(cls, path: Path | str, *, encoder: Path | str, baseline: Path | str, conservative=False):
-        data = json.loads(Path(path).read_text())
-        if data["encoder_sha256"] != fingerprint(encoder):
+        return cls.from_bound(
+            json.loads(Path(path).read_text()), encoder=encoder, baseline=baseline, conservative=conservative
+        )
+
+    @classmethod
+    def from_bound(cls, data: dict, *, encoder: Path | str, baseline: Path | str, conservative=False):
+        source = Path(encoder)
+        if source.is_dir():
+            source = source / "ticks.onnx"
+        key = "graph_sha256" if source.suffix == ".onnx" else "encoder_sha256"
+        if data.get(key) != fingerprint(source):
             raise ValueError("Wrong frozen encoder")
         if data["baseline_sha256"] != fingerprint(baseline):
             raise ValueError("Wrong lexical and contour baseline")
 
         def readout(name):
-            settings = data[name]
+            settings = dict(data[name])
             if conservative:
                 settings["bias"] += data["oof"]["lower_budget"][name]["offset"]
             return EndProjection(**settings)
