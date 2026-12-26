@@ -106,9 +106,12 @@ def stream_record(llm, prompt, cache_prompt):
     pieces = []
     stripper = ThinkingStripper()
     splitter = PhraseSplitter()
+    first_token_wall_s = None
     first_phrase_s = None
     started = monotonic()
     for piece in llm.stream(prompt, stats, cache_prompt=cache_prompt):
+        if first_token_wall_s is None:
+            first_token_wall_s = monotonic() - started
         pieces.append(piece)
         if splitter.feed(stripper.feed(piece)) and first_phrase_s is None:
             first_phrase_s = monotonic() - started
@@ -119,6 +122,7 @@ def stream_record(llm, prompt, cache_prompt):
     return {
         "text": reply,
         "first_token_s": stats.first_token_s,
+        "first_token_wall_s": first_token_wall_s,
         "first_phrase_s": first_phrase_s if first_phrase_s is not None else wall_s,
         "total_s": wall_s,
         "pieces": pieces,

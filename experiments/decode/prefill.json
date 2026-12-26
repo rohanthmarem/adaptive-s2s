@@ -1,0 +1,293 @@
+{
+  "date": "2026-12-26",
+  "baseline": "Apple M5 / b13718",
+  "append_wall_time_measured": false,
+  "append_output_parity_measured": false,
+  "prefix_reuse": {
+    "checkpoint": {
+      "ctx_checkpoints": 32,
+      "filler_tokens": 4
+    },
+    "append": {
+      "ctx_checkpoints": 0,
+      "filler_tokens": 0,
+      "partial_asr": false
+    },
+    "n_predict": 1,
+    "cache_prompt": true,
+    "parallel": 1
+  },
+  "measurement": {
+    "rows": 283,
+    "first_token_matches_live_or_controls_csv_at_0.1_ms": 271,
+    "q2loop8_live_additional_rows": 12,
+    "before_last_ms": "final_memory_seq_rm_timestamp - new_prompt_timestamp",
+    "checkpoint_interval_ms": "final_recurrent_checkpoint_logged - final_memory_seq_rm_timestamp",
+    "after_checkpoint_ms": "server_prompt_ms - before_last_ms - checkpoint_interval_ms",
+    "after_checkpoint_includes": [
+      "final_four_tokens",
+      "output_projection",
+      "sampling"
+    ],
+    "after_checkpoint_is_estimated_speedup": false,
+    "speech_retokenizes": "encode(spoken_reply + END + USER + TEXT) == concat(encode(piece)) + encode(END + USER + TEXT)"
+  },
+  "summaries": [
+    {
+      "run": "loop4engine",
+      "suite": "live",
+      "n": 12,
+      "median_first_token_ms": 3119.684,
+      "median_last_segment_ms": 555.418,
+      "median_after_checkpoint_ms": 545.307,
+      "median_fraction_after_checkpoint": 0.1826,
+      "speech_retokenizes": 12
+    },
+    {
+      "run": "loop4engine",
+      "suite": "engine",
+      "n": 3,
+      "median_first_token_ms": 3452.089,
+      "median_last_segment_ms": 584.07,
+      "median_after_checkpoint_ms": 573.219,
+      "median_fraction_after_checkpoint": 0.1551,
+      "speech_retokenizes": 3
+    },
+    {
+      "run": "loop4",
+      "suite": "live",
+      "n": 12,
+      "median_first_token_ms": 3040.956,
+      "median_last_segment_ms": 585.27,
+      "median_after_checkpoint_ms": 576.975,
+      "median_fraction_after_checkpoint": 0.1925,
+      "speech_retokenizes": 12
+    },
+    {
+      "run": "loop4",
+      "suite": "control",
+      "n": 110,
+      "median_first_token_ms": 3447.029,
+      "median_last_segment_ms": 630.449,
+      "median_after_checkpoint_ms": 622.849,
+      "median_fraction_after_checkpoint": 0.1729,
+      "speech_retokenizes": 110
+    },
+    {
+      "run": "q2loop8",
+      "suite": "live",
+      "n": 12,
+      "median_first_token_ms": 1790.606,
+      "median_last_segment_ms": 323.411,
+      "median_after_checkpoint_ms": 316.053,
+      "median_fraction_after_checkpoint": 0.1846,
+      "speech_retokenizes": 12
+    },
+    {
+      "run": "q2loop8",
+      "suite": "control",
+      "n": 52,
+      "median_first_token_ms": 1880.703,
+      "median_last_segment_ms": 343.77,
+      "median_after_checkpoint_ms": 337.252,
+      "median_fraction_after_checkpoint": 0.174,
+      "speech_retokenizes": 52
+    },
+    {
+      "run": "q2rest",
+      "suite": "control",
+      "n": 58,
+      "median_first_token_ms": 1687.979,
+      "median_last_segment_ms": 274.166,
+      "median_after_checkpoint_ms": 267.765,
+      "median_fraction_after_checkpoint": 0.158,
+      "speech_retokenizes": 58
+    },
+    {
+      "run": "partial",
+      "suite": "live",
+      "n": 4,
+      "median_first_token_ms": 2902.162,
+      "median_last_segment_ms": 592.05,
+      "median_after_checkpoint_ms": 583.545,
+      "median_fraction_after_checkpoint": 0.2058,
+      "speech_retokenizes": 4
+    },
+    {
+      "run": "cold",
+      "suite": "live",
+      "n": 4,
+      "median_first_token_ms": 4718.865,
+      "median_last_segment_ms": 614.787,
+      "median_after_checkpoint_ms": 603.24,
+      "median_fraction_after_checkpoint": 0.1345,
+      "speech_retokenizes": 4
+    },
+    {
+      "run": "slot",
+      "suite": "live",
+      "n": 4,
+      "median_first_token_ms": 4725.85,
+      "median_last_segment_ms": 614.812,
+      "median_after_checkpoint_ms": 603.668,
+      "median_fraction_after_checkpoint": 0.1366,
+      "speech_retokenizes": 4
+    },
+    {
+      "run": "q2pilot",
+      "suite": "live",
+      "n": 12,
+      "median_first_token_ms": 460.216,
+      "median_last_segment_ms": 440.291,
+      "median_after_checkpoint_ms": 97.765,
+      "median_fraction_after_checkpoint": 0.2216,
+      "speech_retokenizes": 12
+    }
+  ],
+  "partial_oracle": {
+    "n": 4,
+    "input": "saved_final_asr_minus_last_word",
+    "observed_interim_asr": false,
+    "reference": "loop4engine/live/round0",
+    "same_reply": 2,
+    "median_reference_first_s": 3.0536,
+    "median_post_partial_first_s": 2.9021,
+    "median_partial_plus_first_s": 5.1071
+  },
+  "inspection": {
+    "direct_replies_excluded": [
+      "live_p2250_A"
+    ],
+    "tokenizer_only": [
+      {
+        "suite": "live",
+        "id": "FEE088_p1052_A",
+        "prompt_sha256": "cb76b9a25a7db5b11a173afd7753617275b0c9ed5501e2800986525fe7ce7287",
+        "prefix_n": 143,
+        "remainder_n": 86,
+        "next_history_keeps_prompt": true
+      },
+      {
+        "suite": "live",
+        "id": "FEE088_p1052_B",
+        "prompt_sha256": "72a4ce9a88412b95e09ccc6487237c4cdeb56bd77028d000113fa1fac6b16c73",
+        "prefix_n": 143,
+        "remainder_n": 52,
+        "next_history_keeps_prompt": true
+      },
+      {
+        "suite": "live",
+        "id": "SBC051_s0_p2250_A",
+        "prompt_sha256": "98b3c431e748ca9dca8480e7b200101a3c55d8cf8c7f3f768dc9cfb0146ac147",
+        "prefix_n": 143,
+        "remainder_n": 50,
+        "next_history_keeps_prompt": true
+      },
+      {
+        "suite": "live",
+        "id": "SBC047_s1_p2252_B",
+        "prompt_sha256": "1207c1c67d23a5f3d366c4e16ff84de893ba0f6c66bb67a74130892ef984d698",
+        "prefix_n": 143,
+        "remainder_n": 50,
+        "next_history_keeps_prompt": true
+      },
+      {
+        "suite": "engine",
+        "id": "duplex_engine",
+        "prompt_sha256": "700e9163c7209cc1f632051ea6eb1bc1e860e80db66ce0ce5ed0f047111e140d",
+        "prefix_n": 143,
+        "remainder_n": 87,
+        "next_history_keeps_prompt": true
+      },
+      {
+        "suite": "policy",
+        "id": "live_p1052_A",
+        "prompt_sha256": "3d4a76b1ccc11fffb9d98c251609ccd57159632d7f31990a05ad852b512178d9",
+        "prefix_n": 119,
+        "remainder_n": 40,
+        "next_history_keeps_prompt": false
+      },
+      {
+        "suite": "policy",
+        "id": "live_p1052_B",
+        "prompt_sha256": "b29af17da26daed3b74bb853a0ed741430482601bb10d037d2150b2928e03b72",
+        "prefix_n": 119,
+        "remainder_n": 33,
+        "next_history_keeps_prompt": false
+      },
+      {
+        "suite": "policy",
+        "id": "live_p2252_B",
+        "prompt_sha256": "a19e87b76ad1cee93f92ba9319eda77ba303c881ee155f50adb2c022d319c63a",
+        "prefix_n": 119,
+        "remainder_n": 27,
+        "next_history_keeps_prompt": false
+      }
+    ]
+  },
+  "commands": {
+    "profile": ".venv/bin/python scripts/profile_decode_prefill.py --runs out/decode/loop4engine out/decode/loop4 out/decode/q2loop8 out/decode/q2rest out/decode/partial out/decode/cold out/decode/slot out/decode/q2pilot --out out/decode/prefill.csv",
+    "inspect": ".venv/bin/python scripts/benchmark_decode_prefill.py --inspect --out out/decode/prefill-inspect --plans out/policy/final/live_plans.jsonl",
+    "benchmark": "daemon-run --name inkling-prefill-ab --port 18827 --log out/decode/prefill-ab.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 .venv/bin/python scripts/benchmark_decode_prefill.py --out out/decode/prefill-ab --plans out/policy/final/live_plans.jsonl --rounds 2",
+    "client": "Inkling(append_prefill=True)",
+    "server": "daemon-run --name inkling-append --port 8091 --log out/decode/append.log -- env HF_HUB_OFFLINE=1 .venv/bin/python scripts/inkling_decode.py serve --append-prefill"
+  },
+  "sources": [
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-context.cpp#L4757-L4769",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-context.cpp#L4882-L4903",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-slot-sched.cpp#L20-L64",
+    "https://github.com/ggml-org/llama.cpp/pull/24110",
+    "https://github.com/ggml-org/llama.cpp/pull/20288",
+    "https://arxiv.org/abs/2311.04934"
+  ],
+  "sha256": {
+    "prefill.csv": "21fd0cf5d21b79c2818d3bb861c495cc71b78de67c1c791ed18a21e12fee1bd3",
+    "plans": "e92ab0de6acb22e7a67d76be611ade5b1b2ab3ef2731bd0743e20da144f86cb1",
+    "traces": {
+      "loop4engine": {
+        "summary.json": "aa6d2b39e36ef281cd844fadee6d5ebdf464590b2070fd8238c2d802626b5dfb",
+        "settings.json": "f1b3c1b6f173395eeaf5af165350277d22ebb3af6be0c41d444bbb00abd4457b",
+        "rows.jsonl": "288b13d7097961e5c061af5d6d42829acc914163eee65ef7c1e3e8eda4ab38f9",
+        "server.log": "ae5a41232bfee50a9d1628ebf5c23c407bf31b8bcf1605af6a7218d74985c2c0"
+      },
+      "loop4": {
+        "summary.json": "a88b43a2b843d81d6c97102a0557712def8ff878464afa0977647443648ec1c8",
+        "rows.jsonl": "38f50bab643ce193189a9eaa27f9e8c10404ceda38033727b65e094b486ce796",
+        "server.log": "4016d8bd8502432091f005c5670cad7cedd911c7fe36ec7940ea43e9886c3c7e"
+      },
+      "q2loop8": {
+        "rows.jsonl": "d17cdb80fdc090e11460d70332d4c27551ac3ad775018aea7bb1c815b1d77517",
+        "server.log": "05b7cb5cb1a720a98abddfbef845b5b01fc3e1cb979be97a763f1c0023cb65af"
+      },
+      "q2rest": {
+        "summary.json": "d2ae46c3361f7ae63215cb453692ddd0225d8d3675aac8c73768280694d76462",
+        "settings.json": "3db6df6a1e662d532bb639c6e2014b2e94a3bb46243964242988415770a2d98d",
+        "rows.jsonl": "c652d9604d3a93e076cc5de46d6c0a013e91a9204a2b2df0f7a7ed6f3fd73f22",
+        "server.log": "aae5b886734d6d5e020163a8fbb6b120ad1536743863cecf80ee027591bb5ebd"
+      },
+      "partial": {
+        "summary.json": "85ab3e7572b6d1d7804d4176b96938ed29441d20f1a58b1884041e6bc7a32cc5",
+        "settings.json": "5e331a9a079f7851249b686ffc82522e052169f5e95cc76d616fd831b28fe5ee",
+        "rows.jsonl": "163449496c94e0946c3eadf8e9331972d1147ddb5ac71b60d0f0496f1d2e8ed4",
+        "server.log": "d1d0a91c1ab357465736e70dec784dca7655ae9c414fe64c57e5d78a2428852a"
+      },
+      "cold": {
+        "summary.json": "181f694fcdc56c4b30c0aa7f4c5b391a3862d40daf61db5b49247b4f0b1e3385",
+        "settings.json": "a75098bc6204d37a702b1510a23458dcad1de18413fb02ca42cc2f6dc08da347",
+        "rows.jsonl": "0b9554c195368ef33052b0f76ed11133baf73d72203588cf53970ee27a79d4bf",
+        "server.log": "ae28825565adefaf4ff605b24a6cdbe9d33d31a9630c517d2c4b9006f9818c84"
+      },
+      "slot": {
+        "summary.json": "08c84c3d6e0f9f1a77343f72af692a1a463aa0d576be6f738f72a9cbd7746a2c",
+        "settings.json": "4a57d76e4b136c398c5763c655606f77b4f3c72de9fc818feb6ff7f49e6e90d6",
+        "rows.jsonl": "a4395bc630d965e53efb266f4337635722767efe8aad43a8f942e2a59424d758",
+        "server.log": "877a3b614fdd2f9f94cb86eeb131b99e3fe46deb0c79281b7b355952a79beafd"
+      },
+      "q2pilot": {
+        "summary.json": "386bdfbabec34e3141c425c4461c3ba668bc8b48a2266d573b56ae0123c69d96",
+        "rows.jsonl": "a93ca83a6886b3a30fc4b62b5d8349f7280b14b0da4ab54787dcb85502a734b7",
+        "server.log": "39f09944364d9d36ab95b84a55e199d597da2067a7be7f84f98e7c58ed615464"
+      }
+    }
+  }
+}
