@@ -24,6 +24,7 @@ if str(SCRIPTS) not in sys.path:
 
 from eval_policy import (
     ARMS,
+    SPEECH_ARMS,
     generate,
     local_server_url,
     prepare,
@@ -32,9 +33,26 @@ from eval_policy import (
     score_arms,
     without_affect,
 )
-from policy_cases import Case, canary, controls, group_cases, phase5_cases, swap_cues
-from policy_metrics import check_reply, hint_scores, paired_effect, response_scores
+from policy_cases import (
+    Case,
+    RecordedSpan,
+    canary,
+    controls,
+    group_cases,
+    phase5_cases,
+    speech_cases,
+    swap_cues,
+)
+from policy_metrics import (
+    check_reply,
+    hint_scores,
+    paired_effect,
+    response_scores,
+    speech_hint_scores,
+)
 from train_policy import clustered_delta, read_cues, tune, within_speaker_shuffle
+
+from inkling_duplex.policy_acoustics import TONE_ACTION
 
 
 def meeting():
@@ -48,7 +66,7 @@ def meeting():
 
 
 def test_metadata_is_never_rendered_into_an_utterance():
-    original = meeting()
+    original = [replace(c, span=RecordedSpan("good", {}, 0, 0)) for c in meeting()]
     changed = [
         replace(
             c,
@@ -65,6 +83,59 @@ def test_metadata_is_never_rendered_into_an_utterance():
         assert a["id"] != b["id"]
         assert a | {"id": b["id"]} == b
         assert "hidden" not in b["prompt"]
+
+
+def test_recording_swaps_move_only_cues_and_avoid_bad_measurement_sources(tmp_path):
+    training = {"id": "train", "source": "oof_fold0", "fold": 0, "speaker": "train"}
+    (tmp_path / "oof_train_cues.jsonl").write_text(json.dumps(training))
+    text = "The dog came back."
+    neutral = {
+        "id": "one",
+        "source": "main_unseen_test",
+        "fold": -1,
+        "speaker": "unseen",
+        "sentence_code": "t1",
+        "corpus": "cremad",
+        "modal_human_prob": 0.8,
+        "modal_human_label": "neutral",
+        "text": text,
+        "cue_suffix": json.dumps(text) + " w1-w4 tone=angry evidence=good",
+        "evidence": "good",
+        "affect_probs": {t: float(t == "neutral") for t in TONE_ACTION},
+        "valence": 0,
+        "arousal": 0,
+    }
+    angry = neutral | {
+        "id": "two",
+        "modal_human_label": "angry",
+        "affect_probs": {t: float(t == "angry") for t in TONE_ACTION},
+    }
+    boundary = neutral | {"id": "three", "modal_human_prob": 0.5}
+    heldout = tmp_path / "test_cues.jsonl"
+    heldout.write_text("\n".join(json.dumps(x) for x in (neutral, angry, boundary)))
+    cases = speech_cases(tmp_path)
+    assert len(cases) == 2
+    jobs = prepare(cases, SPEECH_ARMS)
+    by_id = {(j["arm"], j["id"]): j for j in jobs}
+    assert by_id["policy", "one"]["action"] == "validate"
+    assert by_id["calibrated", "one"]["action"] == "plain"
+    assert by_id["calibrated_swapped", "one"]["prompt"] == by_id["calibrated", "two"]["prompt"]
+    assert by_id["calibrated_swapped", "two"]["prompt"] == by_id["calibrated", "one"]["prompt"]
+    assert by_id["missing", "one"]["prompt"] == by_id["missing", "two"]["prompt"]
+    assert all("unseen" not in j["prompt"] for j in jobs)
+    hints = speech_hint_scores(cases, jobs)
+    assert hints["neutral_style_hints"] == {"policy": 1, "calibrated": 0}
+    replies = {"one": "I see.", "two": "I hear you."}
+    actual = response_scores(cases, replies)["sympathy_or_reassurance_regex"]
+    assert actual["within_speaker_sentence_negative_minus_neutral"]["estimate"] == 1
+    with pytest.raises(ValueError, match="original acoustic"):
+        prepare(meeting(), ["calibrated"])
+    heldout.write_text(json.dumps(neutral | {"speaker": "train"}))
+    with pytest.raises(ValueError, match="overlap"):
+        speech_cases(tmp_path)
+    heldout.write_text(json.dumps(neutral | {"text": "Unrelated."}))
+    with pytest.raises(ValueError, match="transcript"):
+        speech_cases(tmp_path)
 
 
 def test_exact_live_raw_template_and_compact_history():

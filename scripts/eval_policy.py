@@ -18,9 +18,16 @@ from policy_cases import (
     group_cases,
     live_cases,
     phase5_cases,
+    speech_cases,
     swap_cues,
 )
-from policy_metrics import compare_recorded, hint_scores, paired_effect, response_scores
+from policy_metrics import (
+    compare_recorded,
+    hint_scores,
+    paired_effect,
+    response_scores,
+    speech_hint_scores,
+)
 
 from inkling_duplex.llm import (
     RANKING_GUIDANCE,
@@ -43,8 +50,12 @@ ARMS = (
     "raw_swapped",
     "masked",
     "raw_masked",
+    "calibrated",
+    "calibrated_swapped",
 )
-SWAPS = ("swapped", "raw_swapped")
+SWAPS = ("swapped", "raw_swapped", "calibrated_swapped")
+CALIBRATED = ("calibrated", "calibrated_swapped")
+SPEECH_ARMS = ("policy", "swapped", *CALIBRATED, "missing")
 CACHE = Path("out/phase4c_converged/tinker_mini/paired/eval_final.jsonl")
 LIVE = Path("out/live_v5/verified/e2e_report.json")
 
@@ -63,7 +74,7 @@ def without_affect(cue):
     return cue[:end] + re.sub(r"\s+(?:tone|arousal|valence)=\S+", "", cue[end:])
 
 
-def request(history, text, cue, arm):
+def request(history, text, cue, arm, *, span=None):
     if arm not in ARMS:
         raise ValueError(arm)
     if arm in ("missing", "raw_missing"):
@@ -72,9 +83,13 @@ def request(history, text, cue, arm):
         cue = without_affect(cue)
     turns = [Turn(role, message) for role, message in history]
     system, action = VOICE_PERSONA, arm
-    if arm in ("policy", "swapped", "missing", "guarded", "masked"):
+    if arm in CALIBRATED and span is None:
+        raise ValueError("Calibrated generation requires the original acoustic scores")
+    if arm in ("policy", "swapped", "missing", "guarded", "masked", *CALIBRATED):
         turns = [Turn(t.role, t.text.replace("<|", "< |")) for t in turns]
-        plan = plan_reply(text, cue, history=[t.text for t in turns])
+        plan = plan_reply(
+            text, cue, history=[t.text for t in turns], span=span if arm in CALIBRATED else None
+        )
         if plan.direct_reply:
             return Request(plan.action, direct_reply=plan.direct_reply)
         if arm != "guarded":
@@ -93,7 +108,7 @@ def prepare(cases, arms):
     jobs = []
     for arm in arms:
         for c in swap_cues(cases) if arm in SWAPS else cases:
-            job = request(c.history, c.text, c.cue, arm)
+            job = request(c.history, c.text, c.cue, arm, span=c.span)
             jobs.append({"id": c.example_id, "arm": arm, **asdict(job)})
     return jobs
 
@@ -175,10 +190,19 @@ def replay(path):
 def offline(args):
     design = {}
     cases, shared = phase5_cases(args.data, design)
+    speech = speech_cases(args.data)
+    speech_jobs = prepare(speech, SPEECH_ARMS)
     report = {
         "phase5_design": design,
         "phase5": plan_audit(cases, args.count_tokens),
         "phase5_novel_text": plan_audit([c for c in cases if c.text not in shared], False),
+        "speech": {
+            "clips": len(speech),
+            "speakers": len({c.speaker for c in speech}),
+            "wordings": len({c.text for c in speech}),
+            "unique_decodes": len({j["prompt"] for j in speech_jobs if j["prompt"]}),
+            "hints": speech_hint_scores(speech, speech_jobs),
+        },
         "replays": {},
     }
     for path in args.cache:
@@ -282,6 +306,8 @@ def local_server_url(value):
 
 
 def suite_cases(args):
+    if args.suite == "speech":
+        return speech_cases(args.data)
     if args.suite == "live":
         return live_cases(args.live)
     if args.suite == "controls":
@@ -305,9 +331,11 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("out/policy"))
     parser.add_argument("--count-tokens", action="store_true")
     parser.add_argument(
-        "--suite", choices=("canary", "phase4", "phase5", "novel", "controls", "live"), default="canary"
+        "--suite",
+        choices=("canary", "phase4", "phase5", "novel", "controls", "live", "speech"),
+        default="canary",
     )
-    parser.add_argument("--arms", choices=ARMS, nargs="+", default=list(ARMS[:5]))
+    parser.add_argument("--arms", choices=ARMS, nargs="+")
     parser.add_argument("--url", type=local_server_url)
     parser.add_argument(
         "--model-id", help="Immutable model, adapter and server build identifier for generation caching"
@@ -320,11 +348,15 @@ def main():
     if args.mode == "offline":
         offline(args)
         return
+    if args.arms is None:
+        args.arms = SPEECH_ARMS if args.suite == "speech" else ARMS[:5]
     if len(args.arms) != len(set(args.arms)):
         parser.error("Duplicate arm")
     if args.mode == "generate" and not (args.url and args.model_id and args.max_tokens > 0):
         parser.error("generate requires --url, --model-id and a positive token limit")
     cases = suite_cases(args)
+    if args.suite != "speech" and set(args.arms).intersection(CALIBRATED):
+        parser.error("Calibrated arms require --suite speech")
     jobs = prepare(cases, args.arms)
     out = args.out / args.suite
     write_lines(out / "requests.jsonl", jobs)

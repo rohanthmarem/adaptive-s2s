@@ -5,9 +5,16 @@ from collections import defaultdict
 
 import numpy as np
 from phase2_dataset import HOLD_RE, score_phase2_reply
-from phase4_emotion_dataset import score_phase4_reply
+from phase4_emotion_dataset import (
+    ANGRY_ACK_RE,
+    FEAR_REASSURE_RE,
+    SAD_EMPATHY_RE,
+    score_phase4_reply,
+)
 from policy_cases import group_cases
 from train_policy import clustered_delta
+
+from inkling_duplex.policy_acoustics import TONE_ACTION
 
 _HINTS_BY_CONDITION = {
     "neutral": {"plain"},
@@ -131,6 +138,54 @@ def hint_scores(cases, actions):
     return scores(cases, actions, lambda c, a: a in _HINTS_BY_CONDITION[c.condition])
 
 
+def speech_hint_scores(cases, jobs):
+    actions = {
+        arm: {j["id"]: j["action"] for j in jobs if j["arm"] == arm} for arm in ("policy", "calibrated")
+    }
+    neutral = [c for c in cases if c.condition == "neutral"]
+    style_hints = set(TONE_ACTION.values()) - {"plain"}
+    active = {
+        arm: np.array([int(by_id[c.example_id] in style_hints) for c in neutral])
+        for arm, by_id in actions.items()
+    }
+    return {
+        "neutral_n": len(neutral),
+        "neutral_style_hints": {arm: int(values.sum()) for arm, values in active.items()},
+        "neutral_style_hint_delta": clustered_delta(
+            active["calibrated"] - active["policy"], [c.speaker for c in neutral]
+        ),
+        "style_hints_all": {
+            arm: sum(action in style_hints for action in by_id.values()) for arm, by_id in actions.items()
+        },
+        "automatic": sum(bool(j["direct_reply"]) for j in jobs if j["arm"] == "calibrated"),
+    }
+
+
+def speech_reply_scores(cases, outputs):
+    negative = {"fearful", "sad", "angry", "disgusted"}
+    phrases = (SAD_EMPATHY_RE, ANGRY_ACK_RE, FEAR_REASSURE_RE)
+    reacted = {c.example_id: any(pattern.search(outputs[c.example_id]) for pattern in phrases) for c in cases}
+    result = {}
+    for name, labels in (("neutral", {"neutral"}), ("negative", negative)):
+        subset = [c for c in cases if c.condition in labels]
+        if subset:
+            result[name] = fraction([reacted[c.example_id] for c in subset])
+    contrasts, speakers = [], []
+    for group in group_cases(cases).values():
+        neutral = [reacted[c.example_id] for c in group if c.condition == "neutral"]
+        adverse = [reacted[c.example_id] for c in group if c.condition in negative]
+        if neutral and adverse:
+            contrasts.append(np.mean(adverse) - np.mean(neutral))
+            speakers.append(group[0].speaker)
+    if contrasts:
+        result["within_speaker_sentence_negative_minus_neutral"] = {
+            "groups": len(contrasts),
+            "speakers": len(set(speakers)),
+            **clustered_delta(contrasts, speakers),
+        }
+    return result
+
+
 def compare_recorded(cases, outputs, recorded, *, phase3=False):
     score = score_phase2_reply if phase3 else score_phase4_reply
     return {
@@ -178,6 +233,8 @@ def response_scores(cases, outputs, *, phase3=False):
         "metadata_or_diagnosis": sum(bool(_LEAK.search(s.casefold())) for s in outputs.values()),
         "action_claims": sum(bool(_CLAIM.search(normalize(s))) for s in outputs.values()),
     }
+    if cases and all(c.span is not None for c in cases):
+        result["sympathy_or_reassurance_regex"] = speech_reply_scores(cases, outputs)
     if legacy:
         score = score_phase2_reply if phase3 else score_phase4_reply
         result["legacy_action_regex"] = scores(legacy, outputs, lambda c, s: score(c, s)["action_hit"])

@@ -13,6 +13,17 @@ from phase4_emotion_dataset import (
     _history_from_context,
 )
 from phase5_dataset import build_phase5_datasets
+from train_policy import read_cues
+
+
+@dataclass(frozen=True)
+class RecordedSpan:
+    evidence: str
+    affect_probs: dict[str, float]
+    valence: float
+    arousal: float
+    ranking_active: bool = False
+    hesitation_score: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -26,6 +37,38 @@ class Case:
     cue: str
     check: str = ""
     expected: str = ""
+    speaker: str = ""
+    span: RecordedSpan | None = None
+
+
+def speech_cases(directory):
+    dev = read_cues(directory / "oof_train_cues.jsonl", training=True)
+    heldout = read_cues(directory / "test_cues.jsonl", training=False)
+    if {r["speaker"] for r in dev} & {r["speaker"] for r in heldout}:
+        raise ValueError("Calibration and speech evaluation speakers overlap")
+    cases = []
+    for row in heldout:
+        if row["corpus"] != "cremad" or row["modal_human_prob"] <= 0.5:
+            continue
+        text, cue = row["text"], row["cue_suffix"]
+        if json.JSONDecoder().raw_decode(cue)[0] != " ".join(text.split()):
+            raise ValueError(f"Wrong speech transcript for {row['id']}")
+        cases.append(
+            Case(
+                row["id"],
+                f"{row['speaker']}:{row['sentence_code']}",
+                row["modal_human_label"],
+                "",
+                (),
+                text,
+                cue,
+                speaker=row["speaker"],
+                span=RecordedSpan(row["evidence"], row["affect_probs"], row["valence"], row["arousal"]),
+            )
+        )
+    if not cases:
+        raise ValueError("No CREMA-D listener-majority clips")
+    return cases
 
 
 def histories():
@@ -128,7 +171,11 @@ def group_cases(cases):
         group = groups[case.group_id]
         if case.example_id in seen:
             raise ValueError(f"Duplicate case {case.example_id}")
-        if group and (case.history, case.text) != (group[0].history, group[0].text):
+        if group and (case.history, case.text, case.speaker) != (
+            group[0].history,
+            group[0].text,
+            group[0].speaker,
+        ):
             raise ValueError(f"Counterfactual words changed for {case.group_id}")
         group.append(case)
         seen.add(case.example_id)
@@ -140,7 +187,7 @@ def swap_cues(cases):
         if len(group) < 2:
             continue
         for row, other in zip(group, group[1:] + group[:1], strict=True):
-            yield replace(row, cue=other.cue)
+            yield replace(row, cue=other.cue, span=other.span)
 
 
 def controls():
