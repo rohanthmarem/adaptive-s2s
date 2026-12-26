@@ -10,6 +10,27 @@ def include_scripts(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
+def test_depth_decay_keeps_all_heads_and_frontend_parameters_once():
+    from train_v6 import update_groups
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    model = StreamingAffect(EncoderConfig(width=32, layers=3))
+    extra = torch.nn.Linear(64, 16)
+    params = [*model.parameters(), *extra.parameters()]
+    assert update_groups(model, params, 1) == [{"params": params, "scale": 1.0}]
+    groups = update_groups(model, params, 0.8)
+    indexed = [(id(p), group["scale"]) for group in groups for p in group["params"]]
+    rates = dict(indexed)
+    assert len(rates) == len(indexed) == len(params)
+    assert rates[id(extra.weight)] == rates[id(model.head[1].weight)] == 1
+    assert rates[id(model.layers[-1].qkv.weight)] == 0.8
+    assert rates[id(model.layers[0].qkv.weight)] == pytest.approx(0.8 ** 3)
+    assert rates[id(model.down[0].weight)] == pytest.approx(0.8 ** 4)
+    with pytest.raises(ValueError):
+        update_groups(model, params, 0)
+
+
 def test_warp_cannot_draw_features_from_padding():
     from train_v6 import warp
 

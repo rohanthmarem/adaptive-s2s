@@ -210,6 +210,22 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def update_groups(model, params, multiplier):
+    if not 0 < multiplier <= 1:
+        raise ValueError("Layer decay must lie in (0, 1]")
+    if multiplier == 1:
+        return [{"params": params, "scale": 1.0}]
+    levels = [*reversed(model.layers), (model.frame, model.down)]
+    assigned = {}
+    for depth, part in enumerate(levels, 1):
+        for module in part if isinstance(part, tuple) else (part,):
+            assigned.update({id(p): depth for p in module.parameters()})
+    groups = [[] for _ in range(len(levels) + 1)]
+    for p in params:
+        groups[assigned.get(id(p), 0)].append(p)
+    return [{"params": values, "scale": multiplier ** level} for level, values in enumerate(groups) if values]
+
+
 def train(args, data, train_ids, dev_ids, seed):
     start = time.perf_counter()
     device = data[0].device
@@ -244,7 +260,8 @@ def train(args, data, train_ids, dev_ids, seed):
             cues = ConversationHead(cfg.width).to(device)
         averaged_cues = copy.deepcopy(cues).eval().requires_grad_(False)
         params.extend(cues.parameters())
-    opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
+    groups = update_groups(model, params, args.layer_decay)
+    opt = torch.optim.AdamW(groups, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
     batches = math.ceil(len(train_ids) / args.batch)
@@ -275,7 +292,8 @@ def train(args, data, train_ids, dev_ids, seed):
         for j, idx in enumerate(train_ids[order].split(args.batch)):
             step = (epoch - 1) * batches + j + 1
             factor = min(step / warmup, 1.0) * (0.05 + 0.95 * math.cos(0.5 * math.pi * step / total) ** 2)
-            opt.param_groups[0]["lr"] = args.lr * factor
+            for group in opt.param_groups:
+                group["lr"] = args.lr * factor * group["scale"]
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
                 loss = loss_fn(model, projection, tuple(d[idx] for d in data), args, critic, idx, step / total)
@@ -323,6 +341,7 @@ def parse(pretraining=False):
     p.add_argument("--batch", type=int, default=128)
     p.add_argument("--lr", type=float, default=0.00045)
     p.add_argument("--decay", type=float, default=0.06)
+    p.add_argument("--layer-decay", type=float, default=1.0)
     p.add_argument("--listener-weight", type=float, default=0.35)
     p.add_argument("--teacher-weight", type=float, default=1.0)
     p.add_argument("--rav-weight", type=float, default=1.8)
