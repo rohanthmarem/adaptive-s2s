@@ -1,0 +1,72 @@
+{
+  "protocol": "dialogue_grounding_and_preference_repair_v1",
+  "public_data": {
+    "base_url": "https://github.com/matthen/dstc/releases/download/v1/",
+    "handbook": "https://github.com/matthen/dstc/blob/master/handbook.pdf",
+    "papers": [
+      "https://aclanthology.org/W14-4337/",
+      "https://www.microsoft.com/en-us/research/publication/the-third-dialog-state-tracking-challenge/"
+    ],
+    "archives": {
+      "dstc2_traindev": [31917509, "e76088617349476ed82671c91f15151a640932b7dd8f376bee96925341642d9e"],
+      "dstc2_test": [20180642, "92164700161683f7301f3cf6a0fcf8f7a7ec769a9ea7733f9ac49773c6b1c560"],
+      "dstc3_seed": [410705, "50f9bbbc511968e1ab6d3e02c15f2a53d9669857346c8ea38be2045db893070c"],
+      "dstc3_test": [52671817, "b1f5609f1c91bd375d728c3e753541b08abdfae98231b708510b6ec741b0026f"]
+    },
+    "development": ["dstc2_dev", "dstc3_seed"],
+    "test": {"dstc2_test": 1117, "dstc3_test": 2264},
+    "test_exposure": "compressed_bytes_digest_and_official_filelist_count_only",
+    "audio": false,
+    "retain": "aggregates_only",
+    "inference_inputs": [
+      "manual_transcript_or_original_live_asr_text",
+      "explicit_prior_system_utterance",
+      "applications_ontology_or_permitted_source_records_from_development",
+      "own_predicted_preferences"
+    ],
+    "never_inference": [
+      "batch_asr",
+      "gold_semantics",
+      "live_slu",
+      "system_dialogue_acts",
+      "next_system_utterance",
+      "reference_state",
+      "caller_identity"
+    ]
+  },
+  "modes": ["manual", "live_top1", "live_agreement_up_to_three"],
+  "keyed": {
+    "dialogs": "dstc3",
+    "table": "seed_database_only",
+    "application_state_simulation": "unique_whole_name_mentioned_in_immediately_previous_system_text_only",
+    "target": "current_user_turn_request_acts",
+    "issue": "requested_slots_can_persist_from_earlier_turns",
+    "primary": "exact_requested_field_set_on_all_direct_answers",
+    "secondary": "unique_independently_recoverable_row_with_all_requested_literal_values_in_following_system_text",
+    "unscored": "source_value_absent_from_reply_or_ambiguous_grounding",
+    "controls": "every_user_turn_without_current_request_act",
+    "prior": ["rendered_prior_direct_policy_no_decoder", "frozen_records_with_identical_anchor"],
+    "experiments": ["strict_keyed", "no_anchor", "distractor_anchor"],
+    "interventions": ["withhold_key", "withhold_target", "contradictory_asr", "short_reply", "correction"],
+    "limits": ["static_catalog", "archived_dialogues", "eligibility_bias", "not_a_live_recommendation"]
+  },
+  "preference": {
+    "dialogs": "dstc2",
+    "ontology": "development_only",
+    "target": "goal-labels",
+    "tracked": ["food", "pricerange", "area"],
+    "coverage": "all_user_turns",
+    "replacement": "previously_defined_slot_now_defined_with_a_different_label",
+    "primary": "exact_three_slot_state_at_replacement_turns",
+    "secondary": ["all_turn_joint_state", "changed_slot_value_accuracy", "unchanged_slot_retention", "explicit_reply_precision"],
+    "prior": ["current_user_values_only", "first_explicit_value_persists", "last_explicit_value_wins"],
+    "experiments": ["typed_repair", "without_system_focus"],
+    "limits": ["not_full_dstc_scoring", "no_name_slot", "no_bookings", "no_side_effects", "state_estimation_not_satisfaction"]
+  },
+  "report": {
+    "separate": ["manual", "asr", "control", "synthetic", "new_wording_vs_development"],
+    "timing": ["cpu_p50_microseconds", "cpu_p95_microseconds", "preparation_separate", "no_model_loads"],
+    "bootstrap": {"unit": "dialogue", "seed": 251022, "replicates": 2000},
+    "deployment": "offline_only"
+  }
+}
