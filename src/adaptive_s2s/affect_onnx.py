@@ -16,6 +16,9 @@ class OnnxTicks:
         options.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.engine = ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
         self.cfg = EncoderConfig(**readout["config"])
+        self.layered = readout.get("layered_cache", False)
+        if self.layered:
+            self.keys = [f"{kind}_{layer}" for kind in ("keys", "values") for layer in range(self.cfg.layers)]
         with torch.device("meta"):
             template = StreamingAffect(self.cfg)
         for key in ("pool", "head", "listener"):
@@ -29,19 +32,24 @@ class OnnxTicks:
     def initial(self):
         c = self.cfg
         shape = (c.layers, 1, c.heads, 0, c.width // c.heads)
+        if self.layered:
+            return (np.zeros((c.layers, 1, c.width, c.kernel - 1), np.float32),
+                    *(np.empty(shape[1:], np.float32) for _ in self.keys))
         return np.empty(shape, np.float32), np.empty(shape, np.float32), np.zeros((c.layers, 1, c.width, c.kernel - 1), np.float32)
 
     def encode(self, frames, state=None):
         if len(frames) != 1 or not frames.size(1) or frames.size(1) % 4:
             raise ValueError("A single stream of complete ticks is required")
-        keys, values, past = self.initial() if state is None else state
+        state = self.initial() if state is None else state
         output = []
         for tick in frames.split(4, dim=1):
-            hidden, keys, values, past = self.engine.run(None, {
-                "frames": tick.numpy(), "keys": keys, "values": values, "past": past,
-            })
+            if self.layered:
+                inputs = dict(zip(self.keys, state[1:], strict=True), frames=tick.numpy(), past=state[0])
+            else:
+                inputs = {"frames": tick.numpy(), "keys": state[0], "values": state[1], "past": state[2]}
+            hidden, *state = self.engine.run(None, inputs)
             output.append(torch.from_numpy(hidden))
-        return torch.cat(output, 1), (keys, values, past)
+        return torch.cat(output, 1), tuple(state)
 
 
 def load_bundle(path: Path):

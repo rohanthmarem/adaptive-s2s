@@ -20,7 +20,8 @@ def test_probability_calibration_on_development(monkeypatch):
         calibrate(x, x, target, groups[:80])
 
 
-def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path):
+@pytest.mark.parametrize("layered", [False, True])
+def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered):
     pytest.importorskip("onnx")
     pytest.importorskip("onnxruntime")
     from dataclasses import asdict
@@ -37,7 +38,7 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path):
     state = {"weights": model.state_dict(), "config": asdict(model.cfg), "calibration": {}}
     source = tmp_path / "source.pt"
     torch.save(state, source)
-    export(source, tmp_path / "bundle")
+    export(source, tmp_path / "bundle", layered)
     fp = AffectRuntime.load(source)
     portable = AffectRuntime.load(tmp_path / "bundle")
     audio = np.random.default_rng(12).normal(0, 0.1, 1280 * 19).astype(np.float32)
@@ -47,7 +48,11 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path):
     stream.complete(audio)
     for i in (1, 4, 19):
         assert stream.predict(i)["probs"] == pytest.approx(ref.predict(i)["probs"], abs=0.015)
-    assert stream.state[0].shape[3] == 19
+    if layered:
+        assert len(stream.state) == 5
+        assert all(kv.shape[2] == 19 for kv in stream.state[1:])
+    else:
+        assert stream.state[0].shape[3] == 19
 
 
 def test_selection_requires_every_seed_and_excludes_test(monkeypatch, tmp_path):

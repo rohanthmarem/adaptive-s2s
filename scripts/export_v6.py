@@ -24,6 +24,19 @@ class TickGraph(nn.Module):
         return hidden, *(torch.stack(tensors, 0) for tensors in zip(*update, strict=True))
 
 
+class LayeredTickGraph(nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, frames, past, *kv):
+        n = self.model.cfg.layers
+        state = tuple(LayerState(*triplet) for triplet in zip(kv[:n], kv[n:], past.unbind(0), strict=True))
+        hidden, updates = self.model.encode(frames, state)
+        keys, values, local = zip(*updates, strict=True)
+        return hidden, torch.stack(local), *keys, *values
+
+
 def compress_stem(weights):
     result = {}
     for k, v in weights.items():
@@ -35,28 +48,41 @@ def compress_stem(weights):
     return result
 
 
-def export(checkpoint, destination):
+def export(checkpoint, destination, layered=True):
     destination.mkdir(exist_ok=True, parents=True)
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     model = load_model(state)
     c = model.cfg
     hidden = torch.zeros(c.layers, 1, c.heads, 2, c.width // c.heads)
     past = torch.zeros(c.layers, 1, c.width, c.kernel - 1)
+    frames = torch.zeros(1, 4, c.features)
+    if layered:
+        names = [f"{kind}_{layer}" for kind in ("keys", "values") for layer in range(c.layers)]
+        graph = LayeredTickGraph(model)
+        inputs = (frames, past, *(hidden[0].clone() for _ in names))
+        input_names = ["frames", "past", *names]
+        output_names = ["hidden", "new_past", *("new_" + name for name in names)]
+        dynamic = {name: {2: "history"} for name in names}
+        dynamic.update({"new_" + name: {2: "updated"} for name in names})
+    else:
+        graph = TickGraph(model)
+        inputs = (frames, hidden.clone(), hidden.clone(), past)
+        input_names = ["frames", "keys", "values", "past"]
+        output_names = ["hidden", "new_keys", "new_values", "new_past"]
+        dynamic = {"keys": {3: "history"}, "values": {3: "history"},
+                   "new_keys": {3: "updated"}, "new_values": {3: "updated"}}
     with tempfile.TemporaryDirectory() as tmp:
         fp = Path(tmp) / "graph.onnx"
         torch.onnx.export(
-            TickGraph(model).eval(),
-            (torch.zeros(1, 4, c.features), hidden.clone(), hidden.clone(), past),
-            str(fp), input_names=["frames", "keys", "values", "past"],
-            output_names=["hidden", "new_keys", "new_values", "new_past"],
-            opset_version=18, dynamo=False,
-            dynamic_axes={"keys": {3: "history"}, "values": {3: "history"},
-                          "new_keys": {3: "updated"}, "new_values": {3: "updated"}},
+            graph.eval(), inputs, str(fp), input_names=input_names, output_names=output_names,
+            opset_version=18, dynamo=False, dynamic_axes=dynamic,
         )
         quantize_dynamic(fp, destination / "ticks.onnx", op_types_to_quantize=["MatMul", "Gemm"],
                          per_channel=True, weight_type=QuantType.QInt8)
     readout = {k: getattr(model, k).state_dict() for k in ("pool", "head", "listener")}
     readout.update(calibration=state["calibration"], config=state["config"])
+    if layered:
+        readout["layered_cache"] = True
     if "rank_fusion" in state:
         readout["rank_fusion"] = state["rank_fusion"]
     if "stem" in state:
@@ -103,7 +129,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("checkpoint", type=Path)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--layered", action=argparse.BooleanOptionalAction, default=True)
     args = p.parse_args()
     torch.set_num_threads(1)
-    export(args.checkpoint, args.out)
+    export(args.checkpoint, args.out, args.layered)
     verify(args.checkpoint, args.out)
