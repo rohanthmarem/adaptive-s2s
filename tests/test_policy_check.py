@@ -183,3 +183,38 @@ def test_actual_next_speaker_skips_unknown_overlap_ties_and_right_censoring():
     assert response([(1.9, 2.4, "B", "yes")]) is None
     assert response([(2.1, 2.4, "A", "yes"), (2.11, 2.44, "B", "no")]) is None
     assert response([], duration=2.7) is None
+
+
+def test_replay_intervention_reverses_only_the_measured_pitch_track(planner):
+    from benchmark_policy_check_stream import reverse_pitch, vary_pitch_features
+
+    actual = frames()
+    actual[4:8, 36] = -1
+    flipped = reverse_pitch(actual)
+    changed = np.flatnonzero(np.any(flipped != actual, axis=0))
+    assert changed.tolist() == [33, 34]
+    np.testing.assert_array_equal(flipped[4:8], actual[4:8])
+    np.testing.assert_array_equal(reverse_pitch(flipped), actual)
+    first, second = contour(actual), contour(flipped)
+    assert vary_pitch_features(planner, first, keep=False) == vary_pitch_features(planner, second, keep=False)
+    assert vary_pitch_features(planner, first, keep=True) > vary_pitch_features(planner, second, keep=True)
+
+
+def test_pcm_replay_reads_only_the_aligned_prefix_and_rejects_short_audio(tmp_path, planner):
+    import soundfile as sf
+    from benchmark_policy_check_stream import replay
+
+    t = np.arange(16000) / 16000
+    speech = 0.1 * np.sin(2 * np.pi * (140 * t + 60 * t**2))
+    row = {"key": "clip", "start": 4, "end": 31, "text": "okay"}
+    path = tmp_path / "speech.wav"
+    sf.write(path, speech, 16000, subtype="PCM_16")
+    timings = []
+    [(before, usable)] = list(replay(path, [row], planner, timings))
+    assert "pcm_fresh" in usable and len(timings) == 1
+    speech[31 * 320 :] = 0
+    sf.write(path, speech, 16000, subtype="PCM_16")
+    [(after, _)] = list(replay(path, [row], planner, timings))
+    assert before == after
+    with pytest.raises(ValueError, match="Truncated"):
+        list(replay(path, [row | {"end": 51}], planner, []))
