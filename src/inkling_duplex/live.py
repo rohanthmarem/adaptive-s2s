@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, synthesize_with_style
+from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, preview_prosody, synthesize_with_style
 from .fdb import load_settings
 from .floor import FloorController
 from .llm import Inkling, Turn
@@ -355,15 +355,16 @@ def converse(
         end_s: float,
         prior: list[Turn],
         last_voice_key: float,
-    ) -> tuple[int, int, str, str]:
+    ) -> tuple[int, int, str, str, object | None]:
         text, words = shared_asr.recognize(start_s, end_s, turn_audio)
         if not text:
-            return 0, 0, "", ""
+            return 0, 0, "", "", None
+        next_state = None
         cue_suffix = ""
         style = None
         if prosody is not None:
             began_cue = time.perf_counter()
-            tp = prosody.analyze(turn_audio, text, words)
+            tp, next_state = preview_prosody(prosody, turn_audio, text, words)
             record_timing("cue", time.perf_counter() - began_cue)
             cue_suffix = tp.formatted
             style = tp.style
@@ -403,9 +404,11 @@ def converse(
                 schedule_prime()
 
         active_futures.append(reply_pool.submit(_run_llm))
-        return reply_id, revision, text, cue_suffix
+        return reply_id, revision, text, cue_suffix, next_state
 
-    def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray, str]]):
+    def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray, str]], next_state):
+        if next_state is not None:
+            prosody.state = next_state
         state["endpoint"][reply_id] = t
         player.start_turn()
         history.append(Turn("user", text, cue_suffix=cue_suffix))
@@ -470,7 +473,7 @@ def converse(
                             schedule_prime(partial_user=heard)
                     elif event.kind == "candidate":
                         audio_slice = span(event.start, event.end)
-                        rid, rev, text, cue_suffix = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
+                        rid, rev, text, cue_suffix, next_state = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
                         if rid:
                             state["held"] = {
                                 "id": rid,
@@ -478,6 +481,7 @@ def converse(
                                 "key": taker.last_voice,
                                 "text": text,
                                 "cue_suffix": cue_suffix,
+                                "prosody_state": next_state,
                                 "audios": [],
                                 "released": False,
                             }
@@ -491,16 +495,17 @@ def converse(
                         ):
                             held["released"] = True
                             events[-1]["heard"] = held["text"]
-                            release(held["id"], held["text"], held["cue_suffix"], t, held["audios"])
+                            events[-1]["cue_suffix"] = held["cue_suffix"]
+                            release(held["id"], held["text"], held["cue_suffix"], t, held["audios"], held["prosody_state"])
                             continue
                         state["held"] = None
                         audio_slice = span(event.start, event.end)
-                        rid, rev, text, cue_suffix = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
+                        rid, rev, text, cue_suffix, next_state = start_reply(audio_slice, event.start, event.end, list(history), taker.last_voice)
                         if not rid:
                             continue
                         events[-1]["heard"] = text
                         events[-1]["cue_suffix"] = cue_suffix
-                        release(rid, text, cue_suffix, t, [])
+                        release(rid, text, cue_suffix, t, [], next_state)
 
             while not ready_audio.empty():
                 reply_id, revision, audio, phrase = ready_audio.get()
@@ -557,7 +562,8 @@ def main():
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
     source = FileSource(args.file) if args.file else MicSource()
-    summary = converse(source, load_settings(args.settings), args.llm_url, args.log)
+    settings = load_settings(args.settings, use_prosody=True)
+    summary = converse(source, settings, args.llm_url, args.log)
     print(json.dumps(summary["latency"], indent=2))
 
 

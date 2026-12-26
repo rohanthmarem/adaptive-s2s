@@ -40,8 +40,9 @@ def sample_dirs(root: Path, limit: int | None) -> list[Path]:
     return dirs[:limit] if limit else dirs
 
 
-def load_settings(raw: str | None) -> Settings:
+def load_settings(raw: str | None, *, use_prosody: bool = False) -> Settings:
     values = json.loads(raw) if raw else {}
+    values.setdefault("use_prosody", use_prosody)
     known = {f.name for f in fields(Settings)}
     unknown = set(values) - known
     if unknown:

@@ -545,3 +545,56 @@ def test_tinker_inkling_hosted_client_strips_stop_tokens_and_works_with_duplex()
     toks = real_llm.tokenize(prompt)
     assert 200000 in toks and 200001 in toks and 200004 in toks and 200010 in toks
 
+
+
+def test_drain_keeps_last_reply_beyond_the_input_recording():
+    def run(drain):
+        chat = engine([(0.2, 1.5)], 0.6, [(0, "Hello there")], Settings(cost_scale=0))
+        return chat.run(silence(2), drain=drain)
+
+    clipped = run(False)
+    full = run(True)
+    assert len(clipped.output) == 2 * OUTPUT_RATE
+    assert len(full.output) == int(full.replies[-1].end * OUTPUT_RATE)
+    assert np.any(full.output[len(clipped.output):])
+
+
+def test_live_rank_history_excludes_discarded_speculation():
+    import queue
+    import torch
+    from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, CausalProsodyStudent
+    from inkling_duplex.live import LiveComponents, converse
+    from inkling_duplex.speech import EnergyVoiceActivity, StaticTurnEnd
+
+    class Source:
+        def __init__(self):
+            self.frames = queue.Queue()
+
+        def start(self, player, recorder):
+            audio = silence(5)
+            for start, end in ((0.2, 1.5), (2.0, 3.4)):
+                span = audio[int(start * INPUT_RATE):int(end * INPUT_RATE)]
+                span[:] = 0.25 * np.sin(2 * np.pi * 180 * np.arange(len(span)) / INPUT_RATE)
+            for i in range(0, len(audio) - VAD_FRAME, VAD_FRAME):
+                self.frames.put(audio[i:i + VAD_FRAME])
+            self.frames.put(None)
+
+    student = CausalProsodyStudent(with_ranking_head=True).eval()
+    with torch.no_grad():
+        for parameter in student.parameters():
+            parameter.zero_()
+        student.ranking_head.proj.bias[0] = 3.0
+    analyzer = CausalProsodyAnalyzer(student)
+    components = LiveComponents(
+        recognizer=ScriptedRecognizer([(0, "Friday"), (2, "Friday works")]),
+        vad=EnergyVoiceActivity(),
+        turn_end=StaticTurnEnd(),
+        voice=SilentVoice(),
+        llm=CannedLlm(),
+        prosody=analyzer,
+    )
+    result = converse(Source(), Settings(statement_silence_s=1.0, speculate=True), "unused", components=components)
+    assert sum(e["type"] == "candidate" for e in result["events"]) == 2
+    assert analyzer.state.speaker_turns_seen == 1
+    assert result["history"][0]["text"] == "Friday works"
+    assert "hesitation=high" in result["history"][0]["cue_suffix"]

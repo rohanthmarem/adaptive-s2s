@@ -1,10 +1,11 @@
+import copy
 import inspect
 import time
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from .llm import VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
+from .llm import RANKING_GUIDANCE, VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
 from .phrases import PhraseSplitter
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
 from .turns import TurnSettings, TurnTaker, is_backchannel
@@ -24,6 +25,10 @@ class Settings(TurnSettings):
     first_max_words: int = 0
     floor_respond_threshold: float = 0.5
     use_prosody: bool = False
+
+    def __post_init__(self):
+        if self.use_prosody and RANKING_GUIDANCE not in self.system:
+            self.system += RANKING_GUIDANCE
 
 
 @dataclass
@@ -75,6 +80,14 @@ def synthesize_with_style(voice, phrase: str, style=None) -> np.ndarray:
         except (TypeError, ValueError):
             pass
     return voice.synthesize(phrase)
+
+
+def preview_prosody(analyzer, audio, text, words):
+    if not hasattr(analyzer, "state") or not hasattr(analyzer.state, "clone"):
+        return analyzer.analyze(audio, text, words), None
+    preview = copy.copy(analyzer)
+    preview.state = analyzer.state.clone()
+    return preview.analyze(audio, text, words), preview.state
 
 
 def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase):
@@ -137,7 +150,7 @@ class DuplexEngine:
                 return text, words
         return self.recognizer.transcribe(turn_audio), []
 
-    def run(self, audio16: np.ndarray, history: list[Turn] | None = None, tail_s: float = 0.0) -> Result:
+    def run(self, audio16: np.ndarray, history: list[Turn] | None = None, tail_s: float = 0.0, *, drain: bool = False) -> Result:
         total_s = len(audio16) / INPUT_RATE + tail_s
         padded = np.concatenate([audio16, np.zeros(int(tail_s * INPUT_RATE), dtype=np.float32)])
         probs = self.vad.frame_probabilities(padded)
@@ -228,7 +241,13 @@ class DuplexEngine:
                         clock["busy"] = reply.costs["first_audio_ready_at"]
                         log(reply.first_audio_at, "reply_start", text=reply.user_text, cue_suffix=reply.cue_suffix)
 
-        for chunk in [c for r in result.replies for c in r.chunks] + extras:
+        chunks = [c for r in result.replies for c in r.chunks] + extras
+        if drain and chunks:
+            total_s = max(total_s, max(c.end for c in chunks))
+            samples = int(total_s * OUTPUT_RATE)
+            if samples > len(result.output):
+                result.output = np.pad(result.output, (0, samples - len(result.output)))
+        for chunk in chunks:
             self._mix(result.output, chunk)
         result.output = result.output[: int(total_s * OUTPUT_RATE)]
         return result
@@ -272,10 +291,11 @@ class DuplexEngine:
             return None
         cue_suffix = ""
         style = None
+        next_state = None
         cue_s = 0.0
         if self.prosody is not None:
             began_cue = time.perf_counter()
-            tp = self.prosody.analyze(turn_audio, text, words)
+            tp, next_state = preview_prosody(self.prosody, turn_audio, text, words)
             cue_s = (time.perf_counter() - began_cue) * scale
             cue_suffix = tp.formatted
             style = tp.style
@@ -296,6 +316,7 @@ class DuplexEngine:
             "cue_suffix": cue_suffix,
             "at": at,
             "rendered": rendered,
+            "prosody_state": next_state,
             "costs": {
                 "asr_s": round(asr_s, 4),
                 "cue_s": round(cue_s, 4),
@@ -309,6 +330,8 @@ class DuplexEngine:
         }
 
     def _commit(self, prepared: dict, endpoint_at: float, result: Result) -> Reply:
+        if prepared["prosody_state"] is not None:
+            self.prosody.state = prepared["prosody_state"]
         chunks: list[Chunk] = []
         previous_end = endpoint_at
         for phrase, ready, audio in prepared["rendered"]:

@@ -13,6 +13,13 @@ THINKING = "<|content_thinking|>"
 END = "<|end_message|>"
 END_SAMPLING = "<|content_model_end_sampling|>"
 
+RANKING_GUIDANCE = (
+    " Treat trailing delivery tags as hints only when evidence=good. "
+    "For urgency=high give the useful answer first and keep it brief. "
+    "For hesitation=high leave room for uncertainty and ask one short question only if needed. "
+    "Respect explicit instructions and never read the tags aloud."
+)
+
 VOICE_PERSONA = (
     "You are a friendly voice assistant talking with someone out loud. "
     "Reply the way a sharp, warm person would speak: short, natural sentences, no lists, no markdown, "
@@ -94,6 +101,10 @@ def render_header(system: str, effort: float = 0.0) -> str:
 
 
 def render_prompt(system: str, turns: list[Turn], effort: float = 0.0, think: bool = False) -> str:
+    if turns and turns[-1].role == "user" and any(
+        tag in turns[-1].cue_suffix.rsplit('"', 1)[-1].split() for tag in ("hesitation=high", "urgency=high")
+    ) and RANKING_GUIDANCE not in system:
+        system += RANKING_GUIDANCE
     header = render_header(system, effort)
     body = "".join(f"{USER if t.role == 'user' else MODEL}{TEXT}{t.rendered_text}{END}" for t in turns)
     opener = MODEL if think else f"{MODEL}{TEXT}"
