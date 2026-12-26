@@ -104,7 +104,7 @@ class PretrainingHeads(nn.Module):
         return torch.stack(losses)
 
 
-def pretrain(args):
+def pretrain(args, alignment=None):
     if args.pretrain_only and (args.timeline or args.pool_width or args.frozen_layers or args.history_weight
                                or args.contrast_weight):
         raise ValueError("Supervised history, timeline labels, adapters and freezing require fine-tuning")
@@ -149,6 +149,11 @@ def pretrain(args):
             clustering[source] = stats
             print(source, stats, flush=True)
     params = list(encoder.parameters()) + list(heads.parameters())
+    if alignment is not None:
+        if not args.init or not args.pretrain_only:
+            raise ValueError("Distillation requires an initial self-supervised encoder")
+        warm = subset[:alignment.spec["initialization"]["sample_windows"]]
+        params.extend(alignment.initialize(encoder, data[0][warm].float() / 31.75))
     opt = torch.optim.AdamW(params, lr=args.pretrain_lr, weight_decay=0.04, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
@@ -159,6 +164,8 @@ def pretrain(args):
            "windows": n, "loss": [], "codebooks": clustering, "unit_weight": args.unit_weight if args.codes else 0,
            "relation_weight": args.relation_weight, "masked_fraction": args.masked_fraction,
            "codes_per_stream": args.codes, "base_initialization": train_v6.digest(args.init) if args.init else None}
+    if alignment is not None:
+        log["alignment"] = alignment.metadata
     print("SSL", n, round(log["unique_hours"], 3), "hours", cfg, flush=True)
     out = args.out / "pretrained.pt"
     for epoch in range(1, args.pretrain_epochs + 1):
@@ -173,10 +180,16 @@ def pretrain(args):
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
                 batch = mask_input(train_v6.distort(x, mask, 0.55), encoder.center, args.masked_fraction)
-                h, _ = encoder.encode(batch)
+                if alignment is None:
+                    h, _ = encoder.encode(batch)
+                else:
+                    h, extra, path_losses = alignment(encoder, batch, x)
                 pooled = encoder.pool(h, mask)
                 component = heads.loss(h, pooled, *y, args.lag, codebooks)
                 loss = component[:3].sum() + args.unit_weight * component[3:].sum()
+                if alignment is not None:
+                    loss = loss + extra
+                    component = torch.cat((component, path_losses))
                 if args.relation_weight:
                     relations = relational_loss(h, pooled, *y, args.lag)
                     loss = loss + args.relation_weight * relations.sum()

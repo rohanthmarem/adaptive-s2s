@@ -52,6 +52,12 @@ def rehearsal(source, directory, count=3072):
 
 
 def launch(args, directory):
+    distill = getattr(args, "distill_from", None)
+    continuation = getattr(args, "continuation", False)
+    if distill and not continuation:
+        raise ValueError("Causal distillation requires a paired continuation")
+    if continuation and (not args.ssl or not args.init or "--pretrain-only" not in args.training):
+        raise ValueError("A continuation needs an initial encoder and unlabeled shards")
     target = args.out / args.run
     job = uuid.uuid4().hex
     target.mkdir(exist_ok=True, parents=True)
@@ -94,6 +100,12 @@ def launch(args, directory):
             command.extend(["--upload", f"{local}:/content/{local.name}"])
     if args.init:
         command.extend(["--upload", f"{args.init}:/content/init.pt"])
+    if continuation:
+        command.extend(["--upload", f"{script}:/content/pretrain_v6.py",
+                        "--upload", "experiments/encoder_v6/distill_protocol.json:/content/distill_protocol.json"])
+        script = "scripts/v6_distill.py"
+        if distill:
+            command.extend(["--upload", f"{distill}:/content/teacher.pt"])
     command.extend(["--download", f"/content/results:{target}", "--download-on-fail", "--timeout", "1200", script, "--"])
     command.extend(["--job", job, "--source-sha", hashlib.sha256(Path("scripts/train_v6.py").read_bytes()).hexdigest()])
     if args.init:
@@ -124,6 +136,8 @@ if __name__ == "__main__":
     parser.add_argument("--timeline", type=Path)
     parser.add_argument("--rehearsal", type=Path)
     parser.add_argument("--init", type=Path)
+    parser.add_argument("--continuation", action="store_true")
+    parser.add_argument("--distill-from", type=Path)
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("training", nargs=argparse.REMAINDER)
     options = parser.parse_args()
