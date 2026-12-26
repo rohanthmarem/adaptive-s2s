@@ -3,11 +3,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 from collections import defaultdict
 from itertools import zip_longest
 from pathlib import Path
+from tarfile import open as open_tar
+from tempfile import TemporaryFile
 
 import httpx
+import soundfile as sf
 from benchmark_policy_check import aligned, eligible, load_experiment, same_words
 from eval_policy import generate, local_server_url, write_json, write_lines
 from policy_cases import planner_controls
@@ -53,6 +57,47 @@ def previous(row, records):
             return (("assistant", prior["text"]),)
         break
     return ()
+
+
+def listening_pairs(archive, out, labels):
+    clips = out / "clips"
+    clips.mkdir(parents=True, exist_ok=True)
+    missing = defaultdict(list)
+    pairs = []
+    for label in labels:
+        meeting, _ = label["key"].split("/")
+        clip = clips / (label["id"] + ".wav")
+        start, end = label["frames"]
+        if not clip.exists() or sf.info(clip).frames != (end - start) * 441:
+            missing[meeting].append((clip, start, end))
+        partner = label["paired_id"]
+        if label["id"] < partner:
+            pairs.append({"text": label["text"], "a": f"clips/{clip.name}", "b": f"clips/{partner}.wav"})
+    if missing:
+        with open_tar(archive, "r|gz", bufsize=524288) as files:
+            for member in files:
+                name = Path(member.name)
+                if name.suffix.lower() != ".wav" or (meeting := name.stem.upper()) not in missing:
+                    continue
+                with TemporaryFile(dir=out) as raw:
+                    shutil.copyfileobj(files.extractfile(member), raw, length=524288)
+                    raw.seek(0)
+                    with sf.SoundFile(raw) as source:
+                        if source.samplerate != 22050:
+                            raise ValueError("Expected original 22.05 kHz SBC audio")
+                        for path, start, end in missing.pop(meeting):
+                            source.seek(start * 441)
+                            block = source.read((end - start) * 441, dtype="float32", always_2d=True)
+                            if len(block) != (end - start) * 441:
+                                raise ValueError("Truncated listening clip")
+                            temp = path.with_suffix(".tmp.wav")
+                            sf.write(temp, block.mean(axis=1), source.samplerate)
+                            temp.replace(path)
+                if not missing:
+                    break
+    if missing:
+        raise ValueError("Missing recordings in the local SBC archive")
+    return pairs
 
 
 def requests(planner, example_id, history, text, actual, donor):
@@ -106,6 +151,7 @@ def suite(data, out, artifact, count, changed_only=False):
                     "split": row["split"],
                     "key": row["key"],
                     "paired_id": key(pair[1 - j]["key"]),
+                    "frames": [row["start"], row["end"]],
                     "text": row["text"],
                     "history": history,
                     "target": row["target"],
@@ -170,6 +216,7 @@ def main():
     parser.add_argument("--out", type=Path, default=DEST / "prompts")
     parser.add_argument("--pairs", type=int, default=12)
     parser.add_argument("--changed-only", action="store_true")
+    parser.add_argument("--audio", action="store_true")
     parser.add_argument("--url", type=local_server_url)
     parser.add_argument("--model-id")
     parser.add_argument("--slot", type=int, default=0)
@@ -185,6 +232,9 @@ def main():
     out = args.out / ("changed" if args.changed_only else "sample")
     write_lines(out / "requests.jsonl", jobs)
     write_lines(out / "labels.jsonl", labels)
+    if args.audio:
+        blind = listening_pairs(args.sbc / "SBCSAE.tar.gz", out, labels)
+        write_lines(out / "blind_audio.jsonl", blind)
     print(
         len(labels) // 2,
         "pairs",
@@ -206,6 +256,9 @@ def main():
         replies = generate(llm, jobs, config, out)
     write_lines(out / "replies.jsonl", replies)
     summary, comparisons, mapping = score(replies, labels, controls)
+    if args.audio:
+        for row in comparisons:
+            row["audio"] = f"clips/{mapping[row['id']]['example']}.wav"
     write_lines(out / "blind.jsonl", comparisons)
     write_json(out / "mapping.json", mapping)
     write_json(out / "summary.json", summary | {"config": config, "changed_only": args.changed_only})
