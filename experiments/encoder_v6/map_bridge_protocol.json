@@ -1,0 +1,133 @@
+{
+  "corpus": "HCRC Map Task",
+  "pooled_protocol": "9f1fa3e9ee21d645bdf63e73092b974f9aa0a7c1e76cc5493d19e1db2384cab0",
+  "speech": "current_move_only",
+  "references": [
+    "https://arxiv.org/abs/cs/0006024",
+    "https://groups.inf.ed.ac.uk/maptask/maptasknxt.html",
+    "https://www.cartesia.ai/blog/from-tokens-to-bytes-part-2"
+  ],
+  "tasks": [
+    "target",
+    "next_reply"
+  ],
+  "main_task": "target",
+  "frame_period_ms": 20,
+  "tick_period_ms": 80,
+  "partial_ticks": "drop",
+  "uniform_stride": 4,
+  "uniform_tail": "retain_complete_ticks",
+  "scalars": [
+    "elapsed_seconds",
+    "duration_seconds",
+    "mean_rms",
+    "mean_evidence_signed"
+  ],
+  "paired_fields": [
+    "text",
+    "speaker",
+    "role"
+  ],
+  "select_on": "dev",
+  "selection_metric": [
+    "target.matched.primary.rank_accuracy",
+    "target.matched.duration.rank_accuracy",
+    "target.auc"
+  ],
+  "evaluation": "held_predictions_hashed_before_label_join",
+  "arms": {
+    "prosody20": "voiced_pitch_and_energy_trajectory_without_hidden",
+    "joint20": "prosody20_plus_alpha157",
+    "alpha157": "int8_320_width",
+    "medium232": "listener_fp32_320_width",
+    "unit232": "pretrained_fp32_320_width",
+    "v5": "tcn_128_width",
+    "frames": "raw_acoustics_42_width",
+    "alpha157_reversed": "reverse_audio_within_move_before_inference",
+    "alpha157_exchanged": "permute_within_lexical_role_test_buckets_before_inference",
+    "alpha157_random": "permuted_training_labels",
+    "timing": "four_scalars_only"
+  },
+  "all_audio_arms_exclude": [
+    "text",
+    "role",
+    "speaker",
+    "context",
+    "partner",
+    "boundary_labels",
+    "interaction_group",
+    "overlap",
+    "human_word_times"
+  ],
+  "supervised": {
+    "seed": [
+      17,
+      29,
+      43
+    ],
+    "pool": "mean_last_attention_first",
+    "dim": 64,
+    "dropout": 0.2,
+    "training_only_statistics": true,
+    "epochs": 12,
+    "batch": 96,
+    "loss": "class_balanced_binary_cross_entropy_plus_matched_logistic",
+    "pair_weight": 0.35,
+    "lr": 0.002,
+    "weight_decay": 0.04,
+    "ensemble": "mean_logits",
+    "threshold": 0
+  },
+  "primary_comparison": "alpha157_minus_timing_on_matched_target",
+  "secondary_comparisons": [
+    "alpha157_minus_v5",
+    "alpha157_minus_frames",
+    "alpha157_minus_prosody20",
+    "joint20_minus_prosody20",
+    "alpha157_minus_exchanged",
+    "selected_minus_text_duration_role"
+  ],
+  "checks": [
+    "duration_ratio_at_most_1.25",
+    "same_dialogue",
+    "no_overlap",
+    "drop_top_two_train_matched_texts",
+    "both_correct",
+    "rank",
+    "auc",
+    "balanced_accuracy",
+    "group_sign_test"
+  ],
+  "decision": {
+    "claim": "incremental_cue_only",
+    "minimum_primary_gain": 0.05,
+    "positive_speaker_ci": true,
+    "exchanged_below_original": true,
+    "not_live_default": true
+  },
+  "qwen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "architecture": "v6_uniform4_soft_prefix_frozen_lm",
+    "inputs": [
+      "text",
+      "role",
+      "alpha157"
+    ],
+    "target": "A_check_or_align_B_acknowledge",
+    "ablations": [
+      "text_without_audio",
+      "permuted_same_text_role",
+      "same_length_zero_content",
+      "untrained_projector"
+    ],
+    "test_only_after_freeze": true,
+    "narrow_task_only": true
+  }
+}
