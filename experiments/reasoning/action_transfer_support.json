@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "utc": "2026-12-26T23:32:42+00:00",
+  "training_lock": "78bbc304f990a05c9f4168046eb0052f95f7820eda255b0d78fcfd7b0da8e83f",
+  "original_validation": "7fe0c56203611a2d6404f378a85d76dc637a8a8b8e8e6bc151ab8d3287ce85b1",
+  "exposure": "1fae839eef838b717dd1f9730273d5460183f2cd453e57ef717780ad18d5f1ab",
+  "base": "unit_edge",
+  "action": "retain a subset of frozen speculative drafts, same 224 ms pause and 640 ms horizon",
+  "source": "https://huggingface.co/datasets/qualialabsAI/SmoothConv",
+  "license": "CC BY-NC 4.0",
+  "population": "all train and development triggers, sealed sources excluded",
+  "training_target": "observable human label after alignment and exclusions, never safety on unscored decisions",
+  "censoring": "exclude right-censored triggers from observability fit and AUROC only, keep their launches in the unknown count",
+  "features": {
+    "duration_strength": [
+      "log burst milliseconds",
+      "mean quantized trigger strength over burst",
+      "peak quantized trigger strength over burst"
+    ],
+    "acoustic": [
+      "duration_strength",
+      "causal 42-feature pool",
+      "burst and preceding rhythm",
+      "terminal acoustic contrasts"
+    ]
+  },
+  "primary": "acoustic",
+  "control": "duration_strength",
+  "estimator": "balanced logistic regression C=1, block standardization on fitting rows only, no additional encoder",
+  "folds": "identical training source assignment as locked head, unscored-only sources assigned by hash",
+  "threshold": "highest observability floor preserving at least 97.5% of out-of-fold true launches from locked training scores, fit separately per arm",
+  "keep_training": 0.975,
+  "keep_dev": 0.95,
+  "max_false_rate": 0.1,
+  "diagnostics": [
+    "number and share of unscored launches",
+    "unscored launches with same-track ongoing or new human activity",
+    "manual collision and cue uncertainty",
+    "aligned safe launch retention",
+    "known false starts",
+    "single-labeled-speaker track breakdown",
+    "paired source resampling"
+  ],
+  "constraint": "no unscored outcome imputation or cross-fold tuning; no held evaluation or live change",
+  "seed": 251226,
+  "draws": 2000
+}
