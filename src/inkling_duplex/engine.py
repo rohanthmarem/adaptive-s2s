@@ -8,12 +8,15 @@ import numpy as np
 from .llm import RANKING_GUIDANCE, VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
 from .phrases import PhraseSplitter
 from .policy import POLICY_GUIDANCE, plan_reply
+from .policy_planner import ReplyPlanner
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
 from .turns import TurnSettings, TurnTaker, is_backchannel
 
 FRAME_S = VAD_FRAME / INPUT_RATE
 FADE_S = 0.03
 BACKCHANNEL_CLIPS = ("Mm-hmm.", "Yeah.", "Right.")
+PLANNER_MODES = {"planner": "fused", "planner-text": "text"}
+REPLY_POLICIES = ("raw", "guarded", "policy", *PLANNER_MODES)
 
 __all__ = ["DuplexEngine", "Settings", "Chunk", "Reply", "Result", "is_backchannel", "spoken_text", "generate_reply", "synthesize_with_style"]
 
@@ -28,15 +31,22 @@ class Settings(TurnSettings):
     use_prosody: bool = False
     affect_encoder: str | None = None
     reply_policy: str = "raw"
+    planner_checkpoint: str | None = None
     use_span_policy: bool = False
     preview_speech: bool = False
 
     def __post_init__(self):
         if self.affect_encoder:
             self.use_prosody = True
-        if self.reply_policy not in {"raw", "guarded", "policy"}:
+        if self.reply_policy not in REPLY_POLICIES:
             raise ValueError("Unknown reply policy")
-        if self.reply_policy == "policy":
+        self.planner = None
+        if self.reply_policy in PLANNER_MODES:
+            self.planner_checkpoint = self.planner_checkpoint or "experiments/policy/planner.json"
+            self.planner = ReplyPlanner.from_file(self.planner_checkpoint)
+        elif self.planner_checkpoint is not None:
+            raise ValueError("A planner checkpoint needs a planner reply policy")
+        if self.reply_policy == "policy" or self.planner:
             self.system = self.system.removesuffix(RANKING_GUIDANCE).removesuffix(POLICY_GUIDANCE) + POLICY_GUIDANCE
         elif self.use_prosody and RANKING_GUIDANCE not in self.system:
             self.system += RANKING_GUIDANCE
@@ -113,12 +123,15 @@ def plan_turn(settings: Settings, history: list[Turn], span=None):
         return history, ""
     previous = prior_turns(settings, history[:-1])
     user = history[-1]
-    plan = plan_reply(
-        user.text, user.cue_suffix, history=[t.text for t in previous],
-        span=span if settings.reply_policy == "policy" and settings.use_span_policy and settings.affect_encoder is None else None,
-    )
+    messages = [t.text for t in previous]
+    if settings.planner:
+        plan = settings.planner.plan(user.text, user.cue_suffix, history=messages, span=span,
+                                     mode=PLANNER_MODES[settings.reply_policy])
+    else:
+        calibrated = settings.reply_policy == "policy" and settings.use_span_policy and settings.affect_encoder is None
+        plan = plan_reply(user.text, user.cue_suffix, history=messages, span=span if calibrated else None)
     plain_assistant = settings.system in (VOICE_PERSONA, VOICE_PERSONA + POLICY_GUIDANCE, VOICE_PERSONA + RANKING_GUIDANCE)
-    current = Turn("user", plan.rendered_text) if settings.reply_policy == "policy" else user
+    current = user if settings.reply_policy == "guarded" else Turn("user", plan.rendered_text)
     return [*previous, current], plan.direct_reply if plain_assistant else ""
 
 
@@ -342,7 +355,7 @@ class DuplexEngine:
             cue_s = (time.perf_counter() - began_cue) * scale
             cue_suffix = tp.formatted
             style = tp.style
-            if getattr(tp, "spans", None) and getattr(self.prosody, "affect", None) is None:
+            if getattr(tp, "spans", None) and (self.settings.planner or getattr(self.prosody, "affect", None) is None):
                 final_span = tp.spans[-1]
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
         phrases: list[tuple[str, float]] = []

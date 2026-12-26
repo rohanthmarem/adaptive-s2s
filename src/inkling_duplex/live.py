@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .engine import BACKCHANNEL_CLIPS, Settings, generate_reply, preview_prosody, prior_turns, synthesize_with_style
+from .engine import BACKCHANNEL_CLIPS, REPLY_POLICIES, Settings, generate_reply, preview_prosody, prior_turns, synthesize_with_style
 from .fdb import load_settings
 from .floor import FloorController
 from .llm import Inkling, Turn
@@ -379,7 +379,7 @@ def converse(
             record_timing("cue", time.perf_counter() - began_cue)
             cue_suffix = tp.formatted
             style = tp.style
-            if getattr(tp, "spans", None) and affect is None:
+            if getattr(tp, "spans", None) and (settings.planner or affect is None):
                 final_span = tp.spans[-1]
 
         with state_lock:
@@ -584,7 +584,8 @@ def main():
     parser.add_argument("--file", type=Path)
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
-    parser.add_argument("--reply-policy", choices=("raw", "guarded", "policy"))
+    parser.add_argument("--reply-policy", choices=REPLY_POLICIES)
+    parser.add_argument("--planner-checkpoint")
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
@@ -594,7 +595,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "use_span_policy", "preview_speech"):
+    for name in ("reply_policy", "planner_checkpoint", "use_span_policy", "preview_speech"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

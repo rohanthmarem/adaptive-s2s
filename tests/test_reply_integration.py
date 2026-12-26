@@ -47,6 +47,28 @@ def test_current_hint_and_priming_keep_transcripts_and_strip_stale_tags():
         Settings(reply_policy="other")
 
 
+def test_learned_planner_has_an_identical_text_control_and_honors_weak_voicing(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    from inkling_duplex.engine import plan_turn
+
+    path = tmp_path / "planner.json"
+    path.write_text(json.dumps(dict(text=dict(bias=-1, weights={}), voice=dict(bias=0, weights={"terminal:rise": 2}),
+                                    threshold=0, strength=1)))
+    message = Turn("user", "We should see", '"We should see" w1-w3 terminal=rise length=usual rate=stable evidence=good')
+    options = dict(affect_encoder="v6", planner_checkpoint=str(path))
+    learned = Settings(reply_policy="planner", **options)
+    text = Settings(reply_policy="planner-text", **options)
+    assert learned.system == text.system and POLICY_GUIDANCE in learned.system
+    assert "Leave room" in plan_turn(learned, [message])[0][0].text
+    assert plan_turn(text, [message])[0][0].text == message.text
+    assert plan_turn(learned, [message], span=SimpleNamespace(evidence="weak"))[0][0].text == message.text
+    assert not plan_turn(learned, [message])[1]
+    with pytest.raises(ValueError, match="planner"):
+        Settings(reply_policy="guarded", planner_checkpoint=str(path))
+
+
 @pytest.mark.parametrize(
     "mode, encoder, allowed",
     [("guarded", None, False), ("policy", None, True), ("policy", "new", False)],
