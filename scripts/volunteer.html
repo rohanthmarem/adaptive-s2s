@@ -45,6 +45,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:15px}
 @media(max-width:470px),(max-height:750px){.clip{height:63px;padding:0 10px;gap:7px}.pick{padding:11px}.tools{margin-top:10px}p{font-size:14px;margin-bottom:12px}main{margin-top:12px}article{margin-top:11px;padding:16px}.row{margin-top:12px}#hint{font-size:12px}select{max-width:53%}}
 @media(pointer:coarse){kbd{display:none}}
 @media(prefers-reduced-motion:reduce){article{transition:none}}
+#rule{font-size:13px;margin:-7px auto 13px}
+#example{padding:12px 14px;background:var(--mint);border-radius:12px;margin:0 auto 10px;font-size:14px}
+#begin{width:100%;background:var(--ink);color:white;padding:15px}
+#review{padding:8px;color:var(--a)}
+#votes.pilot{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.pilot .pick{grid-column:span 2;padding:10px 3px;font-size:14px;flex-direction:column;gap:2px}
+.pilot .pick:nth-child(-n+2){grid-column:span 3;flex-direction:row;gap:8px;font-size:18px}
+.pick small{font-weight:470;font-size:12px;line-height:1.2}
+#votes.pilot kbd{margin-left:2px}
+@media(max-width:470px){.pilot .pick{font-size:13px}.pick small{font-size:11px}.brand{font-size:18px}.tools{gap:4px}#rule{margin:0 auto 9px}}
 </style>
 <main>
 <header><div class="brand"><svg width="34" height="34" viewBox="0 0 24 24" stroke="#86efca" stroke-width="2.5" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Cadence</div><select id="deck" aria-label="Listening session"></select></header>
@@ -52,6 +62,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:15px}
 <progress aria-label="Session progress"></progress>
 <article id="card">
 <h1></h1><p id="guide"></p>
+<p id="rule"></p>
+<div id="example" hidden></div>
 <div id="clips">
 <button class="clip" data-clip="0" aria-label="Replay clip A"><span class="play">▶</span>A<canvas></canvas><span class="time"></span><kbd>1</kbd></button>
 <button class="clip" data-clip="1" aria-label="Replay clip B"><span class="play">▶</span>B<canvas></canvas><span class="time"></span><kbd>2</kbd></button>
@@ -61,28 +73,51 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:15px}
 <div id="signal" hidden></div>
 </article>
 <div id="hint" aria-live="polite"></div>
+<button id="begin" hidden>Start voting <kbd>Enter</kbd></button>
 <div id="votes">
 <button class="pick" value="A">← Clip A <kbd>A</kbd></button>
 <button class="pick" value="B">Clip B → <kbd>B</kbd></button>
-<button class="pick" value="tie">↓ Tie <kbd>T</kbd></button>
-<button class="pick" value="unclear">↑ Unclear <kbd>U</kbd></button>
+<button class="pick" value="neither" hidden><span>Neither <kbd>N</kbd></span><small>No clear cue</small></button>
+<button class="pick" value="tie"><span>↓ Tie <kbd>T</kbd></span><small id="equal">Both sound similar</small></button>
+<button class="pick" value="unclear"><span>↑ Unclear <kbd>U</kbd></span><small>Hard to hear</small></button>
 </div>
-<div class="tools"><button id="undo">↶ Undo <kbd>Z</kbd></button><small id="total"></small></div>
+<div class="tools"><button id="undo">↶ Undo <kbd>Z</kbd></button><button id="review" hidden>Hear example</button><small id="total"></small></div>
 <footer>Use headphones. Votes stay in this browser until you export.<br>
 Edited clips from the <a href="https://groups.inf.ed.ac.uk/ami/download/">AMI Meeting Corpus</a> (CC BY 4.0) and <a href="https://www.linguistics.ucsb.edu/research/santa-barbara-corpus">Santa Barbara Corpus</a> (OpenSLR 155).</footer>
 </main>
 <script>
-const {key,task,axis,clips,sessions}=TASK_DATA;
+const study=TASK_DATA;
+const {key,task,axis,clips,sessions,practice}=study;
+const rubric={
+  "hesitation": {
+    "question": "Which clip sounds more hesitant?",
+    "guide": "Listen for audible word searches, broken starts, mid-phrase stalls, or stretched syllables.",
+    "rule": "Do not pick a clip for one isolated um, a slow voice, or a pause between sentences.",
+    "anchor": "A pauses long and repeats 'we need to look at' while B flows smoothly."
+  },
+  "urgency": {
+    "question": "Which clip sounds more urgent?",
+    "guide": "Listen for a voice pushing immediate action through a sharp call or insistent rhythm.",
+    "rule": "Do not pick a clip for loudness, fast speech, or time words alone.",
+    "anchor": "A sharply calls 'Come on!' in a story while B sounds conversational."
+  }
+}[axis];
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+if(!practice) $('.pick[value="neither"]').remove();
 const picks=all('.pick'), tracks=all('.clip'), card=$('#card'), hint=$('#hint'), auto=$('#auto');
 const storage='cadence-v1:'+key+':'+task;
-const values=picks.map(b=>b.value);
+if(practice){
+ $('#votes').classList.add('pilot');
+ $('.pick[value="neither"]').hidden=false;
+ $('#equal').textContent='Both equally clear';
+}
+const values=picks.filter(b=>!b.hidden).map(b=>b.value);
 const answers=[];
 let memoryOnly=false, context, buffers, peaks, epoch=0, source, frame, drag, suppress=false;
 const heard=new Set();
 for(const name of sessions){
  const [,kind,num]=name.split('_');
- const option=new Option(kind[0].toUpperCase()+kind.slice(1)+' · '+num.replace('part','Part '),name);
+ const option=new Option(kind[0].toUpperCase()+kind.slice(1)+' · '+(practice?'Pilot':num.replace('part','Part ')),name);
  $('#deck').add(option);
 }
 $('#deck').value=task;
@@ -95,6 +130,7 @@ try{
   auto.checked=state.auto;
  }
 }catch{memoryOnly=true}
+let demo=Boolean(practice&&!answers.length);
 function save(){
  if(!memoryOnly){
   try{localStorage.setItem(storage,JSON.stringify({answers,auto:auto.checked}))}catch{memoryOnly=true}
@@ -131,7 +167,7 @@ function stop(){
 }
 function buttons(){
  picks.forEach(b=>b.disabled=heard.size!==2);
- hint.textContent=heard.size===2?'Swipe, tap or press a key · Tie for equal delivery, Unclear for poor audio':'Listen to both clips to unlock voting';
+ hint.textContent=demo?'Practice only · no votes recorded':heard.size===2?'Choose A or B only if the difference is clear':'Listen to both clips to unlock voting';
 }
 async function play(order){
  if(!buffers)return;
@@ -161,19 +197,27 @@ async function play(order){
 async function show(start=false){
  stop();heard.clear();buffers=null;buttons();save();
  const i=answers.length,done=i===clips.length,token=epoch;
- $('#count').textContent=done?'Session complete':'Pair '+(i+1)+' of '+clips.length;
+ $('#count').textContent=demo?'Practice · unscored':done?'Session complete':'Pair '+(i+1)+' of '+clips.length;
  $('progress').value=i/clips.length;
  $('#total').textContent=i+' votes recorded';
- $('#undo').disabled=!i;
+ $('#undo').disabled=!i||demo;
+ $('#review').hidden=!practice||demo||done;
+ $('#begin').hidden=!demo;
+ $('#begin').textContent=i?'Return to voting':'Start '+clips.length+' pairs';
+ $('#example').hidden=!demo;
+ $('#example').textContent=demo?rubric.anchor:'';
+ $('#rule').hidden=done;
+ $('#rule').textContent=rubric.rule;
  $('#export').hidden=!done;
  for(const id of ['#votes','#clips','#hint'])$(id).hidden=done;
- $('h1').textContent=done?'All pairs complete':axis==='hesitation'?'Which sounds more hesitant?':'Which sounds more urgent?';
- $('#guide').textContent=done?'Download your JSON before moving to another session.':axis==='hesitation'?'Listen for stalling, restarts and tentative delivery. A single “um” is only one clue.':'Listen for pressure to act immediately. Fast speech alone can be misleading.';
+ $('#votes').hidden=done||demo;
+ $('h1').textContent=done?'All pairs complete':rubric.question;
+ $('#guide').textContent=done?'Download your JSON before moving to another session.':rubric.guide;
  if(done)return;
  tracks.forEach(t=>{t.querySelector('.play').textContent='▶';t.querySelector('.time').textContent='…'});
  try{
   context??=new AudioContext();
-  const decoded=await Promise.all(clips[i].map(s=>context.decodeAudioData(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)));
+  const decoded=await Promise.all((demo?practice:clips[i]).map(s=>context.decodeAudioData(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)));
   if(token!==epoch)return;
   peaks=decoded.map(waveform);
   buffers=decoded;
@@ -182,14 +226,21 @@ async function show(start=false){
  }catch{hint.textContent='Audio unavailable. Open this file in a browser and reload.'}
 }
 function vote(value){
- if(heard.size!==2||answers.length>=clips.length)return;
+ if(demo||heard.size!==2||answers.length>=clips.length||!values.includes(value))return;
  answers.push(value);show(true);
 }
-function undo(){if(answers.length){answers.pop();show(true)}}
+$('#review').onclick=()=>{demo=true;show(false)};
+$('#begin').onclick=()=>{demo=false;show(true)};
+function undo(){if(!demo&&answers.length){answers.pop();show(true)}}
 $('#undo').onclick=undo;
 $('#export').onclick=()=>{
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([JSON.stringify({key,task,axis,answers})],{type:'application/json'}));
+ const payload={key,task,axis,answers};
+ if(practice){
+  payload.neither=answers.flatMap((v,i)=>v==='neither'?[i]:[]);
+  payload.answers=answers.map(v=>v==='neither'?'tie':v);
+ }
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));
  link.download=task+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 };
 picks.forEach(b=>b.onclick=()=>vote(b.value));
@@ -198,7 +249,9 @@ $('#both').onclick=()=>play([0,1]);
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select:focus-visible')||e.repeat)return;
  const k=e.key.toLowerCase(),val=new Map([['a','A'],['arrowleft','A'],['b','B'],['arrowright','B'],['t','tie'],['arrowdown','tie'],['u','unclear'],['arrowup','unclear']]).get(k);
- if(val)vote(val);
+ if(k==='enter'&&demo)$('#begin').click();
+ else if(k==='n'&&practice)vote('neither');
+ else if(val)vote(val);
  else if(k==='z')undo();
  else if(k==='1'||k==='2')play([+k-1]);
  else if(k===' '&&buffers)play([0,1]);
@@ -208,7 +261,7 @@ document.addEventListener('keydown',e=>{
 function direction(x,y){return Math.abs(x)>Math.abs(y)?(x<0?'A':'B'):(y<0?'unclear':'tie')}
 card.onpointerdown=e=>{
  suppress=false;
- if(!e.isPrimary||e.button!==0||heard.size!==2||e.target.closest('label'))return;
+ if(demo||!e.isPrimary||e.button!==0||heard.size!==2||e.target.closest('label'))return;
  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
 };
 card.onpointermove=e=>{
@@ -232,7 +285,7 @@ card.onpointerup=card.onpointercancel=release;
 card.addEventListener('click',e=>{if(suppress&&e.detail){e.stopPropagation();e.preventDefault();suppress=false}},true);
 let wheelX=0,wheelY=0,lastWheel=0,locked=false;
 card.addEventListener('wheel',e=>{
- if(e.ctrlKey||heard.size!==2)return;
+ if(demo||e.ctrlKey||heard.size!==2)return;
  e.preventDefault();
  if(e.timeStamp-lastWheel>240){locked=false;wheelX=wheelY=0}
  lastWheel=e.timeStamp;

@@ -25,7 +25,7 @@ def test_blind_sessions_follow_the_key_and_omit_source_metadata(tmp_path):
     for name, task in manifest["tasks"].items():
         html = (kit / f"{name}.html").read_text()
         assert "private_pair_" not in html and "speaker_" not in html
-        data, _ = json.JSONDecoder().raw_decode(html.split("const {key,task,axis,clips,sessions}=", 1)[1])
+        data, _ = json.JSONDecoder().raw_decode(html.split("const study=", 1)[1])
         assert data["sessions"] == list(manifest["tasks"])
         assert (data["task"], data["axis"], data["key"]) == (name, task["axis"], manifest["key"])
         for encoded, (idx, flip) in zip(data["clips"], task["rows"], strict=True):
@@ -42,3 +42,28 @@ def test_scorer_rejects_invalid_exports_before_scoring(tmp_path, votes):
     (responses / "votes.json").write_text(json.dumps(dict(key="blind", task="deck", axis="urgency", answers=votes)))
     with pytest.raises(ValueError):
         score_volunteer_responses(tmp_path, responses, tmp_path, tmp_path, tmp_path, None)
+
+
+def test_pilot_scores_absence_separately_and_never_rates_models(tmp_path):
+    responses = tmp_path / "responses"
+    responses.mkdir()
+    rows = [[i, i % 2] for i in range(5)]
+    key = {
+        "key": "pilot",
+        "study": "audibility_pilot",
+        "tasks": {"deck": {"axis": "hesitation", "rows": rows}},
+        "pairs": [{"pair_id": str(i)} for i in range(5)],
+    }
+    (tmp_path / "key.json").write_text(json.dumps(key))
+    votes = dict(key="pilot", task="deck", axis="hesitation", answers=["tie", "tie", "unclear", "A", "B"], neither=[0])
+    path = responses / "votes.json"
+    path.write_text(json.dumps(votes))
+    result = score_volunteer_responses(tmp_path, responses, tmp_path, tmp_path, tmp_path, None)
+    assert result["audibility"]["hesitation"] == {
+        "clear_preference": 2, "neither": 1, "both_similar": 1, "unclear": 1,
+    }
+    assert result["eval"] == {}
+    for invalid in [[-1], [5], [4], [True]]:
+        path.write_text(json.dumps({**votes, "neither": invalid}))
+        with pytest.raises(ValueError):
+            score_volunteer_responses(tmp_path, responses, tmp_path, tmp_path, tmp_path, None)

@@ -3,12 +3,14 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import io
 import json
 import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 import torch
 
 from adaptive_s2s.causal_prosody import DEFAULT_CAUSAL_MODEL, RANKING_AXES, V4_CAUSAL_MODEL, load_causal_student
@@ -97,6 +99,95 @@ def build_kit(dataset_root: Path, out_dir: Path, n_ami: int = 30, n_sbc: int = 3
     return manifest
 
 
+def pilot_audio(root: Path, span: list) -> str:
+    meeting, _, start, end = span
+    path = root / "sbc/audio" / f"{meeting}.wav" if meeting.startswith("SBC") else root / "audio" / f"{meeting}.Mix-Headset.wav"
+    with sf.SoundFile(path) as source:
+        rate = source.samplerate
+        source.seek(round(start * rate))
+        frames = round(end * rate) - source.tell()
+        x = source.read(frames, dtype="float32")
+    if len(x) != frames or x.ndim != 1 or frames < rate // 2 or not np.isfinite(x).all() or np.max(np.abs(x)) < 0.001:
+        raise ValueError(f"Invalid pilot cut {span}")
+    x *= min(0.92 / np.max(np.abs(x)), 0.06 / np.sqrt(np.mean(x * x)))
+    fade = np.linspace(0, 1, rate // 200)
+    x[:len(fade)] *= fade
+    x[-len(fade):] *= fade[::-1]
+    dest = io.BytesIO()
+    sf.write(dest, x, rate, format="WAV", subtype="PCM_16")
+    return base64.b64encode(dest.getvalue()).decode()
+
+
+def build_pilot(root: Path, out: Path, original: Path, seed: int = 101) -> dict:
+    plan = json.loads(Path(__file__).with_name("listening_pilot.json").read_text())
+    previous = json.loads((original / "key.json").read_text())
+    occupied = defaultdict(list)
+    for pair in previous["pairs"]:
+        occupied[pair["meeting"]].extend(pair["spans"])
+    held_out = {}
+    for corpus in (root, root / "sbc"):
+        for row in json.loads((corpus / "manifest.json").read_text()):
+            if row["split"] == "test":
+                held_out[row["meeting"]] = corpus
+    intervals = defaultdict(list)
+    meetings = {span[0] for task in plan.values() for pair in [task["practice"], *task["pairs"]] for span in pair}
+    for meeting in meetings:
+        if meeting not in held_out:
+            raise ValueError(f"Meeting outside the held-out split: {meeting}")
+        path = held_out[meeting] / f"{meeting}.jsonl"
+        for line in path.read_text().splitlines():
+            event = json.loads(line)
+            if meeting.startswith("SBC"):
+                speaker = f"{meeting}_s{event['speaker']}"
+                start, end = event["start"], event["end"]
+            else:
+                start, end, _, speaker, _ = event
+            intervals[meeting, speaker].append((start, end))
+    rng = random.Random(seed)
+    tasks, pairs, sounds, practice = {}, [], [], {}
+    for axis in RANKING_AXES:
+        task = f"pilot_{axis}_part1"
+        n = len(plan[axis]["pairs"])
+        flips = [0, 1] * (n // 2)
+        if n % 2:
+            flips.append(rng.randrange(2))
+        rng.shuffle(flips)
+        rows = []
+        for index, cuts in enumerate([plan[axis]["practice"], *plan[axis]["pairs"]]):
+            if len(cuts) != 2 or cuts[0][1] != cuts[1][1]:
+                raise ValueError("Each pilot pair must contain two cuts of one speaker")
+            for meeting, speaker, start, end in cuts:
+                if not 0 <= start < end or not any(start < b and a < end for a, b in intervals[meeting, speaker]):
+                    raise ValueError(f"Invalid held-out segment {meeting} {speaker}")
+                if any(start < b and a < end for a, b in occupied[meeting]):
+                    raise ValueError(f"Reused audio in {meeting} at {start}")
+                occupied[meeting].append((start, end))
+            audio = [pilot_audio(root, cut) for cut in cuts]
+            if index == 0:
+                practice[task] = audio
+                continue
+            rows.append((len(pairs), flips.pop()))
+            pairs.append({"pair_id": f"{axis}_{index}", "cuts": cuts})
+            sounds.append(audio)
+        rng.shuffle(rows)
+        tasks[task] = {"axis": axis, "rows": rows}
+    key = hashlib.sha256(json.dumps([plan, tasks], sort_keys=True).encode()).hexdigest()[:16]
+    manifest = {"key": key, "study": "audibility_pilot", "split": "test", "pairs": pairs, "tasks": tasks}
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "key.json").exists() and json.loads((out / "key.json").read_text())["key"] != key:
+        raise ValueError("Choose a separate folder for a different listening key")
+    (out / "key.json").write_text(json.dumps(manifest, indent=2))
+    for name, spec in tasks.items():
+        data = {
+            "key": key, "task": name, "axis": spec["axis"], "sessions": list(tasks),
+            "clips": [[sounds[i][f], sounds[i][1 - f]] for i, f in spec["rows"]],
+            "practice": practice[name],
+        }
+        (out / f"{name}.html").write_text(HTML_TEMPLATE.replace("TASK_DATA", json.dumps(data)))
+    print(f"Listening pilot {key}, {len(pairs)} pairs in {out}")
+    return manifest
+
+
 def score_volunteer_responses(
     kit_dir: Path,
     responses_dir: Path,
@@ -110,6 +201,7 @@ def score_volunteer_responses(
     if not files:
         raise FileNotFoundError(f"No volunteer JSON responses found in {responses_dir}")
 
+    pilot = manifest.get("study") == "audibility_pilot"
     votes = defaultdict(Counter)
     quality = {}
     for fp in files:
@@ -128,6 +220,14 @@ def score_volunteer_responses(
             raise ValueError(f"Invalid votes in {fp}")
         if len(answers) != len(rows):
             raise ValueError(f"Wrong answer count in {fp}")
+        if pilot:
+            absent = sub.get("neither", [])
+            if not isinstance(absent, list) or any(
+                type(i) is not int or not 0 <= i < len(rows) or answers[i] != "tie" for i in absent
+            ):
+                raise ValueError(f"Invalid neither votes in {fp}")
+            for i in absent:
+                answers[i] = "neither"
         first = {}
         repeats = []
         for (i, flip), v in zip(rows, answers, strict=True):
@@ -137,7 +237,7 @@ def score_volunteer_responses(
             else:
                 first[i] = ans
         ab_max = max(Counter(answers)["A"], Counter(answers)["B"])
-        flagged = (len(repeats) > 0 and sum(repeats) < len(repeats)) or ab_max > 0.8 * len(rows)
+        flagged = (len(repeats) > 0 and sum(repeats) < len(repeats)) or (not pilot and ab_max > 0.8 * len(rows))
         quality[fp.name] = {"task": task, "repeat_matches": sum(repeats), "repeat_total": len(repeats), "flagged": flagged}
         if not flagged:
             for i, v in first.items():
@@ -150,6 +250,23 @@ def score_volunteer_responses(
         if winner in ("A", "B") and top_n / max(1, total) >= 0.66:
             human_labels[(axis, pid)] = winner
 
+    summary = {"quality": quality, "human_decisive_counts": {}, "eval": {}}
+    if pilot:
+        summary["study"] = manifest["study"]
+        summary["audibility"] = {}
+        for axis in RANKING_AXES:
+            counts = sum((v for (a, _), v in votes.items() if a == axis), Counter())
+            summary["audibility"][axis] = {
+                "clear_preference": counts["A"] + counts["B"],
+                "neither": counts["neither"],
+                "both_similar": counts["tie"],
+                "unclear": counts["unclear"],
+            }
+            summary["human_decisive_counts"][axis] = sum(1 for a, _ in human_labels if a == axis)
+        (kit_dir / "human_eval_report.json").write_text(json.dumps(summary, indent=2))
+        print(json.dumps(summary, indent=2))
+        return summary
+
     cache = torch.load(cache_path, weights_only=False, map_location="cpu")
     if cache["v4_fingerprint"] != hashlib.sha256(v4_ckpt.read_bytes()).hexdigest():
         raise ValueError("The cached features do not match the requested v4 checkpoint")
@@ -161,7 +278,6 @@ def score_volunteer_responses(
     if astra_rankings_path is not None and astra_rankings_path.is_file():
         astra_by_id = {r["pair_id"]: r for r in json.loads(astra_rankings_path.read_text())["pairs"]}
 
-    summary = {"quality": quality, "human_decisive_counts": {}, "eval": {}}
     for k, axis in enumerate(RANKING_AXES):
         pids = [p["pair_id"] for p in manifest["pairs"] if (axis, p["pair_id"]) in human_labels and p["pair_id"] in rec_by_id]
         summary["human_decisive_counts"][axis] = len(pids)
@@ -217,6 +333,11 @@ def main() -> None:
     b.add_argument("--n-sbc", type=int, default=30)
     b.add_argument("--seed", type=int, default=101)
 
+    pilot = sub.add_parser("pilot")
+    pilot.add_argument("--root", type=Path, default=Path("data/conversation"))
+    pilot.add_argument("--original", type=Path, default=Path("out/volunteer_eval"))
+    pilot.add_argument("--out", type=Path, default=Path("out/listening_pilot"))
+
     s = sub.add_parser("score")
     s.add_argument("--kit", type=Path, default=Path("out/volunteer_eval"))
     s.add_argument("--responses", type=Path, required=True)
@@ -225,7 +346,9 @@ def main() -> None:
     s.add_argument("--cache", type=Path, default=Path("out/ranking_dataset/v4_features_cache_v3.pt"))
     s.add_argument("--astra", type=Path, default=Path("experiments/ranking/astra_ami_sbc_rankings.json"))
     args = p.parse_args()
-    if args.cmd == "build":
+    if args.cmd == "pilot":
+        build_pilot(args.root, args.out, args.original)
+    elif args.cmd == "build":
         build_kit(args.dataset, args.out, args.n_ami, args.n_sbc, args.seed)
     else:
         score_volunteer_responses(args.kit, args.responses, args.v5, args.v4, args.cache, args.astra)
