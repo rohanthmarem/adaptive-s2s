@@ -1,0 +1,139 @@
+{
+  "version": "records_v1",
+  "interface": "offline_opt_in_caller_supplies_permitted_read_only_table",
+  "prior": "policy_grounding_scope.scoped_lookup_then_policy.plan_reply_no_decoder",
+  "motivation": "recover_verified_values_or_ask_one_distinguishing_question",
+  "hypothesis": "explicit_bindings_and_reusable_reference_state_improve_cell_precision_and_followup_coverage",
+  "exclusions": [
+    "external_actions",
+    "updating_source_data",
+    "unverified_assistant_facts",
+    "inferring_a_record_from_tone",
+    "live_integration",
+    "speaker_or_ASR_claims"
+  ],
+  "collections": {
+    "kvret": {
+      "url": "https://raw.githubusercontent.com/ConvLab/ConvLab-3/49503995689a6e80c5f09e83162a6f6c2c2ac8fb/data/unified_datasets/kvret/data.zip",
+      "size": 1440254,
+      "sha256": "e894d800242dac27f53172fcadf100ca28d7bf94e8586ecd108895787e806f3d",
+      "paper": "https://nlp.stanford.edu/pubs/eric2017kvret.pdf",
+      "preprocessing": "https://raw.githubusercontent.com/ConvLab/ConvLab-3/49503995689a6e80c5f09e83162a6f6c2c2ac8fb/data/unified_datasets/kvret/preprocess.py",
+      "data": "ConvLab_unified_English_dialogues",
+      "table": "scenario_database_duplicated_in_system_db_results",
+      "primary": "schedule",
+      "development": [
+        "train",
+        "validation"
+      ],
+      "test": {
+        "schedule": 104,
+        "navigate": 100,
+        "weather": 100
+      },
+      "test_exposure": "split_and_domain_counts_only",
+      "eligibility": "original_single_or_multi_request_for_known_columns_with_a_unique_source_row_containing_all_the_requested_values_visible_in_the_next_system_utterance",
+      "matching": "case_whitespace_and_punctuation_normalized_boundary_exact",
+      "no_gold_at_inference": [
+        "requested_slots",
+        "spans",
+        "dialogue_acts",
+        "state",
+        "next_system_response"
+      ],
+      "secondary": "navigation_same_rule_and_oos_diagnostics_no_claim_of_weather_coverage",
+      "all_requests_in_funnel": true
+    },
+    "sqa": {
+      "url": "https://download.microsoft.com/download/1/D/C/1DC270D2-1B53-4A61-A2E3-88AB3E4E6E1F/SQA%20Release%201.0.zip",
+      "size": 4796932,
+      "sha256": "791a07ef90d6e736c186b25009d3c10cb38624b879bb668033445a3ab8892f64",
+      "paper": "https://www.microsoft.com/en-us/research/publication/search-based-neural-structured-learning-sequential-question-answering/",
+      "development": "random-split-1-dev.tsv",
+      "test": "test.tsv",
+      "test_counts": {
+        "questions": 3012,
+        "sequences": 1025,
+        "tables": 188
+      },
+      "test_exposure": "header_and_counts_only",
+      "eligibility": "all_valid_cell_references_in_original_question_order",
+      "primary": "all_turns",
+      "secondary": [
+        "followups",
+        "single_cell",
+        "no_question_overlap_with_dev"
+      ],
+      "state": "own_predicted_state_only_no_reference_answer_context",
+      "source_content": "header_and_cell_text_only"
+    }
+  },
+  "model": {
+    "development": "public_development_only_and_separate_authored_unit_tests",
+    "runtime": "pure_immutable_table_and_typed_reference_with_explicit_state_handoff",
+    "controls": [
+      "complete_token_binding",
+      "unique_lookup_or_grounded_clarification",
+      "never_assume_first_row",
+      "stale_context_invalid",
+      "no_direct_action_on_uncertain_or_disagreeing_input",
+      "leave_user_words_unmodified"
+    ]
+  },
+  "arms": [
+    "prior_direct_policy_on_rendered_table",
+    "lexical_cell_overlap",
+    "cold_structured",
+    "stateful_structured"
+  ],
+  "metrics": [
+    "coverage",
+    "correct_exact_row_and_field_set",
+    "conditional_precision",
+    "wrong",
+    "clarification",
+    "missing",
+    "prior_direct_without_decoder_only",
+    "time_median_p95_us",
+    "follow_up_impact",
+    "cluster_bootstrap_difference"
+  ],
+  "negative_controls": [
+    "all_turns_without_known_answers_reported_separately",
+    "target_removed",
+    "conflicting_duplicate",
+    "unbound_modifier",
+    "cancellation",
+    "quoted_instruction",
+    "partial_utterance",
+    "contradictory_recognition",
+    "stale_state"
+  ],
+  "paired_probes": {
+    "origin": "programmatic_transformations_over_held_out_public_record_values",
+    "at_most_one_per_table": true,
+    "after_predictor_freeze": true,
+    "interventions": [
+      "correct_subject",
+      "field_only",
+      "change_target_value",
+      "shuffle_rows",
+      "resolve_clarification"
+    ],
+    "distinct_from_original_public_questions": true
+  },
+  "reporting": "no_raw_conversations_no_audio_no_external_inference",
+  "bootstrap": {
+    "clusters": [
+      "dialogue",
+      "table"
+    ],
+    "seed": 492183,
+    "replicates": 2000
+  },
+  "research": {
+    "clarification": "https://aclanthology.org/2023.bea-1.26/",
+    "followups": "https://www.microsoft.com/en-us/research/wp-content/uploads/2019/08/AAAI-2019-FANDA-A-Novel-Approach-to-Perform-Follow-up-Query-Analysis.pdf",
+    "repair": "https://aclanthology.org/2024.emnlp-main.643/"
+  }
+}
