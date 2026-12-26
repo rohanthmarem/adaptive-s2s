@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import torch
@@ -13,7 +14,7 @@ from .causal_prosody import (
     CausalAcousticState,
     extract_causal_frames,
 )
-from .delivery_model import SAMPLES
+from .delivery_model import SAMPLES, STEPS
 from .speaker_change import SpeakerChange
 from .streaming_affect import EncoderConfig, StreamingAffect
 from .types import Word
@@ -126,6 +127,17 @@ class AffectRuntime:
         return result
 
 
+class BridgeTicks(NamedTuple):
+    hidden: torch.Tensor
+    energy: torch.Tensor
+    quality: torch.Tensor
+
+
+def tick_energy(samples: np.ndarray) -> np.ndarray:
+    wave = np.asarray(samples, dtype=np.float32).reshape(-1, SAMPLES)
+    return np.sqrt(np.mean(wave * wave, axis=1) + 1e-8)
+
+
 class AffectStream:
     tick_samples = SAMPLES
 
@@ -137,12 +149,14 @@ class AffectStream:
         self.samples = 0
         self.audio = []
         self.segments = []
+        self.voicing = []
+        self.confidence = []
 
     @torch.inference_mode()
     def push(self, audio: np.ndarray):
         if not len(audio) or len(audio) % SAMPLES:
             raise ValueError("Push complete 80 ms ticks")
-        frames, _, self.acoustic = extract_causal_frames(audio, self.acoustic)
+        frames, aux, self.acoustic = extract_causal_frames(audio, self.acoustic)
         x = torch.from_numpy(frames)[None]
         if self.runtime.stem is not None:
             waveform = torch.as_tensor(audio, dtype=torch.float32)[None]
@@ -150,6 +164,8 @@ class AffectStream:
             x = torch.cat((x, local), dim=2)
         hidden, self.state = self.runtime.model.encode(x, self.state)
         self.segments.append(hidden)
+        self.voicing.append(aux["f0"] > 0)
+        self.confidence.append(aux["evidence"])
         self.samples += len(audio)
         self.audio.append(audio.copy())
 
@@ -160,6 +176,21 @@ class AffectStream:
         if stop > self.samples:
             self.push(audio[self.samples : stop])
         return self
+
+    def voice_frames(self):
+        if not self.confidence:
+            return np.empty(0, bool), np.empty(0, np.float32)
+        return np.concatenate(self.voicing), np.concatenate(self.confidence)
+
+    def bridge_ticks(self) -> BridgeTicks:
+        if not self.segments:
+            raise ValueError("An audio prefix needs at least one complete 80 ms tick")
+        hidden = torch.cat(self.segments, dim=1)[0].float()
+        energy = np.concatenate([tick_energy(audio) for audio in self.audio])
+        quality = (2 * np.concatenate(self.confidence) - 1).reshape(-1, STEPS).mean(axis=1)
+        if len(hidden) != len(energy) or len(quality) != len(hidden):
+            raise ValueError("Audio prefix and hidden ticks disagree")
+        return BridgeTicks(hidden, torch.from_numpy(energy), torch.from_numpy(quality))
 
     def change_probability(self) -> float | None:
         head = self.runtime.speaker_change
