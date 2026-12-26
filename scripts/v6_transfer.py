@@ -65,6 +65,12 @@ def local_cache(archive, names, out):
     return x, lengths, hashes
 
 
+def transfer_attributes(head, pooled):
+    normalized = torch.nn.functional.linear(pooled, head["weight"][8:], head["bias"][8:])
+    values = normalized * head["scale"] + head["center"]
+    return values[:, [2, 0]]
+
+
 @torch.inference_mode()
 def encode(path, x, lengths, out):
     base = path == V5
@@ -73,16 +79,19 @@ def encode(path, x, lengths, out):
         with np.load(cache) as data:
             if str(data["archive"]) != ARCHIVE_MD5:
                 raise ValueError("Mismatched source fingerprint")
-            return data["values"], data["states"]
+            return data["values"], data["states"], data.get("attributes")
+    head = None
     if base:
         model, _, _ = load_causal_student(V5)
     else:
         runtime = AffectRuntime.load(path)
         model = runtime.model
+        head = torch.load(path, map_location="cpu", weights_only=True).get("podcast")
     ordered = np.argsort(lengths)
     anchors = torch.tensor([AFFECT_VA_ANCHORS[name] for name in AFFECT_LABELS])
     offsets = np.cumsum(np.r_[0, lengths * 4])
     direct = np.empty((len(ordered), 2))
+    extra = {} if head is None else {"attributes": np.empty_like(direct)}
     pooled = None
     for start in range(0, len(ordered), 24):
         indices = ordered[start:start + 24]
@@ -98,14 +107,18 @@ def encode(path, x, lengths, out):
             logits = torch.lerp(model.head(p), model.listener(p), runtime.listener_weight)
             probs = torch.softmax(logits / runtime.temperature + runtime.bias, dim=-1)
             direct[indices] = (probs @ anchors).numpy()
+            if head:
+                extra["attributes"][indices] = transfer_attributes(head, p).numpy()
         representation = stats(h, active)
         if pooled is None:
             pooled = np.empty((len(ordered), representation.size(1)), dtype=np.float32)
         pooled[indices] = representation.numpy()
-    if not np.isfinite(pooled).all() or not np.isfinite(direct).all():
+    if not all(np.isfinite(z).all() for z in (pooled, direct, *extra.values())):
         raise ValueError("Nonfinite predictions")
-    np.savez(cache, archive=ARCHIVE_MD5, values=direct, states=pooled)
-    return direct, pooled
+    temp = cache.with_suffix(".part.npz")
+    np.savez(temp, archive=ARCHIVE_MD5, values=direct, states=pooled, **extra)
+    temp.replace(cache)
+    return direct, pooled, extra.get("attributes")
 
 
 def measurement(target, estimates, groups, reference):
@@ -173,9 +186,11 @@ def run(args):
     direct = {}
     vectors = {"duration": np.log(sizes[:, None])}
     for name, model in zip(names, models, strict=True):
-        values, vectors[name] = encode(model, x, sizes, args.folder)
+        values, vectors[name], attributes = encode(model, x, sizes, args.folder)
         if model == V5 or model.stem != "pretrained":
             direct[name] = values
+        if attributes is not None:
+            direct[f"{name}_podcast"] = attributes
         print(name, vectors[name].shape, flush=True)
     if not args.skip_teacher:
         with np.load(ROOT / f"{TEACHER_NAME}.npz") as f:

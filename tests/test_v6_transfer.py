@@ -22,6 +22,15 @@ def test_prior_replications_are_separate_from_new_utterances(transfer):
         transfer.table(files + files[1:2])
 
 
+def test_podcast_dimensions_use_valence_then_arousal_after_inverse_scaling(transfer):
+    import torch
+
+    head = dict(weight=torch.eye(11), bias=torch.zeros(11), scale=torch.tensor([0.5, 0.25, 2.0]),
+                center=torch.tensor([0.6, 0.7, 0.8]))
+    prediction = transfer.transfer_attributes(head, torch.arange(11).float()[None])
+    torch.testing.assert_close(prediction, torch.tensor([[20.8, 4.6]]))
+
+
 def test_interview_correlations_count_sources_equally_and_keep_constant_predictions(transfer):
     x = np.array([1, 2, 3, 3, 1, 2, 3, 4, 5, 6])
     y = np.array([-1, -2, -3, -3, 1, 2, 3, 4, 5, 6])
