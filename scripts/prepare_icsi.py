@@ -27,12 +27,12 @@ def annotations(archive, name):
         speaker_file = Path(key).name.removesuffix(".segs.xml")
         words = list(ElementTree.fromstring(archive.read(f"ICSIplus/Words/{speaker_file}.words.xml")))
         positions = {item.attrib["{http://nite.sourceforge.net/}id"]: i for i, item in enumerate(words)}
-        for segment in ElementTree.fromstring(archive.read(key)):
+        for segment in ElementTree.fromstring(archive.read(key)).iter("segment"):
             speaker = segment.attrib["participant"]
             speakers.add(speaker)
             left, right = float(segment.attrib["starttime"]), float(segment.attrib["endtime"])
             items = []
-            for child in segment:
+            for child in segment.findall("{http://nite.sourceforge.net/}child"):
                 refs = re.findall(r"id\(([^)]+)\)", child.attrib["href"])
                 items.extend(words[positions[refs[0]] : positions[refs[-1]] + 1])
             for item in items:
