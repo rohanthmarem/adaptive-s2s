@@ -1,0 +1,159 @@
+{
+  "task": "blind_contrastive_continuation_choice",
+  "source": "https://doi.org/10.1017/S0272263126101788",
+  "release": "https://osf.io/pkrh8/",
+  "resources": "experiments/reasoning/stress_epd_sources.json",
+  "motivation": [
+    "https://www.isca-archive.org/speechprosody_2008/metusalem08_speechprosody.pdf",
+    "https://web.mit.edu/schild/www/papers/public_html/nls98.pdf",
+    "https://compling.cis.cornell.edu/mr249/papers/rooth-2016-alternative.pdf"
+  ],
+  "scope": [
+    "professional_read_speech",
+    "published_compound_sentences",
+    "two_published_continuations",
+    "explicit_contrast",
+    "no_free_response_generation",
+    "no_live_rollout"
+  ],
+  "exclusions": {
+    "source_inventory": {
+      "numbered": 50,
+      "empty": [
+        3,
+        4,
+        45
+      ]
+    },
+    "excluded_pairs": {
+      "all_actors": [
+        9
+      ],
+      "M04": [
+        26
+      ]
+    },
+    "reason": [
+      "first_clause_differs_after_case_and_apostrophe_normalization",
+      "ambiguous_eary_filename"
+    ],
+    "retained": {
+      "actors": 6,
+      "items": 46,
+      "pairs": 275,
+      "clips": 550,
+      "exact_source_punctuation": 251,
+      "single_word_unambiguous": 245
+    }
+  },
+  "handling": {
+    "zip_members": "original_untransformed_first_clause_samples_only",
+    "metadata": "strip",
+    "text": "uniform_casefold_and_curly_apostrophe_to_ascii",
+    "continuations": "published_remaining_columns_no_focus_markup",
+    "option_order": "same_for_all_clips_per_item_sorted_by_hash_then_independently_reversed",
+    "speaker": "pairing_and_reporting_only",
+    "overlap": "whole_and_embedded_alphanumeric_casefold_vs_selected_training_and_prior_benchmarks",
+    "identity_limit": "source_actor_ids_and_corpus_provenance_only",
+    "pretraining_overlap": "unknown",
+    "training_on_epd": false,
+    "epd_uploads": false
+  },
+  "blind": {
+    "bank": "5ba50854424faefbc84dbda19986b49912dcedf62594414acb4a846c739df085",
+    "integrity": "59859a7a01cdd9cb28802e65f8e3f58e6cc0809e040cc47acce32a5a4d48823a",
+    "pairs": "ab57c8751091327a9783d30aa3f819fe498c2c7217ef6922e7dfff9edb57a29c"
+  },
+  "code": {
+    "scripts/stress_understanding.py": "1d22ddaa1ccef988d85e9c77f4a73c8dfe1b898e74bf36bf5b2e78cb7c617459",
+    "scripts/stress_understanding_eval.py": "93904b6a65724326b7d8382b64b32dfa91da5128ab11868f08e82123910c8244",
+    "scripts/stress_understanding_source.py": "a24f11d3ea6a74c74fce24a3bc8eb96853ce19ea4a583208f02c9139219d77fe",
+    "scripts/stress_understanding_epd.py": "59f5bb17fbd3ba4b348ec50a2fd0aafe676353fe4f9c6272e57f15e05903470c",
+    "scripts/stress_understanding_epd_predict.py": "4332d116fd38d64eba0ce2e29b0bdf017c5c6343ef46631809223b145f586852",
+    "scripts/stress_understanding_epd_score.py": "a7dbe07542f9d933e8ba599dc8c4684c0025ce07511911b706db197f2943c0de",
+    "scripts/stress_understanding_continuation.py": "95cc51347209794c30af4db537a6c9e1148d359b556dab54f44038cf5c51f407"
+  },
+  "separation": [
+    "private_answers_written_automatically_at_source_validation",
+    "seal_all_reference_binary_masks_and_candidate_evidence",
+    "freeze_protocol_before_acoustic_delivery",
+    "predict_without_answer_file",
+    "commit_prediction_hashes_before_joining_answers",
+    "publish_aggregate_numbers_only"
+  ],
+  "primary": {
+    "arm": "reference",
+    "inputs": [
+      "same_first_clause_lexical_sequence_and_options_both_recordings",
+      "learned_tick_timing",
+      "alpha157_occurrence_codes"
+    ],
+    "method": "contrast",
+    "lexical_unit": "normalized_occurrence_token_tuple",
+    "criterion": "word_must_be_preserved_in_every_longest_monotone_match_to_one_continuation_and_no_optimal_match_to_the_other",
+    "comparison": "choose_continuation_replacing_the_higher_maximum_scored_word_among_the_two_exclusive_sets",
+    "abstain": [
+      "missing_score_on_either_set",
+      "equal_maxima"
+    ],
+    "counterfactual": "exchange_only_focus_codes_between_recordings_of_same_actor_and_text",
+    "effect": "paired_half_credit_gain_vs_equal_nonmissing_codes",
+    "threshold": "lower_endpoint_of_two_sided_95pct_prompt_cluster_interval_above_zero",
+    "statistical_unit": "46_unique_first_clauses",
+    "interval": "normal_cluster_sandwich_with_G_over_G_minus_one",
+    "test": "exact_two_sided_prompt_level_sign_flip_of_aggregated_half_credit_differences",
+    "actor_checks": [
+      "per_actor",
+      "delete_one_actor_range"
+    ],
+    "strict": [
+      "correct_under_both_orders",
+      "both_recordings_correct_under_both_orders"
+    ],
+    "tie_credit": 0.5,
+    "tie_strict": 0,
+    "missing_code": 0
+  },
+  "controls": {
+    "neutral": "equal_codes_with_missingness_held_fixed",
+    "without_alignment": "unordered_exclusive_word_presence",
+    "other": "same_speaker_matched_opposite_recording",
+    "shifted": "rotate_eligible_codes_one_position",
+    "position": "increasing_left_to_right",
+    "peak": "highest_global_occurrences_only",
+    "dictionary": "frozen_StressTest_dictionary_peak",
+    "dictionary_text": "frozen_StressTest_dictionary_no_cue",
+    "overlap": "positive_lexical_overlap_peak",
+    "overlap_text": "positive_lexical_overlap_no_cue",
+    "randomized": "exact_expected_half_credit_under_all_permutations_of_observed_codes_at_eligible_occurrences",
+    "oracle": "published_target_column_binary_mask_on_unchanged_reference",
+    "gate": "two_scored_occurrences_and_top_minus_runner_up_strictly_over_206"
+  },
+  "secondary": {
+    "arms": [
+      "raw",
+      "incremental",
+      "raw_projected",
+      "incremental_projected"
+    ],
+    "raw": "base_en_ASR_original_timing",
+    "incremental": "base_en_ASR_learned_tick_timing",
+    "projection": "unambiguous_exact_occurrences_in_all_minimum_edit_paths_onto_identical_reference_words",
+    "subsets": [
+      "same_literal_input_across_pair",
+      "both_exact_reference",
+      "source_punctuation_exact",
+      "unambiguous_single_word",
+      "fixed_gap_206"
+    ],
+    "negative_control": "post_freeze_replay_on_existing_StressTest_interpretations",
+    "latency": "CPU_candidate_matching_only_excluding_ASR_and_audio",
+    "use": "descriptive_only"
+  },
+  "commands": [
+    ".venv/bin/python -S -m scripts.stress_understanding_epd --fetch --build",
+    ".venv/bin/python -S -m scripts.stress_understanding_epd_predict --prepare",
+    ".venv/bin/python -S -m scripts.stress_understanding_epd_predict --predict",
+    ".venv/bin/python -S -m scripts.stress_understanding_epd_score --prediction-lock SHA256"
+  ]
+}
