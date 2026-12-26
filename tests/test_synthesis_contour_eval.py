@@ -7,17 +7,20 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from benchmark_synthesis_contour import TEXTS, TRANSFER_VOICES, VOICES, blocks, schedule, suite_steps
-from check_synthesis_contour import acoustics, matched, recognize, validated
+from benchmark_synthesis_contour import SPEAKERS, TEXTS, VOICES, blocks, schedule, suite_steps
+from check_synthesis_contour import acoustics, ctc_input, matched, recognize, validated
 from inkling_duplex.speech import OUTPUT_RATE
 from replay_synthesis_contour import ARMS, Delivery, cases
-from summarize_synthesis_contour import compare_voices, contrasts, controls, paired_timing, unmatched_peak
+from summarize_synthesis_contour import (
+    compare_voices, contrasts, controls, listening_gain, nearest_voices, offset_control, paired_timing, shuffled_recognition,
+    unmatched_peak,
+)
 
 
 def test_suite_interleaves_each_render_once_and_runs_analysis_after_synthesis(tmp_path):
     steps = list(suite_steps(tmp_path))
     coverage = {}
-    for script, backend, *args in steps[:-5]:
+    for script, backend, *args in steps[:-7]:
         assert script == "benchmark_synthesis_contour.py"
         config = dict(zip(args[::2], args[1::2], strict=True))
         seen = coverage.setdefault((config["--split"], backend), [])
@@ -25,7 +28,7 @@ def test_suite_interleaves_each_render_once_and_runs_analysis_after_synthesis(tm
     for split in TEXTS:
         expected = list(range(len(blocks(split))))
         assert coverage[split, "contour"] == coverage[split, "reference"] == expected
-    assert [step[1] for step in steps[-5:-1]] == ["ctc", "whisper", "replay", "misses"]
+    assert [step[1] for step in steps[-7:-1]] == ["peaks", "ctc", "whisper", "ctc_shifted", "replay", "misses"]
     assert steps[-1][0] == "summarize_synthesis_contour.py"
 
 
@@ -33,8 +36,8 @@ def test_suite_interleaves_each_render_once_and_runs_analysis_after_synthesis(tm
 def test_crossover_balances_each_text_and_voice_and_matches_reference_speed(split):
     records = blocks(split)
     assert records == blocks(split)
-    voices = TRANSFER_VOICES if split == "transfer" else VOICES
-    assert not set(TRANSFER_VOICES).intersection(VOICES)
+    voices = SPEAKERS[split]
+    assert len(set().union(*SPEAKERS.values())) == 12
     for key, categories in (("text", TEXTS[split]), ("voice", voices)):
         for name in categories:
             swaps = [r["swap"] for r in records if r[key] == name]
@@ -97,6 +100,41 @@ def test_word_error_scoring_keeps_real_recognition_errors():
     scores = recognize("Where is the next train?", "where's the next Train.")
     assert scores["words"] == 5 and scores["errors"] == 2
     assert recognize("Which one?", "which one!")["errors"] == 0
+    amounts = recognize("Forty or fourteen?", "40 or 14")
+    assert amounts["errors"] == 2 and amounts["number_normalized_errors"] == 0
+    assert recognize("Fifty, not fifteen.", "15 not 50")["number_normalized_errors"] == 2
+
+
+def test_recognition_offset_control_keeps_every_sample_and_changes_only_padding():
+    original = ctc_input(tone(197))
+    shifted = ctc_input(tone(197), shifted=True)
+    assert len(shifted) == len(original) + 160
+    assert not np.any(shifted[:160])
+    np.testing.assert_array_equal(shifted[160:], original)
+
+
+def test_recognition_offset_control_does_not_replace_a_worse_transcript():
+    def row(key, original, shifted):
+        return dict(
+            key=key, ctc_transcript=original, ctc_shifted_transcript=shifted, ctc_words=1,
+            ctc_errors=int(original != "right"), ctc_shifted_errors=int(shifted != "right"),
+        )
+
+    reference = {k: row(k, "right", "right") for k in (1, 2)}
+    group = [row(1, "ride", "right"), row(2, "ride", "ride")]
+    audit = offset_control(group, reference)
+    assert audit["same_transcript"] == 1 and audit["worse_at_both_offsets"] == 1
+    assert audit["errors"] == 1 and audit["words"] == 2
+    assert sum(r["ctc_errors"] for r in group) == 2
+
+
+def test_listening_copies_share_headroom_even_when_sample_peaks_hide_overload():
+    t = np.arange(2400)
+    loud = (1.16 * np.sin(0.5 * np.pi * t + 0.25 * np.pi) * np.hanning(len(t))).astype(np.float32)
+    quiet = loud * 0.25
+    assert np.max(np.abs(loud)) < 1
+    assert listening_gain([quiet]) == 1
+    assert listening_gain([quiet, loud, quiet]) == pytest.approx(0.98 / 1.16, abs=0.001)
 
 
 def test_partial_or_stale_benchmark_cannot_be_summarized(tmp_path):
@@ -119,6 +157,20 @@ def test_shuffling_reuses_pairs_with_balanced_random_assignment():
         assert result[mode + "_end"]["paired"]["mean"] == 0
 
 
+def test_shuffled_recognition_reassigns_existing_clips_without_growing_the_sample():
+    data = []
+    for i, swap in enumerate((True, False)):
+        for suffix, errors in (("h", i), ("u", i + 3)):
+            data.append(dict(
+                arm="hold_" + suffix, swap=swap, whisper_words=5, whisper_errors=errors,
+                ctc_words=5, ctc_errors=errors + 1,
+            ))
+    result = shuffled_recognition(data)
+    assert result["hold_h"]["whisper"] == {"words": 10, "errors": 4, "wer": 0.4}
+    assert result["hold_u"]["ctc"] == {"words": 10, "errors": 6, "wer": 0.6}
+    assert len(result) == 2
+
+
 def test_neutral_guard_checks_raw_and_played_audio_and_exact_style_inputs():
     case = {}
     for backend in ("reference", "contour"):
@@ -128,7 +180,7 @@ def test_neutral_guard_checks_raw_and_played_audio_and_exact_style_inputs():
             key = backend, arm
             case[key] = dict(
                 arm=arm, file=arm, pcm_sha256="audio", raw_sha256="raw", raw_samples=2400, samples=1200,
-                control=0 if backend == "contour" else None, native_peak=0.7,
+                control=0 if backend == "contour" else None, native_peak=0.7, gain=1,
                 input_sha256=dict(tokens="text", style="voice", speed="one"),
             )
     assert controls({"one": case})["stock_held_pcm_exact"] == 2
@@ -153,6 +205,9 @@ def test_speaker_proxy_never_enrolls_the_query_sentence():
     compare_voices(rows, rows)
     assert rows[0]["nearest_neutral_voice"] == VOICES[1]
     assert rows[0]["same_text_voice"] == VOICES[0]
+    alternative = dict(voice="a fifth voice", arm="fixed", embedding=np.array([9.81]), text="different")
+    styled = dict(alternative, arm="hold_h", voice="decoy", embedding=np.array([9.8]))
+    assert next(nearest_voices(rows, rows + [alternative, styled]))[0] == alternative["voice"]
 
 
 def test_timing_includes_pressure_holds_and_keeps_the_two_directions_together():
@@ -172,6 +227,12 @@ def test_timing_includes_pressure_holds_and_keeps_the_two_directions_together():
     assert stats["wall_ms"]["paired_difference"]["max"] == 500
     assert stats["cpu_ms"]["paired_ratio"]["n"] == 8
     assert stats["cpu_ms"]["resampled_text_median_ratio_95"] == [1, 1]
+    for case in groups.values():
+        for arm in ("speed_h", "speed_u"):
+            case["reference", arm] = case["contour", arm] | {"backend": "reference", "cpu_ms": 80}
+    stock = paired_timing(groups, [], baseline="reference")
+    assert stock["cpu_ms"]["paired_ratio"]["median"] == 1.25
+    assert stock["cpu_ms"]["total_ratio"] == 1.25
 
 
 @pytest.mark.parametrize("source", ("replay", "misses"))

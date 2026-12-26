@@ -18,6 +18,14 @@ from adaptive_s2s.textutil import tokens
 
 RATE = 16000
 STEP = 160
+NUMBER_WORDS = {
+    word: str(i)
+    for i, word in enumerate((
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+        "seventeen eighteen nineteen"
+    ).split())
+}
+NUMBER_WORDS.update({w: str(10 * i) for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)})
 
 
 def waveform(directory, row):
@@ -158,8 +166,19 @@ def matched(a, b, method="f0"):
 def recognize(reference, heard):
     from rapidfuzz.distance import Levenshtein
 
-    words = tokens(reference)
-    return dict(words=len(words), errors=Levenshtein.distance(words, tokens(heard)), transcript=heard)
+    def numbers(words):
+        return [NUMBER_WORDS.get(w, w) for w in words]
+
+    words, decoded = tokens(reference), tokens(heard)
+    return dict(
+        words=len(words), errors=Levenshtein.distance(words, decoded), transcript=heard,
+        number_normalized_errors=Levenshtein.distance(numbers(words), numbers(decoded)),
+    )
+
+
+def ctc_input(audio, shifted=False):
+    samples = soxr.resample(audio, OUTPUT_RATE, RATE)
+    return np.pad(samples, (RATE // 100, 0)) if shifted else samples
 
 
 def recognizer(model):
@@ -173,9 +192,11 @@ def recognizer(model):
         )
     from benchmark_policy_check_asr import ASR, REVISION, WEIGHTS, recognize as ctc
 
-    return lambda x: ctc(soxr.resample(x, OUTPUT_RATE, RATE)), dict(
-        model=ASR, revision=REVISION, weights_sha256=WEIGHTS, decoder="greedy", onnxruntime=version("onnxruntime"),
-    )
+    config = dict(model=ASR, revision=REVISION, weights_sha256=WEIGHTS, decoder="greedy", onnxruntime=version("onnxruntime"))
+    shifted = model == "ctc_shifted"
+    if shifted:
+        config["leading_silence_ms"] = 10
+    return lambda x: ctc(ctc_input(x, shifted)), config
 
 
 def transcribe(directory, model):
@@ -203,7 +224,7 @@ def transcribe(directory, model):
 
 def main():
     parser = argparse.ArgumentParser(description="Check rendered peak levels or transcribe distinct local waveforms")
-    parser.add_argument("model", choices=("whisper", "ctc", "peaks"))
+    parser.add_argument("model", choices=("whisper", "ctc", "ctc_shifted", "peaks"))
     parser.add_argument("--directory", type=Path, default=DESTINATION)
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"

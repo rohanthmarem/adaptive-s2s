@@ -26,6 +26,8 @@ DESTINATION = ROOT / "out/synthesis/expression/verified"
 SEED = 52061
 VOICES = ("af_heart", "am_michael", "bf_emma", "af_bella")
 TRANSFER_VOICES = ("af_nova", "am_fenrir", "bf_isabella", "bm_george")
+AUDIT_VOICES = ("af_kore", "am_echo", "bf_lily", "bm_daniel")
+SPEAKERS = {"main": VOICES, "short": VOICES, "transfer": TRANSFER_VOICES, "audit": AUDIT_VOICES}
 TEXTS = {
     "main": (
         "The next opening is at half past three.",
@@ -51,6 +53,12 @@ TEXTS = {
         "Keep the left one closed until the number reaches fifteen.",
         "I won't change your appointment unless you ask me to.",
         "Do you mean room number forty or room number fourteen?",
+    ),
+    "audit": (
+        "Would you like the earlier flight instead?",
+        "Please keep the green light on until I'm back.",
+        "I'll wait here.",
+        "The label says fifty, not fifteen.",
     ),
 }
 BACKENDS = {"reference": "accelerate", "contour": "contour"}
@@ -87,7 +95,7 @@ def plans():
 
 def blocks(split):
     texts = TEXTS[split]
-    voices = TRANSFER_VOICES if split == "transfer" else VOICES
+    voices = SPEAKERS[split]
     rng = random.Random(SEED + len(texts))
     order = list(range(len(texts)))
     rng.shuffle(order)
@@ -157,6 +165,7 @@ class Inference:
             phonemes=feed["tokens"].size - 2, engine_speed=feed["speed"].item(),
             control=feed[PITCH_INPUT].item() if PITCH_INPUT in feed else None,
             raw_samples=len(raw), trimmed_head=head // pcm.itemsize, samples=len(pcm), native_peak=raw_peak,
+            gain=float(np.abs(raw).max()) / raw_peak,
             pcm_sha256=hash_array(pcm), raw_sha256=hash_array(raw),
         )
         return pcm, audit
@@ -167,7 +176,10 @@ def render(args):
     manifest = json.loads((bundle / "manifest.json").read_text())
     if (bundle / "contour.json").exists() != (args.backend == "contour"):
         raise ValueError("Bundle and requested backend disagree")
-    if digest(bundle / "kokoro.onnx") != manifest["graph_sha256"] or digest(bundle / "synthesis.dylib") != manifest["library_sha256"]:
+    if (
+        digest(bundle / "kokoro.onnx") != manifest["graph_sha256"]
+        or digest(bundle / "synthesis.dylib") != manifest["library_sha256"]
+    ):
         raise ValueError("Bundle checksum mismatch")
     target = args.directory / args.backend
     target.mkdir(parents=True, exist_ok=True)
@@ -216,7 +228,7 @@ def suite_steps(directory):
                 "benchmark_synthesis_contour.py", order[(i // 8) % 2], "--directory", directory,
                 "--split", split, "--start", str(max(0, i - 8)), "--stop", str(min(count, i + 8)),
             ]
-    for model in ("ctc", "whisper"):
+    for model in ("peaks", "ctc", "whisper", "ctc_shifted"):
         yield ["check_synthesis_contour.py", model, "--directory", directory]
     for source in ("replay", "misses"):
         yield ["replay_synthesis_contour.py", source, "--output", directory / "stream"]
