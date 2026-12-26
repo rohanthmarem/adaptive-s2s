@@ -1,0 +1,24 @@
+{
+  "dataset": "Open Yap 1K sample",
+  "credit": "The Agentic Data Company",
+  "license": "CC-BY-4.0",
+  "repo": "TheAgenticDataCompany/open-yap-1k",
+  "archive": "open-yap-1k-sample.tar",
+  "revision": "b4b4a69af6ede56b387487bfc1404216e21a1748",
+  "sha": "d750c3109461953bae429b23e091c7e9c590a2a1bf6c6bd0f2f57ed08ca6c39a",
+  "size": 1917085184,
+  "source": "https://huggingface.co/datasets/TheAgenticDataCompany/open-yap-1k",
+  "scope": "Zero-shot transfer only. All 16 English conversations. Automatic annotations from Deepgram Nova-3, no human timing or intent claims.",
+  "signals": "Historical prefixes of a fixed equal-gain average of both channels, causal decimation by three, aligned on the 80 ms grid",
+  "train": "AMI scenario training teams only, no tuning on Open Yap",
+  "pauses": "v6_boundaries.cuts on word and filler timestamps, last 8 s reset, 200-280 ms after a word, target next track differs",
+  "events": "All complete consecutive 64 tick windows with causal acoustic history. Exclude 8 ticks of warmup and the last 2. Labels from ASR word intervals, overlap conditional on activity.",
+  "filler": "uh/um using literal transcript forms, plus a separate score on provider-typed fillers",
+  "metrics": {
+    "pauses": "pooled AUROC and Brier, mean within-conversation AUROC difference, reference Smart Turn and v5",
+    "events": "pooled average precision and mean within-conversation AP differences to matched v5; half-window shift control"
+  },
+  "lag": 2,
+  "draws": 10000,
+  "seed": 20261226
+}
