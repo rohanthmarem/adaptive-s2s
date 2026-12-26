@@ -413,3 +413,16 @@ def test_tts_detector_does_not_drop_unmapped_or_tied_pairs(report):
     study["results"]["native"]["v6"]["counts"]["missing"] = 0
     with pytest.raises(ValueError, match="counts"):
         report.synthesis_section(study)
+
+
+def test_listener_transfer_uses_the_same_13_conversations_and_keeps_zero_coverage(report):
+    heard = report.read("listener_focus")
+    held = report.read("listener_conversation")
+    train, fixed, transfer = report.trained_emphasis(heard, held)
+    assert train["rows"][1]["values"][2] == 0.
+    assert fixed["rows"][1]["values"][0] == 78 / 86
+    expert = next(r for r in transfer["rows"] if r["id"] == "listeners")
+    assert expert["values"][0] == held["transfer"]["models"]["listeners"]["macro"]
+    held["transfer"]["n"] -= 1
+    with pytest.raises(ValueError, match="conversation"):
+        report.trained_emphasis(heard, held)

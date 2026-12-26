@@ -191,6 +191,58 @@ def listener_emphasis(report):
     ]
 
 
+def trained_emphasis(report, evaluation):
+    lock = ROOT / "listener_focus_protocol.json"
+    source = ROOT / "listener_focus.json"
+    if (report["protocol"] != hashlib.sha256(lock.read_bytes()).hexdigest()
+            or evaluation["heads"] != hashlib.sha256(source.read_bytes()).hexdigest()
+            or evaluation["design"] != report["protocol"] or report["words"] != 69809
+            or report["readers"] != 17 or report["turns"] != 3626):
+        raise ValueError("Different listener cohort or projection")
+    labels = {
+        "expresso": "Acted emphasis", "listeners": "Listener ratings", "blend": "50/50 blend",
+        "within_utterance_rotated_listeners": "Rotated scores",
+    }
+    study, budget, test = [], [], []
+    volumes = json.loads(lock.read_bytes())["diagnostic"]["budgets"]
+    for name, title in labels.items():
+        result = report["reader_loo"][name]
+        pair = result["reader_delta"]
+        coverage = result["unchanged_cut"]
+        if pair["readers"] != 17 or coverage["rate"] != coverage["calls"] / 3626:
+            raise ValueError("Missing held readers or alerts")
+        study.append(row(name, [result["held"]["top1_hit"], result["held"]["top1_mass"], coverage["rate"]],
+                         label=title, detail=f'{coverage["calls"]}/3,626 alerts at the original threshold'))
+        fixed = [result["equal_calls"][str(k)] for k in volumes]
+        if [x["calls"] for x in fixed] != volumes:
+            raise ValueError("Incorrect retrospective volume")
+        budget.append(row(name, [x["among_strongest"] for x in fixed], label=title,
+                          detail=" · ".join(f'{x["no_vote"]}/{x["calls"]} unvoted' for x in fixed)))
+    transfer = evaluation["transfer"]
+    if (transfer["groups"] != 7 or transfer["n"] != 13 or len(transfer["per_recording"]) != 13
+            or set(transfer["per_recording"]) != set(evaluation["coverage"])):
+        raise ValueError("Incomplete conversation comparison")
+    aligned = sum(part["aligned"] for part in evaluation["coverage"].values())
+    total = sum(part["marks"] for part in evaluation["coverage"].values())
+    scope = f"{aligned} of {total} marks aligned"
+    for name, title in {**labels, "duration": "Duration", "prevalence": "Constant"}.items():
+        entry = transfer["models"][name]
+        detail = f'{entry["wins"]}/13 above the original predictor · {scope}'
+        if name == "expresso":
+            detail = f"Original predictor · {scope}"
+        table = row(name, [entry["macro"]], detail=detail, label=title)
+        table["paired"] = [entry["delta_ci95"]]
+        test.append(table)
+    return [
+        {"id": "listener_head", "label": "Rated words", "rows": study, "baseline": "expresso",
+         "metrics": ["Top word", "Mean vote", "Original threshold coverage"]},
+        {"id": "listener_budget", "label": "Equal coverage", "rows": budget, "baseline": "expresso",
+         "metrics": [f"{n} clips" for n in volumes]},
+        {"id": "listener_transfer", "label": "Conversation", "rows": test, "baseline": "expresso",
+         "metrics": ["Average precision"]},
+    ]
+
+
 def turn_sections(report):
     protocol = ROOT / "turn_text_protocol.json"
     if (report["phase"] != "development" or report["rows"] != 5401 or report["instructions"] != 484
@@ -906,6 +958,7 @@ SUITES = {
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
+    "Emphasis": ("listener_head", "listener_budget", "listener_transfer"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
@@ -948,6 +1001,8 @@ def panels():
         result.extend(turn_sections(read("turn_fusion_dev")))
     if (ROOT.parent / "synthesis/focus_native.json").exists():
         result.append(synthesis_section(read("../synthesis/focus_native")))
+    if (ROOT / "listener_conversation.json").exists():
+        result.extend(trained_emphasis(read("listener_focus"), read("listener_conversation")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
