@@ -5,7 +5,12 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .policy_acoustics import TONE_ACTION, FinalSpan, span_delivery
+from .policy_acoustics import (
+    TONE_ACTION,
+    V5_STRONG_HESITATION,
+    FinalSpan,
+    span_delivery,
+)
 
 POLICY_GUIDANCE = (
     " Follow the user's words first. Bracketed reply hints are private and optional. "
@@ -17,6 +22,7 @@ _HINTS = {
     "hold": "Respect the pause. Do not proceed.",
     "confirm": "Acknowledge the decision without second-guessing it.",
     "accept": "Acknowledge the choice without finalizing it.",
+    "flexible": "Offer flexibility without another question.",
     "brief": "Lead with the answer. Be concise.",
     "tentative": "Leave room for uncertainty. Ask only if needed.",
     "mixed": "Give one clear next step. Leave room to adjust.",
@@ -232,9 +238,15 @@ def plan_reply(
         proposed = history and _PROPOSAL.search(history[-1])
         if _CHOICE.search(words) and not _STATUS.search(words):
             if _check_choice(tags, span is not None and span.ranking_active):
-                if proposed:
-                    return plan("clarify", _choice_question(words))
-                return plan("tentative")
+                if not proposed:
+                    return plan("tentative")
+                if (
+                    span is not None
+                    and span.ranking_active
+                    and not V5_STRONG_HESITATION <= span.hesitation_score <= 1
+                ):
+                    return plan("flexible")
+                return plan("clarify", _choice_question(words))
             return plan("accept")
         if proposed and _OFFER.search(words):
             return plan("tentative" if hesitant else "plain")

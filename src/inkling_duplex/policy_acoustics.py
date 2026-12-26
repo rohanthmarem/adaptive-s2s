@@ -15,6 +15,7 @@ TONE_ACTION = {
     "surprised": "curious",
 }
 FEATURES = (*TONE_ACTION, "valence", "arousal")
+V5_STRONG_HESITATION = 0.77596
 
 
 class FinalSpan(Protocol):
@@ -23,6 +24,7 @@ class FinalSpan(Protocol):
     valence: float
     arousal: float
     ranking_active: bool
+    hesitation_score: float
 
 
 def acoustic_features(

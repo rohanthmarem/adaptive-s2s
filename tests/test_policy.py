@@ -23,6 +23,7 @@ def span(tone, *, evidence="good", ranking_active=True):
     return SimpleNamespace(
         evidence=evidence,
         ranking_active=ranking_active,
+        hesitation_score=0.9,
         affect_probs={t: float(t == tone) for t in TONE_ACTION},
         valence=0.0,
         arousal=0.0,
@@ -177,6 +178,27 @@ def test_no_tone_presence_shortcut_and_no_legacy_override_of_ranked_utterance():
     assert plan(text, tags).action == "clarify"
     assert plan(text, tags, span=span("neutral")).action == "accept"
     assert plan(text, tags, span=span("neutral", ranking_active=False)).action == "clarify"
+
+
+@pytest.mark.parametrize("score", [0.65, 0.77, 0.0, float("nan"), 1.1])
+def test_reserve_automatic_questions_for_strong_ranked_choices(score):
+    ranked = span("neutral")
+    ranked.hesitation_score = score
+    result = plan("Friday works.", span=ranked)
+    assert result.action == "flexible" and not result.direct_reply
+    assert "question" in result.rendered_text
+    assert plan("Friday works.", "tone=happy", span=ranked).action == "accept"
+
+
+def test_rank_calibration_never_promotes_an_unreliable_or_mixed_turn():
+    ranked = span("angry")
+    ranked.hesitation_score = 0.96
+    assert plan("Friday works.", span=ranked).action == "clarify"
+    assert plan("Friday works.", "urgency=high hesitation=high", span=ranked).action == "mixed"
+    assert plan("Wait, don't send it.", span=ranked).action == "hold"
+    assert plan("Friday works.", "urgency=high", span=ranked).action == "brief"
+    assert plan("Friday works.", history=(), span=ranked).action == "tentative"
+    assert plan_reply("Friday works.", span=ranked).action == "plain"
 
 
 @pytest.mark.parametrize(
