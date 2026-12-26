@@ -110,6 +110,46 @@ def test_changed_configuration_cannot_silently_mix_with_a_partial_measurement(tm
         locked(path, {"threads": 4})
 
 
+def test_export_requires_the_original_draw_order_hashes_and_checkpoint(tmp_path, monkeypatch):
+    import csv
+    import synthesis_focus_export as table
+
+    row = draws()[0]
+    monkeypatch.setattr(table, "draws", lambda: [row])
+    monkeypatch.setattr(table, "frozen", lambda: "original")
+    write_json(tmp_path / "config.json", {"protocol": "original"})
+    clock = {"wall_ms": 8, "cpu_ms": 7}
+    scores = {"a": 56, "b": None}
+    asr = dict(words=7, errors=1, matched={"a": True, "b": False}, scores=scores)
+    sample = dict(status="unaligned", asr=asr, onset_ms=40, dsp=clock)
+    record = dict(
+        pair=row["pair"], exact=True, mapped=False, original_onset_ms=40, original=clock,
+        timed=clock, variants={k: sample for k in ARMS},
+    )
+    write_json(tmp_path / "measurements.json", [record])
+    checkpoint = tmp_path / "first.json"
+    write_json(checkpoint, [record])
+    clips = {k: dict(id=clip_id(row, k), pcm_sha256="abc") for k in ARMS}
+    write_json(tmp_path / "timed" / (row["pair"] + ".json"), {"clips": clips})
+    write_json(tmp_path / "signals.json", list(clips.values()))
+    dest = tmp_path / "evidence.csv"
+    assert table.export(tmp_path, dest, checkpoint) == 7
+    with dest.open() as stream:
+        values = list(csv.DictReader(stream))
+    assert [v["arm"] for v in values] == list(ARMS)
+    assert all(x["score_a"] == "56" and x["score_b"] == "" for x in values)
+    write_json(checkpoint, [record | dict(exact=False)])
+    with pytest.raises(ValueError, match="Checkpoint"):
+        table.export(tmp_path, dest, checkpoint)
+    clips["neutral"]["pcm_sha256"] = "different"
+    write_json(tmp_path / "signals.json", list(clips.values()))
+    with pytest.raises(ValueError, match="manifest changed"):
+        table.export(tmp_path, dest)
+    write_json(tmp_path / "measurements.json", [record | dict(pair="wrong")])
+    with pytest.raises(ValueError, match="draw order"):
+        table.export(tmp_path, dest)
+
+
 @pytest.mark.parametrize(("level", "available", "swap", "allowed"), [
     (1, 7.4, 900, True), (2, 7.4, 900, True), (2, 7.3, 900, False),
     (1, 9.2, 899, False), (4, 9.2, 1000, False),
@@ -138,3 +178,30 @@ def test_guard_stops_on_process_growth_swap_or_critical_pressure():
     assert stop_reason(2, 980, 0) == "memory"
     assert stop_reason(1, 100, 16.1) == "swap"
     assert stop_reason(4, 100, 0) == "pressure"
+
+
+@pytest.mark.parametrize(("stage", "compact", "available", "free", "cap"), [
+    ("one-asr", True, 7.1, 900, 735),
+    ("one-render", True, 7.09, 920, None),
+    ("one-asr", True, 6.9, 920, None),
+    ("checkpoint-score", True, 6.75, 900, 400),
+    ("one-detector", True, 6.8, 920, 400),
+    ("one-detector", True, 6.74, 920, None),
+    ("one-detector", True, 7.1, 899, None),
+    ("one-detector", False, 7.1, 920, None),
+    ("one-detector", False, 7.4, 920, 980),
+])
+def test_only_small_compact_jobs_get_reduced_headroom(monkeypatch, stage, compact, available, free, cap):
+    import synthesis_focus_guard as guard
+
+    monkeypatch.setattr(guard.sys, "platform", "darwin")
+    monkeypatch.setattr(guard, "pressure", lambda: 2)
+    monkeypatch.setattr(guard, "swap", lambda: (8000, free))
+    status = SimpleNamespace(stdout=f"Memory: {available} GB available")
+    monkeypatch.setattr(guard.subprocess, "run", lambda *a, **k: status)
+    if cap is None:
+        with pytest.raises(SystemExit):
+            guard.launch_limits(stage, compact)
+    else:
+        assert guard.launch_limits(stage, compact) == (8000, available, cap)
+        assert guard.stop_reason(2, cap, 0, cap) == "memory"

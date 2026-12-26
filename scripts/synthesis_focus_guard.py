@@ -59,9 +59,16 @@ def stop_reason(level, peak, growth, cap=CAP_MIB):
     return None
 
 
+def launch_limits(stage, compact):
+    if not compact:
+        return *preflight(), CAP_MIB
+    light = stage.endswith(("-score", "-detector"))
+    used, available = preflight(6.75 if light else 7.1)
+    return used, available, 400 if available < 7.1 else 735
+
+
 def supervise(stage, command, compact):
-    used, available = preflight(7.1 if compact else MIN_AVAILABLE_GB)
-    cap = 735 if compact else CAP_MIB
+    used, available, cap = launch_limits(stage, compact)
     started = monotonic()
     peak, growth, stop = 0.0, 0.0, None
     env = environment() | {"SYNTHESIS_FOCUS_PARENT": str(os.getpid())}
