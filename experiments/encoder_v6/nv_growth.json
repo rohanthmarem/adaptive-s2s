@@ -1,0 +1,85 @@
+{
+  "source": "nv_index.json",
+  "inputs": "68b4d6aff21af31b10dac0c858a705c642b79bab0a1fb99e390e60d8dc5ef068",
+  "initial": {
+    "scale232": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+    "unit232": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c"
+  },
+  "references": [
+    "https://arxiv.org/abs/2401.02415",
+    "https://huggingface.co/3loi/SER-Odyssey-Baseline-WavLM-Multi-Attributes",
+    "https://www.isca-archive.org/odyssey_2024/goncalves24_odyssey.html",
+    "https://lab-msp.com/MSP/publications/Du_2025.pdf"
+  ],
+  "arms": {
+    "frozen12": {
+      "encoder": "scale232",
+      "train_last": 0,
+      "insert_after": []
+    },
+    "partial12": {
+      "encoder": "scale232",
+      "train_last": 6,
+      "insert_after": []
+    },
+    "expand18": {
+      "encoder": "scale232",
+      "train_last": 0,
+      "insert_after": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ]
+    },
+    "partial9": {
+      "encoder": "unit232",
+      "train_last": 5,
+      "insert_after": []
+    }
+  },
+  "train": {
+    "seed": 17,
+    "epochs": 6,
+    "batch": 64,
+    "pair_stride": 2,
+    "sort_block_batches": 12,
+    "lr": 0.0001,
+    "pool_lr": 0.0005,
+    "weight_decay": 0.02,
+    "warmup": 0.08,
+    "grad_norm": 2,
+    "objective": {
+      "smooth_l1": 1,
+      "concordance": 0.25,
+      "within_recording": 0.35
+    },
+    "amp": "fp16"
+  },
+  "evaluation": {
+    "selection": "mean_doc_spearman_valence_arousal",
+    "diagnostic": [
+      "dominance",
+      "pooled_spearman",
+      "ccc"
+    ],
+    "min_examples": 8,
+    "primary": [
+      "expand18",
+      "partial12"
+    ],
+    "references": [
+      "frozen12",
+      "partial9",
+      "v5",
+      "acoustic_frames"
+    ],
+    "held": "after_development_freeze",
+    "resample": "paired_recording",
+    "draws": 10000
+  },
+  "clean_affect_competition": false,
+  "live_default": false
+}
