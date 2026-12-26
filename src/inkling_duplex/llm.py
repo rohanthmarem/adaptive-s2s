@@ -311,18 +311,19 @@ class TinkerInkling:
 
         tok = self._ensure_tokenizer()
         if hasattr(tok, "encode_special") and hasattr(tok, "encode_ordinary"):
-            raw_sp = tok.special_tokens() if callable(tok.special_tokens) else tok.special_tokens
-            sp_set = set(raw_sp.keys() if isinstance(raw_sp, dict) else raw_sp)
-            specials = sorted(sp_set, key=len, reverse=True)
-            pattern = re.compile("(" + "|".join(re.escape(s) for s in specials) + ")")
+            names = set(tok.special_tokens() if callable(tok.special_tokens) else tok.special_tokens)
             ids: list[int] = []
-            for part in pattern.split(text):
-                if not part:
+            start = 0
+            for marker in re.finditer(r"<\|([^|<>]+)\|>", text):
+                name = marker[1] if marker[1] in names else marker[0]
+                if name not in names:
                     continue
-                if part in sp_set:
-                    ids.append(int(tok.encode_special(part)))
-                else:
-                    ids.extend(int(x) for x in tok.encode_ordinary(part))
+                if start < marker.start():
+                    ids.extend(tok.encode_ordinary(text[start : marker.start()]))
+                ids.append(int(tok.encode_special(name)))
+                start = marker.end()
+            if start < len(text):
+                ids.extend(tok.encode_ordinary(text[start:]))
             return ids
         return list(tok.encode(text, allowed_special="all"))
 
