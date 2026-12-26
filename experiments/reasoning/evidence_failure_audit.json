@@ -1,0 +1,44 @@
+{
+  "freeze": "3b45f1c227056e3af156a9e155d0f96fafbacc91",
+  "rule": "manual_error_classification_after_primary_scoring_no_labels_or_decisions_changed",
+  "deployment": "offline_only",
+  "rows": [
+    {
+      "corpus": "mathwell",
+      "zero_based_index": 291,
+      "label": "unsolvable",
+      "issue": "ownership_not_explicit",
+      "annotation_ambiguous": true,
+      "counted_as_error": true
+    },
+    {
+      "corpus": "mathwell",
+      "zero_based_index": 661,
+      "label": "unsolvable",
+      "issue": "quantity_belongs_to_different_entity",
+      "counted_as_error": true
+    },
+    {
+      "corpus": "mathwell",
+      "zero_based_index": 779,
+      "label": "numeric",
+      "issue": "fraction_requested_count_returned",
+      "expected": "3/4",
+      "predicted": "6",
+      "counted_as_error": true
+    },
+    {
+      "corpus": "umwp",
+      "id": 2821,
+      "label": "unsolvable",
+      "issue": "strict_lower_bound_treated_as_exact",
+      "counted_as_error": true
+    }
+  ],
+  "independence": {
+    "mathwell": "exclude_card_preview_and_detected_prior_matches_in_primary",
+    "umwp": "diagnostic_only_5136_of_5200_with_prior_match",
+    "within_source_templates": "see_first_per_unmatched_parseable_template",
+    "unscored_answers": "reported_separately_and_excluded_from_numeric_accuracy"
+  }
+}

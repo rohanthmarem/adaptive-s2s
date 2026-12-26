@@ -105,7 +105,7 @@ class Sample:
         )
 
 
-def datasets():
+def datasets(*, prior_texts=None):
     data = defaultdict(list)
     counts = defaultdict(Counter)
     seen = set()
@@ -113,6 +113,8 @@ def datasets():
         c = counts[name]
         for r in rows:
             c["total"] += 1
+            if prior_texts is not None:
+                prior_texts.append(r.text)
             if r.text.strip() in seen:
                 c["exact_repeat"] += 1
                 continue
