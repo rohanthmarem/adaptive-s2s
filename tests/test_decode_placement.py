@@ -77,6 +77,11 @@ def test_seven_measured_cache_allocations_and_equal_budget_optimum_are_reproduci
     assert plans["q4_loop4"] == placement(q4, range(6, 10), 1024)
     assert plans["q4_loop6"] == placement(q4, range(6, 12), 1536)
     assert plans["q4_loop8"] == placement(q4, range(6, 14), 1024)
+    q4_challenger = minimize_host_visits(
+        q4, report["q4_expert_budget_mib"], report["q4_minimum_cache_slots_per_layout"]
+    )
+    assert q4_challenger == plans["q4_equal_budget_optimized"] == placement(q4, range(6, 15), 478)
+    assert q4_challenger["expert_allocation_mib"] == pytest.approx(plans["q4_loop8"]["expert_allocation_mib"], abs=5)
     assert plans["q2_loop8"] == placement(q2, range(6, 14), 512)
     assert plans["q2_loop12"] == placement(q2, CORE, 768)
     assert len(report["observed_allocations"]) == 7
@@ -208,7 +213,15 @@ def test_complete_placement_protocol_alternates_order_then_scores_once_per_arm(t
 
     monkeypatch.setattr(bench, "run_benchmark", replay)
     monkeypatch.setattr(bench, "score", score)
-    args = SimpleNamespace(out=tmp_path / "run", inspect=True, controls=None, groups_per_pattern=None, rounds=2, port=1)
+    args = SimpleNamespace(
+        out=tmp_path / "run",
+        comparison="q2-placement",
+        inspect=True,
+        controls=None,
+        groups_per_pattern=None,
+        rounds=2,
+        port=1,
+    )
     assert bench.benchmark(args)["controls"] == 1 and not args.out.exists() and not launches
     args.inspect = False
     result = bench.benchmark(args)

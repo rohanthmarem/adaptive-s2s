@@ -8,11 +8,16 @@ from statistics import median
 from benchmark_decode import LIVE, argument_parser, benchmark_command, engine_prompt, live_cases, run_benchmark
 from decode_controls import compare, save_cases, score, select_cases
 from decode_gguf import HEADERS, read_index
-from inkling_decode import ADAPTER, ARTIFACTS, Q2
+from inkling_decode import ADAPTER, ARTIFACTS, Q2, cached_model
 from pilot_dataset import PilotExample
 from profile_decode_placement import MANIFEST, verify_server
 
 ARMS = ("loop", "optimized")
+COMPARISONS = {
+    "q2-placement": ("q2_equal_budget_loop", "q2_equal_budget_optimized"),
+    "q4-placement": ("q4_loop8", "q4_equal_budget_optimized"),
+    "q4-vs-q2": ("q4_loop4", "q2_equal_budget_optimized"),
+}
 TIMES = ("prime_s", "first_token_wall_s", "first_phrase_s", "prime_to_phrase_s", "total_s")
 
 
@@ -32,12 +37,12 @@ def frozen_inputs(path):
     return cases, prompts
 
 
-def arm_options(directory, plan, port, *, controls=None, parity=False):
+def arm_options(directory, plan, model, port, *, controls=None, parity=False):
     options = [
         "--out",
         str(directory),
         "--base-gguf",
-        str(Q2),
+        str(model),
         "--ctx",
         "1024",
         "--port",
@@ -123,19 +128,23 @@ def compare_parity(before, after):
 
 
 def benchmark(args):
-    for model in (Q2, ADAPTER):
+    selected = dict(zip(ARMS, COMPARISONS[args.comparison], strict=True))
+    models = {arm: Q2 if name.startswith("q2_") else cached_model() for arm, name in selected.items()}
+    for model in {ADAPTER, *models.values()}:
         read_index(model, HEADERS[model.name])
     cases, prompts = frozen_inputs(args.controls)
     cases = select_cases(cases, args.groups_per_pattern, set())
     controls = {("control", c.example_id): sha256(c.render_inkling()[0].encode()).hexdigest() for c in cases}
     plans = json.loads(MANIFEST.read_text())["predicted_allocations"]
-    plans = {arm: plans[f"q2_equal_budget_{arm}"] for arm in ARMS}
+    plans = {arm: plans[name] for arm, name in selected.items()}
     report = {
+        "comparison": args.comparison,
+        "arms": selected,
         "controls": len(cases),
         "live_rounds": args.rounds,
         "plans": plans,
         "commands": {
-            arm: benchmark_command(arm_options(args.out / arm, plan, args.port), append_prefill=True)
+            arm: benchmark_command(arm_options(args.out / arm, plan, models[arm], args.port), append_prefill=True)
             for arm, plan in plans.items()
         },
     }
@@ -152,7 +161,7 @@ def benchmark(args):
         for arm in ARMS if turn % 2 == 0 else reversed(ARMS):
             directory = args.out / (f"controls-{arm}" if quality else f"live-{turn}-{arm}")
             options = arm_options(
-                directory, plans[arm], args.port, controls=selection if quality else None, parity=turn == 0
+                directory, plans[arm], models[arm], args.port, controls=selection if quality else None, parity=turn == 0
             )
             run_benchmark(options)
             observations[directory.name] = verify_server((directory / "server.log").read_text(), plans[arm])
@@ -186,7 +195,13 @@ def benchmark(args):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Pair equal-budget Q2 placements with full recurrence and the same adapter."
+        description="Pair full-depth Inkling placements with the same adapter and controls."
+    )
+    parser.add_argument(
+        "--comparison",
+        choices=COMPARISONS,
+        default="q2-placement",
+        help="Compare within one quantization and expert budget, or Q4 loop4 vs optimized Q2 with different budgets.",
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--controls", type=Path, default=ARTIFACTS / "phase4-rows.json")

@@ -18,6 +18,8 @@ PASSES = 3
 BLOCKS = range(24)
 BUDGET_MIB = 5888
 MIN_SLOTS = 8 * EXPERTS_USED
+Q4_BUDGET_MIB = 5399
+Q4_MIN_SLOTS = 3 * EXPERTS_USED
 MANIFEST = Path(__file__).resolve().parents[1] / "experiments/decode/placement.json"
 PRIOR_RUNS = {
     "q4_cache": "cache4",
@@ -193,12 +195,15 @@ def inspect_weights(verify_runs=False):
         "q4_layouts": [asdict(group) for group in baseline],
         "q2_expert_budget_mib": BUDGET_MIB,
         "q2_minimum_cache_slots_per_layout": MIN_SLOTS,
+        "q4_expert_budget_mib": Q4_BUDGET_MIB,
+        "q4_minimum_cache_slots_per_layout": Q4_MIN_SLOTS,
         "predicted_allocations": {
             "q4_cache": placement(baseline, (), 4096),
             "q4_loop2": placement(baseline, range(6, 8), 512),
             "q4_loop4": placement(baseline, range(6, 10), 1024),
             "q4_loop6": placement(baseline, range(6, 12), 1536),
             "q4_loop8": placement(baseline, range(6, 14), 1024),
+            "q4_equal_budget_optimized": minimize_host_visits(baseline, Q4_BUDGET_MIB, Q4_MIN_SLOTS),
             "q2_loop8": placement(compact, range(6, 14), 512),
             "q2_loop12": placement(compact, CORE, 768),
             "q2_equal_budget_loop": placement(compact, CORE, BUDGET_MIB - ceil(loop_bytes / MIB)),
