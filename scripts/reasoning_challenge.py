@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import random
 import re
 from collections import Counter, defaultdict
@@ -230,6 +231,7 @@ def score_model(cases, directory):
     path = directory / "rows.jsonl"
     settings = json.loads((directory / "settings.json").read_text())
     observed, timings, with_prime = {}, [], []
+    details = {}
     for line in path.read_text().splitlines():
         row = json.loads(line)
         key = row["id"]
@@ -237,20 +239,60 @@ def score_model(cases, directory):
             raise ValueError(f"Duplicate or changed model input {key}")
         if row["suite"] != "control" or not row["text"].strip() or row["text"] != "".join(row["pieces"]):
             raise ValueError(f"Unexpected model row {key}")
+        if not math.isfinite(row["first_phrase_s"]) or row["first_phrase_s"] <= 0:
+            raise ValueError(f"Missing phrase timing for {key}")
         observed[key] = verdict(row["text"])
+        details[key] = {
+            "prompt_sha256": hashes[key],
+            "response_sha256": sha256(row["text"].encode()).hexdigest(),
+            "decoder": observed[key],
+            "cache_hit": bool(
+                row.get("prefix_tokens") and row.get("server", {}).get("cache_n") == row["prefix_tokens"]
+            ),
+            **{
+                field: row[field]
+                for field in ("prime_s", "first_token_s", "first_phrase_s", "total_s")
+                if field in row
+            },
+        }
         timings.append(row["first_phrase_s"] * 1e9)
         if "prime_s" in row:
+            if not math.isfinite(row["prime_s"]) or row["prime_s"] < 0:
+                raise ValueError(f"Missing prime timing for {key}")
             with_prime.append((row["prime_s"] + row["first_phrase_s"]) * 1e9)
     base = by_domain(cases, observed)
+    if with_prime and len(timings) != len(with_prime):
+        raise ValueError("Partial priming timings")
     decisions = {case.key: prediction(case.text + SUFFIX) for case in cases}
+    frozen = frozen_predictions()
+    for case in cases:
+        entry = details[case.key]
+        entry["expected"] = case.expected
+        entry["user_sha256"] = sha256((case.text + SUFFIX).encode()).hexdigest()
+        for name, arm in (("frozen", frozen), ("current", decisions)):
+            direct = arm[case.key]
+            entry[name + "_plan"] = direct
+            entry[name + "_outcome"] = observed[case.key] if direct == "fallback" else direct
+    command = settings["command"]
+    config = {
+        flag.removeprefix("--").replace("-", "_"): int(command[command.index(flag) + 1])
+        for flag in ("--moe-cache-mib",)
+        if flag in command
+    }
+    if "--lora" in command:
+        config["adapter"] = Path(command[command.index("--lora") + 1]).name
     return {
         "source_rows": digest(path),
+        "settings_sha256": digest(directory / "settings.json"),
+        "prefix_hits": sum(d["cache_hit"] for d in details.values()),
+        "rows": details,
         "settings": {
+            **config,
             **{k: settings[k] for k in ("temperature", "lora_scale", "cache", "max_tokens")},
-            "model": Path(settings["command"][settings["command"].index("-m") + 1]).name,
+            "model": Path(command[command.index("-m") + 1]).name,
         },
         "base": base,
-        "frozen": baseline_delta(cases, observed, frozen_predictions()),
+        "frozen": baseline_delta(cases, observed, frozen),
         "current": baseline_delta(cases, observed, decisions),
         "first_phrase": describe_us(timings),
         "prime_to_phrase": describe_us(with_prime) if with_prime else None,

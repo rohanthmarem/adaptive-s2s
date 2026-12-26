@@ -79,11 +79,20 @@ def test_replay_fails_if_even_one_capture_is_missing_modified_or_duplicated(tmp_
     assert report["base"]["all"]["pairs_correct"] == 0
     assert report["frozen"]["routed"]["all"]["correct"] == 82
     assert report["prime_to_phrase"]["median_us"] == 150000
+    for case, row in zip(cases, rows, strict=True):
+        item = report["rows"][case.key]
+        assert item["prompt_sha256"] == row["prompt_sha256"]
+        assert item["user_sha256"] == sha256((case.text + SUFFIX).encode()).hexdigest()
+        assert item["frozen_outcome"] == (case.expected if item["frozen_plan"] != "fallback" else "yes")
+        assert item["current_outcome"] == (case.expected if item["current_plan"] != "fallback" else "yes")
+        assert item["first_phrase_s"] == row["first_phrase_s"]
     for invalid in (
         valid.replace(rows[0]["prompt_sha256"], "bad"),
         valid + valid,
         valid.split("\n", 1)[1],
         valid.replace("Yes.", "No.", 1),
+        valid.replace('"first_phrase_s": 0.1', '"first_phrase_s": 0.0', 1),
+        valid.replace('"prime_s": 0.05', '"other": 0.05', 1),
     ):
         path.write_text(invalid)
         with pytest.raises(ValueError):
