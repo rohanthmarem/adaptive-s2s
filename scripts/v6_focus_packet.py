@@ -47,6 +47,14 @@ def byte_scores(words):
     return result
 
 
+def spoken_scores(words, *, split_numbers=True):
+    from v6_note_alignment import lexical
+
+    return byte_scores({**row, "text": name} for row in words
+                       if split_numbers or not any(c.isdigit() for c in row["text"])
+                       for name in lexical(row["text"]))
+
+
 def build_heads(work, folder, encoder):
     clips, _, bank, queries = prepare(work, work / "features")
     folder.mkdir(parents=True, exist_ok=True)
@@ -89,8 +97,9 @@ def recover_heads(work, encoder, folder, queries):
     return models, margins
 
 
-def evaluate(work, folder, encoder, out):
+def evaluate(work, folder, encoder, out, *, pipeline=False):
     import torch
+    from v6_note_alignment import PronouncedFocus
     from v6_tokens import note_states
 
     from adaptive_s2s.affect_runtime import AffectRuntime
@@ -101,7 +110,17 @@ def evaluate(work, folder, encoder, out):
     reference = json.loads((ROOT / "focus_transfer.json").read_text())
     if reference["asr"] != sha(work / "whisper.json") or reference["protocol"] != sha(PROTOCOL):
         raise ValueError("Changed words or protocol")
+    sources = SOURCES
     records = json.loads((work / "whisper.json").read_text())
+    if pipeline:
+        from v6_stress_asr import clips as inputs
+        from v6_stress_decode import method, timed
+
+        sources = ("native", "spoken", "ctc")
+        records = {}
+        for row in inputs("expresso"):
+            times = dict(timed("expresso", row))
+            records[row["id"]] = {"native": times["raw"], "spoken": times["raw"], "ctc": times["realigned"]}
     heads, margins = recover_heads(work, encoder, folder, queries)
     runtime = AffectRuntime.load(encoder)
     codec = NoteCodec.load(NoteCodec.from_units(runtime.units).serialize())
@@ -109,10 +128,11 @@ def evaluate(work, folder, encoder, out):
     if set(records) != {r["id"] for r in cases}:
         raise ValueError("Incomplete test set")
     totals = {}
-    scores = {}
+    scores, exact = {}, {}
     for context in CONTEXTS:
-        for source in SOURCES:
+        for source in sources:
             scores[context, source] = {}
+            exact[context, source] = {}
             totals[context, source] = {"utterances": 0, "packets": 0, "words": 0, "focus": 0, "max_error": 0.,
                                        "bytes": 0, "tokens": 0}
     for i, item in enumerate(cases):
@@ -120,14 +140,16 @@ def evaluate(work, folder, encoder, out):
         speaker = item["speaker_id"]
         wave = read_clip(work, item)
         for context in CONTEXTS:
-            for source in SOURCES:
+            for source in sources:
                 counts = totals[context, source]
-                text = as_transcript(records[k][source])
+                data = records[k][source]
+                text = data if pipeline else as_transcript(data)
                 trace, hidden = note_states(wave, runtime, runtime.units, text, 1, context)
                 for fold, head in heads.items():
                     if speaker not in fold:
                         continue
-                    head.attach(trace, hidden.numpy())
+                    scorer = PronouncedFocus(head) if pipeline and source != "native" else head
+                    scorer.attach(trace, hidden.numpy())
                     read, info = replay(codec, trace)
                     counts["packets"] += 1
                     counts["max_error"] = max(counts["max_error"], info["tone_error"])
@@ -136,13 +158,17 @@ def evaluate(work, folder, encoder, out):
                         for name in ("tokens", "words", "focus"):
                             counts[name] += info[name]
                         counts["bytes"] += info["packet_bytes"]
-                    scores[context, source][fold, "asr", k] = byte_scores(read["words"])
+                    if pipeline:
+                        scores[context, source][fold, "asr", k] = spoken_scores(read["words"])
+                        exact[context, source][fold, "asr", k] = spoken_scores(read["words"], split_numbers=False)
+                    else:
+                        scores[context, source][fold, "asr", k] = byte_scores(read["words"])
         if i % 40 == 0:
             print("clips", i + 1, flush=True)
     results = {}
     for context in CONTEXTS:
         results[context] = {}
-        for source in SOURCES:
+        for source in sources:
             stats = totals[context, source]
             if stats["utterances"] != len(cases) or stats["max_error"] > 2e-6:
                 raise ValueError("Incomplete or inaccurate decoding")
@@ -150,10 +176,16 @@ def evaluate(work, folder, encoder, out):
             summary = comparisons(queries, truth, margins, bank, views=("asr",))["asr"]
             locate = localization(clips, bank, views=("asr",))["asr"]
             results[context][source] = {"packet": stats, "localization": locate, **summary}
+            if pipeline:
+                fixed = comparisons(queries, truth, margins, exact[context, source], views=("asr",))
+                results[context][source]["without_numbers"] = fixed["asr"]["all"]
             print(context, source, summary["all"]["covered"], summary["all"]["balanced"], stats["focus"])
     report = {"protocol": sha(PROTOCOL), "transfer": sha(ROOT / "focus_transfer.json"),
               "encoder": encoder_digest(encoder), "readout": sha(encoder / "readout.pt"),
               "folds": sha(folder / "manifest.json"), "chunk": 1, "results": results}
+    if pipeline:
+        report["pipeline"] = method()
+        report["number_mapping"] = "one shared code per written word"
     out.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n")
 
 
@@ -162,9 +194,11 @@ if __name__ == "__main__":
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--heads", type=Path, default=WORK / "folds")
     parser.add_argument("--out", type=Path, default=WORK / "packets.json")
-    parser.add_argument("--fit", action="store_true")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--fit", action="store_true")
+    options.add_argument("--pipeline", action="store_true")
     args = parser.parse_args()
     if args.fit:
         build_heads(args.work, args.heads, WORK.parent / "alpha157")
     else:
-        evaluate(args.work, args.heads, WORK.parent / "alpha157", args.out)
+        evaluate(args.work, args.heads, WORK.parent / "alpha157", args.out, pipeline=args.pipeline)

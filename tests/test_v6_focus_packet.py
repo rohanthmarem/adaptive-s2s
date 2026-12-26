@@ -38,3 +38,10 @@ def test_clipping_never_creates_a_reference_word(packet):
     for invalid in [("hey", 0, float("inf")), ("hey", 4, 4), ("", 1, 2), ("me", -1, 0)]:
         with pytest.raises(ValueError):
             packet.as_transcript([invalid])
+
+
+def test_displayed_number_retains_one_shared_code_and_unknown_tokens_are_not_words(packet):
+    rows = [{"text": "Then", "focus_id": 128}, {"text": "8,000.", "focus_id": 234},
+            {"text": "A27", "focus_id": 100}, {"text": "now"}]
+    assert packet.spoken_scores(rows) == {"then": .5, "eight": 233 / 254, "thousand": 233 / 254}
+    assert packet.spoken_scores(rows, split_numbers=False) == {"then": .5}
