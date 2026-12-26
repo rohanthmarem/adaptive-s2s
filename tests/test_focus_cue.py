@@ -184,3 +184,36 @@ def test_timing_head_never_rewrites_transcript_or_recognizer_intervals(tmp_path)
     model.focus.annotate(trace, hidden)
     assert trace["focus"]["timing"] == "asr_fallback"
     assert not any("focus_start" in w or "focus_end" in w for w in hints)
+
+
+def early_hint(monkeypatch, *, earlier=(), evidence=.75, voiced=True, overlap=.12, timing="tick_ctc",
+               bounds=(.16, .40), missing=None):
+    words = sample()
+    words[1].update(focus_id=241, focus_start=bounds[0], focus_end=bounds[1])
+    words[2]["focus_id"] = 12
+    trace = {
+        "focus": {"timing": timing}, "words": words,
+        "tokens": [{"start_ms": t, "end_ms": t + 80, "event_scores": {"overlap": overlap}}
+                   for t in range(0, 720, 80) if t != missing],
+    }
+    stream = SimpleNamespace(voice_frames=lambda: (np.full(36, voiced), np.full(36, evidence)))
+    turn = SimpleNamespace(acoustic_units=trace, transcript="We met Tuesday.", formatted="cached",
+                           spans=[*earlier, span(3, 3)])
+    gate = focus_cue.FocusCue(None, "alpha", 206, timing=object())
+    monkeypatch.setattr(gate, "attach", lambda *_: None)
+    return gate.render(turn, stream, 11520)
+
+
+def test_earlier_emphasis_can_use_local_timing_without_changing_the_final_cue(monkeypatch):
+    assert early_hint(monkeypatch) == "cached emphasis=w2(met)"
+
+
+@pytest.mark.parametrize("case", [
+    {"earlier": [span(1, 2, "noisy")]},
+    {"earlier": [span(1, 2, "overlap")]},
+    {"earlier": [span(1, 2, "missing")]},
+    {"timing": "asr_fallback"}, {"evidence": .4}, {"voiced": False}, {"overlap": .65},
+    {"overlap": np.nan}, {"bounds": (.32, .40)}, {"bounds": (.16, .76)}, {"missing": 240},
+])
+def test_local_emphasis_requires_clean_and_complete_aligned_audio(monkeypatch, case):
+    assert early_hint(monkeypatch, **case) == "cached"

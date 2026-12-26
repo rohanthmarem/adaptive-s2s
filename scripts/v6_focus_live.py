@@ -10,7 +10,8 @@ from v6_alignment_transfer import DECODE, REPORT, signature
 from v6_stress_asr import ROOT, audio, clips, read
 from v6_stress_decode import ENCODER, FOCUS
 
-from adaptive_s2s.focus_cue import peak
+from adaptive_s2s import focus_cue
+from adaptive_s2s.focus_cue import mark, peak
 from inkling_duplex.engine import DuplexEngine, Settings
 from inkling_duplex.policy import final_cue
 
@@ -87,6 +88,9 @@ def check(turn, replay, prepared, expected, gap):
 def run(output):
     import torch
 
+    from scripts.stress_understanding_eval import Input, project_all
+    from scripts.stress_understanding_source import stress_test
+
     torch.set_num_threads(1)
     results = json.loads(DECODE.read_text())
     if results["signature"] != signature():
@@ -102,6 +106,7 @@ def run(output):
     settings.focus = capture
     engine = DuplexEngine(None, None, None, None, None, settings)
     counters, elapsed = Counter(), []
+    gated, covered = set(), set()
     for clip, expected in zip(clips("stress"), results["rows"], strict=True):
         if clip["id"] != expected["id"]:
             raise ValueError("Missing diagnostic clips")
@@ -116,9 +121,23 @@ def run(output):
         if prepared is None or len(capture.calls) != 1 or stream.samples != len(wave) // STEP * STEP:
             raise ValueError("Incomplete turn")
         turn, latency = capture.calls.pop()
-        counters.update(check(turn, replay, prepared, expected["words"], capture.head.threshold))
+        exp = check(turn, replay, prepared, expected["words"], capture.head.threshold)
+        counters.update(exp)
+        if exp["cues"]:
+            gated.add(clip["id"])
+        if mark(turn.transcript, turn.acoustic_units["words"], turn.spans, capture.head.threshold):
+            covered.add(clip["id"])
         elapsed.append(latency)
-    proof = {"code": sha(Path(__file__)), "predictions": sha(DECODE), "model": results["signature"],
+    inputs = {row["id"]: Input.measured(row) for row in results["rows"]}
+    questions = stress_test()
+    if len(inputs) != len(questions) or counters["turns"] != len(inputs) or not covered <= gated:
+        raise ValueError("Incomplete or inconsistent cue replay")
+    _, _, hits = project_all(questions, inputs)
+    proof = {"code": sha(Path(__file__)), "gate_code": sha(Path(focus_cue.__file__)),
+             "predictions": sha(DECODE), "model": results["signature"],
+             "span_only": len(covered), "span_correct": sum(hits[k] for k in covered),
+             "added": len(gated - covered), "added_correct": sum(hits[k] for k in gated - covered),
+             "correct": sum(hits[k] for k in gated),
              "source": "stress", "recognizer": "cached_base.en", "replies": "stub", "tts": "stub",
              "step_ms": 80, "timing_and_emphasis_ms": np.percentile(elapsed, [50, 95]).tolist(), **counters}
     output.write_text(json.dumps(proof, indent=2, allow_nan=False) + "\n")

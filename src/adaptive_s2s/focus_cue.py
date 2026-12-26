@@ -21,12 +21,42 @@ def peak(codes):
     return None if not second else (index, best - second)
 
 
-def mark(text, words, spans, threshold):
+def clean_word(word, trace, stream):
+    if trace.get("focus", {}).get("timing") != "tick_ctc":
+        return False
+    start = word.get("focus_start", 0) * 1000
+    end = word.get("focus_end", 0) * 1000
+    if not 0 <= start < end or end - start < 120 or not np.isfinite(end):
+        return False
+    voiced, quality = stream.voice_frames()
+    a, b = int(start // 20), int(np.ceil(end / 20))
+    if b > min(len(voiced), len(quality)) or not (
+        np.mean(voiced[a:b]) >= .30 and np.mean(quality[a:b]) >= .42
+    ):
+        return False
+    until = start
+    for tick in trace.get("tokens", ()):
+        if tick["end_ms"] <= start:
+            continue
+        if tick["start_ms"] > until or not 0 <= tick.get("event_scores", {}).get("overlap", 1) < .65:
+            return False
+        until = tick["end_ms"]
+        if until >= end:
+            return True
+    return False
+
+
+def mark(text, words, spans, threshold, *, uncovered=None):
     result = peak(row.get("focus_id", 0) for row in words)
     if result is None or result[1] <= threshold:
         return ""
     position = result[0] + 1
-    if not any(s.word_start <= position <= s.word_end and s.evidence == "good" for s in spans):
+    covering = [s for s in spans if s.word_start <= position <= s.word_end]
+    if covering:
+        if not all(s.evidence == "good" for s in covering):
+            return ""
+    elif (uncovered is None or not any(s.evidence == "good" and s.word_start > position for s in spans)
+          or not uncovered(words[position - 1])):
         return ""
     if " ".join(text.split()) != " ".join(row["text"].strip() for row in words):
         return ""
@@ -100,5 +130,6 @@ class FocusCue:
         if stream is None or not trace or not trace["words"]:
             return turn.formatted
         self.attach(trace, stream, samples)
-        hint = mark(turn.transcript, trace["words"], turn.spans, self.threshold)
+        hint = mark(turn.transcript, trace["words"], turn.spans, self.threshold,
+                    uncovered=lambda word: self.timing is not None and clean_word(word, trace, stream))
         return f"{turn.formatted} {hint}" if hint else turn.formatted
