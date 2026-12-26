@@ -22,7 +22,7 @@ def calibrate(rows):
     }
 
 
-def estimate(work):
+def predictions(work, *, benchmark=False):
     encoder = work.parent / "alpha157"
     declarations = json.loads((work / "folds/manifest.json").read_text())
     folder = work / "features"
@@ -50,22 +50,29 @@ def estimate(work):
     rows = []
     for clip in clips:
         end = start + len(words(clip["text"]))
-        if clip["id"] in selected:
+        if (clip["split"] == "benchmark") == benchmark:
             head = heads[clip["speaker_id"]]
             x = np.column_stack([a[start:end] for a in arrays])
             p = 1 / (1 + np.exp(-np.clip(x @ head.weights + head.bias, -50, 50)))
-            top = peak(quantize_focus(p))
-            if top is not None:
-                index, diff = top
-                requested = stress(clip["text"])
-                rows.append((diff, any(requested), bool(requested[index])))
+            rows.append((clip["speaker_id"], quantize_focus(p).tolist(), stress(clip["text"])))
         start = end
-    if any(len(a) != start for a in arrays):
-        raise ValueError("Unexpected row boundaries")
+    if any(len(a) != start for a in arrays) or (not benchmark and len(rows) != len(selected)):
+        raise ValueError("Unexpected calibration boundaries")
+    return declarations, rows
+
+
+def estimate(work):
+    declarations, predictions_by_actor = predictions(work)
+    rows = []
+    for _, codes, requested in predictions_by_actor:
+        top = peak(codes)
+        if top is not None:
+            index, diff = top
+            rows.append((diff, any(requested), bool(requested[index])))
     return {
         "version": 1, "training": declarations["training"], "encoder": declarations["encoder"],
         "projection": sha(work / "focus.npz"), "folds": sha(work / "folds/manifest.json"),
-        "excluded": len(selected) - len(rows), "criterion": "gap_q95_unmarked_oof", **calibrate(rows),
+        "excluded": len(predictions_by_actor) - len(rows), "criterion": "gap_q95_unmarked_oof", **calibrate(rows),
     }
 
 
