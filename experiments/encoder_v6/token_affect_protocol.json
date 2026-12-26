@@ -1,0 +1,17 @@
+{
+  "task": "Read emotion from discrete acoustic tokens alone",
+  "split": "frozen actor assignment in protocol.json",
+  "comparisons": ["raw", "v5", "hidden", "speech", "delivery", "both", "within_speaker_sentence_shuffle"],
+  "vocabulary_size": 256,
+  "lag_ticks": 2,
+  "streams": "one normalized histogram per vocabulary, no predicted probabilities or ASR",
+  "continuous": "mean of valid states with the same lag",
+  "probe": "independent multiclass ridge per corpus, center and standardize on training speakers",
+  "ridge": 0.2,
+  "seed": 20261226,
+  "primary": "2AFC assignment in same actor and transcript pairs with different labels",
+  "secondary": ["actor accuracy", "CREMA-D strict majority assignment"],
+  "units": "no simultaneous label and token fitting on evaluation speakers",
+  "selection": "none",
+  "references": ["https://arxiv.org/abs/2603.21224", "https://arxiv.org/abs/2605.23373", "https://arxiv.org/abs/2107.08248"]
+}
