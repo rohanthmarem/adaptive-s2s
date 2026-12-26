@@ -1,0 +1,565 @@
+{
+  "release": "b13718",
+  "sources": [
+    "https://thinkingmachines.ai/news/inkling-2-mini/",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/src/models/inkling2-loop.cpp",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/src/models/inkling2.cpp",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/src/llama-moe-cache.cpp"
+  ],
+  "header_only": {
+    "Inkling-2-Mini-UD-Q2_K_XL.gguf": {
+      "file_bytes": 9138716608,
+      "directory_offset": 11931796,
+      "data_offset": 11979968,
+      "header_sha256": "8844446bcb0013f823b8c21af7848093b6e2d517c3c4e4ee6529308a08cc23cb"
+    },
+    "Inkling-2-Mini-UD-Q4_K_M.gguf": {
+      "file_bytes": 16610544608,
+      "directory_offset": 11931585,
+      "data_offset": 11979744,
+      "header_sha256": "0aabe10e7a0c4e894b8205fe5c8fe94c3b4da6098c402e1be19fbe6633ef4f66"
+    },
+    "inkling2-mini-phase4-paired-lora-f16.gguf": {
+      "file_bytes": 9801184,
+      "directory_offset": 271,
+      "data_offset": 19936,
+      "header_sha256": "7d4266ad3507abed8effb6ca48180dee81f2afe5a6cb262dd1072fa10a27c7ed"
+    }
+  },
+  "schedule": {
+    "physical_blocks": 24,
+    "repeated_blocks": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "passes": 3,
+    "varying": false,
+    "logical_blocks": 48,
+    "experts": 128,
+    "selected_per_token": 8
+  },
+  "attention_lora": {
+    "alpha": 32,
+    "rank": 8,
+    "targets": 144,
+    "core_targets": 72,
+    "q4_q8_0_targets": 144,
+    "q2_changed_types": 58,
+    "q2_core_changed_types": 13,
+    "q2_target_mib": 553.581298828125,
+    "q4_target_mib": 652.640625,
+    "q2_extra_mib_for_q4_projections": 99.059326171875
+  },
+  "q2_layouts": [
+    {
+      "blocks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "types": [
+        19,
+        0,
+        42,
+        0
+      ],
+      "bytes_per_expert": [
+        1036800,
+        4,
+        746496,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        5,
+        7
+      ],
+      "types": [
+        16,
+        0,
+        40,
+        0
+      ],
+      "bytes_per_expert": [
+        1368576,
+        4,
+        1492992,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        8,
+        10
+      ],
+      "types": [
+        17,
+        0,
+        40,
+        0
+      ],
+      "bytes_per_expert": [
+        1534464,
+        4,
+        1492992,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        9,
+        11,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "types": [
+        22,
+        0,
+        40,
+        0
+      ],
+      "bytes_per_expert": [
+        1700352,
+        4,
+        1492992,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        12,
+        13,
+        14
+      ],
+      "types": [
+        16,
+        0,
+        42,
+        0
+      ],
+      "bytes_per_expert": [
+        1368576,
+        4,
+        746496,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        20
+      ],
+      "types": [
+        22,
+        39
+      ],
+      "bytes_per_expert": [
+        1700352,
+        1410048
+      ]
+    },
+    {
+      "blocks": [
+        21,
+        22,
+        23
+      ],
+      "types": [
+        22,
+        42
+      ],
+      "bytes_per_expert": [
+        1700352,
+        746496
+      ]
+    }
+  ],
+  "q4_layouts": [
+    {
+      "blocks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "types": [
+        40,
+        0,
+        40,
+        0
+      ],
+      "bytes_per_expert": [
+        2985984,
+        4,
+        1492992,
+        4
+      ]
+    },
+    {
+      "blocks": [
+        20,
+        21,
+        22,
+        23
+      ],
+      "types": [
+        13,
+        8
+      ],
+      "bytes_per_expert": [
+        3649536,
+        2820096
+      ]
+    }
+  ],
+  "q2_expert_budget_mib": 5888,
+  "q2_minimum_cache_slots_per_layout": 64,
+  "predicted_allocations": {
+    "q4_cache": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 14094.01953125,
+      "host_mib_counting_revisits": 27216.04296875,
+      "pinned_expert_mib": 0.0,
+      "cache_mib": 4096,
+      "cache_slots": [
+        742,
+        147
+      ],
+      "cache_allocated_mib": 4086.8670043945312,
+      "expert_allocation_mib": 4086.8670043945312
+    },
+    "q4_loop2": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 13000.517578125,
+      "host_mib_counting_revisits": 23935.537109375,
+      "pinned_expert_mib": 1093.501953125,
+      "cache_mib": 512,
+      "cache_slots": [
+        89,
+        19
+      ],
+      "cache_allocated_mib": 507.832763671875,
+      "expert_allocation_mib": 1601.334716796875
+    },
+    "q4_loop4": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 11907.015625,
+      "host_mib_counting_revisits": 20655.03125,
+      "pinned_expert_mib": 2187.00390625,
+      "cache_mib": 1024,
+      "cache_slots": [
+        175,
+        43
+      ],
+      "cache_allocated_mib": 1023.2591552734375,
+      "expert_allocation_mib": 3210.2630615234375
+    },
+    "q4_loop6": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 10813.513671875,
+      "host_mib_counting_revisits": 17374.525390625,
+      "pinned_expert_mib": 3280.505859375,
+      "cache_mib": 1536,
+      "cache_slots": [
+        253,
+        71
+      ],
+      "cache_allocated_mib": 1529.193359375,
+      "expert_allocation_mib": 4809.69921875
+    },
+    "q4_loop8": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 9720.01171875,
+      "host_mib_counting_revisits": 14094.01953125,
+      "pinned_expert_mib": 4374.0078125,
+      "cache_mib": 1024,
+      "cache_slots": [
+        160,
+        52
+      ],
+      "cache_allocated_mib": 1014.7161254882812,
+      "expert_allocation_mib": 5388.723937988281
+    },
+    "q2_loop8": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 4920.76171875,
+      "host_mib_counting_revisits": 7776.01953125,
+      "pinned_expert_mib": 2602.1328125,
+      "cache_mib": 512,
+      "cache_slots": [
+        65,
+        12,
+        65,
+        12,
+        12,
+        38
+      ],
+      "cache_allocated_mib": 504.5111083984375,
+      "expert_allocation_mib": 3106.6439208984375
+    },
+    "q2_loop12": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 3493.1328125,
+      "host_mib_counting_revisits": 3493.1328125,
+      "pinned_expert_mib": 4029.76171875,
+      "cache_mib": 768,
+      "cache_slots": [
+        139,
+        27,
+        55,
+        27,
+        83
+      ],
+      "cache_allocated_mib": 764.1228637695312,
+      "expert_allocation_mib": 4793.884582519531
+    },
+    "q2_equal_budget_loop": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 3493.1328125,
+      "host_mib_counting_revisits": 3493.1328125,
+      "pinned_expert_mib": 4029.76171875,
+      "cache_mib": 1858,
+      "cache_slots": [
+        339,
+        67,
+        135,
+        67,
+        203
+      ],
+      "cache_allocated_mib": 1855.7268676757812,
+      "expert_allocation_mib": 5885.488586425781
+    },
+    "q2_equal_budget_optimized": {
+      "host_expert_layers": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        21,
+        22,
+        23
+      ],
+      "host_expert_mib": 1984.5048828125,
+      "host_mib_counting_revisits": 1984.5048828125,
+      "pinned_expert_mib": 5538.3896484375,
+      "cache_mib": 349,
+      "cache_slots": [
+        111,
+        66
+      ],
+      "cache_allocated_mib": 346.8216552734375,
+      "expert_allocation_mib": 5885.2113037109375
+    }
+  },
+  "observed_allocations": {
+    "q4_cache": {
+      "cache_allocated_mib": 4086.87,
+      "host_expert_mib": 14094.02
+    },
+    "q4_loop2": {
+      "cache_allocated_mib": 507.83,
+      "host_expert_mib": 13000.52
+    },
+    "q4_loop4": {
+      "cache_allocated_mib": 1023.26,
+      "host_expert_mib": 11907.02
+    },
+    "q4_loop6": {
+      "cache_allocated_mib": 1529.19,
+      "host_expert_mib": 10813.51
+    },
+    "q4_loop8": {
+      "cache_allocated_mib": 1014.72,
+      "host_expert_mib": 9720.01
+    },
+    "q2_loop8": {
+      "cache_allocated_mib": 504.51,
+      "host_expert_mib": 4920.76
+    },
+    "q2_loop12": {
+      "cache_allocated_mib": 764.12,
+      "host_expert_mib": 3493.13
+    }
+  }
+}
