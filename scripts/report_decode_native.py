@@ -42,6 +42,8 @@ def grade(cases, rows):
         elapsed = sum(r["total_s"] - r["prime_s"] - r["prefill_s"] for r in subset)
         n = len(subset)
         valid = [r for r in subset if r["status"] == "ok"]
+        totals = {k: sum(r[k] for r in subset) for k in COUNTS if k != "index"}
+        totals["control_tokens"] = totals["generated"] - totals["speech_count"] - totals["private_count"]
         per_arm[arm] = {
             "lead_yes_no": scores,
             "status": {k: counts[k] for k in ("ok", "capped", "malformed", "invalid_text")},
@@ -50,6 +52,7 @@ def grade(cases, rows):
             "with_private_blocks": sum(r["private_blocks"] > 0 for r in subset),
             "with_private_tokens": sum(r["private_count"] > 0 for r in subset),
             "mean_generated": mean(r["generated"] for r in subset),
+            "totals": {**totals, **{k: round(sum(r[k] for r in subset), 6) for k in TIMES}},
             "counts": {k: distribution([r[k] for r in subset]) for k in COUNTS if k != "index"},
             "all_requests": {k: distribution([r[k] for r in subset]) for k in TIMES},
             "seconds_to_valid_speech": distribution([r["total_s"] for r in valid]) if valid else None,
@@ -62,6 +65,8 @@ def grade(cases, rows):
     for a, b in combinations(ARMS, 2):
         delta = baseline_delta(cases, predictions[a], predictions[b])
         comparisons[f"{a}_vs_{b}"] = {
+            "baseline": a,
+            "candidate": b,
             "gains": sum(predictions[b][c.key] == c.expected != predictions[a][c.key] for c in cases),
             "losses": sum(predictions[a][c.key] == c.expected != predictions[b][c.key] for c in cases),
             "difference_pp": delta["difference_pp"],
@@ -239,7 +244,11 @@ def main():
         f"{upstream}/src/llama-batch.cpp#L1209-L1247",
         f"{upstream}/src/llama-moe-cache.cpp#L1385-L1399",
     ]
-    report["entrypoint"] = "HF_HUB_OFFLINE=1 .venv/bin/python -u scripts/benchmark_decode_native.py --run"
+    report["entrypoint"] = (
+        "daemon-run --name inkling-native --log out/decode/native.log -- env HF_HUB_OFFLINE=1 "
+        "OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "
+        "TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_native.py --run </dev/null"
+    )
     report["resume_flag_after_guard_stop"] = "--resume"
     report["bootstrap"] = {"groups": 50, "resamples": 5000, "seed": 1723}
     report["overall_token_budget"] = CAP

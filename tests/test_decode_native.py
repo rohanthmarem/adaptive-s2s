@@ -114,7 +114,7 @@ def test_official_sft_and_parser_accept_speech_before_separate_sampling_marker(e
     sft_ids = [token for span in sft.input_token_spans for token in span.span.tokens]
     assert sft_ids[: len(prompt_ids)] == prompt_ids
     reply = sft_ids[len(prompt_ids) :]
-    assert reply[:2] == [200001, 200004] and reply[-1] == 200010
+    assert reply == [200001, 200004, 4393, 13, 200010]
     assert renderer.stop() == [200006]
     complete = parser.parse_tokens(reply)
     assert len(complete.messages) == 1 and complete.messages[0].content.text == "Yes."
@@ -241,6 +241,11 @@ def test_paired_scores_keep_every_failure_and_distinguish_last_token_success():
     none, low = (report["arms"][name] for name in ("native_none", "native_low"))
     assert none["at_budget_rate"] == low["at_budget_rate"] == 1
     assert none["cap_failure_rate"] == 0 and low["cap_failure_rate"] == 1
+    assert none["totals"]["control_tokens"] == 6 * len(cases)
+    assert low["totals"]["control_tokens"] == 2 * len(cases)
+    assert low["totals"]["private_count"] == 190 * len(cases)
+    assert low["totals"]["generated"] == 192 * len(cases)
+    assert low["totals"]["total_s"] == 2 * len(cases)
     assert none["lead_yes_no"]["all"]["pairs_correct"] == 50
     assert low["lead_yes_no"]["all"]["correct"] == low["lead_yes_no"]["all"]["parsed"] == 0
     assert low["seconds_to_valid_speech"] is None
