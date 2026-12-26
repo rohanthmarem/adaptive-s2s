@@ -149,7 +149,18 @@
       6,
       8
     ],
-    "held": "leave_one_training_quad_out_all_speakers_maps_dialogues",
+    "held": "leave_connected_map_group_out_and_purge_training_dialogues_with_ambiguous_identity",
+    "folds": {
+      "2": [2, 6],
+      "4": [4, 8],
+      "0": []
+    },
+    "identity": "casefolded_name_age_gender_birthplace_and_separate_corpus_ids",
+    "prefit_amendment": {
+      "prior": "b2d91ecbdcfd8b74d82f9b6104955faff10da0885d78cd06b6acaafa06a87dc8",
+      "observations": ["shared_maps_across_training_quad_pairs", "one_ambiguous_identity_between_training_quads_2_and_4"],
+      "final_training": "all_training_rows_before_scoring_dev"
+    },
     "seeds": [
       17,
       43
@@ -173,7 +184,7 @@
     "ranking": "matched_request_minus_acknowledge_conditional_logit_within_training_fold",
     "direct": "same_input_and_hidden_width_only_coarse_three_way_and_next_reply",
     "readout": "average_scope_log_odds_from_coarse_and_act_average_choice_log_odds_from_coarse_act_and_conditional",
-    "averaging": "mean_raw_margins_across_seeds_then_folds_for_dev_single_held_fold_for_training",
+    "averaging": "mean_raw_margins_across_seeds_single_held_map_group_for_training_full_training_fit_for_dev",
     "training_only": true
   },
   "calibration": {
