@@ -65,3 +65,13 @@ def test_exact_matching_strata_across_sessions(controls):
     for row, i in zip(rows, order):
         assert row["seed"] != rows[i]["seed"]
         assert all(row[key] == rows[i][key] for key in ["session", "method", "reader"])
+
+
+def test_additional_encoders_preserve_existing_scores_and_design(controls):
+    base = {"encoders": {"v5": "a"}, "scores": {"v5": [0.3, 0.5]}, "pairs": 19}
+    larger = {"encoders": {"v5": "a", "wide": "b"}, "scores": {"v5": [0.3, 0.5 + 1e-13]}, "pairs": 19}
+    controls.require_reproduction(base, larger)
+    for changes in ({"pairs": 18}, {"encoders": {}}, {"scores": {"v5": [.2, .5]}},
+                    {"scores": {"v5": [.3]}}, {"scores": {"v5": [.3, float("nan")]}}):
+        with pytest.raises(ValueError):
+            controls.require_reproduction(base, larger | changes)

@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -79,11 +80,38 @@ def summaries(name, cached, keys, weights):
         return arrays["data"]
 
 
-def evaluate():
+def require_reproduction(base, expanded):
+    if type(base) is not type(expanded):
+        raise ValueError("Changed listener result type")
+    if isinstance(base, dict):
+        if not base.keys() <= expanded.keys():
+            raise ValueError("Missing listener controls")
+        for key, value in base.items():
+            require_reproduction(value, expanded[key])
+    elif isinstance(base, list):
+        for a, b in zip(base, expanded, strict=True):
+            require_reproduction(a, b)
+    elif isinstance(base, float):
+        if not math.isclose(base, expanded, rel_tol=0, abs_tol=1e-9):
+            raise ValueError("Listener score changed")
+    elif base != expanded:
+        raise ValueError("Listener study changed")
+
+
+def evaluate(extension=None):
     report = panel.PROTOCOL.with_name("pragsim.json")
     if panel.sha(report) != CFG["base"]:
         raise ValueError("Unrecognized base study")
     original = json.loads(report.read_text())
+    systems = list(CFG["systems"])
+    if extension is not None:
+        expanded = json.loads(extension.read_text())
+        require_reproduction(original, expanded)
+        additional = sorted(expanded["encoders"].keys() - original["encoders"].keys())
+        if not additional:
+            raise ValueError("No additional encoders")
+        original = expanded
+        systems.extend(additional)
     weights = original["encoders"]
     rows = panel.panel()
     order = shuffled(rows)
@@ -101,7 +129,7 @@ def evaluate():
         a, b = (np.array([index[r[k]] for r in rows]) for k in ("seed", "other"))
         seconds = data["seconds"]
         duration = abs(np.log(seconds[a]) - np.log(seconds[b]))
-        for name in CFG["systems"]:
+        for name in systems:
             features = summaries(name, data, keys, weights)
             scores["cosine"][name] = same = panel.cosine(features[a, 0], features[b, 0])
             scores["uniform"][name] = panel.cosine(features[a, 4], features[b, 4])
@@ -111,6 +139,8 @@ def evaluate():
             full, human = fits(controls, ratings, sessions, groups, methods)
             scores["ridge_train_all"][name], scores["ridge_train_human_only"][name] = full, human
     result = {"protocol": panel.sha(PROTOCOL), "code": panel.sha(__file__), "sessions": {}}
+    if extension is not None:
+        result.update(base=CFG["base"], extension=panel.sha(extension), additional=additional)
     for session in CFG["test"]:
         subset = sessions == session
         human = methods != 6
@@ -142,5 +172,6 @@ def evaluate():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--extension", type=Path)
     args = parser.parse_args()
-    args.out.write_text(json.dumps(evaluate(), indent=2, allow_nan=False) + "\n")
+    args.out.write_text(json.dumps(evaluate(args.extension), indent=2, allow_nan=False) + "\n")
