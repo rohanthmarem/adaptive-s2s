@@ -1,0 +1,56 @@
+{
+  "type": "exploratory_after_pragsim_readout",
+  "base": "24592eda15627d174f0a55b07ab2f5d72c369e90d98cacb331b5ef8d3b679b8f",
+  "reference": "v5",
+  "candidate": "medium232",
+  "systems": [
+    "frames",
+    "v5",
+    "unit232",
+    "medium232",
+    "natural157"
+  ],
+  "test": [
+    "EN2",
+    "ES"
+  ],
+  "train": "EN1",
+  "indicators": {
+    "human": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "identical_script_human": [
+      1,
+      2,
+      5
+    ],
+    "different_script": [
+      3,
+      4
+    ]
+  },
+  "controls": [
+    "method_x_reader_fixed_effects",
+    "absolute_log_duration_ratio",
+    "within_session_method_reader_shuffled_seed",
+    "synthetic_indicator"
+  ],
+  "measures": [
+    "cosine",
+    "uniform",
+    "shuffled",
+    "ridge_train_human_only",
+    "ridge_train_all"
+  ],
+  "inference": {
+    "draws": 10000,
+    "cluster": "source_recording",
+    "reestimate_nuisance_per_draw": true,
+    "refit_ridge_per_draw": false
+  },
+  "selection": false
+}
