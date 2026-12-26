@@ -1,0 +1,156 @@
+{
+  "inputs": {
+    "experiments/policy/grounding_protocol.json": "32e7439dd8365a96630596dbb4c043d2b815ff6a0057e93daba64c409a4402be",
+    "scripts/benchmark_policy_grounding.py": "91ba10a9068c43fe2082c531fedf74775343aec576fc636c051379c4af2a0f31",
+    "scripts/policy_cases.py": "0b289fe045b6ecb21f553b210daec99fdac0109698b41aa57015ab0aa4cf3379",
+    "src/inkling_duplex/policy_grounding.py": "c3d0b6cca2033c2b9809edb8502ac9832559eee82e202386e4078eb44aaf840a"
+  },
+  "original": {
+    "arms": {
+      "contextual": {
+        "admissions": 40,
+        "complete_contrasts": 8,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 0,
+        "missed_by_condition": {}
+      },
+      "existing": {
+        "admissions": 5,
+        "complete_contrasts": 0,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 35,
+        "missed_by_condition": {
+          "assistant_guess": 8,
+          "empty": 3,
+          "explicit_absence": 8,
+          "other_detail": 8,
+          "unrelated_conversation": 8
+        }
+      },
+      "existing_plus_contextual": {
+        "admissions": 40,
+        "complete_contrasts": 8,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 0,
+        "missed_by_condition": {}
+      },
+      "without_history": {
+        "admissions": 40,
+        "complete_contrasts": 0,
+        "false_abstentions": 24,
+        "false_by_condition": {
+          "assistant_supplied": 8,
+          "earlier_supplied": 8,
+          "user_supplied": 8
+        },
+        "missed": 0,
+        "missed_by_condition": {}
+      }
+    },
+    "bootstrap_draws": 2000,
+    "contextual_minus_existing": {
+      "admission_rate": {
+        "delta": 0.875,
+        "request_cluster_ci95": [
+          0.825,
+          0.95
+        ]
+      },
+      "complete_rate": {
+        "delta": 1.0,
+        "request_cluster_ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "false_abstention_rate": {
+        "delta": 0.0,
+        "request_cluster_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "defer": 48,
+    "missing": 40,
+    "n": 88,
+    "request_groups": 8
+  },
+  "unpunctuated": {
+    "arms": {
+      "contextual": {
+        "admissions": 40,
+        "complete_contrasts": 8,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 0,
+        "missed_by_condition": {}
+      },
+      "existing": {
+        "admissions": 4,
+        "complete_contrasts": 0,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 36,
+        "missed_by_condition": {
+          "assistant_guess": 8,
+          "empty": 4,
+          "explicit_absence": 8,
+          "other_detail": 8,
+          "unrelated_conversation": 8
+        }
+      },
+      "existing_plus_contextual": {
+        "admissions": 40,
+        "complete_contrasts": 8,
+        "false_abstentions": 0,
+        "false_by_condition": {},
+        "missed": 0,
+        "missed_by_condition": {}
+      },
+      "without_history": {
+        "admissions": 40,
+        "complete_contrasts": 0,
+        "false_abstentions": 24,
+        "false_by_condition": {
+          "assistant_supplied": 8,
+          "earlier_supplied": 8,
+          "user_supplied": 8
+        },
+        "missed": 0,
+        "missed_by_condition": {}
+      }
+    },
+    "bootstrap_draws": 2000,
+    "contextual_minus_existing": {
+      "admission_rate": {
+        "delta": 0.9,
+        "request_cluster_ci95": [
+          0.825,
+          0.975
+        ]
+      },
+      "complete_rate": {
+        "delta": 1.0,
+        "request_cluster_ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "false_abstention_rate": {
+        "delta": 0.0,
+        "request_cluster_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "defer": 48,
+    "missing": 40,
+    "n": 88,
+    "request_groups": 8
+  }
+}
