@@ -61,3 +61,28 @@ def test_sequences_preserve_the_same_speaker_and_words(monkeypatch):
         assert reverse == seq[::-1]
         assert len({(rows[i]["speaker"], rows[i]["text"]) for i in seq}) == 1
         assert "secret" not in [rows[i]["id"] for i in seq]
+
+
+def test_local_replay_does_not_read_after_query_or_use_clip_identity(monkeypatch):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_local_affect import replay
+
+    waveform = np.random.default_rng(423).normal(0, 0.1, SAMPLES * 65).astype(np.float32)
+    encoder = runtime()
+    wave = waveform.copy()
+    wave[10 * SAMPLES:15 * SAMPLES] = 0
+    wave[30 * SAMPLES:33 * SAMPLES] = 0
+    wave[44 * SAMPLES:] = 0
+    reference = replay(encoder, wave[:43 * SAMPLES], [1, 24, 43])
+    test = replay(encoder, wave, [1, 24, 43, 65])
+    for key in reference:
+        torch.testing.assert_close(reference[key], test[key][:3], atol=1e-5, rtol=1e-5)
+        torch.testing.assert_close(test[key].sum(-1), torch.ones(4))
+    for key, start in [("fresh_32", 11), ("fresh_48", 0), ("periodic_32", 16), ("pause_48", 31)]:
+        short = encoder.stream().complete(wave[start*SAMPLES:43*SAMPLES])
+        expected = short.predict(43 - start)["probs"]
+        assert list(expected.values()) == pytest.approx(test[key][2].tolist(), abs=1e-5)

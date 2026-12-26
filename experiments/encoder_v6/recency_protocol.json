@@ -1,0 +1,11 @@
+{
+  "base": "local_affect_protocol.json",
+  "selection": "development only, macro accuracy after changes with no transition markers, latency measured separately",
+  "primary": "no inserted silence",
+  "diagnostic": "two silent ticks",
+  "unordered_blind": ["fresh_32", "fresh_48", "hidden_reset_32", "pause_48", "periodic_32"],
+  "controls": ["prefix", "trailing_32", "known_span", "independent_reset"],
+  "pause": {"silence_ticks": 3, "db_below_peak": 28, "peak_decay_db_per_tick": 0.65, "history_ticks": 48},
+  "periodic": {"step_ticks": 16, "max_history_ticks": 32},
+  "caveat": "All methods are queried at the annotated ends. Only known_span and independent_reset use starts. Even without inserted gaps, acted clips often contain internal boundary silence."
+}
