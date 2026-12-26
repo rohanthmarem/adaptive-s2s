@@ -23,6 +23,8 @@ from adaptive_s2s.causal_prosody import (
     load_causal_student,
 )
 from adaptive_s2s.delivery_model import RATE, SAMPLES
+from adaptive_s2s.speaker_change import HISTORY_TICKS
+from adaptive_s2s.speaker_change import shift_features as suffix
 from inkling_duplex.speech import (
     ONNX_TURN_FILE,
     ONNX_TURN_REPO,
@@ -32,6 +34,8 @@ from inkling_duplex.speech import (
 
 SPEC = Path("experiments/encoder_v6/turn_protocol.json")
 HISTORY = TURN_SECONDS * RATE // SAMPLES
+if HISTORY != HISTORY_TICKS:
+    raise ValueError("Align the speaker-change and Smart Turn history windows")
 
 
 def audio(source, stop):
@@ -41,16 +45,6 @@ def audio(source, stop):
     source.seek(stop * SAMPLES - count)
     wave = source.read(count, dtype="float32")
     return wave.mean(axis=1, dtype=np.float32) if wave.ndim == 2 else wave
-
-
-def suffix(x, lengths):
-    n = lengths[:, None]
-    distance = n - torch.arange(x.size(1), device=x.device)
-    parts = []
-    for start, stop in ((0, 3), (3, 8), (8, 16), (16, 32)):
-        mask = ((distance > start) & (distance <= stop))[:, :, None]
-        parts.append((x * mask).sum(1) / mask.sum(1).clamp_min(1))
-    return torch.cat(parts, dim=-1)
 
 
 def predict(x, params):

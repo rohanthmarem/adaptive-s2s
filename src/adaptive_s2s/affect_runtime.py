@@ -10,6 +10,7 @@ from .causal_prosody import (
     AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, RANKING_AXES, CausalAcousticState, extract_causal_frames,
 )
 from .delivery_model import SAMPLES
+from .speaker_change import SpeakerChange
 from .streaming_affect import EncoderConfig, StreamingAffect
 from .types import Word
 
@@ -22,9 +23,11 @@ def load_model(checkpoint: dict):
 
 class AffectRuntime:
     def __init__(self, model: StreamingAffect, calibration: dict | None = None, stem: CausalSpeechStem | None = None,
-                 rank_fusion: dict | None = None, units: AcousticUnits | None = None):
+                 rank_fusion: dict | None = None, units: AcousticUnits | None = None,
+                 speaker_change: SpeakerChange | None = None):
         self.model = model.eval()
         self.units = units
+        self.speaker_change = speaker_change
         if units and units.weight.size(1) != model.cfg.width:
             raise ValueError("Acoustic vocabulary does not match the encoder width")
         self.stem = stem.eval() if stem is not None else None
@@ -113,6 +116,10 @@ class AffectStream:
         if stop > self.samples:
             self.push(audio[self.samples : stop])
         return self
+
+    def change_probability(self) -> float | None:
+        head = self.runtime.speaker_change
+        return head.probability(self.segments) if head is not None else None
 
     @torch.inference_mode()
     def predict(self, end_tick: int):

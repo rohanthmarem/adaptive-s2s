@@ -12,6 +12,7 @@ from torch import nn
 
 from adaptive_s2s.acoustic_tokens import AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime, load_model
+from adaptive_s2s.speaker_change import SpeakerChange
 from adaptive_s2s.streaming_affect import LayerState
 
 
@@ -50,7 +51,7 @@ def compress_stem(weights):
     return result
 
 
-def export(checkpoint, destination, layered=True, with_units=False, tone_threshold=None):
+def export(checkpoint, destination, layered=True, with_units=False, tone_threshold=None, speaker_change=None):
     if tone_threshold is not None and not 0 <= tone_threshold <= 1:
         raise ValueError("Tone threshold must be a probability")
     destination.mkdir(exist_ok=True, parents=True)
@@ -92,6 +93,10 @@ def export(checkpoint, destination, layered=True, with_units=False, tone_thresho
         readout["layered_cache"] = True
     if "rank_fusion" in state:
         readout["rank_fusion"] = state["rank_fusion"]
+    if speaker_change is not None:
+        readout["speaker_change"] = SpeakerChange.bind(
+            json.loads(speaker_change.read_text()), checkpoint, destination / "ticks.onnx", c.width,
+        )
     if "stem" in state:
         readout["stem"] = compress_stem(state["stem"])
     if units is not None:
@@ -144,7 +149,8 @@ if __name__ == "__main__":
     p.add_argument("--layered", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--with-units", action="store_true")
     p.add_argument("--tone-threshold", type=float)
+    p.add_argument("--speaker-change", type=Path)
     args = p.parse_args()
     torch.set_num_threads(1)
-    export(args.checkpoint, args.out, args.layered, args.with_units, args.tone_threshold)
+    export(args.checkpoint, args.out, args.layered, args.with_units, args.tone_threshold, args.speaker_change)
     verify(args.checkpoint, args.out)
