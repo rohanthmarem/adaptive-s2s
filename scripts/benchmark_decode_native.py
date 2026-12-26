@@ -28,6 +28,7 @@ from reasoning_challenge import CONTRAST, contrast_cases, model_inputs
 from inkling_duplex.llm import END, TEXT, USER, TinkerInkling, render_header
 
 EXPERIMENT = ROOT / "experiments/decode"
+NATIVE_RUN = ARTIFACTS / "native-speech"
 CAP = 192
 ARMS = {"direct": 0.0, "native_none": 0.0, "native_low": 0.2}
 ORDERS = tuple(cycle[i:] + cycle[:i] for cycle in (tuple(ARMS), tuple(reversed(ARMS))) for i in range(len(ARMS)))
@@ -163,7 +164,11 @@ def validate(row, index, arm):
     ):
         raise ValueError("Invalid timings")
     status, n, blocks = row["status"], row["generated"], row["private_blocks"]
-    if status not in {"ok", "capped", "malformed"} or not 1 <= n <= CAP or (status == "capped" and n != CAP):
+    if (
+        status not in {"ok", "capped", "malformed", "invalid_text"}
+        or not 1 <= n <= CAP
+        or (status == "capped" and n != CAP)
+    ):
         raise ValueError("Invalid generation status or budget")
     if arm == "direct" and (blocks or row["private_count"]):
         raise ValueError("Unexpected private block in direct mode")
@@ -173,7 +178,7 @@ def validate(row, index, arm):
     if not isinstance(text, str) or "<|" in text or "|>" in text:
         raise ValueError("Invalid speech")
     if status == "ok":
-        overhead = 2 if arm == "direct" else 4 + 3 * blocks
+        overhead = 1 if arm == "direct" else 3 + 3 * blocks
         if not text.strip() or not row["speech_count"] or n != row["private_count"] + row["speech_count"] + overhead:
             raise ValueError("Invalid complete response")
     elif text:
@@ -272,7 +277,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Prepare the three fixed Inkling arms offline. Only --run loads weights."
     )
-    parser.add_argument("--out", type=Path, default=ARTIFACTS / "native-reasoning")
+    parser.add_argument("--out", type=Path, default=NATIVE_RUN)
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--through", type=int, default=100, metavar="N")

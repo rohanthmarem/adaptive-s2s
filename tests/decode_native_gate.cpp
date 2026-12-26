@@ -41,15 +41,16 @@ int main() {
     assert(!valid_speech("\xc1\x88"));
     assert(!valid_speech("\xe2"));
     assert(!valid_speech("\x1b"));
-    check(true, 4, {3, 4, end, stop}, "ok");
-    check(false, 6, {model, text, 3, 4, end, stop}, "ok");
-    check(false, 11, {model, thinking, 11, 12, end, model, text, 3, 4, end, stop}, "ok", 2);
-    check(false, 15, {model, thinking, 11, end, model, thinking, 9, 10, end, model, text, 3, 4, end, stop}, "ok", 3);
+    check(true, 3, {3, 4, end}, "ok");
+    check(false, 5, {model, text, 3, 4, end}, "ok");
+    check(false, 10, {model, thinking, 11, 12, end, model, text, 3, 4, end}, "ok", 2);
+    check(false, 14, {model, thinking, 11, end, model, thinking, 9, 10, end, model, text, 3, 4, end}, "ok", 3);
     check(false, 0, {}, "capped");
     check(false, 3, {model, thinking, 17}, "capped");
     check(false, 8, {model, thinking, 17, end, model, text, 3, 4}, "capped");
-    check(false, 9, {model, thinking, 17, end, model, text, 3, 4, end}, "capped");
-    check(true, 3, {3, 4, end}, "capped");
+    check(false, 4, {model, thinking, 17, end}, "capped");
+    check(false, 9, {model, thinking, 17, end, model, text, 3, 4, end}, "ok", 1);
+    check(true, 2, {3, 4}, "capped");
     check(false, 16, {model, thinking, 17, end, stop}, "malformed");
     check(false, 16, {model, thinking, 17, text, 3, 4, end, stop}, "malformed");
     check(false, 16, {model, thinking, end, text, 3, 4, end, stop}, "malformed");
@@ -71,10 +72,10 @@ int main() {
             check(false, 8, {model, thinking, 12, token}, "malformed");
         }
     }
-    for (int stop_after = 0; stop_after < 11; ++stop_after) {
-        Gate decoder(false, 11);
+    for (int stop_after = 0; stop_after < 10; ++stop_after) {
+        Gate decoder(false, 10);
         int seen = 0;
-        for (int token : {model, thinking, 11, 12, end, model, text, 3, 4, end, stop}) {
+        for (int token : {model, thinking, 11, 12, end, model, text, 3, 4, end}) {
             if (seen++ == stop_after) {
                 break;
             }

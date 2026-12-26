@@ -37,7 +37,7 @@ inline bool valid_speech(const std::string & value) {
 }
 
 class Gate {
-    enum class State { header, kind, private_block, speech, terminator, done, invalid, capped };
+    enum class State { header, kind, private_block, speech, done, invalid, capped };
     State state;
     const int limit;
     int generated = 0;
@@ -76,8 +76,6 @@ public:
         } else if (state == State::private_block && id == end) {
             state = State::header;
         } else if (state == State::speech && id == end && !speech.empty()) {
-            state = State::terminator;
-        } else if (state == State::terminator && id == stop) {
             state = State::done;
         } else {
             state = State::invalid;

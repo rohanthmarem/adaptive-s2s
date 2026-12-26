@@ -7,9 +7,9 @@ from statistics import mean
 
 from benchmark_decode_native import (
     ARMS,
-    ARTIFACTS,
     CAP,
     COUNTS,
+    NATIVE_RUN,
     TIMES,
     digest,
     encode,
@@ -44,7 +44,7 @@ def grade(cases, rows):
         valid = [r for r in subset if r["status"] == "ok"]
         per_arm[arm] = {
             "lead_yes_no": scores,
-            "status": {k: counts[k] for k in ("ok", "capped", "malformed")},
+            "status": {k: counts[k] for k in ("ok", "capped", "malformed", "invalid_text")},
             "cap_failure_rate": counts["capped"] / n,
             "at_budget_rate": sum(r["generated"] == CAP for r in subset) / n,
             "with_private_blocks": sum(r["private_blocks"] > 0 for r in subset),
@@ -154,7 +154,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Audit paired Inkling effort trials. Only complete runs can be exported."
     )
-    parser.add_argument("--source", type=Path, default=ARTIFACTS / "native-reasoning")
+    parser.add_argument("--source", type=Path, default=NATIVE_RUN)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--reference", type=Path)
     args = parser.parse_args()
@@ -201,7 +201,14 @@ def main():
     report["resume_flag_after_guard_stop"] = "--resume"
     report["bootstrap"] = {"groups": 50, "resamples": 5000, "seed": 1723}
     report["overall_token_budget"] = CAP
-    report["release_after_sampling_stop"] = True
+    report["release_after_sampling_stop"] = False
+    report["terminal"] = {
+        "event": "first_complete_model_text_end_message",
+        "end_message_id": 200010,
+        "renderer_sampling_stop_id": protocol["stop_id"],
+        "sampling_stop_is_separate_message": True,
+        "private_end_message_continues": True,
+    }
     report["audio_included"] = False
     report["sentence_correctness_graded"] = False
     if args.reference is not None:

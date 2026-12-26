@@ -203,7 +203,7 @@ public:
         }
         auto reply = gate.release([this](const llama_token * ids, int count) { return spoken_text(ids, count); });
         const double elapsed = seconds(start);
-        const char * status = reply.empty() && std::strcmp(gate.status(), "ok") == 0 ? "malformed" : gate.status();
+        const char * status = reply.empty() && std::strcmp(gate.status(), "ok") == 0 ? "invalid_text" : gate.status();
         output << "{\"index\":" << request.index << ",\"status\":\"" << status
                << "\",\"generated\":" << gate.total() << ",\"private_count\":" << gate.private_count()
                << ",\"private_blocks\":" << gate.private_blocks() << ",\"speech_count\":" << gate.speech_count()

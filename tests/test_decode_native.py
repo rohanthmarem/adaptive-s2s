@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 from collections import Counter
+from dataclasses import replace
 from itertools import permutations
 from pathlib import Path
 
@@ -87,7 +88,8 @@ def test_complete_native_executable_with_fake_logits(tmp_path):
     for i, row in enumerate(rows):
         native.validate(row, i, "direct" if i == 0 else "native_low")
         assert row["text"] == ("Yes." if i in (0, 1, 2, 5) else "")
-    assert [r["status"] for r in rows] == ["ok", "ok", "ok", "capped", "malformed", "ok", "malformed"]
+    assert [r["status"] for r in rows] == ["ok", "ok", "ok", "capped", "malformed", "ok", "invalid_text"]
+    assert [r["generated"] for r in rows[:3]] == [3, 5, 10]
     assert rows[3]["private_count"] == 190
 
 
@@ -96,6 +98,31 @@ def test_isolated_launch_excludes_unrecognized_debug_flags(monkeypatch):
     command = native.isolated_command("/usr/bin/env", "A=1", "B=2", "C=3", "D=4")
     proc = subprocess.run(command, capture_output=True, check=True, text=True, timeout=5)
     assert "A=1" in proc.stdout and "LLAMA_" not in proc.stdout
+
+
+@pytest.mark.parametrize("effort", [0.0, 0.2])
+def test_official_sft_and_parser_accept_speech_before_separate_sampling_marker(effort):
+    pytest.importorskip("tml_renderers")
+    from pilot_dataset import _to_tml_messages, make_inkling2_renderer
+    from tml_renderers.parse_errors import ParseError
+
+    renderer = make_inkling2_renderer(effort)
+    example = replace(native.model_inputs(contrast_cases())[0], target_reply="Yes.")
+    prefix, parser = renderer.render_for_completion(_to_tml_messages(example, text_only=True, include_target=False))
+    sft = renderer.render_for_sft(_to_tml_messages(example, text_only=True))[0]
+    prompt_ids = [token for span in prefix for token in span.span.tokens]
+    sft_ids = [token for span in sft.input_token_spans for token in span.span.tokens]
+    assert sft_ids[: len(prompt_ids)] == prompt_ids
+    reply = sft_ids[len(prompt_ids) :]
+    assert reply[:2] == [200001, 200004] and reply[-1] == 200010
+    assert renderer.stop() == [200006]
+    complete = parser.parse_tokens(reply)
+    assert len(complete.messages) == 1 and complete.messages[0].content.text == "Yes."
+    sampled = parser.parse_tokens(reply + renderer.stop())
+    assert [type(m.content).__name__ for m in sampled.messages] == ["Text", "ModelEndSampling"]
+    assert sampled.messages[0].content.text == complete.messages[0].content.text
+    with pytest.raises(ParseError):
+        parser.parse_tokens(reply[:-1])
 
 
 def test_public_inputs_are_paired_on_the_actual_question():
@@ -138,7 +165,7 @@ def test_runtime_executes_the_exact_frozen_plan_without_the_renderer(tmp_path, m
 def synthetic_row(**updates):
     row = {
         "index": 0,
-        "generated": 4,
+        "generated": 3,
         "private_count": 0,
         "private_blocks": 0,
         "speech_count": 2,
@@ -153,7 +180,7 @@ def synthetic_row(**updates):
 
 def test_total_budget_and_fail_closed():
     native.validate(synthetic_row(), 0, "direct")
-    native.validate(synthetic_row(generated=192, private_count=183, private_blocks=1), 0, "native_low")
+    native.validate(synthetic_row(generated=192, private_count=184, private_blocks=1), 0, "native_low")
     capped = synthetic_row(status="capped", text="", generated=192, speech_count=0, private_count=190, private_blocks=1)
     native.validate(capped, 0, "native_low")
     for change in ({"text": "Yes."}, {"generated": 191}, {"generated": 193}, {"private_blocks": 0}):
@@ -204,7 +231,7 @@ def test_paired_scores_keep_every_failure_and_distinguish_last_token_success():
         for arm in native.ARMS:
             reply = synthetic_row(arm=arm, id=case.key, text=case.expected)
             if arm == "native_none":
-                reply.update(generated=192, private_blocks=1, private_count=183)
+                reply.update(generated=192, private_blocks=1, private_count=184)
             if arm == "native_low":
                 reply.update(
                     generated=192, private_blocks=1, private_count=190, speech_count=0, text="", status="capped"
