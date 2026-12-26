@@ -124,7 +124,7 @@ def turn_section():
 
 def pair_section():
     rows = {}
-    reports = [read(name) for name in ("ranking_locked_dev", "ranking_67")]
+    reports = matched_reports("ranking_*", "ranking_locked_dev", ["phase", "label_source", "v5", "retain_v5"])
     tasks = ["hesitation", "urgency"]
     for result in reports:
         if (result["phase"] != "validation" or result["label_source"] != "Astra"
@@ -152,10 +152,72 @@ def event_section():
             "rows": ordered}
 
 
+def matched_reports(pattern, reference, keys):
+    base = read(reference)
+    for path in sorted(ROOT.glob(pattern + ".json")):
+        result = read(path.stem)
+        if all(result.get(k) == base[k] for k in keys):
+            yield result
+
+
+def discrete_section():
+    events = ("filled_pause", "word_end", "overlap", "laugh", "reparans")
+    modes = {"continuous": "Hidden", "event": "Event", "both": "Speech + delivery",
+             "speech": "Speech", "delivery": "Delivery"}
+    rows = {}
+    for data in matched_reports("discrete_*", "discrete_67", ["protocol", "training", "held", "split"]):
+        for name, model in data["models"].items():
+            for mode, label in modes.items():
+                key = name + "." + mode
+                scores = [model["scores"][mode][event]["average_precision"] for event in events]
+                merge(rows, key, row(key, scores, label=f"{name} · {label}"))
+    return {"id": "discrete", "label": "Token IDs", "rows": list(rows.values()),
+            "metrics": ["Filled pause", "Word end", "Overlap", "Laughter", "Repair"]}
+
+
+def recency_section():
+    keys = ["protocol", "recency_protocol", "gap_ticks", "order", "split"]
+    readouts = {"prefix": "All history", "trailing_32": "Last 32", "periodic_32": "Rolling 32",
+                "hidden_reset_32": "Restart 32", "fresh_32": "Fresh 32",
+                "known_span": "Known span", "independent_reset": "Separate clips"}
+    rows = {}
+    for data in matched_reports("recency_*", "recency_117", keys):
+        for name, model in data["models"].items():
+            sets = (model["cremad"]["after_change"], model["ravdess"]["after_change"],
+                    model["cremad"]["listener_after_change"])
+            for mode, title in readouts.items():
+                key = name + "." + mode
+                ref = [subset["models"][mode] for subset in sets]
+                merge(rows, key, row(key, [v["accuracy"] for v in ref], [v["ci95"] for v in ref],
+                                     detail=key, label=name + " · " + title))
+    return {"id": "recency", "label": "Tone change", "rows": list(rows.values()),
+            "metrics": ["CREMA-D", "RAVDESS", "CREMA-D votes"]}
+
+
+def feedback_section(name, baseline, label):
+    rows = {}
+    keys = ["protocol", "training_sha", "held_sha", "split"]
+    if name == "transfer":
+        keys.append("transfer")
+    for data in matched_reports("feedback*", baseline, keys):
+        counts = [data[k]["pairs"] for k in ("matched", "duration_matched")]
+        for key, standard in data["matched"]["models"].items():
+            pair = [standard, data["duration_matched"]["models"][key]]
+            merge(rows, key, row(key, [v["accuracy"] for v in pair], [v["ci95"] for v in pair]))
+    return {"id": name, "label": label, "rows": list(rows.values()),
+            "metrics": [f"Word · {counts[0]}", f"Word + duration · {counts[1]}"]}
+
+
 def panels():
     paper = read("paper_comparison")
-    return [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
-            fine_section(), turn_section(), pair_section(), event_section()]
+    result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
+              fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
+              recency_section()]
+    for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
+        if (ROOT / (file + ".json")).exists():
+            result.append(feedback_section(key, file, title))
+    captions = json.loads(Path(__file__).with_suffix(".json").read_text())
+    return [section | {"caption": captions[section["id"]]} for section in result]
 
 
 def build(destination):

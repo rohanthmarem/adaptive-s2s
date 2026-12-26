@@ -69,15 +69,6 @@ a { color:var(--base); text-underline-offset:3px }
 <div id="detail" aria-live="polite"></div>
 <script>
 const panels = %%REPORT%%
-const captions = [
-  "These 1,440 RAVDESS clips were divided into ten random folds with overlapping speakers, using different folds than the original paper.",
-  "Across 24 RAVDESS actors, eight folds each hold out three unseen actors, with 95% confidence intervals computed by resampling actors.",
-  "Matched logistic classifiers predict emotions from frozen features, and the chart shows scores only for the development speakers.",
-  "Scores reflect the average development performance of each fine-tuned encoder measured across three separate training runs with different seeds.",
-  "This task asks whether the next speaker changes, counting brief backchannels as speaker changes even when a chatbot should wait.",
-  "Astra judged which voice clip sounded more urgent or hesitant, while human ratings remain too sparse to support firm conclusions.",
-  "AMI · average precision · 80 ms frames · 160 ms delay · development speakers"
-]
 const byId = id => document.getElementById(id)
 const element = (tag, text, cls) => {
   const item = document.createElement(tag)
@@ -100,7 +91,7 @@ function render(i, metric) {
   const {id, metrics, rows} = panels[i]
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
-  const small = id === 'turn' || id === 'event'
+  const small = ['turn','event','discrete'].includes(id)
   const format = x => small ? x.toFixed(3) : (100*x).toFixed(2) + '%'
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
   const min = Math.max(0, Math.floor((Math.min(...scale)-.02)*10)/10)
@@ -111,7 +102,7 @@ function render(i, metric) {
   const ref = visible.find(r => r.id === referenceId)
   controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
   controls(byId('metrics'), metrics, metric, m => render(i, m))
-  byId('scope').textContent = captions[i]
+  byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
   byId('unit').textContent = small ? 'Score' : 'Percent'
   byId('ticks').replaceChildren(...Array.from({length:5}, (_,j)=>{

@@ -50,3 +50,26 @@ def test_dashboard_output_is_standalone(report, tmp_path):
     text = page.read_text()
     assert "82.43" in text or "0.8243" in text
     assert "<script src=" not in text and "%%REPORT%%" not in text and "%%CAPTIONS%%" not in text
+
+
+def test_local_panel_distinguishes_fresh_context_from_pooling(report):
+    panels = {p["id"]: p for p in report.panels()}
+    rows = {r["id"]: r for r in panels["recency"]["rows"]}
+    models = report.read("recency_117")["models"]
+    for name, model in models.items():
+        for method in ("periodic_32", "trailing_32", "independent_reset"):
+            ref = model["cremad"]["after_change"]["models"][method]
+            assert rows[name + "." + method]["values"][0] == ref["accuracy"]
+            assert rows[name + "." + method]["intervals"][0] == ref["ci95"]
+
+
+def test_code_panel_separates_supervised_and_general_codes(report):
+    panel = next(p for p in report.panels() if p["id"] == "discrete")
+    rows = {r["id"]: r for r in panel["rows"]}
+    for name, model in report.read("discrete_67")["models"].items():
+        for mode, values in model["scores"].items():
+            row = rows[name + "." + mode]
+            assert row["values"][0] == values["filled_pause"]["average_precision"]
+            assert row["values"][1] == values["word_end"]["average_precision"]
+    for panel in report.panels():
+        assert panel["caption"] and len(panel["caption"]) < 200
