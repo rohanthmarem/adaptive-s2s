@@ -1,0 +1,860 @@
+{
+  "asr": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+  "base_graph": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+  "bundle": {
+    "builder": "cb254221dcf2565e937b7961b5b369d737e3856a7ab3ad4365be73bd7b1a56f1",
+    "graph": "4bba1d008741afd93057fc2f6c953724c012e7f46525298636678a99cf9d19fb",
+    "initializers_copied": 558,
+    "library": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f",
+    "nodes": 2349,
+    "source": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+    "weight_section_bytes": 324651299
+  },
+  "code": {
+    "scripts/benchmark_spoken_reasoning.py": "425c56dbd401f82183e0ed0f5dd805f37ddf9584842216ec0e36ac5196016244",
+    "scripts/check_synthesis_contour.py": "436dd1ebcc390e8beb6e2c57a40c7fd3fde0b4fe9a1ac730169d8db35695d5ec",
+    "scripts/synthesis_focus_graph.py": "cb254221dcf2565e937b7961b5b369d737e3856a7ab3ad4365be73bd7b1a56f1",
+    "scripts/synthesis_focus_native_run.py": "d8f0912360b0089943d204bb809ade84dc4c4a16de477bedfd5a2c62a218b386",
+    "scripts/synthesis_focus_native_score.py": "866c0481067e65c9885927b8cbe9dfdb7698fa73071106beec13424bf59e4ea0",
+    "scripts/synthesis_focus_native_study.py": "886a7a284ca0daa2a239a19e25b6b1c0b365b4868aa6d9044e30f0128dcfac6d",
+    "scripts/synthesis_focus_render.py": "54d058fcc81cd35503e7a6a0db96252ebe4e05f309fe427b1076a30b4e5ae240",
+    "scripts/synthesis_focus_score.py": "43ca0028ca609a54b1730a8713e8b3fc153831a00f6949e0dfe30b3517d97202",
+    "scripts/synthesis_focus_study.py": "49139635df681da2889c4da371db326baa50cc924417c80f1fd9361a286e5019",
+    "scripts/synthesis_windows.py": "c65534058f3b77d654fa8f6ff5bf3f70d2daf1af26a5b05f7da9f799fb7cf414",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "src/adaptive_s2s/tts.py": "ff9e2e68ad2220743669d492783647dfa122fa1eb0436eda4a71ec72f978b7cd",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b",
+    "src/inkling_duplex/synthesis_focus.py": "cbece0db72b7cacda14a14a5e66b5a8f2b206c73d1727461ee438678344c74c1",
+    "src/inkling_duplex/synthesis_focus_kokoro.py": "8ca74b9b5c7e519983ca75e70a8be5cbded44aad479316942f775fa0bc7598ec",
+    "src/inkling_duplex/synthesis_focus_native.py": "5bffb8d32611f0f1c3e420bf44abcee5b8842a255ab40223c45c0fdcc4ea32e9"
+  },
+  "design": {
+    "baselines": {
+      "level": {
+        "only": "pcm_gain",
+        "peak_db": 2.25
+      },
+      "neutral": "unmodified_warm_accelerate_graph",
+      "prior": "two_stage_full_graph_plus_psola",
+      "sham": "fresh_native_graph_zero_controls_each_target"
+    },
+    "bootstrap": {
+      "ci": 0.95,
+      "repetitions": 5000,
+      "seed": 67521,
+      "unit": "sentence_both_voices"
+    },
+    "deployment": false,
+    "development": {
+      "native_clock": true,
+      "options": {
+        "balanced": {
+          "energy_db": 2.5,
+          "frames": 1,
+          "semitones": 3.5
+        },
+        "brief": {
+          "energy_db": 2.5,
+          "frames": 0,
+          "semitones": 3.5
+        },
+        "broad": {
+          "energy_db": 3.5,
+          "frames": 2,
+          "semitones": 4.5
+        },
+        "pitch": {
+          "energy_db": 0.0,
+          "frames": 0,
+          "semitones": 4.0
+        }
+      },
+      "rank": [
+        "most_requests_in_all_bounds",
+        "fewest_frames",
+        "lowest_energy",
+        "lowest_pitch"
+      ],
+      "require_exact_sham": true,
+      "require_zero_new_overrange": true,
+      "selection_frozen_before_held": true,
+      "sibling_max_absolute_median_pitch_st": 1,
+      "sibling_max_absolute_rms_db": 1.25,
+      "target_median_pitch_delta_st": [
+        1.25,
+        6.5
+      ],
+      "target_rms_delta_db": [
+        0.5,
+        5.5
+      ],
+      "v6": false,
+      "whisper": false
+    },
+    "follow_up": {
+      "maximum_added_wer": 0.01,
+      "median_wall_delta_prior_lt_ms": 0,
+      "minimum_dual_pitch_lower_ci_exclusive": 0.5,
+      "minimum_mapped": 0.9,
+      "minimum_paired_advantage_over_intensity_lower_ci_exclusive": 0,
+      "minimum_strict_v6_lower_ci_exclusive": 0.5,
+      "new_8x_overrange": 0,
+      "require_exact_shams": true
+    },
+    "fresh_synthesis_every_request": true,
+    "human_judgments": false,
+    "intelligibility": {
+      "metrics": [
+        "wer",
+        "new_errors",
+        "target_recall"
+      ],
+      "model": "whisper_base_en_int8_beam5"
+    },
+    "latency": {
+      "clocks": [
+        "wall_ms",
+        "cpu_ms",
+        "audible_ms"
+      ],
+      "comparisons": [
+        "neutral",
+        "prior",
+        "sham",
+        "level"
+      ],
+      "cpu_threads": 1,
+      "exclude": [
+        "model_load",
+        "asr",
+        "detector",
+        "hardware_playback"
+      ],
+      "include": [
+        "front_end",
+        "model",
+        "trim",
+        "control",
+        "peak_guard"
+      ],
+      "independent_calls": true,
+      "max_calls_per_load": {
+        "native": 6,
+        "neutral": 3,
+        "prior": 3
+      },
+      "order": "counterbalanced",
+      "paired_median_ci": "sentence_cluster_bootstrap",
+      "rotating_blocks": 3,
+      "warm": true
+    },
+    "panels": {
+      "development": {
+        "arms": [
+          "neutral",
+          "pitch_a",
+          "pitch_b",
+          "brief_a",
+          "brief_b",
+          "balanced_a",
+          "balanced_b",
+          "broad_a",
+          "broad_b",
+          "sham_a",
+          "sham_b"
+        ],
+        "calls": 88,
+        "pairs": 8,
+        "schedule_sha256": "5b341f8a8439115ba6ca89fa36c4377b0c9b69d47c9560fb0e62bd5809364c2a",
+        "sentences": [
+          {
+            "id": "nf-development-00",
+            "suite": "development",
+            "targets": {
+              "a": 0,
+              "b": 3
+            },
+            "text": "Sophie paid the parking fee.",
+            "words": [
+              "Sophie",
+              "paid",
+              "the",
+              "parking",
+              "fee"
+            ]
+          },
+          {
+            "id": "nf-development-01",
+            "suite": "development",
+            "targets": {
+              "a": 3,
+              "b": 6
+            },
+            "text": "I left the keys beside a bowl.",
+            "words": [
+              "I",
+              "left",
+              "the",
+              "keys",
+              "beside",
+              "a",
+              "bowl"
+            ]
+          },
+          {
+            "id": "nf-development-02",
+            "suite": "development",
+            "targets": {
+              "a": 3,
+              "b": 4
+            },
+            "text": "Look for the brown jacket in my room.",
+            "words": [
+              "Look",
+              "for",
+              "the",
+              "brown",
+              "jacket",
+              "in",
+              "my",
+              "room"
+            ]
+          },
+          {
+            "id": "nf-development-03",
+            "suite": "development",
+            "targets": {
+              "a": 2,
+              "b": 5
+            },
+            "text": "Did the city replace the bridge?",
+            "words": [
+              "Did",
+              "the",
+              "city",
+              "replace",
+              "the",
+              "bridge"
+            ]
+          },
+          {
+            "id": "nf-development-04",
+            "suite": "development",
+            "targets": {
+              "a": 2,
+              "b": 6
+            },
+            "text": "Can you arrange the pillows before dinner?",
+            "words": [
+              "Can",
+              "you",
+              "arrange",
+              "the",
+              "pillows",
+              "before",
+              "dinner"
+            ]
+          },
+          {
+            "id": "nf-development-05",
+            "suite": "development",
+            "targets": {
+              "a": 2,
+              "b": 6
+            },
+            "text": "Melt the butter and fold in sugar.",
+            "words": [
+              "Melt",
+              "the",
+              "butter",
+              "and",
+              "fold",
+              "in",
+              "sugar"
+            ]
+          },
+          {
+            "id": "nf-development-06",
+            "suite": "development",
+            "targets": {
+              "a": 2,
+              "b": 6
+            },
+            "text": "Choose a sunny window for your plants.",
+            "words": [
+              "Choose",
+              "a",
+              "sunny",
+              "window",
+              "for",
+              "your",
+              "plants"
+            ]
+          },
+          {
+            "id": "nf-development-07",
+            "suite": "development",
+            "targets": {
+              "a": 1,
+              "b": 5
+            },
+            "text": "He ordered water. I ordered tea.",
+            "words": [
+              "He",
+              "ordered",
+              "water",
+              "I",
+              "ordered",
+              "tea"
+            ]
+          }
+        ]
+      },
+      "held": {
+        "arms": [
+          "neutral",
+          "native_a",
+          "native_b",
+          "level_a",
+          "level_b",
+          "prior_a",
+          "prior_b",
+          "sham_a",
+          "sham_b"
+        ],
+        "calls": 432,
+        "pairs": 48,
+        "schedule_sha256": "03afb1cd5dd5235215931cad3a64c4b4b3d791ec9cc7841e66547c3d73c2061f",
+        "sentences": [
+          {
+            "id": "nf-contrast-00",
+            "suite": "contrast",
+            "targets": {
+              "a": 0,
+              "b": 3
+            },
+            "text": "Oliver called the museum before lunch.",
+            "words": [
+              "Oliver",
+              "called",
+              "the",
+              "museum",
+              "before",
+              "lunch"
+            ]
+          },
+          {
+            "id": "nf-contrast-01",
+            "suite": "contrast",
+            "targets": {
+              "a": 2,
+              "b": 6
+            },
+            "text": "Pack the yellow towel with the purple one.",
+            "words": [
+              "Pack",
+              "the",
+              "yellow",
+              "towel",
+              "with",
+              "the",
+              "purple",
+              "one"
+            ]
+          },
+          {
+            "id": "nf-contrast-02",
+            "suite": "contrast",
+            "targets": {
+              "a": 4,
+              "b": 8
+            },
+            "text": "The driver brought a crate instead of a basket.",
+            "words": [
+              "The",
+              "driver",
+              "brought",
+              "a",
+              "crate",
+              "instead",
+              "of",
+              "a",
+              "basket"
+            ]
+          },
+          {
+            "id": "nf-contrast-03",
+            "suite": "contrast",
+            "targets": {
+              "a": 1,
+              "b": 6
+            },
+            "text": "They rented a cabin near the lake.",
+            "words": [
+              "They",
+              "rented",
+              "a",
+              "cabin",
+              "near",
+              "the",
+              "lake"
+            ]
+          },
+          {
+            "id": "nf-contrast-04",
+            "suite": "contrast",
+            "targets": {
+              "a": 2,
+              "b": 5
+            },
+            "text": "Take the stairs on the left.",
+            "words": [
+              "Take",
+              "the",
+              "stairs",
+              "on",
+              "the",
+              "left"
+            ]
+          },
+          {
+            "id": "nf-contrast-05",
+            "suite": "contrast",
+            "targets": {
+              "a": 2,
+              "b": 5
+            },
+            "text": "We expected rain and got snow.",
+            "words": [
+              "We",
+              "expected",
+              "rain",
+              "and",
+              "got",
+              "snow"
+            ]
+          },
+          {
+            "id": "nf-contrast-06",
+            "suite": "contrast",
+            "targets": {
+              "a": 4,
+              "b": 7
+            },
+            "text": "You can borrow my pen or my pencil.",
+            "words": [
+              "You",
+              "can",
+              "borrow",
+              "my",
+              "pen",
+              "or",
+              "my",
+              "pencil"
+            ]
+          },
+          {
+            "id": "nf-contrast-07",
+            "suite": "contrast",
+            "targets": {
+              "a": 0,
+              "b": 5
+            },
+            "text": "Leah finished the report without help.",
+            "words": [
+              "Leah",
+              "finished",
+              "the",
+              "report",
+              "without",
+              "help"
+            ]
+          },
+          {
+            "id": "nf-contrast-08",
+            "suite": "contrast",
+            "targets": {
+              "a": 4,
+              "b": 7
+            },
+            "text": "Did you hear the whistle from the garden?",
+            "words": [
+              "Did",
+              "you",
+              "hear",
+              "the",
+              "whistle",
+              "from",
+              "the",
+              "garden"
+            ]
+          },
+          {
+            "id": "nf-contrast-09",
+            "suite": "contrast",
+            "targets": {
+              "a": 0,
+              "b": 2
+            },
+            "text": "Only the chef knew about the surprise.",
+            "words": [
+              "Only",
+              "the",
+              "chef",
+              "knew",
+              "about",
+              "the",
+              "surprise"
+            ]
+          },
+          {
+            "id": "nf-contrast-10",
+            "suite": "contrast",
+            "targets": {
+              "a": 4,
+              "b": 8
+            },
+            "text": "I asked for an aisle seat, not a window seat.",
+            "words": [
+              "I",
+              "asked",
+              "for",
+              "an",
+              "aisle",
+              "seat",
+              "not",
+              "a",
+              "window",
+              "seat"
+            ]
+          },
+          {
+            "id": "nf-contrast-11",
+            "suite": "contrast",
+            "targets": {
+              "a": 3,
+              "b": 6
+            },
+            "text": "Please charge the tablet before the camera.",
+            "words": [
+              "Please",
+              "charge",
+              "the",
+              "tablet",
+              "before",
+              "the",
+              "camera"
+            ]
+          },
+          {
+            "id": "nf-dialogue-00",
+            "suite": "dialogue",
+            "targets": {
+              "a": 4,
+              "b": 7
+            },
+            "text": "I can check the balance after your payment clears.",
+            "words": [
+              "I",
+              "can",
+              "check",
+              "the",
+              "balance",
+              "after",
+              "your",
+              "payment",
+              "clears"
+            ]
+          },
+          {
+            "id": "nf-dialogue-01",
+            "suite": "dialogue",
+            "targets": {
+              "a": 1,
+              "b": 5
+            },
+            "text": "Would Thursday work better than Saturday?",
+            "words": [
+              "Would",
+              "Thursday",
+              "work",
+              "better",
+              "than",
+              "Saturday"
+            ]
+          },
+          {
+            "id": "nf-dialogue-02",
+            "suite": "dialogue",
+            "targets": {
+              "a": 4,
+              "b": 7
+            },
+            "text": "The appointment is at noon in the west wing.",
+            "words": [
+              "The",
+              "appointment",
+              "is",
+              "at",
+              "noon",
+              "in",
+              "the",
+              "west",
+              "wing"
+            ]
+          },
+          {
+            "id": "nf-dialogue-03",
+            "suite": "dialogue",
+            "targets": {
+              "a": 2,
+              "b": 8
+            },
+            "text": "You can cancel the order or request a refund.",
+            "words": [
+              "You",
+              "can",
+              "cancel",
+              "the",
+              "order",
+              "or",
+              "request",
+              "a",
+              "refund"
+            ]
+          },
+          {
+            "id": "nf-dialogue-04",
+            "suite": "dialogue",
+            "targets": {
+              "a": 3,
+              "b": 6
+            },
+            "text": "Let's keep the receipt for the return.",
+            "words": [
+              "Let's",
+              "keep",
+              "the",
+              "receipt",
+              "for",
+              "the",
+              "return"
+            ]
+          },
+          {
+            "id": "nf-dialogue-05",
+            "suite": "dialogue",
+            "targets": {
+              "a": 3,
+              "b": 6
+            },
+            "text": "I'll update your address after the call.",
+            "words": [
+              "I'll",
+              "update",
+              "your",
+              "address",
+              "after",
+              "the",
+              "call"
+            ]
+          },
+          {
+            "id": "nf-dialogue-06",
+            "suite": "dialogue",
+            "targets": {
+              "a": 2,
+              "b": 5
+            },
+            "text": "That sounds tiring. We can pause here.",
+            "words": [
+              "That",
+              "sounds",
+              "tiring",
+              "We",
+              "can",
+              "pause",
+              "here"
+            ]
+          },
+          {
+            "id": "nf-dialogue-07",
+            "suite": "dialogue",
+            "targets": {
+              "a": 4,
+              "b": 7
+            },
+            "text": "I can reserve a table at a quiet restaurant.",
+            "words": [
+              "I",
+              "can",
+              "reserve",
+              "a",
+              "table",
+              "at",
+              "a",
+              "quiet",
+              "restaurant"
+            ]
+          },
+          {
+            "id": "nf-repeated-00",
+            "suite": "repeated",
+            "targets": {
+              "a": 0,
+              "b": 3
+            },
+            "text": "Turn right, then turn left.",
+            "words": [
+              "Turn",
+              "right",
+              "then",
+              "turn",
+              "left"
+            ]
+          },
+          {
+            "id": "nf-repeated-01",
+            "suite": "repeated",
+            "targets": {
+              "a": 3,
+              "b": 7
+            },
+            "text": "I need the key. She has the key.",
+            "words": [
+              "I",
+              "need",
+              "the",
+              "key",
+              "She",
+              "has",
+              "the",
+              "key"
+            ]
+          },
+          {
+            "id": "nf-repeated-02",
+            "suite": "repeated",
+            "targets": {
+              "a": 2,
+              "b": 7
+            },
+            "text": "Pass the red bag and keep the red box.",
+            "words": [
+              "Pass",
+              "the",
+              "red",
+              "bag",
+              "and",
+              "keep",
+              "the",
+              "red",
+              "box"
+            ]
+          },
+          {
+            "id": "nf-repeated-03",
+            "suite": "repeated",
+            "targets": {
+              "a": 0,
+              "b": 5
+            },
+            "text": "Check the label before you check the seal.",
+            "words": [
+              "Check",
+              "the",
+              "label",
+              "before",
+              "you",
+              "check",
+              "the",
+              "seal"
+            ]
+          }
+        ]
+      }
+    },
+    "primary": {
+      "clock": "independent_whisper_base_en_word_timestamps",
+      "controls": [
+        "sham",
+        "level",
+        "prior",
+        "reversed_targets"
+      ],
+      "denominator": "all_held_pairs",
+      "detector": "frozen_v6",
+      "margin": "(A_score_in_A - B_score_in_A) - (A_score_in_B - B_score_in_B)",
+      "missing": "failure",
+      "report_individual_choice": true,
+      "success": "margin_positive",
+      "ties": "failure"
+    },
+    "rerolls": false,
+    "reuse_identical_pcm_for_scoring": true,
+    "secondary": {
+      "both_delta_st_ge": 0.75,
+      "clock": "same_independent_whisper_timestamps",
+      "independent": "praat_autocorrelation_waveform_pitch",
+      "local_checks": "native_clock_median_pitch_rms_duration_and_non_target_drift",
+      "pitch_hz": [
+        65,
+        450
+      ],
+      "quantile": 0.8,
+      "reference": "same_word_in_other_requested_synthesis",
+      "step_s": 0.01,
+      "voiced_frames_minimum": 3
+    },
+    "seed": 320719,
+    "speakers": [
+      "af_heart",
+      "am_michael"
+    ],
+    "speed_rotation": [
+      0.94,
+      1.0,
+      1.05
+    ]
+  },
+  "detector": {
+    "chunk": 1,
+    "clock": "whisper_base_en",
+    "context": "turn",
+    "encoder": "14718e93d88aa25068696874cce83daca0e9cec84933ffd2c39e8af7b77d8ced",
+    "programs": {
+      "scripts/v6_tokens.py": "66d56d10d78feb757d6c96281906cfba5cbb3a971bca9d9b84662234ecbb099e",
+      "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+      "src/adaptive_s2s/word_focus.py": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504"
+    },
+    "projection": "4e40960530fc20863abb2e07fd1ab115340cc4076c82500f4277910b0082b5f0"
+  },
+  "kernels": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f",
+  "previous_comparison": "b6445c9b38cefc478d6e5efc9259d34333e82c59637ed2ea5a0b54f225b005c3",
+  "prior_stages": {
+    "utterance.onnx": "0ee28dbbda44275cdf9a865623122bae2c1e71c32156e53b00e1c753429b8c5f",
+    "vocoder.onnx": "96fe493a3cf4b333ec5cea79aea0e2f161ba782a51c1df1f1fcf69fb195bd2a7"
+  },
+  "sources": {
+    "acoustic": "https://www.fon.hum.uva.nl/praat/manual/Sound__To_Pitch__raw_autocorrelation____.html",
+    "decoder": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py",
+    "duration": "https://arxiv.org/abs/2307.07062",
+    "emphasis": "https://www.isca-archive.org/interspeech_2022/seshadri22_interspeech.html",
+    "listening": "https://www.isca-archive.org/ssw_2025/bauer25_ssw.pdf",
+    "mel_norm": "https://github.com/yl4579/StyleTTS2/blob/main/utils.py",
+    "model": "https://github.com/hexgrad/kokoro/blob/main/kokoro/model.py",
+    "norm_target": "https://github.com/yl4579/StyleTTS2/blob/main/train_second.py",
+    "phonemizer": "https://github.com/espeak-ng/espeak-ng/blob/master/dictsource/en_list#L5202-L5250"
+  },
+  "versions": {
+    "espeakng-loader": "0.2.4",
+    "faster-whisper": "1.2.1",
+    "kokoro-onnx": "0.6.1",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "phonemizer": "3.6.0",
+    "praat-parselmouth": "0.4.7",
+    "soxr": "1.2.0"
+  },
+  "voices": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+}

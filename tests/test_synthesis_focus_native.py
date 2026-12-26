@@ -143,3 +143,48 @@ def test_cancelled_render_cannot_publish_or_poison_the_next_request():
     assert voice.render("Pass the pass.", style).status == "neutral"
     assert voice.render("Pass the pass.", style, is_current=lambda: False).status == "cancelled"
     assert len(session.calls) == 2
+
+
+def test_actual_frontend_preserves_the_baseline_inputs_trim_speed_and_cross_sentence_pause(tmp_path):
+    from kokoro_onnx import Kokoro
+    from inkling_duplex.speech import KokoroOnnxVoice
+
+    session = SimulatedSession()
+    path = tmp_path / "model.onnx"
+    path.touch()
+    voices = tmp_path / "voices.bin"
+    with voices.open("wb") as stream:
+        np.savez(stream, stub=np.arange(510 * 256, dtype=np.float32).reshape(510, 1, 256))
+    session._model_path = str(path)
+    session.get_modelmeta = lambda: SimpleNamespace(custom_metadata_map={})
+    session.get_inputs = lambda: [
+        SimpleNamespace(name=k, type="tensor(int64)" if k == "tokens" else "tensor(float)")
+        for k in ("tokens", "style", "speed")
+    ]
+    session.get_outputs = lambda: [SimpleNamespace(name=k) for k in ("audio", "focus_steps")]
+    engine = Kokoro.from_session(session, str(voices))
+    voice = KokoroOnnxVoice(voice="stub", model_path=path, voices_path=voices, cpu_threads=1)
+    voice.tts._model = engine
+    style = SimpleNamespace(speed=1.05)
+    phrase = "Rock the boat. Raise the sail."
+    fake = session.run
+
+    def neutral(names, feed):
+        wave, steps = fake(names, feed | dict(focus_frames=np.zeros(feed["tokens"].size, np.int64)))
+        return [wave]
+
+    session.run = neutral
+    original = voice.synthesize(phrase, style=style)
+    session.run = fake
+    adapter = NativeVoice(voice)
+    baseline = adapter.render(phrase, style=style)
+    assert baseline.calls == 2 and np.array_equal(baseline.audio, original)
+    for original_call, new_call in zip(session.calls[:2], session.calls[2:4], strict=True):
+        for key in ("tokens", "style", "speed"):
+            assert np.array_equal(original_call[key], new_call[key])
+        assert original_call["speed"][0] != pytest.approx(style.speed)
+    altered = adapter.render(phrase, style=style, target=WordTarget(5, "sail"), shape=NativeShape(3, 2, 1))
+    assert altered.status == "native" and len(altered.words) == 6 and altered.calls == 2
+    assert not session.calls[-2]["focus_frames"].any() and session.calls[-1]["focus_frames"].sum() == 1
+    assert altered.words[:5] == baseline.words[:5]
+    assert altered.words[5].end - baseline.words[5].end == 600
