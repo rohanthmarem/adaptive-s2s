@@ -17,7 +17,7 @@ from reasoning_numeric_references import (
     timers,
 )
 
-from inkling_duplex.reasoning import Expression, _parse
+from inkling_duplex.reasoning import Expression, _interpret
 from inkling_duplex.reasoning_learned import plan_reasoning
 from inkling_duplex.reasoning_numeric import parse_numeric, plan_numeric
 from inkling_duplex.reasoning_quantity import Unsupported
@@ -33,7 +33,7 @@ NAMES = {
     "multiply": "times",
     "divide": "divided by",
 }
-ARMS = ("frozen", "numeric", "frozen_then_numeric")
+ARMS = ("frozen", "numeric", "frozen_then_numeric", "numeric_exact")
 CONTROLS = {"control", "out_of_scope"}
 
 
@@ -42,7 +42,10 @@ def run_arm(arm, text, **kwargs):
         answer = plan_reasoning(text, **kwargs)
         if answer or arm == "frozen":
             return "frozen", answer
-    return "numeric", plan_numeric(text, **kwargs)
+    answer = plan_numeric(text, **kwargs)
+    if arm == "numeric_exact" and answer and " about " in answer.direct_reply:
+        answer = None
+    return "numeric", answer
 
 
 def actual_units(unit):
@@ -73,11 +76,23 @@ def unit_key(unit):
 def signature(source, text):
     try:
         if source == "frozen":
-            request, _ = _parse(text)
-            e = request.expression
-            if not isinstance(e, Expression):
-                return ()
-            op, a, b, dest = e.op, e.left, e.right, request.requested
+            request, _, _ = _interpret(text)
+            if isinstance(request, tuple):
+                program, _ = request
+                if (
+                    len(program.facts) != 2
+                    or len(program.left) != 3
+                    or program.left[:2] != (0, 1)
+                    or program.relation
+                ):
+                    return ()
+                a, b = program.facts
+                op, dest = program.left[-1], program.requested
+            else:
+                e = request.expression
+                if not isinstance(e, Expression):
+                    return ()
+                op, a, b, dest = e.op, e.left, e.right, request.requested
         else:
             e = parse_numeric(text)
             op, a, b, dest = e.operation, e.first, e.second, e.target
@@ -226,6 +241,23 @@ def transitions(trials, clean, noisy):
     return out
 
 
+def input_errors(trials, observed):
+    errors = []
+    for r, label in zip(trials, observed, strict=True):
+        if label not in {"wrong_slots", "lucky_scalar", "wrong_output", "unexpected"}:
+            continue
+        errors.append(
+            {
+                "index": r.index,
+                "kind": r.kind,
+                "reference": list(map(str, r.slots)),
+                "recognized": list(map(str, signature("numeric", r.text))),
+                "label": label,
+            }
+        )
+    return errors
+
+
 def benchmark():
     labels = json.loads(LABELS.read_text())
     source = source_hashes()
@@ -260,6 +292,9 @@ def benchmark():
     info["timers"]["oracle_using_ground_truth_alternative"], _ = evaluate(actual, True)
     info["timers"]["clean_to_asr"] = transitions(
         actual, classifications["formatted_transcription"], classifications["asr_transcription"]
+    )
+    info["timers"]["numeric_input_errors"] = input_errors(
+        actual, classifications["asr_transcription"]["numeric"]
     )
     info["timers"]["changes"] = changed_program(streams["transcription"])
     info["timers"]["adversaries"] = challenge(streams["transcription"])

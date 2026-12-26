@@ -56,6 +56,10 @@ def test_same_output_from_different_inputs_fails_exact_slot_match():
 
 
 def test_check_equivalent_question_forms_without_requiring_identical_audio():
+    assert signature("frozen", "compute two plus three") == ("plus", Fraction(2), Fraction(3))
+    assert signature("frozen", "compute two plus three") == signature("frozen", "what's 2 plus 3")
+    assert run_arm("numeric_exact", "What is one divided by three?")[1] is None
+    assert run_arm("numeric_exact", "What is one divided by four?")[1] is not None
     assert signature("numeric", "calculate twenty minus nine") == signature("numeric", "what is 20 minus 9?")
     assert signature("numeric", "calculate twenty minus nine") != signature(
         "numeric", "calculate nine minus twenty"
