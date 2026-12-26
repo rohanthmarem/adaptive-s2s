@@ -86,3 +86,82 @@ def test_local_replay_does_not_read_after_query_or_use_clip_identity(monkeypatch
         short = encoder.stream().complete(wave[start*SAMPLES:43*SAMPLES])
         expected = short.predict(43 - start)["probs"]
         assert list(expected.values()) == pytest.approx(test[key][2].tolist(), abs=1e-5)
+
+
+@pytest.mark.parametrize("chunk", [1, 7, 89])
+def test_rolling_words_and_units_match_independent_causal_windows(chunk):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.rolling_affect import RollingAffect
+
+    model = runtime()
+    stream = RollingAffect(model)
+    signal = np.random.default_rng(32).normal(0, 0.1, SAMPLES * 89).astype(np.float32)
+    checkpoints = [1, 16, 17, 32, 33, 36, 48, 49, 64, 65, 80, 89]
+    words = [Word("test", (t - 1) * 0.08, t * 0.08) for t in checkpoints]
+    assert not stream.timeline([], model.units)["tokens"]
+    for offset in range(0, len(signal), chunk * SAMPLES):
+        stream.push(signal[offset:offset + chunk * SAMPLES])
+        assert len(stream.active) <= 2
+        assert all(lane.samples <= 32 * SAMPLES for lane in stream.active)
+    data = stream.timeline(words, model.units)
+    assert [t["available_ms"] for t in data["tokens"]] == [t * 80 for t in range(3, 90)]
+    for step, word in zip(checkpoints, data["words"], strict=True):
+        start = max(0, (step - 17) // 16 * 16)
+        prefix = model.stream().complete(signal[start * SAMPLES:step * SAMPLES])
+        wanted = prefix.predict(step - start)
+        assert word["affect"]["pool_start_ms"] == start * 80
+        assert word["affect"]["pool_end_ms"] == step * 80
+        assert word["affect"]["probs"] == pytest.approx(wanted["probs"], abs=2e-5)
+        if step > 2:
+            tok = data["tokens"][step - 3]
+            unit = model.units.decode(prefix.segments[0][0])[-1]
+            assert (tok["speech_id"], tok["delivery_id"]) == (unit.speech_id, unit.delivery_id)
+            assert tok["delivery_maxprob"] == pytest.approx(unit.delivery_maxprob, abs=2e-5)
+
+
+def test_rolling_continues_after_reading_partial_transcript():
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.rolling_affect import RollingAffect
+
+    model = runtime()
+    stream = RollingAffect(model)
+    with pytest.raises(ValueError):
+        stream.push(np.ones(SAMPLES - 1, dtype=np.float32))
+    words = [Word("a", 0.02, 0.07), Word("b", 1.83, 2.56)]
+    stream.push(np.zeros(SAMPLES * 32, dtype=np.float32))
+    prefix = stream.timeline(words, model.units)
+    assert "affect" not in prefix["words"][0]
+    stream.push(np.ones(SAMPLES * 16, dtype=np.float32))
+    full = stream.timeline(words, model.units)
+    assert prefix["words"] == full["words"]
+    assert prefix["tokens"] == full["tokens"][:30]
+
+
+def test_tokenizer_preserves_recognizer_words_and_reports_delayed_tail(monkeypatch):
+    import numpy as np
+
+    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.types import Transcript
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_tokens import tokenize
+
+    model = runtime()
+    monkeypatch.setattr(AffectRuntime, "load", lambda path: model)
+    transcript = Transcript("Hello", [Word("Hello", 2.02, 2.8, 0.61)], "locked")
+    audio = np.random.default_rng(111).normal(0, 0.1, SAMPLES * 47 + SAMPLES // 2).astype(np.float32)
+    for context in ["turn", "rolling"]:
+        result = tokenize(audio, None, transcript, chunk=19, context=context)
+        assert result["uncovered_tail_ms"] == 200
+        assert len(result["tokens"]) == 45 and result["text"] == "Hello"
+        word = result["words"][0]
+        assert word["prob"] == 0.61
+        assert word["affect"]["pool_start_ms"] == (16 if context == "rolling" else 3) * 80
+        assert word["affect"]["pool_end_ms"] == 2800
+        assert any(t["word_index"] == 0 for t in result["tokens"])
+    with pytest.raises(ValueError):
+        tokenize(audio, None, context="unknown")

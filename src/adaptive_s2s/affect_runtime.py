@@ -107,15 +107,21 @@ class AffectRuntime:
         return torch.cat(results)
 
     def timeline(self, hidden: torch.Tensor, words: list[Word], units: AcousticUnits):
-        result = units.timeline(hidden, words)
+        return self.add_word_affect(units.timeline(hidden, words), hidden, len(hidden))
+
+    def add_word_affect(self, result, history, ticks, *, stride=0, overlap=0):
         spans, covered = [], []
         for word in result["words"]:
-            end = min(len(hidden), int((word["end"] * 1000 + 1e-6) // TICK_MS))
-            if end * TICK_MS > word["start"] * 1000 + 1e-6:
-                spans.append((max(0, end - 32), end))
-                covered.append(word)
-        probabilities = self.window_probabilities(hidden, spans)
-        for word, (a, b), probs in zip(covered, spans, probabilities, strict=True):
+            end = min(ticks, int((word["end"] * 1000 + 1e-6) // TICK_MS))
+            if end * TICK_MS <= word["start"] * 1000 + 1e-6:
+                continue
+            window = max(0, (end - overlap - 1) // stride) if stride else 0
+            start = max(window * stride, end - 32)
+            offset = window * overlap
+            spans.append((offset + start, offset + end))
+            covered.append((word, start, end))
+        probabilities = self.window_probabilities(history, spans)
+        for (word, a, b), probs in zip(covered, probabilities, strict=True):
             word["affect"] = {"pool_start_ms": a * TICK_MS, "pool_end_ms": b * TICK_MS, **self.describe(probs)}
         return result
 
