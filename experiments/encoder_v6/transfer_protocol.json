@@ -1,0 +1,40 @@
+{
+  "selector": "development.json",
+  "reference_for_acted_recognition": "v5_raw",
+  "strong_control": "v5_linear",
+  "additional_teacher_ablation": {
+    "training_source": "MSP-Podcast",
+    "purpose": "training split supervision only",
+    "source": "https://www.isca-archive.org/odyssey_2024/goncalves24_odyssey.html",
+    "mix_with_clean_distillation_results": false
+  },
+  "natural_conversation": {
+    "selector": "none",
+    "corpora": ["sbc", "ami_scenario"],
+    "estimates": ["AUC", "average precision"],
+    "controls": ["duration", "v5_linear", "v5_specialized"],
+    "resample": "recording or meeting team",
+    "draws": 10000
+  },
+  "external": {
+    "source": "https://zenodo.org/records/5793223",
+    "md5": "3fbd44f666a9938e22a9d12325d69ecd",
+    "labels": ["valence", "arousal"],
+    "primary": "macro within-program Spearman correlation, direct prediction",
+    "diagnostic": "leave-one-program-out ridge on frozen features",
+    "controls": ["duration", "v5", "emotion2vec_base"],
+    "resample": "program",
+    "programs": 14,
+    "draws": 10000,
+    "previously_measured": 448,
+    "new_clips": 3316,
+    "speaker_disjoint_claim": false,
+    "selector": "none"
+  },
+  "paper": {
+    "selector": "none",
+    "downstream_only": "RAVDESS-Speech",
+    "encoder_allowed_supervision": ["SSL", "CREMA-D excluding RAVDESS"],
+    "primary": "last-layer features, same 10 folds and frame head across models"
+  }
+}
