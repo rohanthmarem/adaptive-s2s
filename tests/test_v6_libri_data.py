@@ -50,3 +50,31 @@ def test_archive_extracts_only_canonical_members(tmp_path):
     assert (tmp_path / "audio" / (NAME + ".wav")).read_bytes() == raw.getvalue()
     with pytest.raises(ValueError):
         collect(archive, {"40_12345_000007_000000"}, tmp_path / "missing")
+
+
+def test_feature_extraction_does_not_consume_listener_targets():
+    import numpy as np
+
+    from scripts.v6_libri_features import pool
+
+    states = np.arange(5 * 3, dtype=np.float32).reshape(5, 3)
+    words = [["it", 0., .08], ["does", .1, .16]]
+    measured = pool("unit232", words, states)
+    np.testing.assert_equal(measured["unit232"][:, :3], states[2:4])
+    np.testing.assert_equal(pool("v5", words, states)["v5"][:, :3], states[:2])
+    np.testing.assert_equal(pool("raw", words, np.ones((20, 42), dtype="f"))["duration"].shape, (2, 6))
+    assert len(pool("unit232", [["last", .32, .4]], states)["unit232"]) == 1
+
+
+def test_feature_files_cannot_be_reordered_or_changed(tmp_path):
+    import numpy as np
+
+    from scripts.v6_libri_features import cached, save
+
+    path = tmp_path / "test.npz"
+    meta = {"identity": "0123", "names": ["a", "b"]}
+    save(path, meta, {"x": np.arange(4)})
+    assert cached(path, meta)
+    assert not cached(path, {**meta, "names": ["b", "a"]})
+    path.write_bytes(b"abc")
+    assert not cached(path, meta)
