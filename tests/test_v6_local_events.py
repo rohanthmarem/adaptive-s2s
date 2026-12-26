@@ -72,3 +72,22 @@ def test_event_projection_reproduces_logits_and_ignores_held_back_values(local):
     assert torch.isfinite(scores).all()
     with pytest.raises(ValueError):
         local.fit(x, y.fill_(-1))
+
+
+def test_event_comparison_uses_paired_teams_and_hides_missing_roles(local):
+    from v6_event_probe import compare, metrics
+
+    teams = np.repeat(["a", "b", "c"], 2)
+    values = torch.zeros(6, 4, 5)
+    values[:, 1:3] = 1
+    scores = values * 12 - 6
+    values[2:, :, 3] = -1
+    good = metrics(values, scores, teams)
+    wrong = metrics(values, -scores, teams)
+    assert good["laugh"]["average_precision"] == 1
+    assert good["laugh"]["shifted_ap"] == 0.5
+    assert good["reparans"]["positives"] == 4
+    report = compare(good, wrong)
+    assert report["word_end"]["ci95"] == [0.5, 0.5]
+    assert report["reparans"]["ci95"] is None
+    assert set(metrics(values, scores[:, :, :3], teams)) == set(local.EVENTS[:3])
