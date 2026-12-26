@@ -82,6 +82,11 @@ def aligned(block, lag):
     return block[:, CONFIG["burn_in"] + lag:TICKS - max(LAGS) + lag]
 
 
+def window_starts(ticks, split):
+    count = min(CONFIG["windows_per_meeting"][split], ticks // TICKS)
+    return np.linspace(0, ticks // TICKS - 1, count, dtype=int) * TICKS
+
+
 def examples(row, archive):
     root, name = Path(row["folder"]), row["meeting"]
     frames = np.load(root / "causal" / f"{name}.npy", mmap_mode="r")
@@ -90,10 +95,10 @@ def examples(row, archive):
     target = labels(events, overlap, annotations(archive, row), row["has_disfluency"])
     if not 0 <= len(frames) - 4 * len(target) < 4:
         raise ValueError(f"Misaligned features for {name}")
-    count = min(CONFIG["windows_per_meeting"][row["split"]], len(target) // TICKS)
-    index = np.linspace(0, len(target) // TICKS - 1, count, dtype=int)
+    starts = window_starts(len(target), row["split"])
+    count = len(starts)
     x = frames[:len(target) * 4].reshape(-1, 4, 42)
-    windows = index[:, None] * TICKS + np.arange(TICKS)
+    windows = starts[:, None] + np.arange(TICKS)
     return x[windows].reshape(count, TICKS * 4, 42), target[windows], np.repeat(row["team"], count)
 
 

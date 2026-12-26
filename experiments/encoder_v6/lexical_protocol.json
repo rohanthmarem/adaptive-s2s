@@ -1,0 +1,21 @@
+{
+  "corpus": "AMI scenarios",
+  "windows": "local_events_protocol.json",
+  "split": "checked_entries",
+  "vocabulary": "most frequent single-speaker training words, descending count then alphabetical",
+  "vocabulary_size": 24,
+  "minimum_word_seconds": 0.12,
+  "maximum_word_seconds": 1,
+  "tick_inclusion": "center within interval, one full label interval inside active region",
+  "delay_ticks": 2,
+  "controls": ["duration", "frames", "v5", "same duration shifted half window"],
+  "readout": "first, mean and last state or code histogram, standardized training features, inverse-frequency weighted multiclass ridge",
+  "ridge": 0.2,
+  "primary": "macro recall",
+  "secondary": ["top1", "top5", "per-team macro recall"],
+  "resampling": "paired meeting-team bootstrap of macro recall on classes present in each draw",
+  "seed": 20261226,
+  "draws": 10000,
+  "selection": "none",
+  "scope": "known boundaries and a closed vocabulary, no claim of transcription"
+}
