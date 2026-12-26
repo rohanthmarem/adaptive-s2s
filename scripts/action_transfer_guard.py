@@ -22,11 +22,12 @@ def snapshot():
     return pages * size / 2**30, swapouts
 
 
-def stable_preflight(contour=False):
+def stable_preflight(contour=False, support=False):
     before, swapouts = snapshot()
     started = monotonic()
     limits.MIN_FREE_SWAP_MIB = 900 if contour else 1100
-    used, available = limits.preflight(6.2 if contour else 6.3)
+    minimum = 6.2 if contour else 6.3
+    used, available = limits.preflight(6.1 if support else minimum)
     remaining = (5 if contour else 3) - (monotonic() - started)
     if remaining > 0:
         sleep(remaining)
@@ -51,7 +52,8 @@ def stable_preflight(contour=False):
 
 
 def guard(script, args, seconds, cap):
-    contour = script in {"action_transfer_contour.py", "action_transfer_exposure.py"}
+    support = script == "action_transfer_support.py"
+    contour = support or script in {"action_transfer_contour.py", "action_transfer_exposure.py"}
     if not contour and script not in {
         "action_transfer_draft.py",
         "action_transfer_readout.py",
@@ -61,7 +63,7 @@ def guard(script, args, seconds, cap):
     if not 0 < cap <= (540 if contour else 720) or not 0 < seconds <= 7200:
         raise ValueError("Invalid local resource limits")
     os.setpriority(os.PRIO_PROCESS, 0, 16)
-    initial, available, page_report = stable_preflight(contour)
+    initial, available, page_report = stable_preflight(contour, support)
     started = monotonic()
     peak = growth = 0.0
     least_free = float("inf")
