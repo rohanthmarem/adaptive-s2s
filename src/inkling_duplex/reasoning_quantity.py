@@ -241,7 +241,7 @@ class Quantity:
     unit: Unit = NUMBER
 
     def in_unit(self, unit: Unit) -> Fraction:
-        if self.unit.domain != unit.domain:
+        if self.unit.domain != unit.domain or (self.unit.domain == "count" and self.unit != unit):
             raise Unsupported
         return self.value * self.unit.scale / unit.scale
 

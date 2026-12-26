@@ -6,7 +6,31 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal
 
-from .reasoning_clock import Interval, Offset, gap_scope, offset, schedule, time_range
+from .reasoning_clock import (
+    Deadline,
+    Interval,
+    Offset,
+    activity_window,
+    fit_in_window,
+    gap_scope,
+    offset,
+    schedule,
+    time_range,
+)
+from .reasoning_inventory import (
+    PACKAGES,
+    Balance,
+    Repeated,
+    Share,
+    amount,
+    balance,
+    capacity,
+    packages,
+    required_amount,
+    requirement,
+    share,
+    supplies,
+)
 from .reasoning_quantity import NUMBER, Quantity, Unit, Unsupported, Words
 
 
@@ -21,6 +45,7 @@ _RELATIONS = {
     "less than or equal to": operator.le,
     "greater than or equal to": operator.ge,
     "at least": operator.ge,
+    "enough to cover": operator.ge,
     "no less than": operator.ge,
     "at most": operator.le,
     "no more than": operator.le,
@@ -68,6 +93,14 @@ _AVAILABILITY = (
     "are there",
 )
 _ITEMS = ("items", "things", "tickets", "books", "bottles", "apples", "pens", "passes")
+_SHARING = tuple(
+    f"{prefix} {owner} {verb}"
+    for prefix in ("if", "can")
+    for owner in ("i", "we")
+    for verb in ("split", "share", "divide")
+)
+_GAP = ("a gap of", "a wait of", "a break of")
+_MISSING_CLOCK = ReasoningPlan("clarify", "Could you give both times with AM or PM and the day?", "clock")
 
 
 @dataclass(frozen=True)
@@ -97,13 +130,22 @@ class Expression:
 
 @dataclass(frozen=True)
 class Question:
-    expression: Expression | Interval | Offset
+    expression: Expression | Interval | Offset | Deadline | Balance | Repeated | Share
     relation: str = ""
     threshold: Expression | None = None
     requested: Unit | None = None
     events: tuple[str, str] | None = None
 
     def solve(self, binary_only: bool) -> ReasoningPlan:
+        if isinstance(self.expression, Deadline):
+            outcome = self.expression.result()
+            if outcome is None:
+                return _MISSING_CLOCK
+            meets, evidence = outcome
+            verdict = "Yes" if meets else "No"
+            return ReasoningPlan(
+                "answer", f"{verdict}." if binary_only else f"{verdict}, {evidence}.", "clock"
+            )
         if isinstance(self.expression, Offset):
             time = self.expression.time()
             return ReasoningPlan("answer", f"That's {time}.", "clock")
@@ -116,11 +158,7 @@ class Question:
                 raise Unsupported
             result = self.expression.gap()
             if result is None:
-                return ReasoningPlan(
-                    "clarify",
-                    "Could you give both times with AM or PM and the day?",
-                    "clock",
-                )
+                return _MISSING_CLOCK
             domain = "clock"
         else:
             result = self.expression.evaluate()
@@ -128,6 +166,8 @@ class Question:
         lead = "the gap is" if self.events else "that's"
         if isinstance(self.expression, Expression) and self.expression.op == "each":
             lead = "the subtotal is"
+        if isinstance(self.expression, Repeated) and self.expression.container in ("tables", "rows"):
+            lead = "that's room for"
         if threshold is not None:
             if self.relation in _DIMENSIONS:
                 compare, allowed = _DIMENSIONS[self.relation]
@@ -150,6 +190,8 @@ class Question:
 
 
 def _expression(words: Words) -> Expression:
+    if multiplier := words.take("twice", "double", "triple"):
+        return Expression(Quantity(Fraction(3 if multiplier == "triple" else 2)), "*", words.quantity())
     if pair := words.take("the difference between", "the sum of", "the product of"):
         left = words.quantity()
         words.need("and")
@@ -159,6 +201,10 @@ def _expression(words: Words) -> Expression:
         denominator = {"half of": 2, "a quarter of": 4, "a third of": 3}[fraction]
         return Expression(words.quantity(), "/", Quantity(Fraction(denominator)))
     left = words.quantity()
+    if words.take("squared"):
+        if left.unit != NUMBER:
+            raise Unsupported
+        return Expression(left, "*", left)
     if words.take("split"):
         n = words.number()
         words.need("ways")
@@ -183,26 +229,41 @@ def _subtotal(words: Words, count: Quantity) -> Expression:
     return Expression(count, "each", price)
 
 
-def _balance(words: Words) -> Question:
-    initial = words.quantity()
-    words.need("and")
-    verb = words.need("spend", "use", "add")
-    change = words.quantity()
-    if initial.unit == NUMBER or (verb == "spend" and initial.unit.domain != "money"):
+def _inventory(words: Words, opening: str) -> Question:
+    owner = "we" if "we" in opening else "i"
+    initial = amount(words)
+    if initial.unit == NUMBER:
+        if words.first in PACKAGES and opening != "there are":
+            total = packages(words, initial.value)
+            return Question(total, *_comparison(words))
         raise Unsupported
-    result = Expression(initial, "+" if verb == "add" else "-", change)
-    if result.evaluate().value < 0:
-        raise Unsupported
+    words.take("left", "available")
     words.take(",", ".")
-    if words.take("how much is left", "how much do i have left", "how much will i have left"):
+    continuation = words.take("and")
+    if opening == "there are":
+        owner = words.need("i", "we")
+        words.need("need")
+    elif not words.take(f"if {owner}", owner) and not continuation:
+        raise Unsupported
+    if opening == "there are" or words.take("need"):
+        return Question(Expression(initial), "at least", Expression(requirement(words, initial, owner)))
+    result = balance(words, initial)
+    words.take(",", ".")
+    if initial.unit.domain == "count" and words.take("how many"):
+        words.need(initial.unit.plural)
+        words.need(f"do {owner} have left", f"will {owner} have left", "are left")
         return Question(result)
-    words.need("do i have", "will i have")
-    relation, target = _comparison(words)
+    if words.take("how much is left", f"how much do {owner} have left", f"how much will {owner} have left"):
+        return Question(result)
+    words.need(f"do {owner} have", f"will {owner} have")
+    relation = words.need(*_RELATIONS, *_DIMENSIONS)
+    target = Expression(amount(words)) if initial.unit.domain == "count" else _expression(words)
     words.need("left")
     return Question(result, relation, target)
 
 
 def _comparison(words: Words, *, availability: bool = False) -> tuple[str, Expression]:
+    words.take(",")
     relation = words.take(*_RELATIONS, *_DIMENSIONS)
     if not relation and not availability:
         raise Unsupported
@@ -214,9 +275,29 @@ def _question(words: Words) -> Question:
     words.take(",")
     indirect = words.take("can you tell me", "could you tell me")
     words.take("please")
-    if words.take("if i have", "i have"):
-        return _balance(words)
+    if indirect and words.take("if", "whether"):
+        expression = _expression(words)
+        words.need("is", "are")
+        return Question(expression, *_comparison(words))
+    if opening := words.take(*_SHARING):
+        division = share(words, opening.startswith("if "))
+        relation = words.need(*_RELATIONS)
+        return Question(division, relation, Expression(required_amount(words, division.total)))
+    if opening := words.take(
+        "if i have", "i have", "i've got", "if we have", "we have", "we've got", "there are"
+    ):
+        if "from" in words.tokens[words.index :] or "between" in words.tokens[words.index :]:
+            interval = activity_window(words)
+            words.take(".", ",")
+            return _ask_interval(words, interval)
+        return _inventory(words, opening)
+    if words.take("can i fit", "can we fit", "could i fit", "could we fit"):
+        interval, duration = fit_in_window(words)
+        return Question(interval, "at least", Expression(duration))
     if words.following not in ("i", "we") and words.take("do", "will"):
+        if "enough" in words.tokens[words.index :]:
+            total, required = supplies(words, give=True)
+            return Question(total, "at least", Expression(required))
         count = words.quantity()
         words.need(*_ITEMS)
         subtotal = _subtotal(words, count)
@@ -234,6 +315,9 @@ def _question(words: Words) -> Question:
         if not expression.op:
             raise Unsupported
         return Question(expression)
+    if words.take("can", "could"):
+        total, required = capacity(words)
+        return Question(total, "at least", Expression(required))
     if words.take("what time is it", "what time is", "what time will it be"):
         return Question(offset(words))
     if words.take("what's", "what is", "how much is", "calculate") or (indirect and words.take("what")):
@@ -265,6 +349,9 @@ def _question(words: Words) -> Question:
         relation, target = _comparison(words)
         return Question(interval, relation, target)
     if words.take(*_AVAILABILITY):
+        if words.take(*_GAP):
+            relation, target = _comparison(words)
+            return Question(time_range(words), relation, target)
         if "gap" in words.tokens[words.index :] and words.take("a"):
             target = Expression(words.quantity())
             words.need("gap")
@@ -272,22 +359,51 @@ def _question(words: Words) -> Question:
         relation, target = _comparison(words, availability=True)
         return Question(time_range(words), relation, target)
     if words.take("does"):
+        if "fit" in words.tokens[words.index :]:
+            interval, duration = fit_in_window(words, verb_after=True)
+            return Question(interval, "at least", Expression(duration))
         left = _expression(words)
         words.need("equal")
         return Question(left, "equal", _expression(words))
     if words.take("is", "are"):
+        if "enough" in words.tokens[words.index :] and "cover" not in words.tokens[words.index :]:
+            total, required = supplies(words)
+            return Question(total, "at least", Expression(required))
+        if words.take("the gap"):
+            return Question(time_range(words), *_comparison(words))
+        if words.following in ("rounds", "sessions", "sets", "shifts", "classes", "breaks", "lessons"):
+            n = words.number()
+            unit = words.word()
+            words.need("of")
+            duration = words.quantity()
+            if n % 1 or n <= 0 or duration.unit.domain != "duration" or duration.value <= 0:
+                raise Unsupported
+            words.need("each", "apiece")
+            question = Question(Repeated(unit, n, duration), *_comparison(words))
+            words.take("altogether", "in total", "total")
+            return question
         left = time_range(words) if words.first in ("between", "from") else _expression(words)
         relation, target = _comparison(words)
         return Question(left, relation, target)
-    interval, first, second = schedule(words)
+    timeline = schedule(words)
+    if isinstance(timeline, Deadline):
+        return Question(timeline)
+    return _ask_interval(words, *timeline)
+
+
+def _ask_interval(words: Words, interval: Interval, first: str = "", second: str = "") -> Question:
     if words.take("how much time", "how long", "how many minutes"):
         words.take(*_AVAILABILITY)
         relation, target = "", None
     else:
-        verb = words.need(*_AVAILABILITY, "is that", "is the gap")
-        relation, target = _comparison(words, availability=verb in _AVAILABILITY)
-    gap_scope(words, first, second)
-    return Question(interval, relation, target, events=(first, second))
+        verb = words.need(*_AVAILABILITY, "is that", "is it", "is the gap")
+        described = words.take(*_GAP)
+        relation, target = _comparison(words, availability=not described and verb in _AVAILABILITY)
+    if first:
+        gap_scope(words, first, second)
+    else:
+        words.take("left", "free", "to spare")
+    return Question(interval, relation, target, events=(first, second) if first else None)
 
 
 def _parse(text: str) -> tuple[Question, bool]:
@@ -297,7 +413,7 @@ def _parse(text: str) -> tuple[Question, bool]:
     words.take("please")
     words.take(".", "?")
     binary_only = False
-    if question.threshold is not None:
+    if question.threshold is not None or isinstance(question.expression, Deadline):
         binary_only = bool(words.take("just yes or no", "answer only yes or no", "yes or no only"))
         if not binary_only:
             words.take("start your answer with yes or no", "start with yes or no", "yes or no")
