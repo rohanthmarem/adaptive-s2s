@@ -1,0 +1,434 @@
+{
+  "artifacts": [
+    {
+      "mtime_utc": "2026-12-26T19:43:04Z",
+      "path": "experiments/reasoning/maptask_provenance.json",
+      "sha256": "aaa478d83b37a2576d38f8abee428a2f02f37f03ac2de57ee0aeab7098674317"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:47:09Z",
+      "path": "experiments/reasoning/maptask_context_protocol.json",
+      "sha256": "8778b8d250b3ac5aafb45a5d33d9f52cdf759ce5f62d689a13fe21695230aaca"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:48:15Z",
+      "path": "experiments/reasoning/maptask_context_inventory.json",
+      "sha256": "fa6c79fab1ea98aac489ade0f42bc1239a47bda5257bd13b913ec0d871902caa"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:49:36Z",
+      "path": "experiments/reasoning/maptask_context_features.json",
+      "sha256": "4443193be3f3ca72dc75f16eab8152f98e55aea6d3ba1aedd9cc0293d6ea6eb7"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:54:51Z",
+      "path": "experiments/reasoning/maptask_context_lock.json",
+      "sha256": "17561ea04724cd9cc8bc6351170ced5e23858220d8ac8f6f6d71b5bb419a91a0"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:55:04Z",
+      "path": "experiments/reasoning/maptask_context_dev.json",
+      "sha256": "a5a8c3bda42d4ad48b778dbda8de5d8ef42072baf986cfbf470708004de9b555"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:59:12Z",
+      "path": "experiments/reasoning/maptask_context_sensitivity.json",
+      "sha256": "d3d102f83083e46f400c3c045dba92116913c57a9ad23edf12e89a1629ae5c20"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:56:41Z",
+      "path": "scripts/maptask_context_sensitivity.py",
+      "sha256": "b8595640b14ff255d4406dac2c207bd9c9c1a9272d88b80add8b464ad34ffa6f"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:59:18Z",
+      "path": "scripts/maptask_context_audit.py",
+      "sha256": "8ac43a49f818790dd95867ac4d768b846a28c297d88c785510e4142f421472b7"
+    },
+    {
+      "mtime_utc": "2026-12-26T19:55:04Z",
+      "path": "out/maptask/context/metrics.json",
+      "sha256": "ec7483c9032524b0e2980da76a0e55f8778e94d47c61e104f5f24a58e104b5b7"
+    }
+  ],
+  "commands_serial": [
+    ".venv/bin/python -S -m scripts.maptask_context",
+    ".venv/bin/python -S -m scripts.maptask_context_cache",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit alpha157 full",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit alpha157 none",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit alpha157 gaps",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit alpha157 history",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit frames full",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit text none",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit text gaps",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit text history",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_fit text full",
+    ".venv/bin/python -S -m scripts.maptask_context_report --freeze",
+    ".venv/bin/python -S -m scripts.maptask_context_report --lock-sha 17561ea04724cd9cc8bc6351170ced5e23858220d8ac8f6f6d71b5bb419a91a0",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_sensitivity full",
+    "OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 .venv/bin/python -m scripts.maptask_context_sensitivity none",
+    ".venv/bin/python -S -m scripts.maptask_context_audit"
+  ],
+  "guards": {
+    "minimum_available_gb": 6.8,
+    "minimum_free_swap_mib": 750,
+    "peak_worker_mib": 176,
+    "pressure_allowed": [1, 2],
+    "sensitivity_batch_seconds_limit": 49,
+    "stop_swap_growth_mib": 16
+  },
+  "host": {
+    "linear_algebra_threads": 1,
+    "machine": "arm64",
+    "macos": "27.3",
+    "numpy": "2.5.5",
+    "processor": "Apple M5",
+    "python": "3.12.13",
+    "scipy": "1.18.1",
+    "swap_growth_stop_mib": 16,
+    "worker_rss_guard_mib": 176
+  },
+  "jobs": {
+    "primary": {
+      "fit_count": 54,
+      "iteration_limit_count": 43,
+      "jobs": {
+        "alpha157/full": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target",
+            "next_reply"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 200,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.03199711792860869,
+          "mtime_utc": "2026-12-26T19:53:14Z",
+          "peak_mib": 141.8,
+          "swap_growth_mib": 0,
+          "wall_seconds": 5.8885
+        },
+        "alpha157/gaps": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target",
+            "next_reply"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 200,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.04374866924203804,
+          "mtime_utc": "2026-12-26T19:53:31Z",
+          "peak_mib": 131.48,
+          "swap_growth_mib": 0,
+          "wall_seconds": 4.1631
+        },
+        "alpha157/history": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 149,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.04125959349762738,
+          "mtime_utc": "2026-12-26T19:53:35Z",
+          "peak_mib": 130.94,
+          "swap_growth_mib": 0,
+          "wall_seconds": 3.7935
+        },
+        "alpha157/none": {
+          "capped": [
+            "4",
+            "6",
+            "target"
+          ],
+          "iterations": {
+            "2": 195,
+            "4": 200,
+            "6": 200,
+            "8": 193,
+            "next_reply": 115,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.0024967968041398336,
+          "mtime_utc": "2026-12-26T19:53:27Z",
+          "peak_mib": 124.25,
+          "swap_growth_mib": 0,
+          "wall_seconds": 1.9845
+        },
+        "frames/full": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target",
+            "next_reply"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 200,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.04119439740900085,
+          "mtime_utc": "2026-12-26T19:53:40Z",
+          "peak_mib": 127.2,
+          "swap_growth_mib": 0,
+          "wall_seconds": 5.3604
+        },
+        "text/full": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target",
+            "next_reply"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 200,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.03145091903066193,
+          "mtime_utc": "2026-12-26T19:53:59Z",
+          "peak_mib": 126.97,
+          "swap_growth_mib": 0,
+          "wall_seconds": 7.5928
+        },
+        "text/gaps": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target",
+            "next_reply"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 200,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.07142341612484007,
+          "mtime_utc": "2026-12-26T19:53:46Z",
+          "peak_mib": 109.05,
+          "swap_growth_mib": 0,
+          "wall_seconds": 3.7335
+        },
+        "text/history": {
+          "capped": [
+            "2",
+            "4",
+            "6",
+            "8",
+            "target"
+          ],
+          "iterations": {
+            "2": 200,
+            "4": 200,
+            "6": 200,
+            "8": 200,
+            "next_reply": 147,
+            "target": 200
+          },
+          "max_abs_scaled_gradient": 0.021737057647444703,
+          "mtime_utc": "2026-12-26T19:53:52Z",
+          "peak_mib": 104.62,
+          "swap_growth_mib": 0,
+          "wall_seconds": 5.6944
+        },
+        "text/none": {
+          "capped": [],
+          "iterations": {
+            "2": 158,
+            "4": 168,
+            "6": 170,
+            "8": 169,
+            "next_reply": 93,
+            "target": 185
+          },
+          "max_abs_scaled_gradient": 0.009499288268438254,
+          "mtime_utc": "2026-12-26T19:53:42Z",
+          "peak_mib": 94.83,
+          "swap_growth_mib": 0,
+          "wall_seconds": 2.1382
+        }
+      },
+      "log": {
+        "mtime_utc": "2026-12-26T19:53:59Z",
+        "path": "out/maptask/context/scores/timings.jsonl",
+        "sha256": "5620a02352c8a419de77bab3b8790f17bf46eb53562e04c5ea8c1de21e410ff5"
+      },
+      "max_swap_growth_mib": 0,
+      "peak_mib": 141.8,
+      "serial_order": [
+        "alpha157/full",
+        "alpha157/none",
+        "alpha157/gaps",
+        "alpha157/history",
+        "frames/full",
+        "text/none",
+        "text/gaps",
+        "text/history",
+        "text/full"
+      ],
+      "wall_seconds_sum": 40.3489
+    },
+    "sensitivity": {
+      "fit_count": 12,
+      "iteration_limit_count": 1,
+      "jobs": {
+        "full": {
+          "capped": [
+            "2"
+          ],
+          "iterations": {
+            "2": 600,
+            "4": 473,
+            "6": 514,
+            "8": 496,
+            "next_reply": 258,
+            "target": 535
+          },
+          "max_abs_scaled_gradient": 0.010285858344382158,
+          "mtime_utc": "2026-12-26T19:57:57Z",
+          "peak_mib": 129.88,
+          "swap_growth_mib": 0,
+          "wall_seconds": 13.4701
+        },
+        "none": {
+          "capped": [],
+          "iterations": {
+            "2": 195,
+            "4": 202,
+            "6": 204,
+            "8": 193,
+            "next_reply": 115,
+            "target": 211
+          },
+          "max_abs_scaled_gradient": 0.007400076502774047,
+          "mtime_utc": "2026-12-26T19:57:59Z",
+          "peak_mib": 120.73,
+          "swap_growth_mib": 0,
+          "wall_seconds": 1.7393
+        }
+      },
+      "log": {
+        "mtime_utc": "2026-12-26T19:57:59Z",
+        "path": "out/maptask/context/sensitivity/timings.jsonl",
+        "sha256": "68eae9db02f3344b24e50baa397e166a3e89c7bbab98842df8a890514d9aea90"
+      },
+      "max_swap_growth_mib": 0,
+      "peak_mib": 129.88,
+      "serial_order": [
+        "full",
+        "none"
+      ],
+      "wall_seconds_sum": 15.2094
+    }
+  },
+  "new_downloads": 0,
+  "new_test_joins": 0,
+  "partitions": {
+    "dev": {
+      "context_exclusions": 0,
+      "counts": {
+        "broad_changed": 5401,
+        "broad_swapped": 5401,
+        "channels_perturbed": 10802,
+        "channels_prefix_checked": 10802,
+        "either_history": 5363,
+        "exact_changed": 2919,
+        "exact_swapped": 2922,
+        "partner_history": 5061,
+        "resolved": 5401,
+        "self_history": 4821
+      },
+      "source_exclusions": {
+        "bad_time_or_unit": 1,
+        "duration": 86,
+        "length": 1494,
+        "outside_source": 2
+      },
+      "source_truncated_frames": {}
+    },
+    "train": {
+      "context_exclusions": 0,
+      "counts": {
+        "channels_perturbed": 21162,
+        "channels_prefix_checked": 21162,
+        "either_history": 10481,
+        "partner_history": 9803,
+        "resolved": 10581,
+        "self_history": 9313
+      },
+      "source_exclusions": {
+        "bad_time_or_unit": 3,
+        "duration": 162,
+        "length": 3202,
+        "outside_source": 324
+      },
+      "source_truncated_frames": {
+        "q6ec2": [1921013, 16333713]
+      }
+    }
+  },
+  "score_only": [
+    ".venv/bin/python -S -m scripts.maptask_context_report --freeze",
+    ".venv/bin/python -S -m scripts.maptask_context_report --lock-sha 17561ea04724cd9cc8bc6351170ced5e23858220d8ac8f6f6d71b5bb419a91a0",
+    ".venv/bin/python -S -m scripts.maptask_context_audit"
+  ],
+  "selection": {
+    "membership_coefficient": 0,
+    "primary_maxiter": 200,
+    "prior_move_labels": false,
+    "sensitivity_after_dev": true,
+    "sensitivity_maxiter": 600,
+    "sensitivity_rule_keys": {
+      "recalibrated": "training_out_of_fold_reselection",
+      "rules": "original_fixed_costs_and_thresholds"
+    },
+    "training_utility": {
+      "ack_recall": 0.25,
+      "both_right": 0.4,
+      "request_recall": 0.35
+    }
+  },
+  "source": "HCRC Map Task Corpus",
+  "training_and_dev_only": true
+}
