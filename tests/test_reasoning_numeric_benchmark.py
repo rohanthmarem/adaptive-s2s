@@ -9,13 +9,27 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-from benchmark_reasoning_numeric import grade, matches, run_arm, signature
+from benchmark_reasoning_numeric import (
+    evaluation_path,
+    grade,
+    matches,
+    run_arm,
+    signature,
+)
 from reasoning_numeric_references import (
     Trial,
     counterfactuals,
     labeled_question,
     temperature,
 )
+
+
+@pytest.mark.parametrize("name", ["numeric", "confusion"])
+def test_replays_do_not_replace_the_original_measurements(name):
+    frozen = evaluation_path(name, False, None)
+    assert evaluation_path(name, True, None) != frozen
+    with pytest.raises(ValueError, match="overwrite"):
+        evaluation_path(name, True, frozen)
 
 
 @pytest.mark.parametrize(

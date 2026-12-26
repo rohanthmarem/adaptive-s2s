@@ -9,7 +9,13 @@ from pathlib import Path
 from time import perf_counter_ns
 
 from benchmark_reasoning import EXPERIMENT, describe_us, digest, source_hashes
-from benchmark_reasoning_numeric import count, grade, run_arm, signature
+from benchmark_reasoning_numeric import (
+    count,
+    evaluation_path,
+    grade,
+    run_arm,
+    signature,
+)
 from reasoning_confusions import Channel, gated, retention_threshold
 from reasoning_numeric_references import PUBLIC, clean_test_csv, labeled_question
 
@@ -263,10 +269,10 @@ def clean_only(rows):
     return groups
 
 
-def analyze():
+def analyze(*, replay=False):
     prior = json.loads((EXPERIMENT / "numeric_external.json").read_text())
-    if prior["source"]["reasoning_numeric.py"] != source_hashes()["reasoning_numeric.py"]:
-        raise ValueError("Parser changed")
+    if not replay and prior["source"]["reasoning_numeric.py"] != source_hashes()["reasoning_numeric.py"]:
+        raise ValueError("Parser changed. Use --replay for a separate post-freeze evaluation.")
     rows = fetch(SPEC["source"])
     clean = fetch(SPEC["clean_only"])
     previous = fetch(PUBLIC["timers"])
@@ -307,6 +313,7 @@ def analyze():
     if sum(f["test"] for f in folds) != len(rows):
         raise ValueError("Not all examples scored")
     return {
+        "post_freeze_replay": replay,
         "protocol": digest(PROTOCOL),
         "implementation": digest(Path(__file__)),
         "training": digest(Path(__file__).with_name("reasoning_confusions.py")),
@@ -324,10 +331,12 @@ def analyze():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--fetch", action="store_true", required=True)
-    p.add_argument("--output", type=Path, default=EXPERIMENT / "confusion_external.json")
+    p.add_argument("--replay", action="store_true")
+    p.add_argument("--output", type=Path)
     args = p.parse_args()
-    result = analyze()
-    args.output.write_text(json.dumps(result, sort_keys=True, indent=2, allow_nan=False) + "\n")
+    path = evaluation_path("confusion", args.replay, args.output)
+    result = analyze(replay=args.replay)
+    path.write_text(json.dumps(result, sort_keys=True, indent=2, allow_nan=False) + "\n")
     for cohort in ("all", "novel"):
         print(cohort, result["counts"][cohort]["asr"], result[cohort]["primary_uncertainty"])
         for m, details in result[cohort]["models"].items():

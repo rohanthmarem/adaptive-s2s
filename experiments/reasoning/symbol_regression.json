@@ -1,0 +1,60 @@
+{
+  "base": "83ac8f17ba6eaca5ec51ddab37c96eac7e2142d5",
+  "changed": {
+    "reasoning_evidence.py": "6c4ecbd0b64d4492371556f8dc0be23e6a0277981e57ee1e85644f7328ae7a3b",
+    "reasoning_language.py": "3e4986a9a20d57d783974bdf7894ff5e90aae1366ea9a7a19e23b44111d1c1b7",
+    "reasoning_learned.py": "b1b338f1fcfed353615ab3e16d643970f1d1d101df2324fa6dbc4c4ffb24fccb",
+    "reasoning_numeric.py": "aaa7bd6277bb66249c5801c0cef82aa0245f9a3bb47420ca0d89d2d27b40f06a",
+    "reasoning_quantity.py": "01e38168fe0ab3dca602b2d487bba5a1b64d9d62c77fd238656e1927fdd85ab5",
+    "reasoning_reliability.py": "f604d3a73cc24163420700354c1bfe03db648d6fd4ed460d416b903ad140c339"
+  },
+  "purpose": "post_freeze_regression",
+  "replay": {
+    "confusion": {
+      "command": "PYTHONPATH=src .venv/bin/python scripts/benchmark_reasoning_confusions.py --fetch --replay",
+      "non_timing_measures_identical": true,
+      "reference": "23a321d9c0f225be0265eb2dd1a2bc8fea5e1d23878fd231e8d8297296a56842",
+      "timing_us": {
+        "gated": {
+          "median_us": 9.625,
+          "n": 1640,
+          "p95_us": 61.833
+        },
+        "ungated": {
+          "median_us": 10.333,
+          "n": 1640,
+          "p95_us": 41.833
+        }
+      }
+    },
+    "numeric": {
+      "command": "PYTHONPATH=src .venv/bin/python scripts/benchmark_reasoning_numeric.py --fetch --replay",
+      "non_timing_measures_identical": true,
+      "reference": "dd30161669877fa44bcf36d3195aba3a5be44826c4985853e80a88eb12908a53",
+      "timing_us": {
+        "asr_transcription": {
+          "median_us": 17.396,
+          "n": 120,
+          "p95_us": 52.916
+        },
+        "formatted_transcription": {
+          "median_us": 24.416,
+          "n": 120,
+          "p95_us": 38.125
+        },
+        "transcription": {
+          "median_us": 25.209,
+          "n": 120,
+          "p95_us": 38.875
+        }
+      }
+    }
+  },
+  "source": "https://www.nist.gov/pml/owm/metric-si-prefixes",
+  "symbols": {
+    "baseline_failures": 32,
+    "current_failures": 0,
+    "test_sha256": "3d7b01418003ae1d5306906fd764f141f2cf7e58d5f787167a3dc8016f162585",
+    "tests": 66
+  }
+}

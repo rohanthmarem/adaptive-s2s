@@ -7,7 +7,15 @@ from fractions import Fraction
 
 from .reasoning import ReasoningPlan
 from .reasoning_program import Program, require
-from .reasoning_quantity import _UNITS, NUMBER, Quantity, Unit, Unsupported, Words
+from .reasoning_quantity import (
+    _UNITS,
+    NUMBER,
+    Quantity,
+    Unit,
+    Unsupported,
+    Words,
+    normalized_text,
+)
 
 _MEASURES = {key: u for key, u in _UNITS.items() if u.domain != "money"}
 
@@ -86,13 +94,12 @@ _HYPHEN = re.compile(
     r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b)"
 )
 _TOKENS = re.compile(r"[a-z]+(?:'[a-z]+)?|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|[-+*/%!?.,°]")
-_TRANSLATE = str.maketrans({"×": "*", "÷": "/", "−": "-", "’": "'"})
+_TRANSLATE = str.maketrans({"×": "*", "÷": "/", "−": "-"})
 _NUMERIC = re.compile(r"(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,4})?|\.[0-9]{1,4}")
 
 
 def _words(text):
-    require(isinstance(text, str) and 1 <= len(text) <= 320, "input")
-    s = _HYPHEN.sub(r"\1 ", text.lower().translate(_TRANSLATE)).strip()
+    s = _HYPHEN.sub(r"\1 ", normalized_text(text, 320).translate(_TRANSLATE)).strip()
     require(not re.search(r"\w-|-\s*-|[0-9]\.[0-9]+\.", s.rstrip(".?!")), "ambiguous_dash_or_decimal")
     ts = _TOKENS.findall(s)
     require(1 <= len(ts) <= 56 and "".join(ts) == "".join(s.split()), "unread_token")

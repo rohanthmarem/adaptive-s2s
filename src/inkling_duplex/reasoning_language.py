@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from .reasoning_clock import Clock, clock
 from .reasoning_program import Fact, Program, require
-from .reasoning_quantity import NUMBER, Quantity, Unit, Words
+from .reasoning_quantity import NUMBER, Quantity, Unit, Words, normalized_text
 
 
 def vocabulary(text: str) -> frozenset[str]:
@@ -223,8 +223,7 @@ def _fact(words: Words, previous: Token) -> Fact | None:
 
 
 def scan(text: str) -> Sentence:
-    require(1 <= len(text) <= 512, "length")
-    text = text.lower().replace("’", "'").strip()
+    text = normalized_text(text).strip()
     require(_NUMBER_SIGNAL.search(text), "no_quantity")
     suffix = _REQUEST.search(text)
     if suffix:

@@ -258,13 +258,16 @@ def input_errors(trials, observed):
     return errors
 
 
-def benchmark():
+def benchmark(*, replay=False):
     labels = json.loads(LABELS.read_text())
     source = source_hashes()
-    if labels["parser_sha256"] != source["reasoning_numeric.py"] or labels["protocol"] != digest(PROTOCOL):
-        raise ValueError("Changed parser or protocol")
+    if labels["protocol"] != digest(PROTOCOL):
+        raise ValueError("Changed protocol")
+    if not replay and labels["parser_sha256"] != source["reasoning_numeric.py"]:
+        raise ValueError("Parser changed. Use --replay for a separate post-freeze evaluation.")
     info = {
-        "parser_freeze": labels["parser_freeze"],
+        "reference_parser_freeze" if replay else "parser_freeze": labels["parser_freeze"],
+        "post_freeze_replay": replay,
         "labels": digest(LABELS),
         "source": source,
         "protocol": digest(PROTOCOL),
@@ -303,13 +306,23 @@ def benchmark():
     return info
 
 
+def evaluation_path(name, replay, requested):
+    frozen = EXPERIMENT / f"{name}_external.json"
+    path = requested or (EXPERIMENT / f"{name}_replay.json" if replay else frozen)
+    if replay and path.resolve() == frozen.resolve():
+        raise ValueError("Cannot overwrite frozen results with a replay")
+    return path
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--fetch", action="store_true", required=True)
-    p.add_argument("--output", type=Path, default=EXPERIMENT / "numeric_external.json")
+    p.add_argument("--replay", action="store_true")
+    p.add_argument("--output", type=Path)
     args = p.parse_args()
-    result = benchmark()
-    args.output.write_text(json.dumps(result, sort_keys=True, indent=2, allow_nan=False) + "\n")
+    path = evaluation_path("numeric", args.replay, args.output)
+    result = benchmark(replay=args.replay)
+    path.write_text(json.dumps(result, sort_keys=True, indent=2, allow_nan=False) + "\n")
     for name, report in {**result["timers"], "clinc": result["clinc"]}.items():
         for arm in ARMS:
             if arm in report and "groups" in report[arm]:

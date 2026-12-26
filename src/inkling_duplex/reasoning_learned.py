@@ -100,7 +100,7 @@ def decide(s: Sentence, model: Model, *, guard: bool = True, calibrated: bool = 
 
 def analyze(text: str, *, guard: bool = True, calibrated: bool = True) -> Decision:
     try:
-        require(1 <= len(text) <= 512 and "@" not in text, "input")
+        require(isinstance(text, str) and 1 <= len(text) <= 512 and "@" not in text, "input")
         for phrase, surface in _HOURS:
             text = re.sub(phrase, surface, text, flags=re.IGNORECASE)
         sentence = named_items(scan(text))

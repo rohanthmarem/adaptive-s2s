@@ -9,6 +9,24 @@ class Unsupported(ValueError):
     pass
 
 
+_SYMBOLS = frozenset(["mm", "cm", "km", "mL", "ml", "cL", "cl", "dL", "dl", "L", "l", "mg", "g", "kg", "ms"])
+_SYMBOL = re.compile(
+    r"(?<![a-z])(?:" + "|".join(sorted({s.lower() for s in _SYMBOLS})) + r")(?![a-z])",
+    re.IGNORECASE | re.ASCII,
+)
+_FACTORIAL = re.compile(r"(?<![\d.])[0-9]+\s*!")
+
+
+def normalized_text(text: str, limit: int = 512) -> str:
+    if not isinstance(text, str) or not 1 <= len(text) <= limit:
+        raise Unsupported("input")
+    if "!" in text and _FACTORIAL.search(text):
+        raise Unsupported("possible_factorial")
+    if not text.islower() and any(m[0] not in _SYMBOLS for m in _SYMBOL.finditer(text)):
+        raise Unsupported("symbol_case")
+    return text.lower().replace("’", "'")
+
+
 @dataclass(frozen=True)
 class Unit:
     domain: str
@@ -89,11 +107,10 @@ _HYPHEN = re.compile(
 
 class Words:
     def __init__(self, text: str):
-        if not 1 <= len(text) <= 512:
-            raise Unsupported
+        text = normalized_text(text)
         if "/" in text:
             raise Unsupported
-        text = text.lower().replace("’", "'").replace("×", "*").replace("÷", "/")
+        text = text.replace("×", "*").replace("÷", "/")
         text = re.sub(r"(?<![a-z])([ap])\.m\.(?=\s|$|[,?])", r"\1m", text)
         text = _SUFFIX.sub(" ", text)
         text = _HYPHEN.sub(r"\1 ", text)
