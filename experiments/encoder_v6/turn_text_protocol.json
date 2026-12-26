@@ -1,0 +1,122 @@
+{
+  "stage": "development",
+  "prior_readout": "dc9fda3945f7a9cd42831711f190395f84541b4fb7f1fc03b61839f625c00fa0",
+  "previous": "7a3cbbb635cfe3d2cb55708a4f1d1b6ea0d9565133eb62b4991033715f0da31b",
+  "reference": "https://aclanthology.org/2021.findings-emnlp.185/",
+  "model": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "files": {
+    "model.onnx": "4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474",
+    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+  },
+  "origin": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/onnx/model_qint8_arm64.onnx",
+  "inputs": {
+    "train": 10581,
+    "dev": 5401
+  },
+  "max_tokens": 128,
+  "context": "last_eight_completed_words_per_channel_within_6400ms",
+  "turn_text": [
+    "current",
+    "prior_and_current"
+  ],
+  "pooling": "attention_mask_mean_l2",
+  "batch_size": 1,
+  "acoustic_input": "out_of_fold_mapaction",
+  "acoustic_lock": "23f4a55526451dc48483f1f7730ba38ab114e18ca2338611d8e1d038727a7a4f",
+  "folds": {
+    "0": [],
+    "2": [
+      2,
+      6
+    ],
+    "4": [
+      4,
+      8
+    ]
+  },
+  "fit": {
+    "targets": [
+      "scope",
+      "conditional",
+      "next_reply"
+    ],
+    "loss": "sum_binary_log_loss",
+    "l2": 0.05,
+    "intercept": 0,
+    "max_iterations": 500,
+    "stop_norm": 0.0001,
+    "calibration": "out_of_fold_logistic_nonnegative_slopes",
+    "calibration_l2": 1,
+    "decision": "mapaction_calibrate",
+    "training_precision": 0.72
+  },
+  "models": {
+    "current": [
+      null,
+      [
+        "current"
+      ]
+    ],
+    "context": [
+      null,
+      [
+        "current",
+        "prior_and_current"
+      ]
+    ],
+    "existing": [
+      "full",
+      []
+    ],
+    "text": [
+      "text_context",
+      [
+        "current",
+        "prior_and_current"
+      ]
+    ],
+    "speech_current": [
+      "full",
+      [
+        "current"
+      ]
+    ],
+    "speech": [
+      "full",
+      [
+        "current",
+        "prior_and_current"
+      ]
+    ],
+    "raw": [
+      "raw",
+      [
+        "current",
+        "prior_and_current"
+      ]
+    ]
+  },
+  "primary": "speech",
+  "secondary": [
+    "query_filter_qwen",
+    "existing_filter_qwen",
+    "new_filter_permuted",
+    "permute_speech_exact",
+    "permute_prior"
+  ],
+  "reference_action": "existing",
+  "criterion": {
+    "pairs": "both_right_greater_than_existing",
+    "precision": 0.7,
+    "recall": 0.45,
+    "other_to_request": 0.1,
+    "instruction_to_request": 0.1,
+    "other_to_ack": 0.15
+  },
+  "draws": "maptask_open_report.paired",
+  "selection": "none",
+  "dev_seen": true,
+  "use_test": false,
+  "live": false
+}
