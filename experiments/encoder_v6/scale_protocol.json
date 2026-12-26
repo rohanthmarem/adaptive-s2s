@@ -1,0 +1,97 @@
+{
+  "reference": "unit232",
+  "candidate": "scale232",
+  "index_sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+  "reference_sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+  "shared_records": 383,
+  "records": {
+    "ami": 18,
+    "sbc": 19,
+    "ami_scenario": 83,
+    "coraal": 208,
+    "naturalvoices": 55
+  },
+  "seconds": {
+    "ami": 55383.04,
+    "sbc": 26588.159999999996,
+    "ami_scenario": 159267.84,
+    "coraal": 452459.5200000002,
+    "naturalvoices": 143764.48000000007
+  },
+  "shards": 99,
+  "windows": 163567,
+  "window_ms": 5120,
+  "train_args": [
+    "--pretrain-only",
+    "--width",
+    "384",
+    "--layers",
+    "12",
+    "--dropout",
+    "0.16",
+    "--pretrain-epochs",
+    "18",
+    "--lag",
+    "2",
+    "--seeds",
+    "17",
+    "--codes",
+    "256",
+    "--unit-weight",
+    "0.10"
+  ],
+  "evaluation": [
+    "paper_comparison.json",
+    "speaker",
+    "repeat_protocol.json"
+  ],
+  "controlled_difference": {
+    "width": [
+      320,
+      384
+    ],
+    "layers": [
+      9,
+      12
+    ]
+  },
+  "paper_repeats": [
+    20261227,
+    20261228,
+    20261229,
+    20261230
+  ],
+  "paper_heads": [
+    "clip",
+    "speaker"
+  ],
+  "eligibility": "separate_above_10M_experimental_ceiling",
+  "sizing": {
+    "max_deploy_parameters": 10000000,
+    "max_int8_bytes": 12000000,
+    "max_p50_ms": 3,
+    "lookahead": 0
+  },
+  "development": {
+    "arms": [
+      "partial232",
+      "scale_partial232"
+    ],
+    "frozen_layers": [
+      6,
+      8
+    ],
+    "pool_width": 384,
+    "seeds": [
+      17,
+      29,
+      43
+    ]
+  },
+  "causal_validation": [
+    "ami_events",
+    "turn_boundaries",
+    "held_speakers",
+    "quantized_replay"
+  ]
+}
