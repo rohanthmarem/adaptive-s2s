@@ -51,7 +51,7 @@ def stable_preflight(contour=False):
 
 
 def guard(script, args, seconds, cap):
-    contour = script == "action_transfer_contour.py"
+    contour = script in {"action_transfer_contour.py", "action_transfer_exposure.py"}
     if not contour and script not in {
         "action_transfer_draft.py",
         "action_transfer_readout.py",
