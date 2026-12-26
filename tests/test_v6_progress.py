@@ -348,3 +348,14 @@ def test_distillation_requires_the_trained_for_longer_control(report):
     del rows[candidate]
     with pytest.raises(ValueError):
         report.scale_section(packed)
+
+
+def test_pruning_tracks_routes_and_never_scores_emotions_from_cosine(report):
+    result = report.read("pruning")
+    panel = report.prune_section(result)
+    assert panel["unit"] == "cosine"
+    assert panel["metrics"] == ["Combined", "State", "80 ms change"]
+    assert len(panel["rows"]) == 3
+    result["audit"]["greedy"]["score"] -= .1
+    with pytest.raises(ValueError, match="pruning"):
+        report.prune_section(result)

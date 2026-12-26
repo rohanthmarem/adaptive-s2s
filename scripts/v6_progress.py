@@ -183,6 +183,24 @@ def qwen_sections(report, split="dev"):
     return panels
 
 
+def prune_section(data):
+    settings = read("pruning_protocol")
+    if data["protocol"] != hashlib.sha256((ROOT / "pruning_protocol.json").read_bytes()).hexdigest():
+        raise ValueError("Inconsistent pruning protocol")
+    entries = []
+    for name, label in (("prefix", "First six"), ("even", "Evenly spaced"), ("greedy", "Selected six")):
+        path = data["routes"][name]
+        item = data["audit"][name]
+        expected = sum(weight * item[k] for k, weight in settings["metric"].items())
+        if (len(path) != settings["layers"] or sorted(set(path)) != path or min(path) < 0
+                or max(path) >= settings["initial_layers"] or not math.isclose(expected, item["score"])):
+            raise ValueError("Invalid pruning comparison")
+        entries.append(row(name, [item["score"], item["centered_cosine"], item["tick_delta_cosine"]],
+                           label=label, detail="Blocks " + ", ".join(str(k + 1) for k in path), signed=True))
+    return {"id": "prune", "label": "Six layers", "unit": "cosine",
+            "rows": entries, "metrics": ["Combined", "State", "80 ms change"]}
+
+
 def capacity_section(reports):
     parts = ("mean", "cremad", "ravdess")
     entries = []
@@ -749,7 +767,7 @@ def packed_section(doc):
 
 
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "linear", "fine"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "prune", "linear", "fine"),
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
@@ -786,6 +804,8 @@ def panels():
     sized = [read(name) for name in ("capacity", "capacity_medium") if (ROOT / f"{name}.json").exists()]
     if sized:
         result.append(capacity_section(sized))
+    if (ROOT / "pruning.json").exists():
+        result.append(prune_section(read("pruning")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
