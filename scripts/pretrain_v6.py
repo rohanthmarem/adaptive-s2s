@@ -175,4 +175,7 @@ if __name__ == "__main__":
     options.init = init
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
-    train_v6.main(options)
+    if options.pretrain_only:
+        train_v6.finish(options)
+    else:
+        train_v6.main(options)

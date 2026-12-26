@@ -32,3 +32,19 @@ def test_colab_verifies_all_artifacts(validate, tmp_path):
         validate(tmp_path, "a")
     model.write_bytes(b"weights")
     validate(tmp_path, "a")
+
+
+def test_ssl_only_never_includes_emotion_labels_or_conversation_labels(validate, tmp_path, capsys):
+    from argparse import Namespace
+
+    from run_v6_colab import launch
+
+    ssl = tmp_path / "shards"
+    ssl.mkdir()
+    (ssl / "ssl.json").write_text(json.dumps({"shards": [{"path": "unit.npz"}]}))
+    args = Namespace(out=tmp_path, run="isolated", training=["--", "--pretrain-only"], gpu="T4",
+                     data=tmp_path / "absent.npz", init=None, ssl=ssl, spans=None, preview=True)
+    launch(args, tmp_path)
+    command = capsys.readouterr().out
+    assert "development.npz" not in command and "spans.npz" not in command
+    assert "unit.npz" in command and "--pretrain-only" in command

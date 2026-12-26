@@ -51,8 +51,12 @@ def launch(args, directory):
         "colab-pool", "run", "--account", "auto", "--session", f"v6-{args.run}", "--gpu", args.gpu,
         "--upload", f"{package}:/content/adaptive_s2s",
     ]
-    for local, remote in uploads(args.data, "development.npz", directory):
-        command.extend(["--upload", f"{local}:/content/{remote}"])
+    if "--pretrain-only" in args.training:
+        if not args.ssl or args.spans:
+            raise ValueError("Pretraining alone requires unlabeled shards and no labeled spans")
+    else:
+        for local, remote in uploads(args.data, "development.npz", directory):
+            command.extend(["--upload", f"{local}:/content/{remote}"])
     if args.spans:
         for local, remote in uploads(args.spans, "spans.npz", directory):
             command.extend(["--upload", f"{local}:/content/{remote}"])

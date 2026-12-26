@@ -338,6 +338,7 @@ def parse(pretraining=False):
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--init", type=Path)
     if pretraining:
+        p.add_argument("--pretrain-only", action="store_true")
         p.add_argument("--index", type=Path, default=Path("ssl.json"))
         p.add_argument("--lag", type=int, choices=(0, 1, 2), default=2)
         p.add_argument("--pretrain-epochs", type=int, default=12)
@@ -362,6 +363,10 @@ def main(args):
         if args.control:
             train(argparse.Namespace(**(vars(args) | {"name": args.name + "_control", "teacher_weight": 0.0})),
                   data, training, development, seed)
+    finish(args)
+
+
+def finish(args):
     if args.job:
         outputs = {p.name: digest(p) for p in args.out.iterdir() if p.is_file() and p.name != "complete.json"}
         (args.out / "complete.json").write_text(json.dumps({"job": args.job, "outputs": outputs}, indent=2))
