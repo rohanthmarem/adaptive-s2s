@@ -1,0 +1,148 @@
+{
+  "corpus_sha256": "91046e0c895e957266db7cb880148728112f6ffa4a57ff76427601738a174783",
+  "frozen_binary_protocol": "9f1fa3e9ee21d645bdf63e73092b974f9aa0a7c1e76cc5493d19e1db2384cab0",
+  "frozen_binary_development": "24533f4b983ae3b893d0c8a3b978fec579932237247e9e43e29cd1a6c6f7c30d",
+  "scope": "observed_alternative_dialogue_acts_with_rejection",
+  "allowed": [
+    "train",
+    "dev"
+  ],
+  "classes": {
+    "request": [
+      "align",
+      "check"
+    ],
+    "acknowledge": [
+      "acknowledge"
+    ],
+    "other": "all_remaining_corpus_labels_including_uncodable"
+  },
+  "evidence": {
+    "map_task_intonation": "https://www.isca-archive.org/icslp_1996/taylor96_icslp.html",
+    "prosodic_dialogue_act_classification": "https://arxiv.org/abs/cs/0006024",
+    "out_of_scope_intent_detection": "https://aclanthology.org/D19-1131/",
+    "risk_coverage": "https://proceedings.mlr.press/v97/geifman19a.html",
+    "posthoc_calibration": "https://proceedings.mlr.press/v70/guo17a.html",
+    "grouped_observations": "https://arxiv.org/abs/2306.06342"
+  },
+  "inputs": [
+    "text",
+    "text_duration_role",
+    "frames",
+    "alpha157"
+  ],
+  "features": "unchanged_binary_design_normalized_per_head_per_fit_quad_subset",
+  "cross_fit": {
+    "held_out_train_quads": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "holdout_unit": "quad_with_all_speakers_and_maps",
+    "fit_unit": "other_three_training_quads",
+    "calibration_inputs": "one_out_of_fold_logit_per_train_clip_per_head",
+    "evaluation_ensemble": "arithmetic_mean_of_four_raw_logit_vectors_before_calibration",
+    "training_fit": "train_only",
+    "dev": "descriptive_only_post_declaration"
+  },
+  "fit": {
+    "kind": "class_balanced_binary_logistic",
+    "optimizer": "L-BFGS-B",
+    "l2_penalty": 1,
+    "max_iterations": 340,
+    "ftol": 1e-8,
+    "maxcor": 5,
+    "failures": "keep_finite_iteration_capped_fits_and_report"
+  },
+  "heads": {
+    "scope": "request_or_acknowledge_vs_other",
+    "choice": "request_vs_acknowledge_on_scope_only",
+    "paired": "choice_plus_training_match_importance",
+    "request": "request_vs_all_only_alpha157",
+    "acknowledge": "acknowledge_vs_all_only_alpha157"
+  },
+  "paired_weights": {
+    "balanced_empirical": 0.65,
+    "uniform_matched_training_members": 0.35,
+    "total_mass": "in_scope_fit_count",
+    "match": "binary_protocol_primary"
+  },
+  "calibration": {
+    "kind": "affine_sigmoid_nonnegative_slope",
+    "slope_l2_penalty": 1,
+    "intercept_penalty": 0,
+    "loss": "ordinary_log_likelihood",
+    "choice_and_paired": "fit_only_in_scope_oof_margins",
+    "others": "fit_all_oof_margins",
+    "claim": "empirical_held_group_calibration_no_conformal_guarantee"
+  },
+  "policies": {
+    "joint": "P(scope)*[P(paired),1-P(paired)]",
+    "ordinary": "P(scope)*[P(choice),1-P(choice)]",
+    "direct": "P(request),P(acknowledge)_alpha157_only",
+    "threshold_only": "P(choice),1-P(choice)_alpha157_only",
+    "frozen_binary": "exact_saved_scores_threshold_zero_no_abstention"
+  },
+  "cutoffs": {
+    "fit": "training_oof_calibrated_scores_only",
+    "budgets": [
+      0.01,
+      0.02,
+      0.04,
+      0.05,
+      0.1
+    ],
+    "main": 0.04,
+    "request": "max_empirical_upper_cut_on_nonrequests_other_and_instruction",
+    "acknowledge": "max_empirical_upper_cut_on_other_and_request",
+    "rule": "sort_descending_take_zero_based_floor_budget_times_count_strictly_above",
+    "action": "one_passing_class_else_highest_exceedance_ratio_if_both_pass_else_abstain",
+    "comparative_tie": "abstain"
+  },
+  "metrics": {
+    "main": "explicit_both_correct_on_matched_target_pairs",
+    "abstention": "no_credit_in_matched_pairs_or_class_recall",
+    "rank": "continuous_request_score_ties_half",
+    "off_target": "requests_on_other_human_acts",
+    "false_positive": "requests_on_nonrequests",
+    "precision": "request_true_positives_over_request_actions",
+    "risk": "wrong_actions_over_nonabstained",
+    "coverage": "actions_over_all_moves",
+    "checks": [
+      "both_correct_speaker_cluster_delta_vs_binary",
+      "same_dialogue",
+      "no_overlap",
+      "duration_caliper_1.25",
+      "drop_two_most_frequent_training_matched_surfaces",
+      "per_act_false_activation",
+      "per_group_risk",
+      "risk_coverage_at_all_budgets",
+      "in_scope_recall",
+      "request_auc",
+      "request_brier"
+    ]
+  },
+  "main": {
+    "input": "alpha157",
+    "policy": "joint",
+    "budget": 0.04
+  },
+  "decision": {
+    "purpose": "candidate_for_subsequent_independent_validation_only",
+    "off_target_max": 0.05,
+    "nonrequest_false_positive_max": 0.05,
+    "instruction_false_positive_max": 0.05,
+    "minimum_request_recall": 0.45,
+    "minimum_absolute_both_correct_gain": 0.05
+  },
+  "limitations": [
+    "dev_exposed_during_prior_binary_work",
+    "known_corpus_other_acts_only",
+    "no_unknown_intent_guarantee",
+    "only_four_training_quads",
+    "no_live_policy_change",
+    "no_speaker_or_history_features",
+    "no_encoder_inference_in_probe_timing"
+  ]
+}
