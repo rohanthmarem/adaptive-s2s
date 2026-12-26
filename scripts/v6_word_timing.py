@@ -39,7 +39,7 @@ def run(args):
     x, z = panel_data(a, args.model), panel_data(b, args.model)
     width = x.size(1)
     used = {}
-    for label, window, model in heads(args.vocabulary, args.model, a):
+    for label, window, model in heads(args.vocabulary, args.model, a.panel.sha):
         if label in STUDY:
             used[label] = (smoothed_ids(x, window, model)[..., None], smoothed_ids(z, window, model)[..., None],
                            len(model["values"]))

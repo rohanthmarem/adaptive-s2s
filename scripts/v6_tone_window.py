@@ -55,7 +55,7 @@ def choose(report):
     return {"best": min(eligible)[2], "candidates": result}
 
 
-def heads(path, model, train):
+def heads(path, model, train_sha):
     reference = PROTOCOL.with_name("erasure117.json")
     records = json.loads(reference.read_text())
     if (records["removal"] != digest(PROTOCOL.with_name(SPEC["protocol"]))
@@ -67,7 +67,7 @@ def heads(path, model, train):
         if digest(head_path) != records["encoders"][key]["head"]:
             raise ValueError("Tone vocabulary has changed")
         head = torch.load(head_path, weights_only=True, map_location="cpu")
-        if (head["encoder_sha"] != digest(model) or head["ami_train"] != train.panel.sha
+        if (head["encoder_sha"] != digest(model) or head["ami_train"] != train_sha
                 or head["lag"] != DELAY or head["removal"] != records["removal"]):
             raise ValueError("Different encoder, teams or alignment")
         for width in SPEC["windows"]:
@@ -108,7 +108,7 @@ def run(args):
         panels.append((a, b))
     if set(panels[0][0].vocab) & set(panels[1][0].vocab):
         raise ValueError("Training words overlap")
-    candidates = list(heads(args.vocabulary, args.model, a))
+    candidates = list(heads(args.vocabulary, args.model, a.panel.sha))
     report = {"protocol": digest(PROTOCOL), "split": "validation", "encoder": digest(args.model),
               "train": a.panel.sha, "held": b.panel.sha,
               "lexical": lexical(panels, candidates, args.model)}

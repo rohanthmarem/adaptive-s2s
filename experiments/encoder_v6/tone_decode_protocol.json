@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "tone_window_protocol.json",
+  "encoder": "plain117_17",
+  "input": "A sequence of 256-valued tone IDs, one every 80 ms, two-tick delay",
+  "conditions": ["base_1", "mean_1", "mean_4", "mean_8"],
+  "training": {
+    "supervised": {"actors": 1, "posteriors": 0, "conversations": 0},
+    "distilled": {"actors": 0, "posteriors": 0.6, "conversations": 0.4},
+    "hybrid": {"actors": 0.5, "posteriors": 0.25, "conversations": 0.25}
+  },
+  "labels": {"cremad": {"listener": 0.5, "acted": 0.5}, "ravdess": {"acted": 1}},
+  "loss": "Eight-way cross entropy with equal weight for each acted corpus and separate weight for AMI. AMI targets are calibrated full-precision model predictions and only assess fidelity.",
+  "l2": 0.00001,
+  "max_steps": 150,
+  "conversation_ticks": [8, 16, 32, 64],
+  "eval": "Development on disjoint speakers or AMI teams, comparison with the calibrated full model, and shuffling within speaker and text.",
+  "selection": "Lowest development AMI mean KL among decoders with at most 3 points of masked class accuracy loss per corpus and 3 points of measured majority listener accuracy loss, relative to full precision. No live promotion from this test.",
+  "sequence": "Mean per-code learned logit vector over the received prefix from the first valid ID. Averages computed before assignment use past ticks only. End-of-clip metrics use no silence flush.",
+  "limitations": "The actor head fits acted labels, so evaluation here does not measure spontaneous emotion recognition. KL uses model targets and cannot establish their correctness."
+}
