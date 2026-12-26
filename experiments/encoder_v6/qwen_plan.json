@@ -1,0 +1,64 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "embedding_dimension": 1024,
+  "audio_start_pad_end": [
+    248070,
+    248076,
+    248071
+  ],
+  "architecture": "v6_uniform4_soft_prefix_frozen_lm",
+  "inputs": [
+    "text",
+    "role",
+    "alpha157"
+  ],
+  "target": "A_check_or_align_B_acknowledge",
+  "ablations": [
+    "text_without_audio",
+    "permuted_same_text_role",
+    "same_length_zero_content",
+    "untrained_projector"
+  ],
+  "test_only_after_freeze": true,
+  "narrow_task_only": true,
+  "transformers": "5.27.1",
+  "system_prompt": "Reply with one letter. A if the speaker checks for confirmation, B if they acknowledge.",
+  "roles": {
+    "g": "Giver",
+    "f": "Follower"
+  },
+  "pad": 248044,
+  "choices": [
+    32,
+    33
+  ],
+  "seed": 17,
+  "chunk_width": 324,
+  "projector_hidden": 256,
+  "epochs": 3,
+  "batch": 40,
+  "lr": 0.00025,
+  "decay": 0.01,
+  "pair_weight": 0.5,
+  "ce_weight": 0.3,
+  "normalization": "train_scorable_chunks_only",
+  "optimization": "adamw_class_balanced_bce_plus_pair_and_next_token",
+  "selection": [
+    "matched_strict_both",
+    "matched_rank",
+    "balanced_accuracy"
+  ],
+  "threshold": 0,
+  "primary_control": "text_without_audio",
+  "shuffled_seed": 17,
+  "splits": [
+    "train",
+    "dev",
+    "test"
+  ],
+  "export": "fold_zscore_into_first_layer",
+  "stats": "speaker_and_group_clustered_deltas",
+  "abstain": "never_used_for_live_open_world",
+  "control_scope": "conditional_binary_first_token_only"
+}
