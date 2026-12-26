@@ -3,6 +3,7 @@ import json
 import re
 from collections import Counter
 from hashlib import sha256
+from math import ceil
 from pathlib import Path
 from statistics import median
 
@@ -17,6 +18,7 @@ from inkling_duplex.llm import Turn, render_prompt
 
 ARMS = ("loop", "optimized")
 COMPARISONS = {
+    "q4-prefill": ("q4_loop4", "q4_loop4"),
     "q2-placement": ("q2_equal_budget_loop", "q2_equal_budget_optimized"),
     "q4-placement": ("q4_loop8", "q4_equal_budget_optimized"),
     "q4-vs-q2": ("q4_loop4", "q2_equal_budget_optimized"),
@@ -85,7 +87,7 @@ def frozen_inputs(path):
     return cases, prompts
 
 
-def arm_options(directory, plan, model, port, *, controls=None, parity=False):
+def arm_options(directory, plan, model, port, *, cache="append", controls=None, parity=False):
     options = [
         "--out",
         str(directory),
@@ -96,7 +98,7 @@ def arm_options(directory, plan, model, port, *, controls=None, parity=False):
         "--port",
         str(port),
         "--cache",
-        "append",
+        cache,
         "--cache-mib",
         str(plan["cache_mib"]),
         "--host-expert-layers",
@@ -112,6 +114,11 @@ def arm_options(directory, plan, model, port, *, controls=None, parity=False):
 
 def read_rows(path):
     return list(map(json.loads, path.read_text().splitlines()))
+
+
+def p95(values):
+    ordered = sorted(values)
+    return ordered[ceil(0.95 * len(ordered)) - 1]
 
 
 def pair_timings(before, after, prompts):
@@ -157,6 +164,7 @@ def timing_summary(pairs):
         result[arm] = {
             "prefix_hits": sum(r["server"]["cache_n"] == r["prefix_tokens"] for r in rows),
             "median_s": {field: median(r[field] for r in rows) for field in TIMES},
+            "p95_s": {field: p95(r[field] for r in rows) for field in TIMES},
             "median_decode_tokens": median(r["server"]["predicted_n"] for r in rows),
         }
     return result
@@ -190,15 +198,21 @@ def benchmark(args):
     }
     plans = json.loads(MANIFEST.read_text())["predicted_allocations"]
     plans = {arm: plans[name] for arm, name in selected.items()}
+    cache = {"loop": "checkpoint" if args.comparison == "q4-prefill" else "append", "optimized": "append"}
     report = {
         "comparison": args.comparison,
+        "cache": cache,
+        "p95_method": "nearest_rank",
         "arms": selected,
         "controls": len(cases),
         "scheduling_checks": len(checks),
         "live_rounds": args.rounds,
         "plans": plans,
         "commands": {
-            arm: benchmark_command(arm_options(args.out / arm, plan, models[arm], args.port), append_prefill=True)
+            arm: benchmark_command(
+                arm_options(args.out / arm, plan, models[arm], args.port, cache=cache[arm]),
+                append_prefill=cache[arm] == "append",
+            )
             for arm, plan in plans.items()
         },
     }
@@ -216,7 +230,13 @@ def benchmark(args):
         for arm in ARMS if turn % 2 == 0 else reversed(ARMS):
             directory = args.out / (f"controls-{arm}" if quality else f"live-{turn}-{arm}")
             options = arm_options(
-                directory, plans[arm], models[arm], args.port, controls=selection if quality else None, parity=turn == 0
+                directory,
+                plans[arm],
+                models[arm],
+                args.port,
+                cache=cache[arm],
+                controls=selection if quality else None,
+                parity=turn == 0,
             )
             run_benchmark(options, scheduling=check_prompts if quality else ())
             observations[directory.name] = verify_server((directory / "server.log").read_text(), plans[arm])
@@ -258,7 +278,7 @@ def main():
         "--comparison",
         choices=COMPARISONS,
         default="q2-placement",
-        help="Compare within one quantization and expert budget, or Q4 loop4 vs optimized Q2 with different budgets.",
+        help="Compare Q4 committed prefixes, matched placement budgets, or Q4 loop4 vs optimized Q2.",
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--controls", type=Path, default=ARTIFACTS / "phase4-rows.json")

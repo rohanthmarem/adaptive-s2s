@@ -223,7 +223,7 @@ def run_benchmark(args, *, scheduling=()):
             summary["prime_s"] = monotonic() - started
 
         def record(identifier, prompt, **fields):
-            if append:
+            if args.cache in {"checkpoint", "append"}:
                 started = monotonic()
                 fields["prefix_tokens"] = llm.prime_prefix(committed_prefix(prompt))
                 fields["prime_s"] = monotonic() - started
@@ -306,9 +306,9 @@ def argument_parser():
     parser.add_argument("--max-tokens", type=int, default=56)
     parser.add_argument(
         "--cache",
-        choices=("off", "slot", "prime", "unquoted", "partial", "append"),
+        choices=("off", "slot", "prime", "unquoted", "partial", "checkpoint", "append"),
         default="prime",
-        help="Append primes each committed history and user marker. Partial and unquoted prefill all but the last ASR word.",
+        help="Checkpoint and append prime committed history before every reply. Only checkpoint adds the four filler tokens.",
     )
     parser.add_argument("--controls", type=Path, help="Held-out prompts from decode_controls.py prepare.")
     parser.add_argument("--lora-scale", type=float, choices=(0.0, 1.0), default=1.0)
