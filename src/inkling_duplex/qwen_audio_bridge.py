@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import torch
+from torch import Tensor, nn
+
+from adaptive_s2s.audio_hnet import (
+    CHUNK_SCALARS,
+    CausalAudioHNet,
+    ChunkOutput,
+    UniformTickChunker,
+)
+
+QWEN35_MODEL_ID = "Qwen/Qwen3.5-9B"
+QWEN35_AUDIO_START_ID = 248070
+QWEN35_AUDIO_END_ID = 248071
+QWEN35_AUDIO_PAD_ID = 248076
+
+QWEN35_LORA_TARGET_SUFFIXES = (
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "in_proj_b",
+    "in_proj_a",
+    "out_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj",
+)
+
+
+@dataclass(frozen=True)
+class BridgeConfig:
+    encoder_width: int = 320
+    llm_dim: int = 4096
+    projector_hidden: int = 1024
+    chunker_kind: str = "uniform"
+    uniform_stride: int = 4
+    hnet_target_ratio: float = 4.0
+    hnet_max_chunk_ticks: int = 12
+    audio_start_id: int = QWEN35_AUDIO_START_ID
+    audio_end_id: int = QWEN35_AUDIO_END_ID
+    audio_pad_id: int = QWEN35_AUDIO_PAD_ID
+
+    def __post_init__(self):
+        if self.encoder_width < 1 or self.llm_dim < 1 or self.projector_hidden < 1:
+            raise ValueError("Dimensions must be positive")
+        if self.chunker_kind not in {"uniform", "hnet"}:
+            raise ValueError("chunker_kind must be 'uniform' or 'hnet'")
+
+
+def resolve_qwen35_hidden_size(model: nn.Module) -> int:
+    cfg = getattr(model, "config", None)
+    if cfg is None:
+        raise ValueError("Model has no config attribute")
+    text_cfg = getattr(cfg, "text_config", None)
+    if text_cfg is not None and hasattr(text_cfg, "hidden_size"):
+        return int(text_cfg.hidden_size)
+    if hasattr(cfg, "hidden_size"):
+        return int(cfg.hidden_size)
+    raise ValueError("Cannot determine hidden_size from model config")
+
+
+def resolve_qwen35_lora_targets(model: nn.Module) -> list[str]:
+    linear_suffixes: set[str] = set()
+    for name, module in model.named_modules():
+        if isinstance(module, nn.Linear):
+            linear_suffixes.add(name.rsplit(".", 1)[-1])
+    matched = [s for s in QWEN35_LORA_TARGET_SUFFIXES if s in linear_suffixes]
+    if not matched:
+        raise ValueError("No Qwen3.5 LoRA target linear layers found")
+    return matched
+
+
+def resolve_audio_token_ids(tokenizer: Any) -> tuple[int, int, int]:
+    vocab = tokenizer.get_vocab() if hasattr(tokenizer, "get_vocab") else {}
+    pairs = (
+        ("<|audio_start|>", QWEN35_AUDIO_START_ID),
+        ("<|audio_pad|>", QWEN35_AUDIO_PAD_ID),
+        ("<|audio_end|>", QWEN35_AUDIO_END_ID),
+    )
+    resolved: list[int] = []
+    for token_str, expected_id in pairs:
+        if token_str in vocab:
+            tid = int(vocab[token_str])
+        elif hasattr(tokenizer, "convert_tokens_to_ids"):
+            raw = tokenizer.convert_tokens_to_ids(token_str)
+            tid = int(raw) if isinstance(raw, int) and raw >= 0 else expected_id
+        else:
+            tid = expected_id
+        resolved.append(tid)
+    return resolved[0], resolved[1], resolved[2]
+
+
+class AudioSoftTokenProjector(nn.Module):
+    def __init__(self, encoder_width: int, llm_dim: int, hidden_dim: int = 1024):
+        super().__init__()
+        self.encoder_width = int(encoder_width)
+        self.in_dim = self.encoder_width + CHUNK_SCALARS
+        self.llm_dim = int(llm_dim)
+        self.hidden_dim = int(hidden_dim)
+        self.fc1 = nn.Linear(self.in_dim, self.hidden_dim)
+        self.act = nn.GELU()
+        self.norm = nn.LayerNorm(self.hidden_dim)
+        self.fc2 = nn.Linear(self.hidden_dim, self.llm_dim)
+        nn.init.normal_(self.fc2.weight, mean=0.0, std=0.02)
+        nn.init.zeros_(self.fc2.bias)
+        self.noisy_token = nn.Parameter(torch.zeros(1, 1, self.llm_dim))
+        nn.init.normal_(self.noisy_token, mean=0.0, std=0.02)
+
+    def forward(self, chunk_embeddings: Tensor) -> Tensor:
+        if chunk_embeddings.size(-1) != self.in_dim:
+            raise ValueError(f"Expected chunk dim {self.in_dim}, got {chunk_embeddings.size(-1)}")
+        return self.fc2(self.norm(self.act(self.fc1(chunk_embeddings))))
+
+
+class Qwen35AudioBridge(nn.Module):
+    def __init__(self, cfg: BridgeConfig):
+        super().__init__()
+        self.cfg = cfg
+        if cfg.chunker_kind == "uniform":
+            self.chunker: nn.Module = UniformTickChunker(width=cfg.encoder_width, stride=cfg.uniform_stride)
+        else:
+            self.chunker = CausalAudioHNet(
+                width=cfg.encoder_width,
+                target_ratio=cfg.hnet_target_ratio,
+                max_chunk_ticks=cfg.hnet_max_chunk_ticks,
+            )
+        self.projector = AudioSoftTokenProjector(
+            encoder_width=cfg.encoder_width,
+            llm_dim=cfg.llm_dim,
+            hidden_dim=cfg.projector_hidden,
+        )
+
+    def encode_chunks(
+        self,
+        hidden: Tensor,
+        valid_ticks: Tensor | None = None,
+        energy: Tensor | None = None,
+        snr: Tensor | None = None,
+        *,
+        noisy_mask: Tensor | None = None,
+        reconstruct: bool = False,
+    ) -> tuple[Tensor, Tensor, ChunkOutput, Tensor | None]:
+        if isinstance(self.chunker, CausalAudioHNet):
+            chunk_out, recon = self.chunker(
+                hidden, valid_ticks=valid_ticks, energy=energy, snr=snr, reconstruct=reconstruct
+            )
+        else:
+            chunk_out = self.chunker(hidden, valid_ticks=valid_ticks, energy=energy, snr=snr)
+            recon = None
+
+        if chunk_out.embeddings.size(1) == 0:
+            soft = hidden.new_zeros((hidden.size(0), 0, self.cfg.llm_dim))
+            return soft, chunk_out.valid_chunks, chunk_out, recon
+
+        soft = self.projector(chunk_out.embeddings)
+        valid_chunks = chunk_out.valid_chunks.clone()
+        if noisy_mask is not None and bool(noisy_mask.any().item()):
+            soft = soft.clone()
+            for i in range(hidden.size(0)):
+                if bool(noisy_mask[i].item()):
+                    soft[i, 0] = self.projector.noisy_token[0, 0].to(dtype=soft.dtype, device=soft.device)
+                    valid_chunks[i, :] = False
+                    valid_chunks[i, 0] = True
+        return soft, valid_chunks, chunk_out, recon
+
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "config": self.cfg.__dict__,
+                "state_dict": self.state_dict(),
+            },
+            path,
+        )
+
+    @classmethod
+    def load(cls, path: Path, map_location: str = "cpu") -> Qwen35AudioBridge:
+        payload = torch.load(path, map_location=map_location, weights_only=True)
+        bridge = cls(BridgeConfig(**payload["config"]))
+        bridge.load_state_dict(payload["state_dict"])
+        return bridge
+
+
+def build_audio_turn_token_ids(
+    prefix_ids: list[int],
+    user_text_ids: list[int],
+    suffix_ids: list[int],
+    num_audio_tokens: int,
+    *,
+    audio_start_id: int = QWEN35_AUDIO_START_ID,
+    audio_pad_id: int = QWEN35_AUDIO_PAD_ID,
+    audio_end_id: int = QWEN35_AUDIO_END_ID,
+) -> list[int]:
+    if num_audio_tokens < 0:
+        raise ValueError("num_audio_tokens must be non-negative")
+    audio_block = (
+        [audio_start_id, *([audio_pad_id] * num_audio_tokens), audio_end_id] if num_audio_tokens > 0 else []
+    )
+    return [*prefix_ids, *audio_block, *user_text_ids, *suffix_ids]
+
+
+def build_sft_example_ids(
+    prompt_ids: list[int],
+    reply_ids: list[int],
+    stop_token_id: int | None = None,
+) -> tuple[list[int], list[int]]:
+    target = list(reply_ids)
+    if stop_token_id is not None and (not target or target[-1] != stop_token_id):
+        target.append(int(stop_token_id))
+    full_ids = [*prompt_ids, *target]
+    labels = [-100] * len(prompt_ids) + target
+    return full_ids, labels
+
+
+def inject_soft_audio_embeddings(
+    input_ids: Tensor,
+    text_embeds: Tensor,
+    soft_audio: Tensor,
+    valid_audio: Tensor,
+    *,
+    audio_pad_id: int = QWEN35_AUDIO_PAD_ID,
+) -> Tensor:
+    b, seq_len, dim = text_embeds.shape
+    if input_ids.shape != (b, seq_len):
+        raise ValueError("input_ids and text_embeds batch/sequence shapes must match")
+    if soft_audio.size(0) != b or soft_audio.size(2) != dim:
+        raise ValueError("soft_audio batch or hidden dim mismatch")
+
+    pieces: list[Tensor] = []
+    for i in range(b):
+        pad_positions = torch.nonzero(input_ids[i] == audio_pad_id, as_tuple=False).squeeze(-1)
+        n_audio = int(valid_audio[i].sum().item())
+        if int(pad_positions.numel()) != n_audio:
+            raise ValueError(
+                f"Item {i}: found {int(pad_positions.numel())} audio pad tokens, expected {n_audio}"
+            )
+        if n_audio == 0:
+            pieces.append(text_embeds[i])
+            continue
+        row = text_embeds[i].clone()
+        row[pad_positions] = soft_audio[i, :n_audio].to(dtype=row.dtype, device=row.device)
+        pieces.append(row)
+    return torch.stack(pieces, dim=0)

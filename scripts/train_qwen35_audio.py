@@ -1,0 +1,409 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import soundfile as sf
+import torch
+from torch import Tensor, nn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from phase6_audio_dataset import (
+    Phase6Example,
+    load_manifest,
+    make_random_shuffled_control,
+    validate_phase6_manifest,
+)
+
+from adaptive_s2s.audio_hnet import TICK_SECONDS
+from inkling_duplex.qwen_audio_bridge import (
+    QWEN35_MODEL_ID,
+    BridgeConfig,
+    Qwen35AudioBridge,
+    build_audio_turn_token_ids,
+    build_sft_example_ids,
+    inject_soft_audio_embeddings,
+    resolve_audio_token_ids,
+    resolve_qwen35_hidden_size,
+    resolve_qwen35_lora_targets,
+)
+
+
+@dataclass
+class EncodedTickCacheItem:
+    hidden: Tensor
+    energy: Tensor
+    snr: Tensor
+    noisy: bool
+
+
+@dataclass
+class PreparedSample:
+    example: Phase6Example
+    prefix_ids: list[int]
+    user_text_ids: list[int]
+    suffix_ids: list[int]
+    reply_ids: list[int]
+    stop_id: int | None
+    ticks: EncodedTickCacheItem | None
+
+
+def load_mono_16k(path: Path) -> np.ndarray:
+    audio, sr = sf.read(str(path), dtype="float32", always_2d=False)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    if sr != 16000:
+        import soxr
+
+        audio = soxr.resample(audio, sr, 16000).astype(np.float32)
+    return np.ascontiguousarray(audio, dtype=np.float32)
+
+
+@torch.inference_mode()
+def extract_v6_ticks(runtime: Any, audio16: np.ndarray, *, noisy: bool = False) -> EncodedTickCacheItem:
+    from adaptive_s2s.causal_prosody import extract_causal_frames
+    from adaptive_s2s.delivery_model import SAMPLES
+
+    usable = (len(audio16) // SAMPLES) * SAMPLES
+    if usable == 0:
+        padded = np.zeros(SAMPLES, dtype=np.float32)
+        padded[: len(audio16)] = audio16
+        audio_in = padded
+    else:
+        audio_in = audio16[:usable]
+
+    frames, _, _ = extract_causal_frames(audio_in)
+    x = torch.from_numpy(frames)[None]
+    if runtime.stem is not None:
+        waveform = torch.as_tensor(audio_in, dtype=torch.float32)[None]
+        local, _ = runtime.stem(waveform)
+        x = torch.cat((x, local), dim=2)
+    hidden, _ = runtime.model.encode(x)
+    hidden = hidden[0].cpu().float()
+
+    num_ticks = hidden.size(0)
+    tick_wave = audio_in[: num_ticks * SAMPLES].reshape(num_ticks, SAMPLES)
+    rms = np.sqrt(np.mean(tick_wave * tick_wave, axis=1) + 1e-8).astype(np.float32)
+    energy = torch.from_numpy(rms)
+    snr_col = frames[: num_ticks * 4, -1].reshape(num_ticks, 4).mean(axis=1).astype(np.float32)
+    snr = torch.from_numpy(snr_col)
+    return EncodedTickCacheItem(hidden=hidden, energy=energy, snr=snr, noisy=noisy)
+
+
+def render_qwen35_turn_parts(
+    tokenizer: Any, example: Phase6Example
+) -> tuple[list[int], list[int], list[int], list[int], int | None]:
+    marker = "__PHASE6_AUDIO_SLOT__"
+    messages: list[dict[str, str]] = [{"role": "system", "content": example.system_prompt}]
+    for h in example.history:
+        messages.append({"role": h["role"], "content": h["text"]})
+    messages.append({"role": "user", "content": f"{marker}{example.script_text}"})
+
+    rendered = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=False,
+    )
+    prefix_text, remainder = rendered.split(marker, 1)
+    user_pos = remainder.find(example.script_text)
+    if user_pos == -1:
+        raise ValueError("Rendered template missing script_text")
+    user_end = user_pos + len(example.script_text)
+    prefix_full = prefix_text + remainder[:user_pos]
+    suffix_text = remainder[user_end:]
+
+    prefix_ids = list(tokenizer.encode(prefix_full, add_special_tokens=False))
+    user_text_ids = list(tokenizer.encode(example.script_text, add_special_tokens=False))
+    suffix_ids = list(tokenizer.encode(suffix_text, add_special_tokens=False))
+    reply_ids = list(tokenizer.encode(example.target_reply, add_special_tokens=False))
+    stop_id = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(stop_id, list):
+        stop_id = int(stop_id[0]) if stop_id else None
+    elif stop_id is not None:
+        stop_id = int(stop_id)
+    return prefix_ids, user_text_ids, suffix_ids, reply_ids, stop_id
+
+
+def compute_bridge_lm_loss(
+    lm_model: nn.Module,
+    bridge: Qwen35AudioBridge,
+    sample: PreparedSample,
+    *,
+    use_audio: bool = True,
+    ratio_weight: float = 0.0,
+) -> tuple[Tensor, dict[str, float]]:
+    embed_layer = lm_model.get_input_embeddings()
+    device = embed_layer.weight.device
+    embed_dtype = embed_layer.weight.dtype
+
+    if use_audio and sample.ticks is not None:
+        h = sample.ticks.hidden.unsqueeze(0).to(device=device, dtype=torch.float32)
+        e = sample.ticks.energy.unsqueeze(0).to(device=device, dtype=torch.float32)
+        s = sample.ticks.snr.unsqueeze(0).to(device=device, dtype=torch.float32)
+        noisy_mask = torch.tensor([sample.ticks.noisy], device=device, dtype=torch.bool)
+        soft_audio, valid_audio, chunk_out, _ = bridge.encode_chunks(
+            h, energy=e, snr=s, noisy_mask=noisy_mask
+        )
+        num_audio = int(valid_audio[0].sum().item())
+        ratio_loss = chunk_out.ratio_loss
+        num_ticks = int(h.size(1))
+    else:
+        soft_audio = torch.zeros((1, 0, bridge.cfg.llm_dim), device=device, dtype=embed_dtype)
+        valid_audio = torch.zeros((1, 0), device=device, dtype=torch.bool)
+        num_audio = 0
+        ratio_loss = torch.zeros((), device=device, dtype=torch.float32)
+        num_ticks = 0
+
+    prompt_ids = build_audio_turn_token_ids(
+        sample.prefix_ids,
+        sample.user_text_ids,
+        sample.suffix_ids,
+        num_audio,
+        audio_start_id=bridge.cfg.audio_start_id,
+        audio_pad_id=bridge.cfg.audio_pad_id,
+        audio_end_id=bridge.cfg.audio_end_id,
+    )
+    full_ids, label_ids = build_sft_example_ids(prompt_ids, sample.reply_ids, stop_token_id=sample.stop_id)
+    input_ids = torch.tensor([full_ids], device=device, dtype=torch.long)
+    labels = torch.tensor([label_ids], device=device, dtype=torch.long)
+    attention_mask = torch.ones_like(input_ids)
+
+    text_embeds = embed_layer(input_ids)
+    inputs_embeds = inject_soft_audio_embeddings(
+        input_ids,
+        text_embeds,
+        soft_audio,
+        valid_audio,
+        audio_pad_id=bridge.cfg.audio_pad_id,
+    )
+    outputs = lm_model(inputs_embeds=inputs_embeds, attention_mask=attention_mask, labels=labels)
+    ce_loss = outputs.loss
+    total_loss = ce_loss + float(ratio_weight) * ratio_loss.to(device=ce_loss.device, dtype=ce_loss.dtype)
+    dur_s = num_ticks * TICK_SECONDS
+    metrics = {
+        "ce_loss": float(ce_loss.detach().item()),
+        "ratio_loss": float(ratio_loss.detach().item()),
+        "total_loss": float(total_loss.detach().item()),
+        "num_audio_tokens": float(num_audio),
+        "chunks_per_sec": float(num_audio / dur_s) if dur_s > 0 else 0.0,
+    }
+    return total_loss, metrics
+
+
+def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    kwargs: dict[str, Any] = {"device_map": "auto"}
+    if quant == "4bit":
+        kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.bfloat16,
+        )
+    else:
+        kwargs["torch_dtype"] = torch.bfloat16
+    model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
+    model.config.use_cache = False
+    return model, tokenizer
+
+
+def run_training(args: argparse.Namespace) -> dict[str, Any]:
+    torch.manual_seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+
+    all_rows = load_manifest(args.manifest)
+    val_summary = validate_phase6_manifest(
+        all_rows,
+        check_files=not args.no_check_files,
+        allow_single_split=args.allow_single_split,
+    )
+    train_rows = [r for r in all_rows if r.split == "train"]
+    if args.arm == "random_shuffled":
+        train_rows = make_random_shuffled_control(train_rows, seed=args.seed)
+    use_audio = args.arm != "text_only"
+
+    from adaptive_s2s.affect_runtime import AffectRuntime
+
+    runtime = AffectRuntime.load(args.v6_checkpoint)
+    encoder_width = int(runtime.model.cfg.width)
+
+    lm_model, tokenizer = _load_qwen_model_and_tokenizer(args.model_id, args.quant)
+    llm_dim = resolve_qwen35_hidden_size(lm_model)
+    start_id, pad_id, end_id = resolve_audio_token_ids(tokenizer)
+
+    bridge_cfg = BridgeConfig(
+        encoder_width=encoder_width,
+        llm_dim=llm_dim,
+        projector_hidden=args.projector_hidden,
+        chunker_kind=args.chunker,
+        uniform_stride=args.stride,
+        hnet_target_ratio=args.hnet_ratio,
+        hnet_max_chunk_ticks=args.max_chunk_ticks,
+        audio_start_id=start_id,
+        audio_pad_id=pad_id,
+        audio_end_id=end_id,
+    )
+    device = lm_model.get_input_embeddings().weight.device
+    bridge = Qwen35AudioBridge(bridge_cfg).to(device=device)
+
+    tick_cache: dict[str, EncodedTickCacheItem] = {}
+    prepared: list[PreparedSample] = []
+    for row in train_rows:
+        prefix_ids, user_ids, suffix_ids, reply_ids, stop_id = render_qwen35_turn_parts(tokenizer, row)
+        ticks = None
+        if use_audio and row.needs_audio and row.audio_path:
+            if row.audio_path not in tick_cache:
+                wav = load_mono_16k(Path(row.audio_path))
+                tick_cache[row.audio_path] = extract_v6_ticks(runtime, wav, noisy=(row.evidence == "noisy"))
+            ticks = tick_cache[row.audio_path]
+        prepared.append(PreparedSample(row, prefix_ids, user_ids, suffix_ids, reply_ids, stop_id, ticks))
+
+    for p in lm_model.parameters():
+        p.requires_grad_(False)
+
+    ratio_weight = args.ratio_weight if args.chunker == "hnet" else 0.0
+    history: list[dict[str, Any]] = []
+
+    if use_audio and args.stage1_steps > 0:
+        opt1 = torch.optim.AdamW(bridge.parameters(), lr=args.projector_lr, weight_decay=0.01)
+        bridge.train()
+        opt1.zero_grad()
+        started = time.perf_counter()
+        for step in range(1, args.stage1_steps + 1):
+            sample = prepared[int(rng.integers(0, len(prepared)))]
+            loss, m = compute_bridge_lm_loss(
+                lm_model, bridge, sample, use_audio=True, ratio_weight=ratio_weight
+            )
+            (loss / args.grad_accum).backward()
+            if step % args.grad_accum == 0 or step == args.stage1_steps:
+                torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0)
+                opt1.step()
+                opt1.zero_grad()
+            if step % args.log_every == 0 or step == args.stage1_steps:
+                peak_mib = (
+                    torch.cuda.max_memory_allocated() / (1024 * 1024) if torch.cuda.is_available() else 0.0
+                )
+                rec = {
+                    "stage": 1,
+                    "step": step,
+                    **m,
+                    "sec": round(time.perf_counter() - started, 2),
+                    "peak_mib": round(peak_mib, 1),
+                }
+                history.append(rec)
+                print(json.dumps(rec), flush=True)
+
+    lora_targets = resolve_qwen35_lora_targets(lm_model)
+    if args.stage2_steps > 0:
+        from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+
+        if args.quant == "4bit":
+            lm_model = prepare_model_for_kbit_training(lm_model, use_gradient_checkpointing=True)
+        lora_cfg = LoraConfig(
+            r=args.lora_rank,
+            lora_alpha=args.lora_alpha,
+            lora_dropout=0.05,
+            target_modules=lora_targets,
+            bias="none",
+            task_type="CAUSAL_LM",
+        )
+        lm_model = get_peft_model(lm_model, lora_cfg)
+        param_groups: list[dict[str, Any]] = [
+            {"params": [p for p in lm_model.parameters() if p.requires_grad], "lr": args.lora_lr}
+        ]
+        if use_audio:
+            param_groups.append(
+                {"params": list(bridge.projector.parameters()), "lr": args.projector_lr * 0.5}
+            )
+            chunker_params = [p for p in bridge.chunker.parameters() if p.requires_grad]
+            if chunker_params:
+                param_groups.append({"params": chunker_params, "lr": args.router_lr})
+        opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
+        lm_model.train()
+        bridge.train()
+        opt2.zero_grad()
+        started = time.perf_counter()
+        for step in range(1, args.stage2_steps + 1):
+            sample = prepared[int(rng.integers(0, len(prepared)))]
+            loss, m = compute_bridge_lm_loss(
+                lm_model, bridge, sample, use_audio=use_audio, ratio_weight=ratio_weight
+            )
+            (loss / args.grad_accum).backward()
+            if step % args.grad_accum == 0 or step == args.stage2_steps:
+                opt2.step()
+                opt2.zero_grad()
+            if step % args.log_every == 0 or step == args.stage2_steps:
+                peak_mib = (
+                    torch.cuda.max_memory_allocated() / (1024 * 1024) if torch.cuda.is_available() else 0.0
+                )
+                rec = {
+                    "stage": 2,
+                    "step": step,
+                    **m,
+                    "sec": round(time.perf_counter() - started, 2),
+                    "peak_mib": round(peak_mib, 1),
+                }
+                history.append(rec)
+                print(json.dumps(rec), flush=True)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    bridge.save(args.out / "bridge.pt")
+    if args.stage2_steps > 0:
+        lm_model.save_pretrained(args.out / "lora")
+    result = {
+        "model_id": args.model_id,
+        "arm": args.arm,
+        "chunker": args.chunker,
+        "quant": args.quant,
+        "encoder_width": encoder_width,
+        "llm_dim": llm_dim,
+        "lora_targets": lora_targets,
+        "manifest_summary": val_summary,
+        "history": history,
+    }
+    (args.out / "train_metrics.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser()
+    p.add_argument("--manifest", type=Path, required=True)
+    p.add_argument("--v6-checkpoint", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--arm", choices=("paired", "text_only", "random_shuffled"), default="paired")
+    p.add_argument("--chunker", choices=("uniform", "hnet"), default="uniform")
+    p.add_argument("--stride", type=int, default=4)
+    p.add_argument("--hnet-ratio", type=float, default=4.0)
+    p.add_argument("--max-chunk-ticks", type=int, default=12)
+    p.add_argument("--ratio-weight", type=float, default=0.05)
+    p.add_argument("--model-id", default=QWEN35_MODEL_ID)
+    p.add_argument("--quant", choices=("4bit", "bf16"), default="4bit")
+    p.add_argument("--projector-hidden", type=int, default=1024)
+    p.add_argument("--stage1-steps", type=int, default=100)
+    p.add_argument("--stage2-steps", type=int, default=200)
+    p.add_argument("--grad-accum", type=int, default=4)
+    p.add_argument("--projector-lr", type=float, default=1e-3)
+    p.add_argument("--router-lr", type=float, default=2e-4)
+    p.add_argument("--lora-lr", type=float, default=1e-4)
+    p.add_argument("--lora-rank", type=int, default=16)
+    p.add_argument("--lora-alpha", type=int, default=32)
+    p.add_argument("--log-every", type=int, default=10)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--no-check-files", action="store_true")
+    p.add_argument("--allow-single-split", action="store_true")
+    return p
+
+
+if __name__ == "__main__":
+    run_training(build_arg_parser().parse_args())
