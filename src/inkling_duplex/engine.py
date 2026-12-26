@@ -52,6 +52,12 @@ class Settings(TurnSettings):
     local_affect: bool = False
     asr_numeric_spacing: bool = False
     trim_leading_quiet: bool = False
+    word_focus: str | None = None
+
+    def delivery(self, observation, stream, samples):
+        if self.focus is None:
+            return observation.formatted
+        return self.focus.render(observation, stream, samples)
 
     def affect_stream(self, runtime):
         if self.local_affect:
@@ -73,6 +79,13 @@ class Settings(TurnSettings):
             raise ValueError("Unknown ASR prefetch policy")
         if self.asr_prefetch != "off" and self.floor == "model":
             raise ValueError("ASR prefetch requires a separate turn detector")
+        self.focus = None
+        if self.word_focus is not None:
+            from adaptive_s2s.focus_cue import FocusCue
+
+            if not self.affect_encoder:
+                raise ValueError("Word focus requires a compatible affect encoder")
+            self.focus = FocusCue.load(self.word_focus, self.affect_encoder)
         if self.local_affect and not self.affect_encoder:
             raise ValueError("Local affect requires an affect encoder")
         if self.affect_encoder:
@@ -466,11 +479,12 @@ class DuplexEngine:
         final_span = None
         began_cue = time.perf_counter()
         if self.prosody is not None:
-            if (self.settings.check or self.settings.local_affect) and getattr(self.prosody, "affect", None) is not None:
+            if ((self.settings.check or self.settings.local_affect or self.settings.focus)
+                    and getattr(self.prosody, "affect", None) is not None):
                 affect_stream = (affect_stream or self.settings.affect_stream(self.prosody.affect)).complete(turn_audio)
             tp, next_state = preview_prosody(self.prosody, turn_audio, text, words, affect_stream=affect_stream)
+            cue_suffix = self.settings.delivery(tp, affect_stream, len(turn_audio))
             cue_s = (time.perf_counter() - began_cue) * scale
-            cue_suffix = tp.formatted
             style = tp.style
             if getattr(tp, "spans", None) and (self.settings.planner or self.settings.check or getattr(self.prosody, "affect", None) is None):
                 final_span = tp.spans[-1]

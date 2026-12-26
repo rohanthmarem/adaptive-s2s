@@ -116,6 +116,8 @@ def measure(summary, log, llm, voice):
         "checks": len(checks),
         "token_pairs": len(tokens),
         "event_bytes": sum("event_id" in t for t in tokens),
+        "word_scores": sum("focus_id" in w for e in endpoints for w in e.get("acoustic_units", {}).get("words", [])),
+        "word_cues": sum(" emphasis=w" in t.get("cue_suffix", "") for t in user),
         "word_affects": sum("affect" in w for e in endpoints for w in e.get("acoustic_units", {}).get("words", [])),
         "scored_pairs": sum("event_scores" in t for t in tokens),
         "word_aligned_pairs": sum(t["word_index"] is not None for t in tokens),
@@ -136,6 +138,8 @@ def run(args):
     args.out.mkdir(exist_ok=True, parents=True)
     if len(set(args.arms)) != len(args.arms):
         raise ValueError("Duplicate arms would overwrite the matched audio")
+    if "focus" in args.arms and not args.word_focus:
+        raise ValueError("The focus arm needs the calibrated word gate")
     if "check-hidden" in args.arms and not args.check_head:
         raise ValueError("A bound planner is required for the hidden check")
     clips = verify_ranking_clips()[: args.limit]
@@ -157,6 +161,7 @@ def run(args):
         "v5": (None, "raw", False),
         "v6": (args.encoder, "raw", False),
         "local": (args.encoder, "raw", False),
+        "focus": (args.encoder, "raw", False),
         "guarded": (args.encoder, "guarded", False),
         "policy": (args.encoder, "policy", False),
         "planner": (args.encoder, "planner", False),
@@ -179,6 +184,7 @@ def run(args):
                 use_reasoning=arm == "reasoning",
                 use_grounding=arm == "grounding",
                 local_affect=arm == "local",
+                word_focus=str(args.word_focus) if arm == "focus" else None,
                 planner_checkpoint=str(args.check_head) if arm == "check-hidden" else None,
                 end_silence_s=0.2 if args.endpoint == "smart" else 0.55,
             )
@@ -249,6 +255,7 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, choices=range(1, 5), default=4)
     parser.add_argument("--tail", type=float, default=17.0)
     parser.add_argument("--check-head", type=Path)
+    parser.add_argument("--word-focus", type=Path)
     parser.add_argument("--endpoint", choices=["smart", "energy"], default="energy")
     parser.add_argument("--append-prefill", action="store_true")
     parser.add_argument(
@@ -258,6 +265,7 @@ if __name__ == "__main__":
             "v5",
             "v6",
             "local",
+            "focus",
             "guarded",
             "policy",
             "preview",

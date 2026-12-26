@@ -176,6 +176,7 @@ class AcousticUnits:
             if data.get("encoder_sha") != hashlib.file_digest(f, "sha256").hexdigest():
                 raise ValueError("Unit head and encoder must come from the same pretraining or fine-tuning checkpoint")
         units = cls(**data["units"], lag=data["lag"])
+        units.encoder_sha = data["encoder_sha"]
         if "tone_codes" in data:
             units.tone = ToneVocabulary(data["tone_codes"], data["encoder_sha"], units)
         if "local_events" in data:
