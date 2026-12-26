@@ -12,26 +12,6 @@ from pathlib import Path
 
 import httpx
 import numpy as np
-from policy_cases import (
-    cached_cases,
-    canary,
-    controls,
-    group_cases,
-    live_cases,
-    phase5_cases,
-    planner_cases,
-    planner_compounds,
-    planner_controls,
-    speech_cases,
-    swap_cues,
-)
-from policy_metrics import (
-    compare_recorded,
-    hint_scores,
-    paired_effect,
-    response_scores,
-    speech_hint_scores,
-)
 
 from inkling_duplex.llm import (
     RANKING_GUIDANCE,
@@ -134,6 +114,8 @@ def request(history, text, cue, arm, *, span=None):
 
 
 def prepare(cases, arms):
+    from policy_cases import group_cases, swap_cues
+
     group_cases(cases)
     jobs = []
     for arm in arms:
@@ -160,6 +142,8 @@ def digest(data):
 
 
 def plan_audit(cases, count_tokens):
+    from policy_metrics import hint_scores
+
     plans = prepare(cases, ("raw", "policy", "missing"))
     matched, missing = [
         {job["id"]: job["action"] for job in plans if job["arm"] == arm} for arm in ("policy", "missing")
@@ -196,6 +180,9 @@ def plan_audit(cases, count_tokens):
 
 
 def replay(path):
+    from policy_cases import cached_cases
+    from policy_metrics import compare_recorded, paired_effect, response_scores
+
     recorded = {}
     cases, baseline = cached_cases(path, recorded)
     jobs = prepare(cases, ("guarded",))
@@ -218,6 +205,9 @@ def replay(path):
 
 
 def offline(args):
+    from policy_cases import controls, live_cases, phase5_cases, speech_cases
+    from policy_metrics import response_scores, speech_hint_scores
+
     design = {}
     cases, shared = phase5_cases(args.data, design)
     speech = speech_cases(args.data)
@@ -264,8 +254,12 @@ def offline(args):
     print("controls", report["controls"])
 
 
+def completion_key(prompt, config):
+    return digest(json.dumps([config, prompt], sort_keys=True).encode())
+
+
 def cache_completion(llm, prompt, config, directory):
-    key = digest(json.dumps([config, prompt], sort_keys=True).encode())
+    key = completion_key(prompt, config)
     path = directory / f"{key}.json"
     if path.exists():
         entry = json.loads(path.read_text())
@@ -310,6 +304,9 @@ def generate(llm, jobs, config, out):
 
 
 def score_arms(cases, rows):
+    from policy_cases import swap_cues
+    from policy_metrics import paired_effect, response_scores
+
     summary = {}
     outputs = {}
     for arm in sorted({r["arm"] for r in rows}):
@@ -349,6 +346,7 @@ def local_server_url(value):
 
 def planner_examples(suite, directory):
     from policy_ami import block_templates, evaluation_rows, read_rows
+    from policy_cases import planner_cases
     from policy_icsi import read_icsi
 
     cases = []
@@ -374,6 +372,17 @@ def planner_examples(suite, directory):
 
 
 def suite_cases(args):
+    from policy_cases import (
+        cached_cases,
+        canary,
+        controls,
+        live_cases,
+        phase5_cases,
+        planner_compounds,
+        planner_controls,
+        speech_cases,
+    )
+
     if args.suite == "planner_controls":
         return planner_controls()
     if args.suite == "planner_compounds":
