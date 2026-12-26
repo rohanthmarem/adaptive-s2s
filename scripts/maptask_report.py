@@ -107,6 +107,19 @@ def predictions(part, task, model, ids, expected=None):
     return item
 
 
+def hit_iteration_limit(stats):
+    bound = CONFIG["max_iterations"]
+    if not 0 <= stats["iterations"] <= bound or not all(
+        math.isfinite(stats[k]) for k in ("objective", "max_abs_gradient")
+    ):
+        raise ValueError("Invalid optimizer diagnostics")
+    if stats["success"]:
+        return False
+    if stats["iterations"] != bound:
+        raise ValueError("Optimizer stopped unexpectedly before the iteration limit")
+    return True
+
+
 def partition_lock(part):
     if part not in ("dev", "test"):
         raise ValueError("Unknown held-out partition")
@@ -122,6 +135,7 @@ def partition_lock(part):
     locked = {}
     signatures = {}
     frontend = set()
+    capped = []
     for task in TASKS:
         locked[task] = {}
         signatures[task] = {}
@@ -147,13 +161,14 @@ def partition_lock(part):
                 ):
                     raise ValueError("Stale feature matrix")
                 frontend.add(stats["frontend"])
-            if not stats["optimization"]["success"]:
-                raise ValueError(f"Unconverged fit for {task}/{model}")
+            if hit_iteration_limit(stats["optimization"]):
+                capped.append({"task": task, "model": model, **stats["optimization"]})
             locked[task][model] = digest
             signatures[task][model] = stats["coef"]
     if len(frontend) != 1:
         raise ValueError("Probes use different frontends")
     return {
+        "iteration_limit": capped,
         "scores": locked,
         "coefficients": signatures,
         "features": features,
@@ -303,6 +318,7 @@ def report(part, rows, lock):
         results[task] = assessment(rows, task, scores, frequent)
     save(PROBES / part / "full.json", encode(results))
     summary = compact(results)
+    summary["iteration_limit"] = lock["iteration_limit"]
     summary.update(part=part, protocol=PROTOCOL_SHA, full_sha256=checksum(PROBES / part / "full.json"))
     if part == "test":
         summary["lock"] = checksum(LOCK)

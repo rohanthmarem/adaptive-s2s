@@ -29,6 +29,19 @@ def mock_rows():
 
 
 class Reporting(unittest.TestCase):
+    def test_fixed_iteration_control_is_retained_and_flagged(self):
+        stats = {"iterations": 200, "objective": 75.2, "max_abs_gradient": 0.07, "success": False}
+        self.assertTrue(report.hit_iteration_limit(stats))
+        self.assertFalse(report.hit_iteration_limit({**stats, "success": True}))
+        for field, value in (
+            ("iterations", 199),
+            ("iterations", 201),
+            ("objective", float("inf")),
+            ("max_abs_gradient", float("nan")),
+        ):
+            with self.assertRaises(ValueError):
+                report.hit_iteration_limit({**stats, field: value})
+
     def test_summary_encoding_preserves_numeric_arrays_and_escapes(self):
         data = {"arrays": [[1, None, -0.25, 1e-8], ["[\n1.5]", "x"]]}
         encoded = report.encode(data)
