@@ -187,6 +187,34 @@ def identical_words(rows, p):
     return {"disjoint_pairs": len(hits), "audio_rank_accuracy": float(np.mean(hits)) if hits else None}
 
 
+def threshold_audit(pred, model):
+    by_feature = defaultdict(list)
+    for name, weight in model.voice.weights.items():
+        by_feature[name.partition(":")[0]].append(weight)
+    lower, upper = [
+        model.strength * (model.voice.bias + sum(extreme(values) for values in by_feature.values()))
+        for extreme in (min, max)
+    ]
+    possible = (
+        ((pred.text + min(0.0, lower)) < model.threshold)
+        & ((pred.text + max(0.0, upper)) >= model.threshold)
+        & ~pred.protected
+    )
+    text, fused = pred.text >= model.threshold, pred.fused >= model.threshold
+    if np.any((text != fused) & ~possible):
+        raise ValueError("A decision changed outside the possible acoustic score range")
+    return {
+        "min_shift": lower,
+        "max_shift": upper,
+        "within_reach": int(possible.sum()),
+        "within_reach_and_reliable": int((possible & pred.reliable).sum()),
+        "true_added": int(np.sum(~text & fused & (pred.y == 1))),
+        "true_removed": int(np.sum(text & ~fused & (pred.y == 1))),
+        "false_added": int(np.sum(~text & fused & (pred.y == 0))),
+        "false_removed": int(np.sum(text & ~fused & (pred.y == 0))),
+    }
+
+
 def benchmark(rows, m):
     p = predict(rows, m)
     y = p.y
@@ -207,6 +235,7 @@ def benchmark(rows, m):
         "reliable_fused": ranking(y[good], p.fused[good]),
         "fusion_minus_text": team_effect(y, p.text, p.fused, [r["team"] for r in rows]),
         "changed_from_text": int(np.sum((p.text >= m.threshold) != (p.fused >= m.threshold))),
+        "threshold_audit": threshold_audit(p, m),
         "same_speaker_length_bucket": swapped(rows, m, p),
         "same_speaker_exact_length": swapped(rows, m, p, exact_count=True),
         "same_speaker_same_words": identical_words(rows, p),

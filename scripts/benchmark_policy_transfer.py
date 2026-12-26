@@ -106,6 +106,8 @@ def acoustic_metrics(rows, model, centers, *, with_swaps=True):
     pitch_energy, timing = component_scores(rows, model, centers)
     if not np.allclose(pitch_energy + timing, p.voice, atol=1e-6):
         raise ValueError("Component scores do not reproduce frozen model")
+    pitch_energy[p.protected] = 0
+    timing[p.protected] = 0
     stance = []
     hesitation = []
     for i in np.flatnonzero(good):

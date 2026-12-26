@@ -273,3 +273,29 @@ def test_prefaced_unknown_lookups_keep_the_factual_abstention_and_known_values_r
         "I’m not sure if I should say no thanks.",
     ):
         assert not m.plan(text, cue(text)).direct_reply
+
+
+def test_audited_margin_counts_voice_additions_and_reversals_only_where_reachable():
+    from benchmark_policy_planner import predict, threshold_audit
+
+    model = planner()
+    rows = [
+        {"text": text, "cue": cue(text, signal), "target": target}
+        for text, signal, target in (("Likely", "rise", 1), ("Possibly", "fall", 0), ("Stop", "rise", 1))
+    ]
+    summary = threshold_audit(predict(rows, model), model)
+    assert summary["within_reach"] == 2
+    assert summary["within_reach_and_reliable"] == 2
+    assert summary["true_added"] == 1
+    assert summary["false_removed"] == 1
+
+
+def test_high_scoring_prefaces_cannot_override_original_controls_or_guess_values():
+    from benchmark_policy_planner import conflicts
+    from policy_cases import planner_compounds
+
+    summary = conflicts(replace(planner(), threshold=-999), planner_compounds())
+    assert summary["changed"] == summary["text_hints"] == 0
+    assert summary["direct"] == summary["direct_passed"] == 64
+    assert summary["actions"]["unknown"] == 48
+    assert summary["actions"]["answer"] == 64

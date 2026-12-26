@@ -88,3 +88,31 @@ def test_exact_length_ranking_gives_no_credit_for_speaker_or_length():
     assert score["speakers"] == 1
     assert score["within_group_rank_accuracy"]["estimate"] == pytest.approx(0.75)
     assert length_match(rows, y, np.ones(5))["within_group_rank_accuracy"]["estimate"] == 0.5
+
+
+def test_waveform_replay_truncates_at_declared_end_before_retiming():
+    import soundfile as sf
+    from benchmark_policy_audio import aligned_audio
+
+    samples = np.r_[np.zeros(800, dtype=np.float32), np.ones(160, dtype=np.float32)]
+    memory = BytesIO()
+    sf.write(memory, samples, 16000, format="WAV")
+    memory.seek(0)
+    with sf.SoundFile(memory) as stream:
+        audio, words = aligned_audio(stream, [("hello", 0.01, 0.05001)])
+        assert len(audio) == 640
+        assert np.count_nonzero(audio) == 0
+        assert words == [("hello", 0.0, 0.04)]
+        with pytest.raises(ValueError):
+            aligned_audio(stream, [("bad", 0.01, 1.1)])
+
+
+def test_noise_is_repeatable_at_ten_decibels_and_does_not_create_sound_from_silence():
+    from benchmark_policy_audio import with_noise
+
+    audio = np.linspace(-0.1, 0.1, num=16000, dtype=np.float32)
+    first = with_noise(audio, "case")
+    assert np.array_equal(first, with_noise(audio, "case"))
+    assert not np.array_equal(first, with_noise(audio, "other"))
+    assert np.mean(audio**2) / np.mean((first - audio) ** 2) == pytest.approx(10, rel=1e-5)
+    assert not with_noise(np.zeros_like(audio), "case").any()
