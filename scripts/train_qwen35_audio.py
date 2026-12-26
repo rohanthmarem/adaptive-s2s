@@ -226,6 +226,108 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
     return model, tokenizer
 
 
+def load_preextracted_tick_cache(path: Path) -> tuple[int, dict[str, EncodedTickCacheItem]]:
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    width = int(payload["encoder_width"])
+    entries: dict[str, EncodedTickCacheItem] = {}
+    for key, val in payload["entries"].items():
+        entries[str(key)] = EncodedTickCacheItem(
+            hidden=val["hidden"].float(),
+            energy=val["energy"].float(),
+            snr=val["snr"].float(),
+            noisy=False,
+        )
+    return width, entries
+
+
+def _resolve_ticks_for_row(
+    row: Phase6Example,
+    *,
+    use_audio: bool,
+    tick_cache: dict[str, EncodedTickCacheItem],
+    runtime: Any | None,
+) -> EncodedTickCacheItem | None:
+    if not (use_audio and row.needs_audio and row.audio_path):
+        return None
+    cached = tick_cache.get(row.audio_path)
+    if cached is not None:
+        return EncodedTickCacheItem(
+            hidden=cached.hidden,
+            energy=cached.energy,
+            snr=cached.snr,
+            noisy=(row.evidence == "noisy"),
+        )
+    if runtime is None:
+        raise FileNotFoundError(
+            f"Audio path missing from tick cache and no v6 checkpoint provided: {row.audio_path}"
+        )
+    wav = load_mono_16k(Path(row.audio_path))
+    extracted = extract_v6_ticks(runtime, wav, noisy=False)
+    tick_cache[row.audio_path] = extracted
+    return EncodedTickCacheItem(
+        hidden=extracted.hidden,
+        energy=extracted.energy,
+        snr=extracted.snr,
+        noisy=(row.evidence == "noisy"),
+    )
+
+
+def _evaluate_split_3arm(
+    lm_model: nn.Module,
+    bridge: Qwen35AudioBridge,
+    rows: list[Phase6Example],
+    tokenizer: Any,
+    *,
+    use_audio: bool,
+    tick_cache: dict[str, EncodedTickCacheItem],
+    runtime: Any | None,
+    seed: int,
+) -> dict[str, Any]:
+    from eval_qwen35_audio import (
+        evaluate_pairwise_contrast_nll,
+        speaker_bootstrap_delta,
+    )
+
+    prepared: list[PreparedSample] = []
+    for row in rows:
+        prefix_ids, user_ids, suffix_ids, reply_ids, stop_id = render_qwen35_turn_parts(tokenizer, row)
+        ticks = _resolve_ticks_for_row(row, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime)
+        prepared.append(PreparedSample(row, prefix_ids, user_ids, suffix_ids, reply_ids, stop_id, ticks))
+
+    shuffled_rows = make_random_shuffled_control(rows, seed=seed)
+    shuffled_prepared = [
+        PreparedSample(
+            r,
+            p.prefix_ids,
+            p.user_text_ids,
+            p.suffix_ids,
+            p.reply_ids,
+            p.stop_id,
+            _resolve_ticks_for_row(r, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime),
+        )
+        for r, p in zip(shuffled_rows, prepared, strict=True)
+    ]
+
+    res_text = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=False)
+    res_paired = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=use_audio)
+    res_shuf = evaluate_pairwise_contrast_nll(lm_model, bridge, shuffled_prepared, use_audio=use_audio)
+    return {
+        "n": res_paired["n"],
+        "speakers": res_paired["speakers"],
+        "text_only_acc": res_text["accuracy"],
+        "paired_acc": res_paired["accuracy"],
+        "random_shuffled_acc": res_shuf["accuracy"],
+        "paired_mean_margin": res_paired["mean_margin"],
+        "mean_chunks_per_sec": res_paired["mean_chunks_per_sec"],
+        "paired_minus_text": speaker_bootstrap_delta(
+            res_paired["speaker_list"], res_paired["hits"], res_text["hits"]
+        ),
+        "paired_minus_shuffled": speaker_bootstrap_delta(
+            res_paired["speaker_list"], res_paired["hits"], res_shuf["hits"]
+        ),
+    }
+
+
 def run_training(args: argparse.Namespace) -> dict[str, Any]:
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -233,7 +335,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     all_rows = load_manifest(args.manifest)
     val_summary = validate_phase6_manifest(
         all_rows,
-        check_files=not args.no_check_files,
+        check_files=(not args.no_check_files) and (args.tick_cache is None),
         allow_single_split=args.allow_single_split,
     )
     train_rows = [r for r in all_rows if r.split == "train"]
@@ -241,10 +343,17 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         train_rows = make_random_shuffled_control(train_rows, seed=args.seed)
     use_audio = args.arm != "text_only"
 
-    from adaptive_s2s.affect_runtime import AffectRuntime
+    tick_cache: dict[str, EncodedTickCacheItem] = {}
+    runtime = None
+    if args.tick_cache is not None:
+        encoder_width, tick_cache = load_preextracted_tick_cache(args.tick_cache)
+    elif args.v6_checkpoint is not None:
+        from adaptive_s2s.affect_runtime import AffectRuntime
 
-    runtime = AffectRuntime.load(args.v6_checkpoint)
-    encoder_width = int(runtime.model.cfg.width)
+        runtime = AffectRuntime.load(args.v6_checkpoint)
+        encoder_width = int(runtime.model.cfg.width)
+    else:
+        raise ValueError("Provide either --tick-cache or --v6-checkpoint")
 
     lm_model, tokenizer = _load_qwen_model_and_tokenizer(args.model_id, args.quant)
     llm_dim = resolve_qwen35_hidden_size(lm_model)
@@ -265,16 +374,10 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     device = lm_model.get_input_embeddings().weight.device
     bridge = Qwen35AudioBridge(bridge_cfg).to(device=device)
 
-    tick_cache: dict[str, EncodedTickCacheItem] = {}
     prepared: list[PreparedSample] = []
     for row in train_rows:
         prefix_ids, user_ids, suffix_ids, reply_ids, stop_id = render_qwen35_turn_parts(tokenizer, row)
-        ticks = None
-        if use_audio and row.needs_audio and row.audio_path:
-            if row.audio_path not in tick_cache:
-                wav = load_mono_16k(Path(row.audio_path))
-                tick_cache[row.audio_path] = extract_v6_ticks(runtime, wav, noisy=(row.evidence == "noisy"))
-            ticks = tick_cache[row.audio_path]
+        ticks = _resolve_ticks_for_row(row, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime)
         prepared.append(PreparedSample(row, prefix_ids, user_ids, suffix_ids, reply_ids, stop_id, ticks))
 
     for p in lm_model.parameters():
@@ -371,44 +474,40 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         lm_model.save_pretrained(args.out / "lora")
 
     inline_eval: dict[str, Any] | None = None
+    extra_eval: dict[str, Any] | None = None
     if getattr(args, "eval_after", False):
-        from eval_qwen35_audio import (
-            evaluate_pairwise_contrast_nll,
-            speaker_bootstrap_delta,
-        )
-
         lm_model.eval()
         bridge.eval()
-        shuffled_rows = make_random_shuffled_control(train_rows, seed=args.seed + 1)
-        shuffled_prepared = [
-            PreparedSample(
-                r,
-                p.prefix_ids,
-                p.user_text_ids,
-                p.suffix_ids,
-                p.reply_ids,
-                p.stop_id,
-                tick_cache.get(r.audio_path) if use_audio and r.needs_audio else None,
-            )
-            for r, p in zip(shuffled_rows, prepared, strict=True)
-        ]
-        res_text = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=False)
-        res_paired = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=use_audio)
-        res_shuf = evaluate_pairwise_contrast_nll(lm_model, bridge, shuffled_prepared, use_audio=use_audio)
-        inline_eval = {
-            "text_only_acc": res_text["accuracy"],
-            "paired_acc": res_paired["accuracy"],
-            "random_shuffled_acc": res_shuf["accuracy"],
-            "paired_mean_margin": res_paired["mean_margin"],
-            "mean_chunks_per_sec": res_paired["mean_chunks_per_sec"],
-            "paired_minus_text": speaker_bootstrap_delta(
-                res_paired["speaker_list"], res_paired["hits"], res_text["hits"]
-            ),
-            "paired_minus_shuffled": speaker_bootstrap_delta(
-                res_paired["speaker_list"], res_paired["hits"], res_shuf["hits"]
-            ),
-        }
+        eval_split = args.eval_split
+        eval_rows = [r for r in all_rows if r.split == eval_split]
+        if not eval_rows:
+            eval_rows = train_rows
+        inline_eval = _evaluate_split_3arm(
+            lm_model,
+            bridge,
+            eval_rows,
+            tokenizer,
+            use_audio=use_audio,
+            tick_cache=tick_cache,
+            runtime=runtime,
+            seed=args.seed + 1,
+        )
+        inline_eval["split"] = eval_split
         print(json.dumps({"inline_eval": inline_eval}, indent=2), flush=True)
+        if args.extra_eval_manifest is not None:
+            extra_rows = load_manifest(args.extra_eval_manifest)
+            extra_eval = _evaluate_split_3arm(
+                lm_model,
+                bridge,
+                extra_rows,
+                tokenizer,
+                use_audio=use_audio,
+                tick_cache=tick_cache,
+                runtime=runtime,
+                seed=args.seed + 2,
+            )
+            extra_eval["manifest"] = str(args.extra_eval_manifest)
+            print(json.dumps({"extra_eval": extra_eval}, indent=2), flush=True)
 
     result = {
         "model_id": args.model_id,
@@ -420,6 +519,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "lora_targets": lora_targets,
         "manifest_summary": val_summary,
         "inline_eval": inline_eval,
+        "extra_eval": extra_eval,
         "history": history,
     }
     (args.out / "train_metrics.json").write_text(json.dumps(result, indent=2))
@@ -429,7 +529,10 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser()
     p.add_argument("--manifest", type=Path, required=True)
-    p.add_argument("--v6-checkpoint", type=Path, required=True)
+    p.add_argument("--v6-checkpoint", type=Path, default=None)
+    p.add_argument("--tick-cache", type=Path, default=None)
+    p.add_argument("--extra-eval-manifest", type=Path, default=None)
+    p.add_argument("--eval-split", choices=("train", "val", "test"), default="test")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--arm", choices=("paired", "text_only", "random_shuffled"), default="paired")
     p.add_argument("--chunker", choices=("uniform", "hnet"), default="uniform")

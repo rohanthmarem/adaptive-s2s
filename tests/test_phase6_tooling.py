@@ -15,11 +15,14 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from phase6_audio_dataset import build_32clip_wiring_template
+from build_phase6_real_dataset import build_cremad_contrast_manifest
+from generate_phase6_synth_tts import build_synth_tts_plan
+from phase6_audio_dataset import build_32clip_wiring_template, validate_phase6_manifest
 from plot_audio_hnet import save_boundary_comparison_html
 from record_phase6_wiring import create_recorder_server
-from run_phase6_colab import build_colab_run_command
+from run_phase6_colab import build_colab_run_command, create_single_payload_tarball
 from train_audio_hnet import train_hnet_on_tensors
+from train_qwen35_audio import load_preextracted_tick_cache
 
 from inkling_duplex.llm import Turn
 from inkling_duplex.qwen_audio_bridge import BridgeConfig, Qwen35AudioBridge
@@ -211,3 +214,74 @@ def test_endpoint_buffered_runtime_buffers_cancels_and_injects_audio() -> None:
     runtime.push_audio(np.ones(10240, dtype=np.float32))
     res_noisy = runtime.finalize_turn([], "I can do the early swim.", noisy=True)
     assert res_noisy.num_audio_tokens == 1
+
+
+def test_cremad_disjoint_builder_synth_plan_and_tick_cache(tmp_path: Path) -> None:
+    meta = []
+    specs = [
+        (0, "cremad_01", "IEO", "It's eleven o'clock."),
+        (4, "cremad_02", "MTI", "Maybe tomorrow it will be cold."),
+        (-1, "cremad_03", "TIE", "That is exactly what happened."),
+    ]
+    for fold, spk, scode, text in specs:
+        for emo in ("neutral", "happy", "sad"):
+            meta.append(
+                {
+                    "id": f"{spk}_{scode}_{emo}",
+                    "corpus": "cremad",
+                    "path": f"data/delivery/audio/{spk}_{scode}_{emo}.wav",
+                    "speaker": spk,
+                    "fold": fold,
+                    "sentence_code": scode,
+                    "text": text,
+                    "label": emo,
+                    "modal_human_label": emo,
+                    "human_agree_acted": 0.8,
+                }
+            )
+    meta_path = tmp_path / "affect_meta.json"
+    meta_path.write_text(json.dumps(meta))
+    rows = build_cremad_contrast_manifest(meta_path, min_human_agree=0.5)
+    summary = validate_phase6_manifest(rows, check_files=False)
+    assert summary["by_split"]["train"] > 0
+    assert summary["by_split"]["val"] > 0
+    assert summary["by_split"]["test"] > 0
+
+    synth_rows = build_synth_tts_plan(audio_root=str(tmp_path / "synth"))
+    synth_summary = validate_phase6_manifest(synth_rows, check_files=False)
+    assert synth_summary["pairs"] == 26
+
+    cache_path = tmp_path / "tick_cache.pt"
+    torch.save(
+        {
+            "encoder_width": 384,
+            "v6_checkpoint": "scale_medium232_29.pt",
+            "entries": {
+                "a.wav": {
+                    "hidden": torch.ones(6, 384, dtype=torch.float16),
+                    "energy": torch.ones(6, dtype=torch.float16),
+                    "snr": torch.ones(6, dtype=torch.float16),
+                }
+            },
+        },
+        cache_path,
+    )
+    width, entries = load_preextracted_tick_cache(cache_path)
+    assert width == 384 and entries["a.wav"].hidden.shape == (6, 384)
+
+    src_dir = tmp_path / "src"
+    scripts_dir = tmp_path / "scripts"
+    src_dir.mkdir()
+    scripts_dir.mkdir()
+    (src_dir / "a.py").write_text("x = 1\n")
+    (scripts_dir / "b.py").write_text("y = 2\n")
+    manifest_p = tmp_path / "m.jsonl"
+    manifest_p.write_text("{}\n")
+    tar_path = create_single_payload_tarball(
+        tmp_path / "payload.tar.gz",
+        src_dir=src_dir,
+        scripts_dir=scripts_dir,
+        manifest=manifest_p,
+        tick_cache=cache_path,
+    )
+    assert tar_path.is_file() and tar_path.stat().st_size > 0
