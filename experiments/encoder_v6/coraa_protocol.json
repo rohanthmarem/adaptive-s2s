@@ -1,0 +1,67 @@
+{
+  "source": "https://github.com/rmarcacini/ser-coraa-pt-br",
+  "signals": "spontaneous_pt_br_annotated_non_neutral",
+  "label": {
+    "neutral": 0,
+    "non-neutral-female": 1,
+    "non-neutral-male": 1
+  },
+  "input": "complete_80ms_ticks",
+  "representation": "mean_and_population_std",
+  "train": 625,
+  "train_sources": 84,
+  "evaluate": 308,
+  "evaluate_sources": 82,
+  "intersecting_sources": 81,
+  "training_rule": "official_train_excluding_scored_recording",
+  "speaker_disjoint": "unknown",
+  "test_labels_for_selection": false,
+  "training": {
+    "scaler": "train_zscore",
+    "classifier": "l2_logistic",
+    "C": 0.1,
+    "class_weight": "balanced",
+    "max_iter": 1000,
+    "tol": 0.00001
+  },
+  "models": [
+    "duration",
+    "raw",
+    "v5",
+    "unit232",
+    "scale232",
+    "guided232",
+    "resume232"
+  ],
+  "primary": [
+    "unit232",
+    "v5"
+  ],
+  "metric": "equal_recording_pairwise_auc",
+  "eligibility": "both_classes",
+  "secondary": [
+    "pooled_average_precision",
+    "duration_within_20_percent_auc",
+    "pool_roc_auc"
+  ],
+  "bootstrap": {
+    "cluster": "recording",
+    "seed": 20261226,
+    "draws": 10000
+  },
+  "sources": {
+    "data_train.zip": [
+      "https://drive.google.com/drive/folders/12Nuv8J7pBHJuNU3nH2c7F8VwCDEE6GDt?usp=sharing",
+      "0d36f62ff04710f06c1a0291048c4f4c79aa1a826e9b7d2a9f5a4cba9b320312"
+    ],
+    "test_ser.zip": [
+      "https://drive.google.com/file/d/1UQOi59rFbk5bVvaF7lQWFwRaae8eaOKV/view?usp=sharing",
+      "551fb4782996e0c53285e562a1c0e7fc6cba3c3ae8c9404f66dd2f7b53e3fc8a"
+    ],
+    "test_ser_metadata.csv": [
+      "https://drive.google.com/file/d/1BQCkD2gKAofIsqmcVp7bB2sauqwVietz/view?usp=sharing",
+      "c79fa5dc8c62a86ee9ba81994a6958384483316b673f5b3a4007e3bec6a994b0"
+    ]
+  },
+  "v5_sha": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+}
