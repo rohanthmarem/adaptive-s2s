@@ -91,14 +91,37 @@ def predictions(audio, student, quantiles, encoders):
     return scores
 
 
+def paired_channels(mixed, close, draws):
+    def index(rows):
+        return {(r["meeting"], r["speaker"], r["start"], r["end"], r["label"]): r for r in rows}
+
+    left, right = index(mixed), index(close)
+    if len(left) != len(mixed) or len(right) != len(close) or left.keys() != right.keys():
+        raise ValueError("A headset recording is missing, duplicated or misaligned")
+    result = {}
+    for name in mixed[0]["scores"]:
+        pair = [r | {"scores": {"v5": r["scores"][name], "headset": right[k]["scores"][name]}}
+                for k, r in left.items()]
+        stats = compare(pair, draws)["models"]["headset"]
+        result[name] = dict(delta=stats["delta"], better=stats["better"], delta_ci95=stats.get("delta_ci95"))
+    return result
+
+
 def run(args):
     settings = parameters()
     with gzip.open(BASE / "intervals.json.gz", "rt") as f:
         data = json.load(f)
     if data["protocol"] != digest(PROTOCOL):
         raise ValueError("Rebuild the interval index for the current protocol")
+    if args.headsets:
+        import v6_headsets
+
+        manifest = v6_headsets.TARGET / "manifest.json"
+        close = v6_headsets.samples(data["rows"], json.loads(manifest.read_text()))
     if args.audit:
         print(sum(1 for _ in samples(data["rows"], settings)), "verified audio intervals")
+        if args.headsets:
+            print(sum(1 for _ in close), "verified individual headset intervals")
         return
     student, quantiles, _ = load_causal_student()
     encoders = {}
@@ -119,6 +142,15 @@ def run(args):
                   within_speaker_and_meeting=compare(target, draws, True),
                   exclude_Bmr014=compare([r for r in target if r["meeting"] != "Bmr014"], draws),
                   all_speakers_mixed_audio=compare(rows, draws))
+    if args.headsets:
+        headset = []
+        for row, audio in close:
+            scores = predictions(audio, student, quantiles, encoders)
+            headset.append(row | {"scores": scores, "label": row["tag"] == settings["primary"]["positive"]})
+        report["individual_headsets"] = dict(protocol=digest(v6_headsets.PROTOCOL), manifest=digest(manifest),
+                                             all_speakers=compare(headset, draws),
+                                             within_speaker_and_meeting=compare(headset, draws, True),
+                                             change_from_mix=paired_channels(rows, headset, draws))
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(json.dumps(report["primary"]))
 
@@ -127,6 +159,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--model", nargs=2, action="append", metavar=("NAME", "CHECKPOINT"), default=[])
     p.add_argument("--audit", action="store_true")
+    p.add_argument("--headsets", action="store_true")
     p.add_argument("--out", type=Path, default=BASE / "scores.json")
     torch.set_num_threads(1)
     run(p.parse_args())

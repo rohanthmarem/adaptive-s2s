@@ -47,3 +47,14 @@ def test_paired_speaker_auc_weights_people_equally_and_ignores_one_class(involve
     assert "ci95" not in restricted["models"]["new"]
     with pytest.raises(ValueError, match="both labels"):
         involvement.compare(rows[:1], 10)
+
+
+def test_icsi_channel_change_is_paired_by_participant_and_timing(involvement):
+    def rows(clean):
+        return [dict(speaker=person, meeting="a", start=i, end=i + 1, label=i, scores={"s": i if clean else 1 - i})
+                for person in ["A", "B"] for i in [0, 1]]
+
+    result = involvement.paired_channels(rows(False), rows(True)[::-1], 1000)
+    assert result["s"] == {"delta": 1, "better": 2, "delta_ci95": [1, 1]}
+    with pytest.raises(ValueError, match="misaligned"):
+        involvement.paired_channels(rows(False), rows(True)[:-1], 1000)
