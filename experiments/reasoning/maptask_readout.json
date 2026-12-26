@@ -1,0 +1,681 @@
+{
+  "decision": {
+    "caliper_gain_positive": true,
+    "passes": false,
+    "speaker_ci_lower_positive": false
+  },
+  "full_sha256": "c445f380e72e69b491b307cb803e49b5210f32eda0a3031a61e7045ad40fc6cf",
+  "iteration_limit": [
+    {
+      "iterations": 200,
+      "max_abs_gradient": 0.07133533,
+      "model": "alpha157_shuffled",
+      "objective": 2130.92392209,
+      "success": false,
+      "task": "target"
+    }
+  ],
+  "lock": "7dfcc6771340210f6c590271c4c2d681d991d1a05c5d3e77219b11ffc7e4c65e",
+  "pair_columns": [
+    "rank_accuracy",
+    "both_right",
+    "both_wrong",
+    "ties"
+  ],
+  "part": "test",
+  "protocol": "9f1fa3e9ee21d645bdf63e73092b974f9aa0a7c1e76cc5493d19e1db2384cab0",
+  "record_columns": [
+    "auc",
+    "balanced_accuracy",
+    "tp",
+    "fp",
+    "tn",
+    "fn"
+  ],
+  "request_rates": {
+    "acknowledge": {
+      "baseline": 0.16339356,
+      "main": 0.11390416,
+      "n": 1273
+    },
+    "align": {
+      "baseline": 0.91588785,
+      "main": 0.80373832,
+      "n": 214
+    },
+    "check": {
+      "baseline": 0.89877301,
+      "main": 0.84355828,
+      "n": 326
+    },
+    "clarify": {
+      "baseline": 0.93296089,
+      "main": 0.88268156,
+      "n": 179
+    },
+    "explain": {
+      "baseline": 0.83393502,
+      "main": 0.69314079,
+      "n": 277
+    },
+    "instruct": {
+      "baseline": 0.96686747,
+      "main": 0.90060241,
+      "n": 332
+    },
+    "query_w": {
+      "baseline": 0.89915966,
+      "main": 0.77310924,
+      "n": 119
+    },
+    "query_yn": {
+      "baseline": 0.98406375,
+      "main": 0.97609562,
+      "n": 251
+    },
+    "ready": {
+      "baseline": 0.62857143,
+      "main": 0.49350649,
+      "n": 385
+    },
+    "reply_n": {
+      "baseline": 0.11801242,
+      "main": 0.14285714,
+      "n": 161
+    },
+    "reply_w": {
+      "baseline": 0.88288288,
+      "main": 0.81081081,
+      "n": 111
+    },
+    "reply_y": {
+      "baseline": 0.16042781,
+      "main": 0.14973262,
+      "n": 561
+    },
+    "uncodable": {
+      "baseline": 0.3877551,
+      "main": 0.20408163,
+      "n": 49
+    }
+  },
+  "results": {
+    "next_reply": {
+      "all": {
+        "alpha157": [0.86303597, 0.77909823, 392, 92, 339, 116],
+        "alpha157_shuffled": [0.4965928, 0.50901356, 305, 251, 180, 203],
+        "duration": [0.61633584, 0.61246963, 350, 200, 231, 158],
+        "frames": [0.86590423, 0.77944992, 390, 90, 341, 118],
+        "medium232": [0.86003983, 0.78873066, 390, 82, 349, 118],
+        "role": [0.59848229, 0.59848229, 291, 162, 269, 217],
+        "text": [0.80378218, 0.72534803, 381, 129, 302, 127],
+        "text_duration_role": [0.88073195, 0.79853664, 420, 99, 332, 88],
+        "unit232": [0.86034584, 0.78310603, 389, 86, 345, 119],
+        "v5": [0.85194658, 0.77625053, 395, 97, 334, 113]
+      },
+      "eligible": 939,
+      "main_vs_acoustics": {
+        "frames": {
+          "ci95": [-0.08045101, 0.24045101],
+          "clusters": 10,
+          "delete_one_range": [0.04347826, 0.13043478],
+          "delta": 0.08,
+          "equal_weight": 0.08333333,
+          "two_sided_sign_p": 0.625
+        },
+        "medium232": {
+          "ci95": [-0.09195654, 0.25195654],
+          "clusters": 10,
+          "delete_one_range": [0.0, 0.13043478],
+          "delta": 0.08,
+          "equal_weight": 0.02857143,
+          "two_sided_sign_p": 0.75
+        },
+        "unit232": {
+          "ci95": [-0.16528171, 0.16528171],
+          "clusters": 10,
+          "delete_one_range": [-0.05555556, 0.04545455],
+          "delta": 0.0,
+          "equal_weight": 0.03095238,
+          "two_sided_sign_p": 1.0
+        },
+        "v5": {
+          "ci95": [-0.06241108, 0.22241108],
+          "clusters": 10,
+          "delete_one_range": [0.04347826, 0.13043478],
+          "delta": 0.08,
+          "equal_weight": 0.04761905,
+          "two_sided_sign_p": 0.625
+        }
+      },
+      "matched": {
+        "dialogue": {
+          "group": {
+            "ci95": [-0.28673634, -0.08826366],
+            "clusters": 4,
+            "delete_one_range": [-0.22222222, -0.15384615],
+            "delta": -0.1875,
+            "equal_weight": -0.18154762,
+            "two_sided_sign_p": 0.25
+          },
+          "mean_duration_ratio": 1.13424755,
+          "models": {
+            "alpha157": [0.4375, 2, 2, 0],
+            "alpha157_shuffled": [0.4375, 1, 2, 0],
+            "duration": [0.375, 0, 3, 0],
+            "frames": [0.4375, 0, 2, 0],
+            "medium232": [0.4375, 0, 2, 0],
+            "role": [0.5, 0, 0, 16],
+            "text": [0.5, 0, 0, 16],
+            "text_duration_role": [0.625, 0, 0, 0],
+            "unit232": [0.4375, 0, 2, 0],
+            "v5": [0.4375, 1, 3, 0]
+          },
+          "pairs": 16,
+          "same_dialogue": 16,
+          "speaker": {
+            "ci95": [-0.35976562, -0.01523437],
+            "clusters": 9,
+            "delete_one_range": [-0.21428571, -0.13333333],
+            "delta": -0.1875,
+            "equal_weight": -0.24074074,
+            "two_sided_sign_p": 0.25
+          },
+          "types": 5
+        },
+        "duration": {
+          "group": {
+            "ci95": [-0.16845614, 0.16845614],
+            "clusters": 4,
+            "delete_one_range": [-0.09090909, 0.07142857],
+            "delta": 0.0,
+            "equal_weight": -0.01875,
+            "two_sided_sign_p": 1.0
+          },
+          "mean_duration_ratio": 1.09216904,
+          "models": {
+            "alpha157": [0.52631579, 4, 1, 0],
+            "alpha157_shuffled": [0.36842105, 2, 3, 0],
+            "duration": [0.47368421, 0, 3, 0],
+            "frames": [0.52631579, 0, 1, 0],
+            "medium232": [0.52631579, 1, 1, 0],
+            "role": [0.5, 0, 0, 19],
+            "text": [0.5, 0, 0, 19],
+            "text_duration_role": [0.52631579, 0, 0, 0],
+            "unit232": [0.57894737, 2, 1, 0],
+            "v5": [0.47368421, 2, 2, 0]
+          },
+          "pairs": 19,
+          "same_dialogue": 13,
+          "speaker": {
+            "ci95": [-0.26801207, 0.26801207],
+            "clusters": 9,
+            "delete_one_range": [-0.11764706, 0.07692308],
+            "delta": 0.0,
+            "equal_weight": 0.03703704,
+            "two_sided_sign_p": 1.0
+          },
+          "types": 7
+        },
+        "no_overlap": {
+          "group": {
+            "ci95": [-0.22632131, 0.22632131],
+            "clusters": 4,
+            "delete_one_range": [-0.0625, 0.08333333],
+            "delta": 0.0,
+            "equal_weight": 0.06458333,
+            "two_sided_sign_p": 1.0
+          },
+          "mean_duration_ratio": 1.20110008,
+          "models": {
+            "alpha157": [0.6, 4, 2, 0],
+            "alpha157_shuffled": [0.45, 4, 4, 0],
+            "duration": [0.4, 0, 3, 0],
+            "frames": [0.45, 0, 3, 0],
+            "medium232": [0.45, 0, 2, 0],
+            "role": [0.5, 0, 0, 20],
+            "text": [0.5, 0, 0, 20],
+            "text_duration_role": [0.6, 0, 2, 0],
+            "unit232": [0.55, 1, 2, 0],
+            "v5": [0.6, 2, 2, 0]
+          },
+          "pairs": 20,
+          "same_dialogue": 14,
+          "speaker": {
+            "ci95": [-0.20660214, 0.20660214],
+            "clusters": 10,
+            "delete_one_range": [-0.05555556, 0.07692308],
+            "delta": 0.0,
+            "equal_weight": 0.10238095,
+            "two_sided_sign_p": 1.0
+          },
+          "types": 6
+        },
+        "omit_top_1": {
+          "group": {
+            "ci95": [-0.18149583, 0.28149583],
+            "clusters": 4,
+            "delete_one_range": [-0.08333333, 0.13333333],
+            "delta": 0.05,
+            "equal_weight": 0.0125,
+            "two_sided_sign_p": 1.0
+          },
+          "mean_duration_ratio": 1.12829843,
+          "models": {
+            "alpha157": [0.6, 4, 1, 0],
+            "alpha157_shuffled": [0.35, 3, 4, 0],
+            "duration": [0.5, 0, 3, 0],
+            "frames": [0.55, 0, 0, 0],
+            "medium232": [0.5, 1, 0, 0],
+            "role": [0.5, 0, 0, 20],
+            "text": [0.5, 0, 0, 20],
+            "text_duration_role": [0.55, 0, 0, 0],
+            "unit232": [0.6, 2, 0, 0],
+            "v5": [0.5, 2, 1, 0]
+          },
+          "pairs": 20,
+          "same_dialogue": 13,
+          "speaker": {
+            "ci95": [-0.17983037, 0.27983037],
+            "clusters": 10,
+            "delete_one_range": [-0.05555556, 0.11111111],
+            "delta": 0.05,
+            "equal_weight": 0.05,
+            "two_sided_sign_p": 1.0
+          },
+          "types": 6
+        },
+        "omit_top_2": {
+          "group": {
+            "ci95": [0.0461311, 0.3538689],
+            "clusters": 4,
+            "delete_one_range": [0.14285714, 0.25],
+            "delta": 0.2,
+            "equal_weight": 0.1875,
+            "two_sided_sign_p": 0.5
+          },
+          "mean_duration_ratio": 1.10976104,
+          "models": {
+            "alpha157": [0.66666667, 4, 0, 0],
+            "alpha157_shuffled": [0.33333333, 2, 4, 0],
+            "duration": [0.53333333, 0, 2, 0],
+            "frames": [0.53333333, 0, 0, 0],
+            "medium232": [0.53333333, 1, 0, 0],
+            "role": [0.5, 0, 0, 15],
+            "text": [0.5, 0, 0, 15],
+            "text_duration_role": [0.46666667, 0, 0, 0],
+            "unit232": [0.53333333, 2, 0, 0],
+            "v5": [0.46666667, 1, 0, 0]
+          },
+          "pairs": 15,
+          "same_dialogue": 9,
+          "speaker": {
+            "ci95": [-0.11110116, 0.51110116],
+            "clusters": 8,
+            "delete_one_range": [0.07692308, 0.33333333],
+            "delta": 0.2,
+            "equal_weight": 0.25,
+            "two_sided_sign_p": 0.5
+          },
+          "types": 5
+        },
+        "primary": {
+          "group": {
+            "ci95": [-0.10718056, 0.18718056],
+            "clusters": 4,
+            "delete_one_range": [0.0, 0.10526316],
+            "delta": 0.04,
+            "equal_weight": 0.04583333,
+            "two_sided_sign_p": 1.0
+          },
+          "mean_duration_ratio": 1.18017608,
+          "models": {
+            "alpha157": [0.56, 5, 3, 0],
+            "alpha157_shuffled": [0.36, 4, 4, 0],
+            "duration": [0.44, 0, 4, 0],
+            "frames": [0.48, 0, 3, 0],
+            "medium232": [0.48, 1, 2, 0],
+            "role": [0.5, 0, 0, 25],
+            "text": [0.5, 0, 0, 25],
+            "text_duration_role": [0.52, 0, 2, 0],
+            "unit232": [0.56, 2, 2, 0],
+            "v5": [0.48, 3, 3, 0]
+          },
+          "pairs": 25,
+          "same_dialogue": 16,
+          "speaker": {
+            "ci95": [-0.18332, 0.26332],
+            "clusters": 10,
+            "delete_one_range": [-0.04545455, 0.11111111],
+            "delta": 0.04,
+            "equal_weight": 0.06904762,
+            "two_sided_sign_p": 1.0
+          },
+          "types": 7
+        },
+        "speaker": {
+          "group": {
+            "ci95": [-0.40183325, 0.14376873],
+            "clusters": 4,
+            "delete_one_range": [-0.21052632, 0.0],
+            "delta": -0.12903226,
+            "equal_weight": -0.11666667,
+            "two_sided_sign_p": 0.75
+          },
+          "mean_duration_ratio": 1.16728787,
+          "models": {
+            "alpha157": [0.48387097, 5, 4, 0],
+            "alpha157_shuffled": [0.32258065, 2, 4, 0],
+            "duration": [0.41935484, 0, 5, 0],
+            "frames": [0.48387097, 1, 1, 0],
+            "medium232": [0.5483871, 1, 5, 0],
+            "role": [0.40322581, 4, 10, 17],
+            "text": [0.5, 0, 0, 31],
+            "text_duration_role": [0.61290323, 0, 1, 0],
+            "unit232": [0.58064516, 2, 4, 0],
+            "v5": [0.51612903, 5, 2, 0]
+          },
+          "pairs": 31,
+          "same_dialogue": 11,
+          "speaker": {
+            "ci95": [-0.37564288, 0.11757836],
+            "clusters": 12,
+            "delete_one_range": [-0.21428571, -0.07142857],
+            "delta": -0.12903226,
+            "equal_weight": -0.0515873,
+            "two_sided_sign_p": 0.5
+          },
+          "types": 8
+        }
+      },
+      "positive": 508
+    },
+    "target": {
+      "all": {
+        "alpha157": [0.94367781, 0.85693681, 447, 145, 1128, 93],
+        "alpha157_shuffled": [0.48277036, 0.51160935, 217, 482, 791, 323],
+        "duration": [0.74265224, 0.70270431, 322, 243, 1030, 218],
+        "frames": [0.93841902, 0.86369905, 456, 149, 1124, 84],
+        "medium232": [0.94742806, 0.8775312, 465, 135, 1138, 75],
+        "role": [0.58388103, 0.58388103, 231, 331, 942, 309],
+        "text": [0.89657051, 0.8019755, 436, 259, 1014, 104],
+        "text_duration_role": [0.93993701, 0.871081, 489, 208, 1065, 51],
+        "unit232": [0.94794303, 0.88202045, 469, 133, 1140, 71],
+        "v5": [0.93303221, 0.8552537, 449, 154, 1119, 91]
+      },
+      "eligible": 1813,
+      "main_vs_acoustics": {
+        "frames": {
+          "ci95": [-0.03397263, 0.24086918],
+          "clusters": 14,
+          "delete_one_range": [0.07272727, 0.15217391],
+          "delta": 0.10344828,
+          "equal_weight": 0.19472789,
+          "two_sided_sign_p": 0.1875
+        },
+        "medium232": {
+          "ci95": [-0.137661, 0.06869548],
+          "clusters": 14,
+          "delete_one_range": [-0.05555556, 0.0],
+          "delta": -0.03448276,
+          "equal_weight": 0.06037415,
+          "two_sided_sign_p": 0.765625
+        },
+        "unit232": {
+          "ci95": [-0.21103999, 0.03862619],
+          "clusters": 14,
+          "delete_one_range": [-0.11764706, -0.05769231],
+          "delta": -0.0862069,
+          "equal_weight": 0.02891156,
+          "two_sided_sign_p": 0.375
+        },
+        "v5": {
+          "ci95": [-0.04178024, 0.38660783],
+          "clusters": 14,
+          "delete_one_range": [0.11538462, 0.23529412],
+          "delta": 0.17241379,
+          "equal_weight": 0.26360544,
+          "two_sided_sign_p": 0.18359375
+        }
+      },
+      "matched": {
+        "dialogue": {
+          "group": {
+            "ci95": [-0.00285649, 0.53226826],
+            "clusters": 4,
+            "delete_one_range": [0.18292683, 0.40322581],
+            "delta": 0.26470588,
+            "equal_weight": 0.21805556,
+            "two_sided_sign_p": 0.25
+          },
+          "mean_duration_ratio": 1.13056829,
+          "models": {
+            "alpha157": [0.80392157, 12, 3, 0],
+            "alpha157_shuffled": [0.45098039, 12, 13, 0],
+            "duration": [0.42156863, 0, 0, 5],
+            "frames": [0.68627451, 12, 1, 0],
+            "medium232": [0.82352941, 16, 2, 0],
+            "role": [0.5, 0, 0, 51],
+            "text": [0.5, 0, 0, 51],
+            "text_duration_role": [0.53921569, 2, 0, 5],
+            "unit232": [0.84313725, 16, 2, 0],
+            "v5": [0.66666667, 10, 5, 0]
+          },
+          "pairs": 51,
+          "same_dialogue": 51,
+          "speaker": {
+            "ci95": [0.06300384, 0.46640792],
+            "clusters": 14,
+            "delete_one_range": [0.22826087, 0.34615385],
+            "delta": 0.26470588,
+            "equal_weight": 0.20442177,
+            "two_sided_sign_p": 0.04052734
+          },
+          "types": 5
+        },
+        "duration": {
+          "group": {
+            "ci95": [0.0030706, 0.27470717],
+            "clusters": 4,
+            "delete_one_range": [0.09722222, 0.20967742],
+            "delta": 0.13888889,
+            "equal_weight": 0.09975845,
+            "two_sided_sign_p": 0.25
+          },
+          "mean_duration_ratio": 1.06741554,
+          "models": {
+            "alpha157": [0.75925926, 12, 3, 0],
+            "alpha157_shuffled": [0.48148148, 14, 9, 0],
+            "duration": [0.34259259, 0, 0, 5],
+            "frames": [0.61111111, 9, 1, 0],
+            "medium232": [0.7962963, 15, 2, 0],
+            "role": [0.5, 0, 0, 54],
+            "text": [0.5, 0, 0, 54],
+            "text_duration_role": [0.62037037, 4, 0, 5],
+            "unit232": [0.85185185, 18, 2, 0],
+            "v5": [0.57407407, 6, 5, 0]
+          },
+          "pairs": 54,
+          "same_dialogue": 34,
+          "speaker": {
+            "ci95": [-0.03082312, 0.3086009],
+            "clusters": 14,
+            "delete_one_range": [0.09183673, 0.19767442],
+            "delta": 0.13888889,
+            "equal_weight": 0.15966296,
+            "two_sided_sign_p": 0.13769531
+          },
+          "types": 5
+        },
+        "no_overlap": {
+          "group": {
+            "ci95": [-0.11880954, 0.29829672],
+            "clusters": 4,
+            "delete_one_range": [0.01923077, 0.20833333],
+            "delta": 0.08974359,
+            "equal_weight": 0.08824786,
+            "two_sided_sign_p": 0.5
+          },
+          "mean_duration_ratio": 1.17423361,
+          "models": {
+            "alpha157": [0.79487179, 12, 3, 0],
+            "alpha157_shuffled": [0.38461538, 8, 9, 0],
+            "duration": [0.32051282, 0, 0, 1],
+            "frames": [0.61538462, 8, 1, 0],
+            "medium232": [0.82051282, 16, 3, 0],
+            "role": [0.5, 0, 0, 39],
+            "text": [0.5, 0, 0, 39],
+            "text_duration_role": [0.70512821, 3, 1, 1],
+            "unit232": [0.87179487, 19, 3, 0],
+            "v5": [0.64102564, 5, 5, 0]
+          },
+          "pairs": 39,
+          "same_dialogue": 25,
+          "speaker": {
+            "ci95": [-0.12011508, 0.29960226],
+            "clusters": 13,
+            "delete_one_range": [0.01428571, 0.16666667],
+            "delta": 0.08974359,
+            "equal_weight": 0.14102564,
+            "two_sided_sign_p": 0.5
+          },
+          "types": 3
+        },
+        "omit_top_1": {
+          "group": {
+            "ci95": [-0.02748279, 0.50367326],
+            "clusters": 4,
+            "delete_one_range": [0.16666667, 0.38461538],
+            "delta": 0.23809524,
+            "equal_weight": 0.25,
+            "two_sided_sign_p": 0.5
+          },
+          "mean_duration_ratio": 1.15109769,
+          "models": {
+            "alpha157": [0.76190476, 2, 1, 0],
+            "alpha157_shuffled": [0.61904762, 9, 1, 0],
+            "duration": [0.47619048, 0, 0, 0],
+            "frames": [0.61904762, 2, 0, 0],
+            "medium232": [0.80952381, 4, 1, 0],
+            "role": [0.5, 0, 0, 21],
+            "text": [0.5, 0, 0, 21],
+            "text_duration_role": [0.52380952, 0, 0, 0],
+            "unit232": [0.76190476, 3, 1, 0],
+            "v5": [0.76190476, 2, 0, 0]
+          },
+          "pairs": 21,
+          "same_dialogue": 12,
+          "speaker": {
+            "ci95": [-0.09517142, 0.5713619],
+            "clusters": 9,
+            "delete_one_range": [0.16666667, 0.375],
+            "delta": 0.23809524,
+            "equal_weight": 0.27407407,
+            "two_sided_sign_p": 0.28125
+          },
+          "types": 4
+        },
+        "omit_top_2": {
+          "group": {
+            "ci95": null,
+            "clusters": 1,
+            "delta": 0.0
+          },
+          "mean_duration_ratio": 1.22681761,
+          "models": {
+            "alpha157": [0.57142857, 0, 0, 0],
+            "alpha157_shuffled": [0.71428571, 5, 1, 0],
+            "duration": [0.57142857, 0, 0, 0],
+            "frames": [0.42857143, 0, 0, 0],
+            "medium232": [0.71428571, 0, 0, 0],
+            "role": [0.5, 0, 0, 7],
+            "text": [0.5, 0, 0, 7],
+            "text_duration_role": [0.57142857, 0, 0, 0],
+            "unit232": [0.71428571, 0, 0, 0],
+            "v5": [0.85714286, 0, 0, 0]
+          },
+          "pairs": 7,
+          "same_dialogue": 3,
+          "speaker": {
+            "ci95": [-0.56, 0.56],
+            "clusters": 2,
+            "delete_one_range": [-0.2, 0.5],
+            "delta": 0.0,
+            "equal_weight": 0.15,
+            "two_sided_sign_p": 1.0
+          },
+          "types": 3
+        },
+        "primary": {
+          "group": {
+            "ci95": [-0.05272071, 0.34582416],
+            "clusters": 4,
+            "delete_one_range": [0.06578947, 0.25757576],
+            "delta": 0.14655172,
+            "equal_weight": 0.10833333,
+            "two_sided_sign_p": 0.5
+          },
+          "mean_duration_ratio": 1.10124151,
+          "models": {
+            "alpha157": [0.75862069, 14, 3, 0],
+            "alpha157_shuffled": [0.44827586, 15, 12, 0],
+            "duration": [0.31896552, 0, 0, 5],
+            "frames": [0.65517241, 11, 1, 0],
+            "medium232": [0.79310345, 17, 2, 0],
+            "role": [0.5, 0, 0, 58],
+            "text": [0.5, 0, 0, 58],
+            "text_duration_role": [0.61206897, 4, 0, 5],
+            "unit232": [0.84482759, 20, 2, 0],
+            "v5": [0.5862069, 7, 5, 0]
+          },
+          "pairs": 58,
+          "same_dialogue": 37,
+          "speaker": {
+            "ci95": [-0.06203248, 0.35513593],
+            "clusters": 14,
+            "delete_one_range": [0.06862745, 0.20652174],
+            "delta": 0.14655172,
+            "equal_weight": 0.15816327,
+            "two_sided_sign_p": 0.21582031
+          },
+          "types": 5
+        },
+        "speaker": {
+          "group": {
+            "ci95": [0.01192098, 0.12958845],
+            "clusters": 4,
+            "delete_one_range": [0.04666667, 0.1031746],
+            "delta": 0.07075472,
+            "equal_weight": 0.07370004,
+            "two_sided_sign_p": 0.125
+          },
+          "mean_duration_ratio": 1.05829812,
+          "models": {
+            "alpha157": [0.93396226, 62, 1, 0],
+            "alpha157_shuffled": [0.56603774, 27, 19, 0],
+            "duration": [0.45283019, 0, 0, 8],
+            "frames": [0.9245283, 62, 0, 0],
+            "medium232": [0.94339623, 68, 1, 0],
+            "role": [0.86320755, 77, 0, 29],
+            "text": [0.5, 0, 0, 106],
+            "text_duration_role": [0.86320755, 70, 0, 5],
+            "unit232": [0.94339623, 68, 1, 0],
+            "v5": [0.90566038, 55, 2, 0]
+          },
+          "pairs": 106,
+          "same_dialogue": 22,
+          "speaker": {
+            "ci95": [0.01353057, 0.12797886],
+            "clusters": 15,
+            "delete_one_range": [0.05851064, 0.09139785],
+            "delta": 0.07075472,
+            "equal_weight": 0.08201465,
+            "two_sided_sign_p": 0.03515625
+          },
+          "types": 6
+        }
+      },
+      "positive": 540
+    }
+  }
+}
