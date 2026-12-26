@@ -33,7 +33,7 @@ static void check(bool direct, int budget, std::initializer_list<int> input, con
 }
 
 int main() {
-    assert(std::setlocale(LC_CTYPE, "en_US.UTF-8"));
+    assert(std::setlocale(LC_CTYPE, "en_US.UTF-8") || std::setlocale(LC_CTYPE, "C.UTF-8"));
     assert(valid_speech("No, it’s 23 minutes.\n"));
     assert(!valid_speech("<|content_text|>no"));
     assert(!valid_speech(std::string("yes\0", 4)));
@@ -58,10 +58,31 @@ int main() {
     check(false, 16, {model, text, end, stop}, "malformed");
     check(false, 16, {model, text, 3, 4, stop}, "malformed");
     check(false, 16, {model, thinking, 17}, "malformed");
+    check(true, 16, {thinking, 17, end, model, text, 3, 4, end, stop}, "malformed");
     check(false, 16, {model, text, 3, 4, end, stop, 17}, "malformed");
     check(false, 16, {17}, "malformed");
     for (int unexpected : {-1, 199998, 199999, 200000, 200002, 200003, 200005, 200009, 200052, 200058}) {
         check(true, 16, {3, unexpected, 4, end, stop}, "malformed");
         check(false, 16, {model, thinking, unexpected, end, model, text, 3, 4, end, stop}, "malformed");
+    }
+    for (int token = first_special; token <= 200057; ++token) {
+        if (token != end) {
+            check(true, 8, {3, 4, token}, "malformed");
+            check(false, 8, {model, thinking, 12, token}, "malformed");
+        }
+    }
+    for (int stop_after = 0; stop_after < 11; ++stop_after) {
+        Gate decoder(false, 11);
+        int seen = 0;
+        for (int token : {model, thinking, 11, 12, end, model, text, 3, 4, end, stop}) {
+            if (seen++ == stop_after) {
+                break;
+            }
+            decoder.accept(token);
+        }
+        assert(decoder.release([](const int32_t *, int) {
+            assert(false);
+            return std::string{};
+        }).empty());
     }
 }

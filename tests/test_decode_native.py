@@ -1,10 +1,16 @@
+import json
 import shutil
 import subprocess
+import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import benchmark_decode_native as native
 
 
 @pytest.mark.skipif(not shutil.which("clang++"), reason="Native gate tests need clang++")
@@ -27,3 +33,86 @@ def test_native_gate(tmp_path):
         timeout=30,
     )
     subprocess.run([binary], check=True, timeout=5)
+
+
+def test_public_inputs_are_paired_on_the_actual_question():
+    pytest.importorskip("tml_renderers")
+    protocol = native.render_protocol()
+    requests = native.requests(protocol)
+    assert len(requests) == 300
+    assert len({tuple(ids) for _, _, _, ids in requests}) == 300
+    positions = {name: Counter() for name in native.ARMS}
+    for start in range(0, len(requests), 3):
+        group = requests[start : start + 3]
+        assert len({key for key, _, _, _ in group}) == 1
+        inputs = {arm: ids for _, arm, _, ids in group}
+        assert inputs["direct"] == inputs["native_none"] + [200001, 200004]
+        assert inputs["native_low"][145:] == inputs["native_none"][143:]
+        assert inputs["native_none"][-1] == 200010
+        for j, (_, arm, prefix, ids) in enumerate(group):
+            assert ids[prefix - 2 : prefix] == [200000, 200004]
+            assert ids[prefix] < 199998
+            positions[arm][j] += 1
+    assert all(32 <= counts[i] <= 34 for counts in positions.values() for i in range(3))
+
+
+def synthetic_row(**updates):
+    row = {
+        "index": 0,
+        "generated": 4,
+        "private_count": 0,
+        "private_blocks": 0,
+        "speech_count": 2,
+        "prime_s": 1,
+        "prefill_s": 0.5,
+        "total_s": 2,
+        "status": "ok",
+        "text": "Yes.",
+    }
+    return {**row, **updates}
+
+
+def test_total_budget_and_fail_closed():
+    native.validate(synthetic_row(), 0, "direct")
+    native.validate(synthetic_row(generated=192, private_count=183, private_blocks=1), 0, "native_low")
+    capped = synthetic_row(status="capped", text="", generated=192, speech_count=0, private_count=190, private_blocks=1)
+    native.validate(capped, 0, "native_low")
+    for change in ({"text": "Yes."}, {"generated": 191}, {"generated": 193}, {"private_blocks": 0}):
+        with pytest.raises(ValueError):
+            native.validate({**capped, **change}, 0, "native_low")
+    with pytest.raises(ValueError):
+        native.validate(capped, 0, "direct")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"index": 1},
+        {"private_count": 1},
+        {"speech_count": 3},
+        {"text": "<|message_model|>"},
+        {"status": "malformed"},
+        {"text": " "},
+        {"total_s": 1.4},
+        {"total_s": float("nan")},
+        {"tokens": []},
+        {"generated": True},
+    ],
+)
+def test_reject_malformed_or_unapproved_fields(change):
+    with pytest.raises(ValueError):
+        native.validate(synthetic_row(**change), 0, "direct")
+
+
+def test_resume_requires_a_contiguous_verified_prefix(tmp_path):
+    records = [("a", "direct", 143, []), ("b", "direct", 143, [])]
+    for i in range(2):
+        folder = tmp_path / f"segment-{i:04d}"
+        folder.mkdir()
+        rows = folder / "rows.jsonl"
+        rows.write_text(json.dumps(synthetic_row(index=i)) + "\n")
+        assert len(native.read_rows(tmp_path, records)) == i + 1
+    assert [r["id"] for r in native.read_rows(tmp_path, records)] == ["a", "b"]
+    rows.write_text(json.dumps(synthetic_row()) + "\n")
+    with pytest.raises(ValueError):
+        native.read_rows(tmp_path, records)
