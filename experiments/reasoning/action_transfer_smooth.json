@@ -1,0 +1,120 @@
+{
+  "catalog": {
+    "annotation_files": 2503,
+    "overlap_excluded": 2,
+    "pilot_audio_bytes": 12057706340,
+    "pilot_bytes": 11388626,
+    "pilot_files": 341,
+    "pilot_manifest_sha256": "21affd9a70729e5aa6d740d387ea8381bec1f9136fcafff1b2f6b754c0e89025",
+    "pilot_roots": 184,
+    "source_roots": 1449,
+    "unopened": 2160
+  },
+  "command": ".venv/bin/python -B -S scripts/action_transfer_smooth.py",
+  "coverage": {
+    "mixed": {
+      "duration_or_warmup": 1331,
+      "eligible": 3182,
+      "overlap_or_no_silence": 9078,
+      "right_censored": 137,
+      "segments": 17683,
+      "unlabeled_or_uncertain": 3952,
+      "wait": 3
+    },
+    "participant_track": {
+      "duration_or_warmup": 1331,
+      "eligible": 8815,
+      "overlap_or_no_silence": 3445,
+      "right_censored": 137,
+      "segments": 17683,
+      "unlabeled_or_uncertain": 3952,
+      "wait": 3
+    }
+  },
+  "credit": "SmoothConv, ASLP at Northwestern Polytechnical University and QualiaLabs, 2026",
+  "definitions": {
+    "actions": "Complete versus incomplete for speculative reply preparation. Backchannel versus complete measured separately. Neither comparison establishes permission to speak.",
+    "decision_time": "Favorable token timing from the supplied segment end plus 224 ms, never a causal trigger. Exclude short context, long utterances, ambiguous speakers, echo, overlap, uncertain turns and right-censoring.",
+    "mixed": "No competing interval anywhere during the segment or through the pause.",
+    "next_activity": "Same speaker and channel starts another complete, incomplete or backchannel segment in the next 640 ms.",
+    "pairs": "Same clip, attributed speaker and channel. Full transcript in Han characters after edge punctuation and whitespace trimming. No removal of internal markup. Match duration within 80 ms, plus a 32 ms subset.",
+    "participant_track": "Favorable remote participant stream. No other interval on this channel during the segment or through the pause."
+  },
+  "elapsed_seconds": 81.87,
+  "excluded": {},
+  "license": "CC BY-NC 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "measured_utc": "2026-12-26T22:49:30+00:00",
+  "memory": {
+    "available_before_gb": 7.0,
+    "max_mib": 93,
+    "peak_mib": 43.59,
+    "swap_growth_mib": 0.0
+  },
+  "paper": "https://arxiv.org/abs/2610.11150",
+  "pilot_rule": "SHA-256 of inkling-conversation-v1: plus the source filename stem before _seg, as an unsigned big-endian integer modulo 8 equal to zero. Drop every clip sharing a source segment. Speaker identity outside a clip is unverified.",
+  "projected": {
+    "mixed": {
+      "classes": {
+        "backchannel": 407,
+        "complete": 2270,
+        "incomplete": 505
+      },
+      "clips": 201,
+      "complete_backchannel": {
+        "exact_transcript_pairs_before_timing": 25,
+        "pairs": 13,
+        "same_track_speaker_duration_bin_without_word_control": 51,
+        "source_roots": 12,
+        "within_one_frame": 3
+      },
+      "complete_incomplete": {
+        "exact_transcript_pairs_before_timing": 3,
+        "pairs": 2,
+        "same_track_speaker_duration_bin_without_word_control": 79,
+        "source_roots": 2,
+        "within_one_frame": 0
+      },
+      "plain_transcripts": 2171,
+      "same_person_starts_again_in_640ms": {
+        "backchannel": 44,
+        "complete": 360,
+        "incomplete": 196
+      },
+      "source_roots": 131
+    },
+    "participant_track": {
+      "classes": {
+        "backchannel": 918,
+        "complete": 6765,
+        "incomplete": 1132
+      },
+      "clips": 336,
+      "complete_backchannel": {
+        "exact_transcript_pairs_before_timing": 56,
+        "pairs": 31,
+        "same_track_speaker_duration_bin_without_word_control": 168,
+        "source_roots": 21,
+        "within_one_frame": 9
+      },
+      "complete_incomplete": {
+        "exact_transcript_pairs_before_timing": 5,
+        "pairs": 3,
+        "same_track_speaker_duration_bin_without_word_control": 266,
+        "source_roots": 3,
+        "within_one_frame": 1
+      },
+      "plain_transcripts": 6138,
+      "same_person_starts_again_in_640ms": {
+        "backchannel": 82,
+        "complete": 896,
+        "incomplete": 396
+      },
+      "source_roots": 181
+    }
+  },
+  "revision": "cd74b4fca285a66d6ac8c16228d0953ff1e0cda2",
+  "scope": "Human-verified Mandarin core only. Metadata-based opportunity counts. No signal downloads, decoding, generated wait samples or model calls.",
+  "script_sha256": "e793e192beaf94495e9197c7107a7008b7fc060962b871159fb5fd4a1caf50eb",
+  "source": "https://huggingface.co/datasets/qualialabsAI/SmoothConv"
+}
