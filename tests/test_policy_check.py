@@ -101,3 +101,37 @@ def test_components_block_indirect_speaker_overlap_and_training_checks_split(tmp
     (tmp_path / "train_inputs.json").write_text(json.dumps({"sha256": "stale"}))
     with pytest.raises(ValueError, match="Modified"):
         read_split(tmp_path, "train")
+
+
+def test_matched_pairs_require_identical_words_and_local_speaker_without_reusing_turns(planner):
+    from benchmark_policy_check import (
+        cluster_effect,
+        evaluate,
+        pair_report,
+        same_words,
+        shuffle_report,
+    )
+
+    def example(text, speaker, target, voice):
+        return {"text": text, "speaker": speaker, "team": speaker[:1], "target": target, "voice": voice}
+
+    high, low = contour(frames()), contour(frames(-1))
+    rows = [
+        example("okay", "a1", 0, low),
+        example("okay", "a1", 1, high),
+        example("okay", "a1", 1, high),
+        example("okay", "b1", 0, low),
+        example("okay then", "a1", 0, low),
+        example("okay then", "a1", 1, {}),
+    ]
+    assert same_words(rows, require_voice=False) == [(1, 0), (5, 4)]
+    assert same_words(rows, require_voice=True) == [(1, 0)]
+    evaluation = evaluate(rows, planner, planner.threshold)
+    matched = pair_report(evaluation, require_voice=True)
+    assert matched["fused_rank_accuracy"] == 1
+    assert matched["swapped_rank_accuracy"] == 0
+    assert matched["right_action_only_on_marked"] == 1
+    report = shuffle_report(evaluation, draws=8)
+    assert report["n"] == 3
+    assert report["aligned"]["ap"] > report["shuffled_mean"]["ap"]
+    assert cluster_effect(evaluation, draws=64)["groups"] == 2
