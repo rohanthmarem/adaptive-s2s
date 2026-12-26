@@ -11,17 +11,17 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import fmean
 
+if __package__:
+    from scripts.v6_cache import digest
+else:
+    from v6_cache import digest
+
 ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL = ROOT / "experiments/encoder_v6/libri_protocol.json"
 CFG = json.loads(PROTOCOL.read_bytes())
 WORK = ROOT / "out/encoder_v6/libri_prom"
 ARCHIVE = "train-clean-100.tar.gz"
 ID = re.compile(r"[0-9]+_[0-9]+_[0-9]{6}_[0-9]{6}")
-
-
-def digest(path, algorithm="sha256"):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, algorithm).hexdigest()
 
 
 def ensure(name, fetch):

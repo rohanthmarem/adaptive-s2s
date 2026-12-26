@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 
 from adaptive_s2s.word_focus import WordFocus, clocks, measurements, overlaps
-from scripts.v6_libri_data import CFG, PROTOCOL, ROOT, WORK, digest, load
+from scripts.v6_cache import cached, digest, save
+from scripts.v6_libri_data import CFG, PROTOCOL, ROOT, WORK, load
 
 BASE = WORK.parent
 HEAD = BASE / "expresso/focus.npz"
@@ -29,26 +30,6 @@ def pool(name, words, states, head=None):
             raise ValueError("Only the original emphasis projector is applicable")
         result["focus"] = head.predict(tokens, spans, visible)
     return result
-
-
-def cached(path, meta):
-    marker = path.with_suffix(".json")
-    if not marker.exists() or not path.exists():
-        return False
-    source = json.loads(marker.read_bytes())
-    return source["inputs"] == meta and source["sha"] == digest(path)
-
-
-def save(path, meta, data):
-    if not all(np.isfinite(v).all() for v in data.values()):
-        raise ValueError("Non-finite acoustic feature")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    with temp.open("wb") as handle:
-        np.savez(handle, **data)
-    temp.replace(path)
-    temp.write_text(json.dumps({"inputs": meta, "sha": digest(path)}, sort_keys=True) + "\n")
-    temp.replace(path.with_suffix(".json"))
 
 
 def inventory():
