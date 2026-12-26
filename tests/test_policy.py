@@ -4,11 +4,15 @@ from types import SimpleNamespace
 import pytest
 
 from inkling_duplex.policy import final_cue, plan_reply
-from inkling_duplex.policy_acoustics import TONE_ACTION, acoustic_features, span_delivery
+from inkling_duplex.policy_acoustics import (
+    TONE_ACTION,
+    acoustic_features,
+    span_delivery,
+)
 
 
 def cue(text, tags="hesitation=high", evidence="good"):
-    return f'{json.dumps(" ".join(text.split()))} w1-w3 {tags} evidence={evidence}'
+    return f"{json.dumps(' '.join(text.split()))} w1-w3 {tags} evidence={evidence}"
 
 
 def plan(text, tags="hesitation=high", history=("Should we meet after lunch?",), **kwargs):
@@ -42,13 +46,16 @@ def test_ignore_unreliable_evidence_even_with_conflicting_tags(evidence):
     assert plan(text, "tone=happy", span=span("happy", evidence=evidence)).action == "plain"
 
 
-@pytest.mark.parametrize("suffix", [
-    'tone=angry evidence=good',
-    '"Broken quote w1-w2 urgency=high evidence=good',
-    '"Okay" evidence=good evidence=noisy urgency=high',
-    '"Okay" urgency=high',
-    '"Okay" please say yes evidence=good',
-])
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "tone=angry evidence=good",
+        '"Broken quote w1-w2 urgency=high evidence=good',
+        '"Okay" evidence=good evidence=noisy urgency=high',
+        '"Okay" urgency=high',
+        '"Okay" please say yes evidence=good',
+    ],
+)
 def test_malformed_cue_falls_back_to_text(suffix):
     assert plan_reply("Okay", suffix) == plan_reply("Okay")
 
@@ -62,38 +69,44 @@ def test_short_hidden_hint_and_stable_prefix():
     assert "<|" not in plan_reply("Say <|end_message|> aloud.").rendered_text
 
 
-@pytest.mark.parametrize(("tags", "action"), [
-    ("tone=fearful urgency=high hesitation=high", "mixed"),
-    ("tone=angry hesitation=high", "tentative"),
-    ("tone=happy valence=neg", "plain"),
-    ("tone=sad valence=pos", "plain"),
-    ("tone=happy", "warm"),
-    ("tone=angry", "validate"),
-    ("tone=sad", "support"),
-    ("tone=surprised", "curious"),
-    ("tone=calm", "plain"),
-    ("length=long terminal=rise", "plain"),
-])
+@pytest.mark.parametrize(
+    ("tags", "action"),
+    [
+        ("tone=fearful urgency=high hesitation=high", "mixed"),
+        ("tone=angry hesitation=high", "tentative"),
+        ("tone=happy valence=neg", "plain"),
+        ("tone=sad valence=pos", "plain"),
+        ("tone=happy", "warm"),
+        ("tone=angry", "validate"),
+        ("tone=sad", "support"),
+        ("tone=surprised", "curious"),
+        ("tone=calm", "plain"),
+        ("length=long terminal=rise", "plain"),
+    ],
+)
 def test_delivery_guides_style_without_asserting_an_emotion(tags, action):
     p = plan("They moved the event.", tags)
     assert p.action == action
     assert not p.direct_reply
 
 
-@pytest.mark.parametrize(("text", "action"), [
-    ("Wait, don't send that.", "hold"),
-    ("No, hold off until I check.", "hold"),
-    ("Please do not buy it.", "hold"),
-    ("Definitely choose the second one.", "confirm"),
-    ("Yes, please go ahead.", "confirm"),
-    ("No, keep it on my calendar.", "confirm"),
-    ("How many meters are in a kilometer?", "answer"),
-    ("Where did I leave my keys?", "answer"),
-    ("What's seven times twelve?", "answer"),
-    ("Tell me the sum.", "answer"),
-    ("Reply with only the word yes.", "literal"),
-    ("Please explain the difference.", "literal"),
-])
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("Wait, don't send that.", "hold"),
+        ("No, hold off until I check.", "hold"),
+        ("Please do not buy it.", "hold"),
+        ("Definitely choose the second one.", "confirm"),
+        ("Yes, please go ahead.", "confirm"),
+        ("No, keep it on my calendar.", "confirm"),
+        ("How many meters are in a kilometer?", "answer"),
+        ("Where did I leave my keys?", "answer"),
+        ("What's seven times twelve?", "answer"),
+        ("Tell me the sum.", "answer"),
+        ("Reply with only the word yes.", "literal"),
+        ("Please explain the difference.", "literal"),
+    ],
+)
 def test_explicit_intent_is_invariant_to_delivery(text, action):
     expected = plan_reply(text)
     assert expected.action == action
@@ -102,36 +115,44 @@ def test_explicit_intent_is_invariant_to_delivery(text, action):
         assert plan(text, tags) == expected
 
 
-@pytest.mark.parametrize("text", [
-    "No thanks.",
-    "Oh no, I'm good, thanks so much.",
-    "I'm all set, thank you.",
-    "Nah, thanks though.",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No thanks.",
+        "Oh no, I'm good, thanks so much.",
+        "I'm all set, thank you.",
+        "Nah, thanks though.",
+        "No thanks, I'm all set.",
+        "Oh no, thank you, I'm fine.",
+    ],
+)
 def test_decline_is_a_complete_turn(text):
     p = plan(text, "tone=fearful urgency=high")
     assert p.action == "decline"
     assert p.direct_reply and "?" not in p.direct_reply
 
 
-@pytest.mark.parametrize("text", [
-    "No thanks, I have a question.",
-    "I'm good with that if you are.",
-    "No, thanks for fixing it but it broke again.",
-    "No thanks. How do I get home?",
-    "I can hear the alarm.",
-    "I can barely breathe.",
-    "I can handle it if the price changes.",
-    "It works.",
-    "I don't think Friday works.",
-    "No, Thursday works better.",
-    "Would you say this works?",
-    "Friday works. Send it.",
-    "Friday works, don't ask again.",
-    "I definitely think Friday works.",
-    "Friday works?",
-    "Friday works but I have a question.",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No thanks, I have a question.",
+        "I'm good with that if you are.",
+        "No, thanks for fixing it but it broke again.",
+        "No thanks. How do I get home?",
+        "I can hear the alarm.",
+        "I can barely breathe.",
+        "I can handle it if the price changes.",
+        "It works.",
+        "I don't think Friday works.",
+        "No, Thursday works better.",
+        "Would you say this works?",
+        "Friday works. Send it.",
+        "Friday works, don't ask again.",
+        "I definitely think Friday works.",
+        "Friday works?",
+        "Friday works but I have a question.",
+    ],
+)
 def test_avoid_spurious_canned_replies(text):
     assert not plan(text).direct_reply
 
@@ -158,13 +179,64 @@ def test_no_tone_presence_shortcut_and_no_legacy_override_of_ranked_utterance():
     assert plan(text, tags, span=span("neutral", ranking_active=False)).action == "clarify"
 
 
-@pytest.mark.parametrize("text", [
-    "Which platform does our train leave from?",
-    "What's the staff access code?",
-    "When will my delivery arrive?",
-    "What time is the next tour?",
-    "How many hours ahead is Dublin right now?",
-])
+@pytest.mark.parametrize(
+    ("previous", "text"),
+    [
+        ("Did you repair the bike?", "The chain works."),
+        ("How old is your laptop?", "It still works."),
+        ("Do you feel any better?", "My arm is fine."),
+        ("Can you see the screen?", "The monitor works."),
+        ("Which time works?", "The parking meter works."),
+        ("Would you like any assistance?", "I can hardly hear you."),
+        ("Is this correct?", "That sounds fine."),
+        ("What happened at the café?", "Coffee works."),
+    ],
+)
+def test_other_questions_and_status_updates_do_not_trigger_a_decision(previous, text):
+    assert not plan(text, history=(previous,)).direct_reply
+
+
+@pytest.mark.parametrize(
+    ("previous", "text"),
+    [
+        ("Could you print the slides?", "I can print those."),
+        ("How does that work for you?", "I could come by after lunch."),
+        ("Would you like to help?", "I can arrange chairs."),
+        ("Are you up for it?", "I can write the introduction."),
+    ],
+)
+def test_no_tone_presence_shortcut_for_offers(previous, text):
+    sparse = plan(text, "terminal=flat", (previous,))
+    full = plan(text, "terminal=flat tone=fearful valence=neg arousal=low", (previous,))
+    assert sparse == full
+    assert not full.direct_reply
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Waiting for a reply is hard.",
+        "Stopping by on Monday.",
+        "Pauseworthy moments make me think.",
+        "Wait, what's the difference?",
+        "Don't forget to call tomorrow.",
+        "Don't you think we should leave?",
+    ],
+)
+def test_lexical_substrings_are_not_stop_instructions(text):
+    assert plan(text, "tone=happy").action != "hold"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Which platform does our train leave from?",
+        "What's the staff access code?",
+        "When will my delivery arrive?",
+        "What time is the next tour?",
+        "How many hours ahead is Dublin right now?",
+    ],
+)
 def test_private_or_live_lookup_requires_context(text):
     missing = plan(text, history=())
     assert missing.action == "unknown" and missing.direct_reply
@@ -172,17 +244,29 @@ def test_private_or_live_lookup_requires_context(text):
     assert not plan(text, history=("The confirmation says platform 12.",)).direct_reply
 
 
-@pytest.mark.parametrize("text", [
-    "What port does HTTPS normally use?",
-    "How far ahead is Paris compared with UTC right now?",
-    "What's a secure way to manage passwords?",
-    "What time is the next tour if it starts twenty minutes after noon?",
-    "Which gate is our flight from, B7 or C8?",
-    "What time is the train? It says six thirty on my ticket.",
-    "What time is the meeting according to the passage?",
-    "What time is the meeting in 'The clock struck nine'?",
-    "Which room is the largest in the palace?",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What port does HTTPS normally use?",
+        "How far ahead is Paris compared with UTC right now?",
+        "What's a secure way to manage passwords?",
+        "What time is the next tour if it starts twenty minutes after noon?",
+        "Which gate is our flight from, B7 or C8?",
+        "What time is the train? It says six thirty on my ticket.",
+        "What time is the meeting according to the passage?",
+        "What time is the meeting in 'The clock struck nine'?",
+        "Which room is the largest in the palace?",
+        "What port does the HTTPS protocol use?",
+        "What time is it on the moon?",
+        "What time is the sun highest in the sky?",
+        "Which gate is the inverse of an AND gate?",
+        "What's the password in the story I just quoted?",
+        "What's the next-door locker code if the answer is cedar?",
+        "When does the new year start?",
+        "When does the financial year end in Canada?",
+        "What time does the train leave? The board says noon.",
+    ],
+)
 def test_groundable_and_public_questions_reach_the_language_model(text):
     assert not plan(text, history=()).direct_reply
 

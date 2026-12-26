@@ -4,7 +4,6 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
-
 TONE_ACTION = {
     "angry": "validate",
     "disgusted": "validate",

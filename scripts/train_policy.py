@@ -11,7 +11,12 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import LeaveOneGroupOut
 from threadpoolctl import threadpool_limits
 
-from inkling_duplex.policy_acoustics import FEATURES, TONE_ACTION, acoustic_features, choose_delivery
+from inkling_duplex.policy_acoustics import (
+    FEATURES,
+    TONE_ACTION,
+    acoustic_features,
+    choose_delivery,
+)
 
 ACTIONS = sorted(set(TONE_ACTION.values()))
 PLAIN = ACTIONS.index("plain")
@@ -48,18 +53,19 @@ def target(rows, key="modal_human_label"):
 
 
 def raw_decision(rows):
-    return encode([
-        TONE_ACTION.get(row["pred_tone"], "plain") if row["evidence"] == "good" else "plain"
-        for row in rows
-    ])
+    return encode(
+        [TONE_ACTION.get(row["pred_tone"], "plain") if row["evidence"] == "good" else "plain" for row in rows]
+    )
 
 
 def matched_coverage(rows, raw, decision):
     chosen = int(np.sum(decision != PLAIN))
-    confidence = np.array([
-        row["affect_probs"].get(row["pred_tone"], 0.0) if hint != PLAIN else -1.0
-        for row, hint in zip(rows, raw, strict=True)
-    ])
+    confidence = np.array(
+        [
+            row["affect_probs"].get(row["pred_tone"], 0.0) if hint != PLAIN else -1.0
+            for row, hint in zip(rows, raw, strict=True)
+        ]
+    )
     keep = np.argsort(-confidence, kind="stable")[:chosen]
     out = np.full_like(raw, PLAIN)
     out[keep] = raw[keep]
@@ -136,15 +142,17 @@ def tune(rows):
     }
 
 
-def clustered_delta(difference, speakers, draws=5000):
-    _, idx = np.unique(speakers, return_inverse=True)
+def clustered_delta(difference, groups, draws=5000, *, cluster="speaker"):
+    if not len(difference) or len(difference) != len(groups):
+        raise ValueError("Clustered estimates require one group per difference")
+    _, idx = np.unique(groups, return_inverse=True)
     sums = np.bincount(idx, weights=difference)
     counts = np.bincount(idx)
     sampled = np.random.default_rng(42).integers(len(sums), size=(draws, len(sums)))
     boot = sums[sampled].sum(1) / counts[sampled].sum(1)
     return {
         "estimate": float(np.mean(difference)),
-        "speaker_ci95": [float(v) for v in np.quantile(boot, (0.025, 0.975))],
+        f"{cluster}_ci95": [float(v) for v in np.quantile(boot, (0.025, 0.975))],
     }
 
 
@@ -163,10 +171,12 @@ def within_speaker_shuffle(rows, y, pred):
 
 def assess(rows, weights, threshold, *, key="modal_human_label", fitted=None):
     y, raw = target(rows, key), raw_decision(rows)
-    decision = encode([
-        choose_delivery(features(r), weights, threshold) if r["evidence"] == "good" else "plain"
-        for r in rows
-    ])
+    decision = encode(
+        [
+            choose_delivery(features(r), weights, threshold) if r["evidence"] == "good" else "plain"
+            for r in rows
+        ]
+    )
     speakers = np.array([r["speaker"] for r in rows])
     plain = y == PLAIN
     hits = (decision == y).astype(float)
@@ -179,8 +189,6 @@ def assess(rows, weights, threshold, *, key="modal_human_label", fitted=None):
         "unreliable": sum(r["evidence"] != "good" for r in rows),
         "target_counts": dict(collections.Counter(ACTIONS[label] for label in y)),
         "raw": measures(y, raw),
-        "raw_top_confidence_at_policy_coverage": measures(y, filtered),
-        "matched_coverage_delta": clustered_delta(hits - (filtered == y), speakers),
         "policy": measures(y, decision),
         "missing": measures(y, np.full_like(y, PLAIN)),
         "raw_delta": clustered_delta(hits - (raw == y), speakers),
@@ -199,6 +207,9 @@ def assess(rows, weights, threshold, *, key="modal_human_label", fitted=None):
             "matched_delta": clustered_delta(hits[valid] - shuffled[valid], speakers[valid]),
         },
     }
+    if np.sum(filtered != PLAIN) == np.sum(decision != PLAIN):
+        result["raw_top_confidence_at_policy_coverage"] = measures(y, filtered)
+        result["matched_coverage_delta"] = clustered_delta(hits - (filtered == y), speakers)
     if fitted:
         other = raw_decision([fitted[r["id"]] for r in rows])
         result["fitted_v5"] = measures(y, other)
@@ -210,17 +221,18 @@ def evaluate(rows, weights, threshold, fitted):
     crema = [r for r in rows if r["corpus"] == "cremad"]
     rav = [r for r in rows if r["corpus"] == "ravdess"]
     majority = [r for r in crema if r["modal_human_prob"] >= 0.50]
+    strict = [r for r in majority if r["modal_human_prob"] > 0.50]
     agreed = [r for r in majority if r["modal_human_label"] == r["label"]]
     splits = {
         "majority_plus_ravdess": (majority + rav, "modal_human_label"),
         "cremad_majority": (majority, "modal_human_label"),
+        "cremad_strict_majority": (strict, "modal_human_label"),
         "cremad_acted_agreed": (agreed, "label"),
         "cremad_acted_all": (crema, "label"),
         "ravdess_acted": (rav, "label"),
     }
     return {
-        name: assess(part, weights, threshold, key=key, fitted=fitted)
-        for name, (part, key) in splits.items()
+        name: assess(part, weights, threshold, key=key, fitted=fitted) for name, (part, key) in splits.items()
     }
 
 
@@ -255,7 +267,8 @@ def main():
     report = {
         "inputs_sha256": {
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in (train, test, args.fitted) if path
+            for path in (train, test, args.fitted)
+            if path
         },
         "tuning": tuning,
         "tone_to_response_hint": TONE_ACTION,
