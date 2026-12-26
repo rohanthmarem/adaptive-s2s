@@ -6,6 +6,7 @@
   "delivery_readout": "unrestricted eight-way, calibration target 70 percent votes and 30 percent actor",
   "sources": [
     "out/encoder_v6/development/validation.json",
+    "out/encoder_v6/bigwarm_dev/validation.json",
     "out/encoder_v6/cont0_dev/validation.json",
     "out/encoder_v6/continuous_dev/validation.json",
     "out/encoder_v6/invariance_dev/validation.json",
@@ -20,8 +21,66 @@
     "out/encoder_v6/warm_dev/validation.json",
     "out/encoder_v6/warp_dev/validation.json"
   ],
-  "leading_family": "natural",
+  "leading_family": "bigwarm",
   "families": {
+    "bigwarm": {
+      "eligible": true,
+      "mean": {
+        "WA": 0.6912472577106723,
+        "CE": 0.8675458530584971,
+        "cremad": 0.6750871080139372,
+        "ravdess": 0.7074074074074074,
+        "majority": 0.6890982503364738,
+        "neutral_fp": 0.32162373145979706,
+        "nonneutral_recall": 0.7035864978902954,
+        "vote_ce": 1.4196664728974306
+      },
+      "best_dev": "bigwarm_29",
+      "runs": {
+        "bigwarm_17": {
+          "seed": 17,
+          "epoch": 24,
+          "params": 9524497,
+          "sha256": "a061ebd79bc3b454b84549e987689a252ae603af93992a412c38ae92caa92e3c",
+          "WA": 0.6930991095625242,
+          "CE": 0.866329550743103,
+          "cremad": 0.6750871080139372,
+          "ravdess": 0.7111111111111111,
+          "majority": 0.6742934051144011,
+          "neutral_fp": 0.3395784543325527,
+          "nonneutral_recall": 0.6930379746835443,
+          "vote_ce": 1.4267797063964776
+        },
+        "bigwarm_29": {
+          "seed": 29,
+          "epoch": 17,
+          "params": 9524497,
+          "sha256": "dea4399a50f5043adb33a3ded0464563b550aa1de31f2a04a264c3ecb6fc8514",
+          "WA": 0.6944057297715834,
+          "CE": 0.8510635197162628,
+          "cremad": 0.6777003484320557,
+          "ravdess": 0.7111111111111111,
+          "majority": 0.7039030955585465,
+          "neutral_fp": 0.30679156908665106,
+          "nonneutral_recall": 0.7183544303797469,
+          "vote_ce": 1.4258663011876866
+        },
+        "bigwarm_43": {
+          "seed": 43,
+          "epoch": 21,
+          "params": 9524497,
+          "sha256": "13d541678d373dbc711a2fbf10e9e93d01584b9de48fb426d8daea1c2f7c6435",
+          "WA": 0.6862369337979094,
+          "CE": 0.8852444887161255,
+          "cremad": 0.6724738675958188,
+          "ravdess": 0.7,
+          "majority": 0.6890982503364738,
+          "neutral_fp": 0.3185011709601874,
+          "nonneutral_recall": 0.6993670886075949,
+          "vote_ce": 1.406353411108128
+        }
+      }
+    },
     "natural": {
       "eligible": true,
       "mean": {
