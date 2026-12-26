@@ -1,0 +1,81 @@
+{
+  "stage": "follow_up",
+  "inputs": {
+    "libri_protocol.json": "55330373cf8706e51f8ec9b2e2e1324065376d5cf332e33c69bbabb17eb8f83d",
+    "libri.json": "acadbe5a0fa097d0d3a2d35364d829f90ce19d3cb32a11b5523f5cb966cb3e94",
+    "ivie_protocol.json": "5aaff2b07237b742e9fcc04222c2c38785c8b6abb63501dca4eba833e3ef913d",
+    "ivie_source.json": "b7329482962e0459a6681a03ef81f22ef4a7a14773e2c810e45f0d0871fc4fbb"
+  },
+  "head": "out/encoder_v6/expresso/focus.npz",
+  "encoder": "out/encoder_v6/alpha157",
+  "provenance": "reader_loo_previously_measured_without_quantization",
+  "references": [
+    "https://arxiv.org/abs/2310.08464",
+    "https://www.phon.ox.ac.uk/files/apps/IViE/guide.html"
+  ],
+  "source": "LibriTTS",
+  "training": {
+    "objective": "mean_listener_vote",
+    "features": [
+      "shape",
+      "duration",
+      "alpha157"
+    ],
+    "method": "train_standardized_ridge",
+    "penalty": 0.1,
+    "slope": 5.0,
+    "center": 0.4,
+    "lag": 2,
+    "held": "each_reader",
+    "export": "all_17_readers",
+    "mask": "geometry_of_original"
+  },
+  "arms": {
+    "expresso": 0.0,
+    "listeners": 1.0,
+    "blend": 0.5
+  },
+  "quantizer": "WordFocus_uint8",
+  "primary": {
+    "corpus": "IViE",
+    "target": "P",
+    "split": "all_eligible_free_conversations",
+    "timings": "wav2vec2_ctc_greedy",
+    "measure": "within_recording_word_average_precision",
+    "contrast": [
+      "listeners",
+      "expresso"
+    ],
+    "interval": "cluster_variety"
+  },
+  "controls": [
+    "duration",
+    "within_utterance_rotated_listeners",
+    "blend"
+  ],
+  "diagnostic": {
+    "source": "LibriTTS",
+    "contrast": [
+      "listeners",
+      "expresso"
+    ],
+    "metric": "mean_reader_pearson",
+    "tie": "first_max",
+    "votes": "highest_nonzero",
+    "alert": "top_minus_second",
+    "policies": [
+      "original_threshold",
+      "equal_calls"
+    ],
+    "budgets": [
+      86,
+      181,
+      363,
+      725
+    ],
+    "ties": "recording_order"
+  },
+  "transfer_only": true,
+  "change_defaults": false,
+  "head_sha": "4e40960530fc20863abb2e07fd1ab115340cc4076c82500f4277910b0082b5f0"
+}
