@@ -163,7 +163,6 @@ def run(args, design, teacher_path):
         model.load_state_dict(target["weights"])
         alignment = TeacherAlignment(model, spec, train_v6.digest(teacher_path))
         del target
-    pretrain(args, alignment)
     stamp = {
         "design": train_v6.digest(design),
         "run": args.name,
@@ -180,6 +179,7 @@ def run(args, design, teacher_path):
             )
         },
     }
+    pretrain(args, alignment)
     (args.out / "continuation.json").write_text(json.dumps(stamp, indent=2) + "\n")
     train_v6.finish(args)
 

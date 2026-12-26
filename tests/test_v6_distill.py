@@ -220,3 +220,21 @@ def test_both_runs_export_identical_size_and_match_initial_loss(
         study.validate(args, spec, None)
     with pytest.raises(ValueError, match="artifacts"):
         study.validate(args, spec, small)
+
+
+def test_colab_notebook_checks_and_runs_the_uploaded_source_without_file(monkeypatch, tmp_path):
+    import sys
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_v6_colab import notebook_entry
+
+    entry = tmp_path / "test_distill.py"
+    entry.write_text("from pathlib import Path\nimport sys\nPath('stamp').write_text(Path(__file__).name + sys.argv[1])")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["kernel", "-run"])
+    wrapper = notebook_entry(tmp_path, entry)
+    exec(wrapper.read_bytes(), {"__name__": "__main__"})
+    assert (tmp_path / "stamp").read_text() == entry.name + "-run"
+    entry.write_text("raise AssertionError")
+    with pytest.raises(ValueError, match="source"):
+        exec(wrapper.read_bytes(), {"__name__": "__main__"})

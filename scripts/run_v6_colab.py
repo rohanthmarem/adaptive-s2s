@@ -51,6 +51,20 @@ def rehearsal(source, directory, count=3072):
     return path
 
 
+def notebook_entry(directory, source):
+    expected = hashlib.sha256(source.read_bytes()).hexdigest()
+    entry = directory / "colab_entry.py"
+    entry.write_text(
+        "import hashlib, runpy\n"
+        "from pathlib import Path\n"
+        f"source = Path({source.name!r})\n"
+        f"if hashlib.sha256(source.read_bytes()).hexdigest() != {expected!r}:\n"
+        "    raise ValueError('Changed notebook source')\n"
+        "runpy.run_path(str(source), run_name='__main__')\n"
+    )
+    return entry
+
+
 def launch(args, directory):
     distill = getattr(args, "distill_from", None)
     continuation = getattr(args, "continuation", False)
@@ -103,7 +117,9 @@ def launch(args, directory):
     if continuation:
         command.extend(["--upload", f"{script}:/content/pretrain_v6.py",
                         "--upload", "experiments/encoder_v6/distill_protocol.json:/content/distill_protocol.json"])
-        script = "scripts/v6_distill.py"
+        source = Path("scripts/v6_distill.py")
+        command.extend(["--upload", f"{source}:/content/{source.name}"])
+        script = str(notebook_entry(directory, source))
         if distill:
             command.extend(["--upload", f"{distill}:/content/teacher.pt"])
     command.extend(["--download", f"/content/results:{target}", "--download-on-fail", "--timeout", "1200", script, "--"])
