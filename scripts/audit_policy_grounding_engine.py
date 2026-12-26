@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from collections import Counter
@@ -132,32 +133,39 @@ def check(config, prior, question, expected):
     return "delegated"
 
 
-def run():
+def run(*, admissions=False):
     raw = ARCHIVE.read_bytes()
     if hashlib.sha256(raw).hexdigest() != ARCHIVE_SHA256:
         raise ValueError("Regenerate original cases via benchmark_policy_grounding_live.py transfer")
-    selected = sample(json.loads(raw))
-    configs = {mode: Settings(reply_policy=mode, use_grounding=True, use_reasoning=True) for mode in MODES}
+    data = json.loads(raw)
+    if admissions:
+        selected = {("primary", row["key"]): row for row in data["primary"]}
+    else:
+        selected = sample(data)
+    modes = ("check-text",) if admissions else MODES
+    configs = {mode: Settings(reply_policy=mode, use_grounding=True, use_reasoning=True) for mode in modes}
     counts = {mode: Counter() for mode in configs}
     cases = Counter()
     for panel, key, condition, prior, question, reference in inputs(selected):
-        cases[panel] += 1
+        if admissions and not reference["engine"]:
+            continue
+        cases[condition if admissions else panel] += 1
         for mode, config in configs.items():
             try:
                 kind = check(config, prior, question, reference["engine"])
             except ValueError as error:
                 raise ValueError((panel, key, condition, mode)) from error
             counts[mode][kind] += 1
+    files = [
+        "src/inkling_duplex/engine.py",
+        "src/inkling_duplex/policy_grounding_live.py",
+        "src/inkling_duplex/llm.py",
+    ]
+    if admissions:
+        files.append("src/inkling_duplex/policy_grounding_scope.py")
     return {
         "archive_sha256": ARCHIVE_SHA256,
-        "files": {
-            file: hashlib.sha256(Path(file).read_bytes()).hexdigest()
-            for file in (
-                "src/inkling_duplex/engine.py",
-                "src/inkling_duplex/policy_grounding_live.py",
-                "src/inkling_duplex/llm.py",
-            )
-        },
+        "files": {file: hashlib.sha256(Path(file).read_bytes()).hexdigest() for file in files},
         "selected": dict(Counter(panel for panel, _ in selected)),
         "conditions_per_mode": dict(cases),
         "decisions": counts,
@@ -166,4 +174,10 @@ def run():
 
 
 if __name__ == "__main__":
-    print(json.dumps(run(), indent=2, sort_keys=True))
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--admissions",
+        action="store_true",
+        help="Recheck every original direct primary decision with check-text",
+    )
+    print(json.dumps(run(admissions=parser.parse_args().admissions), indent=2, sort_keys=True))
