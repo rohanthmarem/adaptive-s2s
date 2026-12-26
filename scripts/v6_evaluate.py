@@ -132,15 +132,17 @@ def input_features(rows, indices, frames, runtime, cache):
 
 
 @torch.inference_mode()
-def infer(model, data, rows, indices=None):
+def infer(model, data, rows, indices=None, *, batch_size=48):
+    if batch_size < 1:
+        raise ValueError("Batch size must be positive")
     selected = np.arange(len(data)) if indices is None else np.asarray(indices)
     if selected.shape != (len(rows),) or not len(rows):
         raise ValueError("Expected one feature index per evaluation row")
     sizes = torch.tensor([row["n_ticks"] for row in rows])
     mask = torch.arange(data.shape[1] // 4)[None] < sizes[:, None]
     result = []
-    for start in range(0, len(rows), 48):
-        batch = slice(start, start + 48)
+    for start in range(0, len(rows), batch_size):
+        batch = slice(start, start + batch_size)
         frames = data[selected[batch]] if indices is not None else data[batch]
         result.append(model(torch.from_numpy(frames).float(), mask[batch]))
     return tuple(torch.cat(values).numpy() for values in zip(*result, strict=True))
@@ -220,12 +222,12 @@ def run(args):
             raise ValueError("Use a development-calibrated checkpoint for test")
         runtime = AffectRuntime.from_checkpoint(ckpt)
         if runtime.stem is None:
-            actor, listener, pooled = infer(runtime.model, frames, part, indices)
+            actor, listener, pooled = infer(runtime.model, frames, part, indices, batch_size=args.batch_size)
         else:
             key = (runtime.model.cfg.features, stem_identity(runtime))
             if key not in cached:
                 cached[key] = input_features(rows, indices, frames, runtime, args.frontend)
-            actor, listener, pooled = infer(runtime.model, cached[key], part)
+            actor, listener, pooled = infer(runtime.model, cached[key], part, batch_size=args.batch_size)
         if not args.test:
             ckpt["perceptual"], ckpt["calibration"] = development_calibration(part, actor, listener)
             torch.save(ckpt, bundle)
@@ -258,6 +260,7 @@ def run(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("models", nargs="+", type=Path)
+    p.add_argument("--batch-size", type=int, default=48)
     p.add_argument("--frontend", type=Path, default=WORK / "frontend")
     p.add_argument("--out", type=Path, default=WORK / "evaluation")
     p.add_argument("--test", action="store_true")

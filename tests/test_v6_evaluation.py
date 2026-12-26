@@ -175,3 +175,13 @@ def test_indexed_evaluation_never_materializes_the_full_split(monkeypatch):
         np.testing.assert_array_equal(a, b)
     with pytest.raises(ValueError):
         infer(actual.model, Bounded(), rows, ids[:4])
+
+    batches = []
+    handle = actual.model.register_forward_pre_hook(lambda _, data: batches.append(len(data[0])))
+    result = infer(actual.model, Bounded(), rows, ids, batch_size=16)
+    handle.remove()
+    assert batches == [16, 16, 16, 4]
+    for a, b in zip(reference, result, strict=True):
+        np.testing.assert_allclose(a, b, atol=1e-6, rtol=1e-5)
+    with pytest.raises(ValueError):
+        infer(actual.model, Bounded(), rows, ids, batch_size=-1)
