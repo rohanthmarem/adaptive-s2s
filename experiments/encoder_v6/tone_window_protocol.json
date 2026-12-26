@@ -1,0 +1,15 @@
+{
+  "model": "plain117_17",
+  "protocol": "lexical_removal_protocol.json",
+  "identity": "Verify the full model digest and frozen cluster head for each variant",
+  "input": "Codebook logits and state vectors only, no ASR",
+  "windows": [1, 2, 4, 8, 16],
+  "variants": ["base", "mean"],
+  "target": "Reduce word information in a standalone tone channel with strictly causal averaging of encoder states before nearest-center assignment",
+  "delay": 2,
+  "reference": "base_1",
+  "score": "Normalized token histograms for matched pairs or actor classification",
+  "word": "First, mean, last one-hot IDs. Training frequency ranks 25-48 are distinct from the 24 classes used for supervised erasure. Both panels are now development.",
+  "decision": "Minimize worse of two word recalls subject to at most 1 point assignment loss and 2 points classification loss on either corpus, prefer shorter windows on ties.",
+  "latency": "No incremental future frames, but possible smoothing lag. Test transition recovery before using live."
+}
