@@ -1,0 +1,163 @@
+{
+  "stage": "offline_partial_program_and_independent_verifier",
+  "deployment": "shadow_only_no_spoken_reply",
+  "frozen_comparator": "e75a7c283eb4305ab0ce88ace8251e583d46ef24",
+  "prior_external_scores": "88de1d168b5d481a51b6051ff09cb6ecd21673d2",
+  "motivation": {
+    "v5_forced_all_facts": true,
+    "previously_retired_equations": {
+      "asdiv": {
+        "all": 1190,
+        "partial": 127
+      },
+      "cogcomp": {
+        "all": 1163,
+        "partial": 177
+      },
+      "svamp": {
+        "all": 524,
+        "partial": 441
+      }
+    }
+  },
+  "training_data": [
+    "asdiv",
+    "cogcomp",
+    "svamp"
+  ],
+  "training_prior_use": "development_or_evaluation_only_until_this_experiment",
+  "representations": [
+    "all_operand_trees",
+    "two_to_four_operand_subsets",
+    "explicit_unused_indices",
+    "masked_semantics",
+    "independently_learned_candidate_reliability"
+  ],
+  "additional_scalar_verifier_source": {
+    "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/train.jsonl",
+    "sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+    "bytes": 4166206,
+    "rows": 7473,
+    "sample": "all_parser_eligible_groups_assigned_to_verifier_development_or_calibration_only"
+  },
+  "split": {
+    "seed": 81207,
+    "group": "number_masked_abstract_template",
+    "hash": "sha256_first_8_hex_mod_20",
+    "ranker": [
+      0,
+      12
+    ],
+    "verifier": [
+      12,
+      16
+    ],
+    "development": [
+      16,
+      18
+    ],
+    "calibration": [
+      18,
+      20
+    ]
+  },
+  "labels": {
+    "ranker": "only_uniquely_aligned_gold_equations_with_exact_verified_value",
+    "verifier": "aligned_exact_program_and_value_or_scalar_match_for_gsm_training_only",
+    "missing_or_unaligned_equation": "conservative_negative",
+    "forbidden_input": [
+      "value",
+      "sign_of_result",
+      "operand_magnitude_order",
+      "gold",
+      "source",
+      "dataset_id",
+      "row_order",
+      "equation",
+      "answer_format",
+      "upstream_generator",
+      "solvability_rating",
+      "correctness_rating"
+    ]
+  },
+  "selection": {
+    "use_development_for_architecture": true,
+    "calibrate_once_after_development": true,
+    "threshold": "above_max_calibration_error_with_floor_0.70",
+    "minimum_calibrated_selections": 10,
+    "if_insufficient": "disable",
+    "coverage_points": [
+      0.05,
+      0.1,
+      0.25
+    ],
+    "probability_points": [
+      0.9,
+      0.95,
+      0.99
+    ],
+    "risk_guarantee": false
+  },
+  "comparisons": [
+    "frozen_v5",
+    "raw_bag",
+    "raw_question_ablation",
+    "all_fact_scoring",
+    "partial_selection",
+    "verified_strict",
+    "no_omissions",
+    "matched_budget_top_k"
+  ],
+  "controls": [
+    "standalone_intent",
+    "query_removed",
+    "unrelated_number",
+    "correction",
+    "quoted_instruction",
+    "unanswerable_rewrite",
+    "no_punctuation",
+    "operand_renumbering"
+  ],
+  "heldout_after_predictor_freeze": {
+    "mathwell": {
+      "url": "https://huggingface.co/datasets/bryanchrist/annotations/resolve/059f421107e5a1bdd66aa5a0e173de2473880a46/annotations.csv",
+      "sha256": "c6f4ae1b227eeb811cb7fcbd0a459661d33a9f549d17fab783982bab49fd0a55",
+      "bytes": 2761334,
+      "rows": 5084,
+      "source": "synthetic_teacher_rated",
+      "pre_freeze_exposure": "dataset_card_first_question_and_paper_abstract_and_metadata_counts",
+      "include_all": true,
+      "primary": "solvability_1_accuracy_1_exact_numeric_gold_no_detected_prior_overlap_excluding_first_preview",
+      "negative": "solvability_0",
+      "unscored": "solvability_1_incorrect_or_non_numeric_answer",
+      "fields_at_prediction": [
+        "question"
+      ],
+      "never_execute_solution": true,
+      "paper": "https://arxiv.org/abs/2402.15861"
+    },
+    "umwp": {
+      "url": "https://raw.githubusercontent.com/Yuki-Asuuna/UMWP/1b3ae0fae01a6c6f178361c716bbb4f7d7d54c3c/data/StandardDataset.jsonl",
+      "sha256": "e8840e8383357238a08e9c5028e4758ceceb369e1db31c64678b0f851c9c9e73",
+      "bytes": 1727402,
+      "rows": 5200,
+      "source": "human_edits_of_prior_sources",
+      "pre_freeze_exposure": "paper_and_repository_examples_and_metadata",
+      "primary": "false_proposals_on_2600_unanswerable",
+      "dependence": "source_items_can_overlap_training_or_diagnostics_report_separately",
+      "paired": "correct_original_and_rejected_linked_edit",
+      "paper": "https://aclanthology.org/2024.lrec-main.196/"
+    }
+  },
+  "overlap": "prior_exact_or_number_masked_word_trigram_jaccard_at_least_half_or_same_abstract_structure",
+  "raw_public_data_in_git": false,
+  "research": {
+    "domain_shift": "https://arxiv.org/abs/2006.09462",
+    "unit_graphs": "https://arxiv.org/abs/1612.00969",
+    "word_problems": "https://aclanthology.org/D15-1202/",
+    "world_models": "https://arxiv.org/abs/2306.04347",
+    "question_controls": "https://arxiv.org/abs/2103.07191",
+    "verification": "https://arxiv.org/abs/2110.14168",
+    "compositionality": "https://arxiv.org/abs/2410.13502"
+  }
+}
