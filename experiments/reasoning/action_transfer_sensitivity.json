@@ -1,0 +1,153 @@
+{
+  "choices": {
+    "also_clean": "Tight pairs with two clean windows and aligned starts",
+    "also_within_one_frame_burst": "Tight pairs with burst durations also within 32 ms",
+    "primary": "Original seven-frame silence rule and exact fixed-detector fingerprint required",
+    "rank_direction": "Larger value on same-speaker continuation, ties weighted one half",
+    "rank_rms_change": "Diagnostic only, final 96 ms minus first 96 ms of that 320 ms window, averaging half-dB-quantized frame levels",
+    "sensitivity": "Rolling twentieth percentile of the previous 156 log RMS frames, onset 10 dB above that floor clipped to [-55,-30] dBFS, offset 3 dB below onset, original onset for the first 16 frames",
+    "tight": "Subset of original pairs with both duration and reference gap differing by at most one 32 ms frame",
+    "window": "Last 320 ms before the gate's pause must contain only the reference token or silence and burst onset must be within 64 ms of word onset"
+  },
+  "command": ".venv/bin/python -B -S scripts/action_transfer_sensitivity.py",
+  "commit": "663c3a80375e7814070db443ea6cc3646a10005d",
+  "coverage": {
+    "fixed": {
+      "all_gate_events": 48906,
+      "duration": 28,
+      "joined": 339,
+      "linked_tokens": 16824,
+      "no_gate_near_end": 15159,
+      "other_speaker_before_decision": 78,
+      "other_speaker_during_token": 554,
+      "outside_join": 48567,
+      "projected_release": 825,
+      "projected_wait": 247,
+      "recovered_release": 206,
+      "recovered_wait": 88,
+      "same_speaker_before_decision": 66,
+      "same_speaker_prior": 415,
+      "same_target_release": 205,
+      "same_target_wait": 84,
+      "uncertain_timing": 185,
+      "word_only_window_and_aligned_start": 147
+    },
+    "rolling": {
+      "all_gate_events": 61325,
+      "duration": 30,
+      "joined": 345,
+      "linked_tokens": 16824,
+      "no_gate_near_end": 14879,
+      "other_speaker_before_decision": 82,
+      "other_speaker_during_token": 746,
+      "outside_join": 60980,
+      "projected_release": 825,
+      "projected_wait": 247,
+      "recovered_release": 218,
+      "recovered_wait": 83,
+      "same_speaker_before_decision": 81,
+      "same_speaker_prior": 464,
+      "same_target_release": 216,
+      "same_target_wait": 80,
+      "uncertain_timing": 197,
+      "word_only_window_and_aligned_start": 180
+    }
+  },
+  "design_source": "https://www.isca-archive.org/interspeech_2015/liu15d_interspeech.pdf",
+  "fixed_predictions_sha256": "fd254b4094928046ec396d07b9811c59c8e62160beb10badc37e389c4e3bb18d",
+  "frozen_pilot_sha256": "c9416777feb2f69058247dcb72b24f01eb24c1b8dca28299dc9d3163fdbe8769",
+  "measured_utc": "2026-12-26T22:29:09+00:00",
+  "memory": {
+    "available_before_gb": 7.2,
+    "growth_abort_mib": 16,
+    "peak_abort_mib": 93,
+    "pressure_ceiling": 2,
+    "renderer_absent_at_preflight": true,
+    "rss_peak_mib": 64.66,
+    "swap_free_minimum_mib": 750,
+    "swap_growth_mib": 0.0
+  },
+  "prejoin_signals_sha256": "f50b52f2434de3cfea9bfc028cc6e3100735fad76a6bf544e44ada06ea6d545a",
+  "replay_wall_seconds": 18.114,
+  "scope": "Pilot only, sensitivity choices fixed after the first RMS coverage measurement. No model selection, training or inference.",
+  "script_sha256": "7538063f2951e23bbfe65729a212e835a6381bf77e703d3c8e325a57b268e890",
+  "total_wall_seconds": 21.854,
+  "views": {
+    "fixed": {
+      "manual_contrast": {
+        "also_clean": 3,
+        "also_within_one_frame_burst": 3,
+        "pairs": 11,
+        "people": 7,
+        "rank_burst": 0.5,
+        "rank_duration": 0.6818181818181818,
+        "rank_reference_silence": 0.8181818181818182,
+        "rank_rms_change": 0.5454545454545454,
+        "within_one_frame_duration_and_gap": 6,
+        "word_only_window_and_aligned_start": 4
+      },
+      "strict_shift": {
+        "also_clean": 1,
+        "also_within_one_frame_burst": 1,
+        "pairs": 5,
+        "people": 5,
+        "rank_burst": 0.6,
+        "rank_duration": 0.8,
+        "rank_reference_silence": 0.8,
+        "rank_rms_change": 0.4,
+        "within_one_frame_duration_and_gap": 2,
+        "word_only_window_and_aligned_start": 2
+      },
+      "target": {
+        "also_clean": 3,
+        "also_within_one_frame_burst": 3,
+        "pairs": 24,
+        "people": 14,
+        "rank_burst": 0.4583333333333333,
+        "rank_duration": 0.5833333333333334,
+        "rank_reference_silence": 0.7083333333333334,
+        "rank_rms_change": 0.5625,
+        "within_one_frame_duration_and_gap": 11,
+        "word_only_window_and_aligned_start": 7
+      }
+    },
+    "rolling": {
+      "manual_contrast": {
+        "also_clean": 2,
+        "also_within_one_frame_burst": 2,
+        "pairs": 11,
+        "people": 7,
+        "rank_burst": 0.5454545454545454,
+        "rank_duration": 0.5909090909090909,
+        "rank_reference_silence": 0.5454545454545454,
+        "rank_rms_change": 0.45454545454545453,
+        "within_one_frame_duration_and_gap": 6,
+        "word_only_window_and_aligned_start": 6
+      },
+      "strict_shift": {
+        "also_clean": 1,
+        "also_within_one_frame_burst": 1,
+        "pairs": 6,
+        "people": 5,
+        "rank_burst": 0.5833333333333334,
+        "rank_duration": 0.5,
+        "rank_reference_silence": 0.3333333333333333,
+        "rank_rms_change": 0.6666666666666666,
+        "within_one_frame_duration_and_gap": 1,
+        "word_only_window_and_aligned_start": 3
+      },
+      "target": {
+        "also_clean": 4,
+        "also_within_one_frame_burst": 5,
+        "pairs": 26,
+        "people": 11,
+        "rank_burst": 0.6346153846153846,
+        "rank_duration": 0.7307692307692307,
+        "rank_reference_silence": 0.5,
+        "rank_rms_change": 0.5576923076923077,
+        "within_one_frame_duration_and_gap": 9,
+        "word_only_window_and_aligned_start": 12
+      }
+    }
+  }
+}
