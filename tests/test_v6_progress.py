@@ -234,3 +234,35 @@ def test_adjustment_panel_rejects_unknown_cohort_sizes(report):
     controls["sessions"]["EN2"]["human"]["n"] -= 1
     with pytest.raises(ValueError):
         report.control_sections(controls)
+
+
+def test_matched_repeats_show_delta_with_the_right_baseline(report):
+    child = "rel157_pretrained"
+    parent = "natural157_pretrained"
+    report_data = {}
+    for mode in ("clip", "speaker"):
+        point = {"WA": .70}
+        effect = {"delta_reference_wa": .02, "delta_reference_ci95": [-.01, .03]}
+        report_data[mode] = {
+            "models": {child: {"all": point, "additional": point},
+                       parent: {key: {"WA": .68} for key in ["all", "additional"]}},
+            "matched": {child: {"reference": parent, "all": effect, "additional": effect}},
+        }
+    panel = report.scale_section(report_data)
+    assert panel["unit"] == "pp"
+    assert panel["rows"][0]["values"] == [.02] * 4
+    assert panel["rows"][0]["intervals"] == [[-.01, .03]] * 4
+    report_data["speaker"]["matched"][child]["reference"] = child
+    with pytest.raises(ValueError):
+        report.scale_section(report_data)
+
+
+def test_conversational_pairs_keep_binary_success_separate_from_ranking(report):
+    data = report.read("map_bridge_dev")
+    panels = {p["id"]: p for p in report.map_sections(data)}
+    reading = {name: next(r for r in p["rows"] if r["id"] == "alpha157") for name, p in panels.items()}
+    assert reading["map"]["values"][0] == pytest.approx(81 / 98)
+    assert reading["map_both"]["values"][0] == pytest.approx(35 / 98)
+    data["results"]["target"]["arms"]["alpha157"]["primary"]["pairs"] -= 1
+    with pytest.raises(ValueError):
+        report.map_sections(data)

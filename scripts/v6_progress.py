@@ -94,6 +94,56 @@ def repeat_section(original, repeats):
             "metrics": ["Clips · 5", "Actors · 5", "New folds · clips", "New folds · actors"]}
 
 
+def scale_section(report):
+    parents = read("scale_followup")["parents"]
+    pairs = report["clip"]["matched"]
+    if not pairs or pairs.keys() != report["speaker"]["matched"].keys():
+        raise ValueError("Missing paired estimates")
+    rows = []
+    for child in pairs:
+        reference = parents[child]
+        values = []
+        intervals = []
+        for subset in ("all", "additional"):
+            for mode in ("clip", "speaker"):
+                models = report[mode]["models"]
+                pair = report[mode]["matched"][child]
+                effect = pair[subset]
+                delta = models[child][subset]["WA"] - models[reference][subset]["WA"]
+                if pair["reference"] != reference or not math.isclose(
+                        effect["delta_reference_wa"], delta, abs_tol=1e-12):
+                    raise ValueError("Unexpected baseline or change in accuracy")
+                values.append(effect["delta_reference_wa"])
+                intervals.append(effect["delta_reference_ci95"])
+        label = f'{child.removesuffix("_pretrained")} − {reference.removesuffix("_pretrained")}'
+        rows.append(row(child, values, intervals, label=label, signed=True))
+    return {"id": "scale", "label": "Matched gains", "unit": "pp", "rows": rows,
+            "metrics": ["Clips · 5", "Actors · 5", "New folds · clips", "New folds · actors"]}
+
+
+def map_sections(report):
+    if report["part"] != "dev":
+        raise ValueError("Expected Map Task development split")
+    arms = report["results"]["target"]["arms"]
+    keys = ("primary", "duration", "dialogue", "no_overlap", "omit_top_two")
+    names = ("All", "Similar length", "Same call", "No overlap", "Omit top two")
+    labels = {"text_duration_role": "Words + time + role", "alpha157_exchanged": "Swapped clips",
+              "alpha157_random": "Shuffled labels", "alpha157_reversed": "Time reversed",
+              "frames": "Acoustics", "timing": "Timing + levels", "prosody20": "Pitch + energy"}
+    counts = [arms["text_duration_role"][k]["pairs"] for k in keys]
+    metrics = [f"{name} · {n}" for name, n in zip(names, counts, strict=True)]
+    rank, both = [], []
+    for arm, scores in arms.items():
+        if [scores[k]["pairs"] for k in keys] != counts or min(counts) < 1:
+            raise ValueError("Mismatched HCRC pairs")
+        rank.append(row(arm, [scores[k]["rank_accuracy"] for k in keys], label=labels.get(arm)))
+        both.append(row(arm, [scores[k]["both_right"] / scores[k]["pairs"] for k in keys], label=labels.get(arm)))
+    return [
+        {"id": k, "label": title, "rows": rows, "metrics": metrics, "baseline": "text_duration_role"}
+        for k, title, rows in (("map", "Map Task · rank", rank), ("map_both", "Map Task · both", both))
+    ]
+
+
 def frozen_section():
     doc, baseline = read("linear_dev"), read("reference")["development"]
     if doc["split"] != "validation":
@@ -589,12 +639,12 @@ def packed_section(doc):
 
 
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "linear", "fine"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "linear", "fine"),
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
-    "Meaning": ("epd", "epd_both", "epd_delta"),
+    "Meaning": ("epd", "epd_both", "epd_delta", "map", "map_both"),
     "Reply": ("decoder", "actions"),
 }
 
@@ -604,7 +654,10 @@ def panels():
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
               recency_section(), *token_sections(), *window_sections(), *decode_sections()]
-    if (ROOT / "paper_repeated.json").exists():
+    if (ROOT / "paper_scale.json").exists():
+        report = read("paper_scale")
+        result[2:2] = [repeat_section(paper, report), scale_section(report)]
+    elif (ROOT / "paper_repeated.json").exists():
         result.insert(2, repeat_section(paper, read("paper_repeated")))
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
         if (ROOT / (file + ".json")).exists():
@@ -613,7 +666,7 @@ def panels():
                    *reversed(timing_sections(read("alignment_transfer"))),
                    *long_sections(read("long_dev157")), packet_section(read("packet_dev157")),
                    *listener_sections(read("pragsim")), *control_sections(read("pragsim_controls")),
-                   *continuation_sections()])
+                   *continuation_sections(), *map_sections(read("map_bridge_dev"))])
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s["id"]], "group": groups[s["id"]]} for s in result]
