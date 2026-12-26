@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "design": "development_only_after_context_and_closed_binary_results",
+  "parts": [
+    "train",
+    "dev"
+  ],
+  "out": "out/mapaction",
+  "blind": "excluded",
+  "source": "HCRC Map Task v2.2",
+  "registration": {
+    "previous_dev_both_right": 15,
+    "previous_dev_pairs": 98,
+    "training_pairs": 170,
+    "training_pairs_one_word": 159,
+    "training_pair_members_one_coarse_chunk": 297,
+    "training_pair_members": 340
+  },
+  "evidence": {
+    "map_task_lexical_and_intonation": "https://www.isca-archive.org/icslp_1996/taylor96_icslp.html",
+    "utterance_and_prior_context": "https://arxiv.org/abs/cs/0006024",
+    "move_annotation": "https://groups.inf.ed.ac.uk/maptask/interface/expl.html",
+    "in_domain_rejection": "https://aclanthology.org/D19-1131/",
+    "selective_risk": "https://proceedings.mlr.press/v97/geifman19a.html",
+    "posthoc_logit_scaling": "https://proceedings.mlr.press/v70/guo17a.html",
+    "constrained_selection": "https://proceedings.mlr.press/v97/cotter19b.html"
+  },
+  "pins": {
+    "corpus": "91046e0c895e957266db7cb880148728112f6ffa4a57ff76427601738a174783",
+    "protocol": "9f1fa3e9ee21d645bdf63e73092b974f9aa0a7c1e76cc5493d19e1db2384cab0",
+    "history": "fa6c79fab1ea98aac489ade0f42bc1239a47bda5257bd13b913ec0d871902caa",
+    "sparse": "4443193be3f3ca72dc75f16eab8152f98e55aea6d3ba1aedd9cc0293d6ea6eb7",
+    "previous_lock": "17561ea04724cd9cc8bc6351170ced5e23858220d8ac8f6f6d71b5bb419a91a0",
+    "previous_dev": "a5a8c3bda42d4ad48b778dbda8de5d8ef42072baf986cfbf470708004de9b555",
+    "bridge_dev": "6df6a725a3c411728023ebce58b9746fa6e1b1feb1356c50e2df51d976c5f6b5",
+    "frontend": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "encoder": "14718e93d88aa25068696874cce83daca0e9cec84933ffd2c39e8af7b77d8ced"
+  },
+  "targets": {
+    "request": [
+      "align",
+      "check"
+    ],
+    "ack": [
+      "acknowledge"
+    ],
+    "other": "all_remaining_including_uncodable",
+    "act_order": [
+      "acknowledge",
+      "align",
+      "check",
+      "clarify",
+      "explain",
+      "instruct",
+      "query_w",
+      "query_yn",
+      "ready",
+      "reply_n",
+      "reply_w",
+      "reply_y",
+      "uncodable"
+    ],
+    "next_reply": "original_binary_eligible_partner_response_only"
+  },
+  "features": {
+    "speech": "current_move_complete_80ms_encoder_ticks",
+    "temporal": "training_fold_centered_PCA_48_scores_mean_std_orthogonal_linear_quadratic_and_last_minus_first",
+    "projection": "fit_correlation_on_training_ticks_only",
+    "raw": "42_acoustic_channels_mean_of_four_20ms_frames_per_tick",
+    "chunk320": "mean_of_four_consecutive_ticks_keep_short_tail",
+    "pool": "tick_mean_and_std_only",
+    "duration": "log_move_duration_and_power_terms",
+    "words": "current_lexical_events_length_and_role",
+    "role": "all_arms",
+    "lexical": "frozen_binary_events_training_fold_support_at_least_8",
+    "history": "last_completed_eight_words_per_side_at_onset_160ms_quiet_6400ms_lookback",
+    "gaps": "lexical_activity_clipped_to_onset_gaps_span_and_occupancy",
+    "omit": [
+      "turn_id",
+      "dialogue_id",
+      "speaker_id",
+      "map_id",
+      "prior_or_future_acts",
+      "partner_audio",
+      "future_words",
+      "current_word_times",
+      "overlap",
+      "pair_membership",
+      "dev_labels"
+    ],
+    "onset_checks": [
+      "pinned_inventory_prefix_invariance",
+      "future_perturbation_invariance",
+      "all_row_counts_and_hashes"
+    ]
+  },
+  "arm_columns": [
+    "current_words",
+    "duration",
+    "gap_features",
+    "finished_words",
+    "audio",
+    "objective"
+  ],
+  "arms": {
+    "full": [1, 1, 1, 1, "ticks", "joint"],
+    "current": [1, 1, 0, 0, "ticks", "joint"],
+    "text_context": [1, 1, 1, 1, "none", "joint"],
+    "text": [1, 1, 0, 0, "none", "joint"],
+    "words": [1, 0, 0, 0, "none", "joint"],
+    "duration": [0, 1, 0, 0, "none", "joint"],
+    "audio": [0, 1, 0, 0, "ticks", "joint"],
+    "no_words": [0, 1, 1, 0, "ticks", "joint"],
+    "gaps": [1, 1, 1, 0, "ticks", "joint"],
+    "history": [1, 1, 0, 1, "ticks", "joint"],
+    "raw": [1, 1, 1, 1, "frames", "joint"],
+    "pool": [1, 1, 1, 1, "pool", "joint"],
+    "coarse": [1, 1, 1, 1, "chunk320", "joint"],
+    "direct": [1, 1, 1, 1, "ticks", "direct"],
+    "random": [1, 1, 1, 1, "ticks", "shuffled"]
+  },
+  "controls": {
+    "current_word_suppression": "remove_cross_lexical_gap_events_when_no_current_words",
+    "primary_inference": [
+      "reverse_tick_order",
+      "swap_audio_same_text_role_ticks_cross_dialogue",
+      "swap_audio_same_text_role_cross_dialogue",
+      "swap_history_same_text_role_cross_dialogue",
+      "swap_history_same_length_role_cross_dialogue"
+    ],
+    "swaps": "maximal_bijection_identical_or_unmatchable_retained_report_coverage",
+    "duration": "keep_recipient_duration_fixed",
+    "random": "permute_full_training_target_tuples_per_fold_and_seed",
+    "matched": [
+      "primary",
+      "duration_ratio_1.25",
+      "no_overlap",
+      "same_dialogue",
+      "omit_top_2_training_pair_surfaces",
+      "both_changed_swaps",
+      "multi_tick_only"
+    ],
+    "report": "all_including_negative_and_trigger_rates"
+  },
+  "model": {
+    "quads": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "held": "leave_one_training_quad_out_all_speakers_maps_dialogues",
+    "seeds": [
+      17,
+      43
+    ],
+    "embedding": 40,
+    "activation": "tanh",
+    "epochs": 14,
+    "batch": 256,
+    "dropout": 0.2,
+    "optimizer": "AdamW",
+    "learning_rate": 0.006,
+    "decay": 0.04,
+    "temporal_order": "normalized_discrete_orthogonal_basis",
+    "loss": {
+      "coarse3": 1,
+      "act13": 0.65,
+      "conditional_in_scope": 0.35,
+      "next_reply_on_eligible": 0.25,
+      "conditional_pair_ranking": 0.12
+    },
+    "ranking": "matched_request_minus_acknowledge_conditional_logit_within_training_fold",
+    "direct": "same_input_and_hidden_width_only_coarse_three_way_and_next_reply",
+    "readout": "average_scope_log_odds_from_coarse_and_act_average_choice_log_odds_from_coarse_act_and_conditional",
+    "averaging": "mean_raw_margins_across_seeds_then_folds_for_dev_single_held_fold_for_training",
+    "training_only": true
+  },
+  "calibration": {
+    "input": "all_training_out_of_fold_margins",
+    "scaling": "nonnegative_slope_affine_sigmoid_scope_conditional_reply",
+    "decision": "strict_request_then_ack_else_abstain",
+    "scores": "class_posterior_divided_by_other_plus_cost_times_competing_posterior",
+    "costs": [
+      0.25,
+      0.5,
+      1,
+      2,
+      4
+    ],
+    "request_precision_targets": [
+      0.68,
+      0.72,
+      0.76
+    ],
+    "main": 0.72,
+    "min_training_recall": 0.46,
+    "max_other_request": 0.065,
+    "max_nonrequest_request": 0.055,
+    "max_instruct_request": 0.07,
+    "max_other_ack": 0.105,
+    "max_request_ack": 0.13,
+    "cut": "largest_call_count_meeting_precision_and_false_alarm_bounds_at_each_cost",
+    "fallback": "closest_precision_if_no_solution_with_recall_floor_then_utility",
+    "utility": {
+      "strict": 0.4,
+      "request_recall": 0.35,
+      "ack_recall": 0.25
+    },
+    "tie": "recall_then_ack_recall_then_first_cost",
+    "sensitivity": [
+      "alternative_training_precision_targets",
+      "unit_cost",
+      "seeds_separately"
+    ]
+  },
+  "primary": {
+    "arm": "full",
+    "comparator": "frozen_alpha157/full",
+    "metric": "strict_both_correct_abstentions_are_errors",
+    "match": "opposite_in_scope_acts_exact_current_text_speaker_role_min_log_duration_no_reuse",
+    "min_gain": 0.08,
+    "min_precision": 0.7,
+    "min_recall": 0.45,
+    "max_each_false_request": 0.1,
+    "max_other_ack": 0.15,
+    "positive_speaker_ci": true,
+    "secondary_checks": [
+      "sign_flips_speaker_and_conversation_group",
+      "no_overlap_gain",
+      "exact_history_swap",
+      "exact_audio_swap",
+      "class_counts_per_act",
+      "next_reply_rank_and_all_eligible_auc",
+      "coverage_and_risk",
+      "frozen_prior_comparison",
+      "timed_head_after_encoder_excluding_segmentation"
+    ]
+  },
+  "interpretation": [
+    "development_only_previous_exposure",
+    "human_role_words_and_move_boundaries",
+    "four_dev_interaction_groups",
+    "guarded_cpu_only",
+    "next_reply_is_observed_response_not_normative",
+    "no_deployment_or_blind_readout"
+  ]
+}
