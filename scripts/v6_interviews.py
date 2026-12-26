@@ -5,14 +5,25 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-import numpy as np
 import soundfile as sf
 import soxr
 
 SOURCE = "https://lingtools.uoregon.edu/coraal"
 CREDIT = "Kendall, Tyler and Charlie Farrington (2023). The Corpus of Regional African American Language. Version 2023.06. https://doi.org/10.7264/1ad5-6t35"
 LICENSE = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
-RELEASES = {"ATL": "2020.05", "DCB": "2018.10.06", "LES": "2021.07", "ROC": "2020.05", "VLD": "2021.07"}
+RELEASES = {
+    "ATL": ("2020.05", 4), "DCB": ("2018.10.06", 14), "LES": ("2021.07", 3),
+    "ROC": ("2020.05", 5), "VLD": ("2021.07", 4),
+}
+ADDITIONAL = {"PRV": ("2018.10.06", 4), "DCA": ("2018.10.06", 10), "DTA": ("2023.06", 10)}
+
+
+def parts(expanded):
+    for releases in ([RELEASES, ADDITIONAL] if expanded else [RELEASES]):
+        for i in range(1, max(n for _, n in releases.values()) + 1):
+            for corpus, (version, limit) in releases.items():
+                if i <= limit:
+                    yield corpus, version, i
 
 
 def convert(archive, output):
@@ -43,40 +54,44 @@ def convert(archive, output):
     return items
 
 
-def prepare(root, hours):
+def prepare(root, hours, expanded=False):
     root.mkdir(parents=True, exist_ok=True)
     result = {"source": SOURCE, "credit": CREDIT, "license": LICENSE, "archives": []}
     seen = set()
     samples = 0
-    for i in range(1, 15):
-        for corpus, version in RELEASES.items():
-            if i > {"ATL": 4, "DCB": 14, "LES": 3, "ROC": 5, "VLD": 4}[corpus]:
-                continue
-            stem = f"{corpus}_audio_part{i:02d}_{version}"
-            index = root / f"{stem}.json"
-            if not index.exists():
-                url = f"{SOURCE}/{corpus.lower()}/{version}/{stem}.tar.gz"
-                archive = root / f"{stem}.tar.gz"
-                print(url, flush=True)
-                subprocess.run(["curl", "-fsSL", "--connect-timeout", "10", "--max-time", "420",
-                                "--retry", "2", "-C", "-", "-o", str(archive), url], check=True)
-                with archive.open("rb") as file:
-                    sha = hashlib.file_digest(file, "sha256").hexdigest()
-                items = convert(archive, root)
-                index.write_text(json.dumps({"url": url, "sha256": sha, "items": items}, indent=2))
-                archive.unlink()
-            record = json.loads(index.read_text())
-            result["archives"].append(record)
-            for item in record["items"]:
-                if item["sha256"] in seen or not (root / item["path"]).is_file():
-                    raise ValueError(f"Duplicate or missing interview in {index}")
-                seen.add(item["sha256"])
-                samples += item["samples"]
-            result["hours"] = samples / 16000 / 3600
-            (root / "manifest.json").write_text(json.dumps(result, indent=2))
-            print(stem, len(seen), round(result["hours"], 3), flush=True)
-            if result["hours"] >= hours:
-                return
+    manifest = root / ("expanded.json" if expanded else "manifest.json")
+    for corpus, version, i in parts(expanded):
+        stem = f"{corpus}_audio_part{i:02d}_{version}"
+        index = root / f"{stem}.json"
+        if not index.exists():
+            url = f"{SOURCE}/{corpus.lower()}/{version}/{stem}.tar.gz"
+            archive = root / f"{stem}.tar.gz"
+            print(url, flush=True)
+            subprocess.run(["curl", "-fsSL", "--connect-timeout", "10", "--max-time", "420",
+                            "--retry", "2", "-C", "-", "-o", str(archive), url], check=True)
+            with archive.open("rb") as file:
+                sha = hashlib.file_digest(file, "sha256").hexdigest()
+            items = convert(archive, root)
+            index.write_text(json.dumps({"url": url, "sha256": sha, "items": items}, indent=2))
+            archive.unlink()
+        record = json.loads(index.read_text())
+        result["archives"].append(record)
+        for item in record["items"]:
+            if item["sha256"] in seen or not (root / item["path"]).is_file():
+                raise ValueError(f"Duplicate or missing interview in {index}")
+            with (root / item["path"]).open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() != item["sha256"]:
+                    raise ValueError(f"Damaged interview in {index}")
+            seen.add(item["sha256"])
+            samples += item["samples"]
+        result["hours"] = samples / 16000 / 3600
+
+        print(stem, len(seen), round(result["hours"], 3), flush=True)
+        if result["hours"] >= hours:
+            tmp = manifest.with_suffix(".partial.json")
+            tmp.write_text(json.dumps(result, indent=2))
+            tmp.replace(manifest)
+            return
     raise ValueError("Insufficient hours in requested components")
 
 
@@ -84,5 +99,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("data/conversation/coraal"))
     p.add_argument("--hours", type=float, default=48)
+    p.add_argument("--expanded", action="store_true")
     args = p.parse_args()
-    prepare(args.root, args.hours)
+    prepare(args.root, args.hours, args.expanded)

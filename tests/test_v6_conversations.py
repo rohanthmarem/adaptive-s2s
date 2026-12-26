@@ -43,7 +43,7 @@ def test_pack_rejects_missing_and_partial_recordings_before_training(monkeypatch
 
     audio = tmp_path / "speech.wav"
     sf.write(audio, np.zeros(cache.WIDTH), 16000)
-    monkeypatch.setattr(cache, "sources", lambda: [
+    monkeypatch.setattr(cache, "sources", lambda expanded=False: [
         (audio, "ami", None, None), (tmp_path / "missing.wav", "sbc", None, None)])
     dest = tmp_path / "ami"
     with pytest.raises(ValueError, match="Incomplete"):
@@ -60,3 +60,34 @@ def test_pack_rejects_missing_and_partial_recordings_before_training(monkeypatch
     sf.write(audio, np.zeros(cache.WIDTH * 2), 16000)
     with pytest.raises(ValueError, match="partial"):
         cache.pack(tmp_path, include=["ami"], destination=dest, complete=True)
+
+
+def test_separate_extended_interviews_do_not_change_original_mix(monkeypatch, tmp_path):
+    import hashlib
+    import json
+
+    import pytest
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v6_interviews as interviews
+    import v6_ssl_cache as cache
+
+    monkeypatch.setattr(cache, "inventory", lambda: ([], {}))
+    monkeypatch.setattr(cache, "BASE", tmp_path)
+    root = tmp_path / "coraal"
+    root.mkdir()
+    index = root / "manifest.json"
+    index.write_text('{"archives":[]}')
+    (root / "ATL.flac").write_bytes(b"abc")
+    row = {"path": "ATL.flac", "samples": 16000, "sha256": hashlib.sha256(b"abc").hexdigest()}
+    (root / "ATL_audio_part01_2020.05.json").write_text(json.dumps({"items": [row]}))
+    interviews.prepare(root, 0.0002, expanded=True)
+    assert index.read_text() == '{"archives":[]}'
+    assert not list(cache.sources())
+    assert [row[0].name for row in cache.sources(expanded=True)] == ["ATL.flac"]
+    (root / "ATL.flac").write_bytes(b"other")
+    with pytest.raises(ValueError):
+        interviews.prepare(root, 0.0002, expanded=True)
+    assert len(list(interviews.parts(False))) == 30
+    assert len(list(interviews.parts(True))) == 54
+    assert list(interviews.parts(True))[:30] == list(interviews.parts(False))

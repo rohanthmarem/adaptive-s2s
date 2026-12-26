@@ -24,15 +24,15 @@ def record_version(source):
     return VERSION + {"sbc": "-pcm16", "naturalvoices": "-per-window"}.get(source, "")
 
 
-def training_sources(extension=None):
-    yield from sources()
+def training_sources(extension=None, expanded=False):
+    yield from sources(expanded)
     if extension is not None:
         from v6_naturalvoices import sources as podcast_sources
 
         yield from podcast_sources(extension)
 
 
-def sources():
+def sources(expanded=False):
     rows, _ = inventory()
     for row in rows:
         folder = Path(row["folder"])
@@ -41,7 +41,9 @@ def sources():
             yield file_for(row), "sbc", folder / "causal_pcm16" / f"{name}.npy", None
         else:
             yield file_for(row), row["source"], folder / "causal" / f"{name}.npy", folder / "wavlm" / f"{name}.npy"
-    interviews = BASE / "coraal" / "manifest.json"
+    interviews = BASE / "coraal" / ("expanded.json" if expanded else "manifest.json")
+    if expanded and not interviews.is_file():
+        raise ValueError("Run v6_interviews.py --expanded first")
     if interviews.exists():
         for group in json.loads(interviews.read_text())["archives"]:
             for row in group["items"]:
@@ -62,7 +64,7 @@ def acoustic(path, limit=None):
 
 
 def prepare_acoustics(args):
-    for path, source, causal, _ in sources():
+    for path, source, causal, _ in sources(args.expanded):
         if source not in {"coraal", "sbc"} or not path.exists():
             continue
         stamp = causal.with_suffix(".sha256")
@@ -158,7 +160,7 @@ def build(args):
     folder = args.out / "records"
     folder.mkdir(exist_ok=True, parents=True)
     models = {}
-    available = [s for s in training_sources(args.naturalvoices) if s[0].is_file()]
+    available = [s for s in training_sources(args.naturalvoices, args.expanded) if s[0].is_file()]
     count = 0
     for path, source, causal, wavlm in available:
         if args.sources and source not in args.sources:
@@ -180,10 +182,10 @@ def build(args):
             break
 
 
-def pack(root, limit=48_000_000, include=None, destination=None, complete=False, naturalvoices=None):
+def pack(root, limit=48_000_000, include=None, destination=None, complete=False, naturalvoices=None, expanded=False):
     output = destination or root / "shards"
     entries = [(p, key, root / "records" / f"{p.stem}.npz")
-               for p, key, _, _ in training_sources(naturalvoices) if not include or key in include]
+               for p, key, _, _ in training_sources(naturalvoices, expanded) if not include or key in include]
     if include and set(include) != {key for _, key, _ in entries}:
         raise ValueError("Missing requested source")
     if complete and any(not cache.exists() for _, _, cache in entries):
@@ -244,6 +246,7 @@ if __name__ == "__main__":
     p.add_argument("--sources", nargs="+")
     p.add_argument("--destination", type=Path)
     p.add_argument("--naturalvoices", type=Path)
+    p.add_argument("--expanded", action="store_true")
     p.add_argument("--complete", action="store_true")
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--limit", type=int, default=0)
@@ -259,4 +262,4 @@ if __name__ == "__main__":
         build(args)
     else:
         pack(args.out, include=args.sources, destination=args.destination, complete=args.complete,
-             naturalvoices=args.naturalvoices)
+             naturalvoices=args.naturalvoices, expanded=args.expanded)
