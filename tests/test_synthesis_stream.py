@@ -1,0 +1,239 @@
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from benchmark_synthesis_stream import Measure, trial
+from build_synthesis_stream import FEATURES, SOURCE_WAVE, dependencies
+from evaluate_synthesis_stream import measure, playback, positioned, voice_anchor
+from synthesis_schedule import anchor, event_stream, schedule
+from synthesis_windows import FRAME, PAD, RATE, WINDOWS, WindowSession, overlap
+from inkling_duplex.engine import Settings, generate_reply
+from inkling_duplex.llm import Turn
+
+
+@pytest.mark.parametrize(("text", "skip"), [
+    ("Got it, we'll wait.", 2), ("Oh, that's rough.", 2), ("Oh, okay. Three weeks.", 2),
+    ("Sounds good, Italian for dinner.", 2), ("No, don't book it.", 0),
+    ("Yes, there is time.", 0), ("Got it.", 0), ("Well-being matters.", 0),
+])
+def test_generic_acknowledgements_cannot_count_as_content(text, skip):
+    assert anchor(text) == skip
+
+
+def trace(pieces, reply):
+    times = [0.25 + i * 0.04 for i in range(len(pieces))]
+    return dict(
+        id="example", text=reply, pieces=pieces, token_times=times, first_token_s=times[0],
+        total_s=times[-1] + 0.08, speed=0.94, suite="control",
+    )
+
+
+@pytest.mark.parametrize(("pieces", "text"), [
+    (["Got", " it", ",", " wait", " here", "."], "Got it, wait here."),
+    (["<|content_think", "ing|>", "private", "<|content_text|>", "Safe", " answer", "."], "Safe answer."),
+    (["It costs ", "25", ".", "09", " dollars.", " Wait."], "It costs 25.09 dollars. Wait."),
+    (["The meeting ", "ends", " at ", "4", ":", "30", "."], "The meeting ends at 4:30."),
+    (["Wait", " a ", "minute", "!", "!"], "Wait a minute!!"),
+])
+def test_replay_uses_the_runtime_preview_and_confirmation_sequence(pieces, text):
+    events = []
+    stream = SimpleNamespace(stream=lambda prompt, stats: iter(pieces))
+    generate_reply(
+        stream, Settings(preview_speech=True), [Turn("user", "")],
+        lambda text, at: events.append(("confirm", text)),
+        on_preview=lambda text: events.append(("preview", text)),
+    )
+    row = trace(pieces, text)
+    assert [(action, phrase) for _, action, phrase in event_stream(row) if action != "end"] == events
+    assert " ".join(p["text"] for p in schedule(row)) == text
+
+
+def test_causal_clock_preserves_end_of_stream_and_does_not_anticipate_confirmation():
+    row = trace(["Got", " it", ",", " Next", " week", "."], "Got it, Next week.")
+    first, second = schedule(row)
+    assert first["preview_s"] == row["token_times"][2]
+    assert first["confirmed_s"] == row["token_times"][3]
+    assert second["preview_s"] == row["token_times"][-1]
+    assert second["confirmed_s"] == row["total_s"]
+
+
+def test_partition_stops_at_selected_outputs_and_refuses_missing_model_inputs():
+    graph = SimpleNamespace(
+        node=[
+            SimpleNamespace(output=["states"], input=["source"]),
+            SimpleNamespace(output=["audio"], input=["states", "scale", ""]),
+        ],
+        initializer=[SimpleNamespace(name="scale")],
+    )
+    assert list(dependencies(graph, ["audio"], {"states"})) == [graph.node[-1]]
+    with pytest.raises(ValueError, match="source"):
+        list(dependencies(graph, ["audio"], set()))
+
+
+def test_identical_source_frames_have_no_shift_at_overlap():
+    rng = np.random.default_rng(21)
+    signal = rng.normal(size=150 * FRAME).astype(np.float32)
+    joined = overlap(signal[:80 * FRAME], signal[50 * FRAME:], 50, 65, 4)
+    np.testing.assert_allclose(joined, signal, rtol=1e-6)
+    np.testing.assert_array_equal(joined[:65 * FRAME], signal[:65 * FRAME])
+    np.testing.assert_array_equal(joined[69 * FRAME:], signal[69 * FRAME:])
+
+
+@pytest.mark.parametrize("mode", WINDOWS)
+def test_stream_preserves_duration_source_phase_style_and_run_options(mode):
+    pytest.importorskip("kokoro_onnx.trim")
+    frames = 200
+    states = np.ones((1, 512, frames), np.float32)
+    signal = np.cos(np.arange(frames * FRAME + PAD) * 0.04).astype(np.float32)
+    durations = np.array([4, 25, 1, 65, 5])
+    style = np.zeros((1, 256), np.float32)
+    speed = np.array([0.94], np.float32)
+    inputs = dict(style=style, speed=speed, tokens=np.array([[0, 41, 16, 30, 0]]))
+    options = object()
+    calls, leading = [], []
+
+    def encode(names, feed, opt):
+        assert feed is inputs and opt is options
+        return states, signal[None], durations
+
+    def decode(names, feed, opt):
+        assert opt is options and feed["style"] is style
+        length = feed[FEATURES].shape[-1] * FRAME
+        assert feed[SOURCE_WAVE].shape == (1, length + PAD)
+        calls.append(length)
+        return [feed[SOURCE_WAVE][0, :length]]
+
+    session = WindowSession(SimpleNamespace(run=encode, _model_path=""), SimpleNamespace(run=decode))
+    session.space = 16
+    session.reset(mode, lambda audio: leading.append((len(calls), audio)))
+    result, = session.run(None, inputs, options)
+    np.testing.assert_allclose(result, signal[:-PAD], rtol=1e-6)
+    if mode == "full":
+        assert len(calls) == 1 and not leading
+    else:
+        assert len(calls) == 2 and leading[0][0] == 1
+        np.testing.assert_array_equal(leading[0][1], result[:len(leading[0][1])])
+    assert session.events[0]["durations"] == durations.tolist()
+
+
+class StagedVoice:
+    def __init__(self):
+        self.partial_ready = Event()
+        self.finish = Event()
+        self.cancelled = Event()
+        self.calls = []
+
+    def reset(self, mode, on_audio):
+        self.on_audio = on_audio
+        self.events = [dict(trim_head=0, lead_head=0)]
+
+    def synthesize(self, phrase, style):
+        self.calls.append((phrase, style.speed))
+        signal = np.full(2 * RATE, len(self.calls) * 0.1, np.float32)
+        self.on_audio(signal[:RATE])
+        self.partial_ready.set()
+        assert self.finish.wait(timeout=2)
+        return signal
+
+    def cancel(self):
+        self.cancelled.set()
+        self.finish.set()
+
+
+def test_exact_preview_sends_one_confirmed_prefix_before_tail_without_repeating_pcm():
+    voice = StagedVoice()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        speech = Measure(pool, voice, voice, "quick", 0.94)
+        speech.preview("Confirmed words.")
+        try:
+            assert voice.partial_ready.wait(timeout=1)
+            assert not speech.blocks
+            assert speech.submit("Confirmed words.")
+            assert len(speech.blocks) == 1 and not speech.completed
+        finally:
+            voice.finish.set()
+        speech.finish()
+    assert voice.calls == [("Confirmed words.", 0.94)]
+    assert [len(pcm) for _, index, pcm in speech.blocks] == [RATE, RATE]
+    assert speech.completed == ["Confirmed words."]
+    assert not voice.cancelled.is_set()
+
+
+def test_superseded_preview_cannot_publish_a_prefix():
+    voice = StagedVoice()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        speech = Measure(pool, voice, voice, "quick", 1)
+        speech.preview("Earlier answer.")
+        assert voice.partial_ready.wait(timeout=1)
+        assert speech.submit("Correct answer.")
+        speech.finish()
+    assert voice.cancelled.is_set()
+    assert speech.completed == ["Correct answer."]
+    assert len(speech.blocks) == 2
+    assert all((pcm == np.float32(0.2)).all() for _, index, pcm in speech.blocks)
+
+
+def test_interrupted_confirmed_phrase_never_publishes_trailing_audio():
+    voice = StagedVoice()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        current = Event()
+        current.set()
+        speech = Measure(pool, voice, voice, "quick", 1, current=current.is_set)
+        assert speech.submit("Start here.")
+        assert voice.partial_ready.wait(timeout=1)
+        current.clear()
+        voice.finish.set()
+        speech.finish()
+    assert len(speech.blocks) == 1
+    assert not speech.completed
+
+
+def test_software_playout_tracks_underflows_and_ignores_initial_filler():
+    record = dict(
+        text="Got it, wait here.", wall_s=0.642, cpu_s=0.4, max_lag_ms=0,
+        schedule=[dict(text="Got it,", preview_s=0.03), dict(text="wait here.")],
+        blocks=[
+            dict(index=0, ready_s=0.063, samples=RATE // 4),
+            dict(index=1, ready_s=0.385, samples=RATE // 8),
+            dict(index=1, ready_s=0.641, samples=RATE // 8),
+        ],
+    )
+    signal = np.ones(RATE // 2, np.float32)
+    frames = list(positioned(record))
+    played = playback(signal, frames)
+    expected = measure(record, signal)
+    assert expected["onset_ms"] == 64
+    assert expected["content_phrase_ms"] == 416
+    assert expected["gap_ms"] == 102 + 131
+    assert expected["internal_gap_ms"] == 131
+    assert len(played) == len(signal) + 233 * 24
+    assert np.count_nonzero(played) == len(signal)
+    paced = measure(record, signal, hold_ms=96)
+    assert paced["content_phrase_ms"] == 416
+    assert paced["gap_ms"] == expected["gap_ms"] - 96
+
+
+def test_word_alignment_skips_openers_and_leaves_missing_anchors_unscored():
+    sample = dict(text="Oh, that's rough. What happened?")
+    transcript = dict(words=[dict(text=w, start=i * 0.25) for i, w in enumerate(sample["text"].split())])
+    assert voice_anchor(sample, transcript) == 500
+    del transcript["words"][2]
+    assert voice_anchor(sample, transcript) is None
+
+
+def test_complete_direct_reply_roundtrips_ordered_blocks_and_target_speed(tmp_path):
+    voice = StagedVoice()
+    voice.finish.set()
+    row = dict(id="trial", text="First phrase.", suite="phase5", speed=1.05)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        record = trial(row, "context", voice, voice, pool, tmp_path / "render.wav")
+    assert voice.calls == [("First phrase.", 1.05)]
+    assert sum(b["samples"] for b in record["blocks"]) == 2 * RATE
+    assert all(b["ready_s"] >= record["confirmations"][0][0] for b in record["blocks"])
