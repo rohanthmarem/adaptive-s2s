@@ -1,0 +1,208 @@
+import argparse
+import copy
+import hashlib
+import json
+import math
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+
+def dataset(path, device, exclude_ravdess=False):
+    with np.load(path) as f:
+        lengths = f["ticks"]
+        data = torch.zeros(len(lengths), int(lengths.max()) * 4, f["frames"].shape[1])
+        mask = torch.arange(data.size(1))[None, :] < torch.from_numpy(lengths[:, None]) * 4
+        data[mask] = torch.from_numpy(f["frames"]).float() / 31.75
+        keep = (f["classes"] == 6) if exclude_ravdess else np.ones(len(data), bool)
+        train = torch.from_numpy(np.flatnonzero(f["train"] & keep))
+        valid = torch.from_numpy(np.flatnonzero(~f["train"] & keep))
+        teacher = torch.from_numpy(f["teacher"]).float()
+        teacher = F.normalize((teacher - teacher[train].mean(0)) / teacher[train].std(0).clamp_min(1e-5))
+        fields = [data, mask[:, ::4], *(torch.from_numpy(f[k]) for k in ("y", "classes", "votes")), teacher]
+        return tuple(x.to(device) for x in fields), train.to(device), valid.to(device)
+
+
+def distort(x, valid, strength):
+    if strength == 0:
+        return x
+    b, t, d = x.shape
+    device = x.device
+    rand = lambda: torch.rand((b, 1, 1), device=device)
+    bands = torch.arange(d, device=device)[None, None, :]
+    mel = d - 10
+    gain = strength * (rand() - 0.5) * 0.36
+    slope = strength * (rand() - 0.5) * 0.42
+    x = x + (bands < mel) * (gain + slope * (bands / mel - 0.5))
+    x = x + strength * 0.04 * torch.randn_like(x)
+    distance = (bands - rand() * mel).abs()
+    freq = (distance < rand() * (0.09 * mel * strength)) & (bands < mel)
+    times = torch.arange(t, device=device)[None, :, None]
+    length = valid.sum(1)[:, None, None] * 4
+    time_mask = (times - rand() * length).abs() < rand() * strength * 5
+    return x.masked_fill(freq | time_mask, 0)
+
+
+def classify(logits, sizes):
+    return logits.float().masked_fill(torch.arange(8, device=sizes.device)[None] >= sizes[:, None], -1e4)
+
+
+def loss_fn(model, projection, data, args):
+    x, mask, label, size, votes, target = data
+    logits, listener, pooled = model(distort(x, mask, args.augment), mask)
+    logits = classify(logits, size)
+    teacher_loss = 1 - F.cosine_similarity(projection(pooled).float(), target).mean()
+    hard = F.cross_entropy(logits, label, reduction="none")
+    soft = F.cross_entropy(classify(listener, size), votes, reduction="none")
+    weight = torch.where(size == 8, args.rav_weight, 1.0)
+    loss = ((hard + args.listener_weight * soft) * weight).sum() / weight.sum()
+    return loss + args.teacher_weight * teacher_loss
+
+
+@torch.no_grad()
+def evaluate(model, data, ids, batch_size):
+    model.eval()
+    raw = torch.cat([model(data[0][i], data[1][i])[0] for i in ids.split(batch_size)])
+    labels, sizes = data[2][ids], data[3][ids]
+    scores = classify(raw, sizes)
+    row = {}
+    for n, corpus in [(6, "cremad"), (8, "ravdess")]:
+        keep = sizes == n
+        if keep.any():
+            row[corpus] = {
+                "wa": (scores[keep].argmax(1) == labels[keep]).float().mean().item(),
+                "ce": F.cross_entropy(scores[keep], labels[keep]).item(),
+                "unmasked": (raw[keep].argmax(1) == labels[keep]).float().mean().item(),
+            }
+    return row
+
+
+def criterion(metrics):
+    return tuple(sum(r[key] for r in metrics.values()) / len(metrics) * direction for key, direction in [("wa", 1), ("ce", -1)])
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def train(args, data, train_ids, dev_ids, seed):
+    start = time.perf_counter()
+    device = data[0].device
+    torch.manual_seed(seed)
+    rng = torch.Generator(device=device).manual_seed(seed)
+    cfg = EncoderConfig(features=data[0].size(2), width=args.width, layers=args.layers, dropout=args.dropout)
+    model = StreamingAffect(cfg).to(device)
+    if args.init:
+        ckpt = torch.load(args.init, map_location="cpu", weights_only=True)
+        model.load_state_dict(ckpt["weights"])
+    else:
+        sample = train_ids[: min(4096, len(train_ids))]
+        x = data[0][sample][data[1][sample].repeat_interleave(4, dim=1)]
+        model.center.copy_(x.mean(0))
+        model.scale.copy_(x.std(0).clamp_min(0.1))
+    projection = nn.Linear(2 * cfg.width, data[5].size(1)).to(device)
+    params = list(model.parameters()) + list(projection.parameters())
+    cuda = device.type == "cuda"
+    opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
+    dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
+    scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
+    batches = math.ceil(len(train_ids) / args.batch)
+    total = args.epochs * batches
+    warmup = max(1, min(3 * batches, int(total * 0.1)))
+    ema = copy.deepcopy(model).eval().requires_grad_(False)
+    history = []
+    best = (-1, -math.inf)
+    best_epoch = 0
+    name = f"{args.name}_{seed}"
+    meta = {
+        "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
+        "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+        "data_sha": digest(args.data), "device": torch.cuda.get_device_name() if cuda else str(device),
+        "n_train": len(train_ids), "n_development": len(dev_ids), "epochs": history,
+    }
+    print(name, meta["device"], meta["params"], meta["n_train"], meta["n_development"], flush=True)
+    for epoch in range(1, args.epochs + 1):
+        model.train()
+        losses = []
+        order = torch.randperm(len(train_ids), device=device, generator=rng)
+        for j, idx in enumerate(train_ids[order].split(args.batch)):
+            step = (epoch - 1) * batches + j + 1
+            factor = min(step / warmup, 1.0) * (0.05 + 0.95 * math.cos(0.5 * math.pi * step / total) ** 2)
+            opt.param_groups[0]["lr"] = args.lr * factor
+            opt.zero_grad(set_to_none=True)
+            with torch.autocast("cuda", enabled=cuda, dtype=dtype):
+                loss = loss_fn(model, projection, tuple(d[idx] for d in data), args)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            nn.utils.clip_grad_norm_(params, 3.0)
+            scaler.step(opt)
+            scaler.update()
+            with torch.no_grad():
+                torch._foreach_lerp_(list(ema.parameters()), list(model.parameters()), max(0.025, 1 / step))
+            losses.append(loss.detach())
+        score = evaluate(ema, data, dev_ids, args.batch)
+        key = criterion(score)
+        entry = {"epoch": epoch, "train_loss": torch.stack(losses).mean().item(), "development": score}
+        history.append(entry)
+        if key > best:
+            best, best_epoch = key, epoch
+            torch.save({"weights": {k: v.cpu().half() for k, v in ema.state_dict().items()}, "config": asdict(cfg),
+                        "seed": seed, "epoch": epoch, "model": name, "data_sha": meta["data_sha"]},
+                       args.out / f"{name}.pt")
+        meta.update(best_epoch=best_epoch, seconds=round(time.perf_counter() - start, 2))
+        (args.out / f"{name}.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
+        print(name, epoch, round(entry["train_loss"], 4), {k: round(v["wa"], 4) for k, v in score.items()},
+              "best", best_epoch, f"{meta['seconds']}s", flush=True)
+
+
+def parse():
+    p = argparse.ArgumentParser()
+    p.add_argument("--data", type=Path, default=Path("development.npz"))
+    p.add_argument("--out", type=Path, default=Path("results"))
+    p.add_argument("--name", default="end")
+    p.add_argument("--seeds", nargs="+", type=int, default=[17])
+    p.add_argument("--width", type=int, default=256)
+    p.add_argument("--layers", type=int, default=8)
+    p.add_argument("--dropout", type=float, default=0.12)
+    p.add_argument("--epochs", type=int, default=32)
+    p.add_argument("--batch", type=int, default=128)
+    p.add_argument("--lr", type=float, default=0.00045)
+    p.add_argument("--decay", type=float, default=0.06)
+    p.add_argument("--listener-weight", type=float, default=0.35)
+    p.add_argument("--teacher-weight", type=float, default=1.0)
+    p.add_argument("--rav-weight", type=float, default=1.8)
+    p.add_argument("--augment", type=float, default=0.8)
+    p.add_argument("--exclude-ravdess", action="store_true")
+    p.add_argument("--control", action="store_true")
+    p.add_argument("--smoke", action="store_true")
+    p.add_argument("--init", type=Path)
+    return p.parse_args()
+
+
+def main(args):
+    args.out.mkdir(parents=True, exist_ok=True)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cpu" and not args.smoke:
+        raise RuntimeError("Use CUDA for training, or --smoke for a small CPU check")
+    data, training, development = dataset(args.data, device, args.exclude_ravdess)
+    if args.smoke:
+        training, development = [torch.cat((ids[:24], ids[-24:])) for ids in (training, development)]
+        args.epochs = 2
+        args.batch = 16
+    for seed in args.seeds:
+        train(args, data, training, development, seed)
+        if args.control:
+            train(argparse.Namespace(**(vars(args) | {"name": args.name + "_control", "teacher_weight": 0.0})),
+                  data, training, development, seed)
+
+
+if __name__ == "__main__":
+    main(parse())
