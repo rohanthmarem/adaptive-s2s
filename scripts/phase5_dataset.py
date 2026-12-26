@@ -6,6 +6,10 @@ import re
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
+
+from adaptive_s2s.causal_prosody import DEFAULT_CAUSAL_MODEL, RATE, RANKING_AXES, CausalProsodyAnalyzer
+from inkling_duplex.llm import RANKING_GUIDANCE, Turn, render_prompt
 
 from phase2_dataset import (
     HELDOUT_INVARIANTS,
@@ -110,9 +114,49 @@ def _attrs_from_record(rec: dict, *, strip_non_hes_tone: bool = False) -> str:
     return raw or "terminal=flat length=usual rate=stable evidence=good"
 
 
+def verify_ranking_clips(student: Path = DEFAULT_CAUSAL_MODEL, root: Path = Path("out/ranking_dataset")) -> list[dict]:
+    analyzer = CausalProsodyAnalyzer.from_checkpoint(student)
+    if analyzer.student is None or analyzer.student.ranking_head is None:
+        raise ValueError(f"Expected a ranking checkpoint at {student}")
+    pairs = json.loads((root / "master_manifest.json").read_text())["pairs"]
+    needed = {(corpus, axis) for corpus in ("ami", "sbc") for axis in RANKING_AXES}
+    clips = []
+    for pair in pairs:
+        corpus = pair["corpus"]
+        if pair["split"] != "test" or not any((corpus, axis) in needed for axis in RANKING_AXES):
+            continue
+        for slot, text in zip("AB", pair["texts"], strict=True):
+            code = f"{pair['pair_id']}_{slot}"
+            path = root / "clips" / f"{code}.wav"
+            audio, rate = sf.read(path, dtype="float32")
+            if rate != RATE or audio.ndim != 1:
+                raise ValueError(f"Expected mono {RATE} Hz audio at {path}")
+            analyzer.reset()
+            turn = analyzer.analyze(audio, text)
+            if not turn.spans or not turn.spans[-1].ranking_active:
+                continue
+            span = turn.spans[-1]
+            if span.hesitation_likely == span.urgency_likely:
+                continue
+            axis = "hesitation" if span.hesitation_likely else "urgency"
+            if (corpus, axis) not in needed:
+                continue
+            prompt = render_prompt("Reply briefly.", [Turn("user", text, cue_suffix=turn.formatted)])
+            if f"{axis}=high" not in turn.formatted or RANKING_GUIDANCE not in prompt or turn.formatted not in prompt:
+                raise RuntimeError(f"Missing {axis} in prompt for {code}")
+            if turn.style.clarify_hint != span.hesitation_likely or turn.style.evidence != "good":
+                raise RuntimeError(f"Unexpected ranking style for {code}")
+            clips.append(dict(path=str(path), sentence_code=code, speaker=pair["speaker"], corpus=corpus,
+                              rank_probe=axis, label=corpus, human_agree_acted=None))
+            needed.remove((corpus, axis))
+    if needed:
+        raise RuntimeError(f"Missing single-axis test examples for {sorted(needed)}")
+    return clips
+
+
 def build_phase5_datasets(
     *,
-    v5_dir: Path = Path("out/causal_prosody_v5"),
+    v5_dir: Path = Path("out/causal_prosody_v4"),
     seed: int = 42,
     shuffle_train_cues: bool = False,
 ) -> tuple[list[PilotExample], list[PilotExample], dict]:
@@ -230,9 +274,10 @@ def build_phase5_datasets(
         cue_suffix: str,
         speaker: str,
         target: str,
+        prompt: tuple[str, str] | None = None,
     ) -> None:
         bucket = train_rows if is_train else eval_rows
-        pk, sys_p = get_sys(is_train, len(bucket))
+        pk, sys_p = prompt or get_sys(is_train, len(bucket))
         bucket.append(
             PilotExample(
                 example_id=ex_id,
@@ -241,7 +286,7 @@ def build_phase5_datasets(
                 script=user_text,
                 condition=cond,
                 prompt_family=pk,
-                system=sys_p,
+                system=sys_p + RANKING_GUIDANCE,
                 history=history,
                 user_text=user_text,
                 cue_suffix=cue_suffix,
@@ -392,6 +437,19 @@ def build_phase5_datasets(
         cue, spk = pick_te(("angry", "sad", "fearful")[idx_f % 3], utxt)
         add_ex(False, f"p5_{sc_id}", f"p5_{sc_id}", "factual_invariant", "neutral_direct", [{"role": "assistant", "text": ctx}], utxt, cue, spk, target)
 
+    for is_train, group, context, text, clarify, direct in (
+        (True, "train_route", "We can take the bus or walk.", "Let's take the bus.",
+         "Would you prefer to walk instead?", "Take the bus from the stop outside."),
+        (False, "test_time", "We can meet at nine or ten.", "Nine works for me.",
+         "Would ten work better for you?", "See you at nine."),
+    ):
+        bucket = train_rows if is_train else eval_rows
+        prompt = get_sys(is_train, len(bucket))
+        for axis, action, target in (("hesitation", "clarify", clarify), ("urgency", "neutral_direct", direct)):
+            cue = _adapt_cue_to_text(text, f"terminal=flat length=usual rate=stable {axis}=high evidence=good")
+            add_ex(is_train, f"{group}_{axis}", group, f"rank_{axis}", action,
+                   [{"role": "assistant", "text": context}], text, cue, f"synthetic_{group}", target, prompt)
+
     if shuffle_train_cues:
         perm = rng.permutation(len(train_rows))
         orig_attrs = [r.cue_suffix.split('" ', 1)[1] if '" ' in r.cue_suffix else "evidence=missing" for r in train_rows]
@@ -422,8 +480,12 @@ if __name__ == "__main__":
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--v5-dir", type=Path, default=Path("out/causal_prosody_v5"))
+    ap.add_argument("--v5-dir", type=Path, default=Path("out/causal_prosody_v4"))
+    ap.add_argument("--verify-ranking", type=Path, nargs="?", const=DEFAULT_CAUSAL_MODEL)
     args = ap.parse_args()
+    if args.verify_ranking:
+        print(json.dumps(verify_ranking_clips(args.verify_ranking), indent=2))
+        raise SystemExit(0)
     tr, ev, meta = build_phase5_datasets(v5_dir=args.v5_dir)
     print(json.dumps(meta, indent=2))
     tr_ok = sum(1 for r in tr if score_phase4_reply(r, r.target_reply)["action_hit"])
