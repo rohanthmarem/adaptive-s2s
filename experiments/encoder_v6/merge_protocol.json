@@ -1,0 +1,17 @@
+{
+  "method": "post-hoc weight interpolation",
+  "references": ["https://arxiv.org/abs/2502.12672", "https://arxiv.org/abs/2203.05482"],
+  "inputs": "unpackaged supervised checkpoints from one training run and their SHA-matched pretraining source",
+  "encoder": ["frame", "down", "layers", "norm"],
+  "supervised_only": ["pool", "head", "listener"],
+  "tuned_percent": [25, 50, 75, 100],
+  "aggregation": "equal arithmetic mean of weights in fp32, stored in fp16",
+  "seeds": [17, 29, 43],
+  "comparison": ["individual", "averaged"],
+  "base": "gain117",
+  "split": "validation",
+  "selection": "secondary diagnostic, never count an average of models as three independent trials",
+  "primary": "macro of corpus accuracies using fixed label masks",
+  "secondary": "filled pause, laugh and overlap average precision at 160 ms delay",
+  "scope": "Speech-FT inspired interpolation without its staged training recipe"
+}
