@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 from collections import defaultdict
+from dataclasses import replace
 from itertools import zip_longest
 from pathlib import Path
 from tarfile import open as open_tar
@@ -13,9 +14,10 @@ from tempfile import TemporaryFile
 import httpx
 import soundfile as sf
 from benchmark_policy_check import aligned, eligible, load_experiment, same_words
+from calibrate_policy_check import CALIBRATION
 from eval_policy import generate, local_server_url, write_json, write_lines
 from policy_cases import planner_controls
-from policy_check_data import DATA, DEST, recording
+from policy_check_data import DATA, DEST, digest, recording
 from policy_metrics import check_reply
 from train_policy_check import ARTIFACT
 
@@ -23,6 +25,7 @@ from inkling_duplex.llm import VOICE_PERSONA, Inkling, Turn, render_prompt
 from inkling_duplex.policy import POLICY_GUIDANCE
 
 ARMS = ("fused", "text", "swapped", "weak", "none")
+WITH_CALIBRATION = (*ARMS, "balanced", "balanced_swapped")
 CONTROL_IDS = ("platform_open", "platform_known", "literal", "math", "hold", "confirm", "decline")
 
 
@@ -100,12 +103,13 @@ def listening_pairs(archive, out, labels):
     return pairs
 
 
-def requests(planner, example_id, history, text, actual, donor):
+def requests(planner, example_id, history, text, actual, donor, balanced=None):
     jobs = []
-    for arm in ARMS:
-        plan = planner.plan(
+    for arm in WITH_CALIBRATION if balanced else ARMS:
+        model = balanced if arm.startswith("balanced") else planner
+        plan = model.plan(
             text,
-            donor if arm == "swapped" else actual,
+            donor if arm.endswith("swapped") else actual,
             mode=arm if arm in ("text", "none") else "fused",
             evidence="weak" if arm == "weak" else "good",
             history=[message for _, message in history],
@@ -125,10 +129,12 @@ def requests(planner, example_id, history, text, actual, donor):
                 "direct_reply": plan.direct_reply,
             }
         )
+    if balanced and not {j["prompt"] for j in jobs[len(ARMS) :]} <= {j["prompt"] for j in jobs[: len(ARMS)]}:
+        raise ValueError("Downweighting voice unexpectedly introduced a new prompt")
     return jobs
 
 
-def suite(data, out, artifact, count, changed_only=False):
+def suite(data, out, artifact, count, changed_only=False, compare_calibration=False):
     candidates = []
     for split in ("other", "test"):
         planner, _, rows, _, _ = load_experiment(out, artifact, split)
@@ -136,6 +142,12 @@ def suite(data, out, artifact, count, changed_only=False):
     fixtures = [pair for group in zip_longest(*candidates) for pair in group if pair][:count]
     if not fixtures:
         raise ValueError("No matched recordings")
+    balanced = None
+    if compare_calibration:
+        settings = json.loads(CALIBRATION.read_text())
+        if digest(artifact) != settings["source_sha256"]:
+            raise ValueError("Compare calibration against the original checkpoint")
+        balanced = replace(planner, strength=settings["strength"])
     jobs, labels, source = [], [], []
     for pair in fixtures:
         clips = list(aligned(pair, data, out))
@@ -144,7 +156,7 @@ def suite(data, out, artifact, count, changed_only=False):
             example_id = key(row["key"])
             _, records = recording(data, out, row["split"], row["meeting"])
             history = previous(row, records)
-            jobs.extend(requests(planner, example_id, history, row["text"], clips[j], clips[1 - j]))
+            jobs.extend(requests(planner, example_id, history, row["text"], clips[j], clips[1 - j], balanced))
             labels.append(
                 {
                     "id": example_id,
@@ -162,7 +174,7 @@ def suite(data, out, artifact, count, changed_only=False):
     cases = {c.group_id: c for c in planner_controls()}
     for name in CONTROL_IDS:
         case = cases[f"ctrl_{name}"]
-        batch = requests(planner, case.group_id, case.history, case.text, ordered[-1], ordered[0])
+        batch = requests(planner, case.group_id, case.history, case.text, ordered[-1], ordered[0], balanced)
         if len({(j["prompt"], j["direct_reply"]) for j in batch}) != 1:
             raise ValueError(f"Audio changed a protected request {case.group_id}")
         jobs.extend(batch)
@@ -170,11 +182,14 @@ def suite(data, out, artifact, count, changed_only=False):
     return jobs, labels, controls
 
 
-def score(replies, labels, controls):
+def score(replies, labels, controls, compare_calibration=False):
+    expected = WITH_CALIBRATION if compare_calibration else ARMS
     grouped = defaultdict(dict)
     for row in replies:
+        if row["arm"] in grouped[row["id"]]:
+            raise ValueError("Duplicate reply")
         grouped[row["id"]][row["arm"]] = row["reply"]
-    if any(set(values) != set(ARMS) or values["text"] != values["weak"] for values in grouped.values()):
+    if any(set(values) != set(expected) or values["text"] != values["weak"] for values in grouped.values()):
         raise ValueError("Incomplete or inconsistent paired replies")
     if set(grouped) != set(controls) | {item["id"] for item in labels}:
         raise ValueError("Unexpected response identifiers")
@@ -185,6 +200,29 @@ def score(replies, labels, controls):
     comparisons, mapping = [], {}
     for item in labels:
         i = item["id"]
+        if compare_calibration:
+            trial_id = key(i + "distinct")
+            options = sorted(set(grouped[i].values()), key=lambda reply: key(trial_id + reply))
+            if len(options) < 2:
+                continue
+            if len(options) > 2:
+                raise ValueError("Expected at most a plain and a hinted answer")
+            comparisons.append(
+                {
+                    "id": trial_id,
+                    "history": item["history"],
+                    "text": item["text"],
+                    "a": options[0],
+                    "b": options[1],
+                }
+            )
+            mapping[trial_id] = {
+                "example": i,
+                "arms_by_option": [
+                    [arm for arm in expected if grouped[i][arm] == value] for value in options
+                ],
+            }
+            continue
         for alternative in ("text", "swapped"):
             trial_id = key(i + alternative)
             arms = sorted(("fused", alternative), key=lambda arm: key(trial_id + arm))
@@ -199,7 +237,7 @@ def score(replies, labels, controls):
         "paired_examples": len(labels),
         "different_from_fused": {
             arm: sum(grouped[r["id"]]["fused"] != grouped[r["id"]][arm] for r in labels)
-            for arm in ARMS
+            for arm in expected
             if arm != "fused"
         },
         "control_pass": passed,
@@ -217,6 +255,7 @@ def main():
     parser.add_argument("--pairs", type=int, default=12)
     parser.add_argument("--changed-only", action="store_true")
     parser.add_argument("--audio", action="store_true")
+    parser.add_argument("--compare-calibration", action="store_true")
     parser.add_argument("--url", type=local_server_url)
     parser.add_argument("--model-id")
     parser.add_argument("--slot", type=int, default=0)
@@ -228,7 +267,9 @@ def main():
         parser.error("Use positive pair and token counts")
     if args.mode == "generate" and not (args.url and args.model_id):
         parser.error("Generation requires a local --url and an immutable --model-id")
-    jobs, labels, controls = suite(args.sbc, args.data, args.model, args.pairs, args.changed_only)
+    jobs, labels, controls = suite(
+        args.sbc, args.data, args.model, args.pairs, args.changed_only, args.compare_calibration
+    )
     out = args.out / ("changed" if args.changed_only else "sample")
     write_lines(out / "requests.jsonl", jobs)
     write_lines(out / "labels.jsonl", labels)
@@ -255,7 +296,7 @@ def main():
     with httpx.Client(timeout=120, trust_env=False) as llm.client:
         replies = generate(llm, jobs, config, out)
     write_lines(out / "replies.jsonl", replies)
-    summary, comparisons, mapping = score(replies, labels, controls)
+    summary, comparisons, mapping = score(replies, labels, controls, args.compare_calibration)
     if args.audio:
         for row in comparisons:
             row["audio"] = f"clips/{mapping[row['id']]['example']}.wav"

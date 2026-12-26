@@ -328,3 +328,23 @@ def test_whisper_quarter_uses_only_keys_and_includes_recognizer_punctuation_as_b
     current[0]["active"] = True
     with pytest.raises(ValueError, match="redundant"):
         evaluate_coverage(current, planner, evaluate([current[0], current[2]], planner, planner.threshold))
+
+
+def test_balanced_prompt_arm_reuses_decodes_and_blinds_each_distinct_pair_once(planner):
+    from policy_check_prompts import WITH_CALIBRATION, requests, score
+
+    candidate = replace(planner, strength=0.01)
+    jobs = requests(planner, "sample", (), "okay", frames(), frames(-1), candidate)
+    assert tuple(job["arm"] for job in jobs) == WITH_CALIBRATION
+    assert len({job["prompt"] for job in jobs}) == 2
+    replies = [job | {"reply": job["action"]} for job in jobs]
+    labels = [{"id": "sample", "text": "okay", "history": [], "target": 1}]
+    summary, blind, mapping = score(replies, labels, {}, True)
+    assert summary["different_from_fused"]["balanced"] == 1 and len(blind) == 1
+    assert set(blind[0]) == {"text", "id", "a", "b", "history"}
+    arm_groups = mapping[blind[0]["id"]]["arms_by_option"]
+    assert sorted(arm_groups[0] + arm_groups[1]) == sorted(WITH_CALIBRATION)
+    with pytest.raises(ValueError, match="Duplicate"):
+        score(replies + [replies[1]], labels, {}, True)
+    with pytest.raises(ValueError, match="at most"):
+        score(replies[:-1] + [replies[-1] | {"reply": "unexpected"}], labels, {}, True)
