@@ -9,26 +9,64 @@ from importlib.metadata import version
 import numpy as np
 import soxr
 from benchmark_synthesis_delivery import (
-    ASR, BUNDLE, OUTPUT_RATE, STUDY, Inference, KokoroOnnxVoice, StudyFiles, TrialPitch, configuration, development_plan,
-    digest, hash_array, holdout_plan, locked_choice, recognize_all, rows,
+    ASR, BUNDLE, OUTPUT_RATE, STUDY, Inference, KokoroOnnxVoice, Probe, StudyFiles, TrialPitch, configuration,
+    development_plan, digest, hash_array, holdout_plan, locked_choice, plans, recognize_all, rows,
 )
 from check_synthesis_contour import recognize, waveform
-from evaluate_synthesis_delivery import new_edits, peak16, transcripts
+from evaluate_synthesis_delivery import align, new_edits, peak16, transcripts
 from summarize_synthesis_contour import describe, rounded
 from synthesis_study import ARMS, PRIOR, STRENGTHS, source_profile
 
 from adaptive_s2s.causal_prosody import StyleDirective
 from adaptive_s2s.textutil import tokens
-from inkling_duplex.synthesis_contour import OUTPUT_OVERSAMPLE, PEAK_LIMIT, PITCH_INPUT, protect_output
+from inkling_duplex.synthesis_contour import OUTPUT_OVERSAMPLE, OUTPUT_TRIGGER, PEAK_LIMIT, PITCH_INPUT, protect_output
 
 FOLDER = STUDY / "levels"
-SOURCES = {"prior": PRIOR, "holdout": STUDY / "holdout"}
+SOURCES = {"prior": PRIOR, "holdout": STUDY / "holdout", "fresh": STUDY / "level_controls"}
+LEVEL_TEXTS = (
+    "Would you mind holding the door?",
+    "Did you say thirty or thirteen boxes?",
+    "I'll meet you by the front desk.",
+)
+NEW_VOICES = ("af_aoede", "af_jessica", "af_nicole", "af_river", "am_eric", "am_liam", "am_onyx", "am_santa")
+STRESS_VOICES = ("bf_isabella", "bm_fable")
+
+
+def fresh_plan():
+    for index, text in enumerate(LEVEL_TEXTS):
+        for voice in NEW_VOICES + STRESS_VOICES:
+            for arm in ("fixed", "speed_h", "speed_u", "both_h", "both_u"):
+                yield dict(
+                    key=f"level-{index:02}-{voice}", arm=arm, text=text, voice=voice,
+                    split="unseen" if voice in NEW_VOICES else "returning",
+                )
+
+
+def fresh_render():
+    os.environ.update(INKLING_KOKORO_PITCH="1", INKLING_KOKORO_SAFE_LEVEL="0")
+    voice = KokoroOnnxVoice(cpu_bundle=BUNDLE, cpu_threads=1)
+    metadata = configuration(
+        voice, "level_controls", texts=list(LEVEL_TEXTS), unseen=list(NEW_VOICES), returning=list(STRESS_VOICES),
+    )
+    files = StudyFiles(SOURCES["fresh"], metadata)
+    requests = plans()[0]["contour"]
+    probe = None
+    for item in fresh_plan():
+        if files.has(item):
+            continue
+        if probe is None:
+            probe = Probe(voice)
+        pcm, record = probe.render(item, requests[item["arm"]])
+        if item["arm"].startswith("both_"):
+            align(files.records[item["key"] + "-speed_" + item["arm"][-1] + ".wav"], record)
+        files.save(record, pcm)
 
 
 def originals():
     earlier = {(item["key"], arm) for item in development_plan() for arm in ARMS}
     later = {(item["key"], item["arm"]) for item in holdout_plan()}
-    for stage, expected in (("prior", earlier), ("holdout", later)):
+    fresh = {(item["key"], item["arm"]) for item in fresh_plan()}
+    for stage, expected in (("prior", earlier), ("holdout", later), ("fresh", fresh)):
         for clip in rows(SOURCES[stage] / "contour/renders.jsonl"):
             if stage == "prior" and clip["arm"].startswith("negative_"):
                 continue
@@ -68,7 +106,7 @@ def render():
     metadata = configuration(
         voice, "levels", profile=profile, selection_sha256=selection,
         source_sha256={k: digest(v / "contour/renders.jsonl") for k, v in SOURCES.items()},
-        limit=PEAK_LIMIT, oversampling=OUTPUT_OVERSAMPLE, quality="HQ",
+        trigger=OUTPUT_TRIGGER, limit=PEAK_LIMIT, oversampling=OUTPUT_OVERSAMPLE, quality="HQ",
         audit_oversampling=[16, 32], audit_quality="VHQ", soxr=version("soxr"),
     )
     files = StudyFiles(FOLDER, metadata)
@@ -157,6 +195,8 @@ def summarize():
                 )
         groups[stage].append(row)
         groups[stage + ("_active" if row["control"] else "_bypassed")].append(row)
+        if stage == "fresh":
+            groups["fresh_" + row["split"]].append(row)
     report = dict(config=settings, human_ratings=0, all=metrics(results), **{k: metrics(v) for k, v in groups.items()})
     (FOLDER / "observations.jsonl").write_text("".join(json.dumps(r, allow_nan=False) + "\n" for r in results))
     path = FOLDER / "summary.json"
@@ -167,12 +207,18 @@ def summarize():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare final sample and interpolated peaks at matched delivery")
     parser.add_argument("action", choices=("render", *ASR, "summarize"))
-    action = parser.parse_args().action
+    parser.add_argument("--fresh", action="store_true", help="Render or transcribe the independent level controls")
+    args = parser.parse_args()
     os.nice(12)
     os.environ["HF_HUB_OFFLINE"] = "1"
-    if action == "render":
-        render()
-    elif action == "summarize":
+    if args.action == "render":
+        if args.fresh:
+            fresh_render()
+        else:
+            render()
+    elif args.action == "summarize":
+        if args.fresh:
+            parser.error("Summarize the protected clips together with their controls")
         summarize()
     else:
-        recognize_all(FOLDER, action)
+        recognize_all(SOURCES["fresh"] if args.fresh else FOLDER, args.action)

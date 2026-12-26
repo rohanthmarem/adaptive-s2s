@@ -13,6 +13,7 @@ FULL_PHONEMES = 20
 PEAK_LIMIT = 0.98
 PEAK_OVERSAMPLE = 8
 OUTPUT_OVERSAMPLE = 16
+OUTPUT_TRIGGER = 0.99
 
 
 def _enabled(name: str, default: bool) -> bool:
@@ -36,7 +37,7 @@ def protect_output(audio: np.ndarray) -> np.ndarray:
             raise ValueError("Expected finite Kokoro output")
         interpolated = stream.resample_chunk(window, last=stop >= len(audio))
         peak = max(peak, np.abs(window).max(), np.abs(interpolated).max(initial=0))
-    return audio * (PEAK_LIMIT / peak) if peak > PEAK_LIMIT else audio
+    return audio * (PEAK_LIMIT / peak) if peak > OUTPUT_TRIGGER else audio
 
 
 def opening_semitones(style) -> float:

@@ -70,6 +70,35 @@ def test_full_sentence_gain_survives_an_intersample_peak_across_processing_windo
     np.testing.assert_array_equal(contour.protect_output(samples), samples * gain)
 
 
+def test_final_gain_keeps_the_margin_on_already_protected_audio():
+    pulse = intersample_peak()
+    full = soxr.resample(pulse, OUTPUT_RATE, OUTPUT_RATE * contour.OUTPUT_OVERSAMPLE)
+    peak = np.abs(full).max()
+    safe = pulse * (0.985 / peak)
+    assert contour.protect_output(safe) is safe
+    at_risk = pulse * (0.995 / peak)
+    protected = contour.protect_output(at_risk)
+    assert np.abs(protected).max() < np.abs(at_risk).max()
+    assert contour.protect_output(protected) is protected
+
+
+def test_fresh_level_check_reserves_new_words_and_eight_additional_voices():
+    from benchmark_synthesis_contour import SPEAKERS, TEXTS
+    from check_synthesis_levels import fresh_plan
+    from synthesis_study import RETURNING, SENTENCES, UNSEEN
+
+    seen = set(UNSEEN + RETURNING).union(*SPEAKERS.values())
+    previous = set(SENTENCES).union(*TEXTS.values())
+    records = list(fresh_plan())
+    assert len({(r["key"], r["arm"]) for r in records}) == len(records) == 150
+    assert not {r["text"] for r in records} & previous
+    assert len({r["voice"] for r in records} - seen) == 8
+    for key in {r["key"] for r in records}:
+        assert {r["arm"] for r in records if r["key"] == key} == {
+            "fixed", "speed_h", "speed_u", "both_h", "both_u",
+        }
+
+
 @pytest.fixture
 def backend(monkeypatch, tmp_path):
     calls = []

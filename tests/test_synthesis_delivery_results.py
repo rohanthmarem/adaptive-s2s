@@ -57,8 +57,8 @@ def test_safety_records_cover_all_original_and_holdout_clips_and_every_native_co
     folder = STUDY / "levels"
     data = rows(folder / "observations.jsonl")
     summary = json.loads((folder / "summary.json").read_text())
-    assert len(data) == len({(r["key"], r["arm"]) for r in data}) == 784 + 864
-    assert Counter(r["stage"] for r in data) == {"prior": 784, "holdout": 864}
+    assert len(data) == len({(r["key"], r["arm"]) for r in data}) == 784 + 864 + 150
+    assert Counter(r["stage"] for r in data) == {"prior": 784, "holdout": 864, "fresh": 150}
     checked = {r["protected"]: r for r in rows(folder / "contour/renders.jsonl")}
     for row in data:
         assert max(row["sample_after"], row["peak16_after"], row["peak32_after"]) < 1
