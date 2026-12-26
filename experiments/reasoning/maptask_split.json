@@ -1,0 +1,109 @@
+{
+  "source": "HCRC Map Task Corpus",
+  "credit": [
+    "Human Communication Research Centre",
+    "University of Edinburgh",
+    "University of Glasgow"
+  ],
+  "nxt_release_credit": [
+    "Jean Carletta",
+    "Amy Isard",
+    "Colin Matheson"
+  ],
+  "citation": "https://doi.org/10.1177/002383099103400404",
+  "official_download": "https://groups.inf.ed.ac.uk/maptask/maptasknxt.html",
+  "coding": "https://groups.inf.ed.ac.uk/maptask/interface/expl.html",
+  "annotations": {
+    "url": "https://groups.inf.ed.ac.uk/maptask/hcrcmaptask.nxtformatv2-2.zip",
+    "version": "2.2",
+    "revision": "2026-11-19",
+    "bytes": 11699351,
+    "sha256": "d6126b417d111233806c6319b0c3fbddf58fa0ccb9c80405ba87f760b9504416",
+    "license": "CC-BY-SA-4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "zip_license": "maptaskv2-2/00LICENSE.txt",
+    "license_sha256": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2",
+    "readme_sha256": "419b0d873eb829b975980d6cda020bcd1f985792d65add1b1104840c6c387d4d"
+  },
+  "signals": {
+    "directory": "https://groups.inf.ed.ac.uk/maptask/signals/dialogues/",
+    "license": "CC-BY-4.0",
+    "license_url": "https://groups.inf.ed.ac.uk/maptask/signals/dialogues/00LICENSE.html",
+    "license_sha256": "41762ce209fe59a9d8a850ebd89b34a84e81cea6ebacae7db8c73d0841576df5",
+    "per_file_maximum": 100000000,
+    "total_maximum": 4500000000,
+    "parallel_downloads": 1
+  },
+  "modifications": [
+    "role_channel_extraction",
+    "crop_to_current_action_interval",
+    "speaker_pseudonyms",
+    "word_normalization",
+    "derived_act_groups_and_next_speaker_move"
+  ],
+  "tracking": "aggregate_only",
+  "split": {
+    "train": {
+      "quads": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "dialogues": 64,
+      "speakers": 32,
+      "maps": 8
+    },
+    "dev": {
+      "quads": [
+        1,
+        5
+      ],
+      "dialogues": 32,
+      "speakers": 16,
+      "maps": 4
+    },
+    "test": {
+      "quads": [
+        3,
+        7
+      ],
+      "dialogues": 32,
+      "speakers": 16,
+      "maps": 4
+    }
+  },
+  "cross_split_forbidden": [
+    "participant_id",
+    "same_casefolded_name_age_gender_birthplace_tuple",
+    "conversation",
+    "map",
+    "quad"
+  ],
+  "assignment_basis": [
+    "only_preexisting_corpus_metadata",
+    "keep_ambiguous_duplicate_identity_in_train",
+    "balance_eye_contact_across_partitions"
+  ],
+  "outcomes": {
+    "primary": {
+      "target": [
+        "check",
+        "align"
+      ],
+      "comparison": [
+        "acknowledge"
+      ],
+      "unit": "current_human_annotated_move"
+    },
+    "secondary": "observed_next_move_by_other_speaker",
+    "scope": "dialogue_act_not_unique_correct_response",
+    "matched_controls": [
+      "identical_normalized_lexical_sequence",
+      "speaker",
+      "role",
+      "duration"
+    ],
+    "test_labels": "sealed_until_precommitted_prediction_controls_and_parent_coordination"
+  }
+}
