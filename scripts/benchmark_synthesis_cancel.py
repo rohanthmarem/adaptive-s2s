@@ -24,6 +24,10 @@ PHRASES = (
     "the release notes.",
 )
 DELAYS_MS = (10, 25, 50, 100, 150, 200, 170, 90, 40, 15, 60, 140)
+SWEEP_MS = (
+    (30, 65, 75, 90, 100, 110, 125, 150, 185, 220, 300, 440, 500, 650, 780, 850),
+    (90, 140, 175, 195, 220, 240, 270, 310, 350, 390, 455, 550, 650, 750, 930, 1100, 1250, 1430, 1610, 1890),
+)
 
 
 def interrupt(voice, text, delay_ms):
@@ -66,32 +70,49 @@ def interrupt(voice, text, delay_ms):
     )
 
 
+def benchmark(voices, delays, output):
+    rows = []
+    arms = list(voices)
+    for case, (text, offsets) in enumerate(zip(PHRASES, delays, strict=True)):
+        reference = None
+        for index, delay in enumerate((None, *offsets, None)):
+            shift = (case + index) % len(arms)
+            for arm in arms[shift:] + arms[:shift]:
+                samples, result = interrupt(voices[arm], text, delay)
+                if delay is None:
+                    if reference is not None:
+                        np.testing.assert_array_equal(reference, samples)
+                    reference = samples.copy()
+                    sf.write(output / f"reference-{arm}-{case}-{index}.wav", samples, OUTPUT_RATE, subtype="FLOAT")
+                rows.append(dict(arm=arm, case=case, **result))
+        for arm in arms:
+            elapsed = [
+                r["cancel_to_idle_ms"] for r in rows
+                if r["arm"] == arm and r["case"] == case and r["delay_s"] is not None
+            ]
+            print(arm, case, "worker idle ms at p50, p95, max", np.percentile(elapsed, [50, 95, 100]).round(3))
+    (output / "timings.json").write_text(json.dumps(rows, indent=2, allow_nan=False) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Interrupt Kokoro at fixed offsets from ONNX inference and verify recovery")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cpu-bundle", type=Path, help="Use the compiled graph in this directory")
+    parser.add_argument("--control-bundle", type=Path, help="Interleave a previous bundle and require bit-identical PCM")
+    parser.add_argument("--phase-sweep", action="store_true", help="Also interrupt later operators in long renders")
     parser.add_argument("--threads", type=int, default=3)
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("positive thread count required")
     os.environ["ONNX_PROVIDER"] = "CPUExecutionProvider"
-    voice = KokoroOnnxVoice(cpu_bundle=args.cpu_bundle or "", cpu_threads=args.threads)
-    voice.warm()
+    voices = {}
+    if args.control_bundle:
+        voices["control"] = KokoroOnnxVoice(cpu_bundle=args.control_bundle, cpu_threads=args.threads)
+    voices["candidate"] = KokoroOnnxVoice(cpu_bundle=args.cpu_bundle or "", cpu_threads=args.threads)
+    for voice in voices.values():
+        voice.warm()
     args.out.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for case, text in enumerate(PHRASES):
-        reference = None
-        for index, delay in enumerate((None, *DELAYS_MS, None)):
-            samples, result = interrupt(voice, text, delay)
-            if delay is None:
-                if reference is not None:
-                    np.testing.assert_array_equal(reference, samples)
-                reference = samples.copy()
-                sf.write(args.out / f"reference-{case}-{index}.wav", samples, OUTPUT_RATE, subtype="FLOAT")
-            rows.append(dict(case=case, **result))
-        delays = [r["cancel_to_idle_ms"] for r in rows if r["case"] == case and r["delay_s"] is not None]
-        print(case, "worker idle ms at p50, p95, max", np.percentile(delays, [50, 95, 100]).round(3))
-    (args.out / "timings.json").write_text(json.dumps(rows, indent=2, allow_nan=False) + "\n")
+    benchmark(voices, SWEEP_MS if args.phase_sweep else [DELAYS_MS] * len(PHRASES), args.out)
 
 
 if __name__ == "__main__":

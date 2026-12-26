@@ -14,6 +14,7 @@ from inkling_duplex.speech import OUTPUT_RATE
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import benchmark_synthesis
+import benchmark_synthesis_cancel
 from benchmark_synthesis import compare, inspect_schedule, measure
 from benchmark_synthesis_cancel import interrupt
 from check_synthesis import compare_clip, metrics, timing_control, unpack
@@ -52,6 +53,22 @@ def test_interruption_records_worker_release_and_rejects_stale_samples():
     assert session.run is generate
     _, result = interrupt(voice, "Reference", None)
     assert result["samples"] == 100 and result["cancel_to_idle_ms"] is None
+
+
+def test_cancellation_sweep_rotates_order_and_compares_intact_references(monkeypatch, tmp_path):
+    def interrupt_fake(voice, text, delay):
+        samples = np.ones(8, np.float32) * voice if delay is None else np.empty(0, np.float32)
+        return samples, dict(delay_s=delay, cancel_to_idle_ms=1)
+
+    monkeypatch.setattr(benchmark_synthesis_cancel, "interrupt", interrupt_fake)
+    voices = {"control": 1.0, "candidate": 1.0}
+    benchmark_synthesis_cancel.benchmark(voices, [[1], [2]], tmp_path)
+    rows = json.loads((tmp_path / "timings.json").read_text())
+    assert [r["arm"] for r in rows[:4]] == ["control", "candidate", "candidate", "control"]
+    assert [r["arm"] for r in rows[6:10]] == ["candidate", "control", "control", "candidate"]
+    voices["candidate"] = 0.5
+    with pytest.raises(AssertionError):
+        benchmark_synthesis_cancel.benchmark(voices, [[1], [2]], tmp_path)
 
 
 def test_schedule_only_counts_superseded_candidates_and_respects_eos_without_a_voice(tmp_path, monkeypatch):

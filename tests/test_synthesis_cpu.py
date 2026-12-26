@@ -10,7 +10,7 @@ from inkling_duplex.speech import KokoroOnnxVoice, OUTPUT_RATE
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from build_synthesis_cpu import ROOT, build, model_class, stage_headers
+from build_synthesis_cpu import ROOT, build, model_class, partition_stft, stage_headers
 
 
 def test_optional_cpu_selection_does_not_override_an_explicit_model(tmp_path, monkeypatch):
@@ -75,7 +75,7 @@ def test_native_voice_preserves_speed_and_waveform(bundle, monkeypatch):
     assert session.get_session_options().get_session_config_entry("session.intra_op.allow_spinning") == "0"
 
 
-def operator_model(tmp_path):
+def empty_model(tmp_path):
     if not find_spec("onnx"):
         headers = ROOT / "out/synthesis/pinned"
         if not (headers / "onnx.proto").is_file():
@@ -84,20 +84,59 @@ def operator_model(tmp_path):
     proto = model_class(tmp_path)
     model = proto(ir_version=9)
     model.opset_import.add(version=20)
-    model.opset_import.add(domain="adaptive.speech", version=1)
-    graph = model.graph
-    graph.name = "synthesis"
-    for name, dims in (
-        ("x", [1, "c", "t"]), ("w", ["c", "c", "k"]), ("b", ["c"]),
-        ("alpha", [1, "c", 1]), ("inverse", [1, "c", 1]), ("y", [1, "c", "t"]), ("z", [1, "c", "t"]),
-    ):
-        spec = (graph.output if name in {"y", "z"} else graph.input).add(name=name).type.tensor_type
+    model.graph.name = "synthesis"
+    return model
+
+
+def tensor_specs(collection, tensors):
+    for name, dims in tensors:
+        spec = collection.add(name=name).type.tensor_type
         spec.elem_type = 1
         for dim in dims:
             if isinstance(dim, int):
                 spec.shape.dim.add(dim_value=dim)
             else:
                 spec.shape.dim.add(dim_param=dim)
+
+
+def test_partitioned_stft_preserves_spectra_for_short_and_unaligned_signals(tmp_path):
+    import onnxruntime as ort
+
+    model = empty_model(tmp_path)
+    graph = model.graph
+    tensor_specs(graph.input, [("audio", [1, "samples"])])
+    tensor_specs(graph.output, [("spectrum", [1, "frames", 11, 2])])
+    graph.initializer.add(name="hop", data_type=7, int64_data=[5])
+    graph.initializer.add(name="length", data_type=7, int64_data=[20])
+    window = np.hanning(21).astype(np.float32)[:-1]
+    graph.initializer.add(name="window", dims=[20], data_type=1, raw_data=window.tobytes())
+    stft = graph.node.add(name="test", op_type="STFT", input=["audio", "hop", "window", "length"], output=["spectrum"])
+    stft.attribute.add(name="onesided", type=2, i=1)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    original = ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
+    partition_stft(model)
+    candidate = ort.InferenceSession(model.SerializeToString(), options, providers=["CPUExecutionProvider"])
+    rng = np.random.default_rng(6720)
+    for size in (20, 21, 24, 25, 29, 30, 31, 39, 40, 59, 60, 61, 65, 128, 600, 601, 605, 622, 1703, 2400):
+        signal = rng.standard_normal((1, size), dtype=np.float32)
+        impulse = np.zeros_like(signal)
+        impulse[0, size // 2] = 1.0
+        for audio in (signal, impulse, np.zeros_like(signal)):
+            expected = original.run(None, {"audio": audio})[0]
+            result = candidate.run(None, {"audio": audio})[0]
+            assert result.shape == expected.shape and result.tobytes() == expected.tobytes()
+
+
+def operator_model(tmp_path):
+    model = empty_model(tmp_path)
+    model.opset_import.add(domain="adaptive.speech", version=1)
+    graph = model.graph
+    tensor_specs(graph.input, [
+        ("x", [1, "c", "t"]), ("w", ["c", "c", "k"]), ("b", ["c"]),
+        ("alpha", [1, "c", 1]), ("inverse", [1, "c", 1]),
+    ])
+    tensor_specs(graph.output, [("y", [1, "c", "t"]), ("z", [1, "c", "t"])])
     conv = graph.node.add(op_type="SpeechConv", domain="adaptive.speech", input=["x", "w", "b"], output=["y"])
     dilation = conv.attribute.add(name="dilations", type=7)
     graph.node.add(op_type="SpeechSnake", domain="adaptive.speech", input=["x", "alpha", "inverse"], output=["z"])

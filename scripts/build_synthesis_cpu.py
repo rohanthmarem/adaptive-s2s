@@ -17,6 +17,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = Path.home() / ".cache/adaptive-s2s/kokoro/kokoro-v1.0.onnx"
 MODEL_HASH = "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
+STFT_PARTS = 8
 ORT = "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.32.0/include/onnxruntime/core/session/"
 SCHEMA = "https://raw.githubusercontent.com/onnx/onnx/v1.19.1/onnx/onnx.proto3"
 HEADERS = {
@@ -113,6 +114,50 @@ def replace_vocoder(model):
     return replaced
 
 
+def partition_stft(model):
+    graph = model.graph
+    (index, transform), = [(i, node) for i, node in enumerate(graph.node) if node.op_type == "STFT"]
+    signal, hop, window, length = transform.input
+    prefix = transform.name + "/part/"
+    nodes = []
+
+    def vector(name, value):
+        key = prefix + name
+        graph.initializer.add(name=key, dims=[1], data_type=7, int64_data=[value])
+        return key
+
+    def operation(kind, *inputs, **attrs):
+        key = prefix + str(len(nodes))
+        node = type(transform)(name=key, op_type=kind, input=inputs, output=[key])
+        for name, value in attrs.items():
+            node.attribute.add(name=name, type=2, i=value)
+        nodes.append(node)
+        return key
+
+    samples = operation("Shape", signal, start=1, end=2)
+    available = operation("Sub", samples, length)
+    denominator = operation("Mul", hop, vector("count", STFT_PARTS))
+    width = operation("Mul", operation("Div", available, denominator), hop)
+    start = zero = vector("zero", 0)
+    axis = vector("axis", 1)
+    last = vector("last", -1)
+    outputs = []
+    for _ in range(STFT_PARTS - 1):
+        stop = operation("Add", start, width)
+        end_with_overlap = operation("Add", stop, length)
+        part = operation("Slice", signal, start, end_with_overlap, axis)
+        spectrum = operation("STFT", part, hop, window, length, onesided=1)
+        outputs.append(operation("Slice", spectrum, zero, last, axis))
+        start = stop
+    tail = operation("Slice", signal, start, samples, axis)
+    outputs.append(operation("STFT", tail, hop, window, length, onesided=1))
+    operation("Concat", *outputs, axis=1)
+    nodes[-1].output[0] = transform.output[0]
+    del graph.node[index]
+    for node in reversed(nodes):
+        graph.node.insert(index, node)
+
+
 def build(model_path, destination, headers):
     source = Path(__file__).with_name("synthesis_cpu.cpp").resolve()
     data = model_path.read_bytes()
@@ -125,6 +170,7 @@ def build(model_path, destination, headers):
         model = model_class(stage).FromString(data)
         del data
         blocks = replace_vocoder(model)
+        partition_stft(model)
         graph = stage / "kokoro.onnx"
         graph.write_bytes(model.SerializeToString())
         del model
@@ -140,7 +186,7 @@ def build(model_path, destination, headers):
         manifest = dict(
             kokoro_sha256=MODEL_HASH, source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
             graph_sha256=graph_hash, library_sha256=hashlib.sha256(library.read_bytes()).hexdigest(),
-            cpu=platform.machine(), runtime=version("onnxruntime"), blocks=blocks,
+            cpu=platform.machine(), runtime=version("onnxruntime"), blocks=blocks, stft_parts=STFT_PARTS,
         )
         manifest_file = stage / "manifest.json"
         manifest_file.write_text(json.dumps(manifest, indent=2) + "\n")
