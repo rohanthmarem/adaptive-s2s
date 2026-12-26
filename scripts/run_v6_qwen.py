@@ -1,6 +1,9 @@
 import json
+import shutil
 import subprocess
+import tempfile
 import uuid
+from pathlib import Path
 
 from scripts.maptask_download import ROOT, checksum
 from scripts.run_v6_colab import verify_download
@@ -8,6 +11,11 @@ from scripts.v6_qwen_prepare import DEST, PLAN, PLAN_PATH
 
 
 def launch():
+    with tempfile.TemporaryDirectory() as folder:
+        submit(Path(folder))
+
+
+def submit(folder):
     job = uuid.uuid4().hex
     target = DEST / "studies" / job
     target.mkdir(parents=True)
@@ -37,6 +45,12 @@ def launch():
             raise ValueError("Stale inputs")
         uploads[local.name] = local
     for remote, local in uploads.items():
+        if "/" in remote:
+            packaged = folder / remote
+            packaged.parent.mkdir(exist_ok=True)
+            shutil.copyfile(local, packaged)
+            local = packaged.parent
+            remote = local.name
         command.extend(["--upload", f"{local}:/content/{remote}"])
     trainer = ROOT / "scripts/v6_qwen_gpu.py"
     command.extend(
