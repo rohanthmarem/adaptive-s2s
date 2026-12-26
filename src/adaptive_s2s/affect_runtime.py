@@ -4,7 +4,9 @@ import numpy as np
 import torch
 
 from .causal_frontend import CausalSpeechStem
-from .causal_prosody import AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, CausalAcousticState, extract_causal_frames
+from .causal_prosody import (
+    AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, RANKING_AXES, CausalAcousticState, extract_causal_frames,
+)
 from .delivery_model import SAMPLES
 from .streaming_affect import EncoderConfig, StreamingAffect
 
@@ -16,7 +18,8 @@ def load_model(checkpoint: dict):
 
 
 class AffectRuntime:
-    def __init__(self, model: StreamingAffect, calibration: dict | None = None, stem: CausalSpeechStem | None = None):
+    def __init__(self, model: StreamingAffect, calibration: dict | None = None, stem: CausalSpeechStem | None = None,
+                 rank_fusion: dict | None = None):
         self.model = model.eval()
         self.stem = stem.eval() if stem is not None else None
         if model.cfg.features != CAUSAL_FEATURES + (stem.projection.out_features if stem is not None else 0):
@@ -30,6 +33,17 @@ class AffectRuntime:
         if self.bias.shape != (len(AFFECT_LABELS),) or not self.bias.isfinite().all():
             raise ValueError("Invalid affect class biases")
         self.anchors = torch.tensor([AFFECT_VA_ANCHORS[k] for k in AFFECT_LABELS])
+        self.rank_fusion = rank_fusion
+        if rank_fusion is not None:
+            if not rank_fusion.get("base_sha"):
+                raise ValueError("Missing v5 identity for ranking fusion")
+            for axis in RANKING_AXES:
+                recipe = rank_fusion[axis]
+                vector = recipe["direction"]
+                if vector.shape != (model.cfg.width * 2,) or not vector.isfinite().all():
+                    raise ValueError("Invalid ranking vector")
+                if not 0 < recipe["base"] < float("inf") or not np.isfinite(recipe["bias"]):
+                    raise ValueError("Invalid ranking affine coefficients")
 
     @classmethod
     def load(cls, path: Path):
@@ -42,7 +56,7 @@ class AffectRuntime:
         if "stem" in checkpoint:
             stem = CausalSpeechStem(checkpoint["stem"]["projection.weight"].shape[0])
             stem.load_state_dict(checkpoint["stem"])
-        return cls(load_model(checkpoint), checkpoint.get("calibration"), stem)
+        return cls(load_model(checkpoint), checkpoint.get("calibration"), stem, checkpoint.get("rank_fusion"))
 
     def stream(self):
         return AffectStream(self)
@@ -96,3 +110,18 @@ class AffectStream:
         if not self.segments or end_tick < 1:
             return None
         return self.runtime.predict(torch.cat(self.segments, dim=1)[:, :end_tick])
+
+    @torch.inference_mode()
+    def ranking(self, base: dict[str, float]):
+        mix = self.runtime.rank_fusion
+        if mix is None or not self.segments:
+            return base
+        h = torch.cat(self.segments, dim=1)
+        pooled = self.runtime.model.pool(h, torch.ones(h.shape[:2], dtype=torch.bool))[0]
+        result = base.copy()
+        for axis in RANKING_AXES:
+            row = mix[axis]
+            raw = base[f"{axis}_logit"] * row["base"] + torch.dot(pooled, row["direction"]) + row["bias"]
+            result[f"{axis}_logit"] = float(raw)
+            result[f"{axis}_score"] = float(raw.sigmoid())
+        return result

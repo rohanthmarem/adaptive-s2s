@@ -26,6 +26,24 @@ def sample():
     return 0.3 * np.sin(2 * np.pi * (180 + 2 * t) * t)
 
 
+def test_rank_fusion_checks_identity_and_changes_only_the_requested_axis(encoder):
+    student = CausalProsodyStudent(with_ranking_head=True).eval()
+    rank = {"base_sha": "specific",
+            "urgency": {"base": 1, "bias": 0, "direction": torch.zeros(64)},
+            "hesitation": {"base": 0.5, "bias": 2, "direction": torch.zeros(64)}}
+    mixed = AffectRuntime(encoder.model, rank_fusion=rank)
+    with pytest.raises(ValueError, match="matching base"):
+        CausalProsodyAnalyzer(student, affect=mixed)
+    student.checkpoint_sha = "specific"
+    stream = mixed.stream()
+    stream.push(sample()[:1280])
+    result = CausalProsodyAnalyzer(student, affect=mixed).analyze(sample(), "I see", affect_stream=stream)
+    reference = CausalProsodyAnalyzer(student).analyze(sample(), "I see")
+    assert result.ranking_logits["urgency"] == pytest.approx(reference.ranking_logits["urgency"])
+    assert result.ranking_logits["hesitation"] == pytest.approx(0.5 * reference.ranking_logits["hesitation"] + 2)
+    assert result.evidence == reference.evidence
+
+
 def test_stream_handles_incomplete_tail_and_stale_prefix(encoder):
     audio = sample()
     stream = encoder.stream()

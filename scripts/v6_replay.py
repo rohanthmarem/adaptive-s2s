@@ -11,17 +11,39 @@ from e2v_study import bootstrap, contrast
 from train_causal_v4 import _load_audio_16k
 
 from adaptive_s2s.affect_runtime import AffectRuntime
-from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, load_causal_student
+from adaptive_s2s.causal_prosody import RANKING_AXES, CausalProsodyAnalyzer, load_causal_student
 
 AFFECT_FIELDS = {"tone", "valence", "arousal", "valence_bin", "arousal_bin", "affect_probs"}
+RANK_FIELDS = {"hesitation_score", "urgency_score", "hesitation_likely", "urgency_likely"}
 
 
-def preserved(turn):
+def preserved(turn, mixed=False):
+    skip = AFFECT_FIELDS | RANK_FIELDS if mixed else AFFECT_FIELDS
     return {
         "evidence": turn.evidence,
-        "ranking": turn.ranking_logits,
-        "spans": [{k: v for k, v in asdict(s).items() if k not in AFFECT_FIELDS} for s in turn.spans],
+        "ranking": None if mixed else turn.ranking_logits,
+        "spans": [{k: v for k, v in asdict(s).items() if k not in skip} for s in turn.spans],
     }
+
+
+def ranking_metrics(pairs, turns):
+    from v6_ranking import metrics
+
+    if any(len(rows) != 2 * len(pairs) for rows in turns.values()):
+        raise ValueError("Incomplete ranking replay")
+    result = {"pairs": len(pairs), "speaker_history": "reset_before_each_turn", "label_source": "Astra"}
+    for axis in RANKING_AXES:
+        labels = np.array([p[axis] for p in pairs])
+        scores = {}
+        for name, rows in turns.items():
+            raw = np.array([row["logits"][axis] for row in rows]).reshape(-1, 2)
+            scores[name] = raw[:, 0] - raw[:, 1]
+        summary = metrics(pairs, np.arange(len(pairs)), labels, scores)
+        for name, rows in turns.items():
+            summary["models"][name]["high_flags"] = sum(row[axis] for row in rows)
+            summary["models"][name]["active"] = sum(row["active"] for row in rows)
+        result[axis] = summary
+    return result
 
 
 def observed(row, turn):
@@ -86,6 +108,7 @@ def replay(args):
     split = "test" if args.test else "validation"
     rows = [r for r in clips if r["split"] == split]
     results = {name: [] for name in analyzers}
+    ranked = {name: [] for name in analyzers}
     all_turns = []
     times = {name: [] for name in analyzers}
     args.out.mkdir(exist_ok=True, parents=True)
@@ -106,11 +129,20 @@ def replay(args):
             turn = analyzer.analyze(wave, text)
             times[name].append((time.perf_counter_ns() - start) / 1e6)
             if name == "v5":
-                locked = preserved(turn)
-            elif locked != preserved(turn):
-                changed[name] += 1
+                locked = turn
+            else:
+                mixed = analyzer.affect.rank_fusion is not None
+                if preserved(locked, mixed) != preserved(turn, mixed):
+                    changed[name] += 1
             if row:
                 results[name].append(observed(row, turn))
+            else:
+                last = turn.spans[-1] if turn.spans else None
+                ranked[name].append({
+                    "logits": turn.ranking_logits, "active": int(bool(last and last.ranking_active)),
+                    **{axis: int(bool(last and last.ranking_active and getattr(last, axis + "_likely")))
+                       for axis in RANKING_AXES},
+                })
         seen += 1
         if seen % 200 == 0:
             print(split, seen, len(all_turns), flush=True)
@@ -120,6 +152,10 @@ def replay(args):
         "batch_replay_ms_p50_p95": {k: np.percentile(v, (50, 95)).tolist() for k, v in times.items()},
         "summaries": compare(results),
     }
+    if ranked["v5"] and seen == len(all_turns):
+        report["ranking"] = ranking_metrics([p for p in pairs if p["split"] == split], ranked)
+        for axis in RANKING_AXES:
+            print(axis, {n: round(d["accuracy"], 4) for n, d in report["ranking"][axis]["models"].items()})
     for name, records in results.items():
         if not records:
             continue
@@ -133,7 +169,7 @@ def replay(args):
     for label, entry in report["summaries"].items():
         print(label, {n: round(d["accuracy"], 4) for n, d in entry["models"].items()}, flush=True)
     if any(changed.values()):
-        raise RuntimeError("Non-affect predictions changed")
+        raise RuntimeError("Predictions outside the requested heads changed")
 
 
 if __name__ == "__main__":

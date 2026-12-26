@@ -58,4 +58,4 @@ def load_bundle(path: Path):
         stem = CausalSpeechStem(state["projection.weight"].size(0))
         stem.load_state_dict(state)
         stem.requires_grad_(False)
-    return AffectRuntime(model, readout["calibration"], stem)
+    return AffectRuntime(model, readout["calibration"], stem, readout.get("rank_fusion"))

@@ -57,6 +57,8 @@ def export(checkpoint, destination):
                          per_channel=True, weight_type=QuantType.QInt8)
     readout = {k: getattr(model, k).state_dict() for k in ("pool", "head", "listener")}
     readout.update(calibration=state["calibration"], config=state["config"])
+    if "rank_fusion" in state:
+        readout["rank_fusion"] = state["rank_fusion"]
     if "stem" in state:
         readout["stem"] = compress_stem(state["stem"])
     torch.save(readout, destination / "readout.pt")

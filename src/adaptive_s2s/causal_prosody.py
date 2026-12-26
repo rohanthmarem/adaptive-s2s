@@ -960,6 +960,7 @@ def load_causal_student(path: Path = DEFAULT_CAUSAL_MODEL) -> tuple[CausalProsod
     model.eval()
     quantiles = ProsodyQuantiles.from_dict(obj.get("quantiles"))
     fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()
+    model.checkpoint_sha = fingerprint
     return model, quantiles, fingerprint
 
 
@@ -1388,6 +1389,9 @@ class CausalProsodyAnalyzer:
     ):
         if affect is not None and student is None:
             raise ValueError("An affect encoder requires the base prosody student")
+        if affect is not None and affect.rank_fusion is not None:
+            if affect.rank_fusion["base_sha"] != getattr(student, "checkpoint_sha", None):
+                raise ValueError("Ranking fusion requires the matching base prosody student")
         self.affect = affect
         self.student = student
         self.quantiles = quantiles or ProsodyQuantiles()
@@ -1514,6 +1518,8 @@ class CausalProsodyAnalyzer:
             if spans and spans[-1].evidence == "good":
                 update_speaker_ranking_baseline(self.state, mean_tick, summary)
             if rank_out is not None:
+                if affect_stream is not None:
+                    rank_out = affect_stream.ranking(rank_out)
                 ranking_logits = {
                     "hesitation": rank_out["hesitation_logit"],
                     "urgency": rank_out["urgency_logit"],

@@ -37,7 +37,7 @@ def baseline(pairs):
     for start in range(0, len(records), 256):
         group = records[start:start + 256]
         a, b = predict_pair_scores(model, _side_tensors(group, "a"), _side_tensors(group, "b"))
-        scores.append(a - b)
+        scores.append(np.stack((a, b), axis=1))
     return np.concatenate(scores)
 
 
@@ -141,6 +141,20 @@ def fusion(old, new, labels, train, valid):
     return delta, dict(validation_auc=auc, weight=share, scale=ratio)
 
 
+def matched_projection(old, pooled, ids, train, direction, recipe):
+    share = recipe["weight"]
+    scores = old[train].astype(np.float64)
+    line = direction.astype(np.float64) * (share * recipe["scale"])
+    raw = scores * (1 - share) + pooled[ids[train]] @ line
+    slope = scores.std() / max(raw.std(), 1e-9)
+    if not np.isfinite(slope) or slope <= 0:
+        raise ValueError("Cannot match a constant ranking head")
+    return {
+        "base": float(slope * (1 - share)), "bias": float(scores.mean() - slope * raw.mean()),
+        "direction": torch.tensor(line * slope, dtype=torch.float32),
+    }
+
+
 def metrics(pairs, idx, labels, scores):
     selected = idx[np.isin(labels[idx], ("A", "B"))]
     rows = speaker_rows([pairs[i] for i in selected])
@@ -159,7 +173,8 @@ def run(args):
     ids = directions(pairs, turns)
     out = args.out
     out.mkdir(exist_ok=True, parents=True)
-    axis_baseline = baseline(pairs)
+    sides = baseline(pairs)
+    axis_baseline = sides[:, 0] - sides[:, 1]
     with np.load(ROOT / "causal_turns.npz") as f, np.load(ROOT / "turns.npz") as teacher:
         if not np.array_equal(f["hashes"], teacher["hashes"]):
             raise ValueError("v5 and teacher waveforms differ")
@@ -177,6 +192,7 @@ def run(args):
     report = {"phase": phase, "v5": digest(V5), "models": tags, "label_source": "Astra"}
     raw = {"ids": [pairs[i]["pair_id"] for i in (test if args.test else valid)]}
     model_state = {k: {"sha256": v} for k, v in tags.items()}
+    projections = {k: {"base_sha": digest(V5)} for k in tags}
     for j, axis in enumerate(RANKING_AXES):
         labels = np.array([p[axis] for p in pairs])
         sums = {"v5": axis_baseline[:, j]}
@@ -190,6 +206,7 @@ def run(args):
                 sums[f"{name}_mixed"] = mixed
                 fits[f"{name}_mixed"] = recipe
                 model_state[name][axis] = dict(direction=torch.from_numpy(direction), offset=offset, **recipe)
+                projections[name][axis] = matched_projection(sides[:, :, j], vectors, ids, train, direction, recipe)
         selected = test if args.test else valid
         report[axis] = metrics(pairs, selected, labels, sums)
         report[axis]["fits"] = fits
@@ -202,6 +219,13 @@ def run(args):
     directory.mkdir(exist_ok=True, parents=True)
     for name, blob in model_state.items():
         torch.save(blob, directory / f"{name}.pt")
+    if args.package:
+        for name, path in zip(tags, args.models, strict=True):
+            state = torch.load(path, map_location="cpu", weights_only=True)
+            if "calibration" not in state or "rank_fusion" in state:
+                raise ValueError("Package a calibrated affect checkpoint without a previous ranking projection")
+            state["rank_fusion"] = projections[name]
+            torch.save(state, directory / f"{name}_mixed.pt")
     np.savez(directory / f"{phase}.npz", **raw)
     (directory / f"{phase}.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
@@ -212,5 +236,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=WORK / "ranking")
     parser.add_argument("--name", required=True)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--package", action="store_true")
     torch.set_num_threads(1)
     run(parser.parse_args())
