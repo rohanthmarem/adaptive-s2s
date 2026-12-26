@@ -114,3 +114,29 @@ def test_permutations_recompute_all_lexical_normalizers_for_recipient(planner):
         swap_score(planner, {"speaker": "a", "text": "maybe"}, donor)
     with pytest.raises(ValueError, match="group"):
         swap_score(planner, {"speaker": "b", "text": "yeah but"}, donor)
+
+
+def test_exported_threshold_runs_through_existing_engine_without_replacing_default(tmp_path):
+    from train_policy_qualification import export_reference
+
+    from inkling_duplex.engine import Settings, plan_turn
+    from inkling_duplex.llm import Turn
+    from inkling_duplex.policy_planner import ReplyPlanner
+
+    source = ROOT / "experiments/policy/planner.json"
+    metadata = json.loads((ROOT / "experiments/policy/qualification.json").read_text())["selection"]
+    destination = tmp_path / "recalibrated.json"
+    original = ReplyPlanner.from_file(source)
+    export_reference(source, metadata, destination)
+    candidate = Settings(reply_policy="planner-text", planner_checkpoint=str(destination))
+    assert candidate.planner == replace(original, threshold=metadata["cutoffs"]["recalibrated"])
+    history = [Turn("user", "maybe")]
+    before, _ = plan_turn(Settings(reply_policy="planner-text", planner_checkpoint=str(source)), history)
+    after, _ = plan_turn(candidate, history)
+    assert before[-1].text == "maybe"
+    assert after[-1].text == candidate.planner.plan("maybe", mode="text").rendered_text
+    assert after[-1].text.startswith("maybe [")
+    with pytest.raises(ValueError, match="unchanged"):
+        export_reference(destination, metadata, destination)
+    with pytest.raises(ValueError, match="unchanged"):
+        export_reference(destination, metadata, tmp_path / "other.json")

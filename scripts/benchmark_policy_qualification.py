@@ -196,6 +196,7 @@ def benchmark(rows, clips, train, planner, previous, cutoffs, *, use_novel):
         report[name] = restricted.metrics() | {
             "original": ranking(y, original[mask]) | decisions(y, original[mask] >= previous.threshold),
             "original_text": ranking(y, old_text[mask]) | decisions(y, old_text[mask] >= previous.threshold),
+            "original_text_recalibrated": decisions(y, old_text[mask] >= cutoffs["recalibrated"]),
             "original_recalibrated": decisions(y, original[mask] >= cutoffs["recalibrated"]),
             "without_before": ranking(y, standalone[mask]) | decisions(y, standalone[mask] >= ev.threshold),
             "paired_effect": cluster_effect(restricted),

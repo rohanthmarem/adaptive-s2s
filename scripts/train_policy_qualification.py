@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +20,7 @@ from inkling_duplex.policy import ReplyTurn
 from inkling_duplex.policy_check import ContourScore
 from inkling_duplex.policy_planner import (
     LinearScore,
+    ReplyPlanner,
     planner_guard,
     text_features,
     voice_features,
@@ -161,13 +162,38 @@ def train(rows, clips, original):
     return model, report
 
 
+def export_reference(source, selection, destination):
+    if source.resolve() == destination.resolve() or digest(source) != selection["old_model_sha256"]:
+        raise ValueError("The original checkpoint must remain unchanged")
+    ref = ReplyPlanner.from_file(source)
+    candidate = replace(ref, threshold=selection["cutoffs"]["recalibrated"])
+    output = asdict(candidate) | {
+        "original_sha256": selection["old_model_sha256"],
+        "train_sha256": selection["train_sha256"],
+    }
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temp = destination.with_suffix(".tmp")
+    temp.write_text(json.dumps(output, sort_keys=True, allow_nan=False, indent=2) + "\n")
+    if ReplyPlanner.from_file(temp) != candidate:
+        raise ValueError("Recalibrated reference did not round-trip")
+    temp.replace(destination)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ami", type=Path, default=DATA)
     parser.add_argument("--data", type=Path, default=DEST)
     parser.add_argument("--original", type=Path, default=ORIGINAL)
     parser.add_argument("--out", type=Path, default=ARTIFACT)
+    parser.add_argument("--export-recalibrated", type=Path)
     args = parser.parse_args()
+    if args.out.resolve() == args.original.resolve():
+        parser.error("Select a distinct qualification checkpoint")
+    if args.export_recalibrated and args.export_recalibrated.resolve() in (
+        args.out.resolve(),
+        args.original.resolve(),
+    ):
+        parser.error("Select a distinct recalibration checkpoint")
     rows = read_rows(args.data, "train")
     stamp = digest(args.data / "ami_train.jsonl")
     if stamp != json.loads(args.original.read_text())["selection"]["train_sha256"]:
@@ -183,6 +209,8 @@ def main():
     if QualificationPlanner.from_file(temp) != model:
         raise ValueError("Weight serialization failed")
     temp.replace(args.out)
+    if args.export_recalibrated:
+        export_reference(args.original, selection, args.export_recalibrated)
     print(json.dumps(selection, indent=2))
 
 
