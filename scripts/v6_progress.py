@@ -56,6 +56,7 @@ def paper_section(report, split):
             label = f'{rec["hours"]:.1f} h · {kind}'
             detail = f'{name.removesuffix("_pretrained")} · {rec["config"]["layers"]} layers · {80 * rec["lag"]} ms target delay'
         entry = row(name, [rec[k] for k in PAPER_METRICS], [rec["wa_ci95"], None, None], detail, label)
+        entry["paired"] = [rec["delta_reference_ci95"], None, None]
         (controls if name in LABELS else rows).append(entry)
     controls.sort(key=lambda r: {"published": 0, "emotion2vec_base": 1}.get(r["id"], 2))
     counts = Counter(r["label"] for r in rows)
@@ -64,6 +65,29 @@ def paper_section(report, split):
             entry["label"] += f' · {entry["id"].removesuffix("_pretrained")}'
     return {"id": split, "label": "Random clips" if split == "clip" else "Unseen actors",
             "metrics": ["Accuracy", "Macro recall", "Weighted F1"], "rows": controls + rows}
+
+
+def repeat_section(original, repeats):
+    protocol = read("repeat_protocol")
+    seeds = {str(i) for i in [protocol["first_observed"], *protocol["additional_fold_seeds"]]}
+    models = repeats["clip"]["models"]
+    for mode in ("clip", "speaker"):
+        ref, actual = original[mode], repeats[mode]
+        if (actual["clip_hash"] != ref["data"] or actual["head"] != ref["head"]
+                or actual["models"].keys() != models.keys() or actual["clips"] != 1440 or actual["actors"] != 24):
+            raise ValueError("Different paper evaluation")
+        for key, data in actual["models"].items():
+            if data["fingerprint"] != ref["models"][key]["fingerprint"] or data["by_fold_seed"].keys() != seeds:
+                raise ValueError("Different paper encoder or incomplete repeats")
+    rows = []
+    for key in models:
+        trials = [repeats[mode]["models"][key][subset] for subset in ("all", "additional")
+                  for mode in ("clip", "speaker")]
+        scores = row(key, [t["WA"] for t in trials], [t["wa_ci95"] for t in trials])
+        scores["paired"] = [t["delta_reference_ci95"] for t in trials]
+        rows.append(scores)
+    return {"id": "repeat", "label": "Repeatability", "rows": rows,
+            "metrics": ["Clips · 5", "Actors · 5", "New folds · clips", "New folds · actors"]}
 
 
 def frozen_section():
@@ -213,6 +237,8 @@ def panels():
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
               recency_section()]
+    if (ROOT / "paper_repeated.json").exists():
+        result.insert(2, repeat_section(paper, read("paper_repeated")))
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
         if (ROOT / (file + ".json")).exists():
             result.append(feedback_section(key, file, title))

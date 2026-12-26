@@ -98,7 +98,7 @@ function render(i, metric) {
   const max = Math.min(1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
-  const referenceId = ['clip','speaker'].includes(id) ? 'emotion2vec_base' : 'v5'
+  const referenceId = ['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5'
   const ref = visible.find(r => r.id === referenceId)
   controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
   controls(byId('metrics'), metrics, metric, m => render(i, m))
@@ -119,6 +119,8 @@ function render(i, metric) {
     if (ref && ref !== row && row.id !== 'published') {
       const delta = x-ref.values[metric]
       parts.push((delta>0?'+':'') + (small ? delta.toFixed(3) : (100*delta).toFixed(2)+' pp')+' vs '+ref.label)
+      const interval = row.paired?.[metric]
+      if (interval) parts.push('Paired 95% CI ' + interval.map(v => (v*100).toFixed(2)).join(' to ') + ' pp')
     }
     byId('detail').textContent = parts.join(' · ')
     for (const entry of entries) entry.setAttribute('aria-pressed', entry.dataset.id === row.id)

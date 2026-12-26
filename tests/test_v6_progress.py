@@ -73,3 +73,26 @@ def test_code_panel_separates_supervised_and_general_codes(report):
             assert row["values"][1] == values["word_end"]["average_precision"]
     for panel in report.panels():
         assert panel["caption"] and len(panel["caption"]) < 200
+
+
+def test_repeated_results_require_same_encoders_and_splits(report):
+    original = report.read("paper_comparison")
+    repeats = {}
+    for mode in ["clip", "speaker"]:
+        source = original[mode]
+        entries = {}
+        for key in ("emotion2vec_base", "unit117_pretrained"):
+            result = source["models"][key]
+            entries[key] = {"fingerprint": result["fingerprint"], "all": result, "additional": result,
+                            "by_fold_seed": {str(20261226+i): result for i in range(5)}}
+        repeats[mode] = {"head": source["head"], "clip_hash": source["data"],
+                         "models": entries, "clips": 1440, "actors": 24}
+    result = report.repeat_section(original, repeats)
+    assert len(result["rows"]) == 2
+    assert result["rows"][1]["values"][:2] == [
+        original[m]["models"]["unit117_pretrained"]["WA"] for m in ("clip", "speaker")
+    ]
+    assert result["rows"][1]["paired"][1] == original["speaker"]["models"]["unit117_pretrained"]["delta_reference_ci95"]
+    repeats["speaker"]["models"]["unit117_pretrained"]["fingerprint"] = "changed"
+    with pytest.raises(ValueError):
+        report.repeat_section(original, repeats)
