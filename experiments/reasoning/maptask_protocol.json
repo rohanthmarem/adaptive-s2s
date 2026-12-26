@@ -1,0 +1,202 @@
+{
+  "split_sha256": "1c38ecc2005db064b4dddad768e50590ff6c216b0a9cff8e79751c1306432501",
+  "partitions": {
+    "train": "fit",
+    "dev": "descriptive_only",
+    "test": "held_actors_maps_dialogues_quads"
+  },
+  "targets": {
+    "target": {
+      "positive": [
+        "check",
+        "align"
+      ],
+      "negative": [
+        "acknowledge"
+      ]
+    },
+    "next_reply": {
+      "positive": [
+        "reply_y",
+        "reply_n",
+        "reply_w",
+        "clarify"
+      ],
+      "negative": [
+        "acknowledge"
+      ],
+      "eligible": "first_next_move_partner_without_already_speaking_or_simultaneous_start"
+    }
+  },
+  "input": {
+    "human_boundaries": "current_move_first_to_last_lexical_timing_unit",
+    "speaker_channel": "isolated_unpadded_mono",
+    "rate": 20000,
+    "word_count": [
+      1,
+      8
+    ],
+    "duration_ms": [
+      100,
+      3200
+    ],
+    "alignment_check": [
+      "opposite_channels",
+      "at_least_10_isolated_windows",
+      "absolute_median_at_least_3dB",
+      "sign_agreement_at_least_70_percent"
+    ],
+    "transcript": "human_current_move_lowercase_alphanumeric_apostrophe",
+    "excluded_features": [
+      "speaker_identity",
+      "dialogue_identity",
+      "map",
+      "context",
+      "move_label",
+      "partner_audio",
+      "future_audio",
+      "overlap",
+      "future_label",
+      "punctuation",
+      "token_timing"
+    ]
+  },
+  "probes": {
+    "baseline": "text_duration_role",
+    "main": "alpha157",
+    "secondary": [
+      "frames",
+      "v5",
+      "unit232",
+      "medium232"
+    ],
+    "negative": "alpha157_shuffled",
+    "lexical_controls": [
+      "text",
+      "role",
+      "duration"
+    ],
+    "text": [
+      "surface",
+      "first",
+      "last",
+      "word_count",
+      "binary_unigrams",
+      "binary_bigrams"
+    ],
+    "duration": [
+      "log_seconds",
+      "squared_log_seconds",
+      "complete_80ms_ticks_one_hot"
+    ],
+    "role": [
+      "giver_or_follower"
+    ],
+    "interactions": [
+      "role_log_seconds",
+      "role_ticks",
+      "role_surface",
+      "surface_log_seconds"
+    ],
+    "pooled": [
+      "mean",
+      "population_std",
+      "first_up_to_four_mean",
+      "last_up_to_four_mean"
+    ],
+    "acoustic": {
+      "columns": {
+        "frames": 168,
+        "v5": 512,
+        "unit232": 1280,
+        "medium232": 1280,
+        "alpha157": 1280
+      },
+      "normalize": "train_task_eligible_columns",
+      "low_std_limit": 0.000001,
+      "low_std_divisor": 1,
+      "clip": 6,
+      "scale": "sqrt(16/columns)",
+      "combine": "append_to_text_duration_role"
+    },
+    "model": "linear_logistic",
+    "solver": "L-BFGS-B",
+    "train_order": "sorted_opaque_ids",
+    "weights": "n/(2*class_count)",
+    "intercept_penalty": 0,
+    "loss": "weighted_sum_log_loss_plus_0.5_squared_coefficient_norm",
+    "max_iterations": 200,
+    "tolerance": 1e-9,
+    "positive_if": "logit>0",
+    "negative_control": {
+      "mode": "permute_eligible_train_labels",
+      "generator": "PCG64",
+      "seed": 137017
+    }
+  },
+  "matched": {
+    "eligibility": [
+      "identical_normalized_surface",
+      "same_speaker",
+      "same_role",
+      "opposite_outcomes"
+    ],
+    "assignment": [
+      "maximize_count_without_reuse",
+      "minimize_total_absolute_log_duration_ratio",
+      "deterministic_ties_within_duration_sorted_ids"
+    ],
+    "rank_credit": {
+      "greater": 1,
+      "equal": 0.5,
+      "less": 0
+    },
+    "required_sensitivities": {
+      "duration": 1.25,
+      "dialogue": "same_source_dialogue",
+      "speaker": "role_unrestricted",
+      "no_overlap": "exclude_any_overlapping_lexical_timing_unit"
+    },
+    "lexical_sensitivity": "remove_most_common_one_and_two_train_matched_surfaces",
+    "both_right": "positive_logit_above_zero_and_negative_logit_at_most_zero"
+  },
+  "decision": {
+    "primary": "target.primary.rank_accuracy.alpha157_minus_text_duration_role",
+    "confidence": "pair_weighted_speaker_clustered_sandwich_1.96_bessel_correction",
+    "conditions": [
+      "speaker_clustered_delta_ci95_lower_above_zero",
+      "duration_caliper_matched_delta_above_zero"
+    ],
+    "supplementary": [
+      "speaker_sign_flip_two_sided_exact",
+      "equal_weight_speaker_delta",
+      "group_clustered_interval",
+      "delete_one_group",
+      "vs_frames_and_v5",
+      "all_eligible_auc",
+      "all_eligible_balanced_accuracy",
+      "both_correct",
+      "off_target_request_rates",
+      "next_reply"
+    ],
+    "interpretation": "internal_signal_gate_only",
+    "limits": [
+      "only_four_interaction_groups_in_test",
+      "human_transcripts_and_move_boundaries",
+      "no_live_trigger_or_response_utility_claim",
+      "next_move_observed_not_normative",
+      "potential_crosstalk",
+      "sparse_ambiguous_word_types"
+    ]
+  },
+  "integrity": {
+    "trained_on": "train_only",
+    "before_join": [
+      "all_test_scores_all_arms",
+      "source_and_feature_digests",
+      "frozen_protocol_and_code",
+      "independent_coordinator_clearance"
+    ],
+    "published": "hashes_and_aggregate_metrics_only"
+  }
+}
