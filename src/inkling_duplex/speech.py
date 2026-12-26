@@ -3,6 +3,7 @@ import sys
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar
+from pathlib import Path
 from threading import Event, Lock
 from types import SimpleNamespace
 
@@ -335,7 +336,13 @@ class KokoroOnnxVoice:
             cpu_bundle = os.environ.get("INKLING_KOKORO_CPU")
         if cpu_threads is None:
             cpu_threads = min(4, os.cpu_count() or 1)
-        self.tts = KokoroTTS(model_path=model_path, voices_path=voices_path, cpu_threads=cpu_threads, cpu_bundle=cpu_bundle)
+        self._contour = bool(cpu_bundle) and (Path(cpu_bundle).expanduser() / "contour.json").is_file()
+        backend = KokoroTTS
+        if self._contour:
+            from .synthesis_contour import ContourKokoroTTS
+
+            backend = ContourKokoroTTS
+        self.tts = backend(model_path=model_path, voices_path=voices_path, cpu_threads=cpu_threads, cpu_bundle=cpu_bundle)
         self.voice = voice
         self.speed = speed
         self._ready = False
@@ -356,7 +363,8 @@ class KokoroOnnxVoice:
         if style is not None and getattr(style, "speed", None) is not None:
             target_speed = float(np.clip(self.speed * float(style.speed), 0.85, 1.15))
         controls = VoiceControls(voice=self.voice, speed=target_speed)
-        samples, sr = self.tts.synthesize(text, controls, is_current=_speech_current.get())
+        delivery = {"style": style} if self._contour else {}
+        samples, sr = self.tts.synthesize(text, controls, is_current=_speech_current.get(), **delivery)
         if len(samples):
             self._ready = True
         return samples if sr == OUTPUT_RATE else to_rate(samples, sr, OUTPUT_RATE)
