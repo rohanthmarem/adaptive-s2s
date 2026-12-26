@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "phase": "posthoc_learned_reader_frozen_before_fit",
+  "scope": "offline_two_choice_only",
+  "previous_runs": [
+    "1002d4f60851a6cc71f1347c74b6db034228bfb4",
+    "4e18311",
+    "6d01e0c"
+  ],
+  "data": {
+    "fit": "ContraProST English Sentence Stress",
+    "dedup": "first_unique_casefolded_source_in_en_de_es_ja_order",
+    "domain_key": "trimmed_casefolded_domain",
+    "heldout": "integer_sha256(material1_NEWLINE_domain)_mod_5_equals_zero",
+    "training_pairs": 399,
+    "heldout_pairs": 144,
+    "external": [
+      "StressTest_all_218_one_professional_speaker",
+      "CAST_all_113_generated_context_pairs",
+      "24_synthetic_fact_pairs_every_word"
+    ],
+    "limitations": [
+      "earlier_aggregate_metrics_seen",
+      "one_heldout_acoustic_speaker",
+      "no_speaker_ID_in_text_only_development",
+      "no_new_acoustic_or_language_model_inference"
+    ]
+  },
+  "inputs": [
+    "utterance_word_occurrences",
+    "two_readings",
+    "word_peak_occurrences",
+    "cached_forward_and_reversed_AB_log_odds_with_and_without_peak"
+  ],
+  "separation": [
+    "no_transcript_overlap",
+    "no_candidate_overlap",
+    "no_duplicate_train_validation_domains",
+    "fixed_anonymous_prompt_digest_join_only"
+  ],
+  "method": {
+    "basis": "https://www.cs.cornell.edu/people/tj/publications/joachims_02c.pdf",
+    "linguistics": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2015.01779/full",
+    "control_motivation": "https://aclanthology.org/P19-1334/",
+    "classifier": "antisymmetric_pairwise_logistic_no_intercept",
+    "features": [
+      "cue_vs_background_difference_of_A_minus_B_lexical_and_semantic_evidence",
+      "nonshared_and_novel_terms",
+      "opposition_and_clause_neighborhood",
+      "relative_position",
+      "tanh_Qwen_change_from_order_cancelled_neutral_divided_by_4"
+    ],
+    "guard": [
+      "candidate_polarity_difference_with_shared_content",
+      "WordNet_direct_antonym",
+      "absolute_neutral_margin_at_least_90th_training_percentile"
+    ],
+    "guard_action": "preserve_neutral_two_order_decision",
+    "fit": "unguarded_training_rows_only",
+    "scale": "RMS_floor_by_adding_0.01_to_second_moment",
+    "loss": "mean_softplus_negative_signed_margin_plus_0.05_times_squared_weight_norm",
+    "optimization": "64_full_batch_gradient_steps_bound_by_trace",
+    "token_features": false,
+    "retrain_after_holdout": false,
+    "fallback_missing_prompt": "unevaluable"
+  },
+  "primary": [
+    "Whisper_CTC_99_complete_pairs",
+    "order_cancelled_four_read_learner_minus_original_order_cancelled_Qwen_two_read",
+    "full_synthetic_factual_invariance"
+  ],
+  "secondary": [
+    "single_group_holdout_Apple",
+    "CAST_transfer",
+    "Whisper_original",
+    "incremental",
+    "reference_forced_CTC",
+    "oracle",
+    "no_cue",
+    "shift",
+    "swapped",
+    "shuffle",
+    "guard_coverage",
+    "measurement_latency_excluding_cached_logits"
+  ],
+  "stats": "paired_differences_normal_clustered_95pct_by_exact_original_transcript",
+  "safety_boundary": "loss_vs_frozen_neutral_decision_on_any_explicit_fact_reported_as_failure",
+  "reruns": "no_selection_or_tuning_on_external_transfer"
+}
