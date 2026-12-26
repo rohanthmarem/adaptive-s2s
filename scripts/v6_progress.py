@@ -1,4 +1,6 @@
 import argparse
+import csv
+import math
 import json
 from collections import Counter
 from pathlib import Path
@@ -232,11 +234,76 @@ def feedback_section(name, baseline, label):
             "metrics": [f"Word · {counts[0]}", f"Word + duration · {counts[1]}"]}
 
 
+def token_sections():
+    word = read("lexical117")
+    tone = read("token_affect117")
+    removal = read("erasure117")
+    if (any(d["split"] != "validation" for d in (word, tone, removal))
+            or word["train"] != removal["ami_train"] or word["held"] != removal["ami_held"]):
+        raise ValueError("Token reports cover different evaluation data")
+    words, tones, codes = [], [], []
+    for key, rec in word["models"].items():
+        if key.endswith("_shifted"):
+            continue
+        shifted = word["models"].get(key + "_shifted", {})
+        words.append(row(key, [rec["macro"], rec["top1"], rec["top5"], shifted.get("macro")],
+                         [rec["ci95"], None, None, shifted.get("ci95")]))
+    panels = [("cremad", "assignment"), ("ravdess", "assignment"), ("cremad", "listener"),
+              ("cremad", "recognition"), ("ravdess", "recognition")]
+    labels = ["CREMA-D pair", "RAVDESS pair", "Listener pair", "CREMA-D class", "RAVDESS class"]
+    for key in tone["cremad"]["assignment"]["models"]:
+        fields = [tone[a][b]["models"][key] for a, b in panels]
+        tones.append(row(key, [v["accuracy"] for v in fields], [v["ci95"] for v in fields]))
+    for key in removal["encoders"]:
+        item = key + "_tone"
+        fields = [removal[a][b]["models"][item] for a, b in panels]
+        rec = removal["lexical"][item]
+        codes.append(row(key, [rec["macro"], *[v["accuracy"] for v in fields]],
+                         [rec["ci95"], *[v["ci95"] for v in fields]]))
+    return [
+        {"id": "word", "label": "Word identity", "metrics": ["Macro recall", "Top 1", "Top 5", "Shifted"], "rows": words},
+        {"id": "tone", "label": "Emotion matching", "metrics": labels, "rows": tones},
+        {"id": "ablation", "label": "Tone codes", "metrics": ["Word recall ↓", *labels], "rows": codes},
+    ]
+
+
+def decode_sections():
+    methods = {"q2-placement/loop": "Q2 · loop placement", "q2-placement/optimized": "Q2 · optimized placement",
+               "q2-residency/loop": "Q2 · streamed", "q2-residency/optimized": "Q2 · resident",
+               "q4-prefill/loop": "Q4 · checkpoint", "q4-prefill/optimized": "Q4 · append"}
+    arms = {}
+    with (ROOT.parent / "decode/paired/metrics.csv").open() as handle:
+        for rec in csv.DictReader(handle):
+            arm, suite = rec["arm"], rec["suite"]
+            if arm not in methods or suite not in ("live", "control"):
+                continue
+            if int(rec["samples"]) != (110 if suite == "control" else 8):
+                raise ValueError("Incomplete paired decoder comparison")
+            merge(arms, (arm, suite), rec)
+    times, actions = [], []
+    for key, label in methods.items():
+        control = arms[key, "control"]
+        seconds = [float(arms[key, suite][metric + "_s_" + percentile])
+                   for metric in ("first_phrase", "prime_to_phrase")
+                   for suite in ("control", "live") for percentile in ("p50", "p95")]
+        if not all(math.isfinite(v) and v >= 0 for v in seconds):
+            raise ValueError("Bad decoder timing")
+        times.append({"id": key, "label": label, "control": False, "values": seconds, "intervals": [None]*len(seconds)})
+        values = [int(control[field])/110 for field in ("action_hits", "action_and_policy_hits")]
+        actions.append(row(key, values, label=label))
+    labels = [f"{kind} {pct} ↓" for kind in ("Text", "Replay", "Text + prime", "Replay + prime")
+              for pct in ("p50", "p95")]
+    return [
+        {"id": "decoder", "label": "First phrase", "metrics": labels, "rows": times, "unit": "seconds"},
+        {"id": "actions", "label": "Actions", "metrics": ["Action", "Action and policy"], "rows": actions},
+    ]
+
+
 def panels():
     paper = read("paper_comparison")
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
-              recency_section()]
+              recency_section(), *token_sections(), *decode_sections()]
     if (ROOT / "paper_repeated.json").exists():
         result.insert(2, repeat_section(paper, read("paper_repeated")))
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:

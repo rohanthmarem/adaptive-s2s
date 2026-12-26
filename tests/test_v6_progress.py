@@ -96,3 +96,17 @@ def test_repeated_results_require_same_encoders_and_splits(report):
     repeats["speaker"]["models"]["unit117_pretrained"]["fingerprint"] = "changed"
     with pytest.raises(ValueError):
         report.repeat_section(original, repeats)
+
+
+def test_word_tone_and_paired_decoder_charts_use_their_original_measurements(report):
+    panels = {p["id"]: p for p in report.panels()}
+    lookup = {k: {r["id"]: r for r in panel["rows"]} for k, panel in panels.items()}
+    assert lookup["word"]["unit117_both"]["values"][0] == pytest.approx(0.8352, abs=0.0001)
+    assert lookup["ablation"]["plain117_mean"]["values"][0] == pytest.approx(0.14985, abs=0.0001)
+    assert lookup["tone"]["unit117_both"]["values"][0] == pytest.approx(0.889, abs=0.0001)
+    q2 = "q2-residency/optimized"
+    assert panels["decoder"]["unit"] == "seconds"
+    assert lookup["decoder"][q2]["values"][0] == pytest.approx(0.671, abs=0.001)
+    assert lookup["decoder"][q2]["values"][4] == pytest.approx(1.36, abs=0.001)
+    assert lookup["actions"][q2]["values"] == pytest.approx([64/110, 58/110])
+    assert all(k.endswith("↓") for k in panels["decoder"]["metrics"])

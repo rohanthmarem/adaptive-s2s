@@ -92,10 +92,11 @@ function render(i, metric) {
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
   const small = ['turn','event','discrete'].includes(id)
-  const format = x => small ? x.toFixed(3) : (100*x).toFixed(2) + '%'
+  const seconds = panels[i].unit === 'seconds'
+  const format = x => seconds ? x.toFixed(3)+' s' : small ? x.toFixed(3) : (100*x).toFixed(2) + '%'
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
   const min = Math.max(0, Math.floor((Math.min(...scale)-.02)*10)/10)
-  const max = Math.min(1, Math.ceil((Math.max(...scale)+.02)*10)/10)
+  const max = Math.min(seconds ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
   const referenceId = ['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5'
@@ -104,10 +105,10 @@ function render(i, metric) {
   controls(byId('metrics'), metrics, metric, m => render(i, m))
   byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
-  byId('unit').textContent = small ? 'Score' : 'Percent'
+  byId('unit').textContent = seconds ? 'Seconds' : small ? 'Score' : 'Percent'
   byId('ticks').replaceChildren(...Array.from({length:5}, (_,j)=>{
     const x = min + j/4 * (max-min)
-    return element('span', small ? x.toFixed(2) : +(100*x).toFixed(1))
+    return element('span', small || seconds ? x.toFixed(2) : +(100*x).toFixed(1))
   }))
   const hasIntervals = visible.some(r=>r.intervals[metric])
   byId('legend').textContent = [hasIntervals ? 'Lines · 95% intervals' : '', ref ? 'Dashed · '+ref.label : '', 'Select a row'].filter(Boolean).join('   /   ')
