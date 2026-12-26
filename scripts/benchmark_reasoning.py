@@ -49,17 +49,17 @@ def describe_us(samples):
     }
 
 
-def benchmark(cases, rounds):
+def benchmark(cases, rounds, planner=plan_reasoning):
     if rounds <= 0:
         raise ValueError("Use a positive number of rounds")
-    calls = [(text, kwargs, plan_reasoning(text, **kwargs)) for text, kwargs in cases]
+    calls = [(text, kwargs, planner(text, **kwargs)) for text, kwargs in cases]
     generator = random.Random(711)
     samples = defaultdict(list)
     for _ in range(rounds):
         generator.shuffle(calls)
         for text, kwargs, reference in calls:
             start = perf_counter_ns()
-            actual = plan_reasoning(text, **kwargs)
+            actual = planner(text, **kwargs)
             elapsed = perf_counter_ns() - start
             if reference != actual:
                 raise RuntimeError("Nondeterministic plan")
