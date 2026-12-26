@@ -87,3 +87,30 @@ def test_followup_uses_each_candidates_own_parent_and_all_fold_assignments(monke
         paired_parents(names[:-2], hits[:, :, :-2], actors)
     with pytest.raises(ValueError, match="folds"):
         paired_parents(names, hits[:4], actors)
+
+
+def test_bounded_encoder_readout_matches_materialized_actor_order(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import v6_paper
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    with torch.random.fork_rng():
+        torch.manual_seed(128)
+        model = StreamingAffect(EncoderConfig(width=24, layers=1, dropout=0)).eval()
+    monkeypatch.setattr(v6_paper, "load_model", lambda _: model)
+    data = np.random.default_rng(19).normal(size=(120, 28, 42)).astype("float16")
+    ids = np.arange(119, 9, -2)
+    rows = [{"n_ticks": i % 6 + 1} for i in range(len(ids))]
+
+    class Source:
+        def __getitem__(self, selection):
+            assert len(selection[0]) <= 48
+            return data[selection]
+
+    with torch.inference_mode():
+        full = torch.from_numpy(data[ids, :24]).float()
+        expected = torch.cat([model.encode(batch)[0].half() for batch in full.split(48)])
+        actual, lengths, _ = v6_paper.causal_frames({}, rows, Source(), "cpu", ids)
+    assert torch.equal(expected,actual)
+    assert lengths.tolist() == [r["n_ticks"] for r in rows]

@@ -58,12 +58,18 @@ def speech_frames(rows, reference, device):
 
 
 @torch.inference_mode()
-def causal_frames(checkpoint, rows, data, device):
+def causal_frames(checkpoint, rows, data, device, ids):
     model = load_model(checkpoint).to(device)
     sizes = torch.tensor([r["n_ticks"] for r in rows])
-    frames = torch.from_numpy(data[:, : int(sizes.max()) * 4]).float()
-    hidden = [model.encode(x.to(device))[0].cpu().half() for x in frames.split(48)]
-    return torch.cat(hidden), sizes, None
+    if len(ids) != len(rows):
+        raise ValueError("Missing frame indices for the comparison")
+    ticks = int(sizes.max())
+    hidden = torch.empty(len(rows), ticks, model.cfg.width, dtype=torch.float16)
+    for start in range(0, len(rows), 48):
+        sl = slice(start, start + 48)
+        frames = torch.from_numpy(data[ids[sl], : ticks * 4]).float()
+        hidden[sl] = model.encode(frames.to(device))[0].cpu().half()
+    return hidden, sizes, None
 
 
 class Readout(nn.Module):
@@ -125,7 +131,7 @@ def build_features(args, rows, ids, frames, reference):
             raise ValueError("Feature identities have changed")
         return data
     if path:
-        x, lengths, err = causal_frames(ckpt, rows, frames[ids], args.device)
+        x, lengths, err = causal_frames(ckpt, rows, frames, args.device, ids)
     else:
         x, lengths, err = speech_frames(rows, reference[ids], args.device)
     data = {"x": x, "lengths": lengths, "mean_error": err, "fingerprint": fingerprint, "clip_hash": clip_hash, "source": mode}
