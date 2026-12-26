@@ -124,10 +124,31 @@ class Spans:
         return x, valid
 
 
+def pack(data, destination):
+    if data.split != "train":
+        raise ValueError("Only the training partition can be packaged")
+    temp = destination.with_suffix(".frames")
+    compact = np.memmap(temp, mode="w+", dtype=np.int8, shape=data.frames.shape)
+    for start in range(0, len(compact), 16384):
+        raw = data.frames[start:start + 16384].astype(np.float32)
+        compact[start:start + 16384] = np.rint(np.clip(raw, -4, 4) * 31.75)
+    archive = destination.with_suffix(".part.npz")
+    np.savez(archive, sha=data.id, split=data.split, ticks=data.ticks, length=data.length,
+             labels=data.labels, frames=compact)
+    del compact
+    temp.unlink()
+    archive.replace(destination)
+    print(destination, len(data.keys), destination.stat().st_size)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--pack-train", action="store_true")
     args = parser.parse_args()
-    for split in (("test",) if args.test else ("train", "validation")):
-        build(args.out, split)
+    if args.pack_train:
+        pack(Spans(args.out, "train"), args.out / "auxiliary.npz")
+    else:
+        for split in (("test",) if args.test else ("train", "validation")):
+            build(args.out, split)

@@ -53,6 +53,9 @@ def launch(args, directory):
     ]
     for local, remote in uploads(args.data, "development.npz", directory):
         command.extend(["--upload", f"{local}:/content/{remote}"])
+    if args.spans:
+        for local, remote in uploads(args.spans, "spans.npz", directory):
+            command.extend(["--upload", f"{local}:/content/{remote}"])
     script = "scripts/train_v6.py"
     if args.ssl:
         script = "scripts/pretrain_v6.py"
@@ -67,6 +70,8 @@ def launch(args, directory):
     command.extend(["--job", job, "--source-sha", hashlib.sha256(Path("scripts/train_v6.py").read_bytes()).hexdigest()])
     if args.init:
         command.extend(["--init", "init.pt"])
+    if args.spans:
+        command.extend(["--spans", "spans.npz"])
     command.extend(args.training[1:] if args.training[:1] == ["--"] else args.training)
     env = os.environ | {"COLAB_CLI_ASSIGN_RETRIES": "0", "COLAB_CLI_REQUEST_TIMEOUT": "120", "PYTHONUNBUFFERED": "1"}
     if args.preview:
@@ -83,6 +88,7 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, default=WORK / "development.npz")
     parser.add_argument("--out", type=Path, default=WORK)
     parser.add_argument("--ssl", type=Path)
+    parser.add_argument("--spans", type=Path)
     parser.add_argument("--init", type=Path)
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("training", nargs=argparse.REMAINDER)

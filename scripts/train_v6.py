@@ -13,10 +13,10 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+from adaptive_s2s.streaming_affect import ConversationHead, EncoderConfig, StreamingAffect
 
 
-def dataset(path, device, exclude_ravdess=False):
+def assemble(path):
     if not path.is_file():
         parts = sorted(path.parent.glob(path.name + ".part*"))
         if not parts:
@@ -24,6 +24,10 @@ def dataset(path, device, exclude_ravdess=False):
         with path.open("wb") as dest:
             for part in parts:
                 dest.write(part.read_bytes())
+
+
+def dataset(path, device, exclude_ravdess=False):
+    assemble(path)
     with np.load(path) as f:
         lengths = f["ticks"]
         data = torch.zeros(len(lengths), int(lengths.max()) * 4, f["frames"].shape[1])
@@ -117,6 +121,47 @@ class SpeakerCritic(nn.Module):
         return discriminator, divergence.mean()
 
 
+class ConversationBatches:
+    def __init__(self, path, device, seed):
+        assemble(path)
+        self.rng = torch.Generator(device=device).manual_seed(seed + 1024)
+        with np.load(path) as f:
+            if str(f["split"]) != "train":
+                raise ValueError("Conversation supervision must be restricted to the training split")
+            ticks = torch.from_numpy(f["ticks"]).to(device)
+            lengths = torch.from_numpy(f["length"]).to(device)
+            if not ((lengths > 0) & (ticks >= lengths) & (ticks <= 80)).all():
+                raise ValueError("Invalid supervision window")
+            self.y = torch.from_numpy(f["labels"]).float().to(device)
+            self.x = torch.from_numpy(f["frames"]).to(device)
+            if self.x.shape != (int(ticks.sum()) * 4, 42) or self.y.shape != (len(ticks), 9):
+                raise ValueError("Mismatched conversation supervision dimensions")
+            self.index_sha = str(f["sha"])
+        n = int(ticks.max())
+        t = torch.arange(n, device=device)[None]
+        self.context = t < ticks[:, None]
+        self.mask = self.context & (t >= (ticks - lengths)[:, None])
+        self.offsets = (ticks.cumsum(0) - ticks) * 4
+        self.indices = torch.arange(n * 4, device=device)
+        positive = (self.y == 1).sum(0)
+        negative = (self.y == 0).sum(0)
+        if not ((positive > 0) & (negative > 0)).all():
+            raise ValueError("Conversation tasks must have both classes")
+        self.weight = (negative / positive).sqrt().clamp(1, 10)
+        self.task_weight = len(ticks) / (positive + negative)
+
+    def loss(self, model, head, count):
+        ids = torch.randint(len(self.y), (count,), device=self.y.device, generator=self.rng)
+        positions = self.offsets[ids, None] + self.indices[None]
+        x = self.x[positions.clamp_max(len(self.x) - 1)].float() / 31.75
+        mask, y = self.mask[ids], self.y[ids]
+        x = x.masked_fill(~self.context[ids].repeat_interleave(4, 1)[:, :, None], 0)
+        h, _ = model.encode(distort(x, self.context[ids], 0.5))
+        scores = head(h, mask).float()
+        loss = F.binary_cross_entropy_with_logits(scores, y.clamp_min(0), pos_weight=self.weight, reduction="none")
+        return (loss * (y >= 0) * self.task_weight).mean()
+
+
 def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0):
     x, mask, label, size, votes, target, *extra = data
     x, mask = warp(x, mask, args.warp)
@@ -190,6 +235,15 @@ def train(args, data, train_ids, dev_ids, seed):
         with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
             critic = SpeakerCritic(args.data, train_ids, 2 * cfg.width).to(device)
         params.extend(critic.parameters())
+    spans = None
+    if args.spans:
+        if cfg.features != 42 or not args.cue_weight > 0:
+            raise ValueError("Conversation supervision requires 42 acoustic channels and a positive loss weight")
+        spans = ConversationBatches(args.spans, device, seed)
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
+            cues = ConversationHead(cfg.width).to(device)
+        averaged_cues = copy.deepcopy(cues).eval().requires_grad_(False)
+        params.extend(cues.parameters())
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
@@ -205,6 +259,7 @@ def train(args, data, train_ids, dev_ids, seed):
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "init_sha": digest(args.init) if args.init else None,
+        "cue_index_sha": spans.index_sha if spans else None,
         "code_sha": {
             "train_v6.py": args.source_sha or digest(Path(inspect.getfile(train))),
             "streaming_affect.py": digest(Path(inspect.getfile(StreamingAffect))),
@@ -224,6 +279,8 @@ def train(args, data, train_ids, dev_ids, seed):
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
                 loss = loss_fn(model, projection, tuple(d[idx] for d in data), args, critic, idx, step / total)
+                if spans:
+                    loss = loss + args.cue_weight * spans.loss(model, cues, args.cue_batch)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(params, 3.0)
@@ -231,6 +288,8 @@ def train(args, data, train_ids, dev_ids, seed):
             scaler.update()
             with torch.no_grad():
                 torch._foreach_lerp_(list(ema.parameters()), list(model.parameters()), max(0.025, 1 / step))
+                if spans:
+                    torch._foreach_lerp_(list(averaged_cues.parameters()), list(cues.parameters()), max(0.025, 1 / step))
             losses.append(loss.detach())
         score = evaluate(ema, data, dev_ids, args.batch)
         key = criterion(score)
@@ -238,9 +297,10 @@ def train(args, data, train_ids, dev_ids, seed):
         history.append(entry)
         if key > best:
             best, best_epoch = key, epoch
+            extra = {"conversation": {k: v.cpu().half() for k, v in averaged_cues.state_dict().items()}} if spans else {}
             torch.save({"weights": {k: v.cpu().half() for k, v in ema.state_dict().items()}, "config": asdict(cfg),
                         "seed": seed, "epoch": epoch, "model": name, "data_sha": meta["data_sha"],
-                        "init_sha": meta["init_sha"]},
+                        "init_sha": meta["init_sha"], **extra},
                        args.out / f"{name}.pt")
         meta.update(best_epoch=best_epoch, seconds=round(time.perf_counter() - start, 2))
         (args.out / f"{name}.json").write_text(json.dumps(meta, indent=2, allow_nan=False))
@@ -269,6 +329,9 @@ def parse(pretraining=False):
     p.add_argument("--augment", type=float, default=0.8)
     p.add_argument("--oof-weight", type=float, default=0)
     p.add_argument("--speaker-weight", type=float, default=0)
+    p.add_argument("--spans", type=Path)
+    p.add_argument("--cue-weight", type=float, default=0.5)
+    p.add_argument("--cue-batch", type=int, default=64)
     p.add_argument("--warp", type=float, default=0)
     p.add_argument("--exclude-ravdess", action="store_true")
     p.add_argument("--control", action="store_true")

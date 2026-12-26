@@ -40,6 +40,16 @@ def test_span_history_and_padding_never_enter_pooling(spans, monkeypatch, tmp_pa
     x, valid = batches.batch(np.array([1, 0]))
     assert valid.tolist() == [[False, True, False, False, False], [False, False, True, True, True]]
     assert (x[0, :8] == -1).all() and (x[0, 8:] == 0).all()
+    from train_v6 import ConversationBatches
+
+    archive = tmp_path / "auxiliary.npz"
+    spans.pack(batches, archive)
+    data = ConversationBatches(archive, "cpu", 3)
+    assert data.mask.tolist() == valid[::-1].tolist()
+    assert data.index_sha == batches.id
+    batches.split = "test"
+    with pytest.raises(ValueError, match="training partition"):
+        spans.pack(batches, archive)
     (tmp_path / "train.f16").write_bytes(b"stale")
     with pytest.raises(ValueError, match="Mismatched"):
         spans.Spans(tmp_path, "train")
@@ -67,3 +77,30 @@ def test_matching_linear_pool_keeps_only_target_span(spans):
     h = torch.tensor([[[5.0], [1.0], [3.0], [11.0]]])
     valid = torch.tensor([[False, True, True, False]])
     torch.testing.assert_close(stats(h, valid), torch.tensor([[2.0, 1.0]]))
+
+
+def test_cue_training_updates_the_shared_encoder_but_not_the_emotion_classifier(spans, tmp_path):
+    import torch
+    from train_v6 import ConversationBatches
+
+    from adaptive_s2s.streaming_affect import ConversationHead, EncoderConfig, StreamingAffect
+
+    rng = np.random.default_rng(0)
+    archive = tmp_path / "auxiliary.npz"
+    fields = dict(ticks=[6, 2, 5], length=[4, 1, 2], frames=rng.integers(-25, 25, (52, 42), dtype=np.int8),
+                  labels=np.array([[0] * 9, [1] * 9, [0] * 3 + [-1] * 6]), sha="abc")
+    np.savez(archive, split="validation", **fields)
+    with pytest.raises(ValueError, match="training split"):
+        ConversationBatches(archive, "cpu", 17)
+    np.savez(archive, split="train", **fields)
+    data = ConversationBatches(archive, "cpu", 17)
+    with torch.random.fork_rng():
+        torch.manual_seed(17)
+        model = StreamingAffect(EncoderConfig(width=32, layers=1))
+        head = ConversationHead(32)
+        loss = data.loss(model, head, 6)
+        assert torch.isfinite(loss)
+        loss.backward()
+        assert head.readout[1].weight.grad.abs().sum() > 0
+        assert model.frame[0].weight.grad.abs().sum() > 0
+        assert model.head[1].weight.grad is None

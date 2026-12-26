@@ -14,6 +14,7 @@ from v6_spans import OUT, Spans
 from adaptive_s2s.acoustic_tokens import AcousticUnits
 from adaptive_s2s.affect_runtime import AffectRuntime
 from adaptive_s2s.causal_prosody import DEFAULT_CAUSAL_MODEL, STANCE_CUES, UNIT_CUES, load_causal_student
+from adaptive_s2s.streaming_affect import ConversationHead
 
 TASKS = UNIT_CUES + STANCE_CUES
 
@@ -35,12 +36,17 @@ def features(spans, checkpoint, folder, batch_size):
     if cache.exists():
         with np.load(cache) as data:
             return dict(data)
+    cues = None
     if base:
         model = load_causal_student(checkpoint)[0].eval()
     else:
         model = AffectRuntime.load(checkpoint).model
         if model.cfg.features != 42:
             raise ValueError("Span cache only contains the 42 causal acoustic channels")
+        auxiliary = torch.load(checkpoint, weights_only=True, map_location="cpu").get("conversation")
+        if auxiliary is not None:
+            cues = ConversationHead(model.cfg.width).eval()
+            cues.load_state_dict(auxiliary)
     units = AcousticUnits.load(checkpoint) if unit_sha else None
     vectors = {}
     order = np.argsort(spans.ticks)
@@ -52,6 +58,8 @@ def features(spans, checkpoint, folder, batch_size):
         if base:
             heads = (model.unit_head, model.stance_head)
             fields["specialized"] = torch.cat([head.logits_from_spans(h, valid) for head in heads], dim=1)
+        elif cues is not None:
+            fields["specialized"] = cues(h, valid)
         if units:
             usage = units.histograms(h, valid)
             fields["speech"], fields["delivery"] = usage.unbind(1)

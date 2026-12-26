@@ -79,6 +79,21 @@ class AttentivePool(nn.Module):
         return self.output(torch.cat((mean, (variance + 1e-5).sqrt()), -1))
 
 
+class ConversationHead(nn.Module):
+    def __init__(self, width):
+        super().__init__()
+        self.readout = nn.Sequential(nn.LayerNorm(3 * width), nn.Linear(3 * width, 128), nn.SiLU(),
+                                     nn.Dropout(0.2), nn.Linear(128, 9))
+
+    def forward(self, h, valid):
+        mask = valid[:, :, None]
+        mean = (h * mask).sum(1) / mask.sum(1)
+        peak = h.masked_fill(~mask, -torch.inf).amax(1)
+        end = valid.long().cumsum(1).argmax(1)
+        last = h[torch.arange(len(h), device=h.device), end]
+        return self.readout(torch.cat((mean, peak, last), dim=1))
+
+
 class StreamingAffect(nn.Module):
     def __init__(self, cfg: EncoderConfig = EncoderConfig()):
         super().__init__()
