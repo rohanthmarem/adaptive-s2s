@@ -559,12 +559,8 @@ def test_drain_keeps_last_reply_beyond_the_input_recording():
     assert np.any(full.output[len(clipped.output):])
 
 
-def test_live_rank_history_excludes_discarded_speculation():
+def resumed_source():
     import queue
-    import torch
-    from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, CausalProsodyStudent
-    from inkling_duplex.live import LiveComponents, converse
-    from inkling_duplex.speech import EnergyVoiceActivity, StaticTurnEnd
 
     class Source:
         def __init__(self):
@@ -578,6 +574,45 @@ def test_live_rank_history_excludes_discarded_speculation():
             for i in range(0, len(audio) - VAD_FRAME, VAD_FRAME):
                 self.frames.put(audio[i:i + VAD_FRAME])
             self.frames.put(None)
+
+    return Source()
+
+
+@pytest.mark.parametrize("speculate", [False, True])
+def test_live_primes_only_completed_released_history(speculate, monkeypatch):
+    import concurrent.futures
+    from inkling_duplex.live import LiveComponents, converse
+    from inkling_duplex.speech import EnergyVoiceActivity, StaticTurnEnd
+
+    class ImmediateExecutor(concurrent.futures.ThreadPoolExecutor):
+        def submit(self, fn, *args, **kwargs):
+            future = concurrent.futures.Future()
+            future.set_result(fn(*args, **kwargs))
+            return future
+
+    monkeypatch.setattr(concurrent.futures, "ThreadPoolExecutor", ImmediateExecutor)
+    primed = []
+
+    class RecordingLlm(CannedLlm):
+        def prime(self, system, effort, turns=None, partial_user=""):
+            if turns is not None and not partial_user:
+                primed.append([turn.text for turn in turns])
+
+    llm = RecordingLlm()
+    components = LiveComponents(
+        recognizer=ScriptedRecognizer([(0, "Friday"), (2, "Friday works")]),
+        vad=EnergyVoiceActivity(), turn_end=StaticTurnEnd(), voice=SilentVoice(), llm=llm,
+    )
+    result = converse(resumed_source(), Settings(statement_silence_s=1.0, speculate=speculate), "unused", components=components)
+    assert result["history"][-1]["text"] == llm.reply
+    assert primed == [["Friday works", llm.reply]]
+
+
+def test_live_rank_history_excludes_discarded_speculation():
+    import torch
+    from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer, CausalProsodyStudent
+    from inkling_duplex.live import LiveComponents, converse
+    from inkling_duplex.speech import EnergyVoiceActivity, StaticTurnEnd
 
     student = CausalProsodyStudent(with_ranking_head=True).eval()
     with torch.no_grad():
@@ -593,7 +628,7 @@ def test_live_rank_history_excludes_discarded_speculation():
         llm=CannedLlm(),
         prosody=analyzer,
     )
-    result = converse(Source(), Settings(statement_silence_s=1.0, speculate=True), "unused", components=components)
+    result = converse(resumed_source(), Settings(statement_silence_s=1.0, speculate=True), "unused", components=components)
     assert sum(e["type"] == "candidate" for e in result["events"]) == 2
     assert analyzer.state.speaker_turns_seen == 1
     assert result["history"][0]["text"] == "Friday works"

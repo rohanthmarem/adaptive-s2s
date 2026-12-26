@@ -419,12 +419,11 @@ def converse(
                 speech.finish()
             if is_current(reply_id, revision):
                 ready_audio.put((reply_id, revision, None, ""))
-                schedule_prime()
 
         active_futures.append(reply_pool.submit(_run_llm))
         return reply_id, revision, text, cue_suffix, next_state
 
-    def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray, str]], next_state):
+    def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray | None, str]], next_state):
         owner, units = state.pop("turn_units", (None, None))
         if owner == reply_id and units is not None:
             events[-1]["acoustic_units"] = units
@@ -435,9 +434,12 @@ def converse(
         history.append(Turn("user", text, cue_suffix=cue_suffix))
         history.append(Turn("assistant", ""))
         for audio, phrase in audios:
-            play(reply_id, audio, phrase)
+            consume_reply(reply_id, audio, phrase)
 
-    def play(reply_id: int, audio: np.ndarray, phrase: str):
+    def consume_reply(reply_id: int, audio: np.ndarray | None, phrase: str):
+        if audio is None:
+            schedule_prime()
+            return
         state["first_audio"].setdefault(reply_id, written / INPUT_RATE)
         player.enqueue(audio, phrase)
         if history and history[-1].role == "assistant":
@@ -539,13 +541,13 @@ def converse(
 
             while not ready_audio.empty():
                 reply_id, revision, audio, phrase = ready_audio.get()
-                if not is_current(reply_id, revision) or audio is None:
+                if not is_current(reply_id, revision):
                     continue
                 held = state["held"]
                 if held and held["id"] == reply_id and not held["released"]:
                     held["audios"].append((audio, phrase))
                     continue
-                play(reply_id, audio, phrase)
+                consume_reply(reply_id, audio, phrase)
 
             for e in events[-3:]:
                 if e.get("printed"):
