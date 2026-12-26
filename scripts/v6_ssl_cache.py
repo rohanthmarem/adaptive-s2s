@@ -30,7 +30,8 @@ def sources():
     if interviews.exists():
         for group in json.loads(interviews.read_text())["archives"]:
             for row in group["items"]:
-                yield interviews.parent / row["path"], "coraal", None, None
+                path = interviews.parent / row["path"]
+                yield path, "coraal", path.parent / "causal" / f"{path.stem}.npy", None
 
 
 def acoustic(path, limit=None):
@@ -43,6 +44,26 @@ def acoustic(path, limit=None):
             frames, _, state = extract_causal_frames(block.mean(1), state)
             blocks.append(frames.astype(np.float16))
     return np.concatenate(blocks)
+
+
+def prepare_acoustics(args):
+    for path, source, causal, _ in sources():
+        if source != "coraal" or not path.exists():
+            continue
+        stamp = causal.with_suffix(".sha256")
+        checksum = digest(path)
+        if causal.exists() and stamp.exists() and stamp.read_text() == checksum:
+            continue
+        start = time.perf_counter()
+        features = acoustic(path)
+        if len(features) != sf.info(path).frames // 320 or not np.isfinite(features).all():
+            raise ValueError(f"Acoustic cache failed for {path}")
+        causal.parent.mkdir(exist_ok=True)
+        temp = causal.with_suffix(".part.npy")
+        np.save(temp, features)
+        temp.replace(causal)
+        stamp.write_text(checksum)
+        print(path.stem, len(features), round(len(features) * 0.02 / (time.perf_counter() - start), 1), flush=True)
 
 
 def quantize(x):
@@ -79,6 +100,9 @@ def generate_record(path, source, causal, cached_wavlm, target, models, batch, s
             n = min(n, 3)
         first = f.read(WIDTH, dtype="float32", always_2d=True).mean(1)
         f.seek(0)
+        if source == "coraal" and causal and causal.exists():
+            if causal.with_suffix(".sha256").read_text() != digest(path):
+                raise ValueError(f"Stale acoustic cache for {path}")
         if causal and causal.exists():
             acoustic_frames = np.load(causal, mmap_mode="r")[: n * WINDOW * STEPS]
         else:
@@ -183,7 +207,7 @@ def pack(root, limit=48_000_000):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["build", "pack"])
+    p.add_argument("command", choices=["build", "pack", "acoustics"])
     p.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
     p.add_argument("--out", type=Path, default=CACHE)
     p.add_argument("--sources", nargs="+")
@@ -195,7 +219,9 @@ if __name__ == "__main__":
     if args.smoke:
         args.out = args.out / "smoke"
         args.limit = args.limit or 1
-    if args.command == "build":
+    if args.command == "acoustics":
+        prepare_acoustics(args)
+    elif args.command == "build":
         build(args)
     else:
         pack(args.out)
