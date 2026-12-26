@@ -336,12 +336,48 @@ class Rehearsal:
         return 1 - F.cosine_similarity(h - mean, target - mean, dim=-1).mean()
 
 
-def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None):
-    x, mask, label, size, votes, target, *extra = data
-    original = mask
-    x, mask = warp(x, mask, args.warp)
-    h, _ = model.encode(distort(x, mask, args.augment))
-    pooled = model.pool(h, mask)
+class History:
+    def __init__(self, path, train_ids, seed, length):
+        with np.load(path) as archive:
+            ranges, frames = archive["history_ranges"], archive["history_frames"]
+            allowed = np.flatnonzero(archive["train"])
+        if (length < 32 or ranges.dtype != np.int64 or ranges.shape != (2 * len(allowed), 6)
+                or frames.dtype != np.int8 or frames.shape[1:] != (4, 42)
+                or not np.array_equal(train_ids.cpu().numpy(), allowed)):
+            raise ValueError("Expected two training-only streams per speaker and a 32+ tick history")
+        ids, starts, onsets, ends, groups, views = ranges.T
+        for view in (0, 1):
+            if not np.array_equal(np.sort(ids[views == view]), allowed):
+                raise ValueError("Missing or unexpected clip")
+        previous = np.r_[0, ends[:-1]]
+        edges = np.r_[True, (groups[1:] != groups[:-1]) | (views[1:] != views[:-1])]
+        if (not np.array_equal(previous[edges], starts[edges]) or not np.all(np.diff(starts)[~edges[1:]] == 0)
+                or not np.all(previous <= onsets) or not np.all(onsets < ends) or ends[-1] != len(frames)):
+            raise ValueError("History crosses a speaker or recording boundary")
+        device = train_ids.device
+        self.frames = torch.from_numpy(frames).to(device)
+        self.ranges = torch.from_numpy(ranges).to(device)
+        self.offsets = torch.arange(length, device=device)
+        self.rng = torch.Generator(device=device).manual_seed(seed + 345)
+
+    def batch(self, selected):
+        ids, first, _, end, _, _ = self.ranges[selected].unbind(1)
+        begin = torch.maximum(first, end - len(self.offsets))
+        index = begin[:, None] + self.offsets
+        live = index < end[:, None]
+        pool = live & (index >= end[:, None] - 32)
+        x = self.frames[index.masked_fill(~live, 0)].masked_fill(~live[:, :, None, None], 0)
+        return x.float().flatten(1, 2) / 31.75, live, pool, ids
+
+    def loss(self, model, projection, targets, args):
+        choice = torch.randint(len(self.ranges), (args.history_batch,), device=self.frames.device, generator=self.rng)
+        x, active, valid, ids = self.batch(choice)
+        h, _ = model.encode(distort(x, active, args.augment))
+        pooled = model.pool(h, valid)
+        return affect_loss(model, projection, pooled, args, *(t[ids] for t in targets))
+
+
+def affect_loss(model, projection, pooled, args, label, size, votes, target, *extra):
     logits, listener = model.head(pooled), model.listener(pooled)
     logits = classify(logits, size)
     teacher_loss = 1 - F.cosine_similarity(projection(pooled).float(), target).mean()
@@ -354,12 +390,22 @@ def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, r
     soft = F.cross_entropy(classify(listener, size), votes, reduction="none")
     weight = torch.where(size == 8, args.rav_weight, 1.0)
     loss = ((hard + args.listener_weight * soft) * weight).sum() / weight.sum()
+    return loss + args.teacher_weight * teacher_loss
+
+
+def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0, retain=None):
+    x, mask, *targets = data
+    original = mask
+    x, mask = warp(x, mask, args.warp)
+    h, _ = model.encode(distort(x, mask, args.augment))
+    pooled = model.pool(h, mask)
+    loss = affect_loss(model, projection, pooled, args, *targets)
     if critic is not None:
-        discriminator, divergence = critic.objectives(pooled, size, rows)
+        discriminator, divergence = critic.objectives(pooled, targets[1], rows)
         loss = loss + 0.25 * discriminator + args.speaker_weight * min(progress / 0.25, 1) * divergence
     if retain is not None:
         loss = loss + args.retain_weight * retain.loss(h, original, mask, rows)
-    return loss + args.teacher_weight * teacher_loss
+    return loss
 
 
 @torch.no_grad()
@@ -489,6 +535,12 @@ def train(args, data, train_ids, dev_ids, seed):
     opt = torch.optim.AdamW(groups, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
+    if args.history_weight < 0 or args.history_batch < 1:
+        raise ValueError("Invalid history settings")
+    context = History(args.data, train_ids, seed, args.history_ticks) if args.history_weight else None
+    if args.smoke:
+        train_ids = torch.cat((train_ids[:24], train_ids[-24:]))
+        dev_ids = torch.cat((dev_ids[:24], dev_ids[-24:]))
     batches = math.ceil(len(train_ids) / args.batch)
     total = args.epochs * batches
     warmup = max(1, min(3 * batches, int(total * 0.1)))
@@ -541,6 +593,8 @@ def train(args, data, train_ids, dev_ids, seed):
                 if variants:
                     batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
                 loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain)
+                if context:
+                    loss = loss + args.history_weight * context.loss(model, projection, data[2:], args)
                 if timeline:
                     loss = loss + args.timeline_weight * timeline.loss(model, args.timeline_batch)
                 if rehearsal:
@@ -602,6 +656,9 @@ def parse(pretraining=False):
     p.add_argument("--teacher-weight", type=float, default=1.0)
     p.add_argument("--rav-weight", type=float, default=1.8)
     p.add_argument("--augment", type=float, default=0.8)
+    p.add_argument("--history-weight", type=float, default=0)
+    p.add_argument("--history-batch", type=int, default=32)
+    p.add_argument("--history-ticks", type=int, default=96)
     p.add_argument("--gain-probability", type=float, default=0.0)
     p.add_argument("--retain-weight", type=float, default=0.0)
     p.add_argument("--timeline", type=Path)
@@ -641,7 +698,6 @@ def main(args):
         raise RuntimeError("Use CUDA for training, or --smoke for a small CPU check")
     data, training, development = dataset(args.data, device, args.exclude_ravdess)
     if args.smoke:
-        training, development = [torch.cat((ids[:24], ids[-24:])) for ids in (training, development)]
         args.epochs = 2
         args.batch = 16
     for seed in args.seeds:
