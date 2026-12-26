@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "seed": 20261226,
+  "unit": "frame_20ms",
+  "layer": "4_logits_per_tick",
+  "training": {
+    "ami_per_team": 64,
+    "min_words": 4,
+    "min_seconds": 1.6,
+    "max_seconds": 7,
+    "pad_seconds": 0.24,
+    "expresso_split": "probe",
+    "ami_split": "train",
+    "teacher": "Xenova/wav2vec2-base-960h",
+    "target": "ctc_forced_graphemes",
+    "dev_per_team": 24
+  },
+  "selection": {
+    "metric": "ami_validation_pooled_mean_absolute_boundary_ms",
+    "columns": [
+      "start",
+      "end"
+    ],
+    "splits": [
+      "expresso",
+      "ami",
+      "joint"
+    ],
+    "blank_penalties": [
+      0,
+      1,
+      2
+    ],
+    "width": 256,
+    "epochs": 24,
+    "epoch_choices": [
+      8,
+      16,
+      24
+    ],
+    "discard_failed": false,
+    "dropout": 0.15
+  },
+  "reference": {
+    "prior": "https://arxiv.org/abs/2406.02560",
+    "learned_alignment": "https://arxiv.org/abs/2606.10675",
+    "speaker_out": "https://aclanthology.org/2026.findings-acl.64/"
+  },
+  "readout": {
+    "stress": "existing_218_diagnostic",
+    "conditions": [
+      "same_words_whisper",
+      "same_words_teacher",
+      "same_words_aligned_ticks"
+    ],
+    "reject_missing": false,
+    "localization": "all_clips_first_max",
+    "timing": "ms_extra_after_last_tick",
+    "targets": {
+      "median_ms": 15,
+      "additional_bytes": 1250000
+    },
+    "max_seconds": 15
+  }
+}
