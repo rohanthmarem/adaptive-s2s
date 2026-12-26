@@ -15,6 +15,7 @@ from .engine import BACKCHANNEL_CLIPS, REPLY_POLICIES, Settings, generate_reply,
 from .fdb import load_settings
 from .floor import FloorController
 from .llm import Inkling, Turn
+from .policy_check_live import decide_check
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, PhraseSynthesis, Recognizer, TurnEnd, Voice, VoiceActivity, to_rate, warm_recognizer
 from .turns import TurnTaker
 
@@ -283,6 +284,8 @@ def converse(
     if settings.floor == "model" and floor is None:
         raise ValueError("floor='model' needs a floor controller")
     affect = getattr(prosody, "affect", None)
+    if settings.check:
+        settings.check.begin(prosody)
     if settings.asr_prefetch == "predicted" and getattr(affect, "speaker_change", None) is None:
         raise ValueError("Predicted ASR prefetch requires an encoder with a speaker-change readout")
     if settings.asr_prefetch != "off":
@@ -413,6 +416,7 @@ def converse(
             state["revision"] += 1
             state["reply"] += 1
             state["held"] = None
+            state.pop("turn_check", None)
         if cancel_speech is not None:
             cancel_speech()
         for fut in active_futures:
@@ -437,6 +441,7 @@ def converse(
         prior: list[Turn],
         last_voice_key: float,
     ) -> tuple[int, int, str, str, object | None]:
+        nonlocal affect_start, affect_stream
         text, words = shared_asr.recognize(start_s, end_s, turn_audio)
         if not text:
             return 0, 0, "", "", None
@@ -445,17 +450,23 @@ def converse(
         style = None
         final_span = None
         aligned_units = None
+        stream = affect_stream if start_s == affect_start else None
+        began_cue = time.perf_counter()
         if prosody is not None:
-            began_cue = time.perf_counter()
-            tp, next_state = preview_prosody(
-                prosody, turn_audio, text, words, affect_stream=affect_stream if start_s == affect_start else None
-            )
-            record_timing("cue", time.perf_counter() - began_cue)
+            if settings.check and affect is not None:
+                stream = (stream or affect.stream()).complete(turn_audio)
+                affect_start, affect_stream = start_s, stream
+            tp, next_state = preview_prosody(prosody, turn_audio, text, words, affect_stream=stream)
             cue_suffix = tp.formatted
             style = tp.style
             aligned_units = getattr(tp, "acoustic_units", None)
-            if getattr(tp, "spans", None) and (settings.planner or affect is None):
+            if getattr(tp, "spans", None) and (settings.planner or settings.check or affect is None):
                 final_span = tp.spans[-1]
+        check = decide_check(
+            settings, prior, text, final_span, turn_audio, stream, end_s=end_s, last_voice=last_voice_key,
+        )
+        if prosody is not None or check:
+            record_timing("cue", time.perf_counter() - began_cue)
 
         with state_lock:
             state["reply"] += 1
@@ -463,6 +474,8 @@ def converse(
             revision = state["revision"]
             state["last_voice_for_reply"][reply_id] = last_voice_key
             state["turn_units"] = (reply_id, aligned_units)
+            if check:
+                state["turn_check"] = (reply_id, check.trace())
 
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
 
@@ -485,7 +498,7 @@ def converse(
 
             try:
                 generate_reply(
-                    llm, settings, prior + [user_turn], _on_phrase, span=final_span,
+                    llm, settings, prior + [user_turn], _on_phrase, span=final_span, check=check,
                     on_preview=speech.preview if settings.preview_speech and cancel_speech else None,
                 )
             finally:
@@ -500,6 +513,9 @@ def converse(
         owner, units = state.pop("turn_units", (None, None))
         if owner == reply_id and units is not None:
             events[-1]["acoustic_units"] = units
+        owner, check = state.pop("turn_check", (None, None))
+        if owner == reply_id:
+            events[-1]["check"] = check
         if next_state is not None:
             prosody.state = next_state
         state["endpoint"][reply_id] = t
@@ -604,6 +620,8 @@ def converse(
                         events[-1]["heard"] = text
                         events[-1]["cue_suffix"] = cue_suffix
                         release(rid, text, cue_suffix, t, [], next_state)
+                if settings.check and not taker.turn_open:
+                    affect_start = affect_stream = None
 
             while not ready_audio.empty():
                 reply_id, revision, audio, phrase = ready_audio.get()
@@ -636,6 +654,7 @@ def converse(
     ]
     summary = {
         "events": events,
+        **({"check": settings.check.identity()} if settings.check else {}),
         "timings": timings,
         "history": [t.__dict__ for t in history],
         "endpoint_to_audio_s": endpoint_to_audio,
@@ -663,6 +682,7 @@ def main():
     parser.add_argument("--affect-encoder", type=Path)
     parser.add_argument("--reply-policy", choices=REPLY_POLICIES)
     parser.add_argument("--planner-checkpoint")
+    parser.add_argument("--check-baseline")
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
     parser.add_argument("--asr-prefetch", choices=["off", "always", "predicted"])
@@ -673,7 +693,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "use_span_policy", "preview_speech", "asr_prefetch"):
+    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

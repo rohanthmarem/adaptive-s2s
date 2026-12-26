@@ -8,6 +8,7 @@ import numpy as np
 from .llm import RANKING_GUIDANCE, VOICE_PERSONA, Inkling, StreamStats, ThinkingStripper, Turn, render_prompt
 from .phrases import PhraseSplitter
 from .policy import POLICY_GUIDANCE, plan_reply
+from .policy_check_live import CHECK_POLICIES, CheckPolicy, decide_check
 from .policy_planner import ReplyPlanner
 from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
 from .turns import TurnSettings, TurnTaker, is_backchannel
@@ -16,7 +17,7 @@ FRAME_S = VAD_FRAME / INPUT_RATE
 FADE_S = 0.03
 BACKCHANNEL_CLIPS = ("Mm-hmm.", "Yeah.", "Right.")
 PLANNER_MODES = {"planner": "fused", "planner-text": "text"}
-REPLY_POLICIES = ("raw", "guarded", "policy", *PLANNER_MODES)
+REPLY_POLICIES = ("raw", "guarded", "policy", *PLANNER_MODES, *CHECK_POLICIES)
 
 __all__ = ["DuplexEngine", "Settings", "Chunk", "Reply", "Result", "is_backchannel", "spoken_text", "generate_reply", "synthesize_with_style"]
 
@@ -35,6 +36,7 @@ class Settings(TurnSettings):
     use_span_policy: bool = False
     preview_speech: bool = False
     asr_prefetch: str = "off"
+    check_baseline: str | None = None
 
     def __post_init__(self):
         if self.asr_prefetch not in ("off", "always", "predicted"):
@@ -45,13 +47,23 @@ class Settings(TurnSettings):
             self.use_prosody = True
         if self.reply_policy not in REPLY_POLICIES:
             raise ValueError("Unknown reply policy")
+        if self.check_baseline is not None and self.reply_policy not in CHECK_POLICIES:
+            raise ValueError("A check baseline needs a question policy")
         self.planner = None
+        self.check = None
         if self.reply_policy in PLANNER_MODES:
             self.planner_checkpoint = self.planner_checkpoint or "experiments/policy/planner.json"
             self.planner = ReplyPlanner.from_file(self.planner_checkpoint)
+        elif self.reply_policy in CHECK_POLICIES:
+            self.check_baseline = self.check_baseline or "experiments/policy/check.json"
+            self.check = CheckPolicy.load(
+                self.reply_policy, self.planner_checkpoint, self.check_baseline, self.affect_encoder
+            )
+            if self.reply_policy != "check-text":
+                self.use_prosody = True
         elif self.planner_checkpoint is not None:
             raise ValueError("A planner checkpoint needs a planner reply policy")
-        if self.reply_policy == "policy" or self.planner:
+        if self.reply_policy == "policy" or self.planner or self.check:
             self.system = self.system.removesuffix(RANKING_GUIDANCE).removesuffix(POLICY_GUIDANCE) + POLICY_GUIDANCE
         elif self.use_prosody and RANKING_GUIDANCE not in self.system:
             self.system += RANKING_GUIDANCE
@@ -123,13 +135,19 @@ def prior_turns(settings: Settings, history: list[Turn]) -> list[Turn]:
     return [Turn(turn.role, turn.text.replace("<|", "< |")) for turn in history]
 
 
-def plan_turn(settings: Settings, history: list[Turn], span=None):
+def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None):
     if settings.reply_policy == "raw" or not history or history[-1].role != "user":
         return history, ""
     previous = prior_turns(settings, history[:-1])
     user = history[-1]
     messages = [t.text for t in previous]
-    if settings.planner:
+    if settings.check:
+        plan = (
+            check.for_turn(user.text, messages)
+            if check is not None
+            else settings.check.base.plan(user.text, history=messages, mode="text")
+        )
+    elif settings.planner:
         plan = settings.planner.plan(user.text, user.cue_suffix, history=messages, span=span,
                                      mode=PLANNER_MODES[settings.reply_policy])
     else:
@@ -140,8 +158,8 @@ def plan_turn(settings: Settings, history: list[Turn], span=None):
     return [*previous, current], plan.direct_reply if plain_assistant else ""
 
 
-def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *, on_preview=None, span=None):
-    history, direct = plan_turn(settings, history, span)
+def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *, on_preview=None, span=None, check=None):
+    history, direct = plan_turn(settings, history, span, check=check)
     if direct:
         on_phrase(direct, 0.0)
         return StreamStats()
@@ -189,7 +207,7 @@ class DuplexEngine:
         self.llm = llm
         self.settings = settings or Settings()
         self.floor = floor
-        if prosody is None and self.settings.affect_encoder:
+        if prosody is None and (self.settings.affect_encoder or self.settings.reply_policy == "check-contour"):
             from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
 
             prosody = CausalProsodyAnalyzer.from_checkpoint(affect_path=self.settings.affect_encoder)
@@ -211,6 +229,8 @@ class DuplexEngine:
         return self.recognizer.transcribe(turn_audio), []
 
     def run(self, audio16: np.ndarray, history: list[Turn] | None = None, tail_s: float = 0.0, *, drain: bool = False) -> Result:
+        if self.settings.check:
+            self.settings.check.begin(self.prosody)
         total_s = len(audio16) / INPUT_RATE + tail_s
         padded = np.concatenate([audio16, np.zeros(int(tail_s * INPUT_RATE), dtype=np.float32)])
         probs = self.vad.frame_probabilities(padded)
@@ -219,6 +239,7 @@ class DuplexEngine:
         clock = {"busy": 0.0, "now": 0.0}
         extras: list[Chunk] = []
         speculation = None
+        check_stream = None
 
         def span(start, end):
             return padded[int(start * INPUT_RATE) : int(end * INPUT_RATE)]
@@ -265,6 +286,19 @@ class DuplexEngine:
         def log(t, kind, **data):
             result.events.append({"t": round(t, 3), "type": kind, **data})
 
+        def prepare(event, now):
+            nonlocal check_stream
+            audio = span(event.start, event.end)
+            if self.settings.check is None:
+                return self._prepare(audio, now, result.history)
+            prepared = self._prepare(
+                audio, now, result.history, affect_stream=check_stream,
+                end_s=event.end, last_voice=taker.last_voice,
+            )
+            if prepared is not None:
+                check_stream = prepared.pop("check_stream", None)
+            return prepared
+
         for i, p in enumerate(probs):
             t = (i + 1) * FRAME_S
             clock["now"] = max(t, clock["busy"])
@@ -286,7 +320,7 @@ class DuplexEngine:
                     if heard and hasattr(self.llm, "prime"):
                         self.llm.prime(self.settings.system, self.settings.effort, prior_turns(self.settings, result.history), heard)
                 elif event.kind == "candidate":
-                    speculation = (taker.last_voice, self._prepare(span(event.start, event.end), now, result.history))
+                    speculation = (taker.last_voice, prepare(event, now))
                     if speculation[1] is not None:
                         clock["busy"] = max(clock["busy"], speculation[1]["ready_at"])
                     log(now, "candidate")
@@ -294,12 +328,20 @@ class DuplexEngine:
                     log(event.t, "endpoint", turn_prob=round(event.turn_prob, 3))
                     if speculation and speculation[0] == taker.last_voice and speculation[1] is not None:
                         reply = self._commit(speculation[1], now, result)
-                    else:
+                    elif not self.settings.check:
                         reply = self._respond(span(event.start, event.end), now, result)
+                    else:
+                        prepared = prepare(event, now)
+                        reply = None if prepared is None else self._commit(prepared, now, result)
                     speculation = None
                     if reply is not None:
+                        if "check" in reply.costs:
+                            result.events[-1]["check"] = reply.costs["check"]
                         clock["busy"] = reply.costs["first_audio_ready_at"]
                         log(reply.first_audio_at, "reply_start", text=reply.user_text, cue_suffix=reply.cue_suffix)
+            if self.settings.check and not taker.turn_open:
+                check_stream = None
+                speculation = None
 
         chunks = [c for r in result.replies for c in r.chunks] + extras
         if drain and chunks:
@@ -342,7 +384,10 @@ class DuplexEngine:
         if end > start:
             output[start:end] += audio[: end - start]
 
-    def _prepare(self, turn_audio: np.ndarray, at: float, history: list[Turn]) -> dict | None:
+    def _prepare(
+        self, turn_audio: np.ndarray, at: float, history: list[Turn], *,
+        affect_stream=None, end_s: float = 0.0, last_voice: float = 0.0,
+    ) -> dict | None:
         scale = self.settings.cost_scale
         started = time.perf_counter()
         text, words = self._recognize_with_words(turn_audio)
@@ -354,19 +399,27 @@ class DuplexEngine:
         next_state = None
         cue_s = 0.0
         final_span = None
+        began_cue = time.perf_counter()
         if self.prosody is not None:
-            began_cue = time.perf_counter()
-            tp, next_state = preview_prosody(self.prosody, turn_audio, text, words)
+            if self.settings.check and getattr(self.prosody, "affect", None) is not None:
+                affect_stream = (affect_stream or self.prosody.affect.stream()).complete(turn_audio)
+            tp, next_state = preview_prosody(self.prosody, turn_audio, text, words, affect_stream=affect_stream)
             cue_s = (time.perf_counter() - began_cue) * scale
             cue_suffix = tp.formatted
             style = tp.style
-            if getattr(tp, "spans", None) and (self.settings.planner or getattr(self.prosody, "affect", None) is None):
+            if getattr(tp, "spans", None) and (self.settings.planner or self.settings.check or getattr(self.prosody, "affect", None) is None):
                 final_span = tp.spans[-1]
+        check = decide_check(
+            self.settings, history, text, final_span, turn_audio, affect_stream,
+            end_s=end_s, last_voice=last_voice,
+        )
+        if check:
+            cue_s = (time.perf_counter() - began_cue) * scale
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
         phrases: list[tuple[str, float]] = []
         stats = generate_reply(
             self.llm, self.settings, history + [user_turn],
-            lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span,
+            lambda phrase, ready: phrases.append((phrase, ready * scale)), span=final_span, check=check,
         )
         rendered = []
         tts_done = tts_total = 0.0
@@ -383,7 +436,9 @@ class DuplexEngine:
             "at": at,
             "rendered": rendered,
             "prosody_state": next_state,
+            **({"check_stream": affect_stream} if affect_stream is not None else {}),
             "costs": {
+                **({"check": check.trace()} if check else {}),
                 "asr_s": round(asr_s, 4),
                 "cue_s": round(cue_s, 4),
                 "llm_first_token_s": round(stats.first_token_s * scale, 4),
