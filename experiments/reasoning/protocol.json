@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "entry": "inkling_duplex.reasoning.plan_reasoning",
+  "target": "standalone_final_turns",
+  "development": [
+    "scripts/benchmark_decode_placement.py:scheduling_checks",
+    "tests/test_reasoning*.py",
+    "experiments/reasoning/development.json"
+  ],
+  "evaluation": {
+    "independent": {
+      "custodian": "parent",
+      "rows": 46,
+      "sha256": "050a741685025a7bf3482518b23c25f49cbcd6b44575da8355803a4d45b094d0",
+      "access": "custodian_only",
+      "release_after": "implementation_commit"
+    },
+    "new_contrast_sets": {
+      "release_after": "implementation_commit",
+      "authorship": "same_author",
+      "split_unit": "scenario",
+      "domains": ["clock", "arithmetic", "duration", "money", "measurement"],
+      "minimum_pairs_per_domain": 6,
+      "perturbations": ["operand", "operator", "boundary", "unit"],
+      "controls": ["missing_fact", "instruction", "correction", "negation", "unrelated", "mixed_units"],
+      "simulated_asr": ["punctuation", "number_format", "deletion", "homophone", "plausible_substitution"],
+      "asr_arms": ["one_best", "alternatives"],
+      "observed_variants": ["original_24", "new_clean", "new_asr", "negative_controls"]
+    },
+    "cached": {
+      "base": "out/decode/q2-real",
+      "arm": "optimized",
+      "control_rows": 110,
+      "scheduling_rows": 24,
+      "scheduling_pairs": 12,
+      "false_trigger_screen": "out/policy/checks/whisper/SBC*.json",
+      "screen_field": "words",
+      "publish_transcripts": false
+    }
+  },
+  "metrics": {
+    "answer_coverage": "direct_answers / answerable",
+    "conditional_accuracy": "correct / direct_answers",
+    "solved": "correct / answerable",
+    "pair_solved": "both_correct / all_pairs",
+    "false_trigger": "any_direct_reply / controls",
+    "unsafe_answers": "wrong_or_unsupported_answer",
+    "cached_quality": ["yes_no", "stated_gap", "both"],
+    "timing": {
+      "method": "perf_counter_ns",
+      "statistics": ["median", "p95_nearest_rank"],
+      "strata": ["answer", "clarify", "fallback"],
+      "excludes": ["ASR", "cue_extraction", "TTS", "playback"],
+      "decoder": "cached_first_phrase_after_prime"
+    }
+  },
+  "references": {
+    "effort_conditioning": "https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/",
+    "model": "https://thinkingmachines.ai/news/inkling-2-mini/",
+    "program_execution": "https://proceedings.mlr.press/v202/gao23f",
+    "time_expressions": "https://aclanthology.org/L12-1122/",
+    "temporal_categories": "https://aclanthology.org/2024.acl-long.66/",
+    "selective_qa": "https://aclanthology.org/2020.acl-main.503/",
+    "counterfactuals": "https://aclanthology.org/2020.findings-emnlp.117/",
+    "numeric_variation": "https://machinelearning.apple.com/research/gsm-symbolic",
+    "numeric_asr": "https://research.google/pubs/improving-performance-of-end-to-end-asr-on-numeric-sequences/"
+  }
+}
