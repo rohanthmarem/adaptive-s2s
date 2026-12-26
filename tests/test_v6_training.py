@@ -32,6 +32,28 @@ def test_teacher_rejects_mixed_train_and_test_before_fitting():
         training_posteriors([dict(split="test")], np.zeros((1, 768)))
 
 
+def test_speaker_loss_is_conditional_and_keeps_opposing_gradients_separate(tmp_path):
+    from train_v6 import SpeakerCritic
+
+    path = tmp_path / "demo.npz"
+    ids = ["c_01_a", "c_02_a", "r_01_a", "c_03_a"]
+    np.savez(path, ids=ids, classes=[6, 6, 8, 6], train=np.array([1, 1, 1, 0], bool))
+    with torch.random.fork_rng():
+        torch.manual_seed(19)
+        rows = torch.arange(3)
+        critic = SpeakerCritic(path, rows, 12)
+        x = torch.randn((3, 12), requires_grad=True)
+        fit, confusion = critic.objectives(x, torch.tensor([6, 6, 8]), rows)
+        fit.backward()
+        assert x.grad is None and critic.head.weight.grad.abs().sum() > 0
+        critic.zero_grad(set_to_none=True)
+        confusion.backward()
+        assert x.grad[:2].abs().sum() > 0 and x.grad[2].abs().sum() == 0
+        assert all(p.grad is None for p in critic.parameters())
+        with pytest.raises(ValueError, match="disjoint"):
+            SpeakerCritic(path, torch.arange(4), 12)
+
+
 def test_shifted_code_supervision_uses_past_targets_and_skips_warmup():
     from pretrain_v6 import PretrainingHeads, prototypes
 

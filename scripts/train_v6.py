@@ -87,7 +87,37 @@ def classify(logits, sizes):
     return logits.float().masked_fill(torch.arange(8, device=sizes.device)[None] >= sizes[:, None], -1e4)
 
 
-def loss_fn(model, projection, data, args):
+class SpeakerCritic(nn.Module):
+    def __init__(self, path, rows, features):
+        super().__init__()
+        with np.load(path) as data:
+            ids = data["ids"]
+            corpus = data["classes"]
+            train = data["train"]
+        keys = np.array(["_".join(s.split("_")[:2]) for s in ids])
+        selected = rows.cpu().numpy()
+        if not train[selected].all() or set(keys[selected]) & set(keys[~train]):
+            raise ValueError("Speaker critic requires disjoint training speakers")
+        _, first, index = np.unique(keys[selected], return_index=True, return_inverse=True)
+        targets = torch.full((len(ids),), -1, dtype=torch.long)
+        targets[selected] = torch.from_numpy(index)
+        self.register_buffer("targets", targets)
+        self.register_buffer("corpus", torch.from_numpy(corpus[selected[first]]))
+        self.hidden = nn.Linear(features, 192)
+        self.head = nn.Linear(192, len(first))
+
+    def objectives(self, z, size, rows):
+        outside = size[:, None] != self.corpus[None, :]
+        supervised = self.head(F.silu(self.hidden(z.detach()))).float().masked_fill(outside, -1e4)
+        discriminator = F.cross_entropy(supervised, self.targets[rows])
+        features = F.linear(z, self.hidden.weight.detach(), self.hidden.bias.detach())
+        logits = F.linear(F.silu(features), self.head.weight.detach(), self.head.bias.detach())
+        logp = F.log_softmax(logits.float().masked_fill(outside, -1e4), -1)
+        divergence = (logp.exp() * logp).sum(1) + (~outside).sum(1).float().log()
+        return discriminator, divergence.mean()
+
+
+def loss_fn(model, projection, data, args, critic=None, rows=None, progress=0):
     x, mask, label, size, votes, target, *extra = data
     x, mask = warp(x, mask, args.warp)
     logits, listener, pooled = model(distort(x, mask, args.augment), mask)
@@ -102,6 +132,9 @@ def loss_fn(model, projection, data, args):
     soft = F.cross_entropy(classify(listener, size), votes, reduction="none")
     weight = torch.where(size == 8, args.rav_weight, 1.0)
     loss = ((hard + args.listener_weight * soft) * weight).sum() / weight.sum()
+    if critic is not None:
+        discriminator, divergence = critic.objectives(pooled, size, rows)
+        loss = loss + 0.25 * discriminator + args.speaker_weight * min(progress / 0.25, 1) * divergence
     return loss + args.teacher_weight * teacher_loss
 
 
@@ -152,6 +185,11 @@ def train(args, data, train_ids, dev_ids, seed):
     projection = nn.Linear(2 * cfg.width, data[5].size(1)).to(device)
     params = list(model.parameters()) + list(projection.parameters())
     cuda = device.type == "cuda"
+    critic = None
+    if args.speaker_weight:
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
+            critic = SpeakerCritic(args.data, train_ids, 2 * cfg.width).to(device)
+        params.extend(critic.parameters())
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=cuda and dtype == torch.float16)
@@ -185,7 +223,7 @@ def train(args, data, train_ids, dev_ids, seed):
             opt.param_groups[0]["lr"] = args.lr * factor
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
-                loss = loss_fn(model, projection, tuple(d[idx] for d in data), args)
+                loss = loss_fn(model, projection, tuple(d[idx] for d in data), args, critic, idx, step / total)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(params, 3.0)
@@ -230,6 +268,7 @@ def parse(pretraining=False):
     p.add_argument("--rav-weight", type=float, default=1.8)
     p.add_argument("--augment", type=float, default=0.8)
     p.add_argument("--oof-weight", type=float, default=0)
+    p.add_argument("--speaker-weight", type=float, default=0)
     p.add_argument("--warp", type=float, default=0)
     p.add_argument("--exclude-ravdess", action="store_true")
     p.add_argument("--control", action="store_true")
