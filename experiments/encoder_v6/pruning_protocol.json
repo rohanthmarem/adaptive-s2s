@@ -1,0 +1,46 @@
+{
+  "control": "medium232",
+  "parent": "scale232",
+  "parent_sha": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+  "index_sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+  "source": "ssl_training_windows",
+  "references": [
+    "https://arxiv.org/abs/2409.16302",
+    "https://arxiv.org/abs/2402.16830"
+  ],
+  "seed": 17,
+  "search": 64,
+  "audit": 128,
+  "metric": {
+    "centered_cosine": 0.7,
+    "tick_delta_cosine": 0.3
+  },
+  "route": "greedy_remove_single_block_no_reordering",
+  "layers": 6,
+  "width": 384,
+  "initial_layers": 12,
+  "report_zero_based": true,
+  "paths": {
+    "prefix232": "prefix",
+    "prune232": "greedy"
+  },
+  "even_diagnostic": true,
+  "fine_tune": {
+    "prefix232": "prefix_medium232",
+    "prune232": "prune_medium232",
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "frozen_layers": 2,
+    "reference": "medium232",
+    "pool_width": 384,
+    "criterion": "protocol.json"
+  },
+  "paper_use": false,
+  "compatibility": {
+    "changed_width_requires_new_projector": true,
+    "live_default": false
+  }
+}
