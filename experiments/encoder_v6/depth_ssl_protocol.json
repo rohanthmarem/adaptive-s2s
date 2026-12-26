@@ -1,0 +1,79 @@
+{
+  "purpose": "clean_depth_scaling",
+  "inputs": [
+    "unlabelled_20ms_frames",
+    "wavlm",
+    "emotion2vec_base"
+  ],
+  "exclusion": [
+    "RAVDESS",
+    "CREMA-D",
+    "NaturalVoices_automatic_ratings",
+    "private_audio"
+  ],
+  "parent": "scale232",
+  "parent_sha": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+  "index_sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+  "source": "https://arxiv.org/abs/2401.02415",
+  "training": {
+    "width": 384,
+    "layers": 12,
+    "seeds": [
+      17
+    ],
+    "batch": 128,
+    "dropout": 0.16,
+    "lag": 2,
+    "codes": 256,
+    "unit_weight": 0.1,
+    "pretrain_epochs": 6,
+    "pretrain_lr": 0.00015,
+    "masked_fraction": 0,
+    "relation_weight": 0
+  },
+  "variants": {
+    "grow12": {
+      "train_last": 6,
+      "insert_after": []
+    },
+    "grow18": {
+      "train_last": 0,
+      "insert_after": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12
+      ]
+    }
+  },
+  "trainable_shared": [
+    "pool",
+    "norm",
+    "pretraining_heads"
+  ],
+  "frozen_eval": true,
+  "runs": {
+    "primary": [
+      "grow18",
+      "grow12"
+    ],
+    "reference": "scale232",
+    "reference_anchors": [
+      "unit232",
+      "emotion2vec_base"
+    ],
+    "fold_recipe": "repeat_protocol.json",
+    "published": "https://aclanthology.org/2024.findings-acl.931/",
+    "selectors": [
+      "none"
+    ],
+    "speech": [
+      "AMI_pause",
+      "AMI_event_average_precision",
+      "PragSim"
+    ]
+  },
+  "live_default": false
+}
