@@ -298,3 +298,98 @@ def test_mocked_local_continuation_hides_arm_identity_and_round_trips_content_ra
     outcomes.write_lines(out / "requests.jsonl", jobs[1:])
     with pytest.raises(ValueError, match="predeclared"):
         invoke("score")
+
+
+def test_transcript_transfer_replaces_hidden_only_and_rejects_changed_endpoint(tmp_path):
+    from policy_check_live_eval import evaluate_turn
+    from policy_check_transcripts import transfer
+
+    planner = example_config(tmp_path).check.projection
+    frames, hidden = audio(1)
+    check = {"evidence": "good", "speech_samples": 6400, "speech_ticks": 5, "action": "answer_check"}
+    row = {"text": "Okay", "reference_words": "Okay?", "check": check}
+    row.update(evaluate_turn(planner, row, frames, hidden, *audio(-1)))
+    (result,) = transfer(planner, [row], [frames], [-hidden])
+    assert result["scores"]["hidden"] < planner.base.threshold < row["scores"]["hidden"]
+    for field in ("missing", "text", "contour"):
+        assert result["scores"][field] == row["scores"][field]
+    with pytest.raises(ValueError, match="endpoint"):
+        list(transfer(planner, [row], [frames], [hidden[:-1]]))
+    with pytest.raises(ValueError, match="lexical"):
+        list(transfer(planner, [row | {"text": "Okay?"}], [frames], [hidden]))
+
+
+def test_transcript_verification_checks_content_and_asr_identity_without_the_encoder(tmp_path):
+    from policy_check_transcripts import PROTOCOL, paired, recognition, transcripts
+
+    key = next(str(i) for i in range(100) if paired(str(i)))
+    row = {"key": key, "reference_words": "One two", "text": "One.", "reference_text": "One two?"}
+    config = {"weights": "frozen"}
+    manifest = tmp_path / "recognizer.json"
+    manifest.write_text(json.dumps(config))
+    accepted = tmp_path / "accepted.jsonl"
+    accepted.write_text(json.dumps(row))
+    results = tmp_path / "results.json"
+    results.write_text(
+        json.dumps(
+            {
+                "protocol_sha256": fingerprint(PROTOCOL),
+                "accepted_sha256": fingerprint(accepted),
+                "recognizer": config,
+                "coverage": {"accepted": 1},
+                "same_whisper_recognizer": recognition([row]),
+            }
+        )
+    )
+    records, stats = transcripts(tmp_path, results)
+    assert records == [row]
+    assert stats["same_whisper_recognizer"]["text"]["word_error_rate"] == 0.5
+    manifest.write_text("{}")
+    with pytest.raises(ValueError, match="Recognizer"):
+        transcripts(tmp_path, results)
+    accepted.write_text(json.dumps(row | {"text": "One two"}))
+    with pytest.raises(ValueError, match="transcripts"):
+        transcripts(tmp_path, results)
+
+
+def test_rescore_uses_saved_live_frames_and_new_graph_instead_of_old_hidden(tmp_path, monkeypatch):
+    import policy_check_transcripts as run
+    from policy_check_live_data import identifier
+
+    config = example_config(tmp_path)
+    frames, old = audio(-1)
+    (tmp_path / "turns").mkdir()
+    items = []
+    for i in range(2):
+        row = {
+            "key": str(i),
+            "target": i,
+            "speaker": "X",
+            "team": "X",
+            "meeting": "M",
+            "donor": str(1 - i),
+            "samples": 6400,
+            "check": {"speech_ticks": 5, "speech_samples": 6400, "evidence": "good"},
+            "active": True,
+            "usable": True,
+            "text": "Okay",
+            "scores": {"text": config.check.base.score("Okay"), "hidden": -100, "contour": -50},
+        }
+        signal = tmp_path / "turns" / f"{identifier(row)}.npz"
+        np.savez(signal, frames=frames, hidden=old)
+        items.append(row | {"signals_sha256": fingerprint(signal)})
+
+    class Encoder:
+        def __init__(self, source):
+            self.info = {"encoder_sha256": config.check.graph}
+
+        def steps(self, blocks):
+            np.testing.assert_array_equal(blocks, [frames, frames])
+            return [old, -old]
+
+    monkeypatch.setattr(run, "FrozenCache", Encoder)
+    monkeypatch.setattr(run, "BASE", Path(config.check_baseline))
+    report = run.rescore(tmp_path, items, tmp_path, config.planner_checkpoint)
+    metrics = report["matched_speaker_and_word_count"]["metrics"]
+    assert metrics["hidden"]["tp"] == 1 and metrics["shuffled"]["tp"] == 0
+    assert report["mark_or_hint"]["metrics"]["text"] == report["mark_or_hint"]["metrics"]["missing"]
