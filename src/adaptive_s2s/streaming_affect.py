@@ -15,9 +15,10 @@ class EncoderConfig:
     expansion: int = 3
     kernel: int = 5
     dropout: float = 0.12
+    pool_width: int = 0
 
     def __post_init__(self):
-        if self.layers < 1 or self.kernel < 2 or self.heads < 1 or self.width % self.heads:
+        if self.pool_width < 0 or self.layers < 1 or self.kernel < 2 or self.heads < 1 or self.width % self.heads:
             raise ValueError("Invalid streaming encoder dimensions")
 
 
@@ -65,13 +66,32 @@ class CausalLayer(nn.Module):
         return x, LayerState(k, v, local[:, :, -self.context :].clone())
 
 
-class AttentivePool(nn.Module):
-    def __init__(self, width: int):
+class LocalAdapter(nn.Module):
+    def __init__(self, width: int, hidden: int, dropout: float):
         super().__init__()
+        self.up = nn.Linear(width, hidden)
+        self.local = nn.Conv1d(hidden, hidden, 5, groups=hidden)
+        self.dropout = nn.Dropout(dropout)
+        self.down = nn.Linear(hidden, width)
+        nn.init.zeros_(self.down.weight)
+        nn.init.zeros_(self.down.bias)
+
+    def forward(self, h):
+        x = F.silu(self.up(h))
+        z = self.local(F.pad(x.transpose(1, 2), (4, 0))).transpose(1, 2)
+        return h + self.down(self.dropout(x + F.silu(z)))
+
+
+class AttentivePool(nn.Module):
+    def __init__(self, width: int, hidden: int = 0, dropout: float = 0):
+        super().__init__()
+        self.adapter = LocalAdapter(width, hidden, dropout) if hidden else None
         self.score = nn.Sequential(nn.Linear(width, width // 4), nn.Tanh(), nn.Linear(width // 4, 1))
         self.output = nn.LayerNorm(width * 2)
 
     def forward(self, h: Tensor, valid: Tensor) -> Tensor:
+        if self.adapter is not None:
+            h = self.adapter(h.masked_fill(~valid.unsqueeze(-1), 0))
         score = self.score(h).squeeze(-1).float().masked_fill(~valid, -torch.inf)
         alpha = F.softmax(score, dim=1).unsqueeze(-1)
         mean = (alpha * h).sum(1)
@@ -105,7 +125,7 @@ class StreamingAffect(nn.Module):
         self.down = nn.Sequential(nn.Linear(4 * (d // 2), d), nn.LayerNorm(d))
         self.layers = nn.ModuleList(CausalLayer(cfg) for _ in range(cfg.layers))
         self.norm = nn.LayerNorm(d)
-        self.pool = AttentivePool(d)
+        self.pool = AttentivePool(d, cfg.pool_width, cfg.dropout)
         self.head = nn.Sequential(nn.Dropout(cfg.dropout), nn.Linear(2 * d, 8))
         self.listener = nn.Sequential(nn.Dropout(cfg.dropout), nn.Linear(2 * d, 8))
 

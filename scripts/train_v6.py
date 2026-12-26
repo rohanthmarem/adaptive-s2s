@@ -405,25 +405,55 @@ def update_groups(model, params, multiplier):
     return [{"params": values, "scale": multiplier ** level} for level, values in enumerate(groups) if values]
 
 
+def initialize(model, checkpoint):
+    source = EncoderConfig(**checkpoint["config"])
+    if source.pool_width not in (0, model.cfg.pool_width):
+        raise ValueError("Incompatible pooling adapter")
+    overrides = {"dropout": model.cfg.dropout, "pool_width": model.cfg.pool_width}
+    if asdict(source) | overrides != asdict(model.cfg):
+        raise ValueError("Initialization must match the requested encoder configuration")
+    fresh = {}
+    if not source.pool_width and model.cfg.pool_width:
+        fresh = {name: v for name, v in model.state_dict().items() if name.startswith("pool.adapter.")}
+    if checkpoint["weights"].keys() != model.state_dict().keys() - fresh.keys():
+        raise ValueError("Missing or unexpected checkpoint parameters")
+    model.load_state_dict(checkpoint["weights"] | fresh)
+
+
+def freeze_prefix(model, count):
+    if not 0 <= count <= model.cfg.layers:
+        raise ValueError("Frozen layer count is outside the encoder")
+    parts = [model.frame, model.down, *model.layers[:count]] if count else []
+    if count == model.cfg.layers:
+        parts.append(model.norm)
+    for part in parts:
+        part.requires_grad_(False)
+    return parts
+
+
 def train(args, data, train_ids, dev_ids, seed):
     start = time.perf_counter()
     device = data[0].device
     torch.manual_seed(seed)
     rng = torch.Generator(device=device).manual_seed(seed)
-    cfg = EncoderConfig(features=data[0].size(2), width=args.width, layers=args.layers, dropout=args.dropout)
+    cfg = EncoderConfig(features=data[0].size(2), width=args.width, layers=args.layers, dropout=args.dropout,
+                        pool_width=args.pool_width)
+    if args.frozen_layers and not args.init:
+        raise ValueError("A frozen prefix needs a pretrained encoder")
+    if args.frozen_layers == cfg.layers and (args.timeline or args.rehearsal or args.retain_weight):
+        raise ValueError("Acoustic preservation objectives need a trainable encoder")
     model = StreamingAffect(cfg).to(device)
     if args.init:
         ckpt = torch.load(args.init, map_location="cpu", weights_only=True)
-        if ckpt["config"] | {"dropout": cfg.dropout} != asdict(cfg):
-            raise ValueError("Initialization must match the requested encoder configuration")
-        model.load_state_dict(ckpt["weights"])
+        initialize(model, ckpt)
     else:
         sample = train_ids[: min(4096, len(train_ids))]
         x = data[0][sample][data[1][sample].repeat_interleave(4, dim=1)]
         model.center.copy_(x.mean(0))
         model.scale.copy_(x.std(0).clamp_min(0.1))
     projection = nn.Linear(2 * cfg.width, data[5].size(1)).to(device)
-    params = list(model.parameters()) + list(projection.parameters())
+    fixed = freeze_prefix(model, args.frozen_layers)
+    params = [p for p in model.parameters() if p.requires_grad] + list(projection.parameters())
     cuda = device.type == "cuda"
     critic = None
     if args.speaker_weight:
@@ -479,6 +509,7 @@ def train(args, data, train_ids, dev_ids, seed):
         rehearsal = Rehearsal(model, args.rehearsal, manifest, args.batch, seed)
     meta = {
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
+        "encoder_trainable": sum(p.numel() for p in model.parameters() if p.requires_grad),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         "init_sha": digest(args.init) if args.init else None,
         "cue_index_sha": spans.index_sha if spans else None,
@@ -495,6 +526,8 @@ def train(args, data, train_ids, dev_ids, seed):
     print(name, meta["device"], meta["params"], meta["n_train"], meta["n_development"], flush=True)
     for epoch in range(1, args.epochs + 1):
         model.train()
+        for part in fixed:
+            part.eval()
         losses = []
         order = torch.randperm(len(train_ids), device=device, generator=rng)
         for j, idx in enumerate(train_ids[order].split(args.batch)):
@@ -557,6 +590,8 @@ def parse(pretraining=False):
     p.add_argument("--seeds", nargs="+", type=int, default=[17])
     p.add_argument("--width", type=int, default=256)
     p.add_argument("--layers", type=int, default=8)
+    p.add_argument("--pool-width", type=int, default=0)
+    p.add_argument("--frozen-layers", type=int, default=0)
     p.add_argument("--dropout", type=float, default=0.12)
     p.add_argument("--epochs", type=int, default=32)
     p.add_argument("--batch", type=int, default=128)

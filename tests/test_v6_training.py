@@ -248,3 +248,44 @@ def test_coaching_windows_keep_real_timing_and_skip_hidden_emotion_logits(tmp_pa
         np.savez(path, **(data | invalid))
         with pytest.raises(ValueError):
             Timeline(path, device, 19, model.cfg.width)
+
+
+@pytest.mark.parametrize("depth", [1, 3])
+def test_freezing_preserves_prefix_and_adapter_is_causal(depth):
+    from dataclasses import asdict
+
+    from train_v6 import freeze_prefix, initialize
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    reference = StreamingAffect(EncoderConfig(width=32, layers=3)).eval()
+    state = {"config": asdict(reference.cfg), "weights": reference.state_dict()}
+    state["config"].pop("pool_width")
+    model = StreamingAffect(EncoderConfig(width=32, layers=3, pool_width=64))
+    initialize(model, state)
+    x = torch.randn(3, 48, 42)
+    valid = (torch.arange(12) < 8)[None].expand(3, -1)
+    model.eval()
+    torch.testing.assert_close(model(x, valid), reference(x, valid))
+    fixed = freeze_prefix(model, depth)
+    model.train()
+    for part in fixed:
+        part.eval()
+    assert not model.layers[0].training and not model.down.training
+    assert model.layers[-1].training == (depth != 3)
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(trainable, lr=0.002)
+    for _ in range(2):
+        opt.zero_grad()
+        logits, listener, _ = model(x, valid)
+        (logits + listener).square().mean().backward()
+        opt.step()
+    assert all(p.grad is None for part in fixed for p in part.parameters())
+    model.eval()
+    assert not torch.allclose(model(x, valid)[0], reference(x, valid)[0])
+    assert (torch.equal(model.encode(x)[0], reference.encode(x)[0])) == (depth == 3)
+    torch.testing.assert_close(model(x, valid), model(x[:, :32], valid[:, :8]))
+    with pytest.raises(ValueError):
+        freeze_prefix(model, 4)
+    with pytest.raises(ValueError):
+        initialize(model, {"config": state["config"], "weights": {}})
