@@ -81,3 +81,23 @@ def test_encoder_configuration_is_explicit(encoder, tmp_path):
     assert Settings().affect_encoder is None
     with pytest.raises(ValueError):
         AffectRuntime(encoder.model, {"temperature": 0})
+
+
+def test_waveform_filters_are_prefix_exact_and_reusable(tmp_path):
+    from adaptive_s2s.causal_frontend import CausalSpeechStem
+
+    stem = CausalSpeechStem(12).eval()
+    model = StreamingAffect(EncoderConfig(features=54, width=32, layers=1)).eval()
+    path = tmp_path / "hybrid.pt"
+    torch.save({"weights": model.state_dict(), "config": asdict(model.cfg), "stem": stem.state_dict()}, path)
+    runtime = AffectRuntime.load(path)
+    a = sample()[:3 * 1280]
+    stream = runtime.stream()
+    for piece in np.split(a, 3):
+        stream.push(piece)
+    whole = runtime.stream().complete(a)
+    torch.testing.assert_close(torch.cat(stream.segments, 1), whole.segments[0], atol=3e-5, rtol=1e-5)
+    assert stream.waveform_tail.shape == (1, 80)
+    assert stream.predict(1)["probs"] == pytest.approx(whole.predict(1)["probs"], abs=1e-5)
+    with pytest.raises(ValueError):
+        stem.features(torch.zeros(1, 111))

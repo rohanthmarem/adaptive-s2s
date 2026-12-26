@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .causal_frontend import CausalSpeechStem
 from .causal_prosody import AFFECT_LABELS, AFFECT_VA_ANCHORS, CAUSAL_FEATURES, CausalAcousticState, extract_causal_frames
 from .delivery_model import SAMPLES
 from .streaming_affect import EncoderConfig, StreamingAffect
@@ -15,9 +16,10 @@ def load_model(checkpoint: dict):
 
 
 class AffectRuntime:
-    def __init__(self, model: StreamingAffect, calibration: dict | None = None):
+    def __init__(self, model: StreamingAffect, calibration: dict | None = None, stem: CausalSpeechStem | None = None):
         self.model = model.eval()
-        if model.cfg.features != CAUSAL_FEATURES:
+        self.stem = stem.eval() if stem is not None else None
+        if model.cfg.features != CAUSAL_FEATURES + (stem.projection.out_features if stem is not None else 0):
             raise ValueError("Checkpoint has incompatible acoustic features")
         params = calibration or {}
         self.temperature = float(params.get("temperature", 1.0))
@@ -32,7 +34,11 @@ class AffectRuntime:
     @classmethod
     def load(cls, path: Path):
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-        return cls(load_model(checkpoint), checkpoint.get("calibration"))
+        stem = None
+        if "stem" in checkpoint:
+            stem = CausalSpeechStem(checkpoint["stem"]["projection.weight"].shape[0])
+            stem.load_state_dict(checkpoint["stem"])
+        return cls(load_model(checkpoint), checkpoint.get("calibration"), stem)
 
     def stream(self):
         return AffectStream(self)
@@ -53,6 +59,7 @@ class AffectStream:
         self.runtime = runtime
         self.acoustic = CausalAcousticState()
         self.state = None
+        self.waveform_tail = None
         self.samples = 0
         self.audio = []
         self.segments = []
@@ -62,7 +69,12 @@ class AffectStream:
         if not len(audio) or len(audio) % SAMPLES:
             raise ValueError("Push complete 80 ms ticks")
         frames, _, self.acoustic = extract_causal_frames(audio, self.acoustic)
-        hidden, self.state = self.runtime.model.encode(torch.from_numpy(frames)[None], self.state)
+        x = torch.from_numpy(frames)[None]
+        if self.runtime.stem is not None:
+            waveform = torch.as_tensor(audio, dtype=torch.float32)[None]
+            local, self.waveform_tail = self.runtime.stem(waveform, self.waveform_tail)
+            x = torch.cat((x, local), dim=2)
+        hidden, self.state = self.runtime.model.encode(x, self.state)
         self.segments.append(hidden)
         self.samples += len(audio)
         self.audio.append(audio.copy())
