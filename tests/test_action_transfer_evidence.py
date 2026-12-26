@@ -90,3 +90,64 @@ class AggregateEvidenceTest(unittest.TestCase):
             left = record["tables"][protocol["primary"]]["retention"][field]
             right = record["tables"][protocol["control"]]["retention"][field]
             self.assertAlmostEqual(left["fraction"] - right["fraction"], contrast["delta"])
+
+    def test_request_order_never_changes_a_decision_or_claims_shared_encoder_savings(self):
+        report = read("replay_dev")
+        protocol = read("replay")
+        data = report["result"]
+        self.assertEqual(data["implementation_sha256"], sha(ROOT / "scripts/action_transfer_replay.py"))
+        self.assertEqual(data["protocol_sha256"], sha(EXPERIMENTS / "action_transfer_replay.json"))
+        self.assertEqual(data["gate_digest"], read("support_dev")["development"]["all_gate_digest"])
+        self.assertEqual(protocol["decisions"], data["gates"])
+        self.assertLessEqual(data["max_score_error"], 1e-5)
+        self.assertEqual(data["new_encoder_runs"], 0)
+        self.assertEqual(
+            report["historical_cost_sha256"], sha(EXPERIMENTS / "action_transfer_draft_dev.json")
+        )
+        self.assertEqual(
+            protocol["support_report_sha256"], sha(EXPERIMENTS / "action_transfer_support_dev.json")
+        )
+        self.assertEqual(protocol["frozen_cost_scenarios"]["shared_continuous_encoder_incremental_us"], 0)
+        self.assertAlmostEqual(
+            data["proxy_us"], protocol["frozen_cost_scenarios"]["trigger_only_encoder_proxy_us"]
+        )
+        guard = report["guards"][-1]
+        self.assertEqual(guard["status"], 0)
+        self.assertIsNone(guard["stop"])
+        self.assertLessEqual(guard["peak_mib"], 200)
+        self.assertLess(guard["growth_mib"], 16)
+        self.assertGreaterEqual(guard["available_before_gb"], 6)
+        self.assertGreaterEqual(guard["preflight"]["seconds"], 5)
+        self.assertGreaterEqual(guard["preflight"]["free_mib"], 900)
+        self.assertEqual(guard["preflight"]["swapouts"], 0)
+        self.assertLessEqual(guard["pressure"], 2)
+        arms = data["timings"]
+        self.assertEqual(set(arms), set(protocol["cost_arms"]))
+        tables = read("support_dev")["development"]["tables"]
+        for name, arm in arms.items():
+            role = "original" if name == "base" else name.rpartition("_")[0]
+            self.assertEqual(arm["launched"], tables[role]["launched"])
+            self.assertEqual(arm["calls"], data["gates"] * protocol["passes"])
+            self.assertLessEqual(arm["unit_requests"], arm["raw_requests"])
+            self.assertLessEqual(arm["raw_requests"], data["gates"])
+            self.assertEqual(sum(part["n"] for part in arm["unit_request_subsets"].values()), data["gates"])
+        for eager, first in protocol["same_policy_pairs"]:
+            for comparator, table in [
+                (eager, "paired"),
+                (first.removesuffix("_first") + "_post", "paired_against_post"),
+            ]:
+                self.assertEqual(arms[comparator]["decision_digest"], arms[first]["decision_digest"])
+                observed = data[table][first]
+                self.assertEqual(observed["shared_stream_encoder_saved_us"], 0.0)
+                self.assertEqual(
+                    observed["skipped_requests"],
+                    arms[comparator]["unit_requests"] - arms[first]["unit_requests"],
+                )
+                self.assertAlmostEqual(
+                    observed["policy_saved_us"]["mean"], arms[comparator]["mean_us"] - arms[first]["mean_us"]
+                )
+                proxy = protocol["frozen_cost_scenarios"]["trigger_only_encoder_proxy_us"]
+                self.assertAlmostEqual(
+                    observed["trigger_only_projected_total_saved_us"]["mean"],
+                    observed["policy_saved_us"]["mean"] + observed["skipped_fraction"]["mean"] * proxy,
+                )
