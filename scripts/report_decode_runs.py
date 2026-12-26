@@ -378,6 +378,24 @@ def adapter_report(folder, expected, token_hashes):
     return report
 
 
+def factual_controls(path):
+    from policy_cases import cached_cases
+    from policy_metrics import response_scores
+
+    cases, replies = cached_cases(path)
+    scores = response_scores(cases, replies)
+    unavailable = scores["checks"]["unavailable"]
+    if len(cases) != 110 or unavailable["n"] != 6:
+        raise ValueError("Changed factual control set")
+    return {
+        "unavailable_fact_admissions": unavailable,
+        "nonempty_action_and_check": scores["nonempty_action_and_check"],
+        "metadata_or_diagnosis": scores["metadata_or_diagnosis"],
+        "action_claims": scores["action_claims"],
+        "policy_overrides": False,
+    }
+
+
 def replay_measurements(args):
     saved = read_json(LIVE.with_name("m5.json"))
     results = {
@@ -410,7 +428,7 @@ def replay_measurements(args):
         "runs": {},
         "launches": [],
     }
-    runs, scores, token_hashes = {}, {}, {}
+    runs, scores, token_hashes, factual = {}, {}, {}, {}
     plans = read_rows(args.plans)
     live = {(suite, key): digest(prompt) for suite, key, prompt, _ in replay_cases(read_json(LIVE), plans)}
     checks = scheduling_checks()
@@ -445,7 +463,9 @@ def replay_measurements(args):
         for arm in ARMS:
             run = f"{name}/{arm}"
             runs[run] = []
-            scores[run] = read_rows(folder / f"controls-{arm}/eval_final.jsonl")
+            evaluation = folder / f"controls-{arm}/eval_final.jsonl"
+            scores[run] = read_rows(evaluation)
+            factual[run] = factual_controls(evaluation)
             actions = {r["id"]: r for r in scores[run]}
             relevant = [
                 stage
@@ -488,6 +508,8 @@ def replay_measurements(args):
         group["live_and_engine"] = group_summary([r for r in rows if r["suite"] in ("live", "engine")])
         if run.startswith("prefill/"):
             group["all_replays"] = group_summary(rows)
+        else:
+            group["control"]["policy_checks"] = factual[run]
         results["groups"][run] = group
     for left, right in comparisons:
         delta = compare_rows(runs[left], runs[right])
