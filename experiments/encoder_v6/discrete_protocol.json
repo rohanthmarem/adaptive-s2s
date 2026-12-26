@@ -1,0 +1,26 @@
+{
+  "labels": "local_events_protocol.json",
+  "fit": "AMI scenario training teams only",
+  "evaluation": "validation by team, then test for the selected bundle",
+  "unit_rate_hz": 12.5,
+  "unit_delay_ticks": 2,
+  "vocabulary": 256,
+  "streams": {
+    "speech": ["speech_id"],
+    "delivery": ["delivery_id"],
+    "both": ["speech_id", "delivery_id"],
+    "continuous": ["hidden"],
+    "event": ["event_id"]
+  },
+  "metric": "average_precision",
+  "controls": ["half_window_shift", "speech", "delivery", "continuous", "both"],
+  "readout": "v6_local_events.fit, one-hot token identities, no history",
+  "event": "256 centroids on standardized square roots of five AMI-trained event probabilities, training frames only",
+  "seed": 20261226,
+  "latency": "Only 2-tick delayed states for all methods. Event labels, identity, transcripts and speaker history are excluded at inference.",
+  "scope": "Event transmission only. The supervised event code does not replace the general-purpose delivery vocabulary for emotion transfer.",
+  "sources": [
+    "https://arxiv.org/abs/2601.17085",
+    "https://aclanthology.org/2026.findings-acl.442/"
+  ]
+}

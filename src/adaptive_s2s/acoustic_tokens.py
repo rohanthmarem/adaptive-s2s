@@ -14,11 +14,39 @@ TICK_MS = SAMPLES * 1000 // RATE
 LOCAL_EVENTS = ("laugh", "filled_pause", "overlap", "reparans", "word_end")
 
 
+class EventVocabulary:
+    def __init__(self, data):
+        self.centers = data["centers"].float()
+        self.scale = data["scale"].float()
+        self.values = data["values"].float()
+        shape = (256, len(LOCAL_EVENTS))
+        if self.centers.shape != shape or self.scale.shape != shape[1:] or self.values.shape != shape:
+            raise ValueError("Expected 256 event vectors")
+        if (not self.centers.isfinite().all() or not self.scale.isfinite().all() or not (self.scale > 0).all()
+                or not ((self.values >= 0) & (self.values <= 1)).all()):
+            raise ValueError("Invalid vocabulary")
+        self.bias = -0.5 * self.centers.square().sum(1)
+
+    def encode(self, scores: torch.Tensor):
+        if scores.size(-1) != len(LOCAL_EVENTS) or not ((scores >= 0) & (scores <= 1)).all():
+            raise ValueError("Expected event probabilities")
+        normalized = scores.float().sqrt() / self.scale
+        ids = [F.linear(chunk, self.centers, self.bias).argmax(-1).byte()
+               for chunk in normalized.reshape(-1, len(LOCAL_EVENTS)).split(4096)]
+        return torch.cat(ids).reshape(scores.shape[:-1])
+
+    def decode(self, ids: torch.Tensor):
+        if ids.dtype != torch.uint8:
+            raise ValueError("Expected one byte per event code")
+        return self.values[ids.long()]
+
+
 class LocalEvents:
     def __init__(self, data: dict, sha: str, units: AcousticUnits):
         if not sha or data["encoder"] != sha or data["lag"] != units.lag or tuple(data["events"]) != LOCAL_EVENTS:
             raise ValueError("Event projection must match the encoder, unit delay and event schema")
         self.start = data["burn_in"]
+        self.vocabulary = EventVocabulary(data["vocabulary"]) if "vocabulary" in data else None
         if type(self.start) is not int or self.start < 0:
             raise ValueError("Invalid event history")
         self.weight = data["weight"].float()
@@ -102,8 +130,12 @@ class AcousticUnits:
         transcript = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
         if self.events is not None:
             start = self.events.start
-            scores = self.events.scores(hidden[start + self.lag:]).tolist()
-            for row, values in zip(rows[start:], scores, strict=True):
+            scores = self.events.scores(hidden[start + self.lag:])
+            if self.events.vocabulary is not None:
+                ids = self.events.vocabulary.encode(scores)
+                for row, code in zip(rows[start:], ids.tolist(), strict=True):
+                    row["event_id"] = code
+            for row, values in zip(rows[start:], scores.tolist(), strict=True):
                 row["event_scores"] = dict(zip(LOCAL_EVENTS, values, strict=True))
                 if row["word_index"] is not None:
                     peaks = transcript[row["word_index"]].setdefault("event_peaks", {})
