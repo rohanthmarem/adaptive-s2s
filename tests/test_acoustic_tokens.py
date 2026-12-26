@@ -1,0 +1,55 @@
+import hashlib
+
+import pytest
+import torch
+
+from adaptive_s2s.acoustic_tokens import AcousticUnits, matching_words
+from adaptive_s2s.types import Word
+
+
+def vocabulary(lag):
+    return AcousticUnits(torch.tensor([[2, 0], [-2, 0], [0, -1], [0, 1]]), torch.zeros(4), lag)
+
+
+@pytest.mark.parametrize("lag", [0, 1, 2])
+def test_target_times_and_real_availability_are_distinct(lag):
+    units = vocabulary(lag)
+    x = torch.tensor([[1, 1], [-2, 3], [3, -4], [2, 1]])
+    full = units.decode(x)
+    incremental = [t for i, frame in enumerate(x) for t in units.decode(frame[None], i)]
+    assert incremental == full
+    assert len(full) == 4 - lag
+    assert full[0].start_ms == 0 and full[-1].end_ms == (4 - lag) * 80
+    assert full[0].available_ms == (1 + lag) * 80 and full[-1].available_ms == 320
+    assert full[-2].speech_id == 0 and full[-2].delivery_id == 0
+    assert full[-1].speech_id == 0 and full[-1].delivery_id == 1
+
+
+def test_matching_uses_the_largest_overlap_and_preserves_gaps():
+    tokens = vocabulary(0).decode(torch.ones(4, 2))
+    words = [Word("yes", 0, 0.09), Word("wait", 0.11, 0.16), Word("no", 0.24, 0.3)]
+    assert matching_words(tokens, words) == [0, 1, None, 2]
+    with pytest.raises(ValueError):
+        matching_words(tokens, [Word("bad", 0.9, 0.2)])
+    with pytest.raises(ValueError):
+        matching_words(tokens[::-1], words)
+
+
+def test_histograms_ignore_pre_span_and_post_endpoint_states():
+    role = vocabulary(2)
+    hidden = torch.tensor([[[0, 0], [-1, 2], [-2, 3], [2, 1], [2, -1], [-2, 4]]])
+    valid = torch.tensor([[False, True, True, True, True, False]])
+    torch.testing.assert_close(role.histograms(hidden, valid), torch.tensor([[[1.0, 0.0], [0.5, 0.5]]]))
+    assert role.histograms(hidden[:, :1], valid[:, :1]).sum().item() == 0
+
+
+def test_units_require_the_exact_encoder_that_trained_the_projection(tmp_path):
+    encoder = tmp_path / "pretrained.pt"
+    encoder.write_bytes(b"one")
+    role = vocabulary(2)
+    torch.save(dict(units={"weight": role.weight, "bias": role.bias}, lag=2,
+                    encoder_sha=hashlib.sha256(b"one").hexdigest()), tmp_path / "units.pt")
+    assert AcousticUnits.load(encoder).lag == 2
+    encoder.write_bytes(b"two")
+    with pytest.raises(ValueError, match="same pretraining"):
+        AcousticUnits.load(encoder)

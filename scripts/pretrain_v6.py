@@ -160,12 +160,12 @@ def pretrain(args):
         print("SSL epoch", epoch, [round(v, 4) for v in values], log["elapsed"], flush=True)
         (args.out / "pretraining.json").write_text(json.dumps(log, indent=2, allow_nan=False))
         if epoch % 4 == 0 or epoch == args.pretrain_epochs:
+            torch.save({"weights": {k: v.detach().cpu().half() for k, v in encoder.state_dict().items()},
+                        "config": asdict(cfg), "seed": seed, "epoch": epoch, "pretraining": log}, out)
             if codebooks:
                 torch.save(dict(books=[b.cpu() for b in codebooks], units={k: v.detach().cpu() for k, v in heads.units.state_dict().items()},
                                 means=[c.cpu() for c in center[1:3]], scales=[s.cpu() for s in scale[1:3]],
-                                lag=args.lag, epoch=epoch), args.out / "units.pt")
-            torch.save({"weights": {k: v.detach().cpu().half() for k, v in encoder.state_dict().items()},
-                        "config": asdict(cfg), "seed": seed, "epoch": epoch, "pretraining": log}, out)
+                                lag=args.lag, epoch=epoch, encoder_sha=train_v6.digest(out)), args.out / "units.pt")
     return out
 
 
