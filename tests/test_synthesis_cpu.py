@@ -1,4 +1,5 @@
 import os
+import sys
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -6,7 +7,10 @@ import numpy as np
 import pytest
 
 from inkling_duplex.speech import KokoroOnnxVoice, OUTPUT_RATE
-from scripts.build_synthesis_cpu import ROOT, build, model_class, stage_headers
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from build_synthesis_cpu import ROOT, build, model_class, stage_headers
 
 
 def test_optional_cpu_selection_does_not_override_an_explicit_model(tmp_path, monkeypatch):
