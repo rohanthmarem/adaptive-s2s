@@ -27,3 +27,19 @@ def save(path, meta, data):
     temp.replace(path)
     temp.write_text(json.dumps({"inputs": meta, "sha": digest(path)}, sort_keys=True) + "\n")
     temp.replace(path.with_suffix(".json"))
+
+
+def continuation(directory, protocol):
+    receipt = json.loads((directory / "complete.json").read_bytes())
+    stamp = directory / "continuation.json"
+    outputs = receipt["outputs"]
+    if not receipt["job"] or outputs.get(stamp.name) != digest(stamp):
+        raise ValueError("Unverified continuation")
+    run = json.loads(stamp.read_bytes())
+    allowed = json.loads(protocol.read_bytes())["continuation"]["runs"]
+    if directory.name not in allowed or run["run"] != directory.name or run["design"] != digest(protocol):
+        raise ValueError("Unmatched continuation")
+    for name in ("pretrained.pt", "units.pt", "pretraining.json"):
+        if outputs.get(name) != digest(directory / name):
+            raise ValueError(f"Unexpected training artifact {name}")
+    return outputs["pretrained.pt"]
