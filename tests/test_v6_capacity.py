@@ -47,3 +47,10 @@ def test_capacity_does_not_hide_training_augmentation_changes(scale):
     b = a | {"name": "scale_partial232", "frozen_layers": 8, "job": "second"}
     assert scale.finetune_settings(a) == scale.finetune_settings(b)
     assert scale.finetune_settings(a) != scale.finetune_settings(b | {"gain_probability": .7})
+
+
+def test_capacity_predeclares_both_training_depths_and_weights(scale):
+    assert scale.design(False) == (["partial232", "scale_partial232"], [6, 8], .6)
+    assert scale.design(True) == (["medium232", "scale_medium232"], [3, 4], 1.0)
+    with pytest.raises(ValueError):
+        scale.design(True, {"scale_protocol": "unregistered"})

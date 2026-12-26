@@ -67,3 +67,23 @@ def test_repeated_folds_never_inflate_the_actor_sample(monkeypatch):
     assert single[1]["delta_reference_wa"] == pytest.approx(1 / 6)
     with pytest.raises(ValueError):
         aggregate(np.array([a, b]), actors[:-1])
+
+
+def test_followup_uses_each_candidates_own_parent_and_all_fold_assignments(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_paper_repeat import paired_parents
+
+    names = ["emotion2vec_base", "natural157_pretrained", "scale232_pretrained", "unit232_pretrained", "rel157_pretrained"]
+    actors = np.repeat([1, 2, 3], 4)
+    hits = np.ones((5, len(actors), len(names)), dtype=bool)
+    hits[1:, :, 2] = False
+    hits[0, :, 1] = False
+    summary = paired_parents(names, hits, actors)
+    assert summary["scale232_pretrained"]["all"]["delta_reference_wa"] == pytest.approx(-.8)
+    assert summary["scale232_pretrained"]["additional"]["delta_reference_ci95"] == pytest.approx([-1, -1])
+    assert summary["rel157_pretrained"]["all"]["delta_reference_wa"] == pytest.approx(.2)
+    assert summary["rel157_pretrained"]["additional"]["delta_reference_wa"] == 0
+    with pytest.raises(ValueError, match="matched"):
+        paired_parents(names[:-2], hits[:, :, :-2], actors)
+    with pytest.raises(ValueError, match="folds"):
+        paired_parents(names, hits[:4], actors)

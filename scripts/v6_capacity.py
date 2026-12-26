@@ -8,6 +8,8 @@ import numpy as np
 REPORTS = Path("experiments/encoder_v6")
 DESIGN = REPORTS / "scale_protocol.json"
 SPEC = json.loads(DESIGN.read_text())
+EXTENSION = REPORTS / "scale_followup.json"
+EXTRA = json.loads(EXTENSION.read_text())
 BASE = json.loads((REPORTS / "protocol.json").read_text())
 SEEDS = SPEC["development"]["seeds"]
 PARTS = ("cremad", "ravdess")
@@ -104,28 +106,40 @@ def load_arm(work, family, source, frozen, rows):
     return pretrain, settings[0], stats, scores
 
 
-def run(work):
+def design(extended, extension=EXTRA):
+    if extended and extension["scale_protocol"] != digest(DESIGN):
+        raise ValueError("Changed capacity protocol")
+    depth = (extension if extended else SPEC)["development"]
+    return depth["arms"], depth["frozen_layers"], depth.get("listener_weight", .6)
+
+
+def run(work, extended=False):
     data = json.loads(Path(BASE["split_source"]).read_text())
     rows = [r for r in data if r["fold"] in BASE["speaker_disjoint"]["development"]]
-    arms = SPEC["development"]["arms"]
+    arms, depth, weight = design(extended)
     models = [SPEC["reference"], SPEC["candidate"]]
     p, q = [load_arm(work, arm, model, fixed, rows)
-            for arm, model, fixed in zip(arms, models, SPEC["development"]["frozen_layers"], strict=True)]
+            for arm, model, fixed in zip(arms, models, depth, strict=True)]
     match(p[0], q[0])
+    if p[1]["recipe"]["listener_weight"] != weight:
+        raise ValueError("Undeclared listener loss")
     if p[1] != q[1] or p[2]["fingerprint"] != q[2]["fingerprint"]:
         raise ValueError("Fine-tuning differs beyond capacity and freeze depth")
     if not p[2]["params"] <= SPEC["sizing"]["max_deploy_parameters"] < q[2]["params"]:
         raise ValueError("Expected a budgeted model and one experimental model")
     results = paired(rows, p[3], q[3], BASE["paper_style"]["seed"])
-    return {"protocol": digest(DESIGN), "split": "validation", "seeds": SEEDS, "aggregation": "mean_seed_correctness",
+    return {"protocol": digest(DESIGN), "extension": digest(EXTENSION) if extended else None,
+            "listener_weight": weight, "split": "validation", "seeds": SEEDS, "aggregation": "mean_seed_correctness",
                 "resampling": "paired_speakers_within_corpus", "scores": results, "arms": {arms[0]: p[2], arms[1]: q[2]}}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", type=Path, default=Path("out/encoder_v6"))
-    parser.add_argument("--out", type=Path, default=REPORTS / "capacity.json")
+    parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    report = run(args.work)
-    args.out.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n")
+    report = run(args.work, args.extended)
+    output = args.out or REPORTS / ("capacity_medium.json" if args.extended else "capacity.json")
+    output.write_text(json.dumps(report, allow_nan=False, indent=2) + "\n")
     print(report["scores"])

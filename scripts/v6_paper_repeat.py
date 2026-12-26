@@ -11,6 +11,8 @@ from v6_paper_track import REFERENCE, paired, validate
 
 PROTOCOL = Path("experiments/encoder_v6/repeat_protocol.json")
 SPEC = json.loads(PROTOCOL.read_text())
+EXTENSION = PROTOCOL.with_name("scale_followup.json")
+EXTRA = json.loads(EXTENSION.read_text())
 ROOT = WORK / "paper"
 SEEDS = [SPEC["first_observed"], *SPEC["additional_fold_seeds"]]
 
@@ -48,6 +50,23 @@ def repeat(model):
                 raise ValueError("Encoder changed")
 
 
+def paired_parents(names, hits, actors):
+    if digest(PROTOCOL) != EXTRA["repeat_protocol"]:
+        raise ValueError("Changed repeat protocol")
+    if hits.shape != (len(SEEDS), len(actors), len(names)):
+        raise ValueError("Incomplete repeated folds")
+    comparisons = {}
+    for child, parent in EXTRA["parents"].items():
+        if child not in names:
+            continue
+        if parent not in names:
+            raise ValueError(f"Expected matched control {parent}")
+        matched = hits[:, :, [names.index(parent), names.index(child)]]
+        estimates = {key: aggregate(matched[start:], actors)[1] for key, start in (("all", 0), ("additional", 1))}
+        comparisons[child] = {"reference": parent, **estimates}
+    return comparisons
+
+
 def summarize(names, mode):
     scores = {name: [] for name in names}
     hits, hashes = [], {}
@@ -73,8 +92,11 @@ def summarize(names, mode):
               "head": expected[1], "models": {}}
     for name, item in scores.items():
         report["models"][name] = {"fingerprint": hashes[name], "by_fold_seed": dict(zip(SEEDS, item, strict=True))}
+    matrix = np.stack(hits)
+    if set(names) & EXTRA["parents"].keys():
+        report["matched"] = paired_parents(names, matrix, actors)
     for key, start in (("all", 0), ("additional", 1)):
-        estimates = aggregate(np.stack(hits[start:]), actors)
+        estimates = aggregate(matrix[start:], actors)
         for name, ci in zip(names, estimates, strict=True):
             avg = {k: float(np.mean([x[k] for x in scores[name][start:]])) for k in ("WA", "UA", "WF1")}
             report["models"][name][key] = {**avg, **ci}
@@ -84,7 +106,7 @@ def summarize(names, mode):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("names", nargs="+", choices=[REFERENCE, *SPEC["candidates"]])
+    cli.add_argument("names", nargs="+", choices=[REFERENCE, *SPEC["candidates"], *EXTRA["parents"]])
     cli.add_argument("--out", type=Path)
     args = cli.parse_args()
     torch.set_num_threads(1)
@@ -92,6 +114,8 @@ if __name__ == "__main__":
         if args.names[0] != REFERENCE or len(args.names) < 2 or len(set(args.names)) != len(args.names):
             raise ValueError("Expected reference and distinct candidates")
         report = {"protocol": digest(PROTOCOL), **{k: summarize(args.names, k) for k in SPEC["splits"]}}
+        if EXTRA["parents"].keys() & set(args.names):
+            report["extension"] = digest(EXTENSION)
         args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     else:
         for name in args.names:
