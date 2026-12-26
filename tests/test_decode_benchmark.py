@@ -51,6 +51,16 @@ def test_cache_single_slot_and_warmup(tmp_path):
         server_command(args)
 
 
+def test_reference_distinguishes_original_layout_from_lower_metal_run(tmp_path):
+    args = server_args(tmp_path, "reference")
+    assert args.reference_cpu_layers == 20
+    for count in (20, 24):
+        args.reference_cpu_layers = count
+        command = server_command(args)
+        assert command[command.index("--n-cpu-moe") + 1] == str(count)
+        assert "--moe-cache-mib" not in command and "-ot" not in command
+
+
 def test_resident_profile_does_not_silently_switch_quantizations(tmp_path):
     args = server_args(tmp_path, "resident")
     command = server_command(args)

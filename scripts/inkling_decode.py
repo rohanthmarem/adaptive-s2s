@@ -93,6 +93,13 @@ def add_server_options(parser):
         "--cache-mib", type=int, help="Expert cache size in MiB, 1024 in loop mode or 4096 in cache mode."
     )
     parser.add_argument(
+        "--reference-cpu-layers",
+        type=int,
+        choices=range(20, 25),
+        default=20,
+        help="Force more experts to CPU on the older reference build (default 20, its NVFP4 fallback).",
+    )
+    parser.add_argument(
         "--loop-layers",
         type=int,
         choices=range(1, 13),
@@ -163,7 +170,7 @@ def server_command(args):
             str(cache_mib),
         ]
     elif args.profile == "reference":
-        command.extend(["--n-cpu-moe", "20"])
+        command.extend(["--n-cpu-moe", str(args.reference_cpu_layers)])
     return command
 
 
