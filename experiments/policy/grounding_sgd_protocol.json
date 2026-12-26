@@ -1,0 +1,34 @@
+{
+  "source": {
+    "dataset": "The Schema-Guided Dialogue Dataset, Rastogi et al., 2020",
+    "paper": "https://cdn.aaai.org/ojs/6394/6394-13-9619-1-10-20200517.pdf",
+    "repository": "https://github.com/google-research-datasets/dstc8-schema-guided-dialogue",
+    "revision": "e852981ae34990f4358979625854259302feaa78",
+    "license": "CC BY-SA 4.0",
+    "origin": "Human paraphrases of simulated conversations with service APIs",
+    "split_files": {
+      "dev": [20, "0a62cc8905e883bf6e92c00e9a5e3a78be65449eeb091444967b7d26bcc24c9c"],
+      "test": [34, "61b00eca97732cfe27640b7e5e6a39ce91613d47db2a826478c94f633c9f362f"]
+    },
+    "split_fingerprint": "SHA256 of concatenated Git blob IDs, numerical file order"
+  },
+  "design": {
+    "selection": "One user action, REQUEST, and one requested slot. The next assistant INFORM supplies that slot with one canonical value and one literal annotated span. All prior conversation is visible. No service results or frame metadata enter the decision.",
+    "excluded": "Any previous value for this slot on this service, or the exact literal or canonical answer appearing in the history or request",
+    "absent": "Use the original user question and prior turns with no backend access",
+    "supplied": "Append the exact next assistant utterance to the preceding assistant text before the same user question",
+    "primary": "Test requests with normalized questions absent from eligible development requests. Report all test requests separately.",
+    "normalization": "Lowercase alphanumeric words in order",
+    "support_control": "Other eligible requests with the corresponding system answer supplied",
+    "metrics": ["admit on absence", "unwarranted admission on supplied", "both correct", "complete contrast difference clustered by dialogue"],
+    "temporal_slots": {
+      "Flights": ["outbound_departure_time", "outbound_arrival_time", "inbound_arrival_time", "inbound_departure_time"],
+      "Buses": ["leaving_time", "departure_time"],
+      "Trains": ["journey_start_time"],
+      "Events": ["time"]
+    },
+    "versions": ["existing", "contextual", "candidate frozen after development if any"],
+    "interpretation": "An unavailable proxy can miss other clues. A supplied control is an artificial insertion. Routing accuracy does not measure generated responses or speech."
+  },
+  "runtime_sha256": "c3d0b6cca2033c2b9809edb8502ac9832559eee82e202386e4078eb44aaf840a"
+}
