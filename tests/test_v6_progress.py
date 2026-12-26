@@ -313,3 +313,13 @@ def test_map_test_panels_require_same_locked_pairs_and_epoch(report):
         arm["duration"]["pairs"] -= 1
     with pytest.raises(ValueError):
         report.held_map_sections(bridge, answers)
+
+
+def test_confidence_chart_shows_unmarked_transfer_cost(report):
+    source = report.read("confidence")
+    data = {r["id"]: r for r in report.confidence_section(source)["rows"]}
+    assert data["gap"]["values"][:2] == [24 / 69, 1 / 129]
+    assert data["max"]["values"][:2] == [36 / 69, 20 / 129]
+    source["unseen_text"]["evidence"]["cut"] = 0
+    with pytest.raises(ValueError):
+        report.confidence_section(source)

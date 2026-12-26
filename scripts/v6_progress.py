@@ -512,6 +512,24 @@ def focus_section(doc):
             "metrics": ["Balanced", "Distinct", "Tie", "Same script", "Different speakers", "Marked word"]}
 
 
+def confidence_section(doc):
+    labels = {"gap": "Top two · gap", "max": "Top score", "odds": "Top two · odds",
+              "evidence": "All other words", "single": "Exactly one"}
+    points = []
+    for key, label in labels.items():
+        fit, trial = doc["calibration"]["arms"][key], doc["unseen_text"][key]
+        if ((fit["requested"], fit["unmarked"], fit["baseline_fires"]) != (527, 193, 8)
+                or (trial["requested"], trial["unmarked"]) != (69, 129)
+                or trial["cut"] != fit["cut"]):
+            raise ValueError("Unmatched emphasis thresholds or examples")
+        values = [trial["correct_calls"] / trial["requested"], trial["baseline_fires"] / trial["unmarked"],
+                  fit["correct_calls"] / fit["requested"], fit["correct_calls"] / fit["requested_calls"]]
+        detail = f'{trial["correct_calls"]} / 69 · {trial["baseline_fires"]} / 129'
+        points.append(row(key, values, detail=detail, label=label))
+    return {"id": "confidence", "label": "Cue selection", "rows": points,
+            "metrics": ["Marked · hits", "Unmarked · alerts ↓", "Fit · hits", "Fit · precision"]}
+
+
 def long_sections(data):
     ids = {"turn": "Full history", "cap128": "Trim after 10.24 s",
            "rolling": "1.28 s stride", "stride32": "2.56 s stride"}
@@ -726,7 +744,7 @@ SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "linear", "fine"),
     "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
-    "Words": ("focus", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
+    "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app"),
@@ -748,7 +766,8 @@ def panels():
     for key, file, title in [("feedback", "feedback117", "AMI replies"), ("transfer", "feedback_icsi", "ICSI replies")]:
         if (ROOT / (file + ".json")).exists():
             result.append(feedback_section(key, file, title))
-    result.extend([focus_section(read("focus")), packed_section(read("focus_pipeline")),
+    result.extend([focus_section(read("focus")), confidence_section(read("confidence")),
+                   packed_section(read("focus_pipeline")),
                    *reversed(timing_sections(read("alignment_transfer"))),
                    *long_sections(read("long_dev157")), packet_section(read("packet_dev157")),
                    *listener_sections(read("pragsim")), *control_sections(read("pragsim_controls")),
