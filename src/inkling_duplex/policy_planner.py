@@ -12,6 +12,12 @@ from .policy import ReplyPlan, ReplyTurn, final_cue
 from .policy_acoustics import FinalSpan
 
 _WORDS = re.compile(r"[a-z]+(?:'[a-z]+)?|[0-9]+")
+_PREAMBLE = re.compile(
+    r"^(?:(?:sorry|excuse me|well|oh|uh|um|actually|but|"
+    r"i (?:don['’]?t|do not) know|i(?:['’]?m| am) not sure)[,.;:!-]* )+",
+    re.IGNORECASE,
+)
+_RESERVED = re.compile(r"\b(?:quote|verbatim|word for word|exact words|no thanks|no thank you|not ready)\b")
 _WORD_CLASSES = {
     "filler": frozenset(["um", "er", "uh", "erm", "ah", "oh", "hmm"]),
     "question": frozenset(["how", "what", "where", "why", "which", "when", "who"]),
@@ -67,6 +73,23 @@ def voice_features(text: str, cue_suffix: str, span: FinalSpan | None = None) ->
     return {f"{k}:{tags[k]}": 1.0 for k in _CUE_VALUES}
 
 
+def planner_guard(turn: ReplyTurn, history: Sequence[str]) -> ReplyPlan | None:
+    if protected := turn.protected(history):
+        return protected
+    remainder = _PREAMBLE.sub("", turn.clean)
+    if remainder != turn.clean and (request := ReplyTurn.parse(remainder).protected(history)):
+        if request.action == "confirm":
+            return turn.plan("plain")
+        return turn.plan(request.action, request.direct_reply)
+    if "?" in turn.clean or _RESERVED.search(turn.words):
+        return turn.plan("plain")
+    for fragment in re.split(r"[,;.!]|\b(?:but|however)\b", remainder, flags=re.IGNORECASE):
+        words = re.sub(r"^(?:maybe|perhaps) ", "", ReplyTurn.parse(fragment).words)
+        if words and words != turn.words and ReplyTurn(words, words).protected(history):
+            return turn.plan("plain")
+    return None
+
+
 @dataclass(frozen=True)
 class LinearScore:
     bias: float
@@ -120,7 +143,7 @@ class ReplyPlanner:
         if mode not in ("fused", "text", "none"):
             raise ValueError(f"Unknown planner mode {mode}")
         turn = ReplyTurn.parse(text)
-        if protected := turn.protected(history):
+        if protected := planner_guard(turn, history):
             return protected
         if mode == "none":
             return turn.plan("plain")

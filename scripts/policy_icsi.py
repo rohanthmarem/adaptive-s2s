@@ -141,6 +141,19 @@ def recording_rows(directory, meeting, rows, model, q):
         }
 
 
+def read_icsi(data, inputs, name):
+    path = data / f"icsi_{name}.jsonl"
+    if digest(path) != inputs[name]["sha256"]:
+        raise ValueError("Unexpected ICSI observations")
+    rows = [json.loads(l) for l in path.read_text().splitlines()]
+    if len(rows) != inputs[name]["n"] or len({r["key"] for r in rows}) != len(rows):
+        raise ValueError("Invalid ICSI observation count")
+    for r in rows:
+        if r["annotation"] not in TAGS or int(r["annotation"] != "s^aa") != r["target"]:
+            raise ValueError("Invalid ICSI label")
+    return rows
+
+
 def main():
     import torch
 

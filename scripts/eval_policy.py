@@ -20,6 +20,7 @@ from policy_cases import (
     live_cases,
     phase5_cases,
     planner_cases,
+    planner_compounds,
     planner_controls,
     speech_cases,
     swap_cues,
@@ -49,6 +50,15 @@ PLANNER_MODES = {
     "planner_none": "none",
     "planner_swapped": "fused",
 }
+PLANNER_SUITES = (
+    "ami",
+    "ami_all",
+    "icsi",
+    "icsi_audio",
+    "planner_controls",
+    "planner_compounds",
+    "planner_focus",
+)
 
 ARMS = (
     "raw",
@@ -322,6 +332,10 @@ def score_arms(cases, rows):
                     "n": len(outputs[arm]),
                     "reply_changed": sum(reply != aligned[k] for k, reply in outputs[arm].items()),
                 }
+    if "text" in outputs and any(c.check for c in cases):
+        for arm in ("planner", "planner_text", "planner_none"):
+            if arm in outputs:
+                summary[arm]["minus_text"] = paired_effect(cases, outputs["text"], outputs[arm])
     return summary
 
 
@@ -333,14 +347,39 @@ def local_server_url(value):
     return value
 
 
-def suite_cases(args):
-    if args.suite in ("ami", "ami_all"):
-        from policy_ami import evaluation_rows
+def planner_examples(suite, directory):
+    from policy_ami import block_templates, evaluation_rows, read_rows
+    from policy_icsi import read_icsi
 
-        complete, novel = evaluation_rows(args.planner_data)
-        return planner_cases(novel if args.suite == "ami" else complete)
+    cases = []
+    if suite in ("ami", "ami_all", "planner_focus"):
+        complete, novel = evaluation_rows(directory)
+        cases.extend(planner_cases(complete if suite == "ami_all" else novel))
+    if suite in ("icsi", "icsi_audio", "planner_focus"):
+        manifest = json.loads((directory / "icsi_inputs.json").read_text())
+        if suite == "icsi_audio":
+            rows = [r for r in read_icsi(directory, manifest, "audio") if not r["overlap"]]
+        else:
+            full = read_icsi(directory, manifest, "text")
+            rows = [r | {"cue": ""} for r in block_templates(read_rows(directory, "train"), full)]
+        cases.extend(planner_cases(rows, "icsi"))
+    if suite == "planner_focus":
+        model = frozen_planner()
+        cases = [
+            c
+            for c in cases
+            if any(model.plan(c.text, cue).action == "tentative" for cue in (c.cue, c.swapped_cue, ""))
+        ]
+    return cases
+
+
+def suite_cases(args):
     if args.suite == "planner_controls":
         return planner_controls()
+    if args.suite == "planner_compounds":
+        return planner_compounds()
+    if args.suite in PLANNER_SUITES:
+        return planner_examples(args.suite, args.planner_data)
     if args.suite == "speech":
         return speech_cases(args.data)
     if args.suite == "live":
@@ -376,9 +415,7 @@ def main():
             "controls",
             "live",
             "speech",
-            "ami",
-            "ami_all",
-            "planner_controls",
+            *PLANNER_SUITES,
         ),
         default="canary",
     )
@@ -396,7 +433,9 @@ def main():
         offline(args)
         return
     if args.arms is None:
-        if args.suite in ("ami", "ami_all", "planner_controls"):
+        if args.suite == "icsi":
+            args.arms = ("text", "planner_none", "planner_text")
+        elif args.suite in PLANNER_SUITES:
             args.arms = ("text", "policy", *PLANNER_MODES)
         else:
             args.arms = SPEECH_ARMS if args.suite == "speech" else ARMS[:5]

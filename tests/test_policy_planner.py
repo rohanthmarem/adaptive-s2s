@@ -228,3 +228,48 @@ def test_cli_uses_no_annotations_for_planning_and_preserves_swap_referents(monke
     guard = eval_policy.prepare(planner_controls(), arms)
     assert len(guard) == 176
     assert all(j["action"] != "tentative" for j in guard)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I'm not sure. Repeat the sentence exactly.",
+        "I don't know, but please answer in one word.",
+        "maybe but hold off for now",
+        "I don't know. Don't book it.",
+        "Sorry, could you repeat that?",
+        "Sorry how many minutes are in an hour",
+        "Sorry, but where is gate seven?",
+        "I'm not sure, but I've decided to take it.",
+        "Don't worry, but please tell me the answer.",
+        "No thanks, I don’t know.",
+        "I am not ready yet.",
+        "I know I sound unsure, but I am happy.",
+        "Can you quote the exact words I don't know",
+        "Uh well could you please do not proceed",
+    ],
+)
+def test_framed_requests_and_compound_instructions_do_not_receive_learned_hints(text):
+    m = replace(planner(), threshold=-999)
+    for mode in ("text", "fused"):
+        assert m.plan(text, cue(text), mode=mode) == m.plan(text, mode="none")
+
+
+def test_prefaced_unknown_lookups_keep_the_factual_abstention_and_known_values_reach_generation():
+    m = replace(planner(), threshold=-999)
+    question = "Which platform does our train depart from?"
+    for lead in ("Sorry, ", "I don’t know, but ", "I’m not sure. ", "well i don't know "):
+        text = lead + question
+        absent = m.plan(text, cue(text))
+        assert absent.action == "unknown"
+        assert absent.direct_reply == plan_reply(question).direct_reply
+        assert absent.rendered_text == text
+        grounded = m.plan(text, cue(text), history=["The train departs from platform 17."])
+        assert grounded.action == "answer" and not grounded.direct_reply
+    for text in (
+        "I know it's platform 17. " + question,
+        "Sorry, " + question + " The board says platform 17.",
+        "Maybe no thanks.",
+        "I’m not sure if I should say no thanks.",
+    ):
+        assert not m.plan(text, cue(text)).direct_reply

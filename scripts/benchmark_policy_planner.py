@@ -9,13 +9,18 @@ from pathlib import Path
 
 import numpy as np
 from policy_ami import DEST, donors, evaluation_rows, rebind, swap_groups
-from policy_cases import planner_controls
+from policy_cases import planner_compounds, planner_controls
 from policy_metrics import check_reply
 from sklearn.metrics import average_precision_score, roc_auc_score
 from train_policy_planner import ARTIFACT, BLOCKED
 
 from inkling_duplex.policy import ReplyTurn, plan_reply
-from inkling_duplex.policy_planner import ReplyPlanner, tokens, voice_features
+from inkling_duplex.policy_planner import (
+    ReplyPlanner,
+    planner_guard,
+    tokens,
+    voice_features,
+)
 
 HINTS = {"tentative", "mixed", "flexible", "clarify"}
 
@@ -103,9 +108,11 @@ def predict(rows, m):
         bare = m.plan(text, cue, mode="none")
         first = m.plan(text, cue, mode="text")
         fused = m.plan(text, cue)
-        if bare != plan_reply(text) or first != m.plan(text):
+        turn = ReplyTurn.parse(text)
+        constraint = planner_guard(turn, ())
+        if bare != (constraint or turn.plan("plain")) or first != m.plan(text):
             raise ValueError("No-hint or missing-audio mismatch")
-        guarded = ReplyTurn.parse(text).protected(()) is not None
+        guarded = constraint is not None
         voice = voice_features(text, cue)
         if (guarded and fused != bare) or (not voice and first != fused):
             raise ValueError("A missing cue or protected request changed a decision")
@@ -206,16 +213,21 @@ def benchmark(rows, m):
     }
 
 
-def conflicts(model):
-    cases = planner_controls()
+def conflicts(model, cases):
     guarded = changed = direct = passed = would_hint = 0
+    before_text = before_fused = after_text = 0
     actions = Counter()
     for case in cases:
         text = case.text
         history = [s for _, s in case.history]
         cue = case.cue
         plan = model.plan(text, cue, history=history)
-        guarded += int(ReplyTurn.parse(text).protected(history) is not None)
+        turn = ReplyTurn.parse(text)
+        initial = turn.protected(history)
+        guarded += int(planner_guard(turn, history) is not None)
+        before_text += int(initial is None and model.score(text) >= model.threshold)
+        before_fused += int(initial is None and model.score(text, cue) >= model.threshold)
+        after_text += int(model.plan(text, history=history, mode="text").action in HINTS)
         changed += int(plan != model.plan(text, history=history, mode="none"))
         would_hint += int(model.score(text, cue) >= model.threshold)
         actions[plan.action] += 1
@@ -227,6 +239,8 @@ def conflicts(model):
         "protected": guarded,
         "changed": changed,
         "would_hint_without_guard": would_hint,
+        "prefix_guard_only": {"text": before_text, "fused": before_fused},
+        "text_hints": after_text,
         "actions": dict(actions),
         "direct": direct,
         "direct_passed": passed,
@@ -254,7 +268,8 @@ def main():
         "negative": ["POS"],
         "primary_novel_exchange": benchmark(novel, planner),
         "secondary_all": benchmark(complete, planner),
-        "controls": conflicts(planner),
+        "controls": conflicts(planner, planner_controls()),
+        "compound_regression": conflicts(planner, planner_compounds()),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, allow_nan=False, sort_keys=True) + "\n")

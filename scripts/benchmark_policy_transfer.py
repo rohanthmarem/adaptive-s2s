@@ -15,7 +15,7 @@ from benchmark_policy_planner import (
     swapped,
 )
 from policy_ami import DEST, block_templates, disjoint, read_rows
-from policy_icsi import ARCHIVE_SHA256, TAGS, digest
+from policy_icsi import ARCHIVE_SHA256, digest, read_icsi
 from train_policy import clustered_delta
 from train_policy_planner import ARTIFACT
 
@@ -140,19 +140,6 @@ def acoustic_metrics(rows, model, centers, *, with_swaps=True):
         measures["same_speaker_length_bucket"] = swapped(rows, model, p)
         measures["same_speaker_exact_length"] = swapped(rows, model, p, exact_count=True)
     return measures
-
-
-def read_icsi(data, inputs, name):
-    path = data / f"icsi_{name}.jsonl"
-    if digest(path) != inputs[name]["sha256"]:
-        raise ValueError("Unexpected ICSI observations")
-    rows = [json.loads(l) for l in path.read_text().splitlines()]
-    if len(rows) != inputs[name]["n"] or len({r["key"] for r in rows}) != len(rows):
-        raise ValueError("Invalid ICSI observation count")
-    for r in rows:
-        if r["annotation"] not in TAGS or int(r["annotation"] != "s^aa") != r["target"]:
-            raise ValueError("Invalid ICSI label")
-    return rows
 
 
 def transfer(data, planner):

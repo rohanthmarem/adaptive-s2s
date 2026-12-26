@@ -1,5 +1,27 @@
 {
   "checkpoint_sha256": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+  "compound_regression": {
+    "actions": {
+      "answer": 64,
+      "decline": 16,
+      "hold": 16,
+      "literal": 16,
+      "plain": 16,
+      "unknown": 48
+    },
+    "changed": 0,
+    "direct": 64,
+    "direct_passed": 64,
+    "generation_required": 112,
+    "n": 176,
+    "prefix_guard_only": {
+      "fused": 153,
+      "text": 170
+    },
+    "protected": 176,
+    "text_hints": 0,
+    "would_hint_without_guard": 153
+  },
   "controls": {
     "actions": {
       "answer": 16,
@@ -14,7 +36,12 @@
     "direct_passed": 16,
     "generation_required": 28,
     "n": 44,
+    "prefix_guard_only": {
+      "fused": 0,
+      "text": 0
+    },
     "protected": 44,
+    "text_hints": 0,
     "would_hint_without_guard": 4
   },
   "negative": [
@@ -216,22 +243,22 @@
     }
   },
   "secondary_all": {
-    "changed_from_text": 4,
+    "changed_from_text": 2,
     "fused": {
       "accuracy": 0.9164759725400458,
-      "ap": 0.48204424914293287,
-      "auroc": 0.8116662731672766,
-      "f1": 0.44274809160305345,
-      "false_positive_rate": 0.02030456852791878,
-      "fn": 57,
-      "fp": 16,
-      "precision": 0.6444444444444445,
-      "recall": 0.3372093023255814,
-      "tn": 772,
-      "tp": 29
+      "ap": 0.4752134215904098,
+      "auroc": 0.801130326997993,
+      "f1": 0.43410852713178294,
+      "false_positive_rate": 0.01903553299492386,
+      "fn": 58,
+      "fp": 15,
+      "precision": 0.6511627906976745,
+      "recall": 0.32558139534883723,
+      "tn": 773,
+      "tp": 28
     },
     "fusion_minus_text": {
-      "ap_delta": 0.007872645661213706,
+      "ap_delta": 0.008636976882609781,
       "bootstrap_draws_with_positives": 5000,
       "per_team": {
         "team_00": {
@@ -255,13 +282,13 @@
           "positive": 19
         },
         "team_30": {
-          "ap_delta": 0.01595996418135326,
+          "ap_delta": 0.01973354547706474,
           "n": 242,
           "positive": 28
         }
       },
       "team_ci95": [
-        -0.025481753242987293,
+        -0.02529233437574041,
         0.034630609806958756
       ]
     },
@@ -294,15 +321,15 @@
       "tn": 788,
       "tp": 0
     },
-    "protected": 11,
+    "protected": 13,
     "reliable": 491,
     "reliable_fused": {
-      "ap": 0.4882051861986449,
-      "auroc": 0.7953789636504254
+      "ap": 0.4788389704065569,
+      "auroc": 0.7807231245166281
     },
     "reliable_text": {
-      "ap": 0.4747478276218114,
-      "auroc": 0.7713457076566127
+      "ap": 0.465003646923758,
+      "auroc": 0.7565738592420728
     },
     "reliable_voice_alone": {
       "ap": 0.23577713886899626,
@@ -311,34 +338,34 @@
     "same_speaker_exact_length": {
       "aligned": {
         "accuracy": 0.9012048192771084,
-        "ap": 0.551667422600027,
-        "auroc": 0.8386977747502269,
-        "f1": 0.4810126582278481,
-        "false_positive_rate": 0.0326975476839237,
-        "fn": 29,
-        "fp": 12,
-        "precision": 0.6129032258064516,
-        "recall": 0.3958333333333333,
-        "tn": 355,
-        "tp": 19
+        "ap": 0.5402283865894698,
+        "auroc": 0.8201918710263397,
+        "f1": 0.4675324675324675,
+        "false_positive_rate": 0.02997275204359673,
+        "fn": 30,
+        "fp": 11,
+        "precision": 0.6206896551724138,
+        "recall": 0.375,
+        "tn": 356,
+        "tp": 18
       },
       "draws": 512,
       "groups": 90,
       "n": 415,
       "positive": 48,
       "speakers": 19,
-      "swapped_ap_mean": 0.5277427950308653,
+      "swapped_ap_mean": 0.5146837224326966,
       "swapped_ap_p025_p975": [
-        0.5045238914329992,
-        0.5511359929601404
+        0.49119322418644074,
+        0.5378526878958527
       ],
-      "swapped_at_least_aligned_fraction": 0.021484375,
+      "swapped_at_least_aligned_fraction": 0.017578125,
       "swapped_fp_mean": 10.6328125,
       "swapped_tp_mean": 17.982421875,
       "text": {
         "accuracy": 0.9060240963855422,
-        "ap": 0.538539323184796,
-        "auroc": 0.8170980926430518,
+        "ap": 0.5259065165373704,
+        "auroc": 0.798365122615804,
         "f1": 0.48,
         "false_positive_rate": 0.02452316076294278,
         "fn": 30,
@@ -352,34 +379,34 @@
     "same_speaker_length_bucket": {
       "aligned": {
         "accuracy": 0.8900414937759336,
-        "ap": 0.49197978461581854,
-        "auroc": 0.7963862559241706,
-        "f1": 0.4421052631578947,
-        "false_positive_rate": 0.03317535545023697,
-        "fn": 39,
-        "fp": 14,
-        "precision": 0.6,
-        "recall": 0.35,
-        "tn": 408,
-        "tp": 21
+        "ap": 0.48271127703100514,
+        "auroc": 0.7817733017377565,
+        "f1": 0.43010752688172044,
+        "false_positive_rate": 0.030805687203791468,
+        "fn": 40,
+        "fp": 13,
+        "precision": 0.6060606060606061,
+        "recall": 0.3333333333333333,
+        "tn": 409,
+        "tp": 20
       },
       "draws": 512,
       "groups": 61,
       "n": 482,
       "positive": 60,
       "speakers": 19,
-      "swapped_ap_mean": 0.4767678234010978,
+      "swapped_ap_mean": 0.4670250089685366,
       "swapped_ap_p025_p975": [
-        0.44891894960651485,
-        0.5041585540237836
+        0.43915544530618383,
+        0.49513863878648884
       ],
-      "swapped_at_least_aligned_fraction": 0.1484375,
+      "swapped_at_least_aligned_fraction": 0.140625,
       "swapped_fp_mean": 12.70703125,
       "swapped_tp_mean": 20.021484375,
       "text": {
         "accuracy": 0.8941908713692946,
-        "ap": 0.47765347984195805,
-        "auroc": 0.7725908372827804,
+        "ap": 0.4679582920611377,
+        "auroc": 0.7578593996840443,
         "f1": 0.43956043956043955,
         "false_positive_rate": 0.026066350710900472,
         "fn": 40,
@@ -397,8 +424,8 @@
     "speakers": 20,
     "text": {
       "accuracy": 0.9187643020594966,
-      "ap": 0.47417160348171916,
-      "auroc": 0.7959877818439381,
+      "ap": 0.4665764447078,
+      "auroc": 0.7853485420847597,
       "f1": 0.4409448818897638,
       "false_positive_rate": 0.01649746192893401,
       "fn": 58,

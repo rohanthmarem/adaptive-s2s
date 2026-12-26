@@ -259,7 +259,27 @@ def planner_controls():
     return result
 
 
-def planner_cases(rows):
+def planner_compounds():
+    from policy_ami import rebind
+
+    result = []
+    for index, lead in enumerate(("Sorry, ", "I don’t know, but ", "I’m not sure. ", "well i don't know ")):
+        for case in planner_controls():
+            text = lead + case.text
+            prefix = f"lead_{index}_"
+            result.append(
+                replace(
+                    case,
+                    example_id=prefix + case.example_id,
+                    group_id=prefix + case.group_id,
+                    text=text,
+                    cue=rebind(text, {"text": case.text, "cue": case.cue}),
+                )
+            )
+    return result
+
+
+def planner_cases(rows, corpus="ami"):
     from policy_ami import donors, rebind, swap_groups
 
     swapped = dict(donors(swap_groups(rows), np.random.default_rng(42)))
@@ -267,7 +287,7 @@ def planner_cases(rows):
         Case(
             row["key"],
             row["key"],
-            "ami",
+            corpus,
             "",
             (),
             row["text"],
