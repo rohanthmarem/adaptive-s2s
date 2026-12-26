@@ -1,0 +1,58 @@
+{
+  "tml_renderers": "0.5.2",
+  "gguf_template_sha256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc",
+  "gguf_presets": {
+    "none": 0.0,
+    "minimal": 0.1,
+    "low": 0.2,
+    "medium": 0.7,
+    "high": 0.9,
+    "xhigh": 0.99,
+    "max": 0.99
+  },
+  "inputs_per_effort": 114,
+  "unique_efforts": 6,
+  "ordered_input_ids_sha256": {
+    "0.0": "8bd84d0152164e6235d48ac5f73caed1426cef1020aedcb8898e1bf953f2699b",
+    "0.1": "89c05f554f7e3d775bccd3d380c13324b5e78d970bc58874741af22cff173607",
+    "0.2": "9eefeec700a1c86391389633978c7e376471f61e6a238d6a087cf2a8818d38de",
+    "0.7": "89cca457c9bbb14aaf62d2fbe09d9e33660721f6eeacdffe3081fc4f5746080d",
+    "0.9": "5c1a4e37fdd0e1071716b6c338e74c02d955e6e2d75101f808dee1d4850c96b4",
+    "0.99": "63c49fde7acd56ce0e26461269566942ec7ddd6f06ff9afc84c3a53a43948806"
+  },
+  "special_tokens": {
+    "message_model": 200001,
+    "content_text": 200004,
+    "content_thinking": 200008,
+    "end_message": 200010,
+    "content_model_end_sampling": 200006
+  },
+  "native_prompt_ends_in": "end_message",
+  "native_stop": [
+    "content_model_end_sampling"
+  ],
+  "project_extra_prompt_tokens": {
+    "think_true": [
+      "message_model"
+    ],
+    "think_false": [
+      "message_model",
+      "content_text"
+    ]
+  },
+  "generated_tokens": 0,
+  "server_source_audit": {
+    "release": "b13718",
+    "budget_per_thinking_block": true,
+    "privacy_guaranteed_by_reasoning_format": false,
+    "inference_tested": false
+  },
+  "sources": [
+    "https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/",
+    "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/chat_template.jinja",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/common/parsers/inkling.cpp#L84-L133",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/common/reasoning-budget.cpp#L71-L153",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-common.cpp#L1709-L1755",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/README.md"
+  ]
+}
