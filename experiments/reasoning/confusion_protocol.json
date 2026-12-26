@@ -1,0 +1,107 @@
+{
+  "version": "semantic_error_triage_v1",
+  "planner_freeze": "23df2e8c82f5864e980605827135a28c6362ad78",
+  "prior_result": "334ce401daed81ded7bfabc952da6bcb1496e666",
+  "purpose": "estimate_when_to_ask_for_confirmation_without_modifying_the_recognized_words",
+  "deployment": "offline_only",
+  "format": "timers_and_such_public_transcript_fields_no_audio",
+  "pre_freeze_access": "metadata_counts_header_and_exact_duplicate_counts_only",
+  "source": {
+    "url": "https://zenodo.org/records/4623772/files/timers-and-such-v1.0.zip",
+    "file_size": 13133746587,
+    "member": "train-real.csv",
+    "offset": 160979151,
+    "range_length": 62378,
+    "csv_bytes": 524489,
+    "csv_sha256": "9c11434757cf36b9d885f0ff60bff04b19db7bcdd320e35bf8f15f0ec3aead31",
+    "rows": 1640,
+    "speakers": 74
+  },
+  "clean_only": {
+    "url": "https://zenodo.org/records/4623772/files/timers-and-such-v1.0.zip",
+    "file_size": 13133746587,
+    "member": "dev-real.csv",
+    "offset": 3156444818,
+    "range_length": 5199,
+    "csv_bytes": 42581,
+    "csv_sha256": "01e85141831958cbd38db64c4da6e751182f77390e2576a5f2715ab8ad6547f6",
+    "rows": 271,
+    "speakers": 11,
+    "asr_hypotheses_available": false
+  },
+  "prior_test": "sealed_for_previous_numeric_result_only_diagnostic_now",
+  "grouping": {
+    "folds": 5,
+    "seed": 304790,
+    "order": "sha256_seed_space_speaker_id_ascending_round_robin",
+    "test": "fold_k",
+    "calibrate": "fold_k_plus_one_modulo_5",
+    "fit": "remaining_three",
+    "exclude_exact_prompt_overlap_from_fit_and_calibration": true,
+    "primary": "train_real_novel_against_retired_test_real_prompts",
+    "also_report": "all_train_real"
+  },
+  "predictor_inputs": [
+    "unmodified_published_asr_hypothesis"
+  ],
+  "prohibited": [
+    "wer",
+    "reference",
+    "label",
+    "speaker_id",
+    "example_id",
+    "prompt_match",
+    "dataset_position",
+    "numeric_magnitude",
+    "correctness_of_result"
+  ],
+  "task_labels": "intent_operator_ordered_quantities_requested_unit_and_nearest_explicit_rounding_using_frozen_numeric_scorer",
+  "eligible": "direct_answers_from_frozen_numeric_parser",
+  "gate_output": "retain_unedited_plan_or_request_repetition_only",
+  "assumptions": {
+    "lexical_channel": "minimum_word_edit_alignment_numeric_and_operation_and_measurement_anchors",
+    "smoothing_strength": 20,
+    "aggregate": "one_minus_product_of_estimated_individual_correctness",
+    "model": "half_token_half_adjacent_class_mixture_plus_missing_anchor_gaps",
+    "calibration": "empirical_score_quantiles_on_other_speakers_without_error_labels",
+    "retention": [
+      0.5,
+      0.75,
+      0.9
+    ],
+    "primary_retention": 0.75,
+    "equal_threshold": "retain_all_at_or_below_calibration_quantile",
+    "no_active_threshold_selection": true
+  },
+  "comparisons": [
+    "no_gate",
+    "anchor_count",
+    "token_only",
+    "context_and_gaps",
+    "shuffled_training_errors",
+    "gold_as_alternative_oracle"
+  ],
+  "metrics": [
+    "exact_answers",
+    "lost_correct",
+    "wrong_answers",
+    "risks_flagged",
+    "coverage",
+    "wrong_fraction_of_answers",
+    "auroc_with_half_credit_for_ties",
+    "same_size_random_expectation",
+    "speaker_bootstrap_95",
+    "timing_cpu",
+    "unexpected_trigger"
+  ],
+  "speaker_bootstrap": {
+    "seed": 20741,
+    "samples": 4000
+  },
+  "no_speaker_ids_or_text_in_repo": true,
+  "research": {
+    "dataset": "https://arxiv.org/abs/2104.01604",
+    "lexical_confidence": "https://eprints.soton.ac.uk/258951/1/ieee.pdf",
+    "confidence_under_domain_shift": "https://arxiv.org/abs/2006.09462"
+  }
+}
