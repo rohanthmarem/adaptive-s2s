@@ -1,0 +1,320 @@
+{
+  "serial_execution": true,
+  "preflight": "colab-pool status",
+  "lock": "scripts/local_gpu.py",
+  "guards": {
+    "stop_swap_mib": 7300,
+    "max_growth_mib": 128,
+    "stop_free_pct": 25,
+    "stop_two_consecutive_free_pct": 28,
+    "required_kernel_level": 1
+  },
+  "release": "b13718",
+  "sources": [
+    "https://thinkingmachines.ai/news/inkling-2-mini/",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/src/models/inkling2-loop.cpp",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/src/llama-moe-cache.cpp#L2294-L2307",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-context.cpp#L4757-L4769",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-context.cpp#L4882-L4903",
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/README.md"
+  ],
+  "prerequisites": "experiments/decode/m5.json",
+  "effort_inputs_only": "HF_HUB_OFFLINE=1 .venv/bin/python scripts/probe_decode_effort.py",
+  "prepare_token_hashes": "HF_HUB_OFFLINE=1 .venv/bin/python scripts/check_decode_live.py q4 --prepare-token-hashes out/decode/renderer-hashes.json",
+  "interrupted_legs": [
+    {
+      "experiment": "q2-placement",
+      "stage": "controls-loop",
+      "completed": 49,
+      "pressure": 2,
+      "swap_growth_mib": 0.0
+    },
+    {
+      "experiment": "q2-placement",
+      "stage": "controls-optimized",
+      "completed": 59,
+      "pressure": 2,
+      "swap_growth_mib": 0.0
+    },
+    {
+      "experiment": "q4-prefill",
+      "stage": "controls-loop",
+      "completed": 78,
+      "pressure": 2,
+      "swap_growth_mib": 0.0
+    }
+  ],
+  "on_interruption": "resume_only_unfinished_control_ids",
+  "grade": "policy_metrics.response_scores",
+  "policy_overrides": false,
+  "score_of_factual_content": "not_computed",
+  "schedule_answer": "first_yes_or_no",
+  "schedule_duration": "single_explicit_minute_count",
+  "q2_placement_threshold": "https://github.com/ggml-org/llama.cpp/blob/b13718/src/llama-moe-cache.cpp#L2294-L2307",
+  "q2_slot_diagnostics": {
+    "max_batch": 32,
+    "experts": 128,
+    "active_experts": 8,
+    "full_control_last_layout": {
+      "input": "out/decode/slot-boundary",
+      "cache_mib": [
+        666,
+        667
+      ],
+      "output": "slots.json"
+    },
+    "short_and_nearest_long_first_layout": {
+      "input": "out/decode/slot-first",
+      "cache_mib": [
+        400,
+        401
+      ],
+      "output": "slots-first.json"
+    },
+    "placement_held_fixed": true,
+    "legacy_control_subset_selection": "all_at_most_32_then_same_number_above_sorted_by_suffix_length_and_id",
+    "scoring": "exact_reply_sha256",
+    "latency_includes_audio": false,
+    "benchmark_processes_were_concurrent": false
+  },
+  "first_phrase_s": "completion_request_to_PhraseSplitter_release_or_stream_end",
+  "prime_to_phrase_s": "prefix_request_to_PhraseSplitter_release_or_stream_end",
+  "audio_included": false,
+  "per_control_rounds": 1,
+  "group_resampling_unit": "scenario",
+  "controls_interleaved": false,
+  "background_load_matched": false,
+  "treatment_repeated_across_sessions": "q2-placement/optimized",
+  "unchanged_repeat": "q2-residency/loop",
+  "starts": [
+    {
+      "utc": "2026-12-26T11:40:26+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-q4-append-ab --port 18827 --log out/decode/q4-append-ab.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_prefill.py --out out/decode/q4-append-ab --rounds 2 --profile loop --loop-layers 4 --cache-mib 1024 --ctx 2048 --plans out/policy/final/live_plans.jsonl"
+    },
+    {
+      "utc": "2026-12-26T11:46:28+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-q2-real --port 18827 --log out/decode/q2-real.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q2-placement --out out/decode/q2-real --rounds 2"
+    },
+    {
+      "utc": "2026-12-26T11:50:50+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-q4-split --port 18827 --log out/decode/q4-split.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/probe_decode_split.py --out out/decode/q4-split --source out/decode/q4-append-ab --plans out/policy/final/live_plans.jsonl --profile loop --loop-layers 4 --cache-mib 1024 --ctx 2048"
+    },
+    {
+      "utc": "2026-12-26T11:53:42+00:00",
+      "resume_only_after_interruption": true,
+      "command": "daemon-run --name inkling-q2-real-r1 --port 18827 --log out/decode/q2-real-r1.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q2-placement --out out/decode/q2-real --rounds 2 --resume"
+    },
+    {
+      "utc": "2026-12-26T12:00:49+00:00",
+      "resume_only_after_interruption": true,
+      "command": "daemon-run --name inkling-q2-real-r2 --port 18827 --log out/decode/q2-real-r2.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q2-placement --out out/decode/q2-real --rounds 2 --resume"
+    },
+    {
+      "utc": "2026-12-26T12:04:10+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-q2-residency --port 18827 --log out/decode/q2-residency.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q2-residency --rounds 2 --out out/decode/q2-residency"
+    },
+    {
+      "utc": "2026-12-26T12:14:25+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-q4-controls --port 18827 --log out/decode/q4-controls.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q4-prefill --out out/decode/q4-controls --rounds 2"
+    },
+    {
+      "utc": "2026-12-26T12:33:25+00:00",
+      "resume_only_after_interruption": true,
+      "command": "daemon-run --name inkling-q4-controls-r1 --port 18827 --log out/decode/q4-controls-r1.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/benchmark_decode_placement.py --comparison q4-prefill --out out/decode/q4-controls --rounds 2 --resume"
+    },
+    {
+      "utc": "2026-12-26T13:02:53+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-slot-boundary --port 18827 --log out/decode/slot-boundary.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/probe_decode_slots.py --source out/decode/q2-residency --out out/decode/slot-boundary --subset all"
+    },
+    {
+      "utc": "2026-12-26T13:11:19+00:00",
+      "resume_only_after_interruption": false,
+      "command": "daemon-run --name inkling-slot-first --port 18827 --log out/decode/slot-first.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/probe_decode_slots.py --source out/decode/q2-residency --out out/decode/slot-first --subset boundary --threshold first"
+    }
+  ],
+  "aggregate": ".venv/bin/python scripts/report_decode_runs.py --prefill out/decode/q4-append-ab --plans out/policy/final/live_plans.jsonl --split out/decode/q4-split --placements out/decode/q2-real out/decode/q2-residency out/decode/q4-controls --out experiments/decode/paired",
+  "live": {
+    "q4": {
+      "launch": "daemon-run --name inkling-q4-live --port 8091 --log out/decode/live-q4.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/inkling_decode.py serve --port 8091 --profile loop --loop-layers 4 --cache-mib 1024 --ctx 1024",
+      "replay_flags": "--url http://127.0.0.1:8091 --model-id inkling2-mini-78fcedcf93c5-lora725dde801874-b13718-loop4-c1024-ctx1024-checkpoint --max-tokens 56",
+      "stop": "daemon-run stop inkling-q4-live",
+      "model": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+      "plan": "q4_loop4",
+      "mode": "checkpoint",
+      "verified": {
+        "build": "b13718-5595b906d",
+        "server_model_id": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+        "adapter": "inkling2-mini-phase4-paired-lora-f16.gguf",
+        "scale": 1.0,
+        "matched_token_ids": 118,
+        "replays": [
+          {
+            "id": "FEE088_p1052_A",
+            "cache_n": 143,
+            "reply_sha256": "6003723e31523755c5f98bfe3f947fd91f419cc98bfc01a1f9d5a1484254e7bc"
+          },
+          {
+            "id": "FEE088_p1052_B",
+            "cache_n": 143,
+            "reply_sha256": "3130a77972a6fd283964169c7a664566b07b86b857473bf018e54ce2e6cca76e"
+          },
+          {
+            "id": "SBC051_s0_p2250_A",
+            "cache_n": 143,
+            "reply_sha256": "6732c2a3b45b1f1531da537e1b1f3ecf24b0d4909b09e025e83baa1e6b501ecd"
+          },
+          {
+            "id": "SBC047_s1_p2252_B",
+            "cache_n": 143,
+            "reply_sha256": "c36980e42d4b3e3b49e284d3dfb7b181a50e1a63c8206df79a9e2d002e854e31"
+          },
+          {
+            "id": "duplex_engine",
+            "cache_n": 143,
+            "reply_sha256": "ba573b2e12b32040f1c664fdc493cfe1a3dee1137128ee202c3f903eba71c18d"
+          }
+        ]
+      },
+      "print_recipe": ".venv/bin/python scripts/check_decode_live.py q4",
+      "check_server": ".venv/bin/python scripts/check_decode_live.py q4 --check --token-hashes out/decode/renderer-hashes.json"
+    },
+    "q4-append": {
+      "launch": "daemon-run --name inkling-q4-append-live --port 8091 --log out/decode/live-q4-append.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/inkling_decode.py serve --port 8091 --profile loop --loop-layers 4 --cache-mib 1024 --ctx 1024 --append-prefill",
+      "replay_flags": "--url http://127.0.0.1:8091 --model-id inkling2-mini-78fcedcf93c5-lora725dde801874-b13718-loop4-c1024-ctx1024-append --max-tokens 56 --append-prefill",
+      "stop": "daemon-run stop inkling-q4-append-live",
+      "model": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+      "plan": "q4_loop4",
+      "mode": "append",
+      "verified": {
+        "build": "b13718-5595b906d",
+        "server_model_id": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+        "adapter": "inkling2-mini-phase4-paired-lora-f16.gguf",
+        "scale": 1.0,
+        "matched_token_ids": 118,
+        "replays": [
+          {
+            "id": "FEE088_p1052_A",
+            "cache_n": 143,
+            "reply_sha256": "6003723e31523755c5f98bfe3f947fd91f419cc98bfc01a1f9d5a1484254e7bc"
+          },
+          {
+            "id": "FEE088_p1052_B",
+            "cache_n": 143,
+            "reply_sha256": "3130a77972a6fd283964169c7a664566b07b86b857473bf018e54ce2e6cca76e"
+          },
+          {
+            "id": "SBC051_s0_p2250_A",
+            "cache_n": 143,
+            "reply_sha256": "6732c2a3b45b1f1531da537e1b1f3ecf24b0d4909b09e025e83baa1e6b501ecd"
+          },
+          {
+            "id": "SBC047_s1_p2252_B",
+            "cache_n": 143,
+            "reply_sha256": "f3d92cf3c82db70167ec3ace98a95b22f9952104ee27cdaad3e4b93ea47f55e4"
+          },
+          {
+            "id": "duplex_engine",
+            "cache_n": 143,
+            "reply_sha256": "d02f17ca331374b0d2cd4db22aa2f30fdd110103390095160023e4efee82aaa8"
+          }
+        ]
+      },
+      "print_recipe": ".venv/bin/python scripts/check_decode_live.py q4-append",
+      "check_server": ".venv/bin/python scripts/check_decode_live.py q4-append --check --token-hashes out/decode/renderer-hashes.json"
+    },
+    "q2": {
+      "launch": "daemon-run --name inkling-q2-live --port 8091 --log out/decode/live-q2.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/inkling_decode.py serve --port 8091 --profile resident --base-gguf out/decode/models/Inkling-2-Mini-UD-Q2_K_XL.gguf --ctx 1024 --append-prefill",
+      "replay_flags": "--url http://127.0.0.1:8091 --model-id inkling2-mini-b42841608ea3-lora725dde801874-b13718-resident-ctx1024-append --max-tokens 56 --append-prefill",
+      "stop": "daemon-run stop inkling-q2-live",
+      "model": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+      "plan": "q2_resident",
+      "mode": "append",
+      "verified": {
+        "build": "b13718-5595b906d",
+        "server_model_id": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+        "adapter": "inkling2-mini-phase4-paired-lora-f16.gguf",
+        "scale": 1.0,
+        "matched_token_ids": 118,
+        "replays": [
+          {
+            "id": "FEE088_p1052_A",
+            "cache_n": 143,
+            "reply_sha256": "eb9e82a94e2f37b786f0eda214b4208ab143b9c3a12adead567abd476cd98dff"
+          },
+          {
+            "id": "FEE088_p1052_B",
+            "cache_n": 143,
+            "reply_sha256": "16e4cc235beb7794f2f30c43452e1461a6e4c0e8c21b7c19608442a8e77059fa"
+          },
+          {
+            "id": "SBC051_s0_p2250_A",
+            "cache_n": 143,
+            "reply_sha256": "49d7bb51462951e9677d599b2e2e30555764e9476eca61392fa34dbc3d79560e"
+          },
+          {
+            "id": "SBC047_s1_p2252_B",
+            "cache_n": 143,
+            "reply_sha256": "f3d92cf3c82db70167ec3ace98a95b22f9952104ee27cdaad3e4b93ea47f55e4"
+          },
+          {
+            "id": "duplex_engine",
+            "cache_n": 143,
+            "reply_sha256": "ba573b2e12b32040f1c664fdc493cfe1a3dee1137128ee202c3f903eba71c18d"
+          }
+        ]
+      },
+      "print_recipe": ".venv/bin/python scripts/check_decode_live.py q2",
+      "check_server": ".venv/bin/python scripts/check_decode_live.py q2 --check --token-hashes out/decode/renderer-hashes.json"
+    },
+    "q2-streamed": {
+      "launch": "daemon-run --name inkling-q2-streamed-live --port 8091 --log out/decode/live-q2-streamed.log -- env HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false .venv/bin/python -u scripts/inkling_decode.py serve --port 8091 --profile loop --base-gguf out/decode/models/Inkling-2-Mini-UD-Q2_K_XL.gguf --host-expert-layers 0 1 2 3 4 21 22 23 --cache-mib 349 --ctx 1024 --append-prefill",
+      "replay_flags": "--url http://127.0.0.1:8091 --model-id inkling2-mini-b42841608ea3-lora725dde801874-b13718-host0-4-21-23-c349-ctx1024-append --max-tokens 56 --append-prefill",
+      "stop": "daemon-run stop inkling-q2-streamed-live",
+      "model": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+      "plan": "q2_equal_budget_optimized",
+      "mode": "append",
+      "verified": {
+        "build": "b13718-5595b906d",
+        "server_model_id": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+        "adapter": "inkling2-mini-phase4-paired-lora-f16.gguf",
+        "scale": 1.0,
+        "matched_token_ids": 118,
+        "replays": [
+          {
+            "id": "FEE088_p1052_A",
+            "cache_n": 143,
+            "reply_sha256": "eb9e82a94e2f37b786f0eda214b4208ab143b9c3a12adead567abd476cd98dff"
+          },
+          {
+            "id": "FEE088_p1052_B",
+            "cache_n": 143,
+            "reply_sha256": "16e4cc235beb7794f2f30c43452e1461a6e4c0e8c21b7c19608442a8e77059fa"
+          },
+          {
+            "id": "SBC051_s0_p2250_A",
+            "cache_n": 143,
+            "reply_sha256": "49d7bb51462951e9677d599b2e2e30555764e9476eca61392fa34dbc3d79560e"
+          },
+          {
+            "id": "SBC047_s1_p2252_B",
+            "cache_n": 143,
+            "reply_sha256": "f3d92cf3c82db70167ec3ace98a95b22f9952104ee27cdaad3e4b93ea47f55e4"
+          },
+          {
+            "id": "duplex_engine",
+            "cache_n": 143,
+            "reply_sha256": "ba573b2e12b32040f1c664fdc493cfe1a3dee1137128ee202c3f903eba71c18d"
+          }
+        ]
+      },
+      "print_recipe": ".venv/bin/python scripts/check_decode_live.py q2-streamed",
+      "check_server": ".venv/bin/python scripts/check_decode_live.py q2-streamed --check --token-hashes out/decode/renderer-hashes.json"
+    }
+  }
+}
