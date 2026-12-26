@@ -189,9 +189,9 @@ def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None,
     plain_assistant = settings.system in PLAIN_ASSISTANT_PROMPTS
     source = "policy"
     if settings.use_grounding and plain_assistant:
-        from .policy_grounding_live import engine_lookup
+        from .policy_grounding_scope import scoped_lookup
 
-        lookup = engine_lookup(user.text, history[:-1])
+        lookup = scoped_lookup(user.text, history[:-1])
         if lookup:
             plan = lookup
             source = "grounding"

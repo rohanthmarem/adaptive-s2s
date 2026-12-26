@@ -43,3 +43,19 @@ def test_grounding_replaces_legacy_refusal_and_keeps_check_validation():
     fresh = CheckDecision(stale.plan, "text", 0, 0, (source.text, q.text))
     assert not plan_turn(settings, [source, q], check=fresh)[1]
     assert plan_turn(Settings(reply_policy="check-text"), [source, q], check=fresh)[1] == "old"
+
+
+@pytest.mark.parametrize("policy", ["raw", "guarded", "policy", "planner-text", "check-text"])
+def test_requested_output_format_or_language_reaches_the_decoder(policy):
+    settings = Settings(reply_policy=policy, use_grounding=True)
+    text = "What time does my train leave"
+    for context in (
+        [Turn("user", text + " in JSON?")],
+        [Turn("user", text + " in Cantonese?")],
+        [Turn("user", "Please use Chinese."), Turn("user", text + "?")],
+        [Turn("user", "Please rephrase each question I ask."), Turn("user", text + "?")],
+    ):
+        trace = {}
+        assert not plan_turn(settings, context, decision=trace)[1]
+        assert trace["source"] == "model"
+    assert plan_turn(settings, [Turn("user", text + "?")])[1]
