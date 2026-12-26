@@ -1,0 +1,71 @@
+{
+  "revision": "6aabcad41714c93b3761327a8734df342718b9de",
+  "method": "compositional",
+  "arms": ["previous", "semantic", "combined"],
+  "development_after_release": [
+    "development.json",
+    "contrast.json",
+    "controls.json",
+    "asr.json",
+    "../encoder_v6/blind/comparisons.json",
+    "../encoder_v6/blind/second.json"
+  ],
+  "previous_results": {
+    "cached": "cached_v2.json",
+    "contrast": "challenge_v2.json",
+    "development": "development_v3.json",
+    "blind": "../encoder_v6/blind/frozen_02.json"
+  },
+  "freeze_before_external_scoring": true,
+  "external_training": false,
+  "external_content_in_git": false,
+  "blind_custodian": "parent",
+  "generated_after_freeze": {
+    "split": ["new_surface_forms", "new_operator_compositions"],
+    "minimum_pairs": 20,
+    "mutations": ["entity", "direction", "dimension", "correction", "omission", "unconsumed_fact"],
+    "unit": "template",
+    "counts": ["answerable", "answered", "correct", "pairs_correct", "negative_triggers"]
+  },
+  "external": {
+    "spoken_mqa": {
+      "url": "https://huggingface.co/datasets/amao0o0/spoken-mqa",
+      "paper": "https://arxiv.org/abs/2505.15000",
+      "revision": "a1f9ec6143c6ce12966d7c6b3283905d679645c9",
+      "fields": ["context_transcript", "answer.text"],
+      "splits": {
+        "short_digit": [100, 13640864],
+        "long_digit": [173, 25945245],
+        "single_step_reasoning": [594, 175030210],
+        "multi_step_reasoning": [1402, 329041580, 351797725]
+      },
+      "measure": "exact_first_number_with_full_split_denominator",
+      "audio": false
+    },
+    "svamp": {
+      "url": "https://github.com/arkilpatel/SVAMP",
+      "paper": "https://aclanthology.org/2021.naacl-main.168/",
+      "revision": "78e727689e1c1bebfc4be39c446898e8e10b0518",
+      "sha256": "5be77703a6d891ae476d7c082787ad361392aa02453b132516cdd5f4e7934e3e",
+      "fields": ["Body", "Question", "Answer"],
+      "rows": 1000,
+      "measure": "exact_first_number_with_full_corpus_denominator"
+    },
+    "tot_arithmetic": {
+      "url": "https://huggingface.co/datasets/baharef/ToT",
+      "paper": "https://arxiv.org/abs/2406.09170",
+      "revision": "736f32150f256cc8338562b189fa03e3396ab735",
+      "sha256": "0e6619532ae647d274aebb69eee4bc26fed0ba3c361ea6b56c532e07149f4542",
+      "rows": 1850,
+      "measure": "raw_format_instruction_bypass_screen",
+      "fields": ["question", "question_type"],
+      "training": false
+    }
+  },
+  "references": {
+    "quantity_schema": "https://arxiv.org/abs/1608.01413",
+    "unit_dependency": "https://arxiv.org/abs/1612.00969",
+    "compound_divergence": "https://arxiv.org/abs/1912.09713",
+    "selective_answering": "https://aclanthology.org/2020.acl-main.503/"
+  }
+}
