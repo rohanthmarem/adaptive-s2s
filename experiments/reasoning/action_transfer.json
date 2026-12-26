@@ -1,0 +1,317 @@
+{
+  "name": "ICSI short-response endpoint projection",
+  "version": 1,
+  "frozen_utc": "2026-12-26T22:08:45+00:00",
+  "source": {
+    "title": "ICSI Meeting Corpus, International Computer Science Institute, public release 1.0",
+    "annotations": "Shriberg, Dhillon, Bhagat, Ang and Carvey, The ICSI Meeting Recorder Dialog Act (MRDA) Corpus, 2004",
+    "annotation_paper": "https://www.sri.com/wp-content/uploads/2021/12/the_icsi_meeting_recorder_dialog_act_mrda_corpus.pdf",
+    "page": "https://groups.inf.ed.ac.uk/ami/icsi/",
+    "download": "https://groups.inf.ed.ac.uk/ami/icsi/download/",
+    "license": "CC BY 4.0",
+    "license_url": "https://groups.inf.ed.ac.uk/ami/icsi/license.shtml",
+    "changes": [
+      "NXT word to segment and MRDA joins",
+      "MRT channel checks",
+      "timing exclusions",
+      "conditional action labels",
+      "aggregate contrasts only"
+    ],
+    "nxt": {
+      "url": "https://groups.inf.ed.ac.uk/ami/ICSICorpusAnnotations/ICSI_plus_NXT.zip",
+      "sha256": "e4ab79a8b638bdd29121d744c452c680fe23791e406ffe5125e2f5b118923439",
+      "members": [
+        "Words",
+        "Segments",
+        "DialogueActs"
+      ]
+    },
+    "mrt": {
+      "url": "https://groups.inf.ed.ac.uk/ami/ICSICorpusAnnotations/ICSI_original_transcripts.zip",
+      "sha256": "9db98ebdd61a085b4f45f24f46e9c9f6c6f26c3c9cd41643a3b9e74362c85de7",
+      "members": [
+        "transcripts/*.mrt preambles"
+      ]
+    },
+    "mix_url": "https://groups.inf.ed.ac.uk/ami/ICSIsignals/NXT/{meeting}.interaction.wav",
+    "cached_sha_inputs": [
+      "scripts/icsi_headsets.json",
+      "experiments/encoder_v6/icsi_involvement_protocol.json"
+    ],
+    "available_headset_manifest_sha256": "0217a60df596a4d59e4ed7b98b27c04784068b4734b6b1d86380e6a89a084599"
+  },
+  "methods": {
+    "action_utility": "https://arxiv.org/abs/2608.19515",
+    "decision_point_leakage": "https://arxiv.org/abs/2612.05869",
+    "speech_projection": "https://www.isca-archive.org/interspeech_2022/ekstedt22_interspeech.pdf",
+    "lexical_contrasts": "https://www.isca-archive.org/interspeech_2010/truong10b_interspeech.pdf",
+    "access_exclusions": {
+      "Columbia Games": "https://catalog.ldc.upenn.edu/license/columbia-games-corpus-agreement.pdf",
+      "TurnBench": "https://huggingface.co/datasets/mundo-ai/turn-benchmark-dev"
+    }
+  },
+  "split": {
+    "fit": "External only, no ICSI fitting, threshold selection, retrieval or feature normalization",
+    "pilot": "Previously visited meetings, feasibility and instrumentation only",
+    "holdout": "All other meetings, unseen here at protocol freeze. Participant overlap possible. External model pretraining exposure unknown.",
+    "pilot_manifest": {
+      "Bdb001": {
+        "samples": 48350976,
+        "sha256": "74ded35b52877dd300effd32ed25d8c390fe9eecfaf451c080271778751842d9"
+      },
+      "Bed002": {
+        "samples": 62654763,
+        "sha256": "d68b9fc71d084a0403c88216a2a2cb9d8388c104a3b7869576849633a83c1543"
+      },
+      "Bed003": {
+        "samples": 71182208,
+        "sha256": "c02c2e4947a8b0011f0255a74ec67c7e71d3f36367922acee64ffbbfa52c2e11"
+      },
+      "Bed006": {
+        "samples": 60141696,
+        "sha256": "ad94171368c841d413e51f061de73f58b004781d3b0d09a92db528741615a2f7"
+      },
+      "Bed008": {
+        "samples": 82453718,
+        "sha256": "e8aff28fb66b0971189d486b92d9244fa064ae68a782cd4c07482978004e4b7d"
+      },
+      "Bed010": {
+        "samples": 51112150,
+        "sha256": "5fe5a636e89b0befa586767849f00813fc3d3794edb3e0dd5a655c1cc3ec40f7"
+      },
+      "Bed011": {
+        "samples": 52430123,
+        "sha256": "f5f2ae9693f9855edbc4ce1414c05f90c45e047d389d58aea442fde12e64ac14"
+      },
+      "Bmr001": {
+        "samples": 35022292,
+        "sha256": "ffde13212fd08a1d89e057f7983fabee90c46f448b8ac62d412e6139776940af"
+      },
+      "Bmr002": {
+        "samples": 43947904,
+        "sha256": "c7c27c4c99e9f3c84e7cec9cc284da2d3a0382b4933848cf5df8b1d10601cb1e"
+      },
+      "Bmr005": {
+        "samples": 68201046,
+        "sha256": "1123ab3f604f413d282ef2f9d50ed3f5b1982dfa30466e97eaf2fc6be31a3945"
+      },
+      "Bmr006": {
+        "samples": 75441280,
+        "sha256": "638b24ee747f5d00b51b40b1ada225bd7058ccdc33807c7ad19537f77556fa4e"
+      },
+      "Bmr007": {
+        "samples": 57654315,
+        "sha256": "abecc47e32e5d1760986ac5021213faf6981304a723426f1df833d9f83d3c2e5"
+      },
+      "Bmr008": {
+        "samples": 65523840,
+        "sha256": "d0aa03ba6d4859d66d25eee712337c878e49ed76cd2b98ff33b5ad263ec02bd4"
+      },
+      "Bmr009": {
+        "samples": 47953451,
+        "sha256": "89f8c7286a7e1c653b35a51834b4d5899c7666a682520d7d03dfae0e7b824f50"
+      },
+      "Bmr012": {
+        "samples": 40301782,
+        "sha256": "2d46ee0c2fd6c233c176cfad74df09f9312f5662353aeb1fb9a030aae48a2819"
+      },
+      "Bmr013": {
+        "samples": 46519040,
+        "sha256": "2aa0b9f72620a96a3f7099383f0f8c5c8dae681fbb814d70d0101f7f0e00f89c"
+      },
+      "Bmr014": {
+        "samples": 48212352,
+        "sha256": "fa3d628f12d97c5792940ae38f67b3fde84c31d5079c23a4a2f0dd1767045c78"
+      },
+      "Bmr018": {
+        "samples": 54750336,
+        "sha256": "9362bd30bfb35a0a023b1add5f559a2c22382f0fb1a883e8bea9940f9bab8be7"
+      },
+      "Bmr024": {
+        "samples": 49748310,
+        "sha256": "203844abce9f1853220ea1f9647c47ea5b5d5b015871fd1b61a10fa20ab97d3c"
+      },
+      "Bmr026": {
+        "samples": 43086806,
+        "sha256": "b48ec9e4a159d932febc49547f0024a4bc448ad5de81ddac0f332ac3f475867b"
+      },
+      "Bns001": {
+        "samples": 95680854,
+        "sha256": "41129e03f5d4074cf6658bb78cee9f6389ddb5fc96ab26c1ca2dbee7a8e2fdc9"
+      },
+      "Bro003": {
+        "samples": 83565782,
+        "sha256": "153c3a4a33e2f730bddc8c5eb1f91f74b672dcc40dea1b635ce9164a92d4137b"
+      },
+      "Bro004": {
+        "samples": 67322454,
+        "sha256": "5ae5a5cefe2346ce04266c9014c4021c0c8701b7fa722b797c4b4eb9da4b36df"
+      },
+      "Bro005": {
+        "samples": 67746091,
+        "sha256": "7aa1dca884f1d88f40e392539ab48e6d471fc1ac3e3cd22e4f2e624904402a70"
+      },
+      "Bro007": {
+        "samples": 34148011,
+        "sha256": "224f900daf08ee6bc72d233f20d926c01568bc5a6a45f5d86cb2a1f6234e8722"
+      },
+      "Bro008": {
+        "samples": 32792704,
+        "sha256": "5e23eff63755d875af91a23d71a6258e1b2dbd36573747deb3c3b7fd70ba411e"
+      },
+      "Bro011": {
+        "samples": 36291798,
+        "sha256": "601ec71c6b2bdec9f30cfbc3287659ae712a1edae74e90546df2b42ca782d147"
+      },
+      "Bro012": {
+        "samples": 63846272,
+        "sha256": "6e4085ee6f80a797dc2d5ecc584a102136f05ccd33d031b16e604e2c30650542"
+      },
+      "Bro013": {
+        "samples": 36453035,
+        "sha256": "ab8bc1bb4e22ae7908d5292a3ba59f16656b1bb3a470b982cb00c48e4c214a52"
+      },
+      "Bro015": {
+        "samples": 16237312,
+        "sha256": "395768148dab1fcfbddaf35f886d3c360d61efa59bc3836804e243894565d589"
+      },
+      "Bro017": {
+        "samples": 54111744,
+        "sha256": "9e08c5a89d20a64c4d632b383097850aebf1f2873e9a9da2bb11a0bcc007831a"
+      },
+      "Bro018": {
+        "samples": 55072768,
+        "sha256": "b0aea781dffaba27b3151372a8262a8c34e99c1fc700a76d9fdae4a5a6ac5e07"
+      },
+      "Bro026": {
+        "samples": 54634795,
+        "sha256": "689e54de8f98bc867a276df8d8ffea6fd37276aea2419e0a8aec17492f10e301"
+      },
+      "Bsr001": {
+        "samples": 55183616,
+        "sha256": "af667bbdc2f26f9e98a99d7a86d214a48c595704b500423a9f7302d0b87b199c"
+      },
+      "Btr001": {
+        "samples": 63655168,
+        "sha256": "560451445da33a916be8f13aced3a92f647dc410a0bf0575f9cb03d746791c3e"
+      },
+      "Buw001": {
+        "samples": 65745195,
+        "sha256": "5e36a45d735cf90f0dd7ae3d33b787d332aa4809252605a0eeecf7678e183c98"
+      }
+    },
+    "held_meetings": [
+      "Bed004",
+      "Bed005",
+      "Bed009",
+      "Bed012",
+      "Bed013",
+      "Bed014",
+      "Bed015",
+      "Bed016",
+      "Bed017",
+      "Bmr003",
+      "Bmr010",
+      "Bmr011",
+      "Bmr015",
+      "Bmr016",
+      "Bmr019",
+      "Bmr020",
+      "Bmr021",
+      "Bmr022",
+      "Bmr023",
+      "Bmr025",
+      "Bmr027",
+      "Bmr028",
+      "Bmr029",
+      "Bmr030",
+      "Bmr031",
+      "Bns002",
+      "Bns003",
+      "Bro010",
+      "Bro014",
+      "Bro016",
+      "Bro019",
+      "Bro021",
+      "Bro022",
+      "Bro023",
+      "Bro024",
+      "Bro025",
+      "Bro027",
+      "Bro028",
+      "Btr002"
+    ]
+  },
+  "decision": {
+    "sample_rate": 16000,
+    "frame_samples": 512,
+    "on": 0.5,
+    "off": 0.35,
+    "minimum_voiced_frames": 4,
+    "silence_frames": 7,
+    "rms_diagnostic_onset_dbfs": -40,
+    "rms_diagnostic_release_dbfs": -43,
+    "alignment_tolerance_ms": 64,
+    "prior_same_speaker_gap_ms": 224,
+    "duration_ms": [
+      100,
+      1000
+    ],
+    "horizon_ms": 640,
+    "minimum_occupancy_ms": 160,
+    "word_forms": [
+      "yeah",
+      "yes",
+      "okay",
+      "ok",
+      "right",
+      "yep",
+      "yup",
+      "mm",
+      "mmm",
+      "mhm",
+      "mm-hm",
+      "mm-hmm",
+      "uh-huh",
+      "uhhuh",
+      "sure",
+      "alright",
+      "oh",
+      "no"
+    ],
+    "word_identity": "Exact casefolded W token with both supplied times and a unique channel-consistent MRDA link, no alias merging",
+    "primary": "Finalize this speaker segment or hold it open for 640 ms. Wait if this speaker contributes at least 160 ms more aligned speech, release for zero, censor intermediate occupancy.",
+    "strict_shift": "Wait for sole same-speaker continuation versus release for at least 160 ms of speech from one other person alone",
+    "manual_contrast": "Release for exact MRDA b followed by zero same-person speech versus wait for a non-b act followed by at least 160 ms of same-person speech",
+    "latency_cost": "Additional fixed hold time per release opportunity in reference replay",
+    "cut_cost": "Same-person continuation after early segment finalization. No inference of addressee, ideal turn boundaries, willingness to yield or actual interruption.",
+    "exposure": "Single mixed recording, one decision per causal voice burst. No transcript, speaker, dialogue-act or reference timing supplied by the evaluator.",
+    "timing_source": "Aligned word times from the release, not guaranteed manually timed. Omit uncertain occupancy and ambiguous overlap.",
+    "favorable_only": "Projected reference endpoints, separately for the mixed channel, all ideal isolated participants and the subset with cached headset channels"
+  },
+  "scoring": {
+    "pair": "Same recording, participant, exact word and reference silence bin. One-to-one sorted duration matching without replacement.",
+    "max_duration_difference_ms": 80,
+    "silence_bin_ms": 64,
+    "primary_metric": "Fraction ranking continuation higher within matched pairs, half credit for ties, independent of threshold",
+    "threshold": "Wait for logit >= 0. Freeze every component outside ICSI.",
+    "controls": [
+      "always release",
+      "always wait",
+      "last burst length",
+      "recent binary voice activity",
+      "recent continuous voice activity",
+      "text",
+      "text plus timing",
+      "acoustic increment only",
+      "natural sum",
+      "within-pair shuffled acoustic increment"
+    ],
+    "shuffle": "Exact mean over both assignments of the independent acoustic branch within each pair, including identity. Text and voice timing remain fixed.",
+    "cluster": [
+      "participant",
+      "recording"
+    ],
+    "leakage_guard": "Freeze complete causal streams, model identity and audio manifest before joining any held labels. No microphone or mixed reference event times are provided to a predictor."
+  }
+}
