@@ -130,8 +130,11 @@ def fit(vectors, ids, train, valid, labels):
     return delta, dict(regularization=reg, tie=tie, validation_auc=auc), direction, offset
 
 
-def fusion(old, new, labels, train, valid):
+def fusion(old, new, labels, train, valid, retain_base=False):
     va = valid[np.isin(labels[valid], ("A", "B"))]
+    if retain_base:
+        auc = float(roc_auc_score(labels[va] == "A", old[va]))
+        return old.copy(), {"validation_auc": auc, "weight": 0.0, "scale": 1.0}
     ratio = float(np.std(old[train]) / max(1e-6, np.std(new[train])))
     choices = []
     for share in (0.0, 0.125, 0.25, 0.375, 0.50):
@@ -143,6 +146,8 @@ def fusion(old, new, labels, train, valid):
 
 def matched_projection(old, pooled, ids, train, direction, recipe):
     share = recipe["weight"]
+    if share == 0:
+        return {"base": 1.0, "bias": 0.0, "direction": torch.zeros(len(direction), dtype=torch.float32)}
     scores = old[train].astype(np.float64)
     line = direction.astype(np.float64) * (share * recipe["scale"])
     raw = scores * (1 - share) + pooled[ids[train]] @ line
@@ -189,7 +194,7 @@ def run(args):
     exposed = earlier_ami_training()
     unseen = np.array([i for i in test if pairs[i]["speaker"] not in exposed])
     phase = "test" if args.test else "validation"
-    report = {"phase": phase, "v5": digest(V5), "models": tags, "label_source": "Astra"}
+    report = {"phase": phase, "v5": digest(V5), "models": tags, "label_source": "Astra", "retain_v5": args.retain_v5}
     raw = {"ids": [pairs[i]["pair_id"] for i in (test if args.test else valid)]}
     model_state = {k: {"sha256": v} for k, v in tags.items()}
     projections = {k: {"base_sha": digest(V5)} for k in tags}
@@ -202,7 +207,7 @@ def run(args):
             sums[name] = new
             fits[name] = config
             if name in tags:
-                mixed, recipe = fusion(sums["v5"], new, labels, train, valid)
+                mixed, recipe = fusion(sums["v5"], new, labels, train, valid, retain_base=axis in args.retain_v5)
                 sums[f"{name}_mixed"] = mixed
                 fits[f"{name}_mixed"] = recipe
                 model_state[name][axis] = dict(direction=torch.from_numpy(direction), offset=offset, **recipe)
@@ -237,5 +242,6 @@ if __name__ == "__main__":
     parser.add_argument("--name", required=True)
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--package", action="store_true")
+    parser.add_argument("--retain-v5", choices=RANKING_AXES, action="append", default=[])
     torch.set_num_threads(1)
     run(parser.parse_args())
