@@ -1,0 +1,61 @@
+{
+  "paper": "https://lab-msp.com/MSP/publications/Du_2025.pdf",
+  "release": "https://huggingface.co/datasets/JHU-SmileLab/NaturalVoices_VC_870h",
+  "annotation": "https://huggingface.co/datasets/JHU-SmileLab/NaturalVoices_VC_870h/resolve/cf8532b9fa1875eada6af5d76bd39c882c8ed90b/NV_VC_870h_Annotation.tar.gz",
+  "digest": "7329ec313daa1792b4d14c9ae71f50440d332a650ccded864af338c0697b2999",
+  "teacher": "https://huggingface.co/3loi/SER-Odyssey-Baseline-WavLM-Multi-Attributes",
+  "supervision": "automatic",
+  "targets": [
+    "Valence",
+    "Arousal",
+    "Dominance"
+  ],
+  "exclude": [
+    "Emotion",
+    "Neutral",
+    "Angry",
+    "Sad",
+    "Happy",
+    "text",
+    "gender",
+    "Test"
+  ],
+  "recording_split": {
+    "key": "Document",
+    "function": "sha256_utf8_first_8_bytes_big_endian_mod_10",
+    "salt": "nv-adaptive-s2s-17:",
+    "train": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "dev": [
+      8
+    ],
+    "hold": [
+      9
+    ]
+  },
+  "audio": "naturalvoices.json",
+  "calibration": "train",
+  "shared_pretraining": true,
+  "source_names": "Scaling_10",
+  "license": [
+    "cc-by",
+    "cc-by-sa",
+    "public domain"
+  ],
+  "size_per_shard": 1024,
+  "sample_rate": 16000,
+  "clock": 1280,
+  "format": "f16",
+  "evaluation": "equal_recording_spearman",
+  "comparison": "v5",
+  "external": "transfer_protocol.json",
+  "speaker_disjoint": "unknown"
+}
