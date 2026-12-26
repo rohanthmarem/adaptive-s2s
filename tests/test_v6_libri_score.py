@@ -71,3 +71,48 @@ def test_predicted_words_are_invariant_to_held_reader_labels():
     masked = predict()
     for key in data:
         np.testing.assert_allclose(original[key]["authors"], masked[key]["authors"], atol=1e-12)
+
+
+def test_listener_alert_precision_counts_readings_without_an_alert(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from scripts.v6_libri_bench import alerts
+
+    labels = np.array([0., .8, .4, .4, .2, .2])
+    peaks = np.array([5, 255, 0, 255, 255, 255], dtype=np.uint8)
+    config = {"gap": {"cut": 206}, "max": {"cut": 246}}
+    res = alerts(labels, peaks, [2, 2, 2], config)
+    assert res["gap"] == {"calls": 1, "rate": 1 / 3, "among_strongest": 1., "mean_vote": .8,
+                          "no_vote": 0, "majority": 1, "agreement": 1 / 3}
+    assert res["max"] == res["gap"]
+    zero = alerts(labels, np.zeros_like(peaks), [2, 2, 2], config)["gap"]
+    assert zero["calls"] == 0 and zero["mean_vote"] is None
+
+
+def test_frozen_profile_reads_stored_unsigned_bytes_without_overflow(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from scripts import v6_libri_bench as bench
+
+    monkeypatch.setattr(bench, "FEATURES", tmp_path)
+    folder = tmp_path / "alpha157"
+    folder.mkdir()
+    np.savez(folder / "example.npz", focus=np.array([0, 2, 255, 45], dtype=np.uint8))
+    monkeypatch.setattr(bench, "HEAD", tmp_path / "head.npz")
+    bench.HEAD.write_bytes(b"temporary")
+    bench.HEAD.with_name("gate.json").write_text('{"projection": "' + bench.digest(bench.HEAD) + '"}')
+    import json
+
+    config = json.loads((bench.ROOT / bench.CFG["frozen_gate_report"]).read_bytes())
+    config["profile"] = bench.digest(bench.HEAD.with_name("gate.json"))
+    fixture = tmp_path / "rules.json"
+    fixture.write_text(json.dumps(config))
+    monkeypatch.setitem(bench.CFG, "frozen_gate_report", str(fixture))
+    info = {"target": [0., 0., .8, 0.], "words": ["a", "b", "c", "d"], "listeners": 3, "split": "test"}
+    grouped = {"example": bench.metadata({"a": info}, ["a"])}
+    predictions, study = bench.frozen(grouped)
+    assert study["zero_codes"] == 1 and study["decisions"]["gap"]["calls"] == 1
+    assert predictions["example"]["swap"][3] == 1
+    assert bench.summarize(grouped, grouped, predictions)["authors"]["top1_mass"] == .8
