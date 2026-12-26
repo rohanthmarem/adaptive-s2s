@@ -71,7 +71,7 @@ _CHOICE = re.compile(
 )
 _QUALIFIED = re.compile(
     r"\b(?:definitely|certainly|absolutely|already|decided|confirmed|for sure|no|not|never|"
-    r"if|unless|but|except|only|because|\w+n't)\b|^(?:it|this) works$"
+    r"if|unless|but|except|only|because|when|while|although|since|\w+n't)\b|^(?:it|this) works$"
 )
 _TIME = re.compile(
     r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|"

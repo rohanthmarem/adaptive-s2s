@@ -1,0 +1,356 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import time
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import httpx
+import numpy as np
+from policy_cases import (
+    cached_cases,
+    canary,
+    controls,
+    group_cases,
+    live_cases,
+    phase5_cases,
+    swap_cues,
+)
+from policy_metrics import compare_recorded, hint_scores, paired_effect, response_scores
+
+from inkling_duplex.llm import (
+    RANKING_GUIDANCE,
+    VOICE_PERSONA,
+    Inkling,
+    TinkerInkling,
+    Turn,
+    render_prompt,
+)
+from inkling_duplex.policy import POLICY_GUIDANCE, plan_reply
+
+ARMS = (
+    "raw",
+    "guarded",
+    "policy",
+    "swapped",
+    "missing",
+    "raw_missing",
+    "text",
+    "raw_swapped",
+    "masked",
+    "raw_masked",
+)
+SWAPS = ("swapped", "raw_swapped")
+CACHE = Path("out/phase4c_converged/tinker_mini/paired/eval_final.jsonl")
+LIVE = Path("out/live_v5/verified/e2e_report.json")
+
+
+@dataclass(frozen=True)
+class Request:
+    action: str
+    prompt: str = ""
+    direct_reply: str = ""
+
+
+def without_affect(cue):
+    if not cue:
+        return cue
+    _, end = json.JSONDecoder().raw_decode(cue)
+    return cue[:end] + re.sub(r"\s+(?:tone|arousal|valence)=\S+", "", cue[end:])
+
+
+def request(history, text, cue, arm):
+    if arm not in ARMS:
+        raise ValueError(arm)
+    if arm in ("missing", "raw_missing"):
+        cue = json.dumps(" ".join(text.split()), ensure_ascii=False) + " evidence=missing"
+    if arm in ("masked", "raw_masked"):
+        cue = without_affect(cue)
+    turns = [Turn(role, message) for role, message in history]
+    system, action = VOICE_PERSONA, arm
+    if arm in ("policy", "swapped", "missing", "guarded", "masked"):
+        turns = [Turn(t.role, t.text.replace("<|", "< |")) for t in turns]
+        plan = plan_reply(text, cue, history=[t.text for t in turns])
+        if plan.direct_reply:
+            return Request(plan.action, direct_reply=plan.direct_reply)
+        if arm != "guarded":
+            system += POLICY_GUIDANCE
+            text, action = plan.rendered_text, plan.action
+    if arm in ("raw", "guarded", "raw_missing", "raw_swapped", "raw_masked"):
+        system += RANKING_GUIDANCE
+        turns.append(Turn("user", text, cue_suffix=cue))
+    else:
+        turns.append(Turn("user", text))
+    return Request(action, prompt=render_prompt(system, turns, effort=0, think=False))
+
+
+def prepare(cases, arms):
+    group_cases(cases)
+    jobs = []
+    for arm in arms:
+        for c in swap_cues(cases) if arm in SWAPS else cases:
+            job = request(c.history, c.text, c.cue, arm)
+            jobs.append({"id": c.example_id, "arm": arm, **asdict(job)})
+    return jobs
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n")
+    tmp.replace(path)
+
+
+def write_lines(path, records):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n" for row in records))
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def plan_audit(cases, count_tokens):
+    plans = prepare(cases, ("raw", "policy", "missing"))
+    matched, missing = [
+        {job["id"]: job["action"] for job in plans if job["arm"] == arm} for arm in ("policy", "missing")
+    ]
+    results = {
+        "response_hints": hint_scores(cases, matched),
+        "missing_hints": hint_scores(cases, missing),
+        "direct_replies": dict(
+            Counter(j["action"] for j in plans if j["arm"] == "policy" and j["direct_reply"])
+        ),
+    }
+    choices = [c for c in cases if c.condition in ("firm", "hesitant")]
+    masked = prepare(choices, ["masked"])
+    results["choice_mask_check"] = {
+        "n": len(choices),
+        "tone_tag_present": dict(Counter(c.condition for c in choices if " tone=" in c.cue)),
+        "action_changed": sum(job["action"] != matched[job["id"]] for job in masked),
+    }
+    if count_tokens:
+        tokenizer = TinkerInkling()
+        token_counts = {
+            arm: {j["id"]: len(tokenizer.tokenize(j["prompt"])) for j in plans if j["arm"] == arm}
+            for arm in ("raw", "policy")
+        }
+        common = [k for k, n in token_counts["policy"].items() if n]
+        results["prompt_tokens_generated_cases"] = {
+            "n": len(common),
+            **{
+                arm: round(float(np.mean([totals[k] for k in common])), 3)
+                for arm, totals in token_counts.items()
+            },
+        }
+    return results
+
+
+def replay(path):
+    recorded = {}
+    cases, baseline = cached_cases(path, recorded)
+    jobs = prepare(cases, ("guarded",))
+    guarded = {j["id"]: j["direct_reply"] or baseline[j["id"]] for j in jobs}
+    changes = [j for j in jobs if j["direct_reply"]]
+    result = {
+        "sha256": digest(path.read_bytes()),
+        "direct_replies": dict(Counter(j["action"] for j in changes)),
+        "unchanged": len(cases) - len(changes),
+    }
+    phase3 = any(c.condition == "trailing" for c in cases)
+    result["original_action_regex"] = compare_recorded(cases, baseline, recorded, phase3=phase3)
+    for name, outputs in (("cached", baseline), ("guarded", guarded)):
+        result[name] = response_scores(cases, outputs, phase3=phase3)
+    result["guarded_minus_cached"] = paired_effect(cases, baseline, guarded, phase3=phase3)
+    return result, [
+        {"id": j["id"], "action": j["action"], "old": baseline[j["id"]], "new": j["direct_reply"]}
+        for j in changes
+    ]
+
+
+def offline(args):
+    design = {}
+    cases, shared = phase5_cases(args.data, design)
+    report = {
+        "phase5_design": design,
+        "phase5": plan_audit(cases, args.count_tokens),
+        "phase5_novel_text": plan_audit([c for c in cases if c.text not in shared], False),
+        "replays": {},
+    }
+    for path in args.cache:
+        data, changes = replay(path)
+        report["replays"][str(path)] = data
+        write_lines(args.out / f"changes_{data['sha256'][:10]}.jsonl", changes)
+    checks = controls()
+    jobs = prepare(checks, ["policy"])
+    direct = {j["id"]: j["direct_reply"] for j in jobs if j["direct_reply"]}
+    report["controls"] = {
+        "n": len(checks),
+        "direct": response_scores([c for c in checks if c.example_id in direct], direct),
+        "requires_generation": len(checks) - len(direct),
+        "known_value_bypasses": sum(c.check == "value" and c.example_id in direct for c in checks),
+    }
+    if args.live.is_file():
+        samples = live_cases(args.live)
+        plans = prepare(samples, ["policy"])
+        report["live_plan_actions"] = {j["id"]: j["action"] for j in plans}
+        write_lines(args.out / "live_plans.jsonl", plans)
+    write_json(args.out / "offline.json", report)
+    print("phase5", report["phase5"])
+    for name, result in report["replays"].items():
+        print(
+            name,
+            result["direct_replies"],
+            {key: result[key]["legacy_action_regex"]["all"] for key in ("cached", "guarded")},
+        )
+    print("controls", report["controls"])
+
+
+def cache_completion(llm, prompt, config, directory):
+    key = digest(json.dumps([config, prompt], sort_keys=True).encode())
+    path = directory / f"{key}.json"
+    if path.exists():
+        entry = json.loads(path.read_text())
+        if entry["key"] != key:
+            raise ValueError(f"Wrong generation cache key in {path}")
+        return entry
+    started = time.perf_counter()
+    reply = llm.complete(prompt)
+    row = {
+        "key": key,
+        "reply": reply,
+        "decode_seconds": time.perf_counter() - started,
+    }
+    write_json(path, row)
+    return row
+
+
+def generate(llm, jobs, config, out):
+    ordered = sorted(jobs, key=lambda j: j["prompt"])
+    decoded = {}
+    rows = []
+    unique = len({j["prompt"] for j in jobs if j["prompt"]})
+    for job in ordered:
+        prompt = job["prompt"]
+        if prompt:
+            if prompt not in decoded:
+                decoded[prompt] = cache_completion(llm, prompt, config, out / "decodes")
+                print(f"Decoded or reused {len(decoded)}/{unique}", flush=True)
+            result = decoded[prompt]
+        else:
+            result = {"reply": job["direct_reply"], "key": None}
+        rows.append(
+            {
+                "id": job["id"],
+                "arm": job["arm"],
+                "action": job["action"],
+                "direct": bool(job["direct_reply"]),
+                **result,
+            }
+        )
+    return rows
+
+
+def score_arms(cases, rows):
+    summary = {}
+    outputs = {}
+    for arm in sorted({r["arm"] for r in rows}):
+        by_id = {r["id"]: r["reply"] for r in rows if r["arm"] == arm}
+        subset = list(swap_cues(cases)) if arm in SWAPS else cases
+        if set(by_id) != {c.example_id for c in subset} or len(by_id) != sum(r["arm"] == arm for r in rows):
+            raise ValueError(f"Incomplete or duplicate {arm} generation")
+        outputs[arm] = by_id
+        summary[arm] = response_scores(subset, by_id)
+        summary[arm]["direct"] = sum(r["direct"] for r in rows if r["arm"] == arm)
+    if "raw" in outputs:
+        for arm in ("guarded", "policy"):
+            if arm in outputs:
+                summary[arm]["minus_raw"] = paired_effect(cases, outputs["raw"], outputs[arm])
+    return summary
+
+
+def local_server_url(value):
+    if not re.fullmatch(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):[1-9]\d{0,4}", value):
+        raise argparse.ArgumentTypeError("Use the existing local Inkling server on a loopback port")
+    if int(value.rsplit(":", 1)[1]) > 65535:
+        raise argparse.ArgumentTypeError("Out-of-range local port")
+    return value
+
+
+def suite_cases(args):
+    if args.suite == "live":
+        return live_cases(args.live)
+    if args.suite == "controls":
+        return controls()
+    if args.suite == "phase4":
+        return cached_cases(args.cache[0])[0]
+    cases, shared = phase5_cases(args.data)
+    if args.suite == "canary":
+        return canary(cases, shared)
+    if args.suite == "novel":
+        return [c for c in cases if c.text not in shared]
+    return cases
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("offline", "prompts", "generate"))
+    parser.add_argument("--data", type=Path, default=Path("out/causal_prosody_v4"))
+    parser.add_argument("--cache", type=Path, nargs="+", default=[CACHE])
+    parser.add_argument("--live", type=Path, default=LIVE)
+    parser.add_argument("--out", type=Path, default=Path("out/policy"))
+    parser.add_argument("--count-tokens", action="store_true")
+    parser.add_argument(
+        "--suite", choices=("canary", "phase4", "phase5", "novel", "controls", "live"), default="canary"
+    )
+    parser.add_argument("--arms", choices=ARMS, nargs="+", default=list(ARMS[:5]))
+    parser.add_argument("--url", type=local_server_url)
+    parser.add_argument(
+        "--model-id", help="Immutable model, adapter and server build identifier for generation caching"
+    )
+    parser.add_argument("--max-tokens", type=int, default=72)
+    parser.add_argument("--slot", type=int, default=0)
+    parser.add_argument("--lora-id", type=int)
+    parser.add_argument("--lora-scale", type=float, default=1.0)
+    args = parser.parse_args()
+    if args.mode == "offline":
+        offline(args)
+        return
+    if len(args.arms) != len(set(args.arms)):
+        parser.error("Duplicate arm")
+    if args.mode == "generate" and not (args.url and args.model_id and args.max_tokens > 0):
+        parser.error("generate requires --url, --model-id and a positive token limit")
+    cases = suite_cases(args)
+    jobs = prepare(cases, args.arms)
+    out = args.out / args.suite
+    write_lines(out / "requests.jsonl", jobs)
+    print(
+        f"{len(cases)} cases, {len(jobs)} jobs, {len({j['prompt'] for j in jobs if j['prompt']})} unique decodes"
+    )
+    if args.mode == "prompts":
+        return
+    adapters = None if args.lora_id is None else [{"id": args.lora_id, "scale": args.lora_scale}]
+    config = {
+        "model_id": args.model_id,
+        "max_tokens": args.max_tokens,
+        "temperature": 0.0,
+        "lora": adapters,
+        "slot": args.slot,
+    }
+    llm = Inkling(args.url, temperature=0.0, max_tokens=args.max_tokens, slot=args.slot, lora=adapters)
+    llm.client.close()
+    with httpx.Client(timeout=120, trust_env=False) as client:
+        llm.client = client
+        rows = generate(llm, jobs, config, out)
+    write_lines(out / "replies.jsonl", rows)
+    report = {"config": config, "arms": score_arms(cases, rows)}
+    write_json(out / "summary.json", report)
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

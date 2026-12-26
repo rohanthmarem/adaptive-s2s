@@ -190,6 +190,7 @@ def test_no_tone_presence_shortcut_and_no_legacy_override_of_ranked_utterance():
         ("Would you like any assistance?", "I can hardly hear you."),
         ("Is this correct?", "That sounds fine."),
         ("What happened at the café?", "Coffee works."),
+        ("Should we go ahead?", "Sometimes anyway when it works"),
     ],
 )
 def test_other_questions_and_status_updates_do_not_trigger_a_decision(previous, text):
