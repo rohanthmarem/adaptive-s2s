@@ -43,14 +43,26 @@ def build(options):
             Facet(
                 "cuisine",
                 tuple(options["food"]),
-                ("food", "type of food", "kind of food", "type food"),
+                ("food", "type of food", "kind of food", "type food", "food type", "type", "kind"),
+                (
+                    ("steak house", "steakhouse"),
+                    ("barbecue", "barbeque"),
+                    ("sea food", "seafood"),
+                    ("gastro pub", "gastropub"),
+                ),
                 links=("serves", "serving", "serve"),
             ),
             Facet(
                 "price range",
                 tuple(options["pricerange"]),
                 ("price", "cost", "budget"),
-                (("moderately priced", "moderate"), ("moderately", "moderate")),
+                (
+                    ("moderately priced", "moderate"),
+                    ("moderate priced", "moderate"),
+                    ("moderately", "moderate"),
+                    ("cheaply priced", "cheap"),
+                    ("expensively priced", "expensive"),
+                ),
             ),
             Facet(
                 "area",
@@ -62,6 +74,7 @@ def build(options):
                     "side of the town",
                     "of town",
                     "of the town",
+                    "part",
                 ),
                 (("center", "centre"),),
             ),

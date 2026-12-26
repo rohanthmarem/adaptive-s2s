@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 from types import MappingProxyType
 from typing import Literal
 
@@ -49,6 +50,12 @@ _SEARCH = (
     "could you find",
     "can you recommend",
     "could you recommend",
+    "can i get",
+    "could i get",
+    "can i have",
+    "could i have",
+    "i would like to find",
+    "would you recommend",
     "is there",
     "do you have",
 )
@@ -93,7 +100,6 @@ _SWITCH = (
     ("i", "mean"),
     ("make", "that"),
     ("actually",),
-    ("no",),
 )
 _REVIEW = (
     "what did i ask for",
@@ -124,9 +130,13 @@ def _clean(text):
     return words
 
 
+@lru_cache(maxsize=16)
+def _phrases(options):
+    return tuple((text, _tokens(text)) for text in options)
+
+
 def _prefix(words, options):
-    for text in options:
-        tokens = _tokens(text)
+    for text, tokens in _phrases(options):
         if tokens == words[: len(tokens)]:
             return text, words[len(tokens) :]
     return "", words
@@ -270,6 +280,12 @@ def _assign(words, form, focus):
     changes = {}
     need = None
     while rest:
+        if changes and not unconstrained and (rest[0] == "and" or rest[0] == "any"):
+            rhs = rest[1:] if rest[0] == "and" else rest
+            require(rhs and need is None and fields <= changes.keys(), "open_field")
+            further, new_search = _assign(rhs, form, None)
+            require(further and not changes.keys() & further.keys(), "unclear_combination")
+            return {**changes, **further}, bool(search or new_search)
         n, found = form._match(rest)
         if found:
             require(len(found) == 1, "overlap")
@@ -306,14 +322,9 @@ def _parse(text, prior, focus):
     form = prior.form
     for i in range(1, len(tokens)):
         if any(tokens[i : i + len(k)] == k for k in _SWITCH):
-            original, _ = _assign(tokens[:i], form, focus)
-            updated, search = _assign(
-                tokens[i + 1 :]
-                if tokens[i] == "no" and tokens[i + 1 : i + 3] != ("i", "meant")
-                else tokens[i:],
-                form,
-                focus,
-            )
+            original, previous_search = _assign(tokens[:i], form, focus)
+            updated, search = _assign(tokens[i:], form, focus)
+            search = search or previous_search
             require(
                 original and updated and len(updated) == 1 and updated.keys() <= original.keys(),
                 "unclear_revision",
@@ -323,7 +334,9 @@ def _parse(text, prior, focus):
     else:
         changes, search = _assign(tokens, form, focus)
     if changes is None:
-        return PreferencePlan("clarify", "Which preference do you want to leave open?", prior)
+        return PreferencePlan(
+            "clarify", "Which preference do you want to leave open?", Preferences(form, prior.values)
+        )
     values = list(prior.values)
     notes = []
     for i, v in changes.items():

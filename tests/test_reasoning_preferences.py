@@ -128,3 +128,15 @@ def test_ambiguous_and_unsafe_forms_rejected():
         PreferenceForm((Facet("material", ("<|tool|>",)),))
     with pytest.raises(ValueError):
         PreferenceForm((Facet("color", ("red",)), Facet("color", ("blue",))))
+
+
+def test_multiple_clauses_are_atomic_with_an_explicit_scope(form):
+    both = plan_preferences("A blue shirt and it should be large and any fabric.", form=form)
+    assert both.state.values == ("blue", "large", "")
+    assert plan_preferences("Blue and green", form=form) is None
+    assert plan_preferences("Blue and actually red", form=form) is None
+    assert plan_preferences("Blue and no silk", form=form) is None
+    assert plan_preferences("Blue and any", form=form) is None
+    assert plan_preferences("Blue no red", form=form) is None
+    assert plan_preferences("Blue and any size", form=form).state.values == ("blue", "", None)
+    assert plan_preferences("Find a blue shirt no I meant red", form=form).direct_reply is None
