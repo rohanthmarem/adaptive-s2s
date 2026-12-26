@@ -53,3 +53,25 @@ def test_frozen_answers_cannot_move_to_other_prompts(replay, tmp_path):
             replay.frozen(cases, path, "data")
     path.write_text(json.dumps({"responses": rows, "sha": "data"}))
     assert set(replay.frozen(cases, path, "data").values()) == {"fallback"}
+
+
+def test_segments_preserve_first_answer_and_decoder_settings(replay, tmp_path):
+    cases = questions(replay)
+    paths = [tmp_path / n for n in ("first", "second")]
+    rows = []
+    for directory, p in zip(paths, replay.model_inputs(cases), strict=True):
+        directory.mkdir()
+        row = {"id": p.example_id, "suite": "control", "text": "Yes", "pieces": ["Yes"],
+               "prompt_sha256": hashlib.sha256(p.render_inkling()[0].encode()).hexdigest(),
+               "prime_s": 0.1, "first_phrase_s": 0.4}
+        rows.append(row)
+        (directory / "rows.jsonl").write_text(json.dumps(row) + "\n")
+        (directory / "settings.json").write_text(json.dumps({"controls": str(directory), "temperature": 0}))
+    assert replay.remaining(cases, paths[:1]) == cases[1:]
+    assert replay.remaining(cases, paths) == []
+    assert replay.segments(paths)[0] == rows
+    with pytest.raises(ValueError, match="Invalid decoder"):
+        replay.remaining(cases, paths * 2)
+    (paths[-1] / "settings.json").write_text(json.dumps({"temperature": 0.5}))
+    with pytest.raises(ValueError, match="settings"):
+        replay.segments(paths)

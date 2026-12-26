@@ -74,11 +74,36 @@ def panels():
     return groups
 
 
-def measure(groups, cases, directory):
-    path = directory / "rows.jsonl"
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
+def segments(directories):
+    rows, provenance = [], []
+    reference = None
+    for directory in directories:
+        path = directory / "rows.jsonl"
+        config = directory / "settings.json"
+        settings = json.loads(config.read_text())
+        settings.pop("controls", None)
+        if reference is not None and settings != reference:
+            raise ValueError("Mismatched decoder settings across segments")
+        reference = settings
+        part = [json.loads(line) for line in path.read_text().splitlines()]
+        if not part:
+            raise ValueError("Empty segment")
+        rows.extend(part)
+        provenance.append({"input": digest(path), "settings": digest(config), "n": len(part)})
+    return rows, provenance
+
+
+def remaining(cases, directories):
+    rows, _ = segments(directories)
+    received = {row["id"] for row in rows}
+    outputs([c for c in cases if c.key in received], rows)
+    return [c for c in cases if c.key not in received]
+
+
+def measure(groups, cases, directories):
+    rows, provenance = segments(directories)
     observed = outputs(cases, rows)
-    result = {"input": digest(path), "settings": digest(directory / "settings.json"), "panels": {}}
+    result = {"segments": provenance, "panels": {}}
     for name, (questions, decisions, source) in groups.items():
         replies = {c.key: observed[c.key] for c in questions}
         result["panels"][name] = {
@@ -94,7 +119,7 @@ def measure(groups, cases, directory):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--export", type=Path)
-    cli.add_argument("--run", type=Path)
+    cli.add_argument("--run", type=Path, nargs="+")
     cli.add_argument("--out", type=Path)
     args = cli.parse_args()
     data = panels()
@@ -102,10 +127,12 @@ if __name__ == "__main__":
     if len({c.text for c in questions}) != len(questions):
         raise ValueError("Repeated question across panels")
     if args.export:
+        if args.run:
+            questions = remaining(questions, args.run)
         payload = [asdict(x) for x in model_inputs(questions)]
         args.export.write_text(json.dumps(payload, indent=2) + "\n")
         print(len(payload), digest(args.export))
-    if args.run:
+    elif args.run:
         if args.out is None:
             cli.error("--run requires --out")
         report = measure(data, questions, args.run)
