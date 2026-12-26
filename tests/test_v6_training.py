@@ -10,6 +10,36 @@ def include_scripts(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
+def test_gain_views_follow_training_offsets_and_leave_padding_unchanged(tmp_path):
+    from train_v6 import GainViews
+
+    path = tmp_path / "gain.npz"
+    raw = np.full((1, 12, 42), 32, dtype=np.int8)
+    raw[:, 8:] = -32
+    np.savez(path, gain_views=raw, gain_modes=["quiet"], ticks=[2, 1, 1], train=[True, False, True])
+    with pytest.raises(ValueError, match="training-only"):
+        GainViews(path, torch.tensor([1]), 1, 17)
+    ids = torch.tensor([2, 0])
+    views = GainViews(path, ids, 1, 17)
+    valid = torch.tensor([[True, False], [True, True]])
+    augmented = views.augment(torch.zeros(2, 8, 42), valid, ids)
+    assert (augmented[0, :4] == -32 / 31.75).all()
+    assert (augmented[0, 4:] == 0).all()
+    assert (augmented[1] == 32 / 31.75).all()
+
+
+def test_waveform_gain_controls_target_level_without_changing_pitch_or_clipping():
+    from v6_gain import level, scale
+
+    signal = np.sin(np.arange(16000) * 0.2).astype(np.float32) * 0.3
+    quiet = scale(signal, "rms44")
+    assert level(quiet) == pytest.approx(-44)
+    assert quiet.dtype == np.float32
+    np.testing.assert_allclose(quiet / quiet.max(), signal / signal.max(), atol=1e-6)
+    assert np.abs(scale(signal, "up12")).max() <= 1.0
+    assert not np.any(scale(np.zeros(64, np.float32), "rms30"))
+
+
 def test_relational_alignment_respects_delay_and_ignores_constant_channel_offsets():
     from pretrain_v6 import relational_loss
 

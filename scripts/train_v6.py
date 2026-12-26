@@ -47,6 +47,34 @@ def dataset(path, device, exclude_ravdess=False):
         return tuple(x.to(device) for x in fields), train.to(device), valid.to(device)
 
 
+class GainViews:
+    def __init__(self, path, train_ids, probability, seed):
+        if not 0 < probability <= 1:
+            raise ValueError("Gain probability must be in (0, 1]")
+        self.probability = probability
+        device = train_ids.device
+        self.rng = torch.Generator(device=device).manual_seed(seed + 211)
+        with np.load(path) as data:
+            if "gain_views" not in data or not data["train"][train_ids.cpu().numpy()].all():
+                raise ValueError("Gain control requires training-only variants")
+            train = data["train"]
+            length = data["ticks"] * train * 4
+            raw = data["gain_views"]
+            if raw.shape != (len(data["gain_modes"]), length.sum(), 42) or not len(raw) or raw.dtype != np.int8:
+                raise ValueError("Invalid gain archive")
+            self.views = torch.from_numpy(raw).to(device)
+            self.offsets = torch.from_numpy(length.cumsum() - length).to(device)
+
+    def augment(self, x, valid, indices):
+        device = x.device
+        active = valid.repeat_interleave(4, 1)
+        choose = torch.randint(len(self.views), (len(x), 1), device=device, generator=self.rng)
+        replace = torch.rand((len(x), 1), device=device, generator=self.rng) < self.probability
+        at = self.offsets[indices, None] + torch.arange(x.size(1), device=device)
+        alternative = self.views[choose, at.masked_fill(~active, 0)].float() / 31.75
+        return torch.where((replace & active).unsqueeze(2), alternative, x)
+
+
 def distort(x, valid, strength):
     if strength == 0:
         return x
@@ -318,6 +346,7 @@ def train(args, data, train_ids, dev_ids, seed):
     best = (-1, -math.inf)
     best_epoch = 0
     name = f"{args.name}_{seed}"
+    variants = GainViews(args.data, train_ids, args.gain_probability, seed) if args.gain_probability else None
     meta = {
         "seed": seed, "config": asdict(cfg), "params": sum(p.numel() for p in model.parameters()),
         "training": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
@@ -343,7 +372,10 @@ def train(args, data, train_ids, dev_ids, seed):
                 group["lr"] = args.lr * factor * group["scale"]
             opt.zero_grad(set_to_none=True)
             with torch.autocast("cuda", enabled=cuda, dtype=dtype):
-                loss = loss_fn(model, projection, tuple(d[idx] for d in data), args, critic, idx, step / total)
+                batch = tuple(d[idx] for d in data)
+                if variants:
+                    batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
+                loss = loss_fn(model, projection, batch, args, critic, idx, step / total)
                 if spans:
                     loss = loss + args.cue_weight * spans.loss(model, cues, args.cue_batch, podcast, attributes,
                                                                args.podcast_weight)
@@ -399,6 +431,7 @@ def parse(pretraining=False):
     p.add_argument("--teacher-weight", type=float, default=1.0)
     p.add_argument("--rav-weight", type=float, default=1.8)
     p.add_argument("--augment", type=float, default=0.8)
+    p.add_argument("--gain-probability", type=float, default=0.0)
     p.add_argument("--oof-weight", type=float, default=0)
     p.add_argument("--speaker-weight", type=float, default=0)
     p.add_argument("--spans", type=Path)
