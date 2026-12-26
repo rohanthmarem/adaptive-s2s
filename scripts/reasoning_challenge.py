@@ -1,10 +1,12 @@
 import argparse
 import json
+import random
 import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
+from statistics import quantiles
 
 from benchmark_reasoning import (
     EXPERIMENT,
@@ -182,34 +184,76 @@ def model_inputs(cases):
     ]
 
 
+def baseline_delta(cases, observed, decisions):
+    if observed.keys() != decisions.keys():
+        raise ValueError("Mismatched prompt sets")
+    routed = {key: observed[key] if pred == "fallback" else pred for key, pred in decisions.items()}
+    gains, losses = [], []
+    by_pair = Counter()
+    for case in cases:
+        old = observed[case.key] == case.expected
+        new = routed[case.key] == case.expected
+        by_pair[case.group] += new - old
+        if old != new:
+            (gains if new else losses).append(case.key)
+    rng = random.Random(1723)
+    changes = list(by_pair.values())
+    samples = [100 * sum(rng.choices(changes, k=len(changes))) / len(cases) for _ in range(5000)]
+    bounds = quantiles(samples, n=40, method="inclusive")
+    return {
+        "routed": by_domain(cases, routed),
+        "decoder_calls_skipped": sum(v != "fallback" for v in decisions.values()),
+        "gains": len(gains),
+        "losses": losses,
+        "difference_pp": 100 * (len(gains) - len(losses)) / len(cases),
+        "pair_bootstrap_95_pp": [bounds[0], bounds[-1]],
+    }
+
+
+def frozen_predictions():
+    path = EXPERIMENT / "frozen_predictions.json"
+    frozen = json.loads(path.read_text())
+    initial = json.loads((EXPERIMENT / "challenge_v1.json").read_text())
+    if (
+        frozen["contrast_sha256"] != digest(CONTRAST)
+        or frozen["suffix"] != SUFFIX
+        or frozen["source"] != initial["source"]
+        or by_domain(contrast_cases(), frozen["decisions"]) != initial["contrast"]
+    ):
+        raise ValueError("The frozen inputs or predictions changed")
+    return frozen["decisions"]
+
+
 def score_model(cases, directory):
     samples = model_inputs(cases)
     hashes = {x.example_id: sha256(x.render_inkling()[0].encode()).hexdigest() for x in samples}
     path = directory / "rows.jsonl"
     settings = json.loads((directory / "settings.json").read_text())
-    observed, timings = {}, []
+    observed, timings, with_prime = {}, [], []
     for line in path.read_text().splitlines():
         row = json.loads(line)
         key = row["id"]
         if key in observed or key not in hashes or row["prompt_sha256"] != hashes[key]:
             raise ValueError(f"Duplicate or changed model input {key}")
-        if row["suite"] != "control" or row["text"] != "".join(row["pieces"]):
+        if row["suite"] != "control" or not row["text"].strip() or row["text"] != "".join(row["pieces"]):
             raise ValueError(f"Unexpected model row {key}")
         observed[key] = verdict(row["text"])
         timings.append(row["first_phrase_s"] * 1e9)
+        if "prime_s" in row:
+            with_prime.append((row["prime_s"] + row["first_phrase_s"]) * 1e9)
     base = by_domain(cases, observed)
     decisions = {case.key: prediction(case.text + SUFFIX) for case in cases}
-    routed = {key: observed[key] if pred == "fallback" else pred for key, pred in decisions.items()}
-    correct_before = {c.key for c in cases if observed[c.key] == c.expected}
-    correct_after = {c.key for c in cases if routed[c.key] == c.expected}
     return {
         "source_rows": digest(path),
-        "settings": {k: settings[k] for k in ("temperature", "lora_scale", "cache", "max_tokens")},
+        "settings": {
+            **{k: settings[k] for k in ("temperature", "lora_scale", "cache", "max_tokens")},
+            "model": Path(settings["command"][settings["command"].index("-m") + 1]).name,
+        },
         "base": base,
-        "routed": by_domain(cases, routed),
-        "gains": len(correct_after - correct_before),
-        "losses": sorted(correct_before - correct_after),
+        "frozen": baseline_delta(cases, observed, frozen_predictions()),
+        "current": baseline_delta(cases, observed, decisions),
         "first_phrase": describe_us(timings),
+        "prime_to_phrase": describe_us(with_prime) if with_prime else None,
     }
 
 
