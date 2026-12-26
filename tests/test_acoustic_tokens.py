@@ -85,3 +85,33 @@ def test_local_event_alignment_handles_cold_start_and_unspoken_gaps(tmp_path):
                  {"weight": torch.eye(5, 3)}, {"burn_in": -1}, {"bias": torch.full((5,), torch.nan)}]:
         with pytest.raises(ValueError):
             LocalEvents(probe | diff, sha, units)
+
+
+def test_tone_ids_round_trip_without_reaching_forward(tmp_path):
+    from adaptive_s2s.acoustic_tokens import ToneVocabulary
+
+    encoder = tmp_path / "network"
+    encoder.write_bytes(b"frozen")
+    sha = hashlib.sha256(b"frozen").hexdigest()
+    units = vocabulary(2)
+    centers = torch.arange(256).float().view(-1, 1).expand(-1, 14)
+    head = {"weight": torch.arange(256).float().view(-1, 1).expand(-1, 2),
+            "bias": torch.zeros(256), "values": centers, "encoder_sha": sha, "lag": 2}
+    data = {"encoder_sha": sha, "lag": 2, "units": {"weight": units.weight, "bias": units.bias},
+            "tone_codes": head}
+    units = AcousticUnits.from_bound_projection(encoder, data)
+    hidden = torch.tensor([[1, 1], [1, 1], [-1, -1], [0, 3], [1, 2], [-2, -2]])
+    trace = units.timeline(hidden, [Word("hey", 0.0, 0.16)])
+    assert [row["tone_id"] for row in trace["tokens"]] == [0, 255, 255, 0]
+    assert trace["tokens"][0]["available_ms"] == 240
+    assert units.timeline(hidden[:4], [])["tokens"][0]["tone_id"] == 0
+    assert units.timeline(hidden[:2], [])["tokens"] == []
+    ids = units.tone.encode(hidden[2:])
+    assert ids.dtype == torch.uint8
+    torch.testing.assert_close(units.tone.decode(ids), centers[[0, 255, 255, 0]])
+    with pytest.raises(ValueError):
+        units.tone.decode(ids.long())
+    for change in ({"encoder_sha": "other"}, {"lag": 0}, {"weight": torch.eye(256, 3)},
+                   {"values": centers[:, :12]}, {"bias": torch.full((256,), torch.inf)}):
+        with pytest.raises(ValueError):
+            ToneVocabulary(head | change, sha, units)

@@ -41,6 +41,30 @@ class EventVocabulary:
         return self.values[ids.long()]
 
 
+class ToneVocabulary:
+    def __init__(self, data: dict, sha: str, units: AcousticUnits):
+        if not sha or data["encoder_sha"] != sha or data["lag"] != units.lag:
+            raise ValueError("Tone codes must use the same encoder and delay as the acoustic units")
+        self.weight = data["weight"].float()
+        self.bias = data["bias"].float()
+        self.values = data["values"].float()
+        if (self.weight.shape != (256, units.weight.size(1)) or self.bias.shape != (256,)
+                or self.values.shape != (256, 14)):
+            raise ValueError("Expected 256 tone codes with six CREMA-D and eight RAVDESS coordinates")
+        if not all(x.isfinite().all() for x in (self.weight, self.bias, self.values)):
+            raise ValueError("Non-finite tone projection")
+
+    def encode(self, hidden: torch.Tensor):
+        flat = hidden.reshape(-1, self.weight.size(1))
+        ids = [F.linear(chunk.float(), self.weight, self.bias).argmax(-1).byte() for chunk in flat.split(4096)]
+        return torch.cat(ids).reshape(hidden.shape[:-1])
+
+    def decode(self, ids: torch.Tensor):
+        if ids.dtype != torch.uint8:
+            raise ValueError("Expected one byte per tone code")
+        return self.values[ids.long()]
+
+
 class LocalEvents:
     def __init__(self, data: dict, sha: str, units: AcousticUnits):
         if not sha or data["encoder"] != sha or data["lag"] != units.lag or tuple(data["events"]) != LOCAL_EVENTS:
@@ -82,6 +106,7 @@ class AcousticUnits:
         self.lag = lag
         self.size = weight.size(0) // 2
         self.events: LocalEvents | None = None
+        self.tone: ToneVocabulary | None = None
 
     @classmethod
     def load(cls, encoder: Path):
@@ -100,6 +125,8 @@ class AcousticUnits:
             if data.get("encoder_sha") != hashlib.file_digest(f, "sha256").hexdigest():
                 raise ValueError("Unit head and encoder must come from the same pretraining or fine-tuning checkpoint")
         units = cls(**data["units"], lag=data["lag"])
+        if "tone_codes" in data:
+            units.tone = ToneVocabulary(data["tone_codes"], data["encoder_sha"], units)
         if "local_events" in data:
             units.events = LocalEvents(data["local_events"], data["encoder_sha"], units)
         return units
@@ -128,6 +155,10 @@ class AcousticUnits:
         positions = matching_words(tokens, words)
         rows = [asdict(t) | {"word_index": i} for t, i in zip(tokens, positions, strict=True)]
         transcript = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
+        if self.tone is not None:
+            ids = self.tone.encode(hidden[self.lag:])
+            for row, code in zip(rows, ids.tolist(), strict=True):
+                row["tone_id"] = code
         if self.events is not None:
             start = self.events.start
             scores = self.events.scores(hidden[start + self.lag:])
