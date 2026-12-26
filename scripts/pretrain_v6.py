@@ -104,7 +104,7 @@ class PretrainingHeads(nn.Module):
         return torch.stack(losses)
 
 
-def pretrain(args, alignment=None):
+def pretrain(args, alignment=None, prepare=None):
     if args.pretrain_only and (args.timeline or args.pool_width or args.frozen_layers or args.history_weight
                                or args.contrast_weight):
         raise ValueError("Supervised history, timeline labels, adapters and freezing require fine-tuning")
@@ -134,6 +134,11 @@ def pretrain(args, alignment=None):
     encoder.scale.copy_((scale[0] / 31.75).clamp_min(0.1))
     if args.init:
         encoder.load_state_dict(torch.load(args.init, map_location=device, weights_only=True)["weights"])
+    if prepare is not None:
+        if not args.init or alignment is not None or not args.pretrain_only:
+            raise ValueError("Preparation requires one unlabeled continuation")
+        prepare(encoder, data[0][subset[:4]].float() / 31.75)
+        cfg = encoder.cfg
     if args.smoke:
         args.batch = min(args.batch, 2)
         args.pretrain_epochs = 2

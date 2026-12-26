@@ -15,22 +15,28 @@ def branch(layer):
     return result
 
 
+def select_blocks(body, train_last, insert_after):
+    depth = len(body.layers)
+    if not 0 <= train_last <= depth or (train_last and insert_after):
+        raise ValueError("Choose expansion or a trainable suffix")
+    if list(insert_after) != sorted(set(insert_after)) or any(not 1 <= i <= depth for i in insert_after):
+        raise ValueError("Invalid block positions")
+    body.requires_grad_(False).eval()
+    body.cfg = replace(body.cfg, layers=depth + len(insert_after))
+    for i in reversed(insert_after):
+        body.layers.insert(i, branch(body.layers[i - 1]))
+    optimized = (tuple(i + offset for offset, i in enumerate(insert_after))
+                 if insert_after else tuple(range(depth - train_last, depth)))
+    for i in optimized:
+        body.layers[i].requires_grad_(True)
+    return optimized
+
+
 class PodcastModel(nn.Module):
     def __init__(self, source, train_last=0, insert_after=()):
         super().__init__()
-        depth = len(source.layers)
-        if not 0 <= train_last <= depth or (train_last and insert_after):
-            raise ValueError("Choose expansion or a trainable suffix")
-        if list(insert_after) != sorted(set(insert_after)) or any(not 1 <= i <= depth for i in insert_after):
-            raise ValueError("Invalid block positions")
-        self.body = deepcopy(source).requires_grad_(False)
-        self.body.cfg = replace(source.cfg, layers=depth + len(insert_after))
-        for i in reversed(insert_after):
-            self.body.layers.insert(i, branch(self.body.layers[i - 1]))
-        self.optimized = (tuple(i + offset for offset, i in enumerate(insert_after))
-                          if insert_after else tuple(range(depth - train_last, depth)))
-        for i in self.optimized:
-            self.body.layers[i].requires_grad_(True)
+        self.body = deepcopy(source)
+        self.optimized = select_blocks(self.body, train_last, insert_after)
         self.body.pool.requires_grad_(True)
         self.regressor = nn.Linear(2 * source.cfg.width, 3)
         self.train()
