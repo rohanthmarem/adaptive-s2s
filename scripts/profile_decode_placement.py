@@ -1,11 +1,14 @@
 import argparse
+import csv
 import json
 import re
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 from itertools import product
 from math import ceil
 from pathlib import Path
+from statistics import median
 
 from decode_gguf import HEADERS, local_weights
 from inkling_decode import ARTIFACTS, RELEASE
@@ -154,6 +157,71 @@ def minimize_host_visits(groups, budget_mib, min_slots):
     return best
 
 
+def archive_pairs():
+    from profile_decode_prefill import matching_pass, prompt_passes
+
+    def read_run(run):
+        directory = ARTIFACTS / PRIOR_RUNS[run]
+        completed = {}
+        with (directory / "rows.jsonl").open() as entries, (directory / "server.log").open() as log:
+            timings = prompt_passes(log)
+            for row in map(json.loads, entries):
+                if "predicted_n" not in row["server"]:
+                    if (run, row["id"]) != ("q2_loop12", "ev_hinv09"):
+                        raise ValueError(f"Unexpected cancellation in {run}")
+                    continue
+                task = matching_pass(row, timings)
+                key = row["suite"], row["id"], row.get("iteration", 0)
+                if key in completed or task["last_n"] != 4 or task["passes"] != 2:
+                    raise ValueError(f"Expected one two-pass replay for {key}")
+                completed[key] = (row, task)
+        return completed
+
+    for reference, candidate in (("q4_loop4", "q4_loop8"), ("q2_loop8", "q2_loop12")):
+        before, after = read_run(reference), read_run(candidate)
+        if not after.keys() <= before.keys():
+            raise ValueError("Unmatched completed prompts")
+        for key, (right, stage) in after.items():
+            left, prior = before[key]
+            if (prior["cache_n"], prior["prompt_n"]) != (stage["cache_n"], stage["prompt_n"]):
+                raise ValueError(f"Lengths changed for {key}")
+            sample = {
+                "reference": reference,
+                "candidate": candidate,
+                "suite": key[0],
+                "id": key[1],
+                "iteration": key[2],
+                "cache_n": prior["cache_n"],
+                "prompt_n": prior["prompt_n"],
+            }
+            for label, row in (("before", left), ("after", right)):
+                sample[f"{label}_reply_sha256"] = sha256(row["text"].encode()).hexdigest()
+                for metric in ("first_token_s", "first_phrase_s", "total_s"):
+                    sample[f"{label}_{metric}"] = round(row[metric], 6)
+            yield sample
+
+
+def summarize_archive(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["reference"], row["candidate"], row["suite"]].append(row)
+    return [
+        {
+            "reference": before,
+            "candidate": after,
+            "suite": suite,
+            "pairs": len(samples),
+            "distinct_ids": len({r["id"] for r in samples}),
+            "exact_replies": sum(r["before_reply_sha256"] == r["after_reply_sha256"] for r in samples),
+            "median_paired_reduction_s": {
+                metric: round(median(float(r[f"before_{metric}"]) - float(r[f"after_{metric}"]) for r in samples), 6)
+                for metric in ("first_token_s", "first_phrase_s", "total_s")
+            },
+        }
+        for (before, after, suite), samples in groups.items()
+    ]
+
+
 def inspect_weights(verify_runs=False):
     _, q2, q4, targets = local_weights()
     compact = layouts(q2)
@@ -223,11 +291,26 @@ def main():
         description="Inspect only the pinned GGUF headers and model b13718 cache allocation."
     )
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--archive-pairs", type=Path, help="Export matched pre-append replays from the archived logs.")
     parser.add_argument(
         "--verify-runs", action="store_true", help="Check allocations against archived local server logs."
     )
     args = parser.parse_args()
-    report = json.dumps(inspect_weights(args.verify_runs), indent=2) + "\n"
+    data = inspect_weights(args.verify_runs or bool(args.archive_pairs))
+    if args.archive_pairs:
+        rows = list(archive_pairs())
+        with args.archive_pairs.open("w", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=rows[0].keys(), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        data["archived_checkpoint_replays"] = {
+            "sha256": sha256(args.archive_pairs.read_bytes()).hexdigest(),
+            "equal_budget": False,
+            "append_prefill": False,
+            "prompt_hashes_available": False,
+            "results": summarize_archive(rows),
+        }
+    report = json.dumps(data, indent=2) + "\n"
     if args.out:
         args.out.write_text(report)
     else:

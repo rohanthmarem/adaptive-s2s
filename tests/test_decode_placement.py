@@ -1,3 +1,4 @@
+import csv
 import json
 import re
 import struct
@@ -19,6 +20,7 @@ from profile_decode_placement import (
     Layout,
     minimize_host_visits,
     placement,
+    summarize_archive,
     verify_server,
 )
 
@@ -123,6 +125,26 @@ MTL0 MoE cache size = 346.82 MiB for 1984.50 MiB of host experts
     for field in ("= 3", "= 48", "= 8", "288", "direct I/O on", "346.82", "1984.50"):
         with pytest.raises(ValueError):
             verify_server(log.replace(field, "0"), expected)
+
+
+def test_archived_pairs_match_the_prefill_trace_and_exclude_the_cancelled_control():
+    archived = json.loads(MANIFEST.read_text())["archived_checkpoint_replays"]
+    data = MANIFEST.with_name("placement_pairs.csv")
+    assert sha256(data.read_bytes()).hexdigest() == archived["sha256"]
+    with data.open() as source:
+        rows = list(csv.DictReader(source))
+    assert summarize_archive(rows) == archived["results"]
+    assert [group["pairs"] for group in archived["results"]] == [8, 12, 10]
+    assert not archived["equal_budget"] and not archived["append_prefill"]
+    with MANIFEST.with_name("prefill.csv").open() as source:
+        timings = {(r["run"], r["suite"], r["id"], r["round"]): r for r in csv.DictReader(source)}
+    for row in rows:
+        run = {"q2_loop8": "q2loop8", "q4_loop4": "loop4"}[row["reference"]]
+        reference = timings[run, row["suite"], row["id"], row["iteration"]]
+        assert row["id"] != "ev_hinv09"
+        assert row["before_reply_sha256"] == row["after_reply_sha256"]
+        assert (row["cache_n"], row["prompt_n"]) == (reference["cache_n"], reference["prompt_n"])
+        assert 1000 * float(row["before_first_token_s"]) == pytest.approx(float(reference["first_token_ms"]), abs=0.001)
 
 
 def measurement(suite, name, response, delay, *, hit=True):
