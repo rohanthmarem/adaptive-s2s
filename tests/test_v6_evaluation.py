@@ -63,7 +63,9 @@ def test_onnx_dynamic_cache_compares_to_cpu(monkeypatch, tmp_path, layered, with
 
     with torch.random.fork_rng():
         torch.manual_seed(14)
-        model = StreamingAffect(EncoderConfig(width=32, layers=2)).eval()
+        model = StreamingAffect(EncoderConfig(width=32, layers=2, pool_width=64 if with_units else 0)).eval()
+        if with_units:
+            torch.nn.init.normal_(model.pool.adapter.down.weight, std=0.05)
     state = {"weights": model.state_dict(), "config": asdict(model.cfg), "calibration": {}}
     source = tmp_path / "source.pt"
     torch.save(state, source)

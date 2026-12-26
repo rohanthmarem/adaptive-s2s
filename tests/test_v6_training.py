@@ -289,3 +289,14 @@ def test_freezing_preserves_prefix_and_adapter_is_causal(depth):
         freeze_prefix(model, 4)
     with pytest.raises(ValueError):
         initialize(model, {"config": state["config"], "weights": {}})
+
+
+@pytest.mark.parametrize("invalid", [{"pool_width": 384}, {"frozen_layers": 9}, {"timeline": "train.npz"}])
+def test_ssl_only_rejects_ignored_readout_options(invalid):
+    from argparse import Namespace
+
+    from pretrain_v6 import pretrain
+
+    args = {"pool_width": 0, "frozen_layers": 0, "timeline": None, "pretrain_only": True}
+    with pytest.raises(ValueError, match="fine-tuning"):
+        pretrain(Namespace(**(args | invalid)))

@@ -1,16 +1,14 @@
-import argparse
 import json
 import math
 import time
 from dataclasses import asdict
-from pathlib import Path
 
 import numpy as np
 import torch
+import train_v6
 from torch import nn
 from torch.nn import functional as F
 
-import train_v6
 from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
 
 
@@ -43,7 +41,7 @@ def prototypes(x, k, seed, rounds=15):
         centers = torch.where(sums.norm(dim=-1, keepdim=True) > 0.001, F.normalize(sums, dim=-1), centers)
     counts = torch.bincount((sample @ centers.T).argmax(-1), minlength=k)
     p = counts[counts > 0].float() / len(sample)
-    stats = dict(active_codes=len(p), effective_codes=float((-(p * p.log()).sum()).exp().item()))
+    stats = {"active_codes": len(p), "effective_codes": float((-(p * p.log()).sum()).exp().item())}
     return centers, stats
 
 
@@ -107,6 +105,8 @@ class PretrainingHeads(nn.Module):
 
 
 def pretrain(args):
+    if args.pretrain_only and (args.timeline or args.pool_width or args.frozen_layers):
+        raise ValueError("Timeline labels, adapters and freezing require fine-tuning")
     if args.relation_weight < 0 or not 0 <= args.masked_fraction < 1:
         raise ValueError("Invalid pretraining weights")
     start = time.perf_counter()
@@ -197,9 +197,14 @@ def pretrain(args):
             torch.save({"weights": {k: v.detach().cpu().half() for k, v in encoder.state_dict().items()},
                         "config": asdict(cfg), "seed": seed, "epoch": epoch, "pretraining": log}, out)
             if codebooks:
-                torch.save(dict(books=[b.cpu() for b in codebooks], units={k: v.detach().cpu() for k, v in heads.units.state_dict().items()},
-                                means=[c.cpu() for c in center[1:3]], scales=[s.cpu() for s in scale[1:3]],
-                                lag=args.lag, epoch=epoch, encoder_sha=train_v6.digest(out)), args.out / "units.pt")
+                bundle = {
+                    "books": [b.cpu() for b in codebooks],
+                    "units": {k: v.detach().cpu() for k, v in heads.units.state_dict().items()},
+                    "means": [c.cpu() for c in center[1:3]],
+                    "scales": [s.cpu() for s in scale[1:3]],
+                    "lag": args.lag, "epoch": epoch, "encoder_sha": train_v6.digest(out),
+                }
+                torch.save(bundle, args.out / "units.pt")
     return out
 
 
