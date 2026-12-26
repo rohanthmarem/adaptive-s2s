@@ -20,6 +20,7 @@ from adaptive_s2s.causal_prosody import DEFAULT_CAUSAL_MODEL
 
 PROTOCOL = Path("experiments/encoder_v6/feedback_protocol.json")
 SPEC = json.loads(PROTOCOL.read_text())
+ICSI = PROTOCOL.with_name("icsi_feedback_protocol.json")
 ROOT = Path("out/encoder_v6/feedback")
 
 
@@ -97,6 +98,10 @@ class Feedback(Spans):
         with np.load(path) as archive:
             if str(archive["spec"]) != fingerprint(PROTOCOL) or str(archive["split"]) != split:
                 raise ValueError("Wrong feedback archive")
+            if split == "icsi":
+                collection = ICSI.with_name(json.loads(ICSI.read_text())["collection"])
+                if str(archive["transfer"]) != fingerprint(ICSI) or str(archive["source"]) != fingerprint(collection):
+                    raise ValueError("Changed ICSI benchmark")
             self.rows = json.loads(str(archive["meta"]))
             self.frames = archive["frames"]
         self.ticks = np.array([r["ticks"] for r in self.rows])
@@ -123,10 +128,12 @@ def estimate(x, y, target):
     return regression.predict_proba(standardize.transform(target))[:, 1]
 
 
-def relative(rows, pairs, names, scores):
+def relative(rows, pairs, names, scores, cluster="team"):
     hits = success(scores, pairs)
-    teams = np.array([rows[i]["team"] for i, _ in pairs])
-    unique, groups = np.unique(teams, return_inverse=True)
+    if not pairs:
+        raise ValueError("No matched dialogue acts")
+    units = np.array([rows[i][cluster] for i, _ in pairs])
+    _, groups = np.unique(units, return_inverse=True)
     counts = np.bincount(groups)
     totals = np.array([np.bincount(groups, weights=x) for x in hits])
     rng = np.random.default_rng(SPEC["seed"])
@@ -140,7 +147,7 @@ def relative(rows, pairs, names, scores):
             row[other + "_delta"] = float((hits[i] - hits[index]).mean())
             row[other + "_delta_ci95"] = np.quantile(values[:, i] - values[:, index], [0.025, 0.975]).tolist()
         models[name] = row
-    return {"pairs": len(pairs), "teams": len(unique), "speakers": len({rows[i]["person"] for i, _ in pairs}),
+    return {"pairs": len(pairs), "cluster": cluster, "teams": len({rows[i]["team"] for i, _ in pairs}), "speakers": len({rows[i]["person"] for i, _ in pairs}),
             "words": dict(Counter(rows[i]["word"] for i, _ in pairs)), "models": models}
 
 
@@ -148,7 +155,7 @@ def evaluate(args):
     import torch
 
     torch.set_num_threads(1)
-    split = "test" if args.test else "validation"
+    split = "icsi" if args.icsi else "test" if args.test else "validation"
     train, held = Feedback("train"), Feedback(split)
     for key in ["person", "team", "act"]:
         if {r[key] for r in train.rows} & {r[key] for r in held.rows}:
@@ -170,7 +177,11 @@ def evaluate(args):
               "training_n": len(train.rows), "held_n": len(held.rows), "positive": int(sum(held.y)), "sha": sha}
     for name, strict in [("matched", False), ("duration_matched", True)]:
         pairs = match(held.rows, strict)
-        result[name] = relative(held.rows, pairs, list(scored), np.array(list(scored.values())))
+        values = np.array(list(scored.values()))
+        result[name] = relative(held.rows, pairs, list(scored), values, "person" if args.icsi else "team")
+        if args.icsi:
+            result["transfer"] = fingerprint(ICSI)
+            result[name + "_by_meeting"] = relative(held.rows, pairs, list(scored), values)
         print(name, len(pairs), {k: round(v["accuracy"], 4) for k, v in result[name]["models"].items()}, flush=True)
     result["pooled"] = {k: {"ap": float(average_precision_score(held.y, s)), "auroc": float(roc_auc_score(held.y, s))}
                         for k, s in scored.items()}
@@ -179,10 +190,14 @@ def evaluate(args):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("--test", action="store_true")
+    partition = cli.add_mutually_exclusive_group()
+    partition.add_argument("--test", action="store_true")
+    partition.add_argument("--icsi", action="store_true")
     cli.add_argument("--model", nargs=2, action="append", default=[])
     cli.add_argument("--out", type=Path)
     parsed = cli.parse_args()
+    if parsed.icsi and not parsed.out:
+        cli.error("Run v6_feedback_icsi.py to prepare inputs or supply --out")
     if parsed.out:
         evaluate(parsed)
     else:

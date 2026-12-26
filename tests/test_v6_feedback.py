@@ -62,3 +62,23 @@ def test_pair_intervals_resample_teams_and_not_words(feedback):
     assert estimates["models"]["x"]["accuracy"] == 0.5
     assert estimates["models"]["x"]["ci95"] == [0, 1]
     assert estimates["models"]["x"]["v5_delta_ci95"] == [-0.5, 0.5]
+
+
+def test_icsi_transfer_uses_only_human_single_word_acts(monkeypatch, tmp_path, feedback):
+    from v6_feedback_icsi import meeting_items
+
+    path = tmp_path / "nxt.zip"
+    with ZipFile(path, "w") as z:
+        words = []
+        acts = []
+        for i, (text, code) in enumerate([("yeah", "b"), ("Yes", "s^aa"), ("okay", "s^aa"), ("yeah", "s^am"),
+                                          ("right", "s^bk"), ("no!", "b"), ("weekend", "s^aa")]):
+            words.append(f'<w n:id="i{i}" c="W" starttime="{i}" endtime="{i + 0.45}">{text}</w>')
+            acts.append(f'<dialogueact n:id="a{i}" type="{code}" participant="p"><n:child href="f#id(i{i})"/></dialogueact>')
+        for folder, ext, rows in [("Words", "words", words), ("DialogueActs", "dialogue-acts", acts)]:
+            z.writestr(f"ICSIplus/{folder}/A.B.{ext}.xml",
+                       '<s xmlns:n="http://nite.sourceforge.net/">' + "".join(rows) + "</s>")
+    with ZipFile(path) as z:
+        rows = list(meeting_items(z, "A", [(1.95, 2.15, "word", "someone", "hmm"), (5, 5.46, "word", "p", "no!")]))
+    assert [(r[0]["word"], r[0]["target"]) for r in rows] == [("yeah", 1), ("yes", 0), ("no", 1)]
+    assert all(r[0]["team"] == "A" and r[0]["person"] == "p" for r in rows)
