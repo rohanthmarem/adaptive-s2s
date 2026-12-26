@@ -6,6 +6,9 @@ from adaptive_s2s.config import DEFAULT_POLICY
 from adaptive_s2s.tts import KokoroTTS
 
 PITCH_INPUT = "opening_semitones"
+MIN_PHONEMES = 10
+FULL_PHONEMES = 20
+PEAK_LIMIT = 0.98
 
 
 def opening_semitones(style) -> float:
@@ -33,8 +36,19 @@ class _PitchSession:
         return getattr(self.session, name)
 
     def run(self, output_names, input_feed, run_options=None):
-        extra = np.array([self.pitch.get()], dtype=np.float32)
-        return self.session.run(output_names, {**input_feed, PITCH_INPUT: extra}, run_options)
+        steps = self.pitch.get()
+        if steps:
+            phonemes = input_feed["tokens"].shape[-1] - 2
+            support = (phonemes - MIN_PHONEMES) / (FULL_PHONEMES - MIN_PHONEMES)
+            steps *= min(1.0, max(0.0, support))
+        extra = np.array([steps], dtype=np.float32)
+        outputs = self.session.run(output_names, {**input_feed, PITCH_INPUT: extra}, run_options)
+        if steps:
+            audio = outputs[0]
+            peak = np.max(np.abs(audio), initial=0.0)
+            if peak >= 1:
+                audio *= PEAK_LIMIT / peak
+        return outputs
 
 
 class ContourKokoroTTS(KokoroTTS):

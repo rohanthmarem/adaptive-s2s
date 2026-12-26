@@ -152,7 +152,8 @@ def test_opt_in_uses_real_style_contract_and_is_scoped_per_render(tmp_path, monk
 
         def create(text, voice, speed, lang):
             assert voice == "af_heart" and lang == "en-us"
-            return result.sess.run(None, {"name": text, "speed": speed}, "original")
+            feed = {"name": text, "speed": speed, "tokens": np.zeros((1, 22), np.int64)}
+            return result.sess.run(None, feed, "original")
 
         result.create = create
         return result
@@ -177,6 +178,47 @@ def test_opt_in_uses_real_style_contract_and_is_scoped_per_render(tmp_path, monk
         ("One sentence.", -1, voice.tts.engine_speed(0.94)),
         ("Then another.", -1, voice.tts.engine_speed(0.94)),
     ]
+
+
+def test_short_windows_fade_in_and_overrange_active_audio_is_scaled_without_clipping(tmp_path, monkeypatch):
+    controls = []
+    original = np.array([0.42, -0.37, 0.01, -1.12, 1.06], dtype=np.float32)
+    requested = original
+
+    class Session:
+        def get_inputs(self):
+            return [SimpleNamespace(name=PITCH_INPUT, type="tensor(float)", shape=[1])]
+
+        def run(self, outputs, feed, options):
+            controls.append(feed[PITCH_INPUT].item())
+            return [requested.copy()]
+
+    def create_model(tts):
+        model = SimpleNamespace(sess=Session())
+
+        def create(text, **kwargs):
+            feed = {"tokens": np.zeros((1, int(text) + 2), np.int64)}
+            pcm, = model.sess.run(None, feed)
+            assert PITCH_INPUT not in feed
+            return pcm, OUTPUT_RATE
+
+        model.create = create
+        return model
+
+    monkeypatch.setattr(KokoroTTS, "_create_model", create_model)
+    (tmp_path / "contour.json").write_text(json.dumps({"input": PITCH_INPUT}))
+    voice = KokoroOnnxVoice(cpu_bundle=tmp_path, cpu_threads=1)
+    gentle = directive(True)
+    direct = directive(urgent=True)
+    for n, style in ((7, direct), (10, gentle), (24, None)):
+        np.testing.assert_array_equal(voice.synthesize(str(n), style), original)
+    for n, style in ((15, gentle), (20, direct), (44, gentle)):
+        actual = voice.synthesize(str(n), style)
+        np.testing.assert_allclose(actual, original * (0.98 / np.max(np.abs(original))))
+        assert np.abs(actual).max() < 1
+    requested = original * np.float32(0.5)
+    np.testing.assert_array_equal(voice.synthesize("42", direct), requested)
+    assert controls == [0, 0, 0, -0.5, 1, -1, 1]
 
 
 @pytest.mark.slow
