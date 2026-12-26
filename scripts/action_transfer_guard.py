@@ -1,0 +1,98 @@
+import argparse
+import json
+import os
+import resource
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from time import monotonic
+
+import synthesis_focus_guard as limits
+from action_transfer_stage import CACHE
+from guard_spoken_reasoning import environment, pressure, usage
+
+
+def guard(script, args, seconds, cap):
+    if script not in {"action_transfer_draft.py", "action_transfer_readout.py"}:
+        raise ValueError("Expected a draft experiment")
+    if not 0 < cap <= 720 or not 0 < seconds <= 7200:
+        raise ValueError("Invalid local resource limits")
+    os.setpriority(os.PRIO_PROCESS, 0, 16)
+    limits.MIN_FREE_SWAP_MIB = 750
+    initial, available = limits.preflight(6.8)
+    started = monotonic()
+    peak = growth = 0.0
+    least_free = float("inf")
+    stop = None
+
+    def sample():
+        nonlocal peak, growth, least_free
+        used, free = limits.swap()
+        growth = max(growth, used - initial)
+        least_free = min(least_free, free)
+        if free < 750 or growth >= 16:
+            return "swap"
+        if monotonic() - started >= seconds:
+            return "time"
+        return limits.stop_reason(pressure(), peak, growth, cap)
+
+    target = Path(__file__).with_name(script)
+    if sample():
+        raise SystemExit("Insufficient memory before launch")
+    env = environment() | {"CUDA_VISIBLE_DEVICES": "", "PYTHONDONTWRITEBYTECODE": "1"}
+    proc = subprocess.Popen(
+        [sys.executable, "-B", "-u", str(target), *args], stdin=subprocess.DEVNULL, env=env
+    )
+    try:
+        while proc.poll() is None:
+            try:
+                u = usage(proc.pid)
+            except OSError:
+                if proc.poll() is None:
+                    raise
+                break
+            peak = max(peak, max(u.resident_bytes, u.physical_bytes, u.peak_physical_bytes) / 2**20)
+            stop = sample()
+            if stop:
+                break
+            try:
+                proc.wait(timeout=0.08)
+            except subprocess.TimeoutExpired:
+                continue
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
+        peak = max(peak, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2**20)
+        stop = stop or sample()
+        report = {
+            "ended_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+            "script": script,
+            "args": args,
+            "cap_mib": cap,
+            "pressure": pressure(),
+            "available_before_gb": available,
+            "status": proc.returncode,
+            "elapsed": round(monotonic() - started, 3),
+            "peak_mib": round(peak, 3),
+            "growth_mib": round(growth, 3),
+            "min_swap_free_mib": round(least_free, 3),
+            "stop": stop,
+        }
+        print(json.dumps(report), flush=True)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        with (CACHE / "guard.jsonl").open("a") as stream:
+            print(json.dumps(report), file=stream)
+    if stop or proc.returncode:
+        raise SystemExit(75)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seconds", type=int, required=True)
+    parser.add_argument("--cap", type=int, default=720)
+    parser.add_argument("script")
+    parser.add_argument("args", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    guard(args.script, args.args, args.seconds, args.cap)

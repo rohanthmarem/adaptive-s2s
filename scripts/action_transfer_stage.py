@@ -93,6 +93,8 @@ def audio_path(row):
 
 
 def download(path, row):
+    if fold(row["clip"]) not in ("train", "dev"):
+        raise ValueError("Only pilot recordings may be cached")
     if path.exists():
         if path.stat().st_size != row["bytes"] or digest(path) != row["audio"]:
             raise ValueError("Corrupted local recording")
