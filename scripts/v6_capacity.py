@@ -42,11 +42,11 @@ def hit_rates(rows, logits):
     return (predicted == labels).mean(0)
 
 
-def paired(rows, x, y, seed):
+def paired(rows, x, y, seed, parts=PARTS):
     rng = np.random.default_rng(seed)
     report = {}
     samples = []
-    for corpus in PARTS:
+    for corpus in parts:
         indices = [j for j, row in enumerate(rows) if row["corpus"] == corpus]
         actors = [rows[j]["speaker"] for j in indices]
         ids, group, sizes = np.unique(actors, return_inverse=True, return_counts=True)
@@ -60,7 +60,7 @@ def paired(rows, x, y, seed):
         report[corpus] = {"n": len(indices), "speakers": len(ids), "reference": float(left.mean()),
                               "candidate": float(right.mean()), "delta": float((right - left).mean()),
                               "paired95": np.quantile(change, [.025, .975]).tolist()}
-    report["mean"] = {key: sum(report[k][key] for k in PARTS) / len(PARTS)
+    report["mean"] = {key: sum(report[k][key] for k in parts) / len(parts)
                       for key in ("reference", "candidate", "delta")}
     report["mean"]["paired95"] = np.quantile(np.mean(samples, axis=0), [.025, .975]).tolist()
     return report
