@@ -81,10 +81,9 @@ _TENS = {
 }
 _COMPOUND = {HOUR: MINUTE, MINUTE: SECOND, FOOT: INCH, DOLLAR: CENT}
 _DECIMAL = re.compile(r"(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,4})?")
+_SUFFIX = re.compile(r"(?<=[0-9])(?=(?:am|pm|" + "|".join(_UNITS) + r")\b)")
 _HYPHEN = re.compile(
-    r"\b("
-    + "|".join(_TENS)
-    + r")-(?=one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b)"
+    r"\b(" + "|".join(_TENS) + r")-(?=one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b)"
 )
 
 
@@ -92,10 +91,13 @@ class Words:
     def __init__(self, text: str):
         if not 1 <= len(text) <= 512:
             raise Unsupported
+        if "/" in text:
+            raise Unsupported
         text = text.lower().replace("’", "'").replace("×", "*").replace("÷", "/")
-        text = re.sub(r"\b([ap])\.m\.(?=\s|$|\?)", r"\1m", text)
-        text = re.sub(r"(?<=\d)(?=am\b|pm\b|[a-z]+\b)", " ", text)
+        text = re.sub(r"(?<![a-z])([ap])\.m\.(?=\s|$|[,?])", r"\1m", text)
+        text = _SUFFIX.sub(" ", text)
         text = _HYPHEN.sub(r"\1 ", text)
+        text = re.sub(r"(?<=[0-9])-(?=minute\b|hour\b|second\b)", " ", text)
         text = re.sub(r"([+$*/%¢])", r" \1 ", text)
         text = re.sub(r"([,.?!])(?=\s|$)", r" \1 ", text)
         self.tokens = text.split()
@@ -105,8 +107,21 @@ class Words:
     def first(self) -> str:
         return self.tokens[self.index] if self.index < len(self.tokens) else ""
 
+    @property
+    def following(self) -> str:
+        return self.tokens[self.index + 1] if self.index + 1 < len(self.tokens) else ""
+
     def take(self, *phrases: str) -> str:
+        current = self.first
+        if not current:
+            return ""
+        prefix = current + " "
         for phrase in phrases:
+            if current == phrase:
+                self.index += 1
+                return phrase
+            if not phrase.startswith(prefix):
+                continue
             words = phrase.split()
             end = self.index + len(words)
             if self.tokens[self.index : end] == words:
@@ -145,15 +160,32 @@ class Words:
             return _TENS[word] + ones
         return _TENS[word]
 
+    def _below_thousand(self) -> int:
+        if self.take("a hundred"):
+            n = 100
+        else:
+            n = self._below_hundred()
+            if not 0 < n < 10 or not self.take("hundred"):
+                return n
+            n *= 100
+        if self.take("and") or self.first in _SMALL or self.first in _TENS:
+            remainder = self._below_hundred()
+            if not remainder:
+                raise Unsupported
+            n += remainder
+        return n
+
     def number(self) -> Fraction:
         if _DECIMAL.fullmatch(self.first):
             return Fraction(self.word())
-        n = self._below_hundred()
-        if 0 < n < 10 and self.take("hundred"):
-            n *= 100
-            self.take("and")
-            if self.first in _SMALL or self.first in _TENS:
-                n += self._below_hundred()
+        n = self._below_thousand()
+        if n and self.take("thousand"):
+            n *= 1000
+            if self.take("and") or self.first in _SMALL or self.first in _TENS:
+                remainder = self._below_thousand()
+                if not remainder:
+                    raise Unsupported
+                n += remainder
         if self.take("point"):
             digits = ""
             while self.first in _SMALL and _SMALL[self.first] < 10:
@@ -170,7 +202,9 @@ class Words:
             return Quantity(Fraction(1, 2), self.unit())
         if self.take("a quarter of an", "a quarter of a", "a quarter"):
             return Quantity(Fraction(1, 4), self.unit())
-        if self.take("an", "a"):
+        start = self.index
+        if self.first in ("an", "a") and self.following != "hundred":
+            self.word()
             n = Fraction(1)
             unit = self.unit()
         else:
@@ -178,17 +212,25 @@ class Words:
             if self.take("and a half"):
                 n += Fraction(1, 2)
             unit = self.unit() if self.first in _UNITS else NUMBER
-        if unit in _COMPOUND:
-            if self.take("and a half"):
-                return Quantity(n + Fraction(1, 2), unit)
+        simple = (
+            n.denominator == 1
+            and "." not in self.tokens[start]
+            and "point" not in self.tokens[start : self.index]
+        )
+        if simple and unit != NUMBER and self.take("and a half"):
+            return Quantity(n + Fraction(1, 2), unit)
+        if simple and unit in _COMPOUND:
             index = self.index
             self.take("and")
             try:
                 small = self.number()
-                if self.first in _UNITS and _UNITS[self.first] == _COMPOUND[unit]:
-                    return Quantity(n + small * self.unit().scale / unit.scale, unit)
             except Unsupported:
-                pass
+                small = None
+            if small is not None and _UNITS.get(self.first) == _COMPOUND[unit]:
+                part = small * self.unit().scale / unit.scale
+                if part >= 1 or small.denominator != 1:
+                    raise Unsupported
+                return Quantity(n + part, unit)
             self.index = index
         return Quantity(n, unit)
 
