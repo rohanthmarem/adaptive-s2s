@@ -58,6 +58,11 @@ def launch(args, directory):
     package = directory / "adaptive_s2s"
     package.mkdir()
     shutil.copyfile("src/adaptive_s2s/streaming_affect.py", package / "streaming_affect.py")
+    timeline = getattr(args, "timeline", None)
+    if timeline:
+        if "--pretrain-only" in args.training:
+            raise ValueError("No annotated windows in self-supervised pretraining")
+        shutil.copyfile("src/adaptive_s2s/speaker_change.py", package / "speaker_change.py")
     command = [
         "colab-pool", "run", "--account", "auto", "--session", f"v6-{args.run}", "--gpu", args.gpu,
         "--upload", f"{package}:/content/adaptive_s2s",
@@ -67,6 +72,9 @@ def launch(args, directory):
             raise ValueError("Pretraining alone requires unlabeled shards and no labeled spans")
     else:
         for local, remote in uploads(args.data, "development.npz", directory):
+            command.extend(["--upload", f"{local}:/content/{remote}"])
+    if timeline:
+        for local, remote in uploads(timeline, "timeline.npz", directory):
             command.extend(["--upload", f"{local}:/content/{remote}"])
     if args.spans:
         for local, remote in uploads(args.spans, "spans.npz", directory):
@@ -90,6 +98,8 @@ def launch(args, directory):
     command.extend(["--job", job, "--source-sha", hashlib.sha256(Path("scripts/train_v6.py").read_bytes()).hexdigest()])
     if args.init:
         command.extend(["--init", "init.pt"])
+    if timeline:
+        command.extend(["--timeline", "timeline.npz"])
     if args.spans:
         command.extend(["--spans", "spans.npz"])
     if getattr(args, "rehearsal", None):
@@ -111,6 +121,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=WORK)
     parser.add_argument("--ssl", type=Path)
     parser.add_argument("--spans", type=Path)
+    parser.add_argument("--timeline", type=Path)
     parser.add_argument("--rehearsal", type=Path)
     parser.add_argument("--init", type=Path)
     parser.add_argument("--preview", action="store_true")

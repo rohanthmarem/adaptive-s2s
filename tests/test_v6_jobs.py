@@ -70,3 +70,13 @@ def test_rehearsal_samples_match_only_the_supplied_shards(validate, tmp_path):
     path.write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="checksum"):
         rehearsal(tmp_path, tmp_path, 12)
+
+
+def test_no_labeled_timeline_in_ssl(validate, tmp_path):
+    from argparse import Namespace
+
+    from run_v6_colab import launch
+
+    args = Namespace(out=tmp_path, run="forbidden", training=["--pretrain-only"], timeline=tmp_path / "windows.npz")
+    with pytest.raises(ValueError, match="annotated"):
+        launch(args, tmp_path)

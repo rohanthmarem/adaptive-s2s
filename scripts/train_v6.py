@@ -243,6 +243,53 @@ def retime(targets, original, current):
     return output.masked_fill(~current.unsqueeze(2), 0)
 
 
+class Timeline(nn.Module):
+    def __init__(self, path, device, seed, width):
+        super().__init__()
+        from adaptive_s2s.speaker_change import HISTORY_TICKS, WINDOWS
+
+        assemble(path)
+        with np.load(path) as data:
+            if str(data["split"]) != "train" or int(data["burn_in"]) != 8 or int(data["lag"]) != 2:
+                raise ValueError("Expected only training windows with a 160 ms delayed target and 640 ms history")
+            x, y, turns = data["windows"], data["events"], data["turns"]
+            lengths, shift = data["lengths"], data["shift"]
+        if (x.dtype != np.int8 or turns.dtype != np.int8 or x.shape != (len(y), 256, 42)
+                or y.shape != (len(y), 54, 5) or not np.isin(y, (-1, 0, 1)).all()
+                or turns.shape != (len(shift), HISTORY_TICKS * 4, 42) or lengths.shape != (len(turns),)
+                or lengths.dtype.kind not in "iu" or not np.all((lengths > 0) & (lengths <= HISTORY_TICKS))
+                or shift.ndim != 1 or set(shift.tolist()) != {0, 1}):
+            raise ValueError("Corrupt timeline training data")
+        self.frames = torch.from_numpy(x).to(device)
+        self.labels = torch.from_numpy(y).to(device)
+        self.turns = torch.from_numpy(turns).to(device)
+        self.lengths = torch.from_numpy(lengths).to(device)
+        self.shift = torch.as_tensor(shift, device=device, dtype=torch.float32)
+        positive = (self.labels == 1).sum((0, 1))
+        negative = (self.labels == 0).sum((0, 1))
+        if not ((positive > 0) & (negative > 0)).all():
+            raise ValueError("Insufficient event labels")
+        self.weight = (negative / positive).sqrt().clamp(1, 8)
+        self.rng = torch.Generator(device=device).manual_seed(seed + 64)
+        self.local = nn.Linear(width, 5, device=device)
+        self.turn = nn.Linear(len(WINDOWS) * width, 1, device=device)
+
+    def loss(self, model, count):
+        from adaptive_s2s.speaker_change import shift_features
+
+        i = torch.randint(len(self.frames), (count,), device=self.frames.device, generator=self.rng)
+        j = torch.randint(len(self.turns), (count,), device=self.frames.device, generator=self.rng)
+        ticks = model.encode(self.frames[i].float() / 31.75)[0]
+        targets = self.labels[i].float()
+        score = self.local(ticks[:, 10:]).float()
+        bce = F.binary_cross_entropy_with_logits(score, targets.clamp_min(0), reduction="none", pos_weight=self.weight)
+        mask = targets >= 0
+        events = ((bce * mask).sum((0, 1)) / mask.sum((0, 1)).clamp_min(1)).mean()
+        h = model.encode(self.turns[j].float() / 31.75)[0]
+        p = self.turn(shift_features(h, self.lengths[j])).squeeze(-1).float()
+        return events + 0.5 * F.binary_cross_entropy_with_logits(p, self.shift[j])
+
+
 class Retention:
     @torch.no_grad()
     def __init__(self, model, x, valid, train, batch):
@@ -401,6 +448,13 @@ def train(args, data, train_ids, dev_ids, seed):
                 attributes = nn.Linear(2 * cfg.width, 11).to(device)
             averaged_attributes = copy.deepcopy(attributes).eval().requires_grad_(False)
             params.extend(attributes.parameters())
+    timeline = None
+    if args.timeline:
+        if cfg.features != 42 or args.timeline_batch < 1 or not args.timeline_weight > 0:
+            raise ValueError("Timeline training needs acoustic features, a positive batch and weight")
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()] if cuda else []):
+            timeline = Timeline(args.timeline, device, seed, cfg.width)
+        params.extend(timeline.parameters())
     groups = update_groups(model, params, args.layer_decay)
     opt = torch.optim.AdamW(groups, lr=args.lr, weight_decay=args.decay, betas=(0.9, 0.98), fused=cuda)
     dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float16
@@ -430,6 +484,7 @@ def train(args, data, train_ids, dev_ids, seed):
         "cue_index_sha": spans.index_sha if spans else None,
         "rehearsal_sha": digest(args.rehearsal) if rehearsal else None,
         "podcast_targets": podcast.meta if podcast else None,
+        "timeline_sha": digest(args.timeline) if timeline else None,
         "code_sha": {
             "train_v6.py": args.source_sha or digest(Path(inspect.getfile(train))),
             "streaming_affect.py": digest(Path(inspect.getfile(StreamingAffect))),
@@ -453,6 +508,8 @@ def train(args, data, train_ids, dev_ids, seed):
                 if variants:
                     batch = (variants.augment(batch[0], batch[1], idx), *batch[1:])
                 loss = loss_fn(model, projection, batch, args, critic, idx, step / total, retain)
+                if timeline:
+                    loss = loss + args.timeline_weight * timeline.loss(model, args.timeline_batch)
                 if rehearsal:
                     loss = loss + args.rehearsal_weight * rehearsal.loss(model, args.rehearsal_batch)
                 if spans:
@@ -512,6 +569,9 @@ def parse(pretraining=False):
     p.add_argument("--augment", type=float, default=0.8)
     p.add_argument("--gain-probability", type=float, default=0.0)
     p.add_argument("--retain-weight", type=float, default=0.0)
+    p.add_argument("--timeline", type=Path)
+    p.add_argument("--timeline-weight", type=float, default=0.8)
+    p.add_argument("--timeline-batch", type=int, default=16)
     p.add_argument("--rehearsal", type=Path)
     p.add_argument("--rehearsal-weight", type=float, default=1.5)
     p.add_argument("--rehearsal-batch", type=int, default=32)

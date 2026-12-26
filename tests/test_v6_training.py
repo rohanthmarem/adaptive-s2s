@@ -219,3 +219,32 @@ def test_shifted_code_supervision_uses_past_targets_and_skips_warmup():
         middle[:, -2:] *= -10
         after = heads.loss(ticks, pooled, speech, middle, last, 2, [book, book])
         torch.testing.assert_close(before, after)
+
+
+def test_coaching_windows_keep_real_timing_and_skip_hidden_emotion_logits(tmp_path):
+    from train_v6 import Timeline
+
+    from adaptive_s2s.streaming_affect import EncoderConfig, StreamingAffect
+
+    rng = np.random.default_rng(17)
+    device = torch.device("cpu")
+    path = tmp_path / "training.npz"
+    data = {
+        "split": "train", "events": rng.integers(-1, 2, (10, 54, 5), dtype=np.int8),
+        "windows": rng.integers(-50, 50, (10, 256, 42), dtype=np.int8),
+        "turns": rng.integers(-50, 50, (9, 400, 42), dtype=np.int8),
+        "lengths": np.arange(92, 101), "shift": np.arange(9) % 2, "lag": 2, "burn_in": 8,
+    }
+    np.savez(path, **data)
+    model = StreamingAffect(EncoderConfig(width=32, layers=1, dropout=0.0))
+    task = Timeline(path, device, 19, model.cfg.width)
+    loss = task.loss(model, 3)
+    loss.backward()
+    assert torch.isfinite(loss) and model.down[0].weight.grad.abs().sum() > 0
+    assert model.head[-1].weight.grad is None and model.listener[-1].weight.grad is None
+    assert task.turn.weight.grad.abs().sum() > 0 and task.local.weight.grad.abs().sum() > 0
+    for invalid in [{"split": "test"}, {"lag": 0}, {"burn_in": 0}, {"lengths": np.ones(9) * 101},
+                    {"events": data["events"][:, :-1]}, {"shift": np.ones(9)}]:
+        np.savez(path, **(data | invalid))
+        with pytest.raises(ValueError):
+            Timeline(path, device, 19, model.cfg.width)
