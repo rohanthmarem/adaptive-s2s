@@ -1,0 +1,2772 @@
+{
+  "asr_arms": [
+    "neutral",
+    "accent_a",
+    "accent_b",
+    "level_a",
+    "level_b",
+    "length_a",
+    "length_b"
+  ],
+  "checks": {
+    "asr": true,
+    "detector": false,
+    "mapped": false,
+    "neutral_equal": true,
+    "peaks": true,
+    "unaffected": true,
+    "warm": true
+  },
+  "detector": {
+    "chunk": 1,
+    "clock": "whisper_base_en",
+    "context": "turn",
+    "encoder": "14718e93d88aa25068696874cce83daca0e9cec84933ffd2c39e8af7b77d8ced",
+    "programs": {
+      "scripts/v6_tokens.py": "66d56d10d78feb757d6c96281906cfba5cbb3a971bca9d9b84662234ecbb099e",
+      "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+      "src/adaptive_s2s/word_focus.py": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504"
+    },
+    "projection": "4e40960530fc20863abb2e07fd1ab115340cc4076c82500f4277910b0082b5f0"
+  },
+  "hardware_playback": false,
+  "listeners": false,
+  "scorer": "43ca0028ca609a54b1730a8713e8b3fc153831a00f6949e0dfe30b3517d97202",
+  "settings": {
+    "compact": true,
+    "protocol": "c9a1d76fc76bbba5ac57e714061248eb15dc9287642fe210c89b7084d5d4fdfa",
+    "runner": "54d058fcc81cd35503e7a6a0db96252ebe4e05f309fe427b1076a30b4e5ae240",
+    "threads": 1
+  },
+  "summaries": {
+    "af_heart": {
+      "accent": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 23.2439,
+            "n": 48,
+            "p50": 28.8958,
+            "p95": 52.5208
+          },
+          "f0_median_st": {
+            "mean": 0.4238,
+            "n": 38,
+            "p50": 0.3924,
+            "p95": 1.1387
+          },
+          "f0_p90_st": {
+            "mean": 0.8123,
+            "n": 38,
+            "p50": 0.9184,
+            "p95": 1.6442
+          },
+          "peak_8x": {
+            "mean": 0.5741,
+            "n": 48,
+            "p50": 0.5304,
+            "p95": 0.8235
+          },
+          "rms_db": {
+            "mean": 2.1827,
+            "n": 38,
+            "p50": 2.1904,
+            "p95": 2.571
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 483.4251,
+            "n": 48,
+            "p50": 466.5498,
+            "p95": 759.1059
+          },
+          "original": {
+            "mean": 420.4052,
+            "n": 24,
+            "p50": 372.9571,
+            "p95": 678.7277
+          }
+        },
+        "changed": 38,
+        "cpu_ms": {
+          "capture": {
+            "mean": 391.8795,
+            "n": 24,
+            "p50": 380.8745,
+            "p95": 575.9355
+          },
+          "capture_plus_dsp": {
+            "mean": 393.7266,
+            "n": 48,
+            "p50": 382.6895,
+            "p95": 587.1651
+          },
+          "delta": {
+            "mean": 55.9525,
+            "n": 48,
+            "p50": 53.567,
+            "p95": 188.477
+          },
+          "dsp": {
+            "mean": 1.8471,
+            "n": 48,
+            "p50": 1.999,
+            "p95": 3.6581
+          },
+          "original": {
+            "mean": 337.7741,
+            "n": 24,
+            "p50": 321.7095,
+            "p95": 529.7601
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 5,
+            "missing": 1,
+            "tie": 5,
+            "win": 13
+          },
+          "covered_half_tie_rate": 0.6739130434782609,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 46,
+            "p50": 0.75,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 19.2174,
+            "n": 23,
+            "p50": 9.0,
+            "p95": 74.9
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3333,
+              0.75
+            ],
+            "n": 24,
+            "rate": 0.5416666666666666,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 6.9574,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 41.4
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 54.666666666666664,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.022843,
+          "errors": 5,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 14,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "accent": 31,
+          "level_fallback": 7,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 447.9682,
+            "n": 24,
+            "p50": 424.434,
+            "p95": 721.0558
+          },
+          "capture_plus_dsp": {
+            "mean": 449.4668,
+            "n": 48,
+            "p50": 426.7027,
+            "p95": 739.1059
+          },
+          "delta": {
+            "mean": 62.8116,
+            "n": 48,
+            "p50": 66.495,
+            "p95": 279.3393
+          },
+          "dsp": {
+            "mean": 1.4986,
+            "n": 48,
+            "p50": 1.6717,
+            "p95": 2.6591
+          },
+          "original": {
+            "mean": 386.6552,
+            "n": 24,
+            "p50": 337.9571,
+            "p95": 630.5653
+          }
+        }
+      },
+      "length": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 23.4375,
+            "n": 48,
+            "p50": 27.7708,
+            "p95": 52.8854
+          },
+          "f0_median_st": {
+            "mean": 0.0157,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.3552
+          },
+          "f0_p90_st": {
+            "mean": -0.002,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.1255
+          },
+          "peak_8x": {
+            "mean": 0.5479,
+            "n": 48,
+            "p50": 0.4917,
+            "p95": 0.7749
+          },
+          "rms_db": {
+            "mean": 0.0821,
+            "n": 38,
+            "p50": 0.0131,
+            "p95": 0.3158
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 483.2204,
+            "n": 48,
+            "p50": 466.3075,
+            "p95": 758.8473
+          },
+          "original": {
+            "mean": 420.4052,
+            "n": 24,
+            "p50": 372.9571,
+            "p95": 678.7277
+          }
+        },
+        "changed": 31,
+        "cpu_ms": {
+          "capture": {
+            "mean": 391.8795,
+            "n": 24,
+            "p50": 380.8745,
+            "p95": 575.9355
+          },
+          "capture_plus_dsp": {
+            "mean": 393.7028,
+            "n": 48,
+            "p50": 382.3595,
+            "p95": 586.758
+          },
+          "delta": {
+            "mean": 55.9287,
+            "n": 48,
+            "p50": 52.6865,
+            "p95": 188.1681
+          },
+          "dsp": {
+            "mean": 1.8233,
+            "n": 48,
+            "p50": 1.837,
+            "p95": 3.6779
+          },
+          "original": {
+            "mean": 337.7741,
+            "n": 24,
+            "p50": 321.7095,
+            "p95": 529.7601
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 3,
+            "missing": 1,
+            "tie": 5,
+            "win": 15
+          },
+          "covered_half_tie_rate": 0.7608695652173914,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 46,
+            "p50": 0.75,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 15.2609,
+            "n": 23,
+            "p50": 6.0,
+            "p95": 44.6
+          },
+          "strict_rate": {
+            "ci95": [
+              0.4167,
+              0.7917
+            ],
+            "n": 24,
+            "rate": 0.625,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 4.8936,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 28.7
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 56.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.022843,
+          "errors": 5,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 14,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "length": 31,
+          "no_periodic_region": 7,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 447.9682,
+            "n": 24,
+            "p50": 424.434,
+            "p95": 721.0558
+          },
+          "capture_plus_dsp": {
+            "mean": 449.4704,
+            "n": 48,
+            "p50": 426.3084,
+            "p95": 738.8473
+          },
+          "delta": {
+            "mean": 62.8152,
+            "n": 48,
+            "p50": 66.1041,
+            "p95": 279.709
+          },
+          "dsp": {
+            "mean": 1.5022,
+            "n": 48,
+            "p50": 1.5928,
+            "p95": 2.8525
+          },
+          "original": {
+            "mean": 386.6552,
+            "n": 24,
+            "p50": 337.9571,
+            "p95": 630.5653
+          }
+        }
+      },
+      "level": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 0.0,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "f0_median_st": {
+            "mean": 0.0004,
+            "n": 38,
+            "p50": -0.0,
+            "p95": 0.0032
+          },
+          "f0_p90_st": {
+            "mean": 0.0036,
+            "n": 38,
+            "p50": -0.0,
+            "p95": 0.0081
+          },
+          "peak_8x": {
+            "mean": 0.5749,
+            "n": 48,
+            "p50": 0.5304,
+            "p95": 0.8235
+          },
+          "rms_db": {
+            "mean": 2.1082,
+            "n": 38,
+            "p50": 2.1556,
+            "p95": 2.2477
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 482.1785,
+            "n": 48,
+            "p50": 465.0604,
+            "p95": 757.2032
+          },
+          "original": {
+            "mean": 420.4052,
+            "n": 24,
+            "p50": 372.9571,
+            "p95": 678.7277
+          }
+        },
+        "changed": 38,
+        "cpu_ms": {
+          "capture": {
+            "mean": 391.8795,
+            "n": 24,
+            "p50": 380.8745,
+            "p95": 575.9355
+          },
+          "capture_plus_dsp": {
+            "mean": 392.1113,
+            "n": 48,
+            "p50": 381.08,
+            "p95": 584.4495
+          },
+          "delta": {
+            "mean": 54.3372,
+            "n": 48,
+            "p50": 51.254,
+            "p95": 186.1222
+          },
+          "dsp": {
+            "mean": 0.2318,
+            "n": 48,
+            "p50": 0.204,
+            "p95": 0.5041
+          },
+          "original": {
+            "mean": 337.7741,
+            "n": 24,
+            "p50": 321.7095,
+            "p95": 529.7601
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 3,
+            "missing": 1,
+            "tie": 7,
+            "win": 13
+          },
+          "covered_half_tie_rate": 0.717391304347826,
+          "individual_clip_choice": {
+            "mean": 0.5,
+            "n": 46,
+            "p50": 0.5,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 1.9565,
+            "n": 23,
+            "p50": 1.0,
+            "p95": 6.8
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3333,
+              0.75
+            ],
+            "n": 24,
+            "rate": 0.5416666666666666,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 1.4894,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 9.0
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 0.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.020305,
+          "errors": 6,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 14,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "level": 38,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 447.9682,
+            "n": 24,
+            "p50": 424.434,
+            "p95": 721.0558
+          },
+          "capture_plus_dsp": {
+            "mean": 448.2201,
+            "n": 48,
+            "p50": 424.7367,
+            "p95": 737.2032
+          },
+          "delta": {
+            "mean": 61.565,
+            "n": 48,
+            "p50": 65.4801,
+            "p95": 277.6432
+          },
+          "dsp": {
+            "mean": 0.252,
+            "n": 48,
+            "p50": 0.207,
+            "p95": 0.5755
+          },
+          "original": {
+            "mean": 386.6552,
+            "n": 24,
+            "p50": 337.9571,
+            "p95": 630.5653
+          }
+        }
+      }
+    },
+    "all": {
+      "accent": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 76,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 25.0308,
+            "n": 96,
+            "p50": 29.2292,
+            "p95": 53.8125
+          },
+          "f0_median_st": {
+            "mean": 0.4476,
+            "n": 76,
+            "p50": 0.3995,
+            "p95": 1.4401
+          },
+          "f0_p90_st": {
+            "mean": 0.6253,
+            "n": 76,
+            "p50": 0.3127,
+            "p95": 1.6438
+          },
+          "peak_8x": {
+            "mean": 0.6243,
+            "n": 96,
+            "p50": 0.6106,
+            "p95": 0.8197
+          },
+          "rms_db": {
+            "mean": 2.162,
+            "n": 76,
+            "p50": 2.168,
+            "p95": 2.5087
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 525.3914,
+            "n": 96,
+            "p50": 492.4792,
+            "p95": 895.6991
+          },
+          "original": {
+            "mean": 505.2364,
+            "n": 48,
+            "p50": 466.0042,
+            "p95": 839.2672
+          }
+        },
+        "changed": 76,
+        "cpu_ms": {
+          "capture": {
+            "mean": 415.9339,
+            "n": 48,
+            "p50": 403.8945,
+            "p95": 583.7923
+          },
+          "capture_plus_dsp": {
+            "mean": 418.1215,
+            "n": 96,
+            "p50": 405.795,
+            "p95": 588.2145
+          },
+          "delta": {
+            "mean": 37.4884,
+            "n": 96,
+            "p50": 41.2115,
+            "p95": 186.9385
+          },
+          "dsp": {
+            "mean": 2.1876,
+            "n": 96,
+            "p50": 2.238,
+            "p95": 4.3908
+          },
+          "original": {
+            "mean": 380.6331,
+            "n": 48,
+            "p50": 360.842,
+            "p95": 590.407
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 9,
+            "missing": 2,
+            "tie": 10,
+            "win": 27
+          },
+          "covered_half_tie_rate": 0.6956521739130435,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 92,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 15.2609,
+            "n": 46,
+            "p50": 4.5,
+            "p95": 73.75
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3958,
+              0.7083
+            ],
+            "n": 48,
+            "rate": 0.5625,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 6.1702,
+            "n": 94,
+            "p50": 0.0,
+            "p95": 36.75
+          }
+        },
+        "exact_neutral": 48,
+        "mapped": 38,
+        "max_added_ms": 58.625,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 4,
+        "pairs": 48,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.011421,
+          "errors": 13,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 22,
+          "target_recall": 0.9791666666666666,
+          "targets": 96,
+          "words": 788
+        },
+        "sibling_changed": 0,
+        "status": {
+          "accent": 63,
+          "level_fallback": 13,
+          "unaligned": 20
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 466.1494,
+            "n": 48,
+            "p50": 435.6361,
+            "p95": 734.871
+          },
+          "capture_plus_dsp": {
+            "mean": 467.9955,
+            "n": 96,
+            "p50": 436.3482,
+            "p95": 738.7129
+          },
+          "delta": {
+            "mean": 19.6341,
+            "n": 96,
+            "p50": 46.4758,
+            "p95": 279.0546
+          },
+          "dsp": {
+            "mean": 1.8462,
+            "n": 96,
+            "p50": 1.9091,
+            "p95": 4.0665
+          },
+          "original": {
+            "mean": 448.3614,
+            "n": 48,
+            "p50": 389.8308,
+            "p95": 776.2672
+          }
+        }
+      },
+      "length": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 76,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 25.8181,
+            "n": 96,
+            "p50": 30.3542,
+            "p95": 54.2396
+          },
+          "f0_median_st": {
+            "mean": -0.1046,
+            "n": 76,
+            "p50": 0.0,
+            "p95": 0.497
+          },
+          "f0_p90_st": {
+            "mean": -0.0306,
+            "n": 76,
+            "p50": -0.0012,
+            "p95": 0.1067
+          },
+          "peak_8x": {
+            "mean": 0.6,
+            "n": 96,
+            "p50": 0.5808,
+            "p95": 0.8096
+          },
+          "rms_db": {
+            "mean": 0.0612,
+            "n": 76,
+            "p50": 0.0131,
+            "p95": 0.3296
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 524.8351,
+            "n": 96,
+            "p50": 492.7369,
+            "p95": 895.6286
+          },
+          "original": {
+            "mean": 505.2364,
+            "n": 48,
+            "p50": 466.0042,
+            "p95": 839.2672
+          }
+        },
+        "changed": 63,
+        "cpu_ms": {
+          "capture": {
+            "mean": 415.9339,
+            "n": 48,
+            "p50": 403.8945,
+            "p95": 583.7923
+          },
+          "capture_plus_dsp": {
+            "mean": 418.0418,
+            "n": 96,
+            "p50": 406.0125,
+            "p95": 588.0115
+          },
+          "delta": {
+            "mean": 37.4087,
+            "n": 96,
+            "p50": 41.1115,
+            "p95": 186.4362
+          },
+          "dsp": {
+            "mean": 2.1078,
+            "n": 96,
+            "p50": 2.1115,
+            "p95": 4.1068
+          },
+          "original": {
+            "mean": 380.6331,
+            "n": 48,
+            "p50": 360.842,
+            "p95": 590.407
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 8,
+            "missing": 2,
+            "tie": 10,
+            "win": 28
+          },
+          "covered_half_tie_rate": 0.717391304347826,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 92,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 10.4348,
+            "n": 46,
+            "p50": 5.0,
+            "p95": 50.25
+          },
+          "strict_rate": {
+            "ci95": [
+              0.4167,
+              0.7292
+            ],
+            "n": 48,
+            "rate": 0.5833333333333334,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 4.0957,
+            "n": 94,
+            "p50": 0.0,
+            "p95": 31.45
+          }
+        },
+        "exact_neutral": 48,
+        "mapped": 38,
+        "max_added_ms": 57.875,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 4,
+        "pairs": 48,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.011421,
+          "errors": 13,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 22,
+          "target_recall": 0.9791666666666666,
+          "targets": 96,
+          "words": 788
+        },
+        "sibling_changed": 0,
+        "status": {
+          "length": 63,
+          "no_periodic_region": 13,
+          "unaligned": 20
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 466.1494,
+            "n": 48,
+            "p50": 435.6361,
+            "p95": 734.871
+          },
+          "capture_plus_dsp": {
+            "mean": 467.9601,
+            "n": 96,
+            "p50": 436.3117,
+            "p95": 738.6862
+          },
+          "delta": {
+            "mean": 19.5987,
+            "n": 96,
+            "p50": 46.4646,
+            "p95": 279.6219
+          },
+          "dsp": {
+            "mean": 1.8108,
+            "n": 96,
+            "p50": 1.8639,
+            "p95": 4.1251
+          },
+          "original": {
+            "mean": 448.3614,
+            "n": 48,
+            "p50": 389.8308,
+            "p95": 776.2672
+          }
+        }
+      },
+      "level": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 76,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 0.0,
+            "n": 96,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "f0_median_st": {
+            "mean": 0.0005,
+            "n": 76,
+            "p50": -0.0,
+            "p95": 0.0036
+          },
+          "f0_p90_st": {
+            "mean": 0.0017,
+            "n": 76,
+            "p50": 0.0,
+            "p95": 0.0039
+          },
+          "peak_8x": {
+            "mean": 0.6246,
+            "n": 96,
+            "p50": 0.6106,
+            "p95": 0.8197
+          },
+          "rms_db": {
+            "mean": 2.1269,
+            "n": 76,
+            "p50": 2.1506,
+            "p95": 2.2485
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 523.791,
+            "n": 96,
+            "p50": 490.1122,
+            "p95": 894.217
+          },
+          "original": {
+            "mean": 505.2364,
+            "n": 48,
+            "p50": 466.0042,
+            "p95": 839.2672
+          }
+        },
+        "changed": 76,
+        "cpu_ms": {
+          "capture": {
+            "mean": 415.9339,
+            "n": 48,
+            "p50": 403.8945,
+            "p95": 583.7923
+          },
+          "capture_plus_dsp": {
+            "mean": 416.1643,
+            "n": 96,
+            "p50": 404.1225,
+            "p95": 584.3747
+          },
+          "delta": {
+            "mean": 35.5312,
+            "n": 96,
+            "p50": 39.238,
+            "p95": 184.0087
+          },
+          "dsp": {
+            "mean": 0.2303,
+            "n": 96,
+            "p50": 0.2145,
+            "p95": 0.5135
+          },
+          "original": {
+            "mean": 380.6331,
+            "n": 48,
+            "p50": 360.842,
+            "p95": 590.407
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 4,
+            "missing": 2,
+            "tie": 11,
+            "win": 31
+          },
+          "covered_half_tie_rate": 0.7934782608695652,
+          "individual_clip_choice": {
+            "mean": 0.5109,
+            "n": 92,
+            "p50": 0.75,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 3.7826,
+            "n": 46,
+            "p50": 2.0,
+            "p95": 13.0
+          },
+          "strict_rate": {
+            "ci95": [
+              0.4792,
+              0.8125
+            ],
+            "n": 48,
+            "rate": 0.6458333333333334,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 2.0638,
+            "n": 94,
+            "p50": 0.0,
+            "p95": 11.7
+          }
+        },
+        "exact_neutral": 48,
+        "mapped": 38,
+        "max_added_ms": 0.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 4,
+        "pairs": 48,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": -0.010152,
+          "errors": 14,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 22,
+          "target_recall": 0.9791666666666666,
+          "targets": 96,
+          "words": 788
+        },
+        "sibling_changed": 0,
+        "status": {
+          "level": 76,
+          "unaligned": 20
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 466.1494,
+            "n": 48,
+            "p50": 435.6361,
+            "p95": 734.871
+          },
+          "capture_plus_dsp": {
+            "mean": 466.3952,
+            "n": 96,
+            "p50": 435.7187,
+            "p95": 737.1239
+          },
+          "delta": {
+            "mean": 18.0338,
+            "n": 96,
+            "p50": 45.0411,
+            "p95": 277.6346
+          },
+          "dsp": {
+            "mean": 0.2458,
+            "n": 96,
+            "p50": 0.2173,
+            "p95": 0.5827
+          },
+          "original": {
+            "mean": 448.3614,
+            "n": 48,
+            "p50": 389.8308,
+            "p95": 776.2672
+          }
+        }
+      }
+    },
+    "am_michael": {
+      "accent": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 26.8177,
+            "n": 48,
+            "p50": 33.0625,
+            "p95": 53.8458
+          },
+          "f0_median_st": {
+            "mean": 0.4714,
+            "n": 38,
+            "p50": 0.4657,
+            "p95": 1.5196
+          },
+          "f0_p90_st": {
+            "mean": 0.4383,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 1.6204
+          },
+          "peak_8x": {
+            "mean": 0.6744,
+            "n": 48,
+            "p50": 0.6488,
+            "p95": 0.8096
+          },
+          "rms_db": {
+            "mean": 2.1413,
+            "n": 38,
+            "p50": 2.1372,
+            "p95": 2.476
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 567.3576,
+            "n": 48,
+            "p50": 523.5796,
+            "p95": 936.4552
+          },
+          "original": {
+            "mean": 590.0677,
+            "n": 24,
+            "p50": 502.0335,
+            "p95": 869.5655
+          }
+        },
+        "changed": 38,
+        "cpu_ms": {
+          "capture": {
+            "mean": 439.9884,
+            "n": 24,
+            "p50": 419.6475,
+            "p95": 577.4584
+          },
+          "capture_plus_dsp": {
+            "mean": 442.5164,
+            "n": 48,
+            "p50": 423.103,
+            "p95": 588.7549
+          },
+          "delta": {
+            "mean": 19.0243,
+            "n": 48,
+            "p50": 21.694,
+            "p95": 141.3012
+          },
+          "dsp": {
+            "mean": 2.528,
+            "n": 48,
+            "p50": 2.6575,
+            "p95": 5.0213
+          },
+          "original": {
+            "mean": 423.4921,
+            "n": 24,
+            "p50": 418.636,
+            "p95": 596.5369
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 4,
+            "missing": 1,
+            "tie": 5,
+            "win": 14
+          },
+          "covered_half_tie_rate": 0.717391304347826,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 46,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 11.3043,
+            "n": 23,
+            "p50": 3.0,
+            "p95": 63.3
+          },
+          "strict_rate": {
+            "ci95": [
+              0.375,
+              0.75
+            ],
+            "n": 24,
+            "rate": 0.5833333333333334,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 5.383,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 23.6
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 58.625,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": 0.0,
+          "errors": 8,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 8,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "accent": 32,
+          "level_fallback": 6,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 484.3306,
+            "n": 24,
+            "p50": 447.7651,
+            "p95": 718.6316
+          },
+          "capture_plus_dsp": {
+            "mean": 486.5243,
+            "n": 48,
+            "p50": 451.5491,
+            "p95": 736.4552
+          },
+          "delta": {
+            "mean": -23.5434,
+            "n": 48,
+            "p50": 4.0944,
+            "p95": 195.0484
+          },
+          "dsp": {
+            "mean": 2.1937,
+            "n": 48,
+            "p50": 2.2423,
+            "p95": 4.7362
+          },
+          "original": {
+            "mean": 510.0677,
+            "n": 24,
+            "p50": 454.6517,
+            "p95": 785.5655
+          }
+        }
+      },
+      "length": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 28.1988,
+            "n": 48,
+            "p50": 35.375,
+            "p95": 54.9854
+          },
+          "f0_median_st": {
+            "mean": -0.2248,
+            "n": 38,
+            "p50": -0.0425,
+            "p95": 0.5652
+          },
+          "f0_p90_st": {
+            "mean": -0.0591,
+            "n": 38,
+            "p50": -0.0118,
+            "p95": 0.0818
+          },
+          "peak_8x": {
+            "mean": 0.652,
+            "n": 48,
+            "p50": 0.6328,
+            "p95": 0.8096
+          },
+          "rms_db": {
+            "mean": 0.0402,
+            "n": 38,
+            "p50": 0.0163,
+            "p95": 0.3288
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 566.4499,
+            "n": 48,
+            "p50": 522.9104,
+            "p95": 936.5205
+          },
+          "original": {
+            "mean": 590.0677,
+            "n": 24,
+            "p50": 502.0335,
+            "p95": 869.5655
+          }
+        },
+        "changed": 32,
+        "cpu_ms": {
+          "capture": {
+            "mean": 439.9884,
+            "n": 24,
+            "p50": 419.6475,
+            "p95": 577.4584
+          },
+          "capture_plus_dsp": {
+            "mean": 442.3807,
+            "n": 48,
+            "p50": 422.5775,
+            "p95": 588.9243
+          },
+          "delta": {
+            "mean": 18.8886,
+            "n": 48,
+            "p50": 21.5085,
+            "p95": 141.6316
+          },
+          "dsp": {
+            "mean": 2.3923,
+            "n": 48,
+            "p50": 2.3945,
+            "p95": 5.222
+          },
+          "original": {
+            "mean": 423.4921,
+            "n": 24,
+            "p50": 418.636,
+            "p95": 596.5369
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 5,
+            "missing": 1,
+            "tie": 5,
+            "win": 13
+          },
+          "covered_half_tie_rate": 0.6739130434782609,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 46,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 5.6087,
+            "n": 23,
+            "p50": 2.0,
+            "p95": 50.7
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3333,
+              0.75
+            ],
+            "n": 24,
+            "rate": 0.5416666666666666,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 3.2979,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 30.3
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 57.875,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": 0.0,
+          "errors": 8,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 8,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "length": 32,
+          "no_periodic_region": 6,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 484.3306,
+            "n": 24,
+            "p50": 447.7651,
+            "p95": 718.6316
+          },
+          "capture_plus_dsp": {
+            "mean": 486.4499,
+            "n": 48,
+            "p50": 451.0539,
+            "p95": 736.5205
+          },
+          "delta": {
+            "mean": -23.6178,
+            "n": 48,
+            "p50": 3.9642,
+            "p95": 195.9352
+          },
+          "dsp": {
+            "mean": 2.1193,
+            "n": 48,
+            "p50": 2.0459,
+            "p95": 4.4291
+          },
+          "original": {
+            "mean": 510.0677,
+            "n": 24,
+            "p50": 454.6517,
+            "p95": 785.5655
+          }
+        }
+      },
+      "level": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 0.0,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "f0_median_st": {
+            "mean": 0.0007,
+            "n": 38,
+            "p50": -0.0,
+            "p95": 0.007
+          },
+          "f0_p90_st": {
+            "mean": -0.0002,
+            "n": 38,
+            "p50": 0.0,
+            "p95": 0.0009
+          },
+          "peak_8x": {
+            "mean": 0.6744,
+            "n": 48,
+            "p50": 0.6488,
+            "p95": 0.8096
+          },
+          "rms_db": {
+            "mean": 2.1457,
+            "n": 38,
+            "p50": 2.1448,
+            "p95": 2.2487
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 565.4036,
+            "n": 48,
+            "p50": 520.3986,
+            "p95": 931.9049
+          },
+          "original": {
+            "mean": 590.0677,
+            "n": 24,
+            "p50": 502.0335,
+            "p95": 869.5655
+          }
+        },
+        "changed": 38,
+        "cpu_ms": {
+          "capture": {
+            "mean": 439.9884,
+            "n": 24,
+            "p50": 419.6475,
+            "p95": 577.4584
+          },
+          "capture_plus_dsp": {
+            "mean": 440.2172,
+            "n": 48,
+            "p50": 419.9225,
+            "p95": 583.8351
+          },
+          "delta": {
+            "mean": 16.7251,
+            "n": 48,
+            "p50": 19.313,
+            "p95": 139.1732
+          },
+          "dsp": {
+            "mean": 0.2289,
+            "n": 48,
+            "p50": 0.219,
+            "p95": 0.4982
+          },
+          "original": {
+            "mean": 423.4921,
+            "n": 24,
+            "p50": 418.636,
+            "p95": 596.5369
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 1,
+            "missing": 1,
+            "tie": 4,
+            "win": 18
+          },
+          "covered_half_tie_rate": 0.8695652173913043,
+          "individual_clip_choice": {
+            "mean": 0.5217,
+            "n": 46,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 5.6087,
+            "n": 23,
+            "p50": 2.0,
+            "p95": 13.0
+          },
+          "strict_rate": {
+            "ci95": [
+              0.5833,
+              0.9167
+            ],
+            "n": 24,
+            "rate": 0.75,
+            "sentences": 24
+          },
+          "target_lift": {
+            "mean": 2.6383,
+            "n": 47,
+            "p50": 0.0,
+            "p95": 13.7
+          }
+        },
+        "exact_neutral": 24,
+        "mapped": 19,
+        "max_added_ms": 0.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 24,
+        "recognition": {
+          "baseline_target_recall": 0.9791666666666666,
+          "delta_wer": 0.0,
+          "errors": 8,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 8,
+          "target_recall": 0.9791666666666666,
+          "targets": 48,
+          "words": 394
+        },
+        "sibling_changed": 0,
+        "status": {
+          "level": 38,
+          "unaligned": 10
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 484.3306,
+            "n": 24,
+            "p50": 447.7651,
+            "p95": 718.6316
+          },
+          "capture_plus_dsp": {
+            "mean": 484.5703,
+            "n": 48,
+            "p50": 448.0661,
+            "p95": 731.9049
+          },
+          "delta": {
+            "mean": -25.4974,
+            "n": 48,
+            "p50": 3.2415,
+            "p95": 193.0503
+          },
+          "dsp": {
+            "mean": 0.2397,
+            "n": 48,
+            "p50": 0.2216,
+            "p95": 0.552
+          },
+          "original": {
+            "mean": 510.0677,
+            "n": 24,
+            "p50": 454.6517,
+            "p95": 785.5655
+          }
+        }
+      }
+    },
+    "contrast": {
+      "accent": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 25.2253,
+            "n": 64,
+            "p50": 30.9792,
+            "p95": 51.4042
+          },
+          "f0_median_st": {
+            "mean": 0.4937,
+            "n": 48,
+            "p50": 0.4482,
+            "p95": 1.5218
+          },
+          "f0_p90_st": {
+            "mean": 0.6992,
+            "n": 48,
+            "p50": 0.391,
+            "p95": 1.6606
+          },
+          "peak_8x": {
+            "mean": 0.6008,
+            "n": 64,
+            "p50": 0.5864,
+            "p95": 0.7974
+          },
+          "rms_db": {
+            "mean": 2.1389,
+            "n": 48,
+            "p50": 2.1372,
+            "p95": 2.5312
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 497.3006,
+            "n": 64,
+            "p50": 471.3482,
+            "p95": 865.7504
+          },
+          "original": {
+            "mean": 493.2798,
+            "n": 32,
+            "p50": 466.0042,
+            "p95": 831.4138
+          }
+        },
+        "changed": 48,
+        "cpu_ms": {
+          "capture": {
+            "mean": 393.3833,
+            "n": 32,
+            "p50": 380.633,
+            "p95": 559.7692
+          },
+          "capture_plus_dsp": {
+            "mean": 395.3411,
+            "n": 64,
+            "p50": 383.395,
+            "p95": 580.3692
+          },
+          "delta": {
+            "mean": 23.4509,
+            "n": 64,
+            "p50": 30.1695,
+            "p95": 143.2513
+          },
+          "dsp": {
+            "mean": 1.9578,
+            "n": 64,
+            "p50": 2.1455,
+            "p95": 4.0897
+          },
+          "original": {
+            "mean": 371.8902,
+            "n": 32,
+            "p50": 352.554,
+            "p95": 565.0763
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 6,
+            "tie": 10,
+            "win": 16
+          },
+          "covered_half_tie_rate": 0.65625,
+          "individual_clip_choice": {
+            "mean": 0.5156,
+            "n": 64,
+            "p50": 0.75,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 5.0,
+            "n": 32,
+            "p50": 0.5,
+            "p95": 50.15
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3125,
+              0.6875
+            ],
+            "n": 32,
+            "rate": 0.5,
+            "sentences": 16
+          },
+          "target_lift": {
+            "mean": 2.9531,
+            "n": 64,
+            "p50": 0.0,
+            "p95": 28.55
+          }
+        },
+        "exact_neutral": 32,
+        "mapped": 24,
+        "max_added_ms": 53.875,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 32,
+        "recognition": {
+          "baseline_target_recall": 1.0,
+          "delta_wer": -0.017857,
+          "errors": 3,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 12,
+          "target_recall": 1.0,
+          "targets": 64,
+          "words": 504
+        },
+        "sibling_changed": 0,
+        "status": {
+          "accent": 41,
+          "level_fallback": 7,
+          "unaligned": 16
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 438.751,
+            "n": 32,
+            "p50": 412.7991,
+            "p95": 684.6805
+          },
+          "capture_plus_dsp": {
+            "mean": 440.4256,
+            "n": 64,
+            "p50": 413.8591,
+            "p95": 722.6438
+          },
+          "delta": {
+            "mean": 3.7082,
+            "n": 64,
+            "p50": 33.948,
+            "p95": 253.8719
+          },
+          "dsp": {
+            "mean": 1.6746,
+            "n": 64,
+            "p50": 1.765,
+            "p95": 3.9497
+          },
+          "original": {
+            "mean": 436.7173,
+            "n": 32,
+            "p50": 367.7039,
+            "p95": 772.4138
+          }
+        }
+      },
+      "length": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 26.1569,
+            "n": 64,
+            "p50": 32.3542,
+            "p95": 53.8687
+          },
+          "f0_median_st": {
+            "mean": -0.1053,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.7798
+          },
+          "f0_p90_st": {
+            "mean": -0.0444,
+            "n": 48,
+            "p50": -0.0012,
+            "p95": 0.0595
+          },
+          "peak_8x": {
+            "mean": 0.5734,
+            "n": 64,
+            "p50": 0.545,
+            "p95": 0.796
+          },
+          "rms_db": {
+            "mean": 0.0622,
+            "n": 48,
+            "p50": 0.0398,
+            "p95": 0.343
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 496.9985,
+            "n": 64,
+            "p50": 471.3117,
+            "p95": 865.4423
+          },
+          "original": {
+            "mean": 493.2798,
+            "n": 32,
+            "p50": 466.0042,
+            "p95": 831.4138
+          }
+        },
+        "changed": 41,
+        "cpu_ms": {
+          "capture": {
+            "mean": 393.3833,
+            "n": 32,
+            "p50": 380.633,
+            "p95": 559.7692
+          },
+          "capture_plus_dsp": {
+            "mean": 395.3059,
+            "n": 64,
+            "p50": 383.297,
+            "p95": 580.3958
+          },
+          "delta": {
+            "mean": 23.4157,
+            "n": 64,
+            "p50": 30.217,
+            "p95": 144.4219
+          },
+          "dsp": {
+            "mean": 1.9226,
+            "n": 64,
+            "p50": 1.9345,
+            "p95": 3.8786
+          },
+          "original": {
+            "mean": 371.8902,
+            "n": 32,
+            "p50": 352.554,
+            "p95": 565.0763
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 6,
+            "tie": 10,
+            "win": 16
+          },
+          "covered_half_tie_rate": 0.65625,
+          "individual_clip_choice": {
+            "mean": 0.5156,
+            "n": 64,
+            "p50": 0.75,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 3.375,
+            "n": 32,
+            "p50": 0.5,
+            "p95": 38.8
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3125,
+              0.6875
+            ],
+            "n": 32,
+            "rate": 0.5,
+            "sentences": 16
+          },
+          "target_lift": {
+            "mean": 2.5625,
+            "n": 64,
+            "p50": 0.0,
+            "p95": 27.2
+          }
+        },
+        "exact_neutral": 32,
+        "mapped": 24,
+        "max_added_ms": 56.5,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 32,
+        "recognition": {
+          "baseline_target_recall": 1.0,
+          "delta_wer": -0.017857,
+          "errors": 3,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 12,
+          "target_recall": 1.0,
+          "targets": 64,
+          "words": 504
+        },
+        "sibling_changed": 0,
+        "status": {
+          "length": 41,
+          "no_periodic_region": 7,
+          "unaligned": 16
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 438.751,
+            "n": 32,
+            "p50": 412.7991,
+            "p95": 684.6805
+          },
+          "capture_plus_dsp": {
+            "mean": 440.436,
+            "n": 64,
+            "p50": 413.6591,
+            "p95": 722.3856
+          },
+          "delta": {
+            "mean": 3.7187,
+            "n": 64,
+            "p50": 33.7786,
+            "p95": 253.8885
+          },
+          "dsp": {
+            "mean": 1.685,
+            "n": 64,
+            "p50": 1.6772,
+            "p95": 4.0015
+          },
+          "original": {
+            "mean": 436.7173,
+            "n": 32,
+            "p50": 367.7039,
+            "p95": 772.4138
+          }
+        }
+      },
+      "level": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 0.0,
+            "n": 64,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "f0_median_st": {
+            "mean": -0.0,
+            "n": 48,
+            "p50": -0.0,
+            "p95": 0.0033
+          },
+          "f0_p90_st": {
+            "mean": -0.0004,
+            "n": 48,
+            "p50": 0.0,
+            "p95": 0.0059
+          },
+          "peak_8x": {
+            "mean": 0.6014,
+            "n": 64,
+            "p50": 0.5864,
+            "p95": 0.7974
+          },
+          "rms_db": {
+            "mean": 2.1074,
+            "n": 48,
+            "p50": 2.1244,
+            "p95": 2.2485
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 495.8373,
+            "n": 64,
+            "p50": 470.7187,
+            "p95": 864.5362
+          },
+          "original": {
+            "mean": 493.2798,
+            "n": 32,
+            "p50": 466.0042,
+            "p95": 831.4138
+          }
+        },
+        "changed": 48,
+        "cpu_ms": {
+          "capture": {
+            "mean": 393.3833,
+            "n": 32,
+            "p50": 380.633,
+            "p95": 559.7692
+          },
+          "capture_plus_dsp": {
+            "mean": 393.5848,
+            "n": 64,
+            "p50": 380.846,
+            "p95": 577.2233
+          },
+          "delta": {
+            "mean": 21.6946,
+            "n": 64,
+            "p50": 29.41,
+            "p95": 141.6566
+          },
+          "dsp": {
+            "mean": 0.2015,
+            "n": 64,
+            "p50": 0.1925,
+            "p95": 0.4883
+          },
+          "original": {
+            "mean": 371.8902,
+            "n": 32,
+            "p50": 352.554,
+            "p95": 565.0763
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 4,
+            "tie": 10,
+            "win": 18
+          },
+          "covered_half_tie_rate": 0.71875,
+          "individual_clip_choice": {
+            "mean": 0.5,
+            "n": 64,
+            "p50": 0.5,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 2.7188,
+            "n": 32,
+            "p50": 1.0,
+            "p95": 11.9
+          },
+          "strict_rate": {
+            "ci95": [
+              0.3438,
+              0.7812
+            ],
+            "n": 32,
+            "rate": 0.5625,
+            "sentences": 16
+          },
+          "target_lift": {
+            "mean": 1.5781,
+            "n": 64,
+            "p50": 0.0,
+            "p95": 12.25
+          }
+        },
+        "exact_neutral": 32,
+        "mapped": 24,
+        "max_added_ms": 0.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.0682730674743652,
+        "max_peak_8x": 1.0761727094650269,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 32,
+        "recognition": {
+          "baseline_target_recall": 1.0,
+          "delta_wer": -0.015873,
+          "errors": 4,
+          "fewer_error_turns": 2,
+          "new_error_turns": 1,
+          "reference_errors": 12,
+          "target_recall": 1.0,
+          "targets": 64,
+          "words": 504
+        },
+        "sibling_changed": 0,
+        "status": {
+          "level": 48,
+          "unaligned": 16
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 438.751,
+            "n": 32,
+            "p50": 412.7991,
+            "p95": 684.6805
+          },
+          "capture_plus_dsp": {
+            "mean": 438.9623,
+            "n": 64,
+            "p50": 412.9191,
+            "p95": 718.9383
+          },
+          "delta": {
+            "mean": 2.2449,
+            "n": 64,
+            "p50": 32.8717,
+            "p95": 252.2706
+          },
+          "dsp": {
+            "mean": 0.2112,
+            "n": 64,
+            "p50": 0.1927,
+            "p95": 0.5361
+          },
+          "original": {
+            "mean": 436.7173,
+            "n": 32,
+            "p50": 367.7039,
+            "p95": 772.4138
+          }
+        }
+      }
+    },
+    "phase5": {
+      "accent": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 28,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 24.6419,
+            "n": 32,
+            "p50": 25.7708,
+            "p95": 55.0979
+          },
+          "f0_median_st": {
+            "mean": 0.3686,
+            "n": 28,
+            "p50": 0.3383,
+            "p95": 1.1283
+          },
+          "f0_p90_st": {
+            "mean": 0.4986,
+            "n": 28,
+            "p50": 0.2235,
+            "p95": 1.5158
+          },
+          "peak_8x": {
+            "mean": 0.6711,
+            "n": 32,
+            "p50": 0.6488,
+            "p95": 0.9652
+          },
+          "rms_db": {
+            "mean": 2.2016,
+            "n": 28,
+            "p50": 2.2034,
+            "p95": 2.4639
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 581.573,
+            "n": 32,
+            "p50": 569.9936,
+            "p95": 887.3195
+          },
+          "original": {
+            "mean": 529.1496,
+            "n": 16,
+            "p50": 460.0073,
+            "p95": 923.8668
+          }
+        },
+        "changed": 28,
+        "cpu_ms": {
+          "capture": {
+            "mean": 461.0351,
+            "n": 16,
+            "p50": 436.0075,
+            "p95": 630.842
+          },
+          "capture_plus_dsp": {
+            "mean": 463.6823,
+            "n": 32,
+            "p50": 439.452,
+            "p95": 671.6748
+          },
+          "delta": {
+            "mean": 65.5634,
+            "n": 32,
+            "p50": 76.277,
+            "p95": 187.9903
+          },
+          "dsp": {
+            "mean": 2.6471,
+            "n": 32,
+            "p50": 2.738,
+            "p95": 4.6716
+          },
+          "original": {
+            "mean": 398.1189,
+            "n": 16,
+            "p50": 392.9135,
+            "p95": 597.4293
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 3,
+            "missing": 2,
+            "win": 11
+          },
+          "covered_half_tie_rate": 0.7857142857142857,
+          "individual_clip_choice": {
+            "mean": 0.5357,
+            "n": 28,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 38.7143,
+            "n": 14,
+            "p50": 16.5,
+            "p95": 127.65
+          },
+          "strict_rate": {
+            "ci95": [
+              0.4375,
+              0.9375
+            ],
+            "n": 16,
+            "rate": 0.6875,
+            "sentences": 8
+          },
+          "target_lift": {
+            "mean": 13.0333,
+            "n": 30,
+            "p50": 3.0,
+            "p95": 62.85
+          }
+        },
+        "exact_neutral": 16,
+        "mapped": 14,
+        "max_added_ms": 58.625,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 16,
+        "recognition": {
+          "baseline_target_recall": 0.9375,
+          "delta_wer": 0.0,
+          "errors": 10,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 10,
+          "target_recall": 0.9375,
+          "targets": 32,
+          "words": 284
+        },
+        "sibling_changed": 0,
+        "status": {
+          "accent": 22,
+          "level_fallback": 6,
+          "unaligned": 4
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 520.946,
+            "n": 16,
+            "p50": 465.3419,
+            "p95": 780.3916
+          },
+          "capture_plus_dsp": {
+            "mean": 523.1355,
+            "n": 32,
+            "p50": 468.3761,
+            "p95": 817.8195
+          },
+          "delta": {
+            "mean": 51.4859,
+            "n": 32,
+            "p50": 98.3561,
+            "p95": 302.4552
+          },
+          "dsp": {
+            "mean": 2.1895,
+            "n": 32,
+            "p50": 2.3013,
+            "p95": 3.9423
+          },
+          "original": {
+            "mean": 471.6496,
+            "n": 16,
+            "p50": 412.7687,
+            "p95": 791.3668
+          }
+        }
+      },
+      "length": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 28,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 25.1406,
+            "n": 32,
+            "p50": 27.5417,
+            "p95": 54.0604
+          },
+          "f0_median_st": {
+            "mean": -0.1033,
+            "n": 28,
+            "p50": -0.0089,
+            "p95": 0.1247
+          },
+          "f0_p90_st": {
+            "mean": -0.007,
+            "n": 28,
+            "p50": -0.0044,
+            "p95": 0.1225
+          },
+          "peak_8x": {
+            "mean": 0.6531,
+            "n": 32,
+            "p50": 0.6461,
+            "p95": 0.9431
+          },
+          "rms_db": {
+            "mean": 0.0594,
+            "n": 28,
+            "p50": 0.0109,
+            "p95": 0.3001
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 580.5084,
+            "n": 32,
+            "p50": 570.1524,
+            "p95": 886.6765
+          },
+          "original": {
+            "mean": 529.1496,
+            "n": 16,
+            "p50": 460.0073,
+            "p95": 923.8668
+          }
+        },
+        "changed": 22,
+        "cpu_ms": {
+          "capture": {
+            "mean": 461.0351,
+            "n": 16,
+            "p50": 436.0075,
+            "p95": 630.842
+          },
+          "capture_plus_dsp": {
+            "mean": 463.5135,
+            "n": 32,
+            "p50": 439.474,
+            "p95": 671.1308
+          },
+          "delta": {
+            "mean": 65.3946,
+            "n": 32,
+            "p50": 76.323,
+            "p95": 187.5542
+          },
+          "dsp": {
+            "mean": 2.4783,
+            "n": 32,
+            "p50": 2.3945,
+            "p95": 4.7671
+          },
+          "original": {
+            "mean": 398.1189,
+            "n": 16,
+            "p50": 392.9135,
+            "p95": 597.4293
+          }
+        },
+        "detector": {
+          "counts": {
+            "loss": 2,
+            "missing": 2,
+            "win": 12
+          },
+          "covered_half_tie_rate": 0.8571428571428571,
+          "individual_clip_choice": {
+            "mean": 0.5357,
+            "n": 28,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 26.5714,
+            "n": 14,
+            "p50": 17.5,
+            "p95": 79.45
+          },
+          "strict_rate": {
+            "ci95": [
+              0.5,
+              0.9375
+            ],
+            "n": 16,
+            "rate": 0.75,
+            "sentences": 8
+          },
+          "target_lift": {
+            "mean": 7.3667,
+            "n": 30,
+            "p50": 0.0,
+            "p95": 41.2
+          }
+        },
+        "exact_neutral": 16,
+        "mapped": 14,
+        "max_added_ms": 57.875,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 16,
+        "recognition": {
+          "baseline_target_recall": 0.9375,
+          "delta_wer": 0.0,
+          "errors": 10,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 10,
+          "target_recall": 0.9375,
+          "targets": 32,
+          "words": 284
+        },
+        "sibling_changed": 0,
+        "status": {
+          "length": 22,
+          "no_periodic_region": 6,
+          "unaligned": 4
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 520.946,
+            "n": 16,
+            "p50": 465.3419,
+            "p95": 780.3916
+          },
+          "capture_plus_dsp": {
+            "mean": 523.0084,
+            "n": 32,
+            "p50": 468.1011,
+            "p95": 817.1765
+          },
+          "delta": {
+            "mean": 51.3588,
+            "n": 32,
+            "p50": 98.9375,
+            "p95": 302.136
+          },
+          "dsp": {
+            "mean": 2.0623,
+            "n": 32,
+            "p50": 2.1395,
+            "p95": 3.8199
+          },
+          "original": {
+            "mean": 471.6496,
+            "n": 16,
+            "p50": 412.7687,
+            "p95": 791.3668
+          }
+        }
+      },
+      "level": {
+        "acoustics": {
+          "boundary_jump": {
+            "mean": 0.0,
+            "n": 28,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "duration_ms": {
+            "mean": 0.0,
+            "n": 32,
+            "p50": 0.0,
+            "p95": 0.0
+          },
+          "f0_median_st": {
+            "mean": 0.0015,
+            "n": 28,
+            "p50": -0.0,
+            "p95": 0.0139
+          },
+          "f0_p90_st": {
+            "mean": 0.0054,
+            "n": 28,
+            "p50": 0.0,
+            "p95": 0.0007
+          },
+          "peak_8x": {
+            "mean": 0.6711,
+            "n": 32,
+            "p50": 0.6488,
+            "p95": 0.9652
+          },
+          "rms_db": {
+            "mean": 2.1605,
+            "n": 28,
+            "p50": 2.2053,
+            "p95": 2.2473
+          }
+        },
+        "audible_ms": {
+          "capture_plus_dsp": {
+            "mean": 579.6986,
+            "n": 32,
+            "p50": 567.733,
+            "p95": 885.2103
+          },
+          "original": {
+            "mean": 529.1496,
+            "n": 16,
+            "p50": 460.0073,
+            "p95": 923.8668
+          }
+        },
+        "changed": 28,
+        "cpu_ms": {
+          "capture": {
+            "mean": 461.0351,
+            "n": 16,
+            "p50": 436.0075,
+            "p95": 630.842
+          },
+          "capture_plus_dsp": {
+            "mean": 461.3231,
+            "n": 32,
+            "p50": 436.294,
+            "p95": 668.7023
+          },
+          "delta": {
+            "mean": 63.2042,
+            "n": 32,
+            "p50": 73.893,
+            "p95": 184.971
+          },
+          "dsp": {
+            "mean": 0.288,
+            "n": 32,
+            "p50": 0.259,
+            "p95": 0.5974
+          },
+          "original": {
+            "mean": 398.1189,
+            "n": 16,
+            "p50": 392.9135,
+            "p95": 597.4293
+          }
+        },
+        "detector": {
+          "counts": {
+            "missing": 2,
+            "tie": 1,
+            "win": 13
+          },
+          "covered_half_tie_rate": 0.9642857142857143,
+          "individual_clip_choice": {
+            "mean": 0.5357,
+            "n": 28,
+            "p50": 1.0,
+            "p95": 1.0
+          },
+          "primary_margin": {
+            "mean": 6.2143,
+            "n": 14,
+            "p50": 4.0,
+            "p95": 15.1
+          },
+          "strict_rate": {
+            "ci95": [
+              0.5625,
+              1.0
+            ],
+            "n": 16,
+            "rate": 0.8125,
+            "sentences": 8
+          },
+          "target_lift": {
+            "mean": 3.1,
+            "n": 30,
+            "p50": 1.0,
+            "p95": 10.1
+          }
+        },
+        "exact_neutral": 16,
+        "mapped": 14,
+        "max_added_ms": 0.0,
+        "max_boundary_jump": 0.0,
+        "max_peak": 1.096885085105896,
+        "max_peak_8x": 1.1063141822814941,
+        "new_overrange": 0,
+        "outside": 0,
+        "overrange": 2,
+        "pairs": 16,
+        "recognition": {
+          "baseline_target_recall": 0.9375,
+          "delta_wer": 0.0,
+          "errors": 10,
+          "fewer_error_turns": 0,
+          "new_error_turns": 0,
+          "reference_errors": 10,
+          "target_recall": 0.9375,
+          "targets": 32,
+          "words": 284
+        },
+        "sibling_changed": 0,
+        "status": {
+          "level": 28,
+          "unaligned": 4
+        },
+        "wall_ms": {
+          "capture": {
+            "mean": 520.946,
+            "n": 16,
+            "p50": 465.3419,
+            "p95": 780.3916
+          },
+          "capture_plus_dsp": {
+            "mean": 521.2611,
+            "n": 32,
+            "p50": 465.6906,
+            "p95": 815.7103
+          },
+          "delta": {
+            "mean": 49.6115,
+            "n": 32,
+            "p50": 96.4689,
+            "p95": 299.8081
+          },
+          "dsp": {
+            "mean": 0.3151,
+            "n": 32,
+            "p50": 0.2575,
+            "p95": 0.6693
+          },
+          "original": {
+            "mean": 471.6496,
+            "n": 16,
+            "p50": 412.7687,
+            "p95": 791.3668
+          }
+        }
+      }
+    }
+  }
+}
