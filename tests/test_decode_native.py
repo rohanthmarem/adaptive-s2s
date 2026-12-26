@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import benchmark_decode_native as native
 from reasoning_challenge import contrast_cases
-from report_decode_native import grade, verify_segments
+from report_decode_native import grade, parser_failures, verify_segments
 
 
 @pytest.mark.skipif(not shutil.which("clang++"), reason="Native gate tests need clang++")
@@ -278,3 +278,45 @@ def test_segment_audit_reconstructs_conditioned_inputs(tmp_path):
     plan.write_text(plan.read_text().replace(" 4 ", " 5 "))
     with pytest.raises(ValueError):
         verify_segments(tmp_path, records)
+
+
+def test_parser_failure_audit_keeps_unscored_attempts_and_checks_their_replacements(tmp_path):
+    protocol = native.frozen_protocol()
+    (tmp_path / "protocol.json").write_text(native.encode(protocol))
+    folder = tmp_path / "segment-0000"
+    folder.mkdir()
+    key, arm, prefix, ids = native.requests(protocol)[0]
+    assert arm == "direct"
+    plan = folder / "input.txt"
+    plan.write_text(" ".join(map(str, (0, 1, prefix, len(ids), *ids))) + "\n")
+    run = {
+        "start": 0,
+        "stop": 1,
+        "exit": None,
+        "input_sha256": native.file_sha256(plan),
+        "memory": [{"swap_mib": 4000, "free_pct": 60, "pressure": 1}],
+    }
+    (folder / "run.json").write_text(json.dumps(run))
+    first = folder / "rows.jsonl"
+    failed = synthetic_row(status="malformed", text="", generated=4)
+    first.write_text(json.dumps(failed) + "\n")
+    corrected = synthetic_row(id=key, arm=arm)
+    audit, archived = parser_failures(tmp_path, protocol, [corrected])
+    assert json.loads(archived) == {
+        **failed,
+        "status": "parser_failure",
+        "decoder_status": "malformed",
+        "id": key,
+        "arm": arm,
+    }
+    assert audit["rows_sha256"] == native.digest(archived)
+    assert audit["attempts"] == audit["corrected_ok_matching_speech_count"] == 1
+    assert not audit["included_in_corrected_scores"]
+    assert audit["segments"][0]["completed"] == 1
+    for bad in ([], [{**corrected, "id": "different"}]):
+        with pytest.raises(ValueError):
+            parser_failures(tmp_path, protocol, bad)
+    for other in (synthetic_row(), {**failed, "text": "Yes."}, {**failed, "generated": 3}):
+        first.write_text(json.dumps(other) + "\n")
+        with pytest.raises(ValueError):
+            parser_failures(tmp_path, protocol, [corrected])

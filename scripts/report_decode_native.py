@@ -116,12 +116,51 @@ def verify_segments(directory, records):
     return runs
 
 
+def parser_failures(directory, protocol, rows):
+    if (directory / "protocol.json").read_text() != encode(protocol):
+        raise ValueError("Different initial trial protocol")
+    records = requests(protocol)
+    attempts = read_rows(directory, records)
+    if not attempts or len(attempts) > len(rows):
+        raise ValueError("Expected recorded failures with paired replacements")
+    for failed, retry in zip(attempts, rows):
+        overhead = 2 if failed["arm"] == "direct" else 4
+        if (
+            (failed["index"], failed["id"], failed["arm"]) != (retry["index"], retry["id"], retry["arm"])
+            or failed["status"] != "malformed"
+            or failed["private_blocks"]
+            or not failed["speech_count"]
+            or failed["generated"] != failed["speech_count"] + overhead
+        ):
+            raise ValueError("Unexpected initial parser outcome")
+    failures = "".join(
+        json.dumps({**r, "decoder_status": r["status"], "status": "parser_failure"}, allow_nan=False) + "\n"
+        for r in attempts
+    )
+    audit = {
+        "rows_file": "boundary_failures.jsonl",
+        "rows_sha256": digest(failures),
+        "attempts": len(attempts),
+        "by_arm": Counter(r["arm"] for r in attempts),
+        "segments": verify_segments(directory, records),
+        "required_sampling_marker_after_complete_speech": True,
+        "post_speech_token_id_recorded": False,
+        "included_in_corrected_scores": False,
+        "corrected_ok_matching_speech_count": sum(
+            b["status"] == "ok" and a["speech_count"] == b["speech_count"] for a, b in zip(attempts, rows)
+        ),
+    }
+    return audit, failures
+
+
 def reference_parity(directory, protocol, rows):
     settings = read_json(directory / "settings.json")
     if check_settings(settings, "q2_equal_budget_optimized", "append") != protocol["context"]:
         raise ValueError("Different reference context")
     source = directory / "rows.jsonl"
     direct = {r["id"]: r["text"] for r in rows if r["arm"] == "direct"}
+    generated = {r["id"]: r["generated"] for r in rows if r["arm"] == "direct"}
+    matching_count = 0
     reference = {}
     for line in source.read_text().splitlines():
         r = json.loads(line)
@@ -139,6 +178,7 @@ def reference_parity(directory, protocol, rows):
         ):
             raise ValueError("Invalid direct reference")
         reference[key] = r["text"]
+        matching_count += generated.get(key) == r["server"]["predicted_n"]
     if direct.keys() != reference.keys():
         raise ValueError("Different reference prompt set")
     return {
@@ -146,6 +186,7 @@ def reference_parity(directory, protocol, rows):
         "reference_max_tokens": settings["max_tokens"],
         "n": len(direct),
         "exact": sum(t == reference[k] for k, t in direct.items()),
+        "matching_generated_count": matching_count,
         "same_yes_no": sum(verdict(t) != "unparsed" and verdict(t) == verdict(reference[k]) for k, t in direct.items()),
     }
 
@@ -157,6 +198,7 @@ def main():
     parser.add_argument("--source", type=Path, default=NATIVE_RUN)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--reference", type=Path)
+    parser.add_argument("--parser-failures", type=Path)
     args = parser.parse_args()
     protocol_file = args.source / "protocol.json"
     protocol = read_json(protocol_file)
@@ -213,9 +255,13 @@ def main():
     report["sentence_correctness_graded"] = False
     if args.reference is not None:
         report["direct_parity"] = reference_parity(args.reference, protocol, rows)
+    if args.parser_failures is not None:
+        report["initial_parser_failures"], failures = parser_failures(args.parser_failures, protocol, rows)
     output = "".join(json.dumps(r, allow_nan=False) + "\n" for r in rows)
     report["rows_sha256"] = digest(output)
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.parser_failures is not None:
+        (args.out / report["initial_parser_failures"]["rows_file"]).write_text(failures)
     (args.out / "protocol.json").write_text(encode(protocol))
     (args.out / "rows.jsonl").write_text(output)
     (args.out / "summary.json").write_text(encode(report))
