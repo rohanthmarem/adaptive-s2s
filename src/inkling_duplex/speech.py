@@ -1,8 +1,10 @@
 import os
+import re
 import sys
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Lock
 from types import SimpleNamespace
@@ -130,6 +132,45 @@ def join_words(tokens) -> list[tuple[str, float, float]]:
     return [(w, s, e) for w, s, e in words if w]
 
 
+@dataclass(frozen=True)
+class RecognizedSpeech:
+    text: str
+    words: tuple[tuple[str, float, float], ...]
+    joined: str | None = None
+    segment: str | None = None
+
+    def trace(self):
+        return {"joined": self.joined, "segment": self.segment} if self.segment is not None else None
+
+
+NUMBER_GAP = re.compile(r"(?<=\d) +(?=(?:[.:]\d+|,\d{3})\b)")
+PERIOD_GAP = re.compile(r"(?<![a-z])([ap]) +(\.m\.)(?![a-z])", re.I)
+HYPHEN_GAP = re.compile(
+    r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety) +(-(?:one|two|three|four|five|six|seven|eight|nine))\b",
+    re.I,
+)
+
+
+def restore_numeric_spacing(joined, segment):
+    candidate = NUMBER_GAP.sub("", joined)
+    candidate = PERIOD_GAP.sub(r"\1\2", candidate)
+    candidate = HYPHEN_GAP.sub(r"\1\2", candidate)
+    return candidate if candidate == segment.strip() else joined
+
+
+def recognize_speech(recognizer, audio16, *, numeric_spacing=False) -> RecognizedSpeech:
+    together = getattr(recognizer, "transcribe_with_words", None) if numeric_spacing else None
+    if together is not None:
+        segment, words = together(audio16)
+        words = tuple(words)
+        joined = " ".join(w for w, _, _ in words).strip()
+        text = restore_numeric_spacing(joined, segment) if joined else segment
+        return RecognizedSpeech(text, words, joined, segment)
+    words = tuple(recognizer.words(audio16)) if hasattr(recognizer, "words") else ()
+    text = " ".join(w for w, _, _ in words).strip()
+    return RecognizedSpeech(text or recognizer.transcribe(audio16), words)
+
+
 ASR_BUCKET_S = 2
 ASR_WARM_S = 30
 
@@ -163,11 +204,14 @@ class MlxRecognizer:
         result = self._result(audio16)
         return "" if result is None else result.text.strip()
 
-    def words(self, audio16: np.ndarray) -> list[tuple[str, float, float]]:
+    def transcribe_with_words(self, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
         result = self._result(audio16)
         if result is None:
-            return []
-        return join_words([t for s in result.sentences for t in s.tokens])
+            return "", []
+        return result.text.strip(), join_words([t for s in result.sentences for t in s.tokens])
+
+    def words(self, audio16: np.ndarray) -> list[tuple[str, float, float]]:
+        return self.transcribe_with_words(audio16)[1]
 
 
 class FrameVoiceActivity:
@@ -422,16 +466,19 @@ class WhisperWordRecognizer:
         if len(speech16) >= INPUT_RATE // 4:
             self.asr.transcribe(speech16[:INPUT_RATE])
 
-    def words(self, audio16: np.ndarray) -> list[tuple[str, float, float]]:
+    def transcribe_with_words(self, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
         if len(audio16) < INPUT_RATE // 10:
-            return []
+            return "", []
         if self.align_ctc:
             from adaptive_s2s.delivery_words import transcribe_words
 
             tr = transcribe_words(audio16)
         else:
             tr = self.asr.transcribe(audio16)
-        return [(w.text, float(w.start), float(w.end)) for w in tr.words if w.text.strip()]
+        return tr.text.strip(), [(w.text, float(w.start), float(w.end)) for w in tr.words if w.text.strip()]
+
+    def words(self, audio16: np.ndarray) -> list[tuple[str, float, float]]:
+        return self.transcribe_with_words(audio16)[1]
 
     def transcribe(self, audio16: np.ndarray) -> str:
         if len(audio16) < INPUT_RATE // 10:

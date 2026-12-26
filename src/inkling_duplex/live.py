@@ -29,10 +29,12 @@ from .speech import (
     OUTPUT_RATE,
     VAD_FRAME,
     PhraseSynthesis,
+    RecognizedSpeech,
     Recognizer,
     TurnEnd,
     Voice,
     VoiceActivity,
+    recognize_speech,
     to_rate,
     warm_recognizer,
 )
@@ -126,8 +128,9 @@ def should_prefetch(policy: str, probability: float | None) -> bool:
 class SharedASR:
     """Deduplicates ASR across TurnTaker, FloorController, Prosody, and Reply generation."""
 
-    def __init__(self, recognizer, on_timing=None):
+    def __init__(self, recognizer, on_timing=None, *, numeric_spacing: bool = False):
         self.recognizer = recognizer
+        self.numeric_spacing = numeric_spacing
         self.on_timing = on_timing
         self._lock = threading.Lock()
         self._key: tuple[float, float] | None = None
@@ -136,8 +139,7 @@ class SharedASR:
         self._pending = None
         self.prefetches = 0
         self.prefetch_hits = 0
-        self._text: str = ""
-        self._words: list[tuple[str, float, float]] = []
+        self._recognized: RecognizedSpeech | None = None
         self.calls: int = 0
         self.cache_hits: int = 0
 
@@ -159,26 +161,23 @@ class SharedASR:
 
     def _decode(self, audio16):
         started = time.perf_counter()
-        words: list[tuple[str, float, float]] = []
-        if hasattr(self.recognizer, "words"):
-            words = list(self.recognizer.words(audio16))
-            text = " ".join(w for w, _, _ in words).strip()
-            if not text:
-                text = self.recognizer.transcribe(audio16)
-        else:
-            text = self.recognizer.transcribe(audio16)
+        result = recognize_speech(self.recognizer, audio16, numeric_spacing=self.numeric_spacing)
         elapsed = time.perf_counter() - started
         if self.on_timing is not None:
             self.on_timing("asr", elapsed)
         self.calls += 1
-        return text, words
+        return result
 
     def recognize(self, start_s: float, end_s: float, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
+        result = self.recognition(start_s, end_s, audio16)
+        return result.text, list(result.words)
+
+    def recognition(self, start_s: float, end_s: float, audio16: np.ndarray) -> RecognizedSpeech:
         key = (start_s, end_s)
         with self._lock:
-            if self._key == key and np.array_equal(self._audio, audio16):
+            if self._recognized is not None and self._key == key and np.array_equal(self._audio, audio16):
                 self.cache_hits += 1
-                return self._text, list(self._words)
+                return self._recognized
             ready = None
             if self._pending is not None:
                 prior, samples, future = self._pending
@@ -190,12 +189,11 @@ class SharedASR:
                     future.cancel()
             if ready is None and self._executor is not None:
                 ready = self._executor.submit(self._decode, audio16)
-            text, words = ready.result() if ready is not None else self._decode(audio16)
+            result = ready.result() if ready is not None else self._decode(audio16)
             self._key = key
             self._audio = audio16.copy()
-            self._text = text
-            self._words = words
-            return text, list(words)
+            self._recognized = result
+            return result
 
 
 class FileSource:
@@ -370,7 +368,7 @@ def converse(
         a = max(a, written - len(ring))
         return np.take(ring, np.arange(a, max(a, b)) % len(ring))
 
-    shared_asr = SharedASR(recognizer, on_timing=record_timing)
+    shared_asr = SharedASR(recognizer, on_timing=record_timing, numeric_spacing=settings.asr_numeric_spacing)
 
     def hear_text(a: float, b: float) -> str:
         text, _ = shared_asr.recognize(a, b, span(a, b))
@@ -461,7 +459,8 @@ def converse(
         last_voice_key: float,
     ) -> tuple[int, int, str, str, object | None]:
         nonlocal affect_start, affect_stream
-        text, words = shared_asr.recognize(start_s, end_s, turn_audio)
+        recognition = shared_asr.recognition(start_s, end_s, turn_audio)
+        text, words = recognition.text, list(recognition.words)
         if not text:
             return 0, 0, "", "", None
         next_state = None
@@ -494,6 +493,8 @@ def converse(
             revision = state["revision"]
             state["last_voice_for_reply"][reply_id] = last_voice_key
             state["turn_units"] = (reply_id, aligned_units)
+            if (asr_text := recognition.trace()) is not None:
+                state["turn_asr_text"] = (reply_id, asr_text)
             if decision is not None:
                 state["turn_decision"] = (reply_id, decision)
             if check:
@@ -532,6 +533,9 @@ def converse(
         return reply_id, revision, text, cue_suffix, next_state
 
     def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray | None, str]], next_state):
+        owner, asr_text = state.pop("turn_asr_text", (None, None))
+        if owner == reply_id:
+            events[-1]["asr_text"] = asr_text
         owner, units = state.pop("turn_units", (None, None))
         if owner == reply_id and units is not None:
             events[-1]["acoustic_units"] = units
@@ -715,6 +719,10 @@ def main():
     parser.add_argument("--use-grounding", action=argparse.BooleanOptionalAction,
                         help="Check factual requests in English sessions with full history and no tools or retrieval")
     parser.add_argument("--asr-prefetch", choices=["off", "always", "predicted"])
+    parser.add_argument(
+        "--asr-numeric-spacing", action=argparse.BooleanOptionalAction,
+        help="Remove extra spaces in numbers only when the same ASR segment confirms the punctuation.",
+    )
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
@@ -722,7 +730,10 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech", "asr_prefetch", "use_reasoning", "use_grounding", "local_affect"):
+    for name in (
+        "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
+        "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect",
+    ):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

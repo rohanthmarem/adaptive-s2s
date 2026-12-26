@@ -18,7 +18,7 @@ from .phrases import PhraseSplitter
 from .policy import POLICY_GUIDANCE, ReplyTurn, plan_reply
 from .policy_check_live import CHECK_POLICIES, CheckPolicy, decide_check
 from .policy_planner import ReplyPlanner
-from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME
+from .speech import INPUT_RATE, OUTPUT_RATE, VAD_FRAME, recognize_speech
 from .turns import TurnSettings, TurnTaker, is_backchannel
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -49,6 +49,7 @@ class Settings(TurnSettings):
     use_reasoning: bool = False
     use_grounding: bool = False
     local_affect: bool = False
+    asr_numeric_spacing: bool = False
 
     def affect_stream(self, runtime):
         if self.local_affect:
@@ -62,6 +63,8 @@ class Settings(TurnSettings):
             raise TypeError("Expected boolean use_grounding")
         if not isinstance(self.use_reasoning, bool):
             raise TypeError("Expected boolean use_reasoning")
+        if not isinstance(self.asr_numeric_spacing, bool):
+            raise TypeError("Expected boolean asr_numeric_spacing")
         if self.asr_prefetch not in ("off", "always", "predicted"):
             raise ValueError("Unknown ASR prefetch policy")
         if self.asr_prefetch != "off" and self.floor == "model":
@@ -285,14 +288,6 @@ class DuplexEngine:
         if self.floor is not None:
             self.floor.prime([])
 
-    def _recognize_with_words(self, turn_audio: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
-        if hasattr(self.recognizer, "words"):
-            words = self.recognizer.words(turn_audio)
-            text = " ".join(w for w, _, _ in words).strip()
-            if text:
-                return text, words
-        return self.recognizer.transcribe(turn_audio), []
-
     def run(self, audio16: np.ndarray, history: list[Turn] | None = None, tail_s: float = 0.0, *, drain: bool = False) -> Result:
         if self.settings.check:
             self.settings.check.begin(self.prosody)
@@ -455,7 +450,8 @@ class DuplexEngine:
     ) -> dict | None:
         scale = self.settings.cost_scale
         started = time.perf_counter()
-        text, words = self._recognize_with_words(turn_audio)
+        recognition = recognize_speech(self.recognizer, turn_audio, numeric_spacing=self.settings.asr_numeric_spacing)
+        text, words = recognition.text, list(recognition.words)
         asr_s = (time.perf_counter() - started) * scale
         if not text:
             return None
@@ -504,6 +500,7 @@ class DuplexEngine:
             "prosody_state": next_state,
             **({"check_stream": affect_stream} if affect_stream is not None else {}),
             "costs": {
+                **({"asr_text": trace} if (trace := recognition.trace()) is not None else {}),
                 **({"check": check.trace()} if check else {}),
                 **({"decision": decision} if decision else {}),
                 "asr_s": round(asr_s, 4),
