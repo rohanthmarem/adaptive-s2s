@@ -1,0 +1,72 @@
+{
+  "source": "HCRC",
+  "mode": "development_only",
+  "splits": [
+    "train",
+    "dev"
+  ],
+  "prior": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+  "initialization": "binary_epoch3",
+  "reference_code": "3bed1e0e26af7c8cb696dcebe87fa316d5e9b92e220ed2ceafca554e281324fb",
+  "history": "fa6c79fab1ea98aac489ade0f42bc1239a47bda5257bd13b913ec0d871902caa",
+  "window_ms": 6400,
+  "roles": [
+    "self",
+    "partner"
+  ],
+  "current_turn": "alpha157",
+  "prompt": "A map giver directs a follower. Classify the final turn. A asks for confirmation. B acknowledges. C does anything else. Output one letter.",
+  "choices": [
+    32,
+    33,
+    34
+  ],
+  "order": [
+    "request",
+    "acknowledge",
+    "other"
+  ],
+  "seed": 17,
+  "training": {
+    "epochs": 2,
+    "head_epochs": 8,
+    "rate": 0.00006,
+    "head_rate": 0.00038,
+    "head_warmup": 0.0015,
+    "weight_decay": 0.005,
+    "choice_weight": 0.35,
+    "prior_power": 0.35,
+    "pair_weight": 0.3,
+    "batch": 16,
+    "pair_batch": 1,
+    "tokens": 1920,
+    "eval_batch": 64,
+    "head_batch": 96
+  },
+  "primary": "joint_2/audio",
+  "comparators": [
+    "text",
+    "frozen/audio",
+    "joint_2/permuted",
+    "joint_2/zero",
+    "joint_2/no_prior",
+    "full/scope/audio"
+  ],
+  "criteria": {
+    "paired": "both_correct_of_98",
+    "request_precision": 0.7,
+    "request_recall": 0.45,
+    "unrelated_rate": 0.1,
+    "instruction_rate": 0.1,
+    "ack_on_other_rate": 0.15
+  },
+  "include_abstentions": true,
+  "test": false,
+  "prior_dev_exposed": true,
+  "primary_post_selection": false,
+  "research": [
+    "https://arxiv.org/abs/2410.01162",
+    "https://arxiv.org/abs/2511.08723",
+    "https://arxiv.org/abs/2605.05927"
+  ]
+}
