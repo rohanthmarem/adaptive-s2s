@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>emotion2vec and our streaming model</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--foreground,CanvasText);--soft:color-mix(in srgb,var(--ink) 70%,transparent);--line:var(--border,color-mix(in srgb,var(--ink) 15%,transparent));--track:color-mix(in srgb,var(--ink) 7%,transparent);--a:var(--chart-2,light-dark(#008374,#35d4bd));--b:var(--chart-1,light-dark(#396ada,#658bfa));--c:var(--chart-3,light-dark(#b66612,#ecaa4b));--d:color-mix(in srgb,var(--ink) 52%,transparent);--lab:110px;--number:56px;--gap:12px}
+*{box-sizing:border-box}body{font:14px/1.35 var(--font-sans,system-ui);font-variant-numeric:tabular-nums;color:var(--ink);margin:0 auto;max-width:850px}
+.top,nav,.title,.cap{display:flex;align-items:center;justify-content:space-between;gap:6px}.top{flex-wrap:wrap;row-gap:11px;margin:4px 0 18px}nav{border-radius:var(--radius,9px);background:var(--track);padding:3px;gap:2px}button{font:inherit;font-size:12px;font-weight:550;color:var(--soft);border:0;background:transparent;cursor:pointer;padding:6px 10px;border-radius:calc(var(--radius,9px) - 2px)}button[aria-pressed=true]{color:var(--background,Canvas);background:var(--ink)}
+h2{font-size:17px;letter-spacing:-.4px;margin:0;font-weight:650}small,p,.range{font-size:12px;color:var(--soft)}p{margin:4px 0 0}section+section{border-top:1px solid var(--line);margin-top:19px;padding-top:18px}
+.row,.axis{display:grid;align-items:center;grid-template-columns:var(--lab) minmax(0,1fr) var(--number);gap:var(--gap)}.axis{margin-top:10px;height:15px}.range{grid-column:2;display:flex;justify-content:space-between;font-size:10px}.row{height:22px}.group{margin-top:10px}.group+.group{margin-top:14px}.cap{margin-bottom:4px;font-size:13px}.cap b{font-weight:600} .lab{font-size:12px;color:var(--soft)} .val{text-align:right;font-size:13px;font-weight:620}
+.track{height:14px;border-radius:3px;position:relative;overflow:hidden;background:var(--track)}.bar{display:block;height:100%;border-radius:3px;background:var(--paint)}.track:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent calc(100% - 1px),var(--line) 0);background-size:25% 100%}
+@media(max-width:500px){:root{--lab:80px;--number:49px;--gap:6px}.lab,.cap small{font-size:11px}h2{font-size:16px}.cap{font-size:12px}.val{font-size:12px}.top{margin-bottom:14px}.track{height:13px}button{font-size:12px}.range{font-size:9px}}
+</style></head><body>
+<div class="top"><nav aria-label="Comparison for the first two charts"><button aria-pressed="true">Our v5</button><button aria-pressed="false">Same classifier setup</button></nav><small>0–100% · Higher is better</small></div>
+<main aria-live="polite"></main>
+<script>
+const values=[[[300,67.33333333333333,68.66666666666667,65],[1476,68.4959349593496,41.66666666666667,58.333333333333336],[614,82.08469055374593,71.33550488599349,68.56677524429968]],[[293,76.10921501706484,69.28327645051195,69.28327645051195],[133,75.18796992481202,72.18045112781954,69.92481203007519]],[[300,66,65.2],[1476,58.13008130081301,58.61788617886179],[null,62.06504065040651,61.90894308943089]]];
+const titles=['Emotion recognition','Hesitation and urgency','Did learning from emotion2vec help?'];
+const names=[['RAVDESS · 8 emotions','CREMA-D · 6 emotions','CREMA-D · listeners agreed'],['More hesitant voice','More urgent voice'],['RAVDESS','CREMA-D','Equal-weight average']];
+const buttons=[...document.querySelectorAll('button')];
+function draw(matched){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(matched===j)));
+ const sub=[matched?'Both encoders use a linear classifier trained on the same speakers.':'How often each model got the emotion right on new actors. V5 uses its calibrated scores.',matched?'Both use the same ranking method with no speaker history. Scores measure agreement with Astra.':'Agreement with Astra on pairs where it picked a winner. No human votes.', 'Our small model trained five times each way, with and without emotion2vec as a teacher.'];
+ const markup=values.map((items,i)=>{
+ const rows=items.map(([n,a,b,c],j)=>{
+ const pair=i===2?[['No teacher',a,'d'],['With teacher',b,'c']]:[['emotion2vec',a,'a'],[matched?'Our encoder':'Our v5',matched?c:b,'b']];
+ const caption=n?n.toLocaleString('en-US')+(i===1?' pairs':' clips'):'2 datasets';
+ return '<div class="group"><div class="cap"><b>'+names[i][j]+'</b><small>'+caption+'</small></div>'+pair.map(([label,value,color])=>'<div class="row"><span class="lab">'+label+'</span><span class="track"><span class="bar" style="--paint:var(--'+color+');width:'+value+'%"></span></span><span class="val">'+value.toFixed(i===2?2:1)+'%</span></div>').join('')+'</div>';
+ }).join('');
+ return '<section><h2>'+titles[i]+'</h2><p>'+sub[i]+'</p><div class="axis"><div class="range"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div></div>'+rows+'</section>';
+ }).join('');
+ document.querySelector('main').innerHTML=markup;
+}
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(0);
+</script></body></html>
