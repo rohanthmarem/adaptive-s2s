@@ -228,6 +228,9 @@ def inspect_weights(verify_runs=False):
     baseline = layouts(q4)
     changed = [name for name in targets if q2[name].ggml_type != q4[name].ggml_type]
     core = [name for name in targets if int(name.split(".")[1]) in CORE]
+    experts = {name for name in q2 if name.endswith("_exps.weight")}
+    routers = {f"blk.{i}.ffn_gate_inp.weight" for i in BLOCKS}
+    differences = {k for k in q2 if q2[k].ggml_type != q4[k].ggml_type}
     loop_bytes = sum(g.size * len(set(g.blocks).intersection(CORE)) for g in compact)
     report = {
         "release": RELEASE,
@@ -238,6 +241,16 @@ def inspect_weights(verify_runs=False):
             f"https://github.com/ggml-org/llama.cpp/blob/{RELEASE}/src/llama-moe-cache.cpp",
         ],
         "header_only": {name: asdict(spec) for name, spec in HEADERS.items()},
+        "tensor_descriptors": {
+            "matched_shapes": len(q2),
+            "different_types": len(differences),
+            "expert_matrices": len(experts),
+            "different_expert_types": len(differences & experts),
+            "routers_fp32_in_both": sum(q2[k].ggml_type == q4[k].ggml_type == 0 for k in routers),
+            "other_changes_outside_experts_and_lora": sorted(differences - experts - targets),
+            "tensor_contents_compared": False,
+            "routing_decisions_compared": False,
+        },
         "schedule": {
             "physical_blocks": len(BLOCKS),
             "repeated_blocks": list(CORE),

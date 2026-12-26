@@ -75,6 +75,19 @@ def test_seven_measured_cache_allocations_and_equal_budget_optimum_are_reproduci
     report = json.loads(MANIFEST.read_text())
     plans = report["predicted_allocations"]
     q2, q4 = ([Layout(**layout) for layout in report[f"{model}_layouts"]] for model in ("q2", "q4"))
+    by_block = [
+        {i: tuple(t for t in layout.types if t != 0) for layout in layouts for i in layout.blocks}
+        for layouts in (q2, q4)
+    ]
+    changed = sum(a != b for i in range(24) for a, b in zip(by_block[0][i], by_block[1][i], strict=True))
+    descriptors = report["tensor_descriptors"]
+    assert changed == descriptors["different_expert_types"] == 37
+    assert descriptors["different_types"] == (
+        changed
+        + report["attention_lora"]["q2_changed_types"]
+        + len(descriptors["other_changes_outside_experts_and_lora"])
+    )
+    assert descriptors["routers_fp32_in_both"] == 24 and not descriptors["routing_decisions_compared"]
     assert plans["q4_cache"] == placement(q4, (), 4096)
     assert plans["q4_loop2"] == placement(q4, range(6, 8), 512)
     assert plans["q4_loop4"] == placement(q4, range(6, 10), 1024)
