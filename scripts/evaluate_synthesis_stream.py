@@ -255,6 +255,28 @@ def summarize_quality(items):
     }
 
 
+def summarize_arm(sample, baseline, *, acoustic, asr):
+    if [(r["id"], r["group"]) for r in sample] != [(r["id"], r["group"]) for r in baseline]:
+        raise ValueError("Mismatched turns across arms")
+    observed = [r["metrics"] for r in sample]
+    comparison = dict(n=len(sample), timing=summarize(observed))
+    if sample[0]["arm"] != baseline[0]["arm"]:
+        comparison["paired"] = difference([r["metrics"] for r in baseline], observed)
+    if acoustic:
+        comparison["quality"] = summarize_quality([r["quality"] for r in sample])
+    if asr:
+        scores = {k: sum(r["asr"][k] for r in sample) for k in ("words", "errors", "number_normalized_errors")}
+        scores["new_error_turns"] = sum(
+            r["asr"]["number_normalized_errors"] > b["asr"]["number_normalized_errors"]
+            for r, b in zip(sample, baseline, strict=True)
+        )
+        scores["changed"] = sum(
+            r["asr"]["transcript"] != b["asr"]["transcript"] for r, b in zip(sample, baseline, strict=True)
+        )
+        comparison["asr"] = scores
+    return comparison
+
+
 def report(directory, *, asr=False, hold_ms=0, phase=0, acoustic=True):
     settings = json.loads((directory / "config.json").read_text())
     reference = settings["arms"][0]
@@ -288,23 +310,7 @@ def report(directory, *, asr=False, hold_ms=0, phase=0, acoustic=True):
         by_arm = {}
         for arm in settings["arms"]:
             sample = [r for r in cases if r["arm"] == arm]
-            observed = [r["metrics"] for r in sample]
-            comparison = dict(n=len(sample), timing=summarize(observed))
-            if arm != reference:
-                comparison["paired"] = difference([r["metrics"] for r in baseline], observed)
-            if acoustic:
-                comparison["quality"] = summarize_quality([r["quality"] for r in sample])
-            if asr:
-                scores = {k: sum(r["asr"][k] for r in sample) for k in ("words", "errors", "number_normalized_errors")}
-                scores["new_error_turns"] = sum(
-                    r["asr"]["number_normalized_errors"] > b["asr"]["number_normalized_errors"]
-                    for r, b in zip(sample, baseline, strict=True)
-                )
-                scores["changed"] = sum(
-                    r["asr"]["transcript"] != b["asr"]["transcript"] for r, b in zip(sample, baseline, strict=True)
-                )
-                comparison["asr"] = scores
-            by_arm[arm] = comparison
+            by_arm[arm] = summarize_arm(sample, baseline, acoustic=acoustic, asr=asr)
         result["summaries"][name] = by_arm
     return result, records
 

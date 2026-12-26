@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -14,6 +15,10 @@ from benchmark_synthesis_stream import Measure, trial
 from benchmark_synthesis_pacing import MAX_SKIP, MARGIN, Pacing, SILENT_PEAK, quiet_head
 from build_synthesis_stream import FEATURES, SOURCE_WAVE, dependencies
 from evaluate_synthesis_stream import measure, playback, positioned, voice_anchor
+from spoken_reasoning import digest, write_json
+from summarize_synthesis_stream import (
+    DESTINATION, asr_regressions, callback_sensitivity, paired, read, select_opening,
+)
 from synthesis_schedule import anchor, event_stream, schedule
 from synthesis_windows import FRAME, PAD, RATE, WINDOWS, WindowSession, overlap
 from inkling_duplex.engine import Settings, generate_reply
@@ -222,6 +227,36 @@ def test_software_playout_tracks_underflows_and_ignores_initial_filler():
     assert paced["gap_ms"] == expected["gap_ms"] - 96
 
 
+@pytest.mark.parametrize("phase", [0, 96, 384, 767])
+def test_callback_model_matches_the_live_player_on_frames_and_empty_periods(phase):
+    from inkling_duplex.live import FRAME_S, Player
+
+    rng = np.random.default_rng(471)
+    block = int(RATE * FRAME_S)
+    reports = [
+        dict(ready_s=s, samples=n, index=i) for i, (s, n) in enumerate((
+            (0.003, 1800), (0.006, 200), (0.133, 3169), (0.29, 780), (0.320, 2200), (0.72, 29),
+        ))
+    ]
+    audio = rng.normal(size=sum(r["samples"] for r in reports)).astype(np.float32)
+    plan = list(positioned(dict(blocks=reports), phase=phase))
+    player = Player()
+    rendered, cursor, incoming = [], 0, 0
+    for sample in range(phase, plan[-1]["stop"] + block, block):
+        while incoming < len(reports) and reports[incoming]["ready_s"] * RATE <= sample:
+            end = cursor + reports[incoming]["samples"]
+            player.enqueue(audio[cursor:end], str(incoming))
+            incoming += 1
+            cursor = end
+        rendered.append(player.pull(block))
+    output = np.concatenate(rendered)
+    assert not player.active
+    assert player.spoken_text() == "0 1 2 3 4 5"
+    padded = np.zeros_like(output)
+    padded[plan[0]["start"] - phase:plan[-1]["stop"] - phase] = playback(audio, plan)
+    np.testing.assert_array_equal(output, padded)
+
+
 def test_word_alignment_skips_openers_and_leaves_missing_anchors_unscored():
     sample = dict(text="Oh, that's rough. What happened?")
     transcript = dict(words=[dict(text=w, start=i * 0.25) for i, w in enumerate(sample["text"].split())])
@@ -291,3 +326,90 @@ def test_trim_is_bounded_once_and_keeps_the_full_filler_budget_in_the_queue():
     sizes = [len(audio) for at, index, audio in run.blocks]
     assert sizes[0] == sizes[2] == RATE
     assert RATE - MAX_SKIP <= sizes[1] <= RATE - MAX_SKIP + 24
+
+
+def paired_trial(folder, arm, first, block, tail):
+    path = folder / arm / "demo.wav"
+    path.parent.mkdir(exist_ok=True)
+    sf.write(path, np.concatenate((block, tail)), RATE, subtype="FLOAT")
+    write_json(path.with_suffix(".json"), dict(
+        id="demo", arm=arm, speed=1.0, text=first + " Here's why.", pcm_sha256=digest(path),
+        blocks=[dict(index=0, samples=len(block), ready_s=0.1), dict(index=1, samples=len(tail), ready_s=0.42)],
+        schedule=[dict(text=first), dict(text="Here's why.")],
+    ))
+    return dict(id="demo", arm=arm, source=arm)
+
+
+@pytest.mark.parametrize("first", ["Got it,", "Sounds good.", "Oh, okay.", "Monday works."])
+def test_policy_estimate_selects_one_intact_trial_from_the_first_phrase_only(tmp_path, first):
+    audio = np.full(RATE, -0.1, np.float32)
+    audio[:2 * MARGIN] = 0
+    drop = quiet_head(audio)
+    baseline = paired_trial(tmp_path, "current", first, audio, audio)
+    take = first == "Monday works."
+    trial_row = paired_trial(tmp_path, "trim", first, audio[drop:] if take else audio, audio if take else audio[drop:])
+    selection, (_, eligible, removed) = select_opening(tmp_path, baseline, trial_row)
+    assert eligible == take and removed == (drop if take else 0)
+    assert selection["source"] == ("trim" if take else "current")
+    if take:
+        changed = audio.copy()
+        changed[-1] = 0
+        paired_trial(tmp_path, "trim", first, audio[drop:], changed)
+        with pytest.raises(ValueError, match="opening-only"):
+            select_opening(tmp_path, baseline, trial_row)
+
+
+def test_unchanged_release_sensitivity_detects_new_underflows_for_a_shortened_first_block():
+    record = dict(blocks=[
+        dict(ready_s=0.0, samples=int(0.35 * RATE), index=0),
+        dict(ready_s=0.41, samples=RATE, index=1),
+    ])
+    summary = callback_sensitivity([(record, True, MAX_SKIP)])
+    assert summary["new"] == [0, 1]
+    assert summary["baseline"] == [0, 0] and summary["opening_only"] == [0, 1]
+    assert summary["max_added_ms"] == [40.0, 40.0]
+
+
+def test_unmatched_content_words_do_not_become_zeros_or_shift_scenario_pairing():
+    def observation(id, group, time):
+        return dict(id=id, group=group, metrics={"start": time})
+
+    before = [observation("a", 1, 100), observation("b", 1, 200), observation("c", 2, None)]
+    after = [observation("a", 1, 90), observation("b", 1, 230), observation("c", 2, 250)]
+    result = paired(before, after, "start")
+    assert result["n"] == 2 and result["groups"] == 1
+    assert result["mean"] == 10 and result["mean_ci95"] == [10, 10]
+    with pytest.raises(ValueError, match="Unpaired"):
+        paired(before, after[::-1], "start")
+
+
+def test_error_audit_keeps_trailing_repetition_and_missing_words_as_regressions():
+    before = [dict(id=i, asr={"number_normalized_errors": 0}) for i in range(2)]
+    after = [
+        dict(asr=dict(number_normalized_errors=1, transcript="Try 3 bags. Bags.")),
+        dict(asr=dict(number_normalized_errors=1, transcript="Try bags.")),
+    ]
+    result = asr_regressions(before, after, [(dict(text="Try three bags."), True, 1)] * 2)
+    assert [r["extra_errors"] for r in result] == [1, 1]
+    assert [r["full_target_then_insertions"] for r in result] == [True, False]
+
+
+def test_archived_report_marks_rejected_candidates_and_separates_the_narrower_shipping_rule():
+    report = read(DESTINATION)
+    assert not report["post_hoc_opening_only_estimate"]["fresh_runtime_measurement"]
+    runs = report["runs"]
+    for arm in ("quick", "context", "restore"):
+        assert {"drift", "asr"} <= set(runs["probe4"]["arms"][arm]["failures"])
+    assert "gap" in runs["pacedheld4"]["arms"]["combined"]["failures"]
+    for name in ("paceddev4", "pacedheld4", "pacedreference4_phase5", "pacedreference4_v5_direct"):
+        original = runs[name]["arms"]["current"]
+        estimate = runs[name]["post_hoc_opening_only_estimate"]
+        comparison = estimate["opening_only"]
+        assert comparison["n"] == original["n"] == comparison["quality"]["retained_exact"]
+        assert 0 < estimate["adjusted"] <= estimate["eligible"] < original["n"]
+        assert comparison["quality"]["max_removed_peak"] < SILENT_PEAK
+        assert len(estimate["asr_regressions"]) == comparison["asr"]["new_error_turns"]
+    phase5 = runs["pacedreference4_phase5"]
+    before = phase5["arms"]["current"]["asr"]
+    after = phase5["post_hoc_opening_only_estimate"]["opening_only"]["asr"]
+    assert after["words"] == before["words"] and after["number_normalized_errors"] > before["number_normalized_errors"]

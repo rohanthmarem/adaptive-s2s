@@ -227,8 +227,11 @@ def main():
     parser.add_argument("stage", choices=("build", "probe", "development", "held", "reference", "diagnostic", "asr"))
     parser.add_argument("--name", required=True)
     parser.add_argument("--threads", type=int, choices=(1, 4), default=1)
+    parser.add_argument("--hold-ms", type=int, default=0, choices=(0, 64, 128, 192))
     parser.add_argument("--arms", nargs="+", choices=ARMS, default=["current", "full", "quick", "context", "restore"])
     args = parser.parse_args()
+    if args.hold_ms and args.stage != "asr":
+        parser.error("The hold applies to playback of previously measured PCM")
     if len(args.arms) != len(set(args.arms)) or Path(args.name).name != args.name or args.name in {"", ".."}:
         parser.error("Use distinct arms and a local run name")
     if os.environ.get("SYNTHESIS_STREAM_PARENT") != str(os.getppid()):
@@ -240,7 +243,7 @@ def main():
     elif args.stage == "asr":
         from evaluate_synthesis_stream import recognize
 
-        recognize(OUT / args.name)
+        recognize(OUT / args.name, args.hold_ms)
     else:
         trials(args.stage, args.arms, args.threads, args.name)
 
