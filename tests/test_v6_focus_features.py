@@ -21,7 +21,7 @@ def test_word_slices_weight_overlapping_audio_and_keep_uncovered_words_empty():
 
 
 def test_word_measures_are_level_relative_and_robust_to_short_input():
-    from v6_focus_features import measurements, overlaps, relative
+    from adaptive_s2s.word_focus import measurements, overlaps, relative
 
     voice = np.array([[1., 3.], [2., 5.], [1., 3.], [0., 3.]], dtype=np.float32)
     weights = overlaps([[0, 2], [2, 4]], 4, 1)
@@ -56,3 +56,18 @@ def test_alignment_features_use_shape_and_timing_only():
     np.testing.assert_array_equal(a["shape"], b["shape"])
     np.testing.assert_array_equal(a["duration"], b["duration"])
     assert np.isfinite(clocks(["ok"], [(1, 3)])["duration"]).all()
+
+
+def test_transfer_skips_unrequested_backbones():
+    from v6_focus_features import describe
+
+    x = np.ones((4, 2), dtype=np.float32)
+    tokens = ["one", "two"]
+    times = [(0, 4), (4, 8)]
+    frames = np.repeat(x, 4, axis=0)
+    codes = np.zeros((4, 4), dtype=np.int16)
+    full = describe(tokens, times, frames, x, x, x, codes)
+    slim = describe(tokens, times, frames, x, None, x, codes)
+    assert full.keys() - slim.keys() == {"frozen_v6"}
+    for key in slim:
+        np.testing.assert_array_equal(full[key], slim[key])

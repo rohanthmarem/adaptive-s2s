@@ -11,7 +11,7 @@ from scipy.special import expit
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 
-from v6_focus_source import PROTOCOL, SPEC, WORK, pairs, sha, stress, training, words
+from v6_focus_source import BASE, PROTOCOL, SPEC, WORK, pairs, sha, stress, training, words
 
 
 MODELS = {
@@ -246,7 +246,8 @@ def localization(clips, scores):
 def prepare(work, folder):
     fields = json.loads((folder / "features.json").read_text())
     if (sha(work / "sources.json") != SPEC["sources"] or sha(work / "align.json") != fields["manifest"]
-            or sha(Path(__file__).with_name("v6_focus_features.py")) != fields["method"]):
+            or sha(Path(__file__).with_name("v6_focus_features.py")) != fields["method"]
+            or sha(BASE / "src/adaptive_s2s/word_focus.py") != fields["shared"]):
         raise ValueError("Different extraction inputs")
     clips = json.loads((work / "sources.json").read_text())
     annotations = pairs(work)

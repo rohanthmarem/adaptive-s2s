@@ -5,53 +5,9 @@ from pathlib import Path
 import numpy as np
 
 from v6_focus_align import read_clip
-from v6_focus_source import PROTOCOL, SPEC, WORK, sha
+from v6_focus_source import BASE, PROTOCOL, SPEC, WORK, sha
 
-
-def overlaps(times, length, step):
-    spans = np.array(times, dtype=np.float32).reshape(-1, 2)
-    if (length < 0 or step <= 0 or not np.isfinite(spans).all()
-            or (spans[:, 0] < 0).any() or (spans[:, 1] <= spans[:, 0]).any()):
-        raise ValueError("Expected positive word intervals and tick size")
-    t = np.arange(length, dtype=np.float32) * step
-    weight = np.maximum(0., np.minimum(t + step, spans[:, 1:]) - np.maximum(t, spans[:, :1]))
-    return weight / np.maximum(weight.sum(1, keepdims=True), 1e-8)
-
-
-def relative(x):
-    if not len(x):
-        return x.copy()
-    centered = x - x.mean(0)
-    return centered / np.maximum(centered.std(0), .01)
-
-
-def clocks(tokens, times):
-    n = len(tokens)
-    if len(times) != n:
-        raise ValueError("Missing word spans")
-    length = np.array([len(t) for t in tokens], dtype=np.float32)
-    index = np.arange(n, dtype=np.float32)
-    shape = np.column_stack([length, index / max(1, n - 1), index == 0, index == n - 1,
-                             np.full(n, n, np.float32)])
-    if not n:
-        return dict(shape=shape, duration=np.zeros((0, 6), np.float32))
-    start, end = np.array(times, dtype=np.float32).T
-    duration = np.log(np.maximum(1, end - start))
-    speed = duration - np.log(length.clip(1))
-    gap = np.log1p(np.maximum(0, start[1:] - end[:-1]))
-    return dict(shape=shape, duration=np.column_stack([duration, speed, relative(duration), relative(speed),
-                                                      np.r_[0., gap], np.r_[gap, 0.]]).astype(np.float32))
-
-
-def measurements(weights, x):
-    mean = weights @ x
-    square = weights @ np.square(x)
-    deviation = np.sqrt(np.maximum(square - mean ** 2, 0.))
-    peak = np.zeros_like(mean)
-    for row, w in enumerate(weights):
-        if w.any():
-            peak[row] = x[w > 0].max(0)
-    return np.column_stack([mean, relative(mean), deviation, relative(peak)])
+from adaptive_s2s.word_focus import clocks, measurements, overlaps
 
 
 def token_features(weights, ids):
@@ -71,7 +27,8 @@ def describe(tokens, times, frames, v5, frozen, candidate, units):
     result["raw"] = measurements(overlaps(times, len(frames), 1), frames[:, -10:])
     result["v5"] = measurements(overlaps(times, len(v5), 4), v5)
     grid = overlaps(times, len(candidate), 4)
-    result["frozen_v6"] = measurements(grid, frozen)
+    if frozen is not None:
+        result["frozen_v6"] = measurements(grid, frozen)
     result["alpha157"] = measurements(grid, candidate)
     result["codes"] = token_features(grid, units)
     return result
@@ -102,7 +59,8 @@ def extract(work, output, encoder, base):
     offsets = {arm: np.r_[0, n.cumsum()] for arm, n in lengths.items()}
     fields = dict(manifest=sha(manifest), v5=sha(DEFAULT_CAUSAL_MODEL), frozen=sha(base),
                   encoder=sha(encoder / "ticks.onnx"), readout=sha(encoder / "readout.pt"), lag=lag,
-                  method=sha(Path(__file__)), aligner=sha(Path(__file__).with_name("v6_focus_align.py")))
+                  method=sha(Path(__file__)), shared=sha(BASE / "src/adaptive_s2s/word_focus.py"),
+                  aligner=sha(Path(__file__).with_name("v6_focus_align.py")))
     marker = output / "features.json"
     marker.unlink(missing_ok=True)
     with torch.inference_mode():
