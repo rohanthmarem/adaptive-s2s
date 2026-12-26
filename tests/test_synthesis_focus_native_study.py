@@ -111,6 +111,39 @@ def test_timing_independent_pitch_requires_both_words_and_counts_missing_as_fail
     assert result["reversed_positive"] == 1 and result["both"]["rate"] == 0.25
 
 
+def test_synthesis_resume_never_reuses_a_cached_request_for_its_counterpart(monkeypatch, tmp_path):
+    row = case("demo", "contrast", "Buzz hum.", "Buzz", "hum") | dict(pair="demo", voice="voice", speed=0.94)
+    scheduled = [(row, k) for k in ("sham_a", "sham_b", "native_a", "native_b", "level_a", "level_b")]
+    monkeypatch.setattr(run, "batches", lambda _: [(0, "native", scheduled)])
+    monkeypatch.setattr(run, "arms", lambda _: [name for _, name in scheduled])
+    monkeypatch.setattr(run, "plan", lambda _: [row])
+    monkeypatch.setattr(run, "verify_inputs", lambda: None)
+    calls = []
+    interrupted = False
+    selected = study.OPTIONS["balanced"]
+
+    def render(text, style, *, target, mode, shape):
+        nonlocal interrupted
+        assert style.speed == row["speed"] and shape == selected
+        if not interrupted and mode == "native" and target.index == 1:
+            interrupted = True
+            raise RuntimeError("simulated stop")
+        calls.append((mode, target.index))
+        return SimpleNamespace(
+            audio=tone(180.0), words=[], status=mode, calls=1, attenuation_db=0, frames=0,
+        )
+
+    monkeypatch.setattr(run, "load", lambda engine: (SimpleNamespace(), SimpleNamespace(render=render)))
+    with pytest.raises(RuntimeError, match="simulated stop"):
+        run.render(tmp_path, "held", selected)
+    assert len(calls) == 3 and not (tmp_path / "signals.json").exists()
+    run.render(tmp_path, "held", selected)
+    run.render(tmp_path, "held", selected)
+    assert calls == [(k, i) for k in ("sham", "native", "level") for i in (0, 1)]
+    records = read(tmp_path / "signals.json")
+    assert len({r["id"] for r in records}) == 6 and len({r["pcm_sha256"] for r in records}) == 1
+
+
 def tone(hz, amplitude=0.12):
     samples = np.arange(RATE // 3)
     return (amplitude * np.sin(2 * np.pi * hz * samples / RATE) * np.hanning(len(samples))).astype(np.float32)
