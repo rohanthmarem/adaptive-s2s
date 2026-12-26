@@ -24,6 +24,10 @@ from inkling_duplex.reasoning_preferences import (
     _tokens,
     plan_preferences,
 )
+from inkling_duplex.reasoning_suggestions import (
+    check_preference,
+    preference_suggestions,
+)
 
 TRACK = tuple(SPEC["preference"]["tracked"])
 CURRENT, FIRST, LAST, FOCUSED, COLD, REPAIR = (
@@ -34,7 +38,8 @@ CURRENT, FIRST, LAST, FOCUSED, COLD, REPAIR = (
     "typed_no_focus",
     "typed",
 )
-ARMS = (CURRENT, FIRST, LAST, FOCUSED, COLD, REPAIR)
+SHADOW = "hypothetical_with_unconfirmed"
+ARMS = (CURRENT, FIRST, LAST, FOCUSED, COLD, REPAIR, SHADOW)
 
 
 def build(options):
@@ -113,7 +118,26 @@ def literal_updates(form, text, focus):
 
 
 def predict(arm, form, prompt, text, alts, prior):
-    focus = form.question_focus(prompt) if arm in (FOCUSED, REPAIR) else None
+    focus = form.question_focus(prompt) if arm in (FOCUSED, REPAIR, SHADOW) else None
+    if arm == SHADOW:
+        confirmed, hypothetical = prior or (None, (None,) * len(TRACK))
+        p = plan_preferences(
+            text, form=form, state=confirmed, focus=focus, use_pending=False, alternatives=alts
+        )
+        proposals = (
+            ()
+            if p
+            else preference_suggestions(text, form=form, state=confirmed, focus=focus, alternatives=alts)
+        )
+        estimate = list(hypothetical)
+        if p:
+            confirmed = p.state
+            for i, v in p.evidence:
+                estimate[i] = v
+        else:
+            for candidate in proposals:
+                estimate[candidate.field] = candidate.value
+        return (confirmed, tuple(estimate)), tuple(estimate), proposals
     if arm in (COLD, REPAIR):
         p = plan_preferences(text, form=form, state=prior, focus=focus, use_pending=False, alternatives=alts)
         state = p.state if p else prior
@@ -184,6 +208,8 @@ def sources():
         Path(__file__),
         Path(__file__).with_name("reasoning_dialogue_sources.py"),
         ROOT / "src/inkling_duplex/reasoning_preferences.py",
+        ROOT / "src/inkling_duplex/reasoning_suggestions.py",
+        ROOT / "experiments/reasoning/dialogue_transfer_protocol.json",
     ]
     return {p.name: digest(p) for p in paths}
 
@@ -235,6 +261,7 @@ def run(phase):
             )
             for mode in MODES:
                 text, alts = turn.hypotheses(mode)
+                before = active[mode].get(REPAIR)
                 rng.shuffle(order)
                 predictions = {}
                 for arm in order:
@@ -251,11 +278,51 @@ def run(phase):
                         result[mode][group][arm].update(counts)
                     if arm in (REPAIR, COLD):
                         behavior[mode][arm].update(evidence(p, truth, old, turn))
+                    if arm == SHADOW and p:
+                        behavior[mode][arm].update(
+                            turns=1,
+                            proposed=len(p),
+                            proposed_exact=sum(truth[v.field] == v.value for v in p),
+                            new_correct=sum(truth[v.field] == v.value and old[v.field] != v.value for v in p),
+                            with_request=bool(turn.requested),
+                        )
+                    if arm == REPAIR:
+                        start = perf_counter_ns()
+                        check = check_preference(
+                            text,
+                            form=form,
+                            state=before,
+                            focus=form.question_focus(turn.prompt),
+                            alternatives=alts,
+                            verify_explicit=True,
+                        )
+                        times[mode]["verify_or_clarify"].append(perf_counter_ns() - start)
+                        if check:
+                            candidate = check.suggestion
+                            approved = check.reply("yes", form=form, state=before)
+                            denied = check.reply("no", form=form, state=before)
+                            ambiguous = check.reply("yes", form=form, state=before, alternatives=["no"])
+                            behavior[mode]["verify_or_clarify"].update(
+                                checks=1,
+                                unconfirmed_only=not p,
+                                check_exact=truth[candidate.field] == candidate.value,
+                                check_with_request=bool(turn.requested),
+                                synthetic_yes_writes_exact_field=bool(
+                                    approved and approved.evidence == ((candidate.field, candidate.value),)
+                                ),
+                                synthetic_no_no_write=bool(denied and not denied.evidence),
+                                synthetic_conflict_no_write=ambiguous is None,
+                            )
                 if replaced:
                     right = predictions[REPAIR] == truth
                     for arm in (LAST, FOCUSED, COLD):
                         other = predictions[arm] == truth
                         local[mode][arm].update(n=1, gain=right and not other, loss=other and not right)
+                    other = predictions[FOCUSED] == truth
+                    diagnostic = predictions[SHADOW] == truth
+                    local[mode]["diagnostic"].update(
+                        n=1, gain=diagnostic and not other, loss=other and not diagnostic
+                    )
             old = truth
         base["dialogs_with_replacements"] += changed
         for mode, arms in local.items():
@@ -272,8 +339,10 @@ def run(phase):
         "timings_us": {m: {a: describe_us(times) for a, times in arms.items()} for m, arms in times.items()},
         "form_us": round(build_us, 3),
         "paired_typed_replacement_vs": {
-            m: {a: summary(v) for a, v in arms.items()} for m, arms in differences.items()
+            m: {a: summary(v) for a, v in arms.items() if a != "diagnostic"}
+            for m, arms in differences.items()
         },
+        "paired_hypothetical_vs_focused": {m: summary(arms["diagnostic"]) for m, arms in differences.items()},
     }
 
 
