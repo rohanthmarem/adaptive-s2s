@@ -25,6 +25,17 @@ def summarize(name, row):
     }
 
 
+def candidates(root):
+    paths = [root / "development" / "validation.json"]
+    for path in sorted(root.glob("*_dev/validation.json")):
+        if path.parent.name in ("initial_dev", "regular_dev"):
+            continue
+        report = json.loads(path.read_text())
+        if "runs" in report or "base_sha" in report:
+            paths.append(path)
+    return paths
+
+
 def entries(sources):
     groups = {}
     fingerprint = None
@@ -85,6 +96,5 @@ if __name__ == "__main__":
     parser.add_argument("inputs", nargs="*", type=Path)
     parser.add_argument("--out", type=Path, default=REPORTS / "development.json")
     args = parser.parse_args()
-    paths = args.inputs or [WORK / "development" / "validation.json", *sorted(p for p in WORK.glob("*_dev/validation.json")
-                                                                        if p.parent.name not in ("initial_dev", "regular_dev"))]
+    paths = args.inputs or candidates(WORK)
     update(paths, args.out)

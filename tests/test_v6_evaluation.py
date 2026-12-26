@@ -116,3 +116,15 @@ def test_selection_requires_every_seed_and_excludes_test(monkeypatch, tmp_path):
     assert list(result) == ["run", "pilot"]
     assert not result["pilot"]["eligible"]
     assert result["run"]["best_dev"] == "run_43"
+
+
+def test_discovery_skips_replay_metrics_and_retains_candidates(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_track import candidates
+
+    for name in ("tone_dev", "warm23_dev", "initial_dev", "development"):
+        path = tmp_path / name / "validation.json"
+        path.parent.mkdir()
+        path.write_text('{"split":"validation","versions":{},"summaries":{}}' if name == "tone_dev"
+                        else '{"split":"validation","base_sha":"model","runs":{}}')
+    assert candidates(tmp_path) == [tmp_path / folder / "validation.json" for folder in ("development", "warm23_dev")]
