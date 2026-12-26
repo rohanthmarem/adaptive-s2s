@@ -1,0 +1,16 @@
+{
+  "task": "Does a different speaker reply with an Inform act?",
+  "manual": "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf#page=23",
+  "source": "AMI NXT timed Inform and Elicit-Inform acts from the held scenario meetings",
+  "source_sha256": "876b4ec388b9500ff509fab281f3f098f90eca1f1a520a7f8ec5d58ee3153f7b",
+  "frozen_train_sha256": "42fb7e9d884f66388a064173de8986a1f9b2166d657d422796fbf114568b20a1",
+  "source_benchmark_sha256": "6cf5828029d2ffb73b7cab739e89764775f526a34af09b046588e8d01955344a",
+  "response": "First manually linked, timed non-fragment, non-stall act from a different participant starting zero to five seconds after the source ends",
+  "positive": "ami_da_4",
+  "negative": "all other eligible target types",
+  "unlinked": "excluded",
+  "models": ["text", "contour", "plain67_combined", "code67_combined", "gain10_combined"],
+  "comparison": "plain67 versus contour, grouped AP difference on linked turns",
+  "diagnostic": ["stratify by source dialogue act", "hold speaker and word count fixed while shuffling speech"],
+  "generalization": "reused test participants, new response target, no optimization"
+}
