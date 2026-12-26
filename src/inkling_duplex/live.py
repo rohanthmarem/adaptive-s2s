@@ -99,6 +99,10 @@ class Player:
             return " ".join(spoken)
 
 
+def should_prefetch(policy: str, probability: float | None) -> bool:
+    return policy == "always" or policy == "predicted" and probability is not None and probability >= 0.6
+
+
 class SharedASR:
     """Deduplicates ASR across TurnTaker, FloorController, Prosody, and Reply generation."""
 
@@ -106,19 +110,34 @@ class SharedASR:
         self.recognizer = recognizer
         self.on_timing = on_timing
         self._lock = threading.Lock()
-        self._key: tuple[int, int] | None = None
+        self._key: tuple[float, float] | None = None
+        self._audio = None
+        self._executor = None
+        self._pending = None
+        self.prefetches = 0
+        self.prefetch_hits = 0
         self._text: str = ""
         self._words: list[tuple[str, float, float]] = []
         self.calls: int = 0
         self.cache_hits: int = 0
 
-    def recognize(self, start_s: float, end_s: float, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
-        # Quantize key to 20ms boundaries so callers on the same audio span share one ASR pass
-        key = (int(round(start_s * 50)), int(round(end_s * 50)))
+    def prefetch(self, start_s: float, end_s: float, audio16: np.ndarray) -> bool:
         with self._lock:
-            if self._key == key:
-                self.cache_hits += 1
-                return self._text, list(self._words)
+            if self._pending is not None and not self._pending[2].done():
+                return False
+            if self._executor is None:
+                self._executor = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="inkling-asr")
+            samples = audio16.copy()
+            self._pending = (start_s, end_s), samples, self._executor.submit(self._decode, samples)
+            self.prefetches += 1
+            return True
+
+    def close(self):
+        if self._executor is not None:
+            self._executor.shutdown(wait=True, cancel_futures=True)
+            self._pending = None
+
+    def _decode(self, audio16):
         started = time.perf_counter()
         words: list[tuple[str, float, float]] = []
         if hasattr(self.recognizer, "words"):
@@ -131,12 +150,32 @@ class SharedASR:
         elapsed = time.perf_counter() - started
         if self.on_timing is not None:
             self.on_timing("asr", elapsed)
+        self.calls += 1
+        return text, words
+
+    def recognize(self, start_s: float, end_s: float, audio16: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
+        key = (start_s, end_s)
         with self._lock:
-            self.calls += 1
+            if self._key == key and np.array_equal(self._audio, audio16):
+                self.cache_hits += 1
+                return self._text, list(self._words)
+            ready = None
+            if self._pending is not None:
+                prior, samples, future = self._pending
+                self._pending = None
+                if key == prior and np.array_equal(audio16, samples):
+                    ready = future
+                    self.prefetch_hits += 1
+                else:
+                    future.cancel()
+            if ready is None and self._executor is not None:
+                ready = self._executor.submit(self._decode, audio16)
+            text, words = ready.result() if ready is not None else self._decode(audio16)
             self._key = key
+            self._audio = audio16.copy()
             self._text = text
             self._words = words
-        return text, words
+            return text, list(words)
 
 
 class FileSource:
@@ -243,6 +282,14 @@ def converse(
 
     if settings.floor == "model" and floor is None:
         raise ValueError("floor='model' needs a floor controller")
+    affect = getattr(prosody, "affect", None)
+    if settings.asr_prefetch == "predicted" and getattr(affect, "speaker_change", None) is None:
+        raise ValueError("Predicted ASR prefetch requires an encoder with a speaker-change readout")
+    if settings.asr_prefetch != "off":
+        from .speech import MlxRecognizer, OnnxRecognizer
+
+        if isinstance(recognizer, MlxRecognizer) and not isinstance(recognizer, OnnxRecognizer):
+            raise ValueError("Use a CPU recognizer for concurrent ASR prefetch")
 
     if hasattr(llm, "prime"):
         llm.prime(settings.system, settings.effort)
@@ -257,7 +304,6 @@ def converse(
     recorder: list = []
     ring = np.zeros(RING_S * INPUT_RATE, dtype=np.float32)
     written = 0
-    affect = getattr(prosody, "affect", None)
     affect_stream = None
     affect_start = None
     history: list[Turn] = []
@@ -314,8 +360,35 @@ def converse(
         events.append({"t": round(written / INPUT_RATE, 3), "wall": round(clock(), 3), "type": "floor", "heard": heard, "action": decision.action})
         return decision
 
-    # Enforce mutual exclusion: Smart Turn is never called when model floor is active
-    turn_prob_fn = (lambda a, b: 0.0) if settings.floor == "model" else (lambda a, b: timed("turn", turn_end.probability, span(a, b)))
+    def advance_affect(start):
+        nonlocal affect_start, affect_stream
+        if affect_start != start:
+            affect_start = start
+            affect_stream = affect.stream()
+        offset = int(start * INPUT_RATE) + affect_stream.samples
+        ticks = affect_stream.tick_samples
+        available = (written - offset) // ticks * ticks
+        if available > 0 and written - int(start * INPUT_RATE) <= len(ring):
+            chunk = np.take(ring, np.arange(offset, offset + available) % len(ring))
+            timed("affect", affect_stream.push, chunk)
+
+    last_checked_voice = None
+
+    def turn_prob_fn(start, end):
+        nonlocal last_checked_voice
+        if settings.floor == "model":
+            return 0.0
+        samples = span(start, end)
+        if settings.asr_prefetch != "off" and not player.active and last_checked_voice != taker.last_voice:
+            last_checked_voice = taker.last_voice
+            probability = None
+            if settings.asr_prefetch == "predicted":
+                advance_affect(start)
+                probability = timed("shift", affect_stream.change_probability)
+            use = should_prefetch(settings.asr_prefetch, probability)
+            submitted = use and shared_asr.prefetch(start, end, samples)
+            events.append({"type": "asr_prefetch", "t": end, "wall": clock(), "change": probability, "started": submitted})
+        return timed("turn", turn_end.probability, samples)
 
     taker = TurnTaker(
         settings,
@@ -474,14 +547,7 @@ def converse(
 
                 events_now = taker.step(t, vad_p, FRAME_S, player.active, elapsed)
                 if affect is not None and taker.turn_open:
-                    if affect_start != taker.turn_start:
-                        affect_start = taker.turn_start
-                        affect_stream = affect.stream()
-                    offset = int(affect_start * INPUT_RATE) + affect_stream.samples
-                    available = (written - offset) // affect_stream.tick_samples * affect_stream.tick_samples
-                    if available > 0 and written - int(affect_start * INPUT_RATE) <= len(ring):
-                        chunk = np.take(ring, np.arange(offset, offset + available) % len(ring))
-                        timed("affect", affect_stream.push, chunk)
+                    advance_affect(taker.turn_start)
                 held = state["held"]
                 if held and not held["released"] and taker.last_voice != held["key"]:
                     invalidate("user_resumed")
@@ -560,6 +626,7 @@ def converse(
         reply_pool.shutdown(wait=False, cancel_futures=True)
         tts_pool.shutdown(wait=False, cancel_futures=True)
         prime_pool.shutdown(wait=False, cancel_futures=True)
+        shared_asr.close()
 
     endpoint_to_audio = [state["first_audio"][k] - state["endpoint"][k] for k in state["first_audio"] if k in state["endpoint"]]
     last_voice_to_audio = [
@@ -578,6 +645,8 @@ def converse(
             "last_voice_to_audio": _latency_summary(last_voice_to_audio),
             "asr_calls": shared_asr.calls,
             "asr_cache_hits": shared_asr.cache_hits,
+            "asr_prefetches": shared_asr.prefetches,
+            "asr_prefetch_hits": shared_asr.prefetch_hits,
         },
     }
     if log_path:
@@ -596,6 +665,7 @@ def main():
     parser.add_argument("--planner-checkpoint")
     parser.add_argument("--use-span-policy", action=argparse.BooleanOptionalAction)
     parser.add_argument("--preview-speech", action=argparse.BooleanOptionalAction)
+    parser.add_argument("--asr-prefetch", choices=["off", "always", "predicted"])
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
@@ -603,7 +673,7 @@ def main():
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
         options["affect_encoder"] = str(args.affect_encoder)
-    for name in ("reply_policy", "planner_checkpoint", "use_span_policy", "preview_speech"):
+    for name in ("reply_policy", "planner_checkpoint", "use_span_policy", "preview_speech", "asr_prefetch"):
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)

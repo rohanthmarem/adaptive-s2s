@@ -34,8 +34,13 @@ class Settings(TurnSettings):
     planner_checkpoint: str | None = None
     use_span_policy: bool = False
     preview_speech: bool = False
+    asr_prefetch: str = "off"
 
     def __post_init__(self):
+        if self.asr_prefetch not in ("off", "always", "predicted"):
+            raise ValueError("Unknown ASR prefetch policy")
+        if self.asr_prefetch != "off" and self.floor == "model":
+            raise ValueError("ASR prefetch requires a separate turn detector")
         if self.affect_encoder:
             self.use_prosody = True
         if self.reply_policy not in REPLY_POLICIES:
