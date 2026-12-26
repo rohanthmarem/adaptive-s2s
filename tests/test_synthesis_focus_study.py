@@ -108,3 +108,31 @@ def test_changed_configuration_cannot_silently_mix_with_a_partial_measurement(tm
     locked(path, {"threads": 1})
     with pytest.raises(ValueError, match="metadata changed"):
         locked(path, {"threads": 4})
+
+
+@pytest.mark.parametrize(("level", "available", "swap", "allowed"), [
+    (1, 7.4, 900, True), (2, 7.4, 900, True), (2, 7.3, 900, False),
+    (1, 9.2, 899, False), (4, 9.2, 1000, False),
+])
+def test_preflight_rejects_an_unsafe_launch(monkeypatch, level, available, swap, allowed):
+    import synthesis_focus_guard as guard
+
+    monkeypatch.setattr(guard.sys, "platform", "darwin")
+    monkeypatch.setattr(guard, "pressure", lambda: level)
+    monkeypatch.setattr(guard, "swap", lambda: (8000, swap))
+    status = SimpleNamespace(stdout=f"  Memory: {available} GB available, free 44%")
+    monkeypatch.setattr(guard.subprocess, "run", lambda *a, **k: status)
+    if allowed:
+        assert guard.preflight() == (8000, available)
+    else:
+        with pytest.raises(SystemExit):
+            guard.preflight()
+
+
+def test_guard_stops_on_process_growth_swap_or_critical_pressure():
+    from synthesis_focus_guard import stop_reason
+
+    assert stop_reason(2, 979, 16) is None
+    assert stop_reason(2, 980, 0) == "memory"
+    assert stop_reason(1, 100, 16.1) == "swap"
+    assert stop_reason(4, 100, 0) == "pressure"

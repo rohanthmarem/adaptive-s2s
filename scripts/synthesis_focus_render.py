@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import gc
 import json
 import os
-import subprocess
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -224,22 +222,6 @@ def evaluate(folder, stage, controls):
             print(stage, i + 1, flush=True)
 
 
-def guarded(stage):
-    import guard_spoken_reasoning as guard
-
-    guard.OUT = OUT
-    guard.CAP_MIB = 980
-    guard.STOP_AFTER_S = -1
-    OUT.mkdir(parents=True, exist_ok=True)
-    os.setpriority(os.PRIO_PROCESS, 0, max(18, os.getpriority(os.PRIO_PROCESS, 0)))
-    with (OUT / "run.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        guard.preflight()
-        env = guard.environment() | {"SYNTHESIS_FOCUS_PARENT": str(os.getpid())}
-        child = subprocess.Popen([sys.executable, "-u", *sys.argv], cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
-        guard.supervise(child, stage)
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=("render", "asr", "detector"))
@@ -250,6 +232,8 @@ if __name__ == "__main__":
     if Path(args.name).name != args.name or args.name in {"", ".."}:
         parser.error("Expected a local experiment name")
     if os.environ.get("SYNTHESIS_FOCUS_PARENT") != str(os.getppid()):
+        from synthesis_focus_guard import guarded
+
         guarded(f"{args.name}-{args.stage}")
     else:
         folder = OUT / args.name
