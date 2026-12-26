@@ -1,6 +1,7 @@
 import argparse
 import json
-from collections import Counter
+import random
+from collections import Counter, defaultdict
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
@@ -67,6 +68,7 @@ def score(cases, runs, directory):
     outputs = [
         {
             "id": case.example_id,
+            "prompt_sha256": sha256(case.render_inkling()[0].encode()).hexdigest(),
             "group_id": case.group_id,
             "condition": case.condition,
             "prompt_family": case.prompt_family,
@@ -91,6 +93,42 @@ def score(cases, runs, directory):
     print(directory, report["action_hits"], "/", report["n_total"], report["by_condition_acc"])
 
 
+def compare(reference, candidate):
+    by_id = {row["id"]: row for row in candidate}
+    if not reference or len(by_id) != len(candidate) or Counter(by_id.keys()) != Counter(r["id"] for r in reference):
+        raise ValueError("Both runs need exactly one reply for each of the same prompts")
+    groups = defaultdict(list)
+    exact = 0
+    for before in reference:
+        after = by_id[before["id"]]
+        for field in ("cue_suffix", "condition", "group_id", "prompt_family", "allowed_action"):
+            if before[field] != after[field]:
+                raise ValueError(f"{field} changed for {before['id']}")
+        if "prompt_sha256" in before and "prompt_sha256" in after and before["prompt_sha256"] != after["prompt_sha256"]:
+            raise ValueError(f"Prompt changed for {before['id']}")
+        groups[before["group_id"]].append(int(after["action_hit"]) - int(before["action_hit"]))
+        exact += before["reply"].strip() == after["reply"].strip()
+    counts = [(sum(deltas), len(deltas)) for deltas in groups.values()]
+    rng = random.Random(42)
+    draws = []
+    for _ in range(10_000):
+        sample = rng.choices(counts, k=len(counts))
+        draws.append(100 * sum(d for d, n in sample) / sum(n for d, n in sample))
+    draws.sort()
+    changes = Counter(delta for group in groups.values() for delta in group)
+    return {
+        "n": len(reference),
+        "groups": len(groups),
+        "reference_hits": sum(row["action_hit"] for row in reference),
+        "candidate_hits": sum(row["action_hit"] for row in candidate),
+        "reference_only_hits": changes[-1],
+        "candidate_only_hits": changes[1],
+        "exact_text": exact,
+        "change_pp": round(100 * (changes[1] - changes[-1]) / len(reference), 3),
+        "group_bootstrap_95_pp": [round(draws[i], 3) for i in (249, 9749)],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rebuild or score the frozen Phase 4 spoken-response controls.")
     commands = parser.add_subparsers(required=True, dest="action")
@@ -104,9 +142,18 @@ def main():
     scoring.add_argument("prompts", type=Path)
     scoring.add_argument("runs", type=Path, nargs="+")
     scoring.add_argument("--combine-to", type=Path, help="Score disjoint parts of one run together.")
+    paired = commands.add_parser("compare", help="Paired action hit deltas with a scenario-group bootstrap.")
+    paired.add_argument("reference", type=Path)
+    paired.add_argument("candidate", type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(args.prompts)
+    elif args.action == "compare":
+        results = [
+            list(map(json.loads, (run / "eval_final.jsonl").read_text().splitlines()))
+            for run in (args.reference, args.candidate)
+        ]
+        print(json.dumps(compare(*results), indent=2))
     else:
         cases = [PilotExample(**case) for case in json.loads(args.prompts.read_text())]
         if args.action == "subset":

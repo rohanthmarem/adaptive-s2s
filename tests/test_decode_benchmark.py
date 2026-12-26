@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from benchmark_decode import engine_prompt, live_cases, stream_record
-from decode_controls import ordered_replies, select_cases
+from decode_controls import compare, ordered_replies, select_cases
 from inkling_decode import add_server_options, check_sample, download, server_command
 
 
@@ -103,6 +103,37 @@ def test_control_subsets_keep_pairs_together_and_resume_only_missing_ids():
     cases.append(SimpleNamespace(example_id="wait", group_id="wait", condition="explicit_hold"))
     assert select_cases(cases, 1, set()) == [cases[0], cases[1], cases[-1]]
     assert select_cases(cases, None, {"firsthappy"}) == cases[1:]
+
+
+def test_paired_controls_use_scenario_groups_and_match_inputs():
+    rows = [
+        {
+            "id": key,
+            "group_id": "pair",
+            "cue_suffix": key,
+            "condition": key,
+            "prompt_family": "p",
+            "allowed_action": key,
+            "prompt_sha256": key,
+            "reply": key,
+            "action_hit": key == "a",
+        }
+        for key in ("a", "b")
+    ]
+    changed = [dict(row, action_hit=not row["action_hit"]) for row in reversed(rows)]
+    report = compare(rows, changed)
+    assert report["candidate_only_hits"] == report["reference_only_hits"] == 1
+    assert report["groups"] == 1
+    assert report["group_bootstrap_95_pp"] == [0, 0]
+    assert report["exact_text"] == 2
+    for invalid in [
+        rows[1:],
+        rows + rows[:1],
+        [rows[0], dict(rows[1], cue_suffix="modified")],
+        [rows[0], dict(rows[1], prompt_sha256="modified")],
+    ]:
+        with pytest.raises(ValueError):
+            compare(rows, invalid)
 
 
 def test_memory_guard():
