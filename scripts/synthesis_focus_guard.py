@@ -68,9 +68,26 @@ def launch_limits(stage, compact):
 
 
 def supervise(stage, command, compact):
-    used, available, cap = launch_limits(stage, compact)
+    slot = None
+    if stage.startswith("native-"):
+        from synthesis_focus_slot import Slot
+
+        slot = Slot()
+        used, available, cap = slot.start()
+    else:
+        used, available, cap = launch_limits(stage, compact)
     started = monotonic()
     peak, growth, stop = 0.0, 0.0, None
+
+    def check(level):
+        nonlocal used, growth
+        current, free = swap()
+        if slot is not None:
+            used = min(current, used)
+        growth = max(growth, current - used)
+        limit = slot.check(free) if slot is not None else None
+        return stop_reason(level, peak, growth, cap) or limit
+
     env = environment() | {"SYNTHESIS_FOCUS_PARENT": str(os.getpid())}
     child = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
     try:
@@ -82,8 +99,7 @@ def supervise(stage, command, compact):
                     break
                 raise
             peak = max(peak, max(stats.resident_bytes, stats.physical_bytes, stats.peak_physical_bytes) / 2**20)
-            growth = max(growth, swap()[0] - used)
-            stop = stop_reason(pressure(), peak, growth, cap)
+            stop = check(pressure())
             if stop:
                 break
             try:
@@ -95,13 +111,16 @@ def supervise(stage, command, compact):
             child.kill()
             child.wait(5)
         peak = max(peak, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2**20)
-        growth = max(growth, swap()[0] - used)
         level = pressure()
-        stop = stop or stop_reason(level, peak, growth, cap)
+        final = check(level)
+        stop = stop or final
+        bounds = {} if slot is None else dict(
+            minimum_available_gb=slot.minimum_gb, minimum_free_swap_mib=round(slot.minimum_swap_mib, 3),
+        )
         report = encode(dict(
             stage=stage, ended=datetime.now(timezone.utc).isoformat(), status=child.returncode, cap_mib=cap,
             elapsed_s=round(monotonic() - started, 3), available_gb=available,
-            pressure=level, peak_mib=round(peak, 3), swap_growth_mib=round(growth, 3), stop=stop,
+            pressure=level, peak_mib=round(peak, 3), swap_growth_mib=round(growth, 3), stop=stop, **bounds,
         ))
         print(report, flush=True)
         with (OUT / "guard.jsonl").open("a") as stream:
