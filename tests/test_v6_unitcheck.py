@@ -25,6 +25,20 @@ def test_shifted_control_preserves_frame_order_in_odd_window_count(units):
         units.score(logits, truth[:, 1:])
 
 
+def test_timing_controls_cannot_use_clip_or_recording_identity(units):
+    truth = torch.arange(8).view(8, 1).expand(-1, 6)
+    logits = torch.nn.functional.one_hot(truth, 8).float()
+    score = units.score(logits, truth, recordings=2)
+    assert score["top1"] == score["shifted_time"] == 1
+    assert score["within_recording"] == 0
+    assert score["recording_top1"] == [1, 1]
+    repeated = truth // 4
+    scores = units.score(torch.nn.functional.one_hot(repeated, 8).float(), repeated, recordings=2)
+    assert scores["within_recording"] == 1 and scores["shuffled_windows"] == 0
+    with pytest.raises(ValueError):
+        units.score(logits, truth, recordings=3)
+
+
 def test_modal_only_projection_cannot_hide_collapse(units):
     truth = torch.arange(8).view(2, 4)
     logits = torch.zeros(2, 4, 8)
@@ -45,7 +59,7 @@ def test_freeze_and_refit_applies_the_delay_only_once(units):
 
     x = torch.arange(5).view(1, 5, 1, 1).expand(1, -1, 4, -1).float()
     target = torch.eye(5).unsqueeze(0)
-    book = dict(lag=2, means=[0, 0], scales=[1, 1], books=[target[0], target[0]])
+    book = {"lag": 2, "means": [0, 0], "scales": [1, 1], "books": [target[0], target[0]]}
     inputs, ids = hidden_examples(Echo(), book, [[x * 31.75, target, target.flip(1)]])
     assert inputs.flatten().tolist() == [2, 3, 4]
     assert ids.tolist() == [[0, 4], [1, 3], [2, 2]]

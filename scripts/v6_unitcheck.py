@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -65,24 +66,40 @@ def prepare(out, device):
 def entropy(ids, size):
     counts = torch.bincount(ids.flatten(), minlength=size)
     p = counts[counts > 0].double() / ids.numel()
-    return {"unique": int(len(p)), "effective": float((-(p * p.log()).sum()).exp()), "modal": float(p.max())}
+    return {"unique": len(p), "effective": float((-(p * p.log()).sum()).exp()), "modal": float(p.max())}
 
 
-def score(logits, truth):
+def score(logits, truth, recordings=1):
     if logits.shape[:2] != truth.shape or logits.ndim != 3 or len(truth) < 2:
         raise ValueError("Expected at least two aligned windows and their targets")
+    if recordings < 1 or len(truth) % recordings or len(truth) < 2 * recordings or truth.size(1) < 2:
+        raise ValueError("Each recording needs the same number of multi-tick windows")
     shuffled = truth.roll(len(truth) // 2, 0).flatten()
+    timed = truth.roll(truth.size(1) // 2, 1).flatten()
+    windows = truth.unflatten(0, (recordings, -1))
+    local = windows.roll(windows.size(1) // 2, 1).flatten()
     logits = logits.flatten(0, 1)
     truth = truth.flatten()
     top = logits.topk(min(5, logits.size(1)), dim=1).indices
     pred = top[:, 0]
     return {
-        "frames": int(len(pred)), "top1": (truth == pred).float().mean().item(),
+        "frames": len(pred), "top1": (truth == pred).float().mean().item(),
         "top5": (truth[:, None] == top).any(1).float().mean().item(),
         "cross_entropy_nats": F.cross_entropy(logits, truth).item(),
         "teacher": entropy(truth, logits.size(1)), "student": entropy(pred, logits.size(1)),
         "shuffled_windows": (pred == shuffled).float().mean().item(),
+        "within_recording": (pred == local).float().mean().item(),
+        "shifted_time": (pred == timed).float().mean().item(),
+        "recording_top1": (pred == truth).view(recordings, -1).float().mean(1).tolist(),
     }
+
+
+def vocabulary_hash(target):
+    result = hashlib.sha256()
+    for name in ("means", "scales", "books"):
+        for tensor in target[name]:
+            result.update(tensor.float().contiguous().numpy().tobytes())
+    return result.hexdigest()
 
 
 @torch.inference_mode()
@@ -91,29 +108,39 @@ def evaluate(encoder, out):
     units = AcousticUnits.load(encoder)
     target = torch.load(encoder.with_name("units.pt"), map_location="cpu", weights_only=True)
     results = {"sha": digest(encoder), "codes": units.size, "lag_ticks": units.lag, "corpora": {}}
+    results["vocabulary_sha"] = vocabulary_hash(target)
+    results["units_sha"] = digest(encoder.with_name("units.pt"))
+    results["refit"] = {k: target["fit"][k] for k in ("source", "windows", "seed")} if "fit" in target else None
     rows = list(recordings())
     for source in ("ami", "sbc"):
         paths = [p for k, p in rows if k == source]
         inputs = {"x": [], "speech": [], "middle": []}
+        alignment = hashlib.sha256()
         for path in paths:
             with np.load(out / f"{path.stem}.npz") as record:
                 if record["sha"] != digest(path) or record["teacher"] != WEIGHTS or record["wavlm"] != REVISION:
                     raise ValueError("Wrong teacher targets")
-                for key in inputs:
-                    inputs[key].append(torch.from_numpy(record[key]))
+                if record["source"] != source or record["x"].shape != (48, WINDOW * 4, 42):
+                    raise ValueError("Unexpected validation window layout")
+                alignment.update(str(record["sha"]).encode())
+                for key, blocks in inputs.items():
+                    block = record[key]
+                    alignment.update(block.tobytes())
+                    blocks.append(torch.from_numpy(block))
         h = torch.cat([model.encode(x)[0][:, units.lag:] for x in inputs["x"]])
         logits = units.logits(h)
         n = h.size(1)
-        checks = {"recordings": len(paths), "windows": len(h)}
+        checks = {"recordings": len(paths), "windows": len(h), "inputs_sha": alignment.hexdigest()}
         for i, key in enumerate(("speech", "middle")):
             t = torch.cat(inputs[key])[:, :n].float()
             normalized = (t - target["means"][i]) / target["scales"][i]
             labels = encode_units(normalized, target["books"][i])
-            checks[key] = score(logits[:, :, i], labels)
+            checks[key] = score(logits[:, :, i], labels, len(paths))
             print(encoder.parent.name, source, key, {k: round(checks[key][k], 4)
                                                     for k in ("top1", "top5", "shuffled_windows")}, flush=True)
         results["corpora"][source] = checks
     (out / f"{encoder.parent.name}.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
+    return results
 
 
 if __name__ == "__main__":
@@ -121,10 +148,14 @@ if __name__ == "__main__":
     p.add_argument("models", type=Path, nargs="*")
     p.add_argument("--out", type=Path, default=DIRECTORY)
     p.add_argument("--prepare", action="store_true")
+    p.add_argument("--report", type=Path)
     p.add_argument("--device", choices=("cpu", "mps"), default="cpu")
     args = p.parse_args()
     torch.set_num_threads(1)
     if args.prepare:
         prepare(args.out, args.device)
-    for checkpoint in args.models:
-        evaluate(checkpoint, args.out)
+    reports = {checkpoint.parent.name: evaluate(checkpoint, args.out) for checkpoint in args.models}
+    if args.report:
+        if len(reports) != len(args.models) or not reports:
+            raise ValueError("Expected at least one model with distinct directory names")
+        args.report.write_text(json.dumps(reports, indent=2, allow_nan=False) + "\n")
