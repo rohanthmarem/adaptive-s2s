@@ -118,7 +118,7 @@ def delivery_hint(turn):
 
 
 class EventStream(RecentToneStream):
-    def __init__(self, runtime, profile, *, recent=False):
+    def __init__(self, runtime, profile, *, recent=False, bounded=False):
         super().__init__(runtime)
         units = runtime.units
         if (
@@ -134,6 +134,7 @@ class EventStream(RecentToneStream):
             )
         self.profile = profile
         self.recent = recent
+        self.bounded = bounded
         self.encoder = OverlapEncoder(runtime.model)
         self.event_segments = []
 
@@ -162,8 +163,12 @@ class EventStream(RecentToneStream):
             raise ValueError("Expected complete finite mono ticks")
         frames, aux, self.acoustic = extract_causal_frames(audio, self.acoustic)
         x = torch.from_numpy(frames)[None]
-        hidden, self.state = self.runtime.model.encode(x, self.state)
-        self._update(x, hidden, self.samples // SAMPLES)
+        if self.bounded:
+            hidden = self.encoder.encode(x)
+            self.event_segments.append(hidden)
+        else:
+            hidden, self.state = self.runtime.model.encode(x, self.state)
+            self._update(x, hidden, self.samples // SAMPLES)
         self.segments.append(hidden)
         self.voicing.append(aux["f0"] > 0)
         self.confidence.append(aux["evidence"])
@@ -174,9 +179,9 @@ class EventStream(RecentToneStream):
         if self.samples and not np.array_equal(
             np.concatenate(self.audio), audio[: self.samples]
         ):
-            return type(self)(self.runtime, self.profile, recent=self.recent).complete(
-                audio
-            )
+            return type(self)(
+                self.runtime, self.profile, recent=self.recent, bounded=self.bounded
+            ).complete(audio)
         return super().complete(audio)
 
     def predict(self, end_tick):
@@ -190,7 +195,7 @@ class EventStream(RecentToneStream):
             return None
         hidden = torch.cat(self.segments, dim=1)[0]
         units = self.runtime.units
-        events = torch.cat(self.event_segments, dim=1)
+        events = hidden[None] if self.bounded else torch.cat(self.event_segments, dim=1)
         scores = self.profile.head(events)[0, units.lag :].sigmoid()
         timings = [Word(text, float(a), float(b)) for text, a, b in words]
         result = units.timeline(hidden, timings, cue_scores=scores)

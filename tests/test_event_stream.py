@@ -186,7 +186,9 @@ def test_binding_rejects_replaced_weights_or_unrelated_encoder(tmp_path):
     record = EventProfile.record(tmp_path, weights, profile.cuts)
     path.write_text(json.dumps(record))
     options = {
-        "event_head": str(path), "affect_encoder": str(tmp_path), "recent_affect": True
+        "event_head": str(path),
+        "affect_encoder": str(tmp_path),
+        "recent_affect": True,
     }
     settings = Settings(**options)
     assert settings.needs_affect_stream
@@ -203,3 +205,41 @@ def test_binding_rejects_replaced_weights_or_unrelated_encoder(tmp_path):
         with pytest.raises(ValueError):
             Settings(**options)
         f.write_bytes(b)
+
+
+@pytest.mark.parametrize("chunk", [1, 9, 41, 110])
+@torch.inference_mode()
+def test_voice_note_shares_the_bounded_trajectory_without_dropping_metadata(chunk):
+    from adaptive_s2s.types import Transcript, Word
+    from scripts.v6_event_note import encode_note
+
+    runtime, profile = fixture()
+    x = wave(108)
+    text = Transcript("okay", [Word("okay", 0.44, 0.97, 0.973)])
+    trace = encode_note(x[:-9], runtime, profile, text, chunk)
+    assert trace["uncovered_tail_ms"] == pytest.approx(240 - 9000 / 16000)
+    assert trace["words"][0]["prob"] == 0.973
+    assert trace["context"]["stride_ms"] == 2560
+    assert len(trace["tokens"]) == 105
+    live = EventStream(runtime, profile).complete(x[:-9]).align([("okay", 0.44, 0.97)])
+    assert live["alerts"] == trace["alerts"]
+    for row, expected in zip(trace["tokens"][3:], live["tokens"][3:], strict=True):
+        for label in ["laugh", "filled_pause"]:
+            assert row["event_scores"][label] == pytest.approx(
+                expected["event_scores"][label], abs=2e-5
+            )
+    with pytest.raises(ValueError):
+        encode_note(x, runtime, profile, text, 0)
+
+
+def test_empty_voice_note_keeps_uncovered_end_and_recognized_word():
+    from adaptive_s2s.types import Transcript, Word
+    from scripts.v6_event_note import encode_note
+
+    runtime, profile = fixture()
+    trace = encode_note(
+        wave(1)[:40], runtime, profile, Transcript("a", [Word("a", 0, 0.002)])
+    )
+    assert trace["uncovered_tail_ms"] == 2.5
+    assert trace["text"] == "a"
+    assert trace["alerts"] == trace["tokens"] == []
