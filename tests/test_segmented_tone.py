@@ -99,3 +99,36 @@ def test_modes_require_an_encoder_and_are_mutually_exclusive():
         Settings(affect_encoder="test", local_affect=True, segmented_affect=True)
     with pytest.raises(TypeError):
         Settings(affect_encoder="test", segmented_affect="false")
+
+
+def test_each_frame_and_waveform_stem_run_once_and_the_encoder_branches_only_after_48(
+    monkeypatch,
+):
+    from adaptive_s2s import affect_runtime, segmented_tone
+
+    original = affect_runtime.extract_causal_frames
+    counts = {"frames": 0, "encoder": 0, "stem": 0}
+    model = runtime()
+    old_encode = model.model.encode
+
+    def extract(audio, state):
+        counts["frames"] += len(audio) // SAMPLES
+        return original(audio, state)
+
+    def stem(audio, tail):
+        counts["stem"] += audio.size(1) // SAMPLES
+        return audio.new_empty((1, audio.size(1) // SAMPLES * 4, 0)), tail
+
+    def encode(x, state=None):
+        counts["encoder"] += x.size(1) // 4
+        return old_encode(x, state)
+
+    monkeypatch.setattr(model.model, "encode", encode)
+    monkeypatch.setattr(model, "stem", stem)
+    monkeypatch.setattr(affect_runtime, "extract_causal_frames", extract)
+    monkeypatch.setattr(segmented_tone, "extract_causal_frames", extract)
+    s = Settings(affect_encoder="test", segmented_affect=True).affect_stream(model)
+    pcm = make_audio()
+    s.push(pcm[: 50 * SAMPLES])
+    s.push(pcm[50 * SAMPLES :])
+    assert counts == {"frames": 119, "encoder": 119 + 119 - 48, "stem": 119}
