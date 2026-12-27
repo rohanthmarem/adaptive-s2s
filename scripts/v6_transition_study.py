@@ -14,8 +14,8 @@ OUT = ft.ROOT / "runs"
 LOCK = zed.DESIGN.with_name("zed_selected.json")
 SOURCES = [
     ft.data.RECIPE,
-    Path(__file__),
-    Path(ft.__file__),
+    Path("scripts/v6_transition_study.py"),
+    Path("scripts/v6_transition_features.py"),
     Path("scripts/v6_transition_head.py"),
     Path("src/adaptive_s2s/transition_head.py"),
     Path("src/adaptive_s2s/affect_runtime.py"),
