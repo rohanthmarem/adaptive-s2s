@@ -153,7 +153,7 @@ def converse(args, record):
     import torch
     from policy_spoken_run import URL, validate_launcher, validate_server
 
-    from inkling_duplex.context_window import WindowedInkling
+    from inkling_duplex.clarification import CallInkling
     from inkling_duplex.live import MicSource, wake_on_audio
     from scripts import v6_live as live
 
@@ -162,7 +162,7 @@ def converse(args, record):
     if URL != host.URL:
         raise ValueError("Decoder URL changed")
     validate_launcher(decoder)
-    client = WindowedInkling(
+    client = CallInkling(
         url=URL,
         context=decoder["n_ctx"],
         append_prefill=True,
