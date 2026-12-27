@@ -1,0 +1,73 @@
+{
+  "registered_utc": "2026-12-27T10:41:11Z",
+  "stage": "secondary_controller_audit_after_committed_AMI_prediction_and_primary_score",
+  "purpose": "count_releases_caused_by_actual_TurnTaker_settings_outside_the_scheduled_gate",
+  "scope": "cached_VAD_and_measured_Smart_worker_costs_with_agent_inactive_no_audio_decode_ASR_or_TTS_no_live_deployment_claim",
+  "live_commit": "9d703014e474f84bfd36871315688a7ef4e40d99",
+  "live_paths": {
+    "scripts/v6_live.py": "65e55a51d11176c915b2e3d6f82ddb4f28dc932f82927d09c40813625b04d48f",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b"
+  },
+  "frozen": {
+    "experiments/reasoning/gap_smart_ami_plan.json": "993cfc7d23dd90b73e9c0f3f6bbef9ba9bccde919c240221409e0ca991f0fa42",
+    "scripts/reasoning_gap_smart_ami.py": "12df53b9476e567b9759dbd52ea9825ad3d07279bd0c4b13581611f59517c595",
+    "scripts/reasoning_gap_smart_ami_score.py": "fbb6026c9a4b8280395acf0b98a382e0b7a94ed3a259bb9bad55b290fade63b9",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10"
+  },
+  "audit_files": [
+    "scripts/reasoning_gap_watchdog.py",
+    "tests/test_reasoning_gap_watchdog.py",
+    "scripts/reasoning_gap_smart_ami_guard.py"
+  ],
+  "silence_seconds": {
+    "worker": [
+      0.224,
+      1.248
+    ],
+    "worker_long": [
+      0.224,
+      3.04
+    ],
+    "fixed_608": [
+      0.608,
+      3
+    ],
+    "gamma_18": [
+      0.224,
+      3.04
+    ],
+    "gamma_19": [
+      0.224,
+      3.04
+    ]
+  },
+  "alternative": "worker_long_changes_only_the_Smart_maximum_silence_fallback_to_the_existing_Gamma_3.04_seconds",
+  "controls": "same_frozen_Gamma_int8_18_and_19_and_0.608_second_static_controller_returning_one",
+  "prediction_source": "sealed_primary_deadlines_independently_reconstructed_using_captured_Smart_cost_and_per_meeting_event_parity",
+  "retained_units": [
+    "harm_per_hour",
+    "delay_ms"
+  ],
+  "estimated_effect": "positive_favors_first_arm_equal_weight_five_teams_with_all_3125_resamples",
+  "classification": {
+    "scheduled": "offset_and_release_match_the_gate_including_a_schedule_at_the_cap",
+    "resumed_short": "a_prior_gate_qualified_in_the_same_open_turn_then_the_last_burst_was_short",
+    "accumulated_short": "cumulative_voicing_opened_a_turn_without_a_qualifying_last_burst_or_prior_gate",
+    "no_audio": "eligible_last_burst_with_zero_PCM"
+  },
+  "examples": {
+    "rule": "first_per_reason_and_isolated_annotation_type_per_policy",
+    "effect": "change_on_removing_this_single_release_from_the_actual_ordered_controller_ledger",
+    "replay": "expand_local_voiced_runs_into_binary_threshold_decisions_and_use_local_stop_to_ready_due_for_controller",
+    "clock": "complete_32ms_ticks_absolute_except_for_local_fields_relative_to_start",
+    "same_offset": "absence_is_no_endpoint_at_that_offset_and_does_not_imply_no_later_release"
+  },
+  "limitations": [
+    "no_agent_activity_barge_in_or_feedback",
+    "controller_endpoint_is_before_recognizer_filtering",
+    "no_thread_contention_transport_or_speech_synthesis",
+    "primary_and_controller_results_are_separate",
+    "no_retraining_and_no_release_policy_selection_from_this_audit"
+  ]
+}

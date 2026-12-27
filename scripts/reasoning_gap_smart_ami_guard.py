@@ -114,6 +114,11 @@ def monitor(args):
 
 
 def work(args):
+    if args.stage == "watchdog":
+        from reasoning_gap_watchdog import audit
+
+        audit()
+        return
     if args.stage == "score":
         from reasoning_gap_smart_ami_score import score
 
@@ -131,7 +136,7 @@ def work(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("predict", "score"))
+    parser.add_argument("stage", choices=("predict", "score", "watchdog"))
     parser.add_argument("--start", type=utc, required=True)
     parser.add_argument("--until", type=utc, required=True)
     args = parser.parse_args()
