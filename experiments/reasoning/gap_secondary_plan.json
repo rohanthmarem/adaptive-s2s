@@ -1,0 +1,109 @@
+{
+  "registered_utc": "2026-12-27T07:10:08Z",
+  "phase": "after_original_dev_before_any_secondary_fit_or_test_predictions_or_test_reference_access",
+  "primary_plan_sha256": "3781f02f2aadec7b70c2a016a264525fb4346fdb356c08d8760065f4025883e2",
+  "primary_dev_sha256": "c57876cef3f15f4ef86c3f5dfe0a1e557050248b41a2cdd5b1f9ede0decae085",
+  "primary_unchanged": true,
+  "dev_observation": "better_handover_and_worse_long_idle_delay_versus_fixed608",
+  "secondary": {
+    "scope": "exploratory_single_alternative_same_train_folds_inputs_arms_action_price_grid_and_replay",
+    "training": "retain_harm_objective_gain_half_handover_half_all_idle_gaps_at_least_1600ms_with_identical_support_repeats_and_miss_charge",
+    "overlap": "a_clear_handover_at_least_1600ms_receives_both_credits",
+    "selection": "original_two_dev_operating_points_further_require_team_macro_idle_delay_at_most_fixed608_use_fixed608_fallback_if_no_improvement",
+    "dev_caps": {
+      "harm_per_hour": 416.17564197174363,
+      "delay_ms": 1253.8867093432912,
+      "idle_ms": 872.9769272944764
+    },
+    "reporting": "primary_criterion_unchanged_descriptive_only_for_secondary_all_arms_matched_primary_and_secondary_same_reference_population_explicit_held_cap_misses",
+    "controls": "full_raw_silence_grid_then_no_voice_vad_raw_v5_small_large_gamma_int8_older_and_shifted_history_then_add_cue_as_original"
+  },
+  "diagnostics": {
+    "assignment": "posthoc_reference_only_all_primary_secondary_curves_in_both_splits_team_macro_rates_per_hour_and_pooled_counts_no_decision_role",
+    "aligned": "speech_occupancy_is_forced_alignment_not_definitive_interruption",
+    "speaker": "alarm_in_aligned_speech_within_first_160ms_of_immediately_preceding_clear_handover_incoming_onset_and_stop_support_at_that_gap_start",
+    "narrow": "alarm_inside_clear_handover_gap_with_160ms_or_less_remaining_before_new_speaker",
+    "vad_return": "next_observed_VAD_activity_in_1_through_10_complete_frames_after_emission_zero_if_no_more_activity_censor_if_less_than_10_remaining_frames_without_return",
+    "missing": "misses_and_unreachable_remain_in_all_delay_denominators",
+    "others": [
+      "hold",
+      "hold_same_act",
+      "backchannel",
+      "unsupported",
+      "duplicate",
+      "edge",
+      "speech",
+      "idle",
+      "harm",
+      "sent"
+    ]
+  },
+  "quantization": {
+    "gate": "precommitted_primary_dev_criterion_passed",
+    "source": "primary_only_no_reselection_same_price_control_small_and_small_cue_at_both_primary_prices",
+    "crossed": [
+      "original_small",
+      "deployed_gamma_int8",
+      "small_with_packed_head",
+      "gamma_int8_with_packed_head"
+    ],
+    "packing": "symmetric_signed_int8_round_nearest_even_per_input_block_and_output_max_over_127_float32_scales_and_bias_expand_once_at_load_not_integer_compute",
+    "blocks": {
+      "small": [
+        17,
+        84,
+        320
+      ],
+      "small_cue": [
+        17,
+        84,
+        320,
+        2
+      ],
+      "cue": [
+        320
+      ]
+    },
+    "lock": "all_held_action_vectors_hashed_and_committed_before_test_reference_access",
+    "report": "storage_bytes_actions_and_emission_changes_team_macro_harm_handover_and_idle_delay"
+  },
+  "callback": {
+    "scope": "offline_wall_cost_and_clock_parity_no_live_changes",
+    "sessions": "first_2048_complete_32ms_PCM_packets_each_test_meeting_reset_per_meeting_no_warmup_exclusion",
+    "first": "PCM_conversion_plus_Silero_single_frame_plus_fixed608_gate",
+    "others": [
+      "pre_gap_VAD_gate",
+      "raw_gate",
+      "gamma_int8_gate",
+      "gamma_int8_cue_gate",
+      "gamma_int8_packed_gate",
+      "gamma_int8_packed_cue_gate"
+    ],
+    "price": "primary_harm_price_shared_across_learned_callbacks",
+    "timing": "single_serial_instrumented_stream_report_shared_VAD_cached_frame_load_ORT_encoder_and_each_gate_separately_and_sum_common_and_relevant_steps_by_callback_no_claim_of_separate_wall_runs",
+    "timing_excludes": [
+      "disk_io_for_audio",
+      "feature_extraction",
+      "decoder",
+      "synthesis",
+      "queueing",
+      "device_io"
+    ],
+    "absolute_clock": "512_PCM_samples_per_callback_release_exactly_floor_completed_samples_over_1280_ticks_no_partial_input_graph_32_tick_reset_with_16_tick_overlap",
+    "checks": "against_cached_probs_all_complete_gamma_ticks_and_frozen_decisions_and_release_times_in_prefix",
+    "summary": "mean_p50_p95_p99_peak_overruns_32ms_cold_load_separate"
+  },
+  "sequence": [
+    "commit_design",
+    "commit_secondary_implementation",
+    "secondary_dev",
+    "commit_secondary_dev",
+    "lock_both",
+    "commit_both_prediction_manifests",
+    "score_both_with_clearance",
+    "commit_scores",
+    "independent_audit",
+    "callback",
+    "aggregate_chart"
+  ]
+}
