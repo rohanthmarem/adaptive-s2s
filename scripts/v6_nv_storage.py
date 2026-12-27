@@ -124,6 +124,25 @@ def audit_required(folder, cfg):
     return True
 
 
+def missing_count(plan, config, counts):
+    record = json.loads(plan.with_name("nv_width_inventory.json").read_bytes())
+    if (
+        record["base_sha256"] != archive.sha(plan)
+        or record["index"] != config["blind_index"]
+        or record["index_rows"] != sum(n for n, _ in config["new"].values())
+        or record["action"]
+        != "quarantine_all_recordings_with_absent_rows_before_duplicate_selection"
+        or record["training_comparison"] != json.loads(plan.read_bytes())["models"]
+        or counts != record["counts"]
+        or counts.keys() != config["archives"].keys()
+        or any(v["source"] != config["archives"][k]["sha"] for k, v in counts.items())
+        or sum(r["kept"] for r in counts.values()) + record["missing_rows"]
+        != record["index_rows"]
+    ):
+        raise ValueError("Archive coverage differs from the frozen inventory")
+    return record["missing_rows"]
+
+
 def convert_one(folder, name):
     from adaptive_s2s.causal_prosody import extract_causal_frames
 
@@ -240,6 +259,7 @@ def pack(
     ledger=None,
     *,
     cold_evaluation=False,
+    expected_missing=0,
 ):
     import torch
 
@@ -248,7 +268,9 @@ def pack(
     else:
         from v6_nv_gpu import Clips
 
-    view = archive.verify(folder, manifests, table, previous=previous)
+    view = archive.verify(
+        folder, manifests, table, previous=previous, expected_missing=expected_missing
+    )
     order = view["rows"]
     phase = table["phase"][order]
     if previous is not None:

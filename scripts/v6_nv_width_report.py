@@ -13,7 +13,7 @@ from scripts import v6_nv_extended as data
 from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
 from scripts.v6_nv_report import compare
-from scripts.v6_nv_storage import validate
+from scripts.v6_nv_storage import missing_count, validate
 
 PLAN = launch.SPEC
 LOCK = launch.DESIGN.with_name("nv_width_dev.json")
@@ -21,21 +21,19 @@ RESULT = launch.DESIGN.with_name("nv_width_hold.json")
 FORMAT = archive.LEDGER
 
 
-def splits(table, ledger, previous):
+def splits(table, ledger, previous, *, expected_missing=0):
     if (
         ledger.ndim != 1
         or ledger.dtype not in (FORMAT, archive.AUDITED)
-        or len(ledger) != len(table)
+        or expected_missing is None
+        or (expected_missing and ledger.dtype != archive.AUDITED)
     ):
         raise ValueError("Incomplete archive ledger")
     rows = ledger["row"]
-    if (
-        not np.array_equal(np.sort(rows), np.arange(len(table)))
-        or np.any(ledger["ticks"] <= 0)
-        or (
-            ledger.dtype == FORMAT
-            and np.any(np.abs(ledger["ticks"] * 0.08 - table["seconds"][rows]) > 0.082)
-        )
+    missing = archive.check_coverage(rows, len(table), expected_missing)
+    if np.any(ledger["ticks"] <= 0) or (
+        ledger.dtype == FORMAT
+        and np.any(np.abs(ledger["ticks"] * 0.08 - table["seconds"][rows]) > 0.082)
     ):
         raise ValueError("Mismatched archive identities or durations")
     bad = (
@@ -44,7 +42,7 @@ def splits(table, ledger, previous):
         else ()
     )
     keep, audit = archive.exclusions(
-        rows, ledger["pcm"], table, previous, duration_rows=bad
+        rows, ledger["pcm"], table, previous, duration_rows=bad, missing_rows=missing
     )
     phase = table["phase"][rows]
     outputs = {k: rows[keep & (phase == i)] for i, k in enumerate(data.PHASES)}
@@ -134,7 +132,12 @@ def development(job):
     ledger = np.load(folder / "ledger.npy")
     if ledger.dtype != archive.AUDITED:
         raise ValueError("Missing recording-level duration audit")
-    members, audit = splits(table, ledger, np.load(data.OUTPUT / "previous.npy"))
+    members, audit = splits(
+        table,
+        ledger,
+        np.load(data.OUTPUT / "previous.npy"),
+        expected_missing=missing_count(launch.DESIGN, data.CONFIG, receipt["archives"]),
+    )
     coverage = {}
     ticks = np.empty(len(table), dtype=np.int64)
     ticks[ledger["row"]] = ledger["ticks"]

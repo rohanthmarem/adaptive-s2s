@@ -109,3 +109,44 @@ def test_duration_receipts_rechecked_before_offline_scoring():
     ledger["rate"][0] = 0
     with pytest.raises(ValueError):
         evaluation.splits(table, ledger, previous)
+
+
+def test_scoring_rebuilds_quarantine_by_recording_in_archive_order():
+    rows, ledger, previous = sample()
+    audited = np.zeros(len(ledger), dtype=evaluation.archive.AUDITED)
+    for k in ledger.dtype.names:
+        audited[k] = ledger[k]
+    audited["rate"] = 16000
+    audited["samples"] = 19520
+    rows = np.r_[rows, rows[:1]]
+    rows["part"][-1] = 27
+    with pytest.raises(ValueError):
+        evaluation.splits(rows, audited, previous)
+    with pytest.raises(ValueError):
+        evaluation.splits(rows, ledger, previous, expected_missing=1)
+    ids, audit = evaluation.splits(rows, audited, previous, expected_missing=1)
+    assert audit["missing_rows"] == [6]
+    assert audit["missing_shows"] == [5]
+    assert [g.tolist() for g in ids.values()] == [[3], [4, 1], [5, 2]]
+    audited["row"][1] = -1
+    with pytest.raises(ValueError):
+        evaluation.splits(rows, audited, previous, expected_missing=1)
+
+
+def test_each_archive_must_match_the_pretraining_count_even_if_totals_match():
+    import json
+
+    plan = evaluation.launch.DESIGN
+    counts = json.loads(plan.with_name("nv_width_inventory.json").read_bytes())[
+        "counts"
+    ]
+    assert evaluation.missing_count(plan, data.CONFIG, counts) == 27
+    for field in ("kept", "excluded"):
+        changed = deepcopy(counts)
+        changed["part_3.tar.gz"][field] -= 1
+        changed["part_4.tar.gz"][field] += 1
+        with pytest.raises(ValueError, match="coverage"):
+            evaluation.missing_count(plan, data.CONFIG, changed)
+    counts["part_4.tar.gz"]["source"] = "0" * 64
+    with pytest.raises(ValueError, match="coverage"):
+        evaluation.missing_count(plan, data.CONFIG, counts)

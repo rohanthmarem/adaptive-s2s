@@ -128,3 +128,27 @@ def test_audited_durations_fail_closed_on_undecodable_audio(tmp_path):
     part, meta = packed(tmp_path, [(key(1), b"corrupt")])
     with pytest.raises(sf.LibsndfileError):
         ar.convert(part, meta, table(), tmp_path / "out", features, audit_duration=True)
+
+
+def test_exact_missing_count_quarantines_the_whole_show_and_nothing_else(tmp_path):
+    data = np.r_[table()[[0, 0]], table()[1:]]
+    data["part"][1] = 2
+    path, meta = packed(tmp_path, [(key(10), pcm(0.25)), (key(1), pcm(0.2))])
+    folder = tmp_path / "out"
+    info = ar.convert(path, meta, data, folder, features, audit_duration=True)
+    previous = np.empty(0, dtype="V32")
+    view = ar.verify(folder, [info], data, previous=previous, expected_missing=1)
+    assert view["rows"].tolist() == [2, 0]
+    assert view["keep"].tolist() == [True, False]
+    assert view["audit"]["missing_rows"] == [1]
+    assert view["audit"]["missing_shows"] == [1]
+    assert view["audit"]["duration_shows"] == []
+    for count in (0, 2, -1):
+        with pytest.raises(ValueError):
+            ar.verify(folder, [info], data, previous=previous, expected_missing=count)
+    with pytest.raises(ValueError):
+        ar.verify(folder, [info], data, expected_missing=1)
+    with pytest.raises(ValueError):
+        ar.verify(folder, [info], data, False, previous, expected_missing=1)
+    with pytest.raises(ValueError):
+        ar.verify(folder, [info, info], data, previous=previous, expected_missing=1)

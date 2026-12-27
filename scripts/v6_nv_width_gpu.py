@@ -18,7 +18,7 @@ if __package__:
     from scripts.v6_nv_metrics import metrics
     from scripts.v6_nv_model import objective, pair_batches
     from scripts.v6_nv_precision import resources
-    from scripts.v6_nv_storage import obtain, pack, validate
+    from scripts.v6_nv_storage import missing_count, obtain, pack, validate
     from scripts.v6_paths_gpu import mask_interval
 else:
     from v6_attribute_gpu import load, materialize, sha
@@ -26,7 +26,7 @@ else:
     from v6_nv_metrics import metrics
     from v6_nv_model import objective, pair_batches
     from v6_nv_precision import resources
-    from v6_nv_storage import obtain, pack, validate
+    from v6_nv_storage import missing_count, obtain, pack, validate
     from v6_paths_gpu import mask_interval
 
 
@@ -300,6 +300,10 @@ def run(root, out, job):
     print("Ready", torch.cuda.get_device_name(), len(table), flush=True)
     start = time.monotonic()
     manifests = obtain(root, config)
+    counts = {
+        r["archive"]: {k: r[k] for k in ("kept", "excluded", "source")}
+        for r in manifests
+    }
     parts = pack(
         root / "packs",
         manifests,
@@ -308,6 +312,7 @@ def run(root, out, job):
         np.load(root / "previous.npy"),
         out / "ledger.npy",
         cold_evaluation=mode["cold_evaluation"],
+        expected_missing=missing_count(root / "nv_width.json", config, counts),
     )
     elapsed = time.monotonic() - start
     print("Assembled", [len(p.rows) for p in parts], round(elapsed, 1), flush=True)
@@ -340,14 +345,7 @@ def run(root, out, job):
         "gpu": torch.cuda.get_device_name(),
         "conversion_time": elapsed,
         "elapsed": time.monotonic() - start,
-        "archives": {
-            x["archive"]: {
-                "kept": x["kept"],
-                "excluded": x["excluded"],
-                "source": x["source"],
-            }
-            for x in manifests
-        },
+        "archives": counts,
         "outputs": {p.name: sha(p) for p in sorted(out.iterdir()) if p.is_file()},
     }
     (out / "complete.json").write_text(

@@ -9,6 +9,7 @@ from scripts import v6_nv_extended as expanded
 from scripts import v6_study_job as remote
 from scripts.v6_cache import digest
 from scripts.v6_nv_precision import ACCELERATORS, resources
+from scripts.v6_nv_storage import missing_count
 
 DESIGN = expanded.DESIGN.with_name("nv_width.json")
 SPEC = json.loads(DESIGN.read_bytes())
@@ -54,6 +55,7 @@ def prepare(job, gpu="L4"):
             / "src/adaptive_s2s/wider_affect.py",
             DESIGN.name: DESIGN,
             "nv_width_audio.json": DESIGN.with_name("nv_width_audio.json"),
+            "nv_width_inventory.json": DESIGN.with_name("nv_width_inventory.json"),
             expanded.DESIGN.name: expanded.DESIGN,
             previous.name: previous,
             table.name: table,
@@ -80,17 +82,7 @@ def verify(target, request):
         or receipt["request"] != digest(target / "request.json")
     ):
         raise ValueError("Wrong run")
-    sources = receipt["archives"]
-    if (
-        sources.keys() != expanded.CONFIG["archives"].keys()
-        or any(
-            v["source"] != expanded.CONFIG["archives"][k]["sha"]
-            for k, v in sources.items()
-        )
-        or sum(v["kept"] for v in sources.values())
-        != sum(pair[0] for pair in expanded.CONFIG["new"].values())
-    ):
-        raise ValueError("Missing source coverage")
+    missing_count(DESIGN, expanded.CONFIG, receipt["archives"])
     arms = SPEC["models"]
     files = {"ledger.npy"}
     files.update(f"{k}.{s}" for k in arms[1:] for s in ("json", "pt"))

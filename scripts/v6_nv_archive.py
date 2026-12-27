@@ -195,7 +195,25 @@ def duration_errors(ledger, table):
     return rows[np.abs(samples / rates - expected) > TOLERANCE]
 
 
-def exclusions(rows, pcm, table, previous, *, duration_rows=()):
+def check_coverage(rows, size, expected_missing=0):
+    if (
+        rows.ndim != 1
+        or rows.dtype.kind not in "iu"
+        or (rows < 0).any()
+        or (rows >= size).any()
+        or len(np.unique(rows)) != len(rows)
+    ):
+        raise ValueError("Duplicate or out of range segment")
+    if expected_missing is None:
+        return np.empty(0, dtype=np.intp)
+    if expected_missing < 0 or len(rows) + expected_missing != size:
+        raise ValueError("Incomplete release coverage")
+    seen = np.zeros(size, dtype=bool)
+    seen[rows] = True
+    return np.flatnonzero(~seen)
+
+
+def exclusions(rows, pcm, table, previous, *, duration_rows=(), missing_rows=()):
     if (
         not len(rows)
         or previous.ndim != 1
@@ -214,8 +232,9 @@ def exclusions(rows, pcm, table, previous, *, duration_rows=()):
     shared = np.unique(shows[count[labels] > 1])
     reused = np.unique(shows[np.isin(pcm, previous)])
     damaged = np.unique(table["show"][np.asarray(duration_rows, dtype=np.intp)])
+    absent = np.unique(table["show"][np.asarray(missing_rows, dtype=np.intp)])
     eligible = np.flatnonzero(
-        ~np.isin(shows, np.union1d(np.union1d(shared, reused), damaged))
+        ~np.isin(shows, np.concatenate([shared, reused, damaged, absent]))
     )
     order = eligible[np.argsort(rows[eligible])]
     _, first = np.unique(labels[order], return_index=True)
@@ -228,12 +247,16 @@ def exclusions(rows, pcm, table, previous, *, duration_rows=()):
         "prior_shows": reused.tolist(),
         "duration_shows": damaged.tolist(),
         "duration_rows": sorted(map(int, duration_rows)),
+        "missing_rows": sorted(map(int, missing_rows)),
+        "missing_shows": absent.tolist(),
         "repeated": len(eligible) - len(first),
         "dropped": len(keep) - len(first),
     }
 
 
-def verify(folder, manifests, table, complete=True, previous=None):
+def verify(
+    folder, manifests, table, complete=True, previous=None, *, expected_missing=0
+):
     parts = []
     for info in manifests:
         if info["limited"] and complete:
@@ -262,18 +285,21 @@ def verify(folder, manifests, table, complete=True, previous=None):
         parts.append(index)
     combined = np.concatenate(parts)
     rows = combined["row"]
-    if (
-        (rows < 0).any()
-        or (rows >= len(table)).any()
-        or len(np.unique(rows)) != len(rows)
+    if expected_missing is None or (
+        expected_missing
+        and (not complete or previous is None or combined.dtype != AUDITED)
     ):
-        raise ValueError("Duplicate or out of range segment")
-    if complete and len(rows) != len(table):
-        raise ValueError("Incomplete release coverage")
+        raise ValueError("Missing rows require a complete audited release")
+    missing = check_coverage(rows, len(table), expected_missing if complete else None)
     bad = duration_errors(combined, table) if combined.dtype == AUDITED else ()
     if previous is not None:
         keep, audit = exclusions(
-            rows, combined["pcm"], table, previous, duration_rows=bad
+            rows,
+            combined["pcm"],
+            table,
+            previous,
+            duration_rows=bad,
+            missing_rows=missing,
         )
         return {
             "rows": rows,
