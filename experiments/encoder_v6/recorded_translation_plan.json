@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "stage": "prosem_recorded_ko_to_en",
+  "corpus": {
+    "citation": "Cho, Cho, Kang & Kim (ICPhS 2019), Prosody-semantics interface in Seoul Korean",
+    "url": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "speakers": [
+      "FEMALE",
+      "MALE"
+    ],
+    "scope": "two_acted_speakers_exploratory_cross_reader_subsample_of_existing_test"
+  },
+  "pins": {
+    "prosem_audio": "d6b2b0f1a933f220a94dcaa11e06ec7dc6ad33232bf4c79730fbc87714346898",
+    "prosem_translation_plan": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+    "turn_codes_plan": "5a059feb511087aeb5fab61f03b645fc2134c9d5759ed6c0b88088b8799dc9af",
+    "spoken_runtime": "3364a3ae45df17538cbf1f2ac1145073832b319abf1da62eb0e9622e6a51c118"
+  },
+  "selection": {
+    "seed": "v6-turn-e2e:",
+    "sort": "sha256(seed+no_spaces_text)",
+    "test": {
+      "first_groups": 96,
+      "rows_per_reader": 273,
+      "pairs_per_reader": 275,
+      "sha": "7fc85f4da33feb5291e47f342d59726c913c8b92bc88c4baf4944289065a45ab",
+      "unit": "all_recordings_in_all_selected_groups"
+    },
+    "dev": {
+      "first_wh_yn": 2,
+      "keep": [
+        "wh",
+        "yn"
+      ],
+      "groups": [
+        "bbefd7c42ec942530978c8951c7a9f07fb919f943e13d980098c3af2b60707a3",
+        "365cacb15dac893cbf2fe1f7d581cadfd2f0887fb608d95215946b3b7935b3b2"
+      ],
+      "unit": "development_illustrations_only_precommitted_before_recognition"
+    }
+  },
+  "input": {
+    "code": "gamma232_int8_512_sample_push_pad_final_only",
+    "vocab": "opposite_reader_training_only",
+    "bridge": "translation_bytes_pq",
+    "lexical": "transcribed_no_script_at_inference"
+  },
+  "asr": {
+    "engine": "mlx-whisper",
+    "version": "0.4.3",
+    "model": "mlx-community/whisper-large-v3-turbo",
+    "revision": "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+    "files": {
+      "weights.safetensors": "951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6",
+      "config.json": "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379"
+    },
+    "options": {
+      "language": "ko",
+      "task": "transcribe",
+      "temperature": 0,
+      "condition_on_previous_text": false,
+      "without_timestamps": true
+    },
+    "normalization": "unicode_nfc_letters_and_numbers_preserve_word_gaps_discard_punctuation_no_correction"
+  },
+  "generation": {
+    "controls": [
+      "audio",
+      "swapped",
+      "zero",
+      "text"
+    ],
+    "swapped": "next_wave_key_sorted_by_hash_in_same_reader_phrase_cycle",
+    "backend": "cpu_sdpa_float16_greedy_2_threads",
+    "max_text_chars": 128,
+    "max_new_tokens": 32,
+    "policy": "no_gold_source_or_reference_at_inference_no_reranking_no_choice",
+    "missing": "empty_input_or_invalid_generation_scores_as_failure"
+  },
+  "voice": {
+    "backend": "KokoroOnnxVoice",
+    "voice": "af_heart",
+    "speed": 1,
+    "rate": 24000,
+    "control": "identical_text_cached",
+    "readback": "WhisperWordRecognizer.base.en",
+    "missing": "no_english_words_or_control_tokens_or_truncated_decode_scores_as_failure"
+  },
+  "analysis": {
+    "primary": "spoken_strict_both_closer_audio_minus_text",
+    "secondary": [
+      "spoken_audio_minus_zero",
+      "spoken_audio_minus_swapped",
+      "generated_all_same_contrasts",
+      "script_character_error_rate",
+      "identical_clean_transcript_subset",
+      "per_reader",
+      "output_wer",
+      "generated_chrf",
+      "spoken_chrf"
+    ],
+    "distance": "v6_translate_metrics.chrf",
+    "strict": "both_outputs_score_higher_with_own_reference_than_other_using_parent_margin",
+    "denominator": 550,
+    "empty_or_tied_is_failure": true,
+    "uncertainty": "paired_percentile_bootstrap_by_predicate_with_readers_pooled",
+    "seed": 650027,
+    "draws": 10000,
+    "ci": [
+      0.025,
+      0.975
+    ],
+    "caveats": [
+      "two_actors",
+      "source_asr_may_itself_use_prosody",
+      "spelling_and_translation_variants",
+      "output_recognition_error",
+      "offline_recording_not_realtime_duplex",
+      "same_test_as_gold_prompt_study"
+    ]
+  },
+  "seals": [
+    "panel",
+    "source",
+    "decisions",
+    "audio",
+    "readback",
+    "test"
+  ]
+}
