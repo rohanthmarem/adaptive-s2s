@@ -103,7 +103,7 @@ def launch(temp, preview):
         "--session",
         "words-" + job[:8],
         "--pip",
-        "faster-whisper==1.2.1",
+        "faster-whisper==1.2.1 nvidia-cublas-cu12==12.8.4.1 nvidia-cudnn-cu12==9.10.2.21",
     ]
     for src in [temp / "scripts", temp / "experiments", PROGRAM, path]:
         args.extend(["--upload", f"{src}:/content/{src.name}"])
