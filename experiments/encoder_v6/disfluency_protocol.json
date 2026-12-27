@@ -1,0 +1,51 @@
+{
+  "corpus": "Rhapsodie",
+  "version": 1,
+  "annotation": "https://rhapsodie.modyco.fr/tuto/Codage%20Prosodique.pdf#page=13",
+  "license": "CC-BY-NC-SA-3.0-FR",
+  "inputs": {
+    "rhapsodie_protocol": "aa02bdd736bf96fa37df34d117faa0b0ed39c559ae7417302853c0cc08a01385",
+    "local_events_protocol": "0ab36ed2d5c0393df256e07819c796042fd3cd5f343e70263dd5770656bbc962"
+  },
+  "models": {
+    "v5": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "unit232": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c",
+    "scale232": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+    "guided232": "de9b9354ded03199065246fa1ce76be12acff78a6dc398c396c83b92870a274e",
+    "guided_medium232": "fc90ef7af14936dcf088beb181c20cb8377d8f7368703aa6aeb073a7bc05eae4"
+  },
+  "heads": {
+    "v5": "d4a10a8188c8b6b07e47a79a83a81d1309d5b49da11b4221689c58ea14e74882",
+    "unit232": "750e7545c88f48aeda9c05bab0ab97ae8c37d4a5dcfa523600128bafa18442bd",
+    "scale232": "b2139d48bb34e1b6aed2fc8cd6099f8984e2394f818147f24b9b919105581119",
+    "guided232": "ac1736a65fe9a9980d66e94d588f6b4969fa4e9445d56b32317c6745f8051b83",
+    "guided_medium232": "4318d613d2d982dd51f8540229f1e246639f3a9cfbc48756e6d3c2c1c380ea15"
+  },
+  "reference": "v5",
+  "candidate": "unit232",
+  "primary": "spontaneous_dialogue",
+  "target": "H",
+  "source_task": "AMI_filled_pause",
+  "status": "zero_shot_disfluency_proxy",
+  "source_labels": [
+    "uh",
+    "um"
+  ],
+  "metric": "equal_recording_word_AP",
+  "score": "duration_weighted_mean_probability",
+  "cohort": "eligible_single_speaker_word_intervals",
+  "context": "incremental_32_overlap_16",
+  "hop_ms": 80,
+  "delay": 2,
+  "primary_exclusions": [],
+  "controls": [
+    "duration",
+    "rotated_half_recording",
+    "remove_euh",
+    "same_token_same_speaker_nearest_duration",
+    "exclude_D2004"
+  ],
+  "selection": false,
+  "draws": 10000,
+  "seed": 17
+}
