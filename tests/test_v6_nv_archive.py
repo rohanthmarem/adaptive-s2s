@@ -1,0 +1,94 @@
+import hashlib
+import io
+import tarfile
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from scripts import v6_nv_archive as ar
+from scripts.v6_nv_extended import COLUMNS
+
+
+def pcm(value):
+    f = io.BytesIO()
+    sf.write(f, np.full(32000, value, np.float32), 16000, format="wav")
+    return f.getvalue()
+
+
+def packed(root, items, number=1):
+    path = root / f"part_{number}.tar.gz"
+    with tarfile.open(path, "w:gz") as z:
+        for key, data in items:
+            info = tarfile.TarInfo(key)
+            info.size = len(data)
+            z.addfile(info, io.BytesIO(data))
+    return path, {
+        "bytes": path.stat().st_size,
+        "sha": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
+def features(x):
+    return (np.full((len(x) // 320, 42), x.mean(), np.float32),)
+
+
+def key(i, part=1):
+    return f"part_{part}/MSP-PODCAST_{i:04}/MSP-PODCAST_{i:04}_1.wav"
+
+
+def table():
+    return np.array(
+        [(1, 1, 0, 2.0, [3.0, 2.0, 1.0]), (10, 1, 2, 2.0, [0.0, 0.0, 0.0])],
+        dtype=COLUMNS,
+    )
+
+
+def bundle(root, entries):
+    path, meta = packed(root, entries)
+    return ar.convert(path, meta, table(), root / "out", features, shard_clips=1)
+
+
+def test_training_and_blind_inputs_are_indexed_without_targets(tmp_path):
+    info = bundle(
+        tmp_path, [(key(10), pcm(0.5)), (key(2), b"excluded"), (key(1), pcm(0.25))]
+    )
+    assert info["excluded"] == 1 and info["kept"] == 2
+    view = ar.verify(tmp_path / "out", [info], table(), complete=True)
+    assert view["rows"].tolist() == [1, 0]
+    assert "targets" not in view
+    assert [part["ticks"] for part in info["shards"]] == [25, 25]
+    tensor = tmp_path / "out" / info["shards"][0]["file"]
+    data = np.load(tensor)
+    assert data.shape == (25, 4, 42) and data.dtype == np.float16
+    assert np.all(data == 0.5)
+    tensor.write_bytes(b"tamper")
+    with pytest.raises(ValueError, match="checksum"):
+        ar.verify(tmp_path / "out", [info], table(), complete=True)
+
+
+def test_reject_duplicate_ids_reused_audio_and_partial_publication(tmp_path):
+    with pytest.raises(ValueError, match="Duplicate"):
+        bundle(tmp_path, [(key(1), pcm(0.5)), (key(1), pcm(0.25))])
+    info = bundle(tmp_path, [(key(1), pcm(0.5)), (key(10), pcm(0.5))])
+    with pytest.raises(ValueError, match="Audio crosses"):
+        ar.verify(tmp_path / "out", [info], table(), complete=True)
+    info = bundle(tmp_path, [(key(10), pcm(0.5))])
+    with pytest.raises(ValueError, match="coverage"):
+        ar.verify(tmp_path / "out", [info], table(), complete=True)
+
+
+def test_tar_cannot_escape_the_partition_or_skip_verification(tmp_path):
+    with pytest.raises(ValueError, match="path"):
+        bundle(tmp_path, [("../" + key(1), pcm(0.5))])
+    path, meta = packed(tmp_path, [(key(10), pcm(0.55))])
+    with pytest.raises(ValueError, match="checksum"):
+        ar.convert(path, meta | {"sha": "d" * 64}, table(), tmp_path / "out", features)
+    with pytest.raises(ValueError, match="duration"):
+        ar.convert(path, meta, wrong_length(), tmp_path / "out", features)
+
+
+def wrong_length():
+    test = table()
+    test["seconds"][1] = 2.2
+    return test
