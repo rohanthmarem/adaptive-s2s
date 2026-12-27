@@ -1,0 +1,98 @@
+{
+  "study": "sdqa_post_hoc_semantic_retention_20261227",
+  "status": "known_held_outcomes_no_prospective_claims_no_gate_selection",
+  "sha256": {
+    "experiments/policy/confidence/panel.json": "a2c9921055e7eec638650170ea52e2cff2bb1db9b8b65660edb03ce58ffb3c33",
+    "experiments/policy/confidence/design.json": "a9e2885a4c1f2d1548df31c8e8ad6767f3b2e6bc7b03dfff01447c0ca10bc221",
+    "experiments/policy/confidence/capture.json": "b488c9e183bd3ba862a23a7d83cbfdd305a5732be2ad47875a82ab91f6a3e8e9",
+    "experiments/policy/confidence/dev_predictions.json": "15ab096811812eb3b9b048d3d9aa7d9560e37536942e48b0e97a533ee6d2b01f",
+    "experiments/policy/confidence/dev_validation.json": "12856278a6915dcd27aea6cab0e845771ed02af94c50ce5cf695bb5a8dd2aafb",
+    "experiments/policy/confidence/test_predictions.json": "65fd9c544d8c778831d7715d0913a261d62a3e9dbc582fe85d1d05fa3eb5fd30",
+    "experiments/policy/confidence/calibration.json": "0e6e856d91ea62770d8da990aa2204e448e2827ae66aedab622646690239dbde",
+    "experiments/policy/confidence/decisions.json": "bda1d0f68623b6ce0b925842a3e3de2b2c2b2713bfddee299cf861c4f6941aee",
+    "experiments/policy/confidence/manual_receipt.json": "4a664f7f5f34b5087df3f1c10571e60650c51cf41b3a722a27182ef68185ad9c",
+    "experiments/policy/confidence/manual_codes.json": "01dd2633176b3a692d86e8851f53a74469c3550ffef154a16c4bde26edad6734",
+    "experiments/policy/confidence/manual_counts.json": "d3b4967ca04801e4d4c1bc7219131684f10dcd822c75b7c3e9f6fb2b1773b135",
+    "experiments/policy/confidence/hazard_join.json": "ebf7cffdc8122a684e6fbe5dc2fed2b20f34c7d330908ed97444d405a084cafc",
+    "experiments/policy/confidence/masked_hazard.json": "a6884fea281a0ce38b3b79b1da1cce69d6c6fb3353c438bffe8a6b4e4d3c3b33",
+    "experiments/policy/confidence/resumption.json": "454224541d84e418384ecfa175d2c8771a36b446bc590e686d100c623150b310",
+    "experiments/policy/replay/protocol.json": "25fbd4b4784a577be2870f8a4f71840dee5d399a9f48db03b3397f2d35d31bc8"
+  },
+  "order": [
+    "design_and_methods",
+    "dev_projection_receipt",
+    "masked_dev_codes",
+    "dev_calibration",
+    "held_diagnostic_only"
+  ],
+  "dev": {
+    "questions": 60,
+    "recognized": 57,
+    "arms": [
+      "literal",
+      "factual"
+    ],
+    "blind": "same_replay_rubric_ascending_distinct_sha256_question_digest_and_answer_display_only_prompt_reference_reply",
+    "rater": "one_same_family_agent_no_human_no_external_checks",
+    "fit": "factual_only_no_held_selection"
+  },
+  "fidelity": {
+    "population": "dev_stream_ok_single_vote_per_recording",
+    "target": "panel.normalize(stream)==panel.normalize(official_prompt)",
+    "agreement": "capture.disagreement==0",
+    "disagreement": "capture.disagreement>0",
+    "rate": "(hits+1)/(n+2)",
+    "missing": "use_all_stream_ok_pooled_rate",
+    "fallback": "pool_if_either_cell_empty_or_agree_rate_below_disagree",
+    "crossfit": "exclude_same_region_and_reader_for_dev_scores_refit_all_dev_for_transfer"
+  },
+  "decision": {
+    "primary": "fusion",
+    "fusion": "first_times_fidelity_rank_only",
+    "first": "existing_top100_normalized_first_content_token_confidence",
+    "asr": "fidelity_alone",
+    "old": "unchanged_first_cutoff_from_calibration",
+    "baseline": "all_factual_proposals",
+    "uniform": "expected_counts_if_uniform_random_subset_of_factual_proposals_at_policy_coverage",
+    "retention_percent": 85,
+    "cutoff": "descending_dev_C_score_at_ceil_85_percent_of_dev_C_inclusive_with_ties",
+    "empty_positive": "stop",
+    "failure_or_explicit_abstention": "preserve_original_code_do_not_gate",
+    "scope": "complete_turn_only_batch_ASR_cost_unmeasured"
+  },
+  "held": {
+    "primary": 90,
+    "secondary": "exclude_repeated_questions_other_recordings",
+    "reader_id": [
+      "region",
+      "reader"
+    ],
+    "protection": "verify_all_schedule_digests_select_nonprotected_factual_primary_ordinals_only_preserve_prior_I_code_bound_new_actions_both_ways_no_safety_claim",
+    "codes": "sealed_single_reference_manual_codes_unchanged",
+    "success": "at_least_85_percent_of_ungated_C_retained_and_strictly_fewer_W_than_recalibrated_first",
+    "metrics": [
+      "all_grade_counts_including_F_G",
+      "C_retention",
+      "W_all",
+      "W_per_emitted_proposal",
+      "proposal_coverage",
+      "uniform_matched_C_W",
+      "paired_C_W_gain_loss_vs_first_old_baseline",
+      "by_region",
+      "leave_one_reader_out",
+      "paired_stratified_reader_bootstrap"
+    ],
+    "bootstrap": {
+      "draws": 4096,
+      "seed": 20261227,
+      "interval": "nearest_rank_2.5_97.5_percent_descriptive_only",
+      "unit": "reader_within_region"
+    }
+  },
+  "references": [
+    "https://arxiv.org/abs/2605.05166v2",
+    "https://aclanthology.org/2020.acl-main.503/",
+    "https://doi.org/10.3389/frai.2026.1829902",
+    "https://proceedings.iclr.cc/paper_files/paper/2024/hash/f3549ef9b5ff520a7e41ff3cc306ab2b-Abstract-Conference.html"
+  ]
+}
