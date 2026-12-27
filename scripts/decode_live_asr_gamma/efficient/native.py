@@ -62,6 +62,31 @@ def command(*args, cwd=None, timeout=10):
     ).stdout.strip()
 
 
+def resolve_sources(core):
+    entries = {}
+    for name in (
+        "cpp-annote/src/community1_cpp_annote_embedded.cpp",
+        "moonshine-tts/src/zipvoice-voices-data.cpp",
+    ):
+        source = core / name
+        header, oid, size = source.read_text().splitlines()
+        if header != "version https://git-lfs.github.com/spec/v1" or not oid.startswith("oid sha256:"):
+            raise ValueError("Expected a pinned Git LFS pointer")
+        expected = oid.removeprefix("oid sha256:")
+        length = int(size.removeprefix("size "))
+        url = f"https://media.githubusercontent.com/media/moonshine-ai/moonshine/{SOURCE['commit']}/core/{name}"
+        target = source.with_suffix(".download")
+        command(
+            "curl", "--fail", "--silent", "--show-error", "--location", "--connect-timeout", "6",
+            "--max-time", "40", "--max-filesize", str(length), "--output", target, url, timeout=45,
+        )
+        if target.stat().st_size != length or digest(target) != expected:
+            raise ValueError("Upstream object failed Git LFS size or digest check")
+        target.replace(source)
+        entries[name] = {"sha256": expected, "bytes": length}
+    return entries
+
+
 def checkout():
     repo = OUT / "upstream"
     os.environ.update(GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1")
@@ -78,6 +103,7 @@ def checkout():
     command("git", "checkout", "--detach", SOURCE["commit"], cwd=repo, timeout=75)
     core = OUT / "src"
     shutil.copytree(repo / "core", core)
+    objects = resolve_sources(core)
     lib = core / "third-party/onnxruntime/lib/macos/arm64" / SOURCE["ort"]
     lib.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(WHEEL / ORT, lib)
@@ -85,7 +111,7 @@ def checkout():
     original = digest(unit)
     shutil.copyfile(CODE / "session.hpp", core / "session.hpp")
     unit.write_text(instrument(unit.read_text()))
-    return {"upstream_sha256": original, "instrumented_sha256": digest(unit)}
+    return {"upstream_sha256": original, "instrumented_sha256": digest(unit), "lfs": objects}
 
 
 def build():

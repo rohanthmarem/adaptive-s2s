@@ -1,0 +1,62 @@
+{
+  "change": "two_thread_counters_per_worker_use_proc_pidinfo_PROC_PIDTASKINFO_instead_of_setuid_ps",
+  "designation": "separate_full_development_replication_after_instrumentation_failure",
+  "exposure": "replay_same_16_development_clips_block0_both_controls_completed_and_pack_interrupted",
+  "further_attempts": 0,
+  "guard": {
+    "available_gib": 10.6,
+    "cutoff_margin_mib": 32,
+    "earliest": "2026-12-27T15:00:00+00:00",
+    "launch_file_backed_gib": 5.3,
+    "max_mib": 2048,
+    "new_swapouts": 0,
+    "nice": 19,
+    "preflight_growth_mib": 0,
+    "pressure": 1,
+    "requires_separate_slot_authorization": true,
+    "running_file_backed_gib": 4.0,
+    "stable_s": 10,
+    "swap_free_mib": 800,
+    "swap_growth_mib": 8
+  },
+  "order": [
+    [
+      "stock",
+      "native",
+      "pack",
+      "park4"
+    ],
+    [
+      "park4",
+      "pack",
+      "native",
+      "stock"
+    ]
+  ],
+  "paths": {
+    "experiments/decode/live_asr/gamma/efficient/batches/0_native.json": "f1c0d9ac9864bb97ecfdad665dcf7184c20acfbbef43fa2dd5df93d5777db3ce",
+    "experiments/decode/live_asr/gamma/efficient/batches/0_pack.interrupted.json": "3efe3429a81a82b50f4bcf053c6252fcc8054fb4e56c6164f6ad245ad29aa0a3",
+    "experiments/decode/live_asr/gamma/efficient/batches/0_stock.json": "631e9cdad223bddda883979f321a3c2e2bc0c921e7b240e80e3380fc5de168c9",
+    "experiments/decode/live_asr/gamma/efficient/build_inputs.json": "a96e4a9ff4d77ab7d512ce5a0810b76ced135a9448cb658bfe7711ad13cc0107",
+    "experiments/decode/live_asr/gamma/efficient/diagnosis.json": "7c97359fdff08f77563b3749503e7376747a23ce78b1c9618f6d1ba35a95c3e2",
+    "experiments/decode/live_asr/gamma/efficient/implementation.json": "7c2ed8ec9c22e096ebe0cd389f02dc154b272495bf2d23e4035511233f9e661b",
+    "experiments/decode/live_asr/gamma/efficient/interruption.json": "172de9d3cf9f3dc5fc5a2a5e61a4c0a998cce45762959b697b584fcb6bf3980b",
+    "experiments/decode/live_asr/gamma/efficient/protocol.json": "dfc1cf0296f3dbf25076b7da5676834bf7fc8817884d134e7432a12c27b65846",
+    "experiments/decode/live_asr/gamma/efficient/sources.json": "5669a7e5f1a2c4243515ee9f09ed326d66d700a15f35376bf8928ef6350dc072",
+    "scripts/decode_live_asr_gamma/efficient/diagnose.py": "7701be811e5a7aeec730c10384d30387b89b9ec7d7632a1bfc48362492152e1e",
+    "scripts/decode_live_asr_gamma/efficient/replication.py": "70f812c7e2377869bc8b1da3e921e0fcb44c35d3567ba82cb380952c7fc929c1",
+    "scripts/decode_live_asr_gamma/efficient/test_replication.py": "0a05aafc395cacdab129ce16d6d2915f0d0217dde2db8b74e74798dc1703e03d",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "857a6599bad6a47b5bebd5514fe881d533b0bd46105bb8ab0482bad40d27452f",
+    "scripts/decode_live_asr_gamma/efficient/wer.py": "188188e3f11fbf00e9c63c2d6915e5a05c889484ae1b628a0d61b5511c42e41b"
+  },
+  "registration_utc": "2026-12-27T15:23:48.140924+00:00",
+  "reuse_prior_results": false,
+  "slot": [
+    "2026-12-27T15:25:40+00:00",
+    "2026-12-27T15:32:30+00:00"
+  ],
+  "sources": [
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/proc_info.h#L119-L138",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/proc_info.h#L683-L684"
+  ]
+}
