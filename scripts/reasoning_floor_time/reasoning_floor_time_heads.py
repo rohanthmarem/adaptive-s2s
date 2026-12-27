@@ -56,7 +56,11 @@ def flags(meta):
 
 def precondition(x, visible):
     width = x.shape[1] - BINS
-    curvature = (x.T @ x).astype(np.float64) * (0.5 / len(x))
+    curvature = np.zeros((x.shape[1], x.shape[1]), np.float64)
+    for start in range(0, len(x), 512):
+        block = x[start : start + 512]
+        curvature += block.T @ block
+    curvature *= 0.5 / len(x)
     curvature.flat[:: len(curvature) + 1] += RIDGE
     curvature[0, 0] -= RIDGE
     base_inv = np.linalg.inv(curvature[:width, :width])
@@ -142,10 +146,7 @@ class Heads:
 def fit(x, y, meta, mean, scale, width):
     visible = masks()
     grid = flags(meta)
-    data = np.empty((len(x), width + BINS), DT)
-    np.subtract(x[:, :width], mean[:width], out=data[:, :width])
-    data[:, :width] *= scale[:width]
-    np.clip(data[:, :width], -5, 5, out=data[:, :width])
+    data = x[:, : width + BINS]
     data[:, width:] = grid[meta["onset"]]
     direction = precondition(data, visible)
     w = np.zeros((len(data.T), SIZE), DT)
@@ -164,7 +165,10 @@ def fit(x, y, meta, mean, scale, width):
             view = error[:, cols].reshape(len(x), HEADS, k)
             normalize_logits(view)
             view[rows[:, None], active_heads, y[task][:, None]] -= 1
-        gradient = data.T @ error / len(x)
+        gradient = np.zeros_like(w)
+        for start in range(0, len(x), 1024):
+            gradient += data[start : start + 1024].T @ error[start : start + 1024]
+        gradient /= len(x)
         gradient[1:] += RIDGE * accelerated[1:]
         updated = accelerated - direction(gradient)
         if i in (0, STEPS // 2 - 1, STEPS - 1):

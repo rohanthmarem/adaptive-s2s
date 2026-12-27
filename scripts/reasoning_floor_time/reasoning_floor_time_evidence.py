@@ -183,15 +183,29 @@ def batch(archive, row, stats, inputs):
     return x, y, meta
 
 
-def training_set(archive, rows):
+def training_set(archive, rows, size=None):
     counts = Counter()
     sources = sha256()
     blocks = []
+    storage = np.empty((size, WIDTH + BINS), DT) if size else None
+    offset = 0
     for row in rows:
         if row["part"] not in ("fit", "calibrate"):
             raise ValueError("Expected fitting or calibration inputs")
-        blocks.append(batch(archive, row, counts, sources))
-    x, y, meta = (np.concatenate(parts) for parts in zip(*blocks, strict=True))
+        view, labels, ids = batch(archive, row, counts, sources)
+        if storage is not None:
+            storage[offset : offset + len(view), :WIDTH] = view
+            offset += len(view)
+            blocks.append((labels, ids))
+        else:
+            blocks.append((view, labels, ids))
+    if storage is not None:
+        if offset != size:
+            raise ValueError("Unregistered training size")
+        x = storage
+        y, meta = (np.concatenate(parts) for parts in zip(*blocks, strict=True))
+    else:
+        x, y, meta = (np.concatenate(parts) for parts in zip(*blocks, strict=True))
     return (
         x,
         y,

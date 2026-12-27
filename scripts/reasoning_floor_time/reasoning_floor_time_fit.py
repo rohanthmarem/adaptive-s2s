@@ -73,18 +73,24 @@ def check_lock():
 
 
 def train(archive, sets, work):
-    x, y, meta, fitted = training_set(archive, sets["fit"])
     index = json.loads(INDEX.read_text())
+    x, y, meta, fitted = training_set(
+        archive, sets["fit"], index["fitting_only"]["included"]
+    )
     if (
         fitted["counts"] != index["fitting_only"]
         or fitted["anchor_sha256"] != index["fit_anchor_sha256"]
     ):
         raise ValueError("Fitting rows differ from the registered inventory")
     c, truth, key, calibration = training_set(archive, sets["calibrate"])
-    mu, scale = scales(x)
+    shared = x[:, : max(ARMS.values())]
+    mu, scale = scales(shared)
+    shared -= mu
+    shared *= scale
+    np.clip(shared, -5, 5, out=shared)
     models = {}
     report = {}
-    for arm, width in ARMS.items():
+    for arm, width in sorted(ARMS.items(), key=lambda item: -item[1]):
         model, history = fit(x, y, meta, mu, scale, width)
         temp = model.calibrate(c, key, truth)
         options = model.predict_prefix(c)
@@ -98,6 +104,7 @@ def train(archive, sets, work):
             },
         }
         print(arm, "trained and calibrated", flush=True)
+        del options
     data = {
         arm + "_" + key: getattr(model, key)
         for arm, model in models.items()
