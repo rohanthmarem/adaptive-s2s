@@ -21,6 +21,8 @@ FIELDS = (
     "limited",
     "forward_seconds",
     "first_token_seconds",
+    "tick_source",
+    "encoder_seconds",
 )
 
 
@@ -70,14 +72,19 @@ class VoiceReplies:
 
 
 @contextmanager
-def serving(arm, mode, backend, initial=None):
+def serving(arm, mode, backend, initial=None, *, shared=None, capture=None):
     if initial is not None:
         initial = reply.plain(initial)
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="v6-audio-reply") as worker:
+        options = {}
+        if shared is not None:
+            options["shared"] = shared
+        if capture is not None:
+            options["capture"] = capture
         resources = ExitStack()
         try:
             complete = worker.submit(
-                resources.enter_context, reply.session(arm, mode, backend)
+                resources.enter_context, reply.session(arm, mode, backend, **options)
             ).result()
             yield VoiceReplies(worker, complete, initial)
         finally:
@@ -99,7 +106,16 @@ def arguments(argv=None):
     parser.add_argument("--control", choices=reply.MODES, default="audio")
     parser.add_argument("--asr", choices=("stream", "batch"), default="stream")
     parser.add_argument("--backend", choices=("torch", "mlx"), default="torch")
+    parser.add_argument(
+        "--share-ticks",
+        action="store_true",
+        help="Reuse the int8 word aligner's audio features for the small reply bridge",
+    )
     args = parser.parse_args(argv)
+    if args.share_ticks and (
+        args.arm != "paired" or args.asr != "stream" or args.control != "audio"
+    ):
+        parser.error("Sharing requires --arm paired --asr stream --control audio")
     if args.mic and (args.out is not None or args.previous is not None):
         parser.error("--out and --previous apply only to file replay")
     return args
@@ -127,13 +143,37 @@ def verify_assets(args, record):
         from decode_live_asr_assets import verify
 
         verify()
-        for name in [inputs["bundle"] / "ticks.onnx", inputs["head_path"]]:
+        for name in [
+            inputs["bundle"] / "readout.pt",
+            inputs["bundle"] / "ticks.onnx",
+            inputs["head_path"],
+        ]:
             paths[name] = record["assets"][str(name)]
     calls.verify(paths)
     cached_model_path(_MODELS["base.en"])
 
 
-def run_call(args, record, agent, output):
+def alignment(live, config, shared):
+    if shared is None:
+        return live.streaming_arguments(config)
+    from decode_live_asr_gamma.pipeline import StreamingASR
+
+    from inkling_duplex.streaming_asr import StreamingAdapter
+
+    path = reply.ps.RESULTS / "audio_call_plan.json"
+    spec = reply.ps.checked(path, reply.ps.committed(path))
+    if {str(config["bundle"] / n) for n in ("ticks.onnx", "readout.pt")} != set(spec["clock"]):
+        raise ValueError("Changed alignment bundle")
+    calls.verify(spec["clock"])
+    clock = StreamingASR.load(**config)
+    try:
+        return {"streaming_asr": StreamingAdapter(shared.attach(clock))}
+    except BaseException:
+        clock.close()
+        raise
+
+
+def run_call(args, record, agent, output, shared=None):
     from inkling_duplex.live import MicSource, wake_on_audio
     from scripts import v6_live as live
 
@@ -157,17 +197,20 @@ def run_call(args, record, agent, output):
             output,
             parts,
             **handoff,
-            **live.streaming_arguments(streams(args, record)),
+            **alignment(live, streams(args, record), shared),
         )
 
 
 def converse(args, record):
+    from inkling_duplex.shared_ticks import SharedTicks
+
     output = calls.log_path(args)
+    shared = SharedTicks() if args.share_ticks else None
     with (
-        serving(args.arm, args.control, args.backend, args.previous) as agent,
+        serving(args.arm, args.control, args.backend, args.previous, shared=shared) as agent,
         calls.speech_environment(),
     ):
-        summary = run_call(args, record, agent, output)
+        summary = run_call(args, record, agent, output, shared)
     report = {"asr": args.asr, "requests": agent.measurements, "latency": summary["latency"]}
     if output:
         reply.ps.write_json(output.with_name("model.json"), report)

@@ -133,6 +133,22 @@ def chunks(wave, *, model, base, arm):
     return torch.from_numpy(x)
 
 
+def streaming_slots(ticks, samples):
+    import torch
+
+    n = samples // 1280
+    if ticks.hidden.shape != (n, PLAN["widths"]["small"]) or any(
+        a.shape != (n,) for a in (ticks.energy, ticks.quality)
+    ):
+        raise ValueError("Alignment ticks have the wrong width or duration")
+    arrays = [a.detach().cpu().numpy() for a in (ticks.hidden, ticks.energy, ticks.quality)]
+    if any(a.dtype != np.float32 or not np.isfinite(a).all() for a in arrays):
+        raise ValueError("Expected finite float32 alignment ticks")
+    hidden, energy, quality = arrays
+    batch = {"length": np.array([n]), "energy": energy, "quality": quality}
+    return torch.from_numpy(data.pack(hidden, batch))
+
+
 def bridge_path(study, arm, record):
     name = arm + ".pt"
     if (
@@ -176,7 +192,7 @@ def generate(model, prompt, features, stops, backend):
 
 
 @contextmanager
-def session(arm, mode, backend):
+def session(arm, mode, backend, *, shared=None, capture=None):
     from scripts.local_gpu import acquire_gpu
 
     if arm not in PLAN["arms"] or mode not in MODES or backend not in ("torch", "mlx"):
@@ -188,6 +204,8 @@ def session(arm, mode, backend):
     from inkling_duplex.qwen_audio_runtime import render_audio_prompt
     from inkling_duplex.timed_bridge import TimedBridge
 
+    if shared is not None and (arm != "paired" or mode != "audio"):
+        raise ValueError("Shared ticks require the paired small audio bridge")
     stamp = corpus.read("inputs")
     if (
         stamp["tokenizer"] != data.qd.vocabulary_pins()
@@ -215,7 +233,12 @@ def session(arm, mode, backend):
         path = bridge_path(study, arm, record)
         checkpoint = record["outputs"][arm + ".pt"]
         bridge = TimedBridge.restore(torch.load(path, weights_only=True, map_location="cpu"))
-        encode = load_encoder(arm, stamp)
+        if shared is None:
+            encode = load_encoder(arm, stamp)
+        else:
+            path = ps.RESULTS / "audio_call_plan.json"
+            if stamp["encoders"]["small"] != ps.checked(path, ps.committed(path))["encoder"]:
+                raise ValueError("Shared ticks require the registered encoder")
         if bridge.cfg.pad != markers[1]:
             raise ValueError("Mismatch between training and runtime audio marker")
 
@@ -227,16 +250,27 @@ def session(arm, mode, backend):
         plain(text)
         if previous is not None:
             plain(previous)
-        slots = encode(wave) if encode is not None else None
+        began = perf_counter()
+        if shared is not None:
+            ticks, route = shared.read(wave, text)
+            slots = streaming_slots(ticks, len(wave))
+        else:
+            slots = encode(wave) if encode is not None else None
+            route = "endpoint" if encode is not None else "text"
+        encode_seconds = perf_counter() - began
         if slots is not None and slots.shape[-1] != bridge.cfg.width:
             raise ValueError("Mismatch between training and runtime audio slots")
         prompt, features = prepare(render, text, previous, bridge, slots, mode)
         ids, times = generate(model, prompt, features, stops, backend)
+        if capture is not None:
+            capture(wave, prompt, slots, ids)
         return (
             decode(vocab, ids, stops)
             | times
             | {
                 "backend": backend,
+                "tick_source": route,
+                "encoder_seconds": encode_seconds,
                 "arm": arm if mode != "text" else None,
                 "control": mode,
                 "bridge_sha": checkpoint,
