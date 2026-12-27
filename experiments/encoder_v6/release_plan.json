@@ -1,0 +1,99 @@
+{
+  "scope": "exploratory_reused_held_actor_panel",
+  "models": [
+    "scale232",
+    "guided_medium232",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "pools": {
+    "scale232": [
+      "uniform",
+      "original"
+    ],
+    "guided_medium232": [
+      "uniform",
+      "original"
+    ],
+    "joint": [
+      "uniform",
+      "activation",
+      "valence"
+    ],
+    "continued": [
+      "uniform",
+      "activation",
+      "valence"
+    ],
+    "wide": [
+      "uniform",
+      "activation",
+      "valence"
+    ]
+  },
+  "train": {
+    "splits": [
+      "train"
+    ],
+    "frozen": "all_ticks_and_pooling",
+    "standardize": "train_only_std_floor_0.01",
+    "balance": "equal_weight_per_corpus",
+    "actor": "acted_one_hot",
+    "listener": "soft_votes",
+    "output": "eight_way_all_rows",
+    "loss": "mean_cross_entropy_plus_half_lambda_weight_norm_squared",
+    "l2": [
+      0.001,
+      0.01,
+      0.1
+    ],
+    "solver": "lbfgs",
+    "maximum_iterations": 400
+  },
+  "selection": {
+    "split": "validation",
+    "fit": "v6_evaluate.calibrate",
+    "criterion": "unrestricted_mean_corpus_0.7_votes_0.3_actor_cross_entropy",
+    "one_per_model": true,
+    "tie": "smallest_grid_index",
+    "held_labels": "after_each_arm_lock"
+  },
+  "report": {
+    "test": [
+      "held_acted_accuracy_known_labels",
+      "held_listener_agreement_majority",
+      "neutral_false_positive",
+      "calibration",
+      "int8_streaming_latency",
+      "size",
+      "cache_and_probability_delta"
+    ],
+    "bootstrap_unit": "actor_stratified_by_corpus",
+    "seed": 12071,
+    "draws": 10000,
+    "primary": [
+      "wide",
+      "continued"
+    ],
+    "secondary": [
+      "joint",
+      "scale232"
+    ],
+    "label_trained_control": "guided_medium232",
+    "preexisting_weights": "guided_medium232_29",
+    "new_release": "opt_in_only"
+  },
+  "pins": {
+    "experiments/encoder_v6/nv_width.json": "c2f6d4d8b0ea50b56fe908ad064286be4e027cf6e0c3a5da92d8b08d2cdb0005",
+    "experiments/encoder_v6/nv_paths.json": "08c97a51d1994df8e3a936ebd8fc2d03150ddc9ed1293b4e08362e883d259f77",
+    "experiments/encoder_v6/nv_growth.json": "b89c4edce0ee3e570c9081b3929ab914bde7cdf2de8291c26a880e3821fd9162",
+    "experiments/encoder_v6/affect_test.json": "36413168571dad680e31afbcbf99c407c0f5fd5d6ecdae642f6d60e275637639",
+    "experiments/encoder_v6/affect_selection.json": "69588ac79f9e360b317bf3f2269b4c5cceaed59b20ad8b7104e2a2ee23486928",
+    "out/encoder_v6/development.npz": "6609fdeea1e15231b7d07fbbd068e99eb50c507398379ee983ceb6139aaa1ff5",
+    "out/encoder_v6/scale232/pretrained.pt": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+    "out/encoder_v6/guided_medium232_dev/guided_medium232_29.pt": "fc90ef7af14936dcf088beb181c20cb8377d8f7368703aa6aeb073a7bc05eae4",
+    "scripts/v6_evaluate.py": "2b9459dc04dac95cb9c9882845d0f48da524895d7f86242df9047ed8bacc5536",
+    "scripts/export_v6.py": "12ccf3992653b10bbb135b827622a6f23215a96f26660207842cf14eb5142b44"
+  }
+}
