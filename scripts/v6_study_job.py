@@ -20,7 +20,7 @@ def assemble(
         or "request.json" in files
     ):
         raise ValueError("Inconsistent sources")
-    if gpu not in {"L4", "T4"} or not 0 < timeout <= 39600:
+    if gpu not in {"L4", "T4", "G4", "A100"} or not 0 < timeout <= 39600:
         raise ValueError("Unsupported GPU request")
     target.mkdir(parents=True, exist_ok=False)
     req = target / "request.json"

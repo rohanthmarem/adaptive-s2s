@@ -13,6 +13,7 @@ DESIGN = expanded.DESIGN.with_name("nv_width.json")
 SPEC = json.loads(DESIGN.read_bytes())
 RUNS = expanded.OUTPUT / "width"
 PROGRAM = "v6_nv_width_gpu.py"
+ACCELERATORS = ("L4", "G4", "A100")
 
 
 def prepare(job):
@@ -87,7 +88,9 @@ def verify(target, request):
     return receipt
 
 
-def launch(folder, preview):
+def launch(folder, preview, gpu="L4"):
+    if gpu not in ACCELERATORS:
+        raise ValueError("Unsupported width accelerator")
     job = uuid.uuid4().hex
     files, request = prepare(job)
     path = folder / "check" if preview else RUNS / job
@@ -98,7 +101,7 @@ def launch(folder, preview):
         PROGRAM,
         files,
         request,
-        gpu="L4",
+        gpu=gpu,
         timeout=39600,
         packages=["praat-parselmouth==0.4.7", "soundfile==0.13.1", "soxr==1.0.0"],
     )
@@ -117,5 +120,7 @@ def launch(folder, preview):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--gpu", choices=ACCELERATORS, default="L4")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as root:
-        launch(Path(root), parser.parse_args().preview)
+        launch(Path(root), args.preview, args.gpu)
