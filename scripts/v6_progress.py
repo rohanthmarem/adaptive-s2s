@@ -815,6 +815,42 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def phone_sections(doc):
+    lock = read("lego_predictions")
+    if (doc["lock"] != hashlib.sha256((ROOT / "lego_predictions.json").read_bytes()).hexdigest()
+            or lock["plan"] != doc["plan"]
+            or doc["plan"] != hashlib.sha256((ROOT / "lego_plan.json").read_bytes()).hexdigest()
+            or doc["calls"] != 302 or sum(doc["ratings"].values()) != 4832):
+        raise ValueError("Unexpected phone inputs")
+    labels = {"joint": "18M · joint", "v5": "v5", "partial12": "18M · parent",
+              "partial9": "10M", "expand18": "27M", "shifted": "18M · shifted",
+              "rms": "Loudness · RMS", "position": "Later turn", "length": "Duration"}
+    sections = []
+    for key, title, dimensions in (
+        ("lego_voice", "Call anger", [("all", 134, 19590), ("adjacent_turns", 122, 398)]),
+        ("lego_repeat", "Repeated ASR", [("equal_asr", 86, 701), ("equal_asr_within_25pct_duration", 69, 362)]),
+        ("lego_nearby", "Nearby turns", [("nearby_length", 106, 350)]),
+    ):
+        arrays = []
+        for name, count, pairs in dimensions:
+            part = doc["subsets"][name]
+            if (part["calls"], part["pairs"]) != (count, pairs):
+                raise ValueError("Changed call subset")
+            for arm in ("v5", "rms"):
+                difference = part["comparisons"]["joint-" + arm]
+                if (not math.isclose(part["arms"]["joint"]["score"] - part["arms"][arm]["score"], difference["delta"], abs_tol=1e-10)
+                        or sum(difference[f] for f in ["wins", "ties", "losses"]) != count):
+                    raise ValueError("Incorrect call contrast")
+            arrays.append(part["arms"])
+        metrics = {"lego_voice": ["All · 134 calls", "Adjacent · 122 calls"],
+                   "lego_repeat": ["All · 86 calls", "Length match · 69 calls"],
+                   "lego_nearby": ["Correct order"]}[key]
+        rows = [row(k, [a[k]["score"] for a in arrays], [a[k]["interval95"] for a in arrays],
+                    label=caption, detail="Single rater") for k, caption in labels.items()]
+        sections.append({"id": key, "label": title, "rows": rows, "baseline": "v5", "metrics": metrics})
+    return sections
+
+
 def interview_sections(doc):
     lock = read("slue_predictions")
     if (doc["predictions"] != hashlib.sha256((ROOT / "slue_predictions.json").read_bytes()).hexdigest()
@@ -1616,6 +1652,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
+    "Calls": ("lego_voice", "lego_repeat", "lego_nearby"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
                        "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
@@ -1705,6 +1742,8 @@ def panels():
             result.extend(path_panel(doc, group) for group in ("all", "unseen_utterances"))
     if (ROOT / "slue_eval.json").is_file():
         result.extend(interview_sections(read("slue_eval")))
+    if (ROOT / "lego_eval.json").is_file():
+        result.extend(phone_sections(read("lego_eval")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
