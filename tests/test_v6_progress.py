@@ -680,3 +680,18 @@ def test_transfer_panels_retain_episode_weights_and_measurement_populations(repo
     args[2]["individual_headsets"]["all_speakers"]["scored"] -= 1
     with pytest.raises(ValueError, match="population"):
         report.speech_transfer(*args)
+
+
+def test_stream_panels_keep_frozen_clocks_and_exclude_shifted_transfer(report):
+    data = [report.read(key) for key in ("continuous_events_test","continuous_delivery_test","continuous_graph")]
+    call, gate, sbc, bounds = report.continuous_sections(*data)
+    assert call["rows"][0]["id"] == "gamma_int8"
+    base = data[0]["test"]["small_temporal"]
+    assert call["rows"][1]["values"] == [base["macro"],base["events"]["filled_pause"]["ap"],base["events"]["laugh"]["ap"]]
+    assert gate["rows"][1]["values"][:2] == pytest.approx([1303/1357,1303/4832])
+    assert sbc["rows"][1]["values"][1:] == data[0]["sbc"]["small_temporal"]["delivered"]["ap"][::-1]
+    assert bounds["rows"][1]["values"][1] == base["events"]["filled_pause"]["delivered"]["2"]["f1"]
+    assert len(gate["rows"]) == 5
+    data[2]["transfer"]["delivered"]["examples"] -= 1
+    with pytest.raises(ValueError, match="population"):
+        report.continuous_sections(*data)

@@ -860,6 +860,55 @@ def speech_transfer(fillers, ivie, involvement, spanish):
     ]
 
 
+def continuous_sections(benchmark, alerts, graph):
+    names = {
+        "gamma_int8": "10M · int8",
+        "small_temporal": "10M · float",
+        "large_temporal": "18M · float",
+        "v5_temporal": "v5 · retrained",
+        "v5_native": "v5 · original",
+        "small_linear": "10M · linear",
+        "v5_linear": "v5 · linear",
+        "past_5s": "5 s earlier",
+    }
+    primary = {"id": "stream_ami", "label": "Continuous speech", "metrics": ["Mean AP", "Filled pause", "Laugh"]}
+    sparse = {"id": "stream_filler", "label": "Filler alerts", "metrics": ["Precision", "Recall", "Lowest team precision"]}
+    sbc = {"id": "stream_sbc", "label": "By end of span", "metrics": ["Mean AP", "Filled pause", "Laugh"]}
+    boundaries = {"id": "stream_bounds", "label": "Timing F1",
+                  "metrics": ["Filler · label", "Filler · live", "Laugh · label", "Laugh · live"]}
+    charts = [primary, sparse, sbc, boundaries]
+    for chart in charts:
+        chart.update(rows=[], baseline="v5_temporal")
+    for key, label in names.items():
+        deployed = key == "gamma_int8"
+        measured = graph["meetings"]["test"] if deployed else None
+        panel = measured["metrics"] if deployed else benchmark["test"][key]
+        laugh, filler = (panel["events"][k] for k in ("laugh", "filled_pause"))
+        if (len(panel["by_team"]) != 5 or abs((laugh["ap"] + filler["ap"]) / 2 - panel["macro"]) > 1e-8
+                or filler["aligned"]["2"]["reference"] != 4832 or laugh["aligned"]["2"]["reference"] != 703):
+            raise ValueError("Changed meeting population")
+        primary["rows"].append(row(key, [panel["macro"], filler["ap"], laugh["ap"]], label=label, detail="5 teams"))
+        boundaries["rows"].append(row(key, [d[k]["2"]["f1"] for d in (filler, laugh)
+                                             for k in ("aligned", "delivered")], label=label, detail="±160 ms"))
+        if key == "past_5s":
+            continue
+        target = (graph["transfer"] if deployed else benchmark["sbc"][key])["delivered"]
+        if target["examples"] != 8780 or len(target["by_team"]) != 11:
+            raise ValueError("Changed SBC transfer population")
+        sbc["rows"].append(row(key, [target["macro"], *target["ap"][::-1]], label=label, detail="11 recordings"))
+        if deployed or key in alerts["results"]:
+            test = measured["alerts"] if deployed else alerts["results"][key]
+            stats = test["filled_pause"]
+            data = stats["metrics"]
+            if data["reference"] != 4832 or test["laugh"]["cut"] is not None:
+                raise ValueError("Changed deployment task")
+            ci = stats["intervals" if deployed else "ci95"]
+            sparse["rows"].append(row(key, [data["precision"], data["recall"], data["worst_team_precision"]],
+                [ci["precision"], ci["recall"], None], label=label,
+                detail=f'{data["matched"]:,}/{data["predicted"]:,} hits · {data["false_per_minute"]:.3f} false/min'))
+    return charts
+
+
 def span_sections(doc):
     sbc = {"laugh": "Laugh", "filler": "Filler", "inhale": "Inhale", "lengthening": "Stretch",
            "cutoff": "Cutoff", "appeal": "Appeal"}
@@ -1818,7 +1867,7 @@ def packed_section(doc):
 
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
-    "Conversation": ("span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
+    "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -1923,6 +1972,10 @@ def panels():
         result.extend(phone_training(read("lego_crossfit")))
     if (ROOT / "turn_warning_results.json").is_file():
         result.extend(phone_forecast(read("turn_warning_results")))
+    if (ROOT / "continuous_graph.json").is_file():
+        result.extend(continuous_sections(
+            read("continuous_events_test"), read("continuous_delivery_test"), read("continuous_graph")
+        ))
     if (ROOT / "conversation_test.json").is_file():
         result.extend(span_sections(read("conversation_test")))
     transfer = ("fillers", "ivie", "involvement", "spanish")

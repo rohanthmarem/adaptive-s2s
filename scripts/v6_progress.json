@@ -104,5 +104,9 @@
   "filler_pairs": "AMI linear probe ranking um/uh on 444 matched podcast pairs. Episode-macro accuracy is 91.7% vs 82.7% for v5. Clips use given boundaries and do not test continuous detection.",
   "ivie_cues": "Exact-tick macro AP on 13 IViE conversations in 7 varieties. Primary alpha157 prominence is 38.43 vs 30.19 for v5. Other columns are secondary. Hesitation includes speech errors.",
   "meeting_amusement": "Within-speaker AUC for ICSI amusement from happy voice. The 5-speaker subset was predeclared. Across all 14 speakers, wide intervals cover zero gain for mixed and headset audio.",
-  "spanish_va": "Direct within-program Spearman correlation on 3,316 new Spanish clips across 14 equally weighted programs. Uncertainty intervals for both 10M changes vs v5 include zero."
+  "spanish_va": "Direct within-program Spearman correlation on 3,316 new Spanish clips across 14 equally weighted programs. Uncertainty intervals for both 10M changes vs v5 include zero.",
+  "stream_ami": "20 unseen AMI meetings across 5 teams. Tick AP weights every team and sound equally, with predictions ready 160 ms after each 80 ms tick. Higher AP is better.",
+  "stream_filler": "Two consecutive ticks must agree, and the first alert inside any of 4,832 filled pauses counts as a hit. Median delay is 480 ms from start. No laughter threshold met dev limits.",
+  "stream_sbc": "Zero-tuning transfer to 11 Santa Barbara conversations (8,780 known spans). Equal weight per conversation, and AP uses only scores emitted before each supplied span ended.",
+  "stream_bounds": "Separate event F1 for both boundaries within 160 ms using dev thresholds. Label-time clocks subtract 160 ms model latency, while live clocks include it. This is a much harder task."
 }
