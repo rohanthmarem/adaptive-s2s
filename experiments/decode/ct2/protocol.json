@@ -1,0 +1,246 @@
+{
+  "arms": {
+    "profile": "isolated_CPU_only_same_release_timed_Ruy_Mul",
+    "wheel": "original_CTranslate2_4.9.4"
+  },
+  "build": {
+    "archives": {
+      "cpuinfo": [
+        "pytorch/cpuinfo",
+        "082deffc80ce517f81dc2f3aebe6ba671fcd09c9",
+        "4379348ec3127b37e854a0a66f85ea1d3c606e5f3a6dce235dc9c69ce663c026",
+        "third_party/ruy/third_party/cpuinfo"
+      ],
+      "ct2": [
+        "OpenNMT/CTranslate2",
+        "b2dc7a95117021d02025914bc5d98c4692e385e5",
+        "a7364d7436d34888529bdf86b96e42443965815014eeab9c23461fa6b529ae63",
+        "."
+      ],
+      "ruy": [
+        "google/ruy",
+        "922de128296c181e812eba5a1038898e04b51253",
+        "82b6117fff1fe4913eb57d5f9d0361f056b8207e056def318d30b1b2b1cbab21",
+        "third_party/ruy"
+      ],
+      "spdlog": [
+        "gabime/spdlog",
+        "27cb4c76708608465c413f6d0e6b8d99a4d84302",
+        "7d512b37019b61646cd6fd1e48f52a3cf3e098f36b33ba9c059fe51301ff40b3",
+        "third_party/spdlog"
+      ]
+    },
+    "binaries": {
+      ".dylibs/libctranslate2.4.9.4.dylib": "c0a36469fd97de8f66129f46edf7b0c02ecf757133c2cb0e484d491091a0f542",
+      "_ext.cpython-312-darwin.so": "77e73915a70270070132d431e6c9f1498cece000d25937c8fc27ad7e7fad290c"
+    },
+    "options": [
+      "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DBUILD_CLI=OFF",
+      "-DWITH_MPS=OFF",
+      "-DWITH_MKL=OFF",
+      "-DWITH_ACCELERATE=ON",
+      "-DOPENMP_RUNTIME=NONE",
+      "-DWITH_RUY=ON",
+      "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "-DCMAKE_OSX_ARCHITECTURES=arm64"
+    ],
+    "overlay": {
+      "src/cpu/primitives.cc": "13cbeae69aa1bc10edc93af81cb40b0f9201684c4d7c68d6828f7abd14c77447",
+      "src/layers/whisper.cc": "7147d3603bc3a544024523fbf28e79cf55082a1a5cc8667ec60b1231c433496e",
+      "src/ops/conv1d.cc": "f3a10632fa23ff1e4dce51902c146d72e673291271e79080d520ab3668d48970",
+      "src/ops/dequantize.cc": "cb071f098704d6835b0897d0e0c1601ef13c0b79758f66cc7c4da6e71cef0923",
+      "src/ops/gemm.cc": "9ba53a715901b3eab03fcef2bfc5f5d70cb94d992bef07b2d19e66888c907732",
+      "src/ops/layer_norm.cc": "bd5f0606a468f72b931ccef5f174aa7b01fe3d5bba79d65027904340f4c57e73",
+      "src/ops/matmul.cc": "194bdb0c3c1ddd7c91491a2257aa431ac6755e45d06f0fec93ba04c42d9c28be",
+      "src/ops/quantize.cc": "b8673f09610879ce3b04feb93e3464a57c7b00a03f23f77b79812ce9df707644",
+      "src/ops/softmax.cc": "f8bfd09c5a4432c06e78a03faf6172ff11377249a5c7ab05ca0bc408ee316535",
+      "src/ops/transpose.cc": "f251a3993372bb90f2b86e36f854a99b7932c98fe244cc60f47cc153027d9766"
+    },
+    "package": {
+      "__init__.py": "c96dd2361e2964f0d4891208ee65587f9dff2411f6f0a265ef3fa92b70e62f77",
+      "converters/__init__.py": "4ffc89327b3f5d757aa49cb7496a53b60aef6d3d28c119f170c9ffee2e6aa29e",
+      "converters/converter.py": "c44dc260f0ef37352778157f36e3c9e7d4b178d29151cc819d2fccb31383dc83",
+      "converters/drama3_codec.py": "dc005bf3214a5bc2e9515780438b4c66dde5b72ece83d8c4fb9a9ea58b6ecd8f",
+      "converters/drama3_weights.py": "92c3e76e173c9a9007953142ffb9ad8e04c3eb7cbfeb7471950572190e93f80c",
+      "converters/eole_ct2.py": "9e53ed5b002029f47dc11a80845288d3d38480d2455375a30cfa7b4d71eae543",
+      "converters/fairseq.py": "71d8f200163f1eacb53d2eb073f9d9b3724d8740fc45cfde3c34f5ce1897b1d7",
+      "converters/marian.py": "8b9a624bfe3348cf459a9d76170207ba8b74a4cf953e1ab630dc6eb7ee146bcd",
+      "converters/openai_gpt2.py": "466bf1cba52a6b97fd616f514097c5e1709e35b5e1f80c3ad69e4dfc4d77f613",
+      "converters/opennmt_py.py": "c55283c0947e47a26850d6231504b0f21a7980eb2b575283fae52ef96d156a45",
+      "converters/opennmt_tf.py": "8227b4b7ce11f6f5171fc435cbebeeea124153c96388e3d6753f3107d2d78313",
+      "converters/opus_mt.py": "5c201bdd7e1a7d10ad69912b6fb6ef22f24199f5600bd3566bf205e6d3814a64",
+      "converters/transformers.py": "20ac654084c8cd93d3dc44f1c8d22df8a9cc53c291df2027254c89a42935f03e",
+      "converters/utils.py": "bb9d6383753ecd044c32130ea7e28a1ec1d69bab504384c0ae55e246f2e91324",
+      "extensions.py": "69783f7663cfbd34df9c8d45301834958366d2d655015b44a96d54a5ba864745",
+      "logging.py": "c66c762e5af23a100f6cc989c0c02bf89b97659a2047d8fad8e34d659d9f14e4",
+      "models/__init__.py": "8882cd73eab579784b3f45099c6a1e96596c4c022c7072797b92d562b3ea06ed",
+      "specs/__init__.py": "7ac258999ca20f7d39f443c90da52221cd87d9b690d075d89a390e3fe95906f9",
+      "specs/attention_spec.py": "0dda1958201d5a875004f0d77820246ad768cfd48059af0aa780f0ca38dfa337",
+      "specs/common_spec.py": "ed4b90dd8b0ef9f2c087016e5a5e3555b34b40bccd9584df8eb652805ff88039",
+      "specs/drama3_spec.py": "cbfbde89ecb0ce01bcb2a4da234e6897219d488712122a8c5a29667c457ae1f1",
+      "specs/model_spec.py": "a75390f5dbdc343666d2895943857173b817ad03321659c488a5c4b3a1280b52",
+      "specs/transformer_spec.py": "6863845c7cefd783554b012bc7364d1c407c6c5a9068387d329f7cb420bdafc9",
+      "specs/wav2vec2_spec.py": "0fa0fe37f7dbb2f38455ef34da34b4de977aa6de5b3a2ef5ca0ff531f77f8637",
+      "specs/wav2vec2bert_spec.py": "34a4c2f2735dc4c793056d18fc429436b0e92a13f02faecfd65dddc264fe6b29",
+      "specs/whisper_spec.py": "bf1c6b02c1d8188b580b62bd630da07851146d799e1ad72a1585c332a71ad250",
+      "version.py": "9061a64bc23c385c2972f39922a87733d89849cc99ef8b17ae806068f032c2b2"
+    }
+  },
+  "cases": "encoder_reference_in_order_30_unique_then_2_repeats_plus_warmup_each_fresh_process",
+  "eligible_flags": 2,
+  "eligible_mnk": [
+    [
+      512,
+      3000,
+      240
+    ],
+    [
+      512,
+      1500,
+      1536
+    ],
+    [
+      1500,
+      1536,
+      512
+    ],
+    [
+      1500,
+      512,
+      512
+    ],
+    [
+      1500,
+      2048,
+      512
+    ],
+    [
+      1500,
+      512,
+      2048
+    ]
+  ],
+  "flags_low_to_high": [
+    "transpose_a",
+    "transpose_b",
+    "packed_a",
+    "packed_b",
+    "nonunit_alpha",
+    "nonzero_beta",
+    "shift_compensation"
+  ],
+  "gate": {
+    "exact_recognition": true,
+    "if_eligible": "separate_frozen_exactness_and_real_cost_experiment_required",
+    "max_encoder_median_drift_fraction": 0.15,
+    "min_eligible_median_ms_each_pass": 100,
+    "unique": 30,
+    "within_build_tensor_repeat_exact": true
+  },
+  "guard": {
+    "external_only": true,
+    "max_mib": 755,
+    "min_free_swap_mib": 900,
+    "min_running_gib": 6.7,
+    "min_start_free_swap_mib": 1000,
+    "min_start_gib": 7.2,
+    "no_swap_growth": true,
+    "no_swapouts": true,
+    "one_model": true,
+    "one_process": true,
+    "payload_seconds": 40,
+    "pressure": 1,
+    "stable_seconds": 10
+  },
+  "model": {
+    "asr_numeric_spacing": false,
+    "beam_size": 5,
+    "compute_type": "int8",
+    "config_json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+    "cpu_threads": 4,
+    "device": "cpu",
+    "expected_weights_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "language": "en",
+    "model": "base.en",
+    "packages": {
+      "ctranslate2": "4.9.4",
+      "faster-whisper": "1.2.1",
+      "numpy": "2.5.5",
+      "soxr": "1.2.0",
+      "tokenizers": "0.23.3"
+    },
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "temperature": 0,
+    "tokenizer_json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "tokenizer_py": "614a96b6a9660096e4f4e9fbe8860cd75ad250dce8e85a847998a3d6d48165d2",
+    "transcribe_py": "5d5ffb00018561d3d529b2c72e1d9f5fff055bea725f3cccc7c6c67f5cc8ffe4",
+    "vocabulary_txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+    "word_timestamps": true,
+    "workers": 1
+  },
+  "order_by_half": [
+    [
+      "wheel",
+      "profile",
+      "profile",
+      "wheel"
+    ],
+    [
+      "profile",
+      "wheel",
+      "wheel",
+      "profile"
+    ]
+  ],
+  "parity": "exact_sha256_recognition_text_and_timestamps_all_32_per_arm_per_pass_including_repeat_consistency",
+  "primary": "eligible_Ruy_Mul_wall_sum_per_unique_window_ms_both_independent_pass_medians",
+  "reference": "experiments/decode/encoder/protocol.json",
+  "references": [
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/src/cpu/primitives.cc#L1082-L1114",
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/src/cpu/backend.cc#L44-L80",
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/src/layers/whisper.cc#L26-L68",
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/python/tools/prepare_build_environment_macos.sh"
+  ],
+  "sources": {
+    "experiments/decode/encoder/protocol.json": "02039c109b2d9a004746159e4b227e1468d12af5ea8999f2f0c597798d4e94ce",
+    "experiments/decode/encoder/runs.jsonl": "262913fa8c639b73009b083d423426f4c966fcc0e7ec3396c3c1e15f7b198784",
+    "scripts/decode_ct2_build.py": "1f7f2cffcc6ce2609c8d31755450824f5a75074fcffd084d1b1ee22806123508",
+    "scripts/decode_ct2_guard.py": "e2f8612c2be7bface7d4a2674ae543ed85766ae0c95dc7ad582cf9d7616fd527",
+    "scripts/decode_ct2_profile.h": "898c65a9fa81e464b5f8b64c34c4be99034c1132e44de0c705a14c6ec8a9ebea",
+    "scripts/decode_ct2_report.py": "6c4923432b037e2d9c727a95f973a1b2065151893f04ae18a0711a86992d5940",
+    "scripts/decode_ct2_study.py": "2e84da7a35e111708ccdedd4cfa32bf76dc6ebbdd661775d4427bdeee277c635",
+    "scripts/decode_encoder_report.py": "73c47fa8cca13d8edbf66484e3620296299c98a752dea71fa5174f9cfaa5a184",
+    "scripts/decode_encoder_study.py": "4c7e23e2d31967b2fcd175ae52a888b4e7b1e6f1825495a0446d693122a4a6b8",
+    "scripts/decode_release_guard.py": "01c47a287fa2e09e6ef563cc9793099eae0b82da995b150195b6b4b06d4b6bdb",
+    "scripts/decode_whisper_pilot.py": "1efd0e58449e790fc141f4f1433518819b1f967f4e1add3774229986305e3d20",
+    "scripts/decode_whisper_report.py": "05cd4dc6ea932d4ae26978572c8b7ec57525def502eaa3376609fc191dd31705",
+    "scripts/decode_whisper_study.py": "b66639b35dca968dc91f776acb7ea36c1285f49fba0bc297b08fe785022df068",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b"
+  },
+  "stages": [
+    "WhisperEncoder",
+    "Conv1D",
+    "Gemm",
+    "Quantize",
+    "DequantizeGemmOutput",
+    "SoftMax",
+    "MatMul",
+    "LayerNorm",
+    "Transpose",
+    "Ruy"
+  ],
+  "tensor_diagnostic": "separate_contiguous_float32_encoder_sha256_across_builds_and_fresh_repeats",
+  "uncertainty": {
+    "replicates": 4000,
+    "seed": 20261227,
+    "unit": "meeting"
+  },
+  "warmup_sha256": "1037d263b3a2eefecd31a5f1535008ea583856f3449df9c83be431822dbaa11c"
+}
