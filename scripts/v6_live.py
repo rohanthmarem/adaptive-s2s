@@ -232,7 +232,41 @@ ENDPOINTS = {
 }
 
 
+STREAM_MODES = ("gamma_text", "gamma_native")
+
+
+def streaming_options(args):
+    mode = getattr(args, "streaming_asr", None)
+    if mode is None:
+        return {}
+    if mode not in STREAM_MODES:
+        raise ValueError("Unknown streaming ASR mode")
+    if not args.word_timing:
+        raise ValueError("Streaming ASR requires --word-timing for word alignment")
+    import decode_live_asr_assets
+
+    decode_live_asr_assets.verify()
+    return {
+        "bundle": args.encoder,
+        "head_path": args.word_timing,
+        "native_times": mode == "gamma_native",
+    }
+
+
+def streaming_arguments(config):
+    if not config:
+        return {}
+    from decode_live_asr_gamma.pipeline import StreamingASR
+
+    from inkling_duplex.streaming_asr import StreamingAdapter
+
+    return {"streaming_asr": StreamingAdapter(StreamingASR.load(**config))}
+
+
 def options_for(args, arm):
+    streaming = getattr(args, "streaming_asr", None)
+    if streaming and arm == "v5":
+        raise ValueError("The v5 baseline cannot use gamma word alignment")
     if args.endpoint not in ENDPOINTS:
         raise ValueError("Unknown endpoint")
     if args.endpoint in TARGETS and arm == "v5":
@@ -263,7 +297,7 @@ def options_for(args, arm):
         "event_head": str(args.event_head) if wants_events else None,
         "word_focus": str(args.word_focus) if wants_focus else None,
         "word_timing": str(args.word_timing)
-        if arm in ("aligned-focus", "bundle") and args.word_timing
+        if arm in ("aligned-focus", "bundle") and args.word_timing and not streaming
         else None,
         "planner_checkpoint": str(args.check_head) if arm == "check-hidden" else None,
         **ENDPOINTS[args.endpoint],
@@ -275,6 +309,7 @@ def run(args):
     if len(set(args.arms)) != len(args.arms):
         raise ValueError("Duplicate arms would overwrite the matched audio")
     profiles = {arm: options_for(args, arm) for arm in args.arms}
+    stream_config = streaming_options(args)
     if args.panel == "pauses":
         from v6_pause_pairs import materialize
 
@@ -325,6 +360,7 @@ def run(args):
                 args.url,
                 log,
                 components,
+                **streaming_arguments(stream_config),
             )
             result = measure(summary, log, timed, styled)
             metadata = {
@@ -337,6 +373,12 @@ def run(args):
             }
             if gate:
                 metadata["adaptive"] = gate.report()
+            if stream_config:
+                metadata["streaming_asr"] = args.streaming_asr
+                metadata["asr_alignment"] = str(stream_config["head_path"])
+                result["streaming_asr"] = args.streaming_asr
+                result["streaming_counts"] = summary["latency"]["streaming_asr"]
+                result["offline_calls"] = summary["latency"]["asr_calls"]
             log.with_suffix(".trace.json").write_text(
                 json.dumps(
                     metadata
@@ -399,6 +441,7 @@ if __name__ == "__main__":
     parser.add_argument("--check-head", type=Path)
     parser.add_argument("--word-focus", type=Path)
     parser.add_argument("--word-timing", type=Path)
+    parser.add_argument("--streaming-asr", choices=STREAM_MODES)
     parser.add_argument("--event-head", type=Path)
     parser.add_argument("--endpoint", choices=tuple(ENDPOINTS), default="energy")
     parser.add_argument("--append-prefill", action="store_true")
