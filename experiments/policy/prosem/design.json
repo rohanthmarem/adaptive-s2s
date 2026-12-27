@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "scope": "offline_audio_only_non_neural_intent_comparator",
+  "source_plan": "experiments/encoder_v6/prosem_plan.json",
+  "source_integrity": "committed_prosem_audio_json_frame_sha256_each_authorized_partition",
+  "classes": ["s", "yn", "wh", "rq", "c", "r", "rc"],
+  "directions": [
+    {"train_and_select": "FEMALE", "test": "MALE"},
+    {"train_and_select": "MALE", "test": "FEMALE"}
+  ],
+  "endpoint": "complete_clip_padded_to_80ms_tick_20ms_channels",
+  "allowed_input_columns": {
+    "32": "causal_relative_level",
+    "33": "semitones_over_160_hz_divided_by_nine",
+    "36": "voicing",
+    "37": "periodicity",
+    "38": "spectral_tilt",
+    "40": "energy_activity"
+  },
+  "excluded_from_predictors": [
+    "key_order",
+    "reader_metadata",
+    "wording",
+    "filename",
+    "group_membership",
+    "candidate_label_subsets",
+    "mel_bands",
+    "other_utterances_from_test_reader",
+    "test_reader_statistics"
+  ],
+  "views": {
+    "selected": ["length", "envelope", "onset", "ending", "global_pitch", "accents", "quality"],
+    "duration": ["length"],
+    "no_pitch": ["length", "envelope"],
+    "initial": ["onset"],
+    "final": ["ending"],
+    "pitch": ["onset", "ending", "global_pitch"]
+  },
+  "features": {
+    "length": "log_padded_duration_seconds",
+    "envelope": "relative_intensity_activity_gaps_and_peak_spacing_only_columns_32_and_40",
+    "onset": "first_25_frames_from_first_voiced_frame_local_pitch_center_and_range",
+    "ending": "last_25_frames_back_from_last_voiced_frame_local_pitch_center_and_range",
+    "global_pitch": "semitone_trajectory_and_differences_on_voiced_and_elapsed_clocks",
+    "accents": "relative_f0_at_early_and_late_intensity_peaks_no_assumed_word_alignment",
+    "quality": "voiced_periodicity_and_tilt_relative_to_clip_voiced_medians",
+    "octave_spikes": "isolated_deviation_over_8_semitones_neighbors_within_3_semitones_and_120ms",
+    "missing_voice": "zero_centered_flat_pitch_and_empty_voicing_support_never_exclude",
+    "normalizer": "per_utterance_or_window_centering_then_source_train_mean_sd_only_clip_5",
+    "view_weights": "equal_expected_squared_distance_per_active_view_duration_quarter_weight_when_combined",
+    "held_prediction": "single_recording_per_call_no_cross_utterance_adaptation"
+  },
+  "recipe_order": ["kernel", "balanced", "forest", "blend"],
+  "kernel": "exp_minus_half_squared_distance_plus_one_tenth_linear_dot_product",
+  "kernel_settings": {
+    "kernel": [0.35, 0.5],
+    "balanced": [0.8, 1.0]
+  },
+  "kernel_parameters": ["ridge_penalty", "inverse_count_exponent_normalize_sample_weight_mean_to_one"],
+  "kernel_target": "seven_class_one_hot",
+  "tree_seed": 271229,
+  "trees": {
+    "algorithm": "ExtraTreesClassifier",
+    "n_estimators": 192,
+    "class_weight": "balanced",
+    "min_samples_leaf": 3,
+    "max_depth": 64,
+    "max_features": "sqrt",
+    "bootstrap": false,
+    "n_jobs": 1
+  },
+  "blend": {"kernel": 0.25, "balanced": 0.25, "forest": 0.5},
+  "logits": "float32_four_times_raw_one_hot_regression_or_tree_vote_not_calibrated_probabilities",
+  "selection": {
+    "independent_per_source_reader_and_view": true,
+    "dev_priority": ["seven_class_macro_f1", "all_unordered_pair_concordance", "first_recipe"],
+    "use_groups": "validation_and_metrics_only",
+    "refit_dev": false,
+    "release": "commit_model_and_dev_prediction_fingerprints_before_test_input_release"
+  },
+  "independent_metrics": {
+    "primary": "both_readings_correct_under_unrestricted_seven_way_argmax_for_each_unordered_pair",
+    "order": "within_pair_logit_difference_of_differences_greater_than_zero_half_for_ties",
+    "conditional": "both_strictly_correct_when_restricted_to_the_pair_after_inference",
+    "exchange": "swap_the_final_scores_between_two_readings_of_one_script",
+    "macro_f1": "mean_over_all_seven_classes_zero_for_zero_denominator",
+    "within_tick": "absolute_length_difference_at_most_four_20ms_frames",
+    "paired_difference": "paired_resample_sorted_predicate_ids_with_both_readers_intact_micro_pairs_10000_numpy_default_rng_draws_seed_93101_percentile_95",
+    "tie_in_argmax": "first_class_in_registered_order",
+    "all_readings": "every_intent_correct_in_each_group_of_two_to_four_readings",
+    "slices": "all_observed_pairs_including_yn_wh",
+    "limitations": ["two_acted_readers", "no_listener_judgments", "no_language_generalization_estimate"]
+  },
+  "sources": {
+    "dataset": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "citation": "Cho, Cho, Kang and Kim, ICPhS 2019",
+    "intent_and_pitch_example": "https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_3951.pdf",
+    "within_question_contrast": "https://benjamins.com/catalog/kl.00014.yun",
+    "different_task_same_words": "https://aclanthology.org/2024.findings-eacl.46/"
+  }
+}
