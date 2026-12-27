@@ -10,7 +10,7 @@ if __package__:
     from .v6_adaptation_charts import adapted, deployed, depth as depth_charts
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
-    from .v6_language_charts import intonation, italian_probes, translations
+    from .v6_language_charts import apple_decode, intonation, italian_probes, translations
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -18,7 +18,7 @@ else:
     from v6_adaptation_charts import adapted, deployed, depth as depth_charts
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
-    from v6_language_charts import intonation, italian_probes, translations
+    from v6_language_charts import apple_decode, intonation, italian_probes, translations
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2425,7 +2425,7 @@ def live_pause(data):
 SUITES = {
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
-    "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words"),
+    "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian", "depth_clock", "depth_deployed"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
@@ -2609,6 +2609,12 @@ def panels():
             if doc["locks"][study] != hashlib.sha256(lock.read_bytes()).hexdigest():
                 raise ValueError("Unverified translation receipt")
         result.extend(translations(doc))
+    if (ROOT / "apple_threads_dev.json").is_file():
+        first, second = read("apple_dev"), read("apple_threads_dev")
+        for key, sha in (("apple_plan", first["stamp"]["plan"]), ("apple_threads_plan", second["settings"]["protocol"])):
+            if sha != hashlib.sha256((ROOT / f"{key}.json").read_bytes()).hexdigest():
+                raise ValueError("Unverified Apple benchmark protocol")
+        result.extend(apple_decode(first, second))
     actions = ROOT.parent / "policy/iud/score.json"
     if actions.is_file():
         result.extend(instruction_panels(json.loads(actions.read_bytes())))

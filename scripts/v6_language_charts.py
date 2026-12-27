@@ -313,3 +313,84 @@ def translations(doc):
             reference="randomized",
         ),
     ]
+
+
+def apple_decode(original, other):
+    if (
+        other["original"] != original["blocks"]
+        or original["stamp"] != other["stamp"]
+        or len(set(original["blocks"] + other["blocks"])) != 8
+        or other["passed"] != (original["result"]["passed"] and other["result"]["passed"])
+        or original["result"]
+        != {k: v for k, v in other["original_result"].items() if k != "lost_reference"}
+    ):
+        raise ValueError("Inconsistent replay settings")
+    speed, agreement = [], []
+    fields = ("same_tokens", "same_first", "same_stop", "same_text")
+    for i, doc in enumerate((original, other), 1):
+        result = doc["result"]
+        n = result["pairs"]
+        groups = result["by_arm"]
+        times = result["all"]
+        if (
+            n != 32
+            or times["count"] != n
+            or set(groups) != {"audio", "zero", "swapped", "text"}
+            or any(g["pairs"] != 8 for g in groups.values())
+            or any(any(not 0 <= g[k] <= 8 for k in fields) for g in groups.values())
+            or any(result[k] != sum(g[k] for g in groups.values()) for k in fields)
+            or result["matching"]["count"] != result["same_tokens"]
+            or any(
+                not 0 <= times[metric]["faster"] <= n
+                or any(
+                    not isfinite(times[metric][key]) or times[metric][key] <= 0
+                    for key in ("torch", "mlx", "ratio", "mean_ratio")
+                )
+                for metric in ("full_s", "first_s", "cpu_s")
+            )
+            or result["passed"]
+            != (
+                result["stable"]
+                and result["same_tokens"] >= 31
+                and result["new_unfinished"] == 0
+                and times["full_s"]["ratio"] < 0.6
+            )
+        ):
+            raise ValueError("Invalid paired Apple result")
+        for backend, title in (
+            ("torch", f"CPU · {i} thread" + ("s" if i == 2 else "")),
+            ("mlx", f"MLX · run {i}"),
+        ):
+            speed.append(
+                entry(
+                    backend + str(i),
+                    title,
+                    [times[k][backend] * 1000 for k in ("full_s", "first_s", "cpu_s")],
+                    f"{n} prompts · 2 orders",
+                )
+            )
+        agreement.append(
+            entry(
+                "run" + str(i),
+                f"Run {i}",
+                [result[k] / n for k in fields],
+                f"{result['same_tokens']}/{n} complete sequences",
+            )
+        )
+    return [
+        panel(
+            "apple_wall",
+            "Generation",
+            speed,
+            ["Full call ↓", "First token ↓", "CPU time ↓"],
+            "ms",
+            "torch1",
+        ),
+        panel(
+            "apple_tokens",
+            "Agreement",
+            agreement,
+            ["All tokens", "First token", "Stop", "Text"],
+            reference="run1",
+        ),
+    ]

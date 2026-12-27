@@ -103,3 +103,38 @@ def test_translation_rejects_inconsistent_counts_and_controls(mutant):
         doc["speakers"]["MALE"]["continued"]["phrases"] -= 1
     with pytest.raises(ValueError):
         charts.translations(doc)
+
+
+def test_two_independent_cpu_limits_and_all_prompts():
+    import json
+    from copy import deepcopy
+    from pathlib import Path
+
+    import pytest
+
+    from scripts.v6_language_charts import apple_decode
+
+    root = Path("experiments/encoder_v6")
+    original = json.loads((root / "apple_dev.json").read_bytes())
+    other = json.loads((root / "apple_threads_dev.json").read_bytes())
+    speed, match = apple_decode(original, other)
+    assert speed["unit"] == "ms"
+    assert match["unit"] == "percent"
+    assert len(speed["rows"]) == 4
+    assert speed["rows"][0]["values"][0] == 1000 * original["result"]["all"]["full_s"]["torch"]
+    assert speed["rows"][2]["values"][0] == 1000 * other["result"]["all"]["full_s"]["torch"]
+    assert match["rows"][0]["values"][0] == original["result"]["same_tokens"] / 32
+    assert match["rows"][1]["values"][0] == other["result"]["same_tokens"] / 32
+    for mutate in (
+        lambda x: x["original"].pop(),
+        lambda x: x["result"].update(same_tokens=1),
+        lambda x: x["result"]["all"]["full_s"].update(torch=0),
+        lambda x: x["result"]["by_arm"]["audio"].update(pairs=10),
+        lambda x: x["result"]["all"].update(count=31),
+        lambda x: x["result"].update(passed=not x["result"]["passed"]),
+        lambda x: x["result"]["all"]["cpu_s"].update(mlx=float("inf")),
+    ):
+        trial = deepcopy(other)
+        mutate(trial)
+        with pytest.raises(ValueError):
+            apple_decode(original, trial)
