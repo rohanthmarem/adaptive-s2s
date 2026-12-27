@@ -1,0 +1,94 @@
+{
+  "stage": "synthetic_before_forecast_delivery",
+  "recorded_utc": "2026-12-27 05:08:53 UTC",
+  "protocol": "043c2ede381c271ea7697dee929534b396ce082a",
+  "implementation": "f3ebbf584d82922bf1670baca1e3a499e2ab9a94",
+  "sha256": {
+    "scripts/v6_warning_transfer.py": "3a57418a1ade33f3e368856b5b194aa0cc497eeda90957ed4dcfa092c8688a4e",
+    "scripts/run_v6_warning_transfer.py": "e7fc98bdba758ea3428de5a6fc28abe32495712610f50ccd7dce7ce8acf7f602",
+    "tests/test_v6_warning_transfer.py": "50d2ee3569d9132c53070e700418753adfbe5a3935ba8faa17b7e0ae63d0cb9f",
+    "experiments/encoder_v6/warning_transfer_plan.json": "7d6a65142241d6cfc0a15c0a3bda58208078347986ae7010a1b884d19cf95db5",
+    "experiments/encoder_v6/warning_reply_design.json": "47ad19590ad7165aa0abb246a2dfc5e3595ba5390b7b3411d8c0f7e7f2f43ffc"
+  },
+  "data": {
+    "original_study_modified": false,
+    "real_new_forecasts": 0,
+    "new_real_labels": 0,
+    "live_wiring": false,
+    "synthetic_calls": 299,
+    "synthetic_days": 7,
+    "synthetic_raw_rows": 4832,
+    "synthetic_selected_rows": 4748,
+    "bootstrap_draws": 10000
+  },
+  "verification": {
+    "executed": "WARNING_FULL_SYNTHETIC=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/run_v6_warning_transfer.py test",
+    "passed": 11,
+    "skipped": 0,
+    "guard": {
+      "start_utc": "2026-12-27T05:06:22+00:00",
+      "stage": "test",
+      "initial": {
+        "available_gib": 11.708221435546875,
+        "free_mib": 1526.4375,
+        "pressure": 1,
+        "swapouts": 44879683
+      },
+      "combined_mib_limit": 155,
+      "combined_peak_mib": 133.6875,
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "end_utc": "2026-12-27T05:06:32+00:00",
+      "duration_s": 9.76168,
+      "exit": 0
+    },
+    "synthetic_study_verify_identical": true,
+    "swapping_arms_reverses_paired_differences": true,
+    "synthetic_replacement_join": "fixture_with_real_corpus_reader_disabled",
+    "original_control_source_digest_parity": true,
+    "preference_score_algebra_cases": 36,
+    "ruff": [
+      "format_check_pass",
+      "lint_pass"
+    ],
+    "agentkit_verify": "command_not_found"
+  },
+  "handoff": {
+    "future_input_directory": "out/encoder_v6/lego",
+    "manifest": {
+      "index": "8224d45a8184ed73b840a1b0955977e94f59cc9af135e059a1a93d65e821f555",
+      "predictions": {
+        "continued": "SHA256(continued.npz)",
+        "wide": "SHA256(wide.npz)"
+      },
+      "sources": {
+        "fit_continued.pt": "SHA256(continued_checkpoint)",
+        "fit_wide.pt": "SHA256(wide_checkpoint)"
+      }
+    },
+    "forecast_columns": [
+      "valence",
+      "activation",
+      "dominance"
+    ],
+    "required_steps": [
+      "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/run_v6_warning_transfer.py lock MANIFEST",
+      "git add -- experiments/encoder_v6/warning_transfer_lock.json",
+      "git commit --only -m 'Lock paired warning inputs' -- experiments/encoder_v6/warning_transfer_lock.json",
+      "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/run_v6_warning_transfer.py study",
+      "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/run_v6_warning_transfer.py verify"
+    ],
+    "results": "experiments/encoder_v6/warning_transfer_results.json",
+    "status": "unrun_requires_both_sealed_forecasts_and_separate_cpu_clearance"
+  },
+  "interpretation": {
+    "primary": "mean_call_Brier_continued_minus_wide",
+    "positive": "wide_improves",
+    "contrast": "paired_call_mean_of_lag_minus_current_wide_minus_continued",
+    "calibration": "equal_call_weighted_fixed_bin_absolute_error_no_refit",
+    "utility": "TP_minus_half_FP_per_100_call_weighted_scored_turns_plus_censoring_bounds",
+    "calls": "distinct_call_ids_not_verified_distinct_speakers",
+    "posthoc": true,
+    "model_selection": false
+  }
+}
