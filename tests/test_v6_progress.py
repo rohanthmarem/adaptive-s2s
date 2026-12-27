@@ -517,3 +517,17 @@ def test_pitch_secondary_stays_distinct_from_the_original_measurement(report):
     data["results"]["level"]["both"]["n"]=47
     with pytest.raises(ValueError):
         report.secondary_pitch(data)
+
+
+def test_held_actors_and_listener_choices_have_separate_heads(report):
+    raw=report.read("affect_test")
+    test,gains,listeners=report.held_affect(raw)
+    assert test["rows"][0]["values"][0]==raw["mean"]["accuracy"][raw["primary"]]
+    assert listeners["rows"][0]["values"][0]==raw["perceived"]["accuracy"][raw["primary"]+"_balanced"]
+    assert gains["unit"]=="pp"
+    for r in gains["rows"]:
+        assert r["values"][0]==raw["mean"]["comparisons"][r["id"]]["delta"]
+        assert r["intervals"][0]==raw["mean"]["comparisons"][r["id"]]["ci95"]
+    raw["listener_controls"]["v5_calibrated"]["accuracy"]=0.0
+    with pytest.raises(ValueError):
+        report.held_affect(raw)

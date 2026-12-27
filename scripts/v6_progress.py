@@ -776,6 +776,43 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def held_affect(doc):
+    selected = doc["primary"]
+    labels = {
+        selected: "9.77M · selected", "v5_raw": "v5 · raw", "v5_calibrated": "v5 · live",
+        "causal": "v5 · linear", "emotion2vec": "emotion2vec · linear", "labels_medium_29": "9.77M · labels only",
+        "medium232_29": "9.77M · original", "resume_medium232_29": "9.77M · continued",
+        "rehearse157_29": "9.77M · 157 h", "v5_balanced": "v5 · refitted", "v5_heard": "v5 · listener fit",
+    }
+    panels = [doc["mean"], *(doc["acted"][k] for k in ("cremad", "ravdess", "cremad_agreed"))]
+    actors, gains, votes = [], [], []
+    for key, label in labels.items():
+        if key in doc["mean"]["accuracy"]:
+            actors.append(row(key, [a["accuracy"][key] for a in panels],
+                              [a["ci95"][key] for a in panels], label=label))
+            actors[-1]["control"] = key != selected
+            if key != selected:
+                comparisons = [a["comparisons"][key] for a in panels]
+                gains.append(row(key, [a["delta"] for a in comparisons], [a["ci95"] for a in comparisons],
+                                 label=label, signed=True))
+        source = doc["listener"].get(key) or doc["listener_controls"].get(key)
+        if source:
+            tag = key + "_balanced" if key in doc["listener"] else key
+            if (source["accuracy"] != doc["perceived"]["accuracy"][tag]
+                    or source["n"] != doc["perceived"]["n"] or source["n"] != 991):
+                raise ValueError("Mismatched listener estimates")
+            values = [source[k] for k in ("accuracy", "nonneutral_recall", "neutral_false_positive")]
+            votes.append(row(key, values, label=label))
+            votes[-1]["control"] = key != selected
+    metrics = ["Mean accuracy", "CREMA-D", "RAVDESS", "CREMA-D agreed"]
+    return [
+        {"id": "affect_test", "label": "Two-corpus test", "rows": actors, "metrics": metrics, "baseline": "v5_raw"},
+        {"id": "affect_gains", "label": "Paired gains", "rows": gains, "metrics": metrics, "unit": "pp"},
+        {"id": "heard_test", "label": "Listener votes", "rows": votes, "baseline": "v5_calibrated",
+         "metrics": ["Accuracy", "Non-neutral recall", "Neutral false alarms ↓"]},
+    ]
+
+
 def fine_section():
     report = read("development")
     if report["phase"] != "development":
@@ -1275,7 +1312,7 @@ def packed_section(doc):
 
 
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
     "Conversation": ("turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
@@ -1348,6 +1385,8 @@ def panels():
     waveform = ROOT.parent / "synthesis" / "focus_waveform.json"
     if waveform.exists():
         result.append(secondary_pitch(json.loads(waveform.read_bytes())))
+    if (ROOT / "affect_test.json").exists():
+        result.extend(held_affect(read("affect_test")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

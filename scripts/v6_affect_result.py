@@ -79,6 +79,7 @@ def paired_summary(data, primary, controls, rng):
         "accuracy": scores,
         "correct": {k: int(h.sum()) for k, h in hits.items()},
         "primary_ci95": interval(draws[primary]),
+        "ci95": {k: interval(v) for k, v in draws.items()},
         "comparisons": differences,
     }, draws
 
@@ -91,6 +92,7 @@ def average(parts, primary):
     return {
         "accuracy": scores,
         "primary_ci95": interval(draws[primary]),
+        "ci95": {k: interval(v) for k, v in draws.items()},
         "comparisons": compare(scores, draws, primary),
     }
 
@@ -200,6 +202,10 @@ def report():
         "acted": {k: p[0] for k, p in parts.items()},
         "mean": average([parts[k] for k in CORPORA], primary),
         "perceived": heard,
+        "listener_controls": {
+            k: source[k]["cremad"]["listener_majority"]
+            for k in ("v5_calibrated", "v5_balanced", "v5_heard")
+        },
         "listener": {
             k: v["calibrated"]["cremad"]["listener_majority"]
             for k, v in source["runs"].items()
