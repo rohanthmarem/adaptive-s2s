@@ -1,0 +1,81 @@
+{
+  "arm": "keep_original_sentence_priority_and_veto_only_first_soft_breaks",
+  "beyond_floor": "any_at_risk_gap_not_certified_irremovable_no_optimality_claim",
+  "bound": "at_four_more_completed_words_revert_to_original_if_no_existing_safe_break",
+  "caps": [
+    0,
+    4
+  ],
+  "code": {
+    "scripts/utterance_boundary/fresh.py": "4e4d70dfac851bb3f7ae6fa8fe462e23c3c12611bfcac5273b79be15dab751ce",
+    "scripts/utterance_boundary/soft.py": "543968586cf0be32052b8f25c6bd070f927d5783df8a3bb8127349114eb07e71",
+    "scripts/utterance_boundary/stream_only.py": "8bb6edb523c47479a9a4254b06b41fe955d116d3e54709bf458cbcf503013b2e",
+    "tests/test_utterance_boundary_stream_only.py": "37e1622ae83f2cab7a53636f26279b05f43a466de1ea34b9df25fc5c6104f18e"
+  },
+  "independent": {
+    "arms": [
+      "current",
+      "soft"
+    ],
+    "clean": "no_normalized_whole_paragraph_or_constituent_sentence_previously_evaluated",
+    "first_steps": "first_confirmed_phrase_or_flush_in_input_events",
+    "labels": "sentence_annotations_as_in_recall_protocol",
+    "primary": "per_source_clean_paragraphs_pieces_cap_zero_all_marked_sentence_breaks_and_false_terminal_gaps",
+    "proxy_alignment": "only_directly_adjacent_UD_surface_forms_separated_by_whitespace_exact_text_alignment",
+    "proxy_scope": "syntactic_link_crossings_are_not_golden_speech_errors",
+    "secondary": "cap_four_and_alternative_chunk_schedules",
+    "seen": "other_document_disjoint_paragraphs_retained_as_separate_descriptive_stratum",
+    "sources": {
+      "ewt": [
+        "https://raw.githubusercontent.com/UniversalDependencies/UD_English-EWT/r2.17/en_ewt-ud-dev.conllu",
+        "de507882611c54f19934f9a65d654b37f55a5c315da1794b9f13348b28b39c12"
+      ],
+      "gum": [
+        "https://raw.githubusercontent.com/UniversalDependencies/UD_English-GUM/r2.17/en_gum-ud-dev.conllu",
+        "3d82f594c1945994230f6376ef5f7251954764e692fb063cddf4f698ee286f91"
+      ]
+    },
+    "syntax_proxy": [
+      "fixed",
+      "flat",
+      "goeswith",
+      "nummod",
+      "compound_PROPN_PROPN"
+    ],
+    "unaligned": "retain_sentence_metrics_skip_only_the_syntax_proxy_for_the_unaligned_sentence",
+    "validation": "UD_r2.17_dev_exclude_all_previous_test_document_and_sentence_ids"
+  },
+  "irremovable": "hard_space_with_lexical_whitespace_words_on_both_sides_for_any_verbatim_whitespace_partition",
+  "irremovable_scope": "effective_model_input_call_boundaries_only_no_audio_or_playback_inference",
+  "missing_counter": 0,
+  "parent": [
+    "81dbe89f45400f328641bad2ddac4bd8796128207e62f8e939ba7b5d944f5afd",
+    "fb8729bf534557d13149adaaa747b30eeaf43443a2a8abdd4f9c67f1f285690a",
+    "e7047a18bad2033e9de8f896141ba5865b9689fb30a055b85469a4cd1e646603"
+  ],
+  "renderer": "unchanged_legacy_SENTENCE_GAP_with_lexical_filter",
+  "retrospective": {
+    "arms": [
+      "current",
+      "soft",
+      "broad",
+      "end_only"
+    ],
+    "guesses": "count_each_preview_start_and_exact_reuse",
+    "risk": "utterances_with_any_hit_over_original_schedules_plus_distinct_offsets_per_case",
+    "sources": [
+      "development",
+      "dialogue",
+      "decoder"
+    ],
+    "status": "in_sample_only_existing_labels_unmodified",
+    "timings": "decoder_original_ms_other_input_events_only"
+  },
+  "schedules": [
+    "characters",
+    "pieces",
+    "bursts",
+    "whole"
+  ],
+  "tuning": "none_after_lock"
+}
