@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "article": "https://doi.org/10.1371/journal.pone.0196391",
+  "study": "legacy_split_new_listener_outcomes",
+  "sources": {
+    "Audio_Speech_Actors_01-24.zip": [
+      "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1",
+      208468073,
+      "5d208e01632cc3e5242106fa2af3273e6dc5239fb8143131979ac74c4aa40657"
+    ],
+    "response_008.xlsx": [
+      "https://doi.org/10.1371/journal.pone.0196391.s008",
+      3035018,
+      "b304b75a1a1a8928be557b0fe6a248c40db193e95e4d5b02073dce8dd034fcee"
+    ],
+    "response_007.xlsx": [
+      "https://doi.org/10.1371/journal.pone.0196391.s007",
+      387156,
+      "c3b53e1e20ef0cf6b72189adda7a66336ce970c01aa9f9945703c57f89178a42"
+    ]
+  },
+  "audio": "CC-BY-NC-SA-4.0",
+  "use": "local_noncommercial_research_no_redistribution",
+  "identity": {
+    "actors": 24,
+    "speech_files": 1440,
+    "channels": "audio_only",
+    "modality": 3,
+    "stimuli": "voice_speech_01",
+    "labels": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "calm",
+      "surprised"
+    ],
+    "filename_to_label": [
+      4,
+      6,
+      3,
+      5,
+      0,
+      2,
+      1,
+      7
+    ],
+    "pcm": "bit_exact_or_stop",
+    "sample_rate": 48000,
+    "sentence_offset": 1,
+    "metadata": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+    "manifest": "4ba8546760619ff9107f7ce6a83223b917c9fe365da91e9889e2794820b20b3f"
+  },
+  "coding": {
+    "category_candidates": [
+      [
+        4,
+        6,
+        3,
+        5,
+        0,
+        2,
+        7,
+        1
+      ],
+      [
+        4,
+        6,
+        3,
+        5,
+        0,
+        2,
+        1,
+        7
+      ]
+    ],
+    "order": [
+      "supplementary_caption",
+      "filename"
+    ],
+    "correctness_options": [
+      "exact_or_neutral_calm",
+      "exact"
+    ],
+    "choice": "per_sheet_train_min_disagreements_vs_provided_correctness_unique_category_map",
+    "audit": "report_held_mismatches_without_changing_categories",
+    "none": 9,
+    "normalization": "per_clip_named_votes_only",
+    "unassigned": "exclude_no_named_vote_from_conditional_metrics_uniform_fallback_for_training_keep_for_all_agreement",
+    "validity_sheet": "Speech_EmoCategory",
+    "retest_sheet": "Spech",
+    "validity_ratings": 10,
+    "retest_presentations": 2,
+    "retest_same_listener": true,
+    "join": "filename",
+    "per_clip_preference": "retain_exact_calm_and_neutral_in_primary"
+  },
+  "splits": {
+    "same_as": "out/causal_prosody_v4/cache/affect_meta.json",
+    "train": [
+      960,
+      16
+    ],
+    "validation": [
+      180,
+      3
+    ],
+    "test": [
+      300,
+      5
+    ],
+    "frozen_before": "unblind_each_stage_predictions",
+    "test_actors": [
+      8,
+      11,
+      12,
+      18,
+      22
+    ],
+    "validation_actors": [
+      7,
+      20,
+      21
+    ]
+  },
+  "stages": {
+    "initial": [
+      "guided_medium232",
+      "joint"
+    ],
+    "capacity": [
+      "continued",
+      "wide"
+    ]
+  },
+  "targets": {
+    "legacy": "cremad_listener_votes_ravdess_0.92_actor_plus_0.08_uniform",
+    "listener": "cremad_listener_votes_ravdess_validity_10",
+    "held_only": [
+      "Time1",
+      "Time2"
+    ]
+  },
+  "arms": {
+    "legacy": "selected_release",
+    "calibration": "same_release_heads_new_validation_targets",
+    "fixed": "same_reader_and_penalty_refit_listener_head_and_calibration",
+    "search": "validation_only_same_reader_grid_refit_listener_head_and_calibration"
+  },
+  "fitting": {
+    "base": "release_plan.json",
+    "pooling": "frozen",
+    "loss": "0.7_perceived_0.3_intended",
+    "dev": "minimum_corpus_mean_blend_ce_first",
+    "pairing": "same_weights_and_tensors_as_parent_except_treatment",
+    "blind": "commit_development_and_prediction_locks_before_test",
+    "rng": 2382
+  },
+  "evaluation": {
+    "primary": "selected_10M_fixed_minus_legacy_on_validity_per_clip_named_vote_cross_entropy",
+    "secondary": [
+      "calibration",
+      "fixed_minus_calibration",
+      "search",
+      "joint",
+      "wide_minus_continued",
+      "unrestricted_actor_accuracy",
+      "published_actor_accuracy_neutral_calm",
+      "individual_raw_agreement",
+      "strict_majority_accuracy",
+      "per_utterance_brier",
+      "expected_brier",
+      "intended_vs_majority_disagreement",
+      "per_class_recall",
+      "crema_listener_ce",
+      "crema_majority",
+      "retest_Time1",
+      "retest_Time2"
+    ],
+    "controls": [
+      "train_prior",
+      "uniform",
+      "intended_smoothing_oracle",
+      "train_confusion_given_intended_oracle",
+      "guided_medium232_29"
+    ],
+    "draws": 10000,
+    "seed": 19476,
+    "cluster": "held_actor",
+    "inference": "all_32_paired_sign_patterns_with_five_actors",
+    "limitations": [
+      "reused_actors_and_utterances",
+      "validity_perception_not_task_response",
+      "retest_repeated_not_independent_ratings",
+      "no_test_based_selection"
+    ]
+  }
+}
