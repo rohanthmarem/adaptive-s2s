@@ -1,0 +1,213 @@
+{
+  "annotation": {
+    "contextual": "same_chunk_as_first_following_nonspace",
+    "contextual_types": [
+      "numeric_terminal",
+      "abbreviation_terminal",
+      "calendar_terminal"
+    ],
+    "immediate": "same_chunk_as_first_whitespace",
+    "indices": "one_based_nonempty_rendered_words",
+    "landmark": "first_clear_pause_after_at_least_two_words_and_before_continuation_when_unambiguous",
+    "lock": "committed_ordered_word_ranges_before_scoring",
+    "method": "single_agent_text_review_after_design_commit_before_system_outputs",
+    "missing_landmark": "retain_row_do_not_impute",
+    "protected": [
+      "title_plus_name",
+      "spaced_or_compact_initials",
+      "abbreviation_and_lexical_complement",
+      "numeric_date_price_time_quantity_or_identifier",
+      "paired_quote_or_parenthesis",
+      "interior_of_url_or_compound_token"
+    ],
+    "protected_failure": "normalized_end_offset_strictly_inside_interval"
+  },
+  "candidate": "bounded_orthographic_context_shared_with_Kokoro_sentence_filter",
+  "cap_fallback": "last_safe_gap_at_or_before_cap_after_at_least_two_words_otherwise_extend",
+  "caps": [
+    0,
+    4
+  ],
+  "code": {
+    "scripts/utterance_boundary/__main__.py": "abb948d427a7d2d5edc51e3524df891fb2886b0b05c79b02fd21f6591bd4341f",
+    "scripts/utterance_boundary/candidate.py": "6c5fc4dd84216fcaee62b762e8e71c87cc7eaabe8460283413c6e301b2fe6ac9",
+    "scripts/utterance_boundary/controls.py": "616669f8a99c99e266969131b17943aae039b9d650433b1579f6a774c69bd505",
+    "scripts/utterance_boundary/development.py": "be5843b54bf6700d071466884c7088961e5dea6ddb4b8a5738db9256849bd74e",
+    "scripts/utterance_boundary/metrics.py": "d17fc0cd34e184fb97cc0ec21d31ed7b56d4c7ff2fe146373b70c72b79f76070",
+    "scripts/utterance_boundary/replay.py": "3898232e9b705393ba23ef5df0c2d5a8a75a756f99091837aa6ce9cee1fce0b2",
+    "scripts/utterance_boundary/sources.py": "dac506145f99185521f1ca5effc7c5d6e492328c9e97312c33d80a26ff658d63",
+    "src/adaptive_s2s/textutil.py": "62b0b7f656bf61dae04dcb89425277ad4e200e8884240134ed2a09cc34ecc8b9",
+    "src/adaptive_s2s/tts.py": "ff9e2e68ad2220743669d492783647dfa122fa1eb0436eda4a71ec72f978b7cd",
+    "src/inkling_duplex/llm.py": "b59f6429e2da73b5fefea684a0ea9202c9278ad1bf53a5d0faba3f7d6f706578",
+    "src/inkling_duplex/phrases.py": "d93c0fd7f7fdf942b3c044643e8253fe669c26804c4eb17d67dbc7ce50b43422",
+    "tests/test_utterance_boundary.py": "36513441b37e7503dcb31f99e6ed4726181dbe6beacad0247677f040a2fa7e52"
+  },
+  "current": "unmodified_repository_splitter",
+  "default_cap": 0,
+  "development": {
+    "caps": [
+      0,
+      4,
+      2,
+      6
+    ],
+    "file": "d4d5ef71e2373622057679addbbee57133630cd23b7f6fc8f6dcb9c0f43c0367",
+    "n": 282,
+    "order": "2af083b8164b61082539000af120e730662afe1b4245621fdce1616e72658fa8"
+  },
+  "end_only": "all_input_at_flush",
+  "first_min_words": 2,
+  "held": {
+    "eligibility": "at_least_two_speakable_words_no_casefolded_duplicate_or_development_or_trace_overlap",
+    "local_hub_csv": "datasets--ajyy--MELD_audio/snapshots/90175e5207b0f1fb6f3742b3d9036b0fda509086/train.csv",
+    "outcome_unit": "utterance",
+    "projection": [
+      "Utterance",
+      "Dialogue_ID"
+    ],
+    "sample": "fixed_SHA_order_without_replacement_random_first_then_risk_enrichment",
+    "seed": "20261227-110949",
+    "sha256": "4e3907e95e7ad4fd413a5a58d807dee79ebdb0c16b050cd33c3a3ac35ddb9ebf",
+    "strata": [
+      [
+        "random",
+        [
+          40,
+          "."
+        ]
+      ],
+      [
+        "initials",
+        [
+          40,
+          "(?<!\\w)(?:[A-Za-z]\\.){2,}|(?<!\\w)[A-Z]\\.\\s+[A-Z]"
+        ]
+      ],
+      [
+        "titles",
+        [
+          40,
+          "\\b(?:M[a-z]{1,3}|Dr|Prof|Rev|St|Capt|Lt|Gen)\\.\\s+[\\w]"
+        ]
+      ],
+      [
+        "figures",
+        [
+          40,
+          "[$£€¥]|\\d[.,:/-]\\d|\\b[A-Z][a-z]+\\.?\\s+\\d"
+        ]
+      ],
+      [
+        "quotes",
+        [
+          40,
+          "[\"“«(\\x93].*?\\s.*?[\"”»)\\x94]"
+        ]
+      ],
+      [
+        "short_dot",
+        [
+          40,
+          "\\b[A-Za-z]{1,4}\\.\\s+[A-Z]"
+        ]
+      ],
+      [
+        "terminal",
+        [
+          40,
+          "\\S+\\s+\\S+[.!?]\\s+\\S"
+        ]
+      ]
+    ]
+  },
+  "max_enclosed_words": 16,
+  "max_extension_words": 4,
+  "metrics": {
+    "failures": "retain_all_by_source_order_and_deterministic_audit",
+    "latency_proxy": {
+      "bursts": [
+        1,
+        4,
+        2,
+        7,
+        1,
+        3,
+        5,
+        1
+      ],
+      "eos": "one_event_after_text",
+      "pieces": "words_or_individual_punctuation_with_leading_space",
+      "schedules": [
+        "characters",
+        "pieces",
+        "bursts",
+        "whole"
+      ],
+      "unit": "input_events"
+    },
+    "matched": [
+      "emitted_phrase",
+      "after_legacy_gap",
+      "after_shared_gap",
+      "protected_previews",
+      "text_equality",
+      "exact_deadline_gap",
+      "any_first_by_deadline",
+      "chunk_stability",
+      "idempotent_preview",
+      "space_and_flush_equivalence",
+      "cap_overdue",
+      "preview_reuse"
+    ],
+    "measured": {
+      "files": {
+        "q2": [
+          "out/decode/q2-residency/controls-optimized/rows.jsonl",
+          "881df8ffeee46b5836f0f77d1aed41da7c0d2f87085f58b7c7397b142f6cb236"
+        ],
+        "q4": [
+          "out/decode/pieces.jsonl",
+          "00e1026439a485430736e98412aeb13d8a4c6cdc41e1414705833079b68945a5"
+        ]
+      },
+      "first": "first_confirmed_phrase_or_total_s_at_flush",
+      "pairing": "same_140_rows_per_arm_including_repeated_replies",
+      "render": "start_of_last_uninterrupted_exact_preview_else_confirmation",
+      "scope": "token_availability_no_render_playback_or_wall_clock_speedup",
+      "unit": "ms_since_original_decode_start"
+    },
+    "multiplicity": "descriptive_only_no_population_inference",
+    "overhead": "one_warmup_then_five_rotated_interleaved_passes_wall_us_feed_preview_flush",
+    "p95": "nearest_rank",
+    "primary": "utterances_with_any_protected_split_across_all_challenges",
+    "selection": "no_held_tuning"
+  },
+  "mode": "offline_speech_text_only",
+  "one_later": "one_extra_piece_after_current_cut_without_preview",
+  "production_change": false,
+  "python": "3.12.13",
+  "render_audio": false,
+  "renderer": {
+    "check": "tokens_filter_and_call_text_only",
+    "clock": "before_model_create",
+    "legacy": "existing_SENTENCE_GAP",
+    "shared": "veto_unsafe_existing_gaps"
+  },
+  "sources": [
+    "https://www.unicode.org/reports/tr29/tr29-49.html#Sentence_Boundary_Rules",
+    "https://unicode-org.github.io/icu/userguide/boundaryanalysis/",
+    "https://github.com/unicode-org/cldr/blob/main/common/segments/en.xml",
+    "https://www.w3.org/TR/ssml-sayas/",
+    "https://aclanthology.org/2020.findings-emnlp.346/",
+    "https://aclanthology.org/P19-1050/"
+  ],
+  "subsequent_min_words": 8,
+  "systems": [
+    "current",
+    "end_only",
+    "one_later",
+    "veto",
+    "candidate"
+  ],
+  "veto": "current_scan_with_ambiguous_end_and_balanced_double_quote_filter_at_every_cut"
+}
