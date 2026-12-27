@@ -1,0 +1,105 @@
+{
+  "stage": "prospective_external_localization",
+  "data": "Zaion Emotion Dataset",
+  "license": "CC-BY-NC-4.0",
+  "attribution": "Wang et al. Speech Emotion Diarization",
+  "paper": "https://arxiv.org/abs/2306.12991",
+  "source": "https://github.com/BenoitWang/Speech_Emotion_Diarization",
+  "revision": "bd304d3da45f270fb784fcd18649eb309d0aa37e",
+  "sha256": "6ee6bb46864ae9ce54ae670344f97628b0a7f41d634f58b196d4f932d92c5aa9",
+  "usage": "noncommercial_local_classification_only",
+  "test": {
+    "utterances": 180,
+    "reported_speakers": 73,
+    "event_count": 1,
+    "labels": [
+      "neutral",
+      "angry",
+      "happy",
+      "sad"
+    ],
+    "access_after": "freeze_model_and_development_rank",
+    "excluded_inputs": [
+      "transcript",
+      "event_boundaries",
+      "speaker",
+      "class_proportion",
+      "clip_total_duration"
+    ]
+  },
+  "benchmark": {
+    "metric": "mean_per_utterance_EDER",
+    "denominator": "reference_seconds",
+    "reported_wavlm_large": 0.302,
+    "reported_sd": 0.016,
+    "seeds": 5,
+    "same_latency": false
+  },
+  "selection_sha256": "69588ac79f9e360b317bf3f2269b4c5cceaed59b20ad8b7104e2a2ee23486928",
+  "source_encoder": "guided_medium232",
+  "training": {
+    "data": [
+      "cremad",
+      "ravdess"
+    ],
+    "folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "transitions": [
+      "neutral_affect",
+      "affect_neutral",
+      "neutral_affect_neutral",
+      "affect"
+    ],
+    "within_actor": true,
+    "exclude_test": true,
+    "selection_fold": 4,
+    "criterion": "min_equal_corpus_actor_macro_EDER",
+    "test_use": "once_after_freeze"
+  },
+  "clock_ms": 80,
+  "timestamp": "predict_just_completed_tick",
+  "frame_delay_ms_max": 80,
+  "primary": "development_winner_minus_v5_causal_prefix",
+  "required": [
+    "always_neutral",
+    "v5_causal_prefix",
+    "guided_medium232_causal_prefix",
+    "v5_local",
+    "guided_medium232_local",
+    "same_arch_v5_retrained",
+    "duration_only",
+    "raw_retrained",
+    "circular_half_roll",
+    "label_blind_global_one_class"
+  ],
+  "report": [
+    "EDER",
+    "first_tick_neutral_delayed_one",
+    "accuracy_within_event",
+    "accuracy_outside_event",
+    "macro_recall",
+    "per_label_recall",
+    "confusion_seconds",
+    "within_recording_event_AP",
+    "tick_classifier_coverage"
+  ],
+  "inference": {
+    "unit": "dataset_speaker_id",
+    "paired": true,
+    "draws": 10000,
+    "seed": 20261226,
+    "marginal": "mean_per_utterance",
+    "sensitivity": "mean_per_speaker"
+  },
+  "constraints": [
+    "no_tuning_on_ZED",
+    "no_neutral_bias_from_ZED",
+    "same_inputs_and_duration",
+    "no_deletion_after_lock",
+    "retain_first_scores"
+  ]
+}

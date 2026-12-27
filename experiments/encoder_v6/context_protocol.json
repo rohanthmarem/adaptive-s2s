@@ -1,0 +1,59 @@
+{
+  "stage": "post_vab_factorial_diagnostic",
+  "prior": "vocal_affect.json",
+  "trained_on_vab": false,
+  "locked_sources": {
+    "out/causal_prosody_v4/cache/affect_meta.json": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+    "scripts/v6_vab.py": "c5eb384e992868174a20af9c723a2bd05411e439cf01f3b6ba7993202c80ac73",
+    "scripts/v6_final.py": "aa1c6a9786637ee32018f1b11a5927e987e710db18ed92182a5980f4456308a6",
+    "experiments/encoder_v6/affect_selection.json": "69588ac79f9e360b317bf3f2269b4c5cceaed59b20ad8b7104e2a2ee23486928",
+    "experiments/encoder_v6/vab_protocol.json": "88a8c7835d53e7d8212517f45d2f5f7b201f90f6622d6f89c4c6dd6f46a7780d",
+    "experiments/encoder_v6/vocal_affect.json": "76859266112fb6c711cb401ad55c085589c3785c7c3dd8e35907a890a3585166"
+  },
+  "arms": [
+    "guided_medium232"
+  ],
+  "heads": [
+    "live",
+    "actor"
+  ],
+  "seed": 20261226,
+  "draws": 10000,
+  "tick_ms": 80,
+  "block_ticks": 48,
+  "development": {
+    "fold": 4,
+    "corpora": [
+      "cremad",
+      "ravdess"
+    ],
+    "clips": 1328,
+    "sha256": "d3a584ec6e9e8e85edbb43a4228e043ac2c4e3dbd7b862dfa288d018cf3cf6dd",
+    "strategy": "same_actor_and_requested_emotion_permutation_all_utterances",
+    "duration": "full_including_silence",
+    "cluster": "actor",
+    "metric": "mean_per_actor_accuracy_equal_corpora"
+  },
+  "replay": {
+    "dataset": "VocalAffectBench",
+    "cluster": "clip",
+    "metric": "accuracy",
+    "exploratory": true,
+    "verify_original_probability_atol": 2e-05
+  },
+  "interventions": [
+    "reset_acoustics",
+    "reset_encoder",
+    "average_local_probabilities"
+  ],
+  "class_set": "fixed_corpus_inventory",
+  "pooling_weights": "samples",
+  "outcomes": [
+    "top1",
+    "true_class_probability",
+    "neutral_fraction",
+    "recall"
+  ],
+  "primary": "live",
+  "attribution": "mean_over_four_matched_interventions"
+}
