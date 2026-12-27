@@ -1,0 +1,61 @@
+{
+  "stage": "exploratory_after_recording_peaks",
+  "pinned": {
+    "listener_transfer": "fd218e9671f849eec1b8b38065dd5e05984165f446997df19a8f8d21b198ce7e",
+    "listener_focus": "a3e2065274c1dbe35b46d365aebebcf3dbf62a4fd54d121e4d99873d5e9f5408",
+    "listener_calibration": "c5f1f3e86d222fd46ab4ea69b917aa6fdd6f2888c26a8e47df116d0d1385053e",
+    "listener_conversation": "f7ca9d02c41c57e250f8a76fd39a4dcc424a5b859a03aebb66740810451da6e7",
+    "ivie_source": "b7329482962e0459a6681a03ef81f22ef4a7a14773e2c810e45f0d0871fc4fbb"
+  },
+  "runtime": {
+    "focus_cue": "e31905ba30e7a2583f948eb7d71abf509d4babe960e2e13ff929ee1dd76bf7e5",
+    "note_codec": "b52e066ecc14bbd8b922e06c167f4ce337168e89aaf47dd1ef202e17b8489699",
+    "word_focus": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504"
+  },
+  "sources": [
+    "https://zenodo.org/records/10402793",
+    "https://www.phon.ox.ac.uk/files/apps/IViE/guide.html"
+  ],
+  "clock": "IViE_CTC_original_20ms_words",
+  "phrasing": {
+    "native": "word_focus.phrases",
+    "max_words": 32,
+    "max_seconds": 8,
+    "gap_seconds": 0.75,
+    "ranking": "gap_to_runner_up",
+    "abstain": "tie_short_or_unscored"
+  },
+  "primary": {
+    "profile": "conservative",
+    "unit": "native_phrase",
+    "outcome": "word_contains_prominence_mark",
+    "contrast": "same_phrase_timing_top",
+    "report": "hits_and_calls",
+    "weight": "one_per_call",
+    "confidence": "variety_cluster"
+  },
+  "secondary": {
+    "profile": "expanded",
+    "controls": [
+      "expresso",
+      "duration",
+      "timing",
+      "rotated"
+    ],
+    "cap": "one_per_recording_by_local_gap",
+    "ceiling": "any_positive_in_called_phrase",
+    "negative": "called_phrases_without_any_P_marks",
+    "alignment": "clip_marks_to_ctc_words"
+  },
+  "outcome_independent_windows": true,
+  "controls_at_same_calls": true,
+  "clock_policy": "no_active_mask_or_marks_used_in_predictions",
+  "unlabeled": "count_as_misses_and_record_both",
+  "deployment": "opt_in_notes_only",
+  "bootstrap": {
+    "cluster": "variety",
+    "seed": 20261227,
+    "draws": 10000
+  },
+  "do_not_tune": true
+}
