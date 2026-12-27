@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -103,19 +104,19 @@ def run_fold(features, weights, y, indices, epochs):
         order = train[torch.randperm(len(train), device=y.device)]
         for batch in order.split(128):
             optimizer.zero_grad(set_to_none=True)
-            loss = F.cross_entropy(model(features[batch], weights[batch]), y[batch])
+            loss = F.cross_entropy(model(features[batch].float(), weights[batch]), y[batch])
             loss.backward()
             optimizer.step()
         schedule.step()
         model.eval()
         with torch.inference_mode():
-            logits = model(features[valid], weights[valid])
+            logits = model(features[valid].float(), weights[valid])
             correct = int((logits.argmax(1) == y[valid]).sum().item())
             if best is None or correct > best[0]:
                 best = correct, epoch, copy.deepcopy(model.state_dict())
     model.load_state_dict(best[2])
     with torch.inference_mode():
-        logits = model(features[test], weights[test])
+        logits = model(features[test].float(), weights[test])
         if not logits.isfinite().all():
             raise ValueError("Non-finite held-out logits")
         prediction = logits.argmax(1).cpu().numpy()
@@ -129,7 +130,7 @@ def build_features(args, rows, ids, frames, reference):
     fingerprint = WEIGHTS if not path else digest(path)
     mode = "emotion2vec_base"
     if path:
-        ckpt = torch.load(path, weights_only=True, map_location="cpu")
+        ckpt = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
         mode = require_independent(ckpt, path.with_suffix(".json"))
     clip_hash = hashlib.sha256(json.dumps([r["id"] for r in rows]).encode()).hexdigest()
     key = f"{mode}_{fingerprint[:16]}_{clip_hash[:16]}"
@@ -174,19 +175,33 @@ def run(args, *, fold_seed=None, destination=None):
     model_id = data["source"] if not args.encoder else f"{args.encoder.parent.name}_{args.encoder.stem}"
     seed = PROTOCOL["paper_style"]["seed"] if fold_seed is None else fold_seed
     torch.manual_seed(42)
-    x = data.pop("x").to(device=args.device, dtype=torch.float32)
+    resume = getattr(args, "resume_folds", False)
+    x = data.pop("x")
+    if not resume:
+        x = x.to(device=args.device, dtype=torch.float32)
+    elif args.device != "cpu":
+        raise ValueError("Resumption is only available on CPU")
     length = data["lengths"]
     mask = torch.arange(x.shape[1])[None] < length[:, None]
     weights = (mask.float() / length[:, None]).to(args.device)
     y = torch.tensor([r["label_idx"] for r in rows], device=args.device)
     results, predicted = [], np.full(len(rows), -1)
+    if resume:
+        from v6_resume import execute, study
+        identity = study(Path(__file__), data["fingerprint"], x, weights, y, args.epochs, seed)
+        mode = "speaker" if args.by_speaker else "clip"
+        folder = (destination or args.out) / "partials" / f"{model_id}_{mode}_{seed}_{args.epochs}"
     start = time.perf_counter()
     folds = speaker_folds(speakers, seed) if args.by_speaker else clip_folds(len(y), seed)
     for number, split in enumerate(folds):
         train, _, test = split
         if len(np.unique(np.concatenate(split))) != len(rows) or np.any(predicted[test] >= 0):
             raise ValueError("Invalid clip folds")
-        report, pred = run_fold(x, weights, y, split, args.epochs)
+        if resume:
+            fit = partial(run_fold, x, weights, y, split, args.epochs)
+            report, pred = execute(folder / str(number), identity, split, fit)
+        else:
+            report, pred = run_fold(x, weights, y, split, args.epochs)
         predicted[test] = pred
         report.update(shared_speakers=len(set(speakers[train]) & set(speakers[test])))
         print(model_id, number + 1, round(report["WA"], 4), report["best_epoch"], round(time.perf_counter() - start, 2), flush=True)
@@ -214,6 +229,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=WORK / "paper")
     parser.add_argument("--device", default="cpu", choices=["cpu", "mps", "cuda"])
     parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--resume-folds", action="store_true")
     parser.add_argument("--extract-only", action="store_true")
     parser.add_argument("--by-speaker", action="store_true")
     torch.set_num_threads(1)

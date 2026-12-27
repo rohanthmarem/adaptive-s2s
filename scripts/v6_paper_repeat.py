@@ -45,13 +45,13 @@ def read(name, mode, seed):
         return None
     result = validate(path, name, mode, fold_seed=seed)
     run_name = name.removesuffix("_pretrained")
-    if run_name in GROWTH["variants"] or run_name in CONTINUATION["continuation"]["runs"]:
-        if result[0]["fingerprint"] != verified_identity(WORK / run_name):
-            raise ValueError("Unmatched continuation fingerprint")
+    continuation = run_name in GROWTH["variants"] or run_name in CONTINUATION["continuation"]["runs"]
+    if continuation and result[0]["fingerprint"] != verified_identity(WORK / run_name):
+        raise ValueError("Unmatched continuation fingerprint")
     return result
 
 
-def repeat(model):
+def repeat(model, *, resume_folds=False):
     encoder = None if model == REFERENCE else WORK / model.removesuffix("_pretrained") / "pretrained.pt"
     expected = digest(encoder) if encoder else WEIGHTS
     for seed in SEEDS:
@@ -60,7 +60,8 @@ def repeat(model):
             if cached is None:
                 print(model, mode, seed, flush=True)
                 args = argparse.Namespace(encoder=encoder, out=ROOT, device="cpu", extract_only=False,
-                                          by_speaker=mode == "speaker", epochs=SPEC["epochs"])
+                                          by_speaker=mode == "speaker", epochs=SPEC["epochs"],
+                                          resume_folds=resume_folds)
                 run(args, fold_seed=seed, destination=folder(seed))
                 cached = read(model, mode, seed)
             if cached[0]["fingerprint"] != expected:
@@ -125,6 +126,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("names", nargs="+", choices=[REFERENCE, *SPEC["candidates"], *sorted(MATCHED)])
     cli.add_argument("--out", type=Path)
+    cli.add_argument("--resume-folds", action="store_true")
     args = cli.parse_args()
     torch.set_num_threads(1)
     if args.out:
@@ -141,4 +143,4 @@ if __name__ == "__main__":
         args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     else:
         for name in args.names:
-            repeat(name)
+            repeat(name, resume_folds=args.resume_folds)
