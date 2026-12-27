@@ -1,0 +1,66 @@
+{
+  "scope": "existing_AMI_development_pause_pairs_only_exploratory",
+  "arm": "bundle",
+  "turn_mode": [
+    "smart",
+    "fixed608",
+    "confirm",
+    "adaptive",
+    "adaptive-fast"
+  ],
+  "reference": "smart",
+  "panel": "pauses",
+  "frames_ms": 32,
+  "tail_seconds": 13,
+  "pinned": {
+    "scripts/v6_live.py": "955b1316768893820d90418ff2238db3b902d5debdbeed7e4af7f98e22df3067",
+    "src/inkling_duplex/live.py": "8708c08e5a94c7e6ce2ed2e24f60788467996f9d80ee53cfe9aaa46619fecae1",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10",
+    "scripts/v6_gap_live.py": "69899d892a7f159c4a7aba84a820b6019d46d0ce2faed2fd53a443a491bc8b08",
+    "scripts/reasoning_gap_adapter.py": "e50f03340d73059dbec42fe3171dcdd9bf595171e6c54916c388a5c0e144d107",
+    "scripts/v6_fragment_proof.py": "21f7f1113223b86b2236d90ade2609e772d1d7ee4a426a32e17fb5d5fe6a6cef",
+    "experiments/encoder_v6/live_wiring.json": "cd6b62449757d2b61dded4a94d2f9df2566a7754bb67f60dba71e5302b1dc277",
+    "experiments/reasoning/gap_development.json": "c57876cef3f15f4ef86c3f5dfe0a1e557050248b41a2cdd5b1f9ede0decae085",
+    "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644"
+  },
+  "model": "inkling2-mini-b42841608ea3-lora725dde801874-b13718-loop8-c512-ctx1024-append",
+  "pcm": [
+    "13e38cce07a141e41d182ee4aea991a6e01fc48a77ae8c232998c80042fe06fc",
+    "fcdb05b63ea5c013e70e3cf6ceb4fa79a6d310d88f97e4fbdf3fb10c4a0e341a",
+    "d73b2996c1d44c84f3a1a782c40485a0f5a7dd496e2091716e6912be9643547f",
+    "c14fcfcb32db82d24ddb6dc31810c10e5d184d7def4b5c3b75c6bc227f60c80b",
+    "cb78421f1f36d1506061e46b29da508ae2bdc6115893a14a3a3e6159108d6f15",
+    "79d2481b96ac4777ee495c9a6491e30cf0d8a0900de2b43b289e9e0e8eef4907",
+    "a4aa8e5f8c7ffecf3d2c4d21d21fa3de8bfd97ad998d10762bb1d3fddd1bb4dd",
+    "83da0271ac1598277b8c340090c57b32e6258e0e48525a8386ff51543449a0b3",
+    "8fe27087e0d45c2a4c4e33198460df194a53906a55b503c7a228a09f43ed0e61",
+    "a5e9257c714248e8e828f2138b72a8e93f73170332561f480cd12de5c24823a1"
+  ],
+  "primary": "one_endpoint_with_valid_audio_and_no_barge_in",
+  "latency": "first_pcm_above_abs_0.001_after_last_sustained_silero_voice_endpoint_inclusive_common_success_only",
+  "fallback_seconds": 13,
+  "secondary": [
+    "early_playback_before_last_speech",
+    "missed_response",
+    "empty_streams",
+    "voice_to_clean_onset_capped",
+    "temporal_alert_match",
+    "prompt_forwarding",
+    "tag_leaks",
+    "events",
+    "candidate_cancellations"
+  ],
+  "clock": "first_7_silent_32ms_steps_after_at_least_4_voiced_minimum",
+  "prompt_controls": {
+    "scope": "all_26_prompts_with_empty_model_history",
+    "counterbalance": "six_permutations",
+    "cache": false,
+    "primary": "cold_empty_replies",
+    "secondary": "other_nonempty_replies_lost",
+    "arms": [
+      "control",
+      "omit",
+      "join"
+    ]
+  }
+}

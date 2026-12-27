@@ -10,6 +10,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from phase5_dataset import verify_ranking_clips
+from v6_gap_live import TARGETS, AcousticDeadline
 
 from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
 from inkling_duplex.engine import Settings
@@ -218,6 +219,7 @@ REPLAY_POLICIES = {
 
 SMART_END = ("smart", "confirm")
 ENDPOINTS = {
+    **{k: {"end_silence_s": 0.224, "max_silence_s": 3.04} for k in TARGETS},
     "smart": {"end_silence_s": 0.2},
     "energy": {"end_silence_s": 0.55},
     "fixed608": {"end_silence_s": 0.608},
@@ -233,6 +235,8 @@ ENDPOINTS = {
 def options_for(args, arm):
     if args.endpoint not in ENDPOINTS:
         raise ValueError("Unknown endpoint")
+    if args.endpoint in TARGETS and arm == "v5":
+        raise ValueError("Continuous endpoint needs the gamma232 graph")
     if arm not in REPLAY_POLICIES:
         raise ValueError("Unrecognized live replay arm")
     wants_events = arm in ("events", "recent-events", "bundle")
@@ -297,13 +301,21 @@ def run(args):
             settings = Settings(**profiles[arm])
             path = settings.affect_encoder
             timed, styled = TimedInkling(llm), StyledVoice(voice)
+            vad = SileroStream() if args.endpoint != "energy" else EnergyVoiceActivity()
+            prosody = CausalProsodyAnalyzer.from_checkpoint(affect_path=path)
+            gate = (
+                AcousticDeadline.bind(vad, prosody.affect, args.endpoint)
+                if args.endpoint in TARGETS
+                else None
+            )
             components = LiveComponents(
                 recognizer,
-                SileroStream() if args.endpoint != "energy" else EnergyVoiceActivity(),
-                turn,
+                gate or vad,
+                None if gate else turn,
                 styled,
                 timed,
-                prosody=CausalProsodyAnalyzer.from_checkpoint(affect_path=path),
+                prosody=prosody,
+                deadline=gate.deadline if gate else None,
             )
             log = args.out / f"{arm}_{i}.json"
             summary = converse(
@@ -322,6 +334,8 @@ def run(args):
                 "synthesis": os.environ.get("INKLING_KOKORO_CPU", "default"),
                 "settings": asdict(settings),
             }
+            if gate:
+                metadata["adaptive"] = gate.report()
             log.with_suffix(".trace.json").write_text(
                 json.dumps(
                     metadata
