@@ -20,7 +20,19 @@ def multiply_rows(x, vector):
 
 
 def solve_checked(system, target):
-    solution = np.linalg.solve(system, target)
+    upper = system.copy()
+    solution = target.copy()
+    for i in range(len(solution)):
+        require(upper[i, i] > 0, "Nonpositive Hessian pivot")
+        tail = slice(i + 1, None)
+        factor = upper[tail, i] / upper[i, i]
+        upper[tail, tail] -= factor[:, None] * upper[i, tail]
+        solution[tail] -= factor * solution[i]
+    for i in reversed(range(len(solution))):
+        tail = slice(i + 1, None)
+        solution[i] = (solution[i] - np.sum(upper[i, tail] * solution[tail])) / upper[
+            i, i
+        ]
     error = multiply_rows(system, solution) - target
     require(np.max(np.abs(error)) < 1e-10, "Unstable linear system")
     return solution
@@ -47,14 +59,31 @@ def design(clips, idx, w, duration):
     return np.column_stack((np.ones(len(t)), normalize(np.column_stack(raw), w)))
 
 
-def project(base, features, w):
+def orthonormal_basis(base, w):
     n = len(w)
-    root = np.sqrt(w[:, None])
-    weighted = root * base[:n]
-    beta = np.linalg.lstsq(weighted, root * features[:n], rcond=None)[0]
-    residual = features - product(base, beta)
+    q = np.zeros_like(base)
+    width = 0
+    for column in base.T:
+        v = column.copy()
+        if width:
+            for _ in range(2):
+                coeff = multiply_rows(q[:n, :width].T, w * v[:n])
+                v -= multiply_rows(q[:, :width], coeff)
+        length = np.sqrt(np.sum(w * v[:n] ** 2))
+        if length > np.finfo(float).eps * n:
+            q[:, width] = v / length
+            width += 1
+    return q[:, :width]
+
+
+def project(base, features, w, q=None):
+    n = len(w)
+    if q is None:
+        q = orthonormal_basis(base, w)
+    beta = product(q[:n].T, w[:, None] * features[:n])
+    residual = features - product(q, beta)
     require(
-        np.max(np.abs(product(weighted.T, root * residual[:n]))) < 1e-10,
+        np.max(np.abs(product(base[:n].T, w[:, None] * residual[:n]))) < 1e-10,
         "Unstable projection",
     )
     return normalize(residual, w)
@@ -66,6 +95,11 @@ def conditional(v, t):
 
 
 def blocks(clips, idx, w, base, duration, substitutions):
+    q = orthonormal_basis(base, w)
+
+    def residuals(features):
+        return project(base, features, w, q)
+
     t = clips.words[idx]
     voice = clips.voice[SELECTED][idx]
     if substitutions:
@@ -76,11 +110,11 @@ def blocks(clips, idx, w, base, duration, substitutions):
     v = normalize(voice, w, 5)
     full = conditional(v, t)
     if duration:
-        yield "duration_fusion", project(base, full, w)
+        yield "duration_fusion", residuals(full)
         return
-    yield "fusion", project(base, full, w)
-    yield "valence", project(base, conditional(v[:, :1], t), w)
-    yield "linear", project(base, v, w)
+    yield "fusion", residuals(full)
+    yield "valence", residuals(conditional(v[:, :1], t))
+    yield "linear", residuals(v)
     for name, key in (
         ("v5_fusion", "v5"),
         ("frames", "acoustic_frames"),
@@ -88,11 +122,11 @@ def blocks(clips, idx, w, base, duration, substitutions):
         ("matched_fit", "matched"),
     ):
         shifted = normalize(clips.voice[key][idx], w, 5)
-        yield name, project(base, conditional(shifted, t), w)
+        yield name, residuals(conditional(shifted, t))
     centers = np.arange(-5.5, 6.0)
-    yield "text_flexible", project(base, np.exp(-0.5 * (t[:, None] - centers) ** 2), w)
+    yield "text_flexible", residuals(np.exp(-0.5 * (t[:, None] - centers) ** 2))
     extra = [normalize(clips.voice[k][idx], w, 5) for k in AUDIO if k != SELECTED]
-    yield "bank", project(base, np.column_stack([full, *extra]), w)
+    yield "bank", residuals(np.column_stack([full, *extra]))
 
 
 def log_normalizer(logits):
