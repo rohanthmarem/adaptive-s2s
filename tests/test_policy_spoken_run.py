@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import policy_spoken_capture as capture
 import policy_spoken_data as data
+import policy_spoken_ledger as ledger
 import policy_spoken_report as report
 import policy_spoken_run as run
 from inkling_duplex.engine import Settings, generate_reply
@@ -290,3 +291,48 @@ def test_no_changes_on_existing_language_or_format_lookup_controls():
         cue = json.dumps(text, ensure_ascii=False) + " w1-w3 urgency=high evidence=good"
         before = prepare(settings, text, cue, "guarded")
         assert before == prepare(settings, text, cue, "anchored") == prepare(settings, text, cue, "compact")
+
+
+def test_ledger_restores_exact_input_and_cold_output_bytes(monkeypatch):
+    settings = Settings(reply_policy="guarded", use_prosody=True, use_reasoning=True)
+    monkeypatch.setattr(settings, "affect_stream", lambda _: FakeStream())
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(8100, dtype=np.float32), 16000, format="WAV")
+    captured = {
+        k: capture.capture_one(settings, Recognizer(), FakeAnalyzer(), k, buf.getvalue())
+        for k in [f"1/{r}" for r in data.REGIONS]
+    }
+    panel = [{"question": "hash", "row": 1}]
+    rows = []
+    for meta, job in run.requests(panel, captured, ARMS):
+        row = run.spoken_reply(FakeClient(["Example"]), job, 56)
+        rows.append(meta | row | {"seconds": 0.15})
+    trials = report.evidence(captured, rows)
+    headers = {k: [r["source_rate"], r["samples"], r["audio_sha256"]] for k, r in captured.items()}
+    extras = [[r["prompt_tokens"], r["seconds"]] for r in rows]
+    spec = data.read(data.PROTOCOL)["runtime"]["settings"]
+    restored = ledger.restore_inputs(headers, trials, SimpleNamespace(**spec, planner=None, check=None, join_unspoken=False))
+    assert json.dumps(restored) == json.dumps(captured)
+
+    def replay():
+        return ledger.restore_rows(run.requests(panel, restored, ARMS), trials, extras)
+
+    stamp = data.digest("".join(json.dumps(r) + "\n" for r in rows))
+    ledger.check_lines(replay(), stamp)
+    extras[0][1] = 0.14
+    with pytest.raises(ValueError, match="hash mismatch"):
+        ledger.check_lines(replay(), stamp)
+    trials["1/usa"]["arms"]["guarded"]["request"] = "changed"
+    with pytest.raises(ValueError, match="reconstructed prompt"):
+        list(replay())
+
+
+def test_ledger_preserves_direct_and_empty_records():
+    meta = {"key": "1/usa", "arm": "guarded", "request": "hash", "source": "silent"}
+    trial = {**meta, "reply": "", "tokens": 0, "capped": False}
+    trials = {"1/usa": {"arms": {"guarded": trial}}}
+    jobs = [(meta, {"prompt": "", "direct": ""})]
+    assert list(ledger.restore_rows(jobs, trials, [[None, 0.0]])) == [trial | {"cached": 0, "seconds": 0.0}]
+    trial["reply"] = "unexpected"
+    with pytest.raises(ValueError, match="direct response"):
+        list(ledger.restore_rows(jobs, trials, [[None, 0.0]]))
