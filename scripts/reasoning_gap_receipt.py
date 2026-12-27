@@ -1,4 +1,5 @@
 import json
+import subprocess
 from datetime import UTC, datetime
 from itertools import pairwise
 
@@ -24,7 +25,42 @@ ORDER = (
     "score_both",
     "audit",
     "callback",
+    "adapter",
 )
+
+FREEZES = {
+    "pilot": ("plan",),
+    "develop": ("checks_plan", "features"),
+    "secondary": ("development", "secondary_plan"),
+    "lock_both": ("secondary_development",),
+    "score_both": ("predictions", "secondary_predictions"),
+    "audit": ("results", "secondary_results"),
+}
+
+
+def history(jobs):
+    stamps = {}
+    for stage, names in FREEZES.items():
+        start = min(j["start_utc"] for j in jobs if j["stage"] == stage)
+        for key in names:
+            path = EXPERIMENT / f"gap_{key}.json"
+            relative = str(path.relative_to(ROOT))
+            options = {"cwd": ROOT, "timeout": 3, "stdin": subprocess.DEVNULL}
+            commit, clock = subprocess.check_output(
+                ["git", "log", "-1", "--format=%H %cI", "--", relative],
+                text=True,
+                **options,
+            ).split()
+            stored = subprocess.check_output(
+                ["git", "show", commit + ":" + relative], **options
+            )
+            when = datetime.fromisoformat(clock).astimezone(UTC)
+            require(
+                when <= datetime.fromisoformat(start) and stored == path.read_bytes(),
+                "Invalid freeze history for " + key,
+            )
+            stamps[key] = {"commit": commit, "utc": when.isoformat(), "precedes": stage}
+    return stamps
 
 
 def receipt():
@@ -46,6 +82,7 @@ def receipt():
             "audit",
             "secondary_audit",
             "callback",
+            "adapter",
         )
     ]
     scripts = sorted((ROOT / "scripts").glob("reasoning_gap_*.py"))
@@ -75,13 +112,17 @@ def receipt():
             "Unaudited score",
         )
     require(
-        json.loads(evidence[-1].read_bytes())["lock"]
-        == digest(EXPERIMENT / "gap_secondary_predictions.json"),
+        all(
+            json.loads(path.read_bytes())["lock"]
+            == digest(EXPERIMENT / "gap_secondary_predictions.json")
+            for path in evidence[-2:]
+        ),
         "Callback drift",
     )
     report = {
         "issued_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "provenance": manifest(evidence + scripts + tests + [OUTPUT]),
+        "committed_freezes": history(jobs),
         "environment": "local_Mac_only_slots_and_unchanged_caches",
         "invocation": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_guard.py STAGE --start UTC_START --until UTC_END",
         "time_format": "YYYY-MM-DDTHH:MM:SSZ",
@@ -93,9 +134,16 @@ def receipt():
             "score_both": ["gap_predictions.json", "gap_secondary_predictions.json"],
             "audit": ["gap_results.json", "gap_secondary_results.json"],
             "callback": ["gap_results.json", "gap_secondary_results.json"],
+            "adapter": ["gap_predictions.json", "gap_secondary_predictions.json"],
         },
         "cache_and_parameters": "out/reasoning/gap",
-        "held_join_only": ["score_both", "audit", "callback"],
+        "held_reference_access": ["score_both", "audit"],
+        "held_label_free": ["vad", "features", "lock_both", "callback", "adapter"],
+        "retry": {
+            "stage": "features",
+            "reason": "first_full_npz_read_exceeded_combined_memory_limit",
+            "resolution": "stream_512_tick_blocks_keep_prior_files_isolated",
+        },
         "chart": "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_chart.py",
         "aggregate": "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_receipt.py",
         "protected_files": "one_shot_freezes_in_new_checkout_keep_existing_receipts_immutable",

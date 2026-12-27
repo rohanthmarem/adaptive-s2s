@@ -1,6 +1,6 @@
 import json
 
-from reasoning_gap_data import CACHE, EXPERIMENT, atomic, digest, require
+from reasoning_gap_data import CACHE, EXPERIMENT, digest, require
 
 OUTPUT = CACHE / "tradeoff.html"
 LABELS = {
@@ -116,7 +116,10 @@ def build():
     require(more["original_results"] == digest(paths["results"]), "Unmatched curve")
     data = payload(reports["results"]["test"], more["test"], more["diagnostics"])
     encoded = generate(data).encode()
-    atomic(OUTPUT, lambda file: file.write(encoded))
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    draft = OUTPUT.with_suffix(".html.part")
+    draft.write_bytes(encoded)
+    draft.replace(OUTPUT)
     print(OUTPUT, digest(OUTPUT), len(encoded))
 
 
@@ -125,7 +128,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AMI endpoint decisions</title>
 <style>
-:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#172231,#e6e8ef));--soft:var(--muted-foreground,light-dark(#536372,#a3adbc));--line:var(--border,light-dark(#dbe1e7,#364251));--accented:var(--primary,light-dark(#136a68,#75d8d5));--dim:color-mix(in srgb,var(--ink) 6%,transparent)}
+:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#172231,#e6e8ef));--soft:color-mix(in srgb,var(--ink) 24%,var(--muted-foreground,light-dark(#536372,#a3adbc)));--line:var(--border,light-dark(#dbe1e7,#364251));--accented:var(--primary,light-dark(#136a68,#75d8d5));--dim:color-mix(in srgb,var(--ink) 6%,transparent)}
 *{box-sizing:border-box}body{margin:0;font:13px/1.45 var(--font-sans,system-ui,sans-serif);color:var(--ink);font-variant-numeric:tabular-nums}main{width:100%;max-width:940px;margin:0 auto}strong{font-weight:600}
 #sample,.note,#hover,#axes,.key{color:var(--soft);font-size:12px}#sample{letter-spacing:.01em}#coverage{margin:3px 0 13px;font-size:14px}
 .controls,.key,.row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}.controls{justify-content:space-between}label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--soft)}
@@ -151,7 +154,7 @@ table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,t
 <div id="hover" aria-live="polite"></div>
 <div class="row"><strong>Choices frozen on development teams</strong>
 <span class="strip"><button id="harm" aria-pressed="true">Fewer flags</button><button id="speed" aria-pressed="false">Less delay</button></span></div>
-<div class="scroll"><table><thead><tr><th>Policy</th><th>Flags/h</th><th>Handoff ms</th><th>Idle ms</th><th>Holds/h</th><th>New speaker/h</th></tr></thead><tbody id="table"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Policy</th><th>Flags/h</th><th>Handoff<br>ms</th><th>Idle<br>ms</th><th>Holds/h</th><th>New voice<br>overlap/h</th></tr></thead><tbody id="table"></tbody></table></div>
 <div class="note" id="choice"></div>
 <details open><summary id="matchedLabel"></summary>
 <div class="scroll"><table id="matched"><thead><tr><th>Control sweep</th><th>Primary · 95% interval</th><th>Balanced · 95% interval</th></tr></thead><tbody id="gains"></tbody></table></div>
@@ -166,7 +169,7 @@ const d=JSON.parse(document.getElementById('values').textContent), by=id=>docume
 const options=(element,pairs)=>pairs.forEach(([key,name])=>element.add(new Option(name,key)));
 options(by('y'),Object.entries(d.views));
 options(by('control'),Object.entries(d.labels).filter(([k])=>!['fixed','vad','small_cue'].includes(k)));
-by('control').value='small';
+by('control').value='v5';
 by('sample').textContent='Held AMI · '+d.meetings+' meetings · '+d.teams+' teams · '+fmt(d.hours,2)+' h · '+fmt(d.triggers,0)+' automatic triggers';
 const cov=d.coverage;
 by('coverage').innerHTML='<strong>'+fmt(cov.reachable,0)+' of '+fmt(cov.gaps,0)+' clear handovers</strong> reachable. '+fmt(cov.no_trigger,0)+' had no in-gap trigger.';
@@ -174,7 +177,7 @@ const plot=by('plot'), colors=['var(--muted-foreground,#8390a3)','var(--chart-4,
 let criterion='harm_per_hour',marks=[],active=0;
 function layers(){
   const c=by('control').value;
-  const descriptors=[['primary','fixed','Silence'],['primary','vad','VAD only'],['primary',c,d.labels[c]],['primary','small_cue','Primary'],['secondary','small_cue','Balanced']];
+  const descriptors=[['primary','fixed','Silence'],['primary','vad','VAD only'],['primary',c,d.labels[c]],['primary','small_cue','Small + cue'],['secondary','small_cue','Balanced']];
   return descriptors.map(([set,arm,name],i)=>{
     const state=d.sets[set], choice=arm==='fixed'?['fixed',3]:state.choices[arm][criterion];
     return {set,arm,name,color:colors[i],dash:['6 4','2 4','9 4 2 4','','6 2'][i],curve:state.data[arm],selected:choice,point:state.data[choice[0]][choice[1]]};
@@ -187,13 +190,13 @@ function updateTable(items){
     const p=s.point, fixed=s.selected[0]==='fixed';
     return '<tr class="'+(i>2?'featured':'')+'"><td><i style="background:'+s.color+'"></i>'+s.name+(fixed?' · 608':'')+'</td>'+[0,1,2,index('hold_per_hour'),index('incoming_per_hour')].map(j=>'<td>'+fmt(p[j],j===1||j===2?0:1)+'</td>').join('')+'</tr>';
   }).join('');
-  by('choice').textContent='Team means · 608 denotes a fixed 608 ms wait. Misses and late releases cost 1,600 ms, including '+fmt(cov.not_reachable,0)+' unreachable handovers. Idle delay uses all '+fmt(d.idle,0)+' long gaps.';
+  by('choice').textContent='Small + cue is the primary policy. Balanced fell back to 608 ms on development. Team means include '+fmt(cov.not_reachable,0)+' unreachable handovers. Misses and late releases cost 1,600 ms. Idle delay uses all '+fmt(d.idle,0)+' long gaps.';
   const suffix=harm?'Fewer flags per hour at matched handover delay':'Milliseconds saved at matched flag rate';
   by('matchedLabel').textContent=suffix;
   function interval(data){
     const [gain,ci,lost]=data;
     if(gain===null||!ci)return 'No match';
-    const f=v=>(v>0?'+':'')+fmt(v,1);
+    const f=v=>(v>0?'+':'')+fmt(v,Math.abs(v)<0.1&&v!==0?2:1);
     return f(gain)+' ['+f(ci[0])+', '+f(ci[1])+']'+(lost?' · '+lost+' unmatched':'');
   }
   by('gains').innerHTML=['fixed','vad',control].map(key=>'<tr><td>'+d.labels[key]+'</td>'+['primary','secondary'].map(set=>'<td>'+interval(d.sets[set].matched[criterion][key])+'</td>').join('')+'</tr>').join('');
