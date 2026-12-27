@@ -708,3 +708,28 @@ def test_note_resources_use_verified_pairs_and_original_units(report):
     study["launches"][0]["files"]["s2n"] = "changed"
     with pytest.raises(ValueError):
         report.note_resources(study)
+
+def test_delivery_word_ap_and_highlight_denominators(report):
+    panel = report.read("note_delivery")
+    left, right, hits = report.word_delivery(report.read("ivie_gamma232"), panel)
+    assert [p["id"] for p in (left, right, hits)] == ["word_compare", "word_packet", "word_highlight"]
+    assert left["rows"][0]["values"][0] == pytest.approx(.72266045)
+    assert left["rows"][0]["paired"][0][0] < 0
+    assert right["rows"][0]["values"] == pytest.approx([.535645, .69840], abs=.00001)
+    assert hits["rows"][0]["values"] == pytest.approx([11/12, 18/26])
+    assert hits["rows"][1]["values"] == hits["rows"][0]["values"]
+    assert hits["rows"][2]["values"] == pytest.approx([11/12, 19/26])
+    panel["clocks"]["cached_ctc"]["profiles"]["expanded"]["n"] -= 1
+    with pytest.raises(ValueError):
+        report.word_delivery(report.read("ivie_gamma232"), panel)
+
+
+def test_isolated_memory_uses_simultaneous_rss_without_claiming_latency_win(report):
+    data = report.read("../decode/note/process_results")
+    view = report.isolated_memory(data)
+    assert view["unit"] == "mib"
+    assert view["rows"][0]["values"][0] == pytest.approx(2205.9375)
+    assert view["rows"][1]["values"][0] == pytest.approx(767.203125)
+    data["launches"][1]["files"] = {}
+    with pytest.raises(ValueError):
+        report.isolated_memory(data)

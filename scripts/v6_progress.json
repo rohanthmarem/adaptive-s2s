@@ -110,5 +110,9 @@
   "stream_sbc": "Zero-tuning transfer to 11 Santa Barbara conversations (8,780 known spans). Equal weight per conversation, and AP uses only scores emitted before each supplied span ended.",
   "stream_bounds": "Separate event F1 for both boundaries within 160 ms using dev thresholds. Label-time clocks subtract 160 ms model latency, while live clocks include it. This is a much harder task.",
   "note_rss": "Median peak memory in MiB, whole vs chunked Whisper audio features, 4 paired Mac trials on one 19-min AMI meeting and 2 on its 10-min prefix. Every file and token identical.",
-  "note_wall": "Median elapsed seconds are essentially unchanged across 4 paired Mac trials on one 19-min AMI meeting and 2 on its 10-min prefix. Most time is spent in speech recognition."
+  "note_wall": "Median elapsed seconds are essentially unchanged across 4 paired Mac trials on one 19-min AMI meeting and 2 on its 10-min prefix. Most time is spent in speech recognition.",
+  "word_compare": "On 13 previously reviewed IViE conversations in 7 accents with shared CTC alignment, gamma232 gets 0.723 average precision on emphasis vs 0.720 for alpha157, an uncertain gap.",
+  "word_packet": "On real voice notes with one gamma232 encoder, Whisper scores 1862 words and CTC 1416. Different boundaries shift targets, so compare audio vs timing-only within each recognizer.",
+  "word_highlight": "With Whisper, 11 highlights in 12 selected phrases overlapped a human emphasis mark across 737 total marks. Timing-only and longest-word baselines tie on these same phrases.",
+  "new_memory": "In 2 paired runs at 10 and 19 minutes on one Mac, isolated chunked matches in-process outputs exactly, while 19-minute runs lag by 35 ms median and miss the strict timing bar."
 }

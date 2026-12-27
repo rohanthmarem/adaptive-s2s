@@ -1655,6 +1655,73 @@ def confidence_section(doc):
             "metrics": ["Marked · hits", "Unmarked · alerts ↓", "Fit · hits", "Fit · precision"]}
 
 
+def word_delivery(ivie, packet):
+    paired = ivie["paired"]
+    if (paired["n"], paired["groups"], ivie["scope"]) != (13, 7, "ivie_spontaneous_reused"):
+        raise ValueError("Expected the fixed IViE recording set")
+    systems = (("new", "V6 · 232 h"), ("original", "V6 · 157 h"), ("timing", "Timing only"),
+               ("duration", "Duration"), ("shifted", "Shifted voice"))
+    comparison = []
+    for key, label in systems:
+        value = paired["models"][key]
+        comparison.append(row(key, [value["macro"]], label=label) | {"control": key != "new",
+            "paired": [value["delta_ci95"]]})
+    clocks = [packet["clocks"][key] for key in ("bounded_whisper_base.en", "cached_ctc")]
+    names = (("acoustic", "V6 · 232 h"), ("timing", "Timing only"), ("length", "Duration"), ("rotated", "Rotated score"))
+    for key, data in zip((1862, 1416), clocks, strict=True):
+        files = data["recordings"]
+        if (set(files) != set(ivie["coverage"]) or sum(r["scored"] for r in files.values()) != key
+                or sum(r["marked"] for r in files.values()) != 737):
+            raise ValueError("Missing note alignment data")
+        selected = data["profiles"]["expanded"]
+        outputs = [r["emitted"]["expanded"] for r in files.values()]
+        if sum(o["n"] for o in outputs) != selected["n"] or selected["n"] <= 0:
+            raise ValueError("Wrong number of selected spans")
+        for name, _ in names:
+            if sum(o[name]["hits"] for o in outputs) != selected["counts"][name]["hits"]:
+                raise ValueError("Wrong number of hits")
+    ap, precision = [], []
+    for name, label in names:
+        per_clock = [d["word_ap"]["models"][name] for d in clocks]
+        counts = [d["profiles"]["expanded"] for d in clocks]
+        ap.append(row(name, [p["macro"] for p in per_clock], label=label) | {"control": name != "acoustic",
+            "paired": [p["delta_ci95"] for p in per_clock]})
+        precision.append(row(name, [p["counts"][name]["hits"] / p["n"] for p in counts], label=label)
+                         | {"control": name != "acoustic"})
+    return [
+        {"id": "word_compare", "label": "Word stress", "metrics": ["AP · CTC"], "unit": "ap",
+         "baseline": "original", "rows": comparison},
+        {"id": "word_packet", "label": "Packed words", "metrics": ["Whisper AP", "CTC AP"], "unit": "ap",
+         "baseline": "timing", "rows": ap},
+        {"id": "word_highlight", "label": "Selected spans", "metrics": [f"{l} · {d['profiles']['expanded']['n']}"
+          for l, d in zip(("Whisper", "CTC"), clocks, strict=True)], "baseline": "timing", "rows": precision},
+    ]
+
+
+def isolated_memory(study):
+    from statistics import median
+
+    info = study["summary"]
+    if info["passed"] or not info["exact"] or not info["memory"] or info["unique_recordings"] != 1:
+        raise ValueError("Unexpected isolated-worker outcome")
+    rows = []
+    for name, key, label in (("A", "baseline", "In process"), ("B", "bounded", "Isolated ASR")):
+        values = []
+        for duration, scope in ((0, "full"), (600, "prefix")):
+            group = [r for r in study["launches"] if r["duration"] == duration and r["arm"] == name]
+            frozen = info["identities"][str(duration)]
+            if len(group) != 2 or any(r[k] != v for r in group for k, v in frozen.items()):
+                raise ValueError("Incomplete paired worker evidence")
+            rss = median(r["guard"]["sum_rss_bytes"] for r in group) / 2**20
+            if abs(rss - info[scope][key + "_median"]["simultaneous_peak_mib"]) > 1e-5:
+                raise ValueError("Inconsistent process memory reading")
+            values.append(rss)
+        rows.append({"id": key, "label": label, "values": values, "intervals": [None, None],
+                     "detail": label, "control": key == "baseline"})
+    return {"id": "new_memory", "metrics": ["19 min ↓", "First 10 min ↓"], "label": "ASR process",
+            "unit": "mib", "rows": rows, "baseline": "baseline"}
+
+
 def note_resources(study):
     from statistics import median
 
@@ -1906,7 +1973,8 @@ SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
-    "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall"),
+    "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
+    "Delivery": ("word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
@@ -2021,6 +2089,10 @@ def panels():
     note_data = ROOT.parent / "decode/note/results.json"
     if note_data.is_file():
         result.extend(note_resources(json.loads(note_data.read_bytes())))
+    if (ROOT / "note_delivery.json").exists():
+        result.extend(word_delivery(read("ivie_gamma232"), read("note_delivery")))
+    if note_data.with_name("process_results.json").is_file():
+        result.append(isolated_memory(read("../decode/note/process_results")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
