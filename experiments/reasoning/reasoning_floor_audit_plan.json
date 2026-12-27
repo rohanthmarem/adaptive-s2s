@@ -1,0 +1,96 @@
+{
+  "purpose": "post_readout_accounting_only",
+  "registered_utc": "2026-12-27T02:11Z",
+  "observed_result": "4a787d8b19da5c6aa8ddc4b9e9e2653ca7be8389",
+  "known_before_audit": [
+    "failed_selective_utility",
+    "higher_pooled_argmax_accuracy",
+    "higher_matched_pair_order",
+    "almost_all_actions_passive",
+    "additional_160ms_improved_pooled_role_accuracy"
+  ],
+  "predictions_sha256": "74a3ed70e705e042ae1255f841b03672542650fe8bb4c2fb9cbea50a26627839",
+  "results_sha256": "613969a43d4a35ab5628111b92df1428256ecee10938ab7b831a86c93edc40a0",
+  "lock_sha256": "2b2847971970050b6fb8ee8e1e9b2fa078d3613ca9ebc207c98b4abc640ccafc",
+  "scope": "existing_predictions_and_existing_held_annotations_only",
+  "no_new_fit_or_actions": true,
+  "no_threshold_search": true,
+  "questions": [
+    "how_many_team_level_gains_survive_the_selective_threshold",
+    "does_raw_or_guided_audio_help_on_identical_words_without_marked_overlap",
+    "does_the_pretrained_embedding_add_information_over_the_front_end",
+    "do_calibrated_predictions_reduce_log_loss_by_team",
+    "where_do_unconditional_role_correct_predictions_disappear"
+  ],
+  "panels": [
+    "feedback",
+    "feedback_no_overlap",
+    "feedback_changed_donor",
+    "feedback_changed_donor_no_overlap"
+  ],
+  "arms": [
+    "context",
+    "raw",
+    "guided",
+    "fused",
+    "context160",
+    "fused160",
+    "shuffled_only_where_changed"
+  ],
+  "contrasts": [
+    [
+      "fused",
+      "context"
+    ],
+    [
+      "guided",
+      "context"
+    ],
+    [
+      "raw",
+      "context"
+    ],
+    [
+      "fused",
+      "raw"
+    ],
+    [
+      "guided",
+      "raw"
+    ],
+    [
+      "fused160",
+      "context160"
+    ],
+    [
+      "context160",
+      "context"
+    ],
+    [
+      "fused",
+      "shuffled"
+    ]
+  ],
+  "paired_statistics": [
+    "same_frozen_opportunities",
+    "argmax_correct",
+    "nondefer_fixed20_right_on_full_feedback",
+    "log_loss",
+    "utility_at_0.75",
+    "matched_disjoint_pair_ranking_and_argmax_correct_on_both",
+    "accuracy_of_each_class_and_correct_retained_at_threshold"
+  ],
+  "report": [
+    "wins_ties_losses_by_team",
+    "range_leave_one_team_out_means",
+    "raw_counts",
+    "exact_reconstruction_of_primary_and_pair_metrics"
+  ],
+  "inference": "exploratory_descriptive_no_new_significance_tests_no_new_model_selection",
+  "limits": [
+    "word_timing_and_overlap_are_annotated",
+    "no_overlap_only_excludes_valid_timed_annotations",
+    "no_intervention_or_perceived_response_appropriateness",
+    "seven_teams"
+  ]
+}
