@@ -132,15 +132,39 @@ def bridge_path(study, arm, record):
     return path
 
 
-def respond(wave, text, previous, arm, mode):
+def generate(prompt, features, stops, backend):
+    import torch
+
+    from inkling_duplex.acoustic_generation import greedy_tokens
+    from scripts import v6_turn_reply as call
+
+    pad = PLAN["frozen"]["pad"]
+    limit = PLAN["decoding"]["max_new_tokens"]
+    if backend == "mlx":
+        from inkling_duplex.apple_generation import AppleDecoder
+        from scripts.local_gpu import acquire_gpu
+
+        with acquire_gpu("v6 recorded reply"):
+            weights = [k for k in call.WEIGHTS if k.endswith(".safetensors")]
+            model = AppleDecoder.load(call.snapshot(), weights)
+            tokens, first, total = model.generate(prompt, pad, stops, limit, **features)
+            return tokens, {"forward_seconds": total, "first_token_seconds": first}
+    if backend != "torch":
+        raise ValueError("Unknown generation backend")
+    lm = call.language(call.snapshot())
+    start = perf_counter()
+    with torch.inference_mode():
+        output, used = greedy_tokens(lm, prompt, pad, stops, limit, **features)
+    return output[0, : used.item()].tolist(), {"forward_seconds": perf_counter() - start}
+
+
+def respond(wave, text, previous, arm, mode, backend="torch"):
     import torch
     from transformers import AutoTokenizer
 
-    from inkling_duplex.acoustic_generation import greedy_tokens
     from inkling_duplex.qwen_audio_bridge import resolve_audio_token_ids
     from inkling_duplex.qwen_audio_runtime import render_audio_prompt
     from inkling_duplex.timed_bridge import TimedBridge
-    from scripts import v6_turn_reply as call
 
     stamp = corpus.read("inputs")
     if (
@@ -173,30 +197,29 @@ def respond(wave, text, previous, arm, mode):
         if bridge.cfg.width != slots.shape[-1] or bridge.cfg.pad != markers[1]:
             raise ValueError("Mismatch between training and runtime audio slots")
     prompt, features = prepare(render, text, previous, bridge, slots, mode)
-    lm = call.language(call.snapshot())
-    start = perf_counter()
-    with torch.inference_mode():
-        output, used = greedy_tokens(
-            lm, prompt, cfg["pad"], stops, PLAN["decoding"]["max_new_tokens"], **features
-        )
-    return decode(vocab, output[0, : used.item()].tolist(), stops) | {
-        "arm": arm if mode != "text" else None,
-        "control": mode,
-        "bridge_sha": checkpoint,
-        "audio_tokens": slots.shape[1] if slots is not None else 0,
-        "prompt_tokens": prompt.shape[1],
-        "forward_seconds": perf_counter() - start,
-    }
+    ids, times = generate(prompt, features, stops, backend)
+    return (
+        decode(vocab, ids, stops)
+        | times
+        | {
+            "backend": backend,
+            "arm": arm if mode != "text" else None,
+            "control": mode,
+            "bridge_sha": checkpoint,
+            "audio_tokens": slots.shape[1] if slots is not None else 0,
+            "prompt_tokens": prompt.shape[1],
+        }
+    )
 
 
-def run(path, directory, previous=None, given=None, arm="paired", mode="audio"):
+def run(path, directory, previous=None, given=None, arm="paired", mode="audio", backend="torch"):
     from scripts import v6_recorded_ko as speech
 
     start = perf_counter()
     wave = recording(path)
     directory.mkdir(parents=True, exist_ok=False)
     text = transcript(wave, given)
-    result = respond(wave, text, previous, arm, mode)
+    result = respond(wave, text, previous, arm, mode, backend)
     gc.collect()
     result.update(
         transcript=text,
@@ -232,9 +255,17 @@ def main():
     )
     parser.add_argument("--arm", choices=PLAN["arms"], default="paired")
     parser.add_argument("--control", choices=MODES, default="audio")
+    parser.add_argument(
+        "--backend",
+        choices=("torch", "mlx"),
+        default="torch",
+        help="Use the CPU reference or the Apple Silicon MLX decoder",
+    )
     args = parser.parse_args()
     torch.set_num_threads(2)
-    result = run(args.file, args.out, args.previous, args.transcript, args.arm, args.control)
+    result = run(
+        args.file, args.out, args.previous, args.transcript, args.arm, args.control, args.backend
+    )
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
 
 
