@@ -218,3 +218,72 @@ def test_official_waveform_ids_are_complete_and_distinct():
     assert wrong == {"same": 1, "duplicates": [["x", "y"]], "misassigned": {"x": []}}
     with pytest.raises(ValueError, match="inventory"):
         compare(ids, {})
+
+
+def test_dev_decision_seals_test_set_and_replays_archives(tmp_path, monkeypatch):
+    spec = data.read(data.PROTOCOL)
+    spec["design"]["uncertainty"]["n"] = 100
+    choice, captured, source = (tmp_path / name for name in ("choice.json", "capture.json", "sources.json"))
+    panel = [
+        {"row": i, "question": data.digest(s), "split": s, "group": "year",
+         "speakers": {r: 3 * i + j for j, r in enumerate(data.REGIONS)}}
+        for i, s in enumerate(data.SPLITS)
+    ]
+    spec["selection"]["aliases"] = {}
+    metadata = [{"prompt": f"When was example {i}?", "reference": str(1990 + i)} for i in range(2)]
+    inputs = {
+        f"{i}/{r}": {
+            "heard": metadata[i]["prompt"], "cue": "", "pcm_sha256": data.digest(f"{i}/{r}"),
+            "pcm16_sha256": data.digest(f"pcm16/{i}/{r}"),
+            "requests": {a: {"prompt": f"prompt/{a}", "source": "model"} for a in ARMS},
+        }
+        for i in range(2) for r in data.REGIONS
+    }
+    data.write_new(captured, {"dataset": "synthetic"})
+    data.write_new(source, {"pcm16": {k: t["pcm16_sha256"] for k, t in inputs.items()}})
+    for module in (run, report):
+        monkeypatch.setattr(module, "CHOICE", choice)
+        monkeypatch.setattr(module, "BINDING", captured)
+        monkeypatch.setattr(module, "RUNS", tmp_path)
+    monkeypatch.setattr(report, "BASE", tmp_path)
+    monkeypatch.setattr(report, "SOURCE", source)
+    monkeypatch.setattr(report, "preflight", lambda scoring: spec)
+    monkeypatch.setattr(report, "acquire", lambda *_: None)
+    monkeypatch.setattr(report, "locked_panel", lambda *_: (panel, metadata))
+    monkeypatch.setattr(report, "verify_inputs", lambda: inputs)
+    with pytest.raises(FileNotFoundError):
+        run.arms_for("test", spec)
+    for i, split in enumerate(data.SPLITS):
+        arms = run.arms_for(split, spec)
+        if split == "test":
+            assert arms == ["text", "guarded", "compact"]
+        with (tmp_path / f"{split}.jsonl").open("w") as fp:
+            for meta, _ in run.requests([panel[i]], inputs, arms):
+                reply = metadata[i]["reference"] if meta["arm"] == "compact" else "1922"
+                row = meta | {"reply": reply, "tokens": 3, "cached": 0, "capped": False}
+                fp.write(json.dumps(row) + "\n")
+        if split == "dev":
+            report.run(split, "select")
+        report.run(split, "mask")
+        blind = data.read(tmp_path / f"{split}_blind.json")
+        codes = {k: "C" if v[1] == v[3] else "W" for k, v in blind.items()}
+        data.write_new(tmp_path / f"{split}_codes.json", codes)
+        report.run(split, "archive")
+        report.run(split, "verify")
+    with (tmp_path / "dev.jsonl").open("a") as handle:
+        handle.write("\n")
+    with pytest.raises(ValueError, match="mismatched evidence"):
+        run.arms_for("test", spec)
+
+
+def test_no_changes_on_existing_language_or_format_lookup_controls():
+    settings = Settings(reply_policy="guarded", use_prosody=True, use_reasoning=True)
+    prompts = []
+    for name in ("grounding_scope_cases", "grounding_scope_paraphrases"):
+        groups = data.read(data.BASE.parent / f"{name}.json")
+        prompts.extend(q for k, examples in groups.items() if k.endswith("current") for q in examples)
+    assert len(prompts) == 54
+    for text in prompts:
+        cue = json.dumps(text, ensure_ascii=False) + " w1-w3 urgency=high evidence=good"
+        before = prepare(settings, text, cue, "guarded")
+        assert before == prepare(settings, text, cue, "anchored") == prepare(settings, text, cue, "compact")
