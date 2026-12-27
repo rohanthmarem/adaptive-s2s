@@ -1,0 +1,156 @@
+{
+  "recorded_utc": "2026-12-27 05:43:17 UTC",
+  "phase": "fixed_endpoint_checked_after_exact_replay",
+  "commits": {
+    "protocol": "cb07f09994b04e48c8b304a79fe2168fdc574119",
+    "initial": "cd2762d753e87fd247fbed04ada7fd2044b88132",
+    "bounded": "cae2ce9ac317169b3211761c9d3c3eb1d0093528",
+    "results": "446eca8eff37617ca7d2fe8a995aa7fe289b6713"
+  },
+  "result_sha256": "0d4938b8ef758a623d6c047476e629f95ae8844cca51af3b3d06aa9c62f94068",
+  "commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_repair_forecast_run.py test",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_repair_forecast_run.py study",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_repair_forecast_run.py verify"
+  ],
+  "original_attempt": {
+    "tests": 8,
+    "stopped_before_results": true,
+    "runs": [
+      {
+        "stage": "test",
+        "start_utc": "2026-12-27T05:41:08+00:00",
+        "initial": {
+          "available_gib": 11.966873168945312,
+          "free_mib": 1244.1875,
+          "pressure": 1,
+          "swapouts": 44930026
+        },
+        "max_pressure": 1,
+        "combined_peak_mib": 67.9375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T05:41:08+00:00",
+        "duration_s": 0.19366,
+        "exit": 0
+      },
+      {
+        "stage": "study",
+        "start_utc": "2026-12-27T05:41:14+00:00",
+        "initial": {
+          "available_gib": 11.87615966796875,
+          "free_mib": 1244.1875,
+          "pressure": 1,
+          "swapouts": 44930026
+        },
+        "max_pressure": 1,
+        "combined_peak_mib": 240.984375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T05:41:15+00:00",
+        "duration_s": 0.71298,
+        "exit": -9
+      }
+    ]
+  },
+  "bounded_attempt": {
+    "tests": 9,
+    "stacked_forecast_parity": true,
+    "exhaustive_short_sequences": 1250,
+    "exact_full_replay": true,
+    "same_target_same_arms_same_folds": true,
+    "runs": [
+      {
+        "stage": "test",
+        "start_utc": "2026-12-27T05:41:54+00:00",
+        "initial": {
+          "available_gib": 12.486557006835938,
+          "free_mib": 1244.1875,
+          "pressure": 1,
+          "swapouts": 44930026
+        },
+        "max_pressure": 1,
+        "combined_peak_mib": 68.03125,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T05:41:54+00:00",
+        "duration_s": 0.21947,
+        "exit": 0
+      },
+      {
+        "stage": "study",
+        "start_utc": "2026-12-27T05:42:00+00:00",
+        "initial": {
+          "available_gib": 12.426971435546875,
+          "free_mib": 1244.1875,
+          "pressure": 1,
+          "swapouts": 44930026
+        },
+        "max_pressure": 1,
+        "combined_peak_mib": 124.5,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T05:42:01+00:00",
+        "duration_s": 1.07755,
+        "exit": 0
+      },
+      {
+        "stage": "verify",
+        "start_utc": "2026-12-27T05:42:07+00:00",
+        "initial": {
+          "available_gib": 12.449935913085938,
+          "free_mib": 1244.1875,
+          "pressure": 1,
+          "swapouts": 44930026
+        },
+        "max_pressure": 1,
+        "combined_peak_mib": 124.359375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T05:42:08+00:00",
+        "duration_s": 1.08702,
+        "exit": 0
+      }
+    ]
+  },
+  "status_reconciliation": {
+    "population": "adjacent_nonempty_current_status_rows_within_sealed_calls_before_voice_anchor_filter",
+    "source": "direct_ASRRecognitionStatus",
+    "check": "change_in_logged_cumulative_TimeOuts_ASRRej_column_13",
+    "n": 5597,
+    "matched": 5578,
+    "disagreement": {
+      "complete": 5,
+      "no_match": 2,
+      "no_input": 12,
+      "total": 19
+    },
+    "removed_or_replaced_due_to_disagreement": 0,
+    "include_every_direct_status": true,
+    "combined_counter_used_as_model_feature": false
+  },
+  "independent_recount": [
+    "frozen_input_hashes",
+    "all_anchor_counts",
+    "exact_daily_mass",
+    "all_discordant_status_counts_retained",
+    "known_and_unobserved_alert_totals",
+    "component_decomposition_adds_to_primary",
+    "all_seven_day_forecast_memberships",
+    "all_confusion_totals",
+    "all_gain_signs",
+    "all_gate_switch_counts"
+  ],
+  "checks": {
+    "ruff": "pass",
+    "format": "pass",
+    "scoped_git_diff_check": "pass",
+    "agentkit_verify": "command_not_found"
+  },
+  "scope": {
+    "target": "failed_input_acquisition_only",
+    "factual_correction_label": false,
+    "independent_response_preference": false,
+    "causal_effect": false,
+    "new_speaker_holdout": false,
+    "calibrated_live_gate": false,
+    "secondary_groups_uncorrected": true,
+    "external_measurement_scope": "pre_normalized_scalar_dot_and_sigmoid_excludes_ASR_voice_and_context_encoding",
+    "supplemental_reference": "https://aclanthology.org/J06-3004.pdf#page=4"
+  }
+}
