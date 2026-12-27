@@ -124,5 +124,12 @@
   "language_id": "This lookup uses 5 shuffled 10-fold splits and no audio. It maps each speaker ID to its top training label or the training mode. URDU files have 29 speaker keys, and the paper reports 38.",
   "vqa_first": "First-answer hits on 108 SD-QA clips (36 questions). Compact hit 47 vs guarded 24 (+21.3 pp, 95% CI +10.2 to +33.3), while compact vs transcript-only 45 stays unresolved.",
   "vqa_asr": "Same QA split by ASR accuracy. On 68 clips where ASR matched, compact gained a net 23 hits over guarded, while both arms hit only 3 on the 40 clips with ASR errors.",
-  "vqa_blind": "Arm-masked review by one rater on these clips, separate from auto hits. Fewer clarification and echo replies (41 to 15) came with more on-topic wrong answers (15 to 29)."
+  "vqa_blind": "Arm-masked review by one rater on these clips, separate from auto hits. Fewer clarification and echo replies (41 to 15) came with more on-topic wrong answers (15 to 29).",
+  "delivery_expresso": "159 distinct lines across 4 actors, each spoken by one actor in 7 requested styles. Classification head held out one actor at a time. Prior encoder exposure possible.",
+  "delivery_pairs": "Same speaker and text, pairing default with six styled readings in either query direction. Tie checks pair same speaker, same style, and new text. Tasks share readings.",
+  "language_de": "Evaluates 535 German EmoDB clips across ten actors using WA pooled clip accuracy over five runs, comparing held-speaker and random-clip ten-fold splits.",
+  "language_ur": "400 Urdu TV clips across 29 filename-derived speaker IDs, with only 3 speakers appearing under multiple emotions. Evaluated over 5 grouped or shuffled 10-fold runs.",
+  "language_transfer": "Probes train on source-language labels across four shared classes over five seeds and ten folds, averaging target predictions where speaker and order may correlate.",
+  "language_ur_paper": "Descriptive WA, UA, and WF1 from Ma et al Tables 3 and 4 alongside matched local Urdu clip splits. Local arms share seeded folds, and seeds or selection may differ.",
+  "language_de_paper": "Descriptive WA, UA, and WF1 from Ma et al Tables 3 and 4 alongside matched local German clip splits. Local arms share seeded folds, and seeds or selection may differ."
 }

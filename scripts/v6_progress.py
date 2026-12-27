@@ -2035,6 +2035,76 @@ def spoken_qa_panels(result):
     ]
 
 
+def style_panels(report):
+    if (len(report["actors"]) != 4 or sum(report["actors"].values()) != 1113
+            or any(k % 7 for k in report["actors"].values())):
+        raise ValueError("Invalid style support")
+    styles, comparisons = [], []
+    labels = {"energy": "Energy", "causal42": "Acoustics", "v5": "v5", "small": "10M · selected",
+              "large": "18M · original", "joint": "18M · adapted"}
+    for arm, label in labels.items():
+        items = report["arms"][arm]["expressions"]
+        single, pair, tie = [items[k] for k in ("matched_seven", "within_actor", "repeat_style")]
+        if [x["n"] for x in (single, pair, tie)] != [1113, 1908, 3816]:
+            raise ValueError("Invalid comparison support")
+        styles.append(row(arm, [single["correct"] / single["n"]], label=label,
+                          detail=f'{single["correct"]}/{single["n"]} · 7 styles'))
+        comparisons.append(row(arm, [x["correct"] / x["n"] for x in (pair, tie)], label=label,
+                               detail=" · ".join(f'{x["correct"]}/{x["n"]}' for x in (pair, tie))))
+    return [
+        {"id": "delivery_expresso", "label": "Expresso · style", "metrics": ["Held actor"], "rows": styles},
+        {"id": "delivery_pairs", "label": "Expresso · pairs", "metrics": ["Matched words", "True ties"],
+         "rows": comparisons},
+    ]
+
+
+def language_panels(corpora, spec):
+    labels = {"duration_rms": "Duration + level", "causal42": "Acoustics", "v5": "v5",
+              "guided_medium232": "10M · selected", "joint": "18M · adapted", "continued": "18M · extended",
+              "wide": "72M · extended", "emotion2vec_base": "emotion2vec · local"}
+    sizes = spec["archives"]
+    seeds = sorted(spec["folds"]["seeds"])
+    names = corpora["emodb"]["clip"]["models"].keys()
+    if names != labels.keys() and names != (labels.keys() - {"wide", "continued"}):
+        raise ValueError("Missing model support")
+    results, transfer = [], {k: [] for k in labels if k in names}
+    for name, other, idx, label in (("emodb", "urdu", "language_de", "German"), ("urdu", "emodb", "language_ur", "Urdu")):
+        group, paper = [], [row("published", [spec["published_pct"][name][k] / 100 for k in PAPER_METRICS],
+                                label="Ma et al.", detail="Published · Tables 3–4")]
+        for arm, direction in transfer.items():
+            values = []
+            for mode in ("speaker", "clip", "transfer"):
+                models = corpora[name][mode]["models"]
+                if models.keys() != names:
+                    raise ValueError("Different model support")
+                stats = models[arm]
+                cross = mode == "transfer"
+                target = sizes[other if cross else name]
+                n = sum(target["per_class"][:spec["transfer"]["classes"]]) if cross else target["n"]
+                if (stats["clips"] != n or stats["speakers"] != target["speakers"]
+                        or sorted(t["seed"] for t in stats["repeats"]) != seeds):
+                    raise ValueError("Unexpected language support")
+                if cross:
+                    direction.append(stats["ensemble"]["WA"])
+                else:
+                    scores = stats["overall"]
+                    if any(not math.isclose(sum(r[k] for r in stats["repeats"]) / len(seeds), scores[k])
+                           for k in PAPER_METRICS):
+                        raise ValueError("Invalid pooled score")
+                    values.append(scores["WA"])
+                    if mode == "clip":
+                        paper.append(row(arm, [scores[k] for k in PAPER_METRICS], label=labels[arm],
+                                         detail=f'{n} clips · 5 runs'))
+            group.append(row(arm, values, label=labels[arm], detail=f'{sizes[name]["speakers"]} speaker IDs'))
+        results.extend([
+            {"id": idx, "label": label + " · splits", "metrics": ["Held speaker", "Random clips"], "rows": group},
+            {"id": idx + "_paper", "label": label + " · paper", "metrics": PAPER_METRICS, "rows": paper},
+        ])
+    results.append({"id": "language_transfer", "label": "Cross-language", "metrics": ["German → Urdu", "Urdu → German"],
+                    "rows": [row(arm, v, label=labels[arm], detail="4 shared classes") for arm, v in transfer.items()]})
+    return results
+
+
 def identity_panel(data):
     rows = []
     for name, title, clips, ids in (("urdu", "Urdu", 400, 29), ("emodb", "German", 535, 10)):
@@ -2132,7 +2202,8 @@ SUITES = {
     "Delivery": ("live_pause", "fragment_join", "revision_cache", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
-    "External": ("language_id", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
+    "Languages": ("language_id", "language_de", "language_de_paper", "language_ur", "language_ur_paper", "language_transfer"),
+    "External": ("delivery_expresso", "delivery_pairs", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
@@ -2264,6 +2335,13 @@ def panels():
     qa = ROOT.parent / "policy" / "spoken" / "test.json"
     if qa.is_file():
         result.extend(spoken_qa_panels(json.loads(qa.read_bytes())))
+    style = ROOT.parent / "ears" / "voice_reference.json"
+    if style.is_file():
+        result.extend(style_panels(json.loads(style.read_bytes())))
+    for tag in ("multilingual_expanded", "multilingual_parents"):
+        if (ROOT / f"{tag}.json").is_file():
+            result.extend(language_panels(read(tag)["corpora"], read("multilingual_plan")))
+            break
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

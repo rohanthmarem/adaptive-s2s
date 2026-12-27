@@ -815,3 +815,65 @@ def test_spoken_qa_hits_are_partitioned_and_distinct_from_review(report):
     result["strata"]["asr"]["edited"]["guarded"]["first_hit"] += 1
     with pytest.raises(ValueError):
         report.spoken_qa_panels(result)
+
+
+def test_style_chart_separates_ties_from_mismatched_styles(report):
+    data = json.loads(Path("experiments/ears/voice_reference.json").read_bytes())
+    seven, comparisons = report.style_panels(data)
+    assert len(seven["rows"]) == len(comparisons["rows"]) == 6
+    assert next(r for r in seven["rows"] if r["id"] == "small")["values"] == [
+        771 / 1113
+    ]
+    assert next(r for r in comparisons["rows"] if r["id"] == "v5")["values"] == [
+        808 / 1908,
+        2685 / 3816,
+    ]
+    data["arms"]["small"]["expressions"]["repeat_style"]["n"] -= 1
+    with pytest.raises(ValueError, match="support"):
+        report.style_panels(data)
+
+
+def test_language_chart_does_not_mix_cross_language_and_grouped_runs(report):
+    spec = report.read("multilingual_plan")
+    primary = {k: 0.52 for k in report.PAPER_METRICS}
+    arms = [
+        "duration_rms",
+        "causal42",
+        "v5",
+        "guided_medium232",
+        "joint",
+        "emotion2vec_base",
+    ]
+    corpora = {}
+    for name in ("emodb", "urdu"):
+        result = {}
+        for mode in ("speaker", "clip", "transfer"):
+            cross = mode == "transfer"
+            target = ("urdu" if name == "emodb" else "emodb") if cross else name
+            archive = spec["archives"][target]
+            metrics = primary | {
+                "WA": {
+                    "clip": 0.78,
+                    "speaker": 0.65,
+                    "transfer": 0.48 if name == "emodb" else 0.45,
+                }[mode]
+            }
+            record = {
+                "repeats": [
+                    {"seed": seed, **metrics} for seed in spec["folds"]["seeds"]
+                ],
+                "clips": sum(archive["per_class"][:4]) if cross else archive["n"],
+                "speakers": archive["speakers"],
+                ("ensemble" if cross else "overall"): metrics,
+            }
+            result[mode] = {"models": {a: dict(record) for a in arms}}
+        corpora[name] = result
+    panels = {p["id"]: p for p in report.language_panels(corpora, spec)}
+    assert panels["language_de"]["rows"][0]["values"] == [0.65, 0.78]
+    assert panels["language_ur_paper"]["rows"][0]["values"] == pytest.approx(
+        [0.815, 0.8187, 0.816]
+    )
+    assert panels["language_transfer"]["rows"][0]["values"] == [0.48, 0.45]
+    corpora["urdu"]["clip"]["models"]["v5"]["repeats"] = []
+    with pytest.raises(ValueError, match="support"):
+        report.language_panels(corpora, spec)
