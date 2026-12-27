@@ -216,6 +216,37 @@ def implementation():
     paths = sorted(Path("scripts").glob("decode_word_note*.py")) + sorted(
         Path("tests").glob("test_decode_word_note*.py")
     )
+    helpers = [
+        "decode_note_order",
+        "decode_note_process_study",
+        "decode_note_study",
+        "decode_whisper_study",
+        "guard_spoken_reasoning",
+        "policy_check_data",
+        "spoken_reasoning",
+        "synthesis_focus_guard",
+        "synthesis_focus_slot",
+        "v6_cache",
+        "v6_focus_align",
+        "v6_focus_source",
+        "v6_libri_data",
+        "v6_libri_features",
+        "v6_libri_score",
+        "v6_listener_calibrate",
+        "v6_listener_focus",
+    ]
+    runtime = [
+        "acoustic",
+        "affect_onnx",
+        "causal_frontend",
+        "continuous_events",
+        "delivery_model",
+        "segmented_tone",
+        "speaker_change",
+        "streaming_affect",
+    ]
+    paths.extend(Path("scripts") / (name + ".py") for name in helpers)
+    paths.extend(Path("src/adaptive_s2s") / (name + ".py") for name in runtime)
     return {
         "protocol": digest(PLAN),
         "data": digest(SOURCES),
