@@ -1,0 +1,386 @@
+{
+  "guard": {
+    "available_gb": 11.2,
+    "elapsed_s": 112.887,
+    "latest": "2026-12-27T07:39:00+00:00",
+    "min_available_gb": 10.9541015625,
+    "min_swap_free_mib": 1468.1875,
+    "processes": 2,
+    "rss_at_peak_bytes": [
+      18563072,
+      1385005056
+    ],
+    "sampled_peak_mib": 1338.5469,
+    "stage": "ami",
+    "start": "2026-12-27T07:31:35.958910+00:00",
+    "status": 0,
+    "stop": null,
+    "sum_rss_bytes": 1403568128,
+    "swap_growth_mib": 0
+  },
+  "payload": {
+    "audit": {
+      "inputs": 111,
+      "recognition_digest": "501e8f7c2f8f4545476448f7b13d7c550f4318aef4aa0ab1c68a422d35136d00",
+      "samples": 6711360,
+      "time": {
+        "gamma20": {
+          "median_ms": 0.642166007310152,
+          "moved": 1106,
+          "p95_ms": 1.36374996509403,
+          "total_ms": 84.96975153684616
+        },
+        "wav2vec2": {
+          "median_ms": 128.31704202108085,
+          "moved": 1106,
+          "p95_ms": 256.9035204942338,
+          "total_ms": 16178.634833777323
+        },
+        "whisper": {
+          "median_ms": 750.4467079415917,
+          "moved": 0,
+          "p95_ms": 1162.6082499860786,
+          "total_ms": 92025.48932586797
+        }
+      },
+      "words": 1441
+    },
+    "results": {
+      "paired_vs_whisper": {
+        "gamma20": {
+          "ci95": [
+            0.37866666666666665,
+            0.42716857610474634
+          ],
+          "clusters": 5,
+          "delta": 0.4045138888888889,
+          "p_two_sided": 0.0625,
+          "positive_clusters": 5,
+          "support": 1152.0,
+          "valid_draws": 10000
+        },
+        "wav2vec2": {
+          "ci95": [
+            0.35418427726120033,
+            0.4142335766423358
+          ],
+          "clusters": 5,
+          "delta": 0.3862847222222222,
+          "p_two_sided": 0.0625,
+          "positive_clusters": 5,
+          "support": 1152.0,
+          "valid_draws": 10000
+        }
+      },
+      "pooled": {
+        "arms": {
+          "gamma20": {
+            "all_penalized_mae_ms": 1005.4416232638879,
+            "both_within": 0.6215277777777778,
+            "correct": 716,
+            "invalid_matched": 0,
+            "matched_mae_ms": 69.00193798449492,
+            "matched_median_ms": 22.50000000003638,
+            "matched_p90_ms": 99.99999999994088,
+            "recognized_precision": 0.49687716863289383
+          },
+          "wav2vec2": {
+            "all_penalized_mae_ms": 1013.7858072916653,
+            "both_within": 0.6032986111111112,
+            "correct": 695,
+            "invalid_matched": 0,
+            "matched_mae_ms": 79.64700996677567,
+            "matched_median_ms": 22.500000000063693,
+            "matched_p90_ms": 122.49999999999591,
+            "recognized_precision": 0.4823039555863983
+          },
+          "whisper": {
+            "all_penalized_mae_ms": 1075.460069444446,
+            "both_within": 0.2170138888888889,
+            "correct": 250,
+            "invalid_matched": 0,
+            "matched_mae_ms": 158.32779623477475,
+            "matched_median_ms": 80.00000000000907,
+            "matched_p90_ms": 330.0000000000591,
+            "recognized_precision": 0.1734906315058987
+          }
+        },
+        "clips": 111,
+        "observed": 1441,
+        "pairs": {
+          "edits": 598,
+          "observed": {
+            "ambiguous": 89,
+            "matched": 903,
+            "unmatched": 439,
+            "unsupported": 10
+          },
+          "reference": {
+            "ambiguous": 59,
+            "matched": 903,
+            "unmatched": 190
+          }
+        },
+        "reference": 1152
+      },
+      "teams": {
+        "team_03": {
+          "arms": {
+            "gamma20": {
+              "all_penalized_mae_ms": 1023.2519157088096,
+              "both_within": 0.6398467432950191,
+              "correct": 167,
+              "invalid_matched": 0,
+              "matched_mae_ms": 69.84903381642161,
+              "matched_median_ms": 22.499999999994856,
+              "matched_p90_ms": 80.99999999998681,
+              "recognized_precision": 0.65748031496063
+            },
+            "wav2vec2": {
+              "all_penalized_mae_ms": 1045.7040229885022,
+              "both_within": 0.6015325670498084,
+              "correct": 157,
+              "invalid_matched": 0,
+              "matched_mae_ms": 98.15821256038187,
+              "matched_median_ms": 22.500000000014175,
+              "matched_p90_ms": 216.49999999997024,
+              "recognized_precision": 0.6181102362204725
+            },
+            "whisper": {
+              "all_penalized_mae_ms": 1111.5325670498225,
+              "both_within": 0.20306513409961685,
+              "correct": 53,
+              "invalid_matched": 0,
+              "matched_mae_ms": 181.1594202898728,
+              "matched_median_ms": 80.0000000001273,
+              "matched_p90_ms": 441.00000000004036,
+              "recognized_precision": 0.20866141732283464
+            }
+          },
+          "clips": 24,
+          "observed": 254,
+          "pairs": {
+            "edits": 62,
+            "observed": {
+              "ambiguous": 10,
+              "matched": 207,
+              "unmatched": 37
+            },
+            "reference": {
+              "ambiguous": 19,
+              "matched": 207,
+              "unmatched": 35
+            }
+          },
+          "reference": 261
+        },
+        "team_07": {
+          "arms": {
+            "gamma20": {
+              "all_penalized_mae_ms": 495.24111675126886,
+              "both_within": 0.7258883248730964,
+              "correct": 143,
+              "invalid_matched": 0,
+              "matched_mae_ms": 40.93930635838134,
+              "matched_median_ms": 22.50000000003749,
+              "matched_p90_ms": 78.75000000004323,
+              "recognized_precision": 0.3548387096774194
+            },
+            "wav2vec2": {
+              "all_penalized_mae_ms": 498.04568527918946,
+              "both_within": 0.7106598984771574,
+              "correct": 140,
+              "invalid_matched": 0,
+              "matched_mae_ms": 44.13294797688045,
+              "matched_median_ms": 22.500000000104603,
+              "matched_p90_ms": 82.50000000011859,
+              "recognized_precision": 0.34739454094292804
+            },
+            "whisper": {
+              "all_penalized_mae_ms": 551.8020304568561,
+              "both_within": 0.3299492385786802,
+              "correct": 65,
+              "invalid_matched": 0,
+              "matched_mae_ms": 105.34682080925234,
+              "matched_median_ms": 60.000000000045574,
+              "matched_p90_ms": 240.0000000000091,
+              "recognized_precision": 0.16129032258064516
+            }
+          },
+          "clips": 17,
+          "observed": 403,
+          "pairs": {
+            "edits": 237,
+            "observed": {
+              "ambiguous": 2,
+              "matched": 173,
+              "unmatched": 224,
+              "unsupported": 4
+            },
+            "reference": {
+              "ambiguous": 4,
+              "matched": 173,
+              "unmatched": 20
+            }
+          },
+          "reference": 197
+        },
+        "team_09": {
+          "arms": {
+            "gamma20": {
+              "all_penalized_mae_ms": 1112.2727272727263,
+              "both_within": 0.5991735537190083,
+              "correct": 145,
+              "invalid_matched": 0,
+              "matched_mae_ms": 76.15819209039418,
+              "matched_median_ms": 22.50000000003638,
+              "matched_p90_ms": 82.49999999998138,
+              "recognized_precision": 0.5942622950819673
+            },
+            "wav2vec2": {
+              "all_penalized_mae_ms": 1106.0382231404956,
+              "both_within": 0.5826446280991735,
+              "correct": 141,
+              "invalid_matched": 0,
+              "matched_mae_ms": 67.63418079096027,
+              "matched_median_ms": 22.499999999995524,
+              "matched_p90_ms": 101.00000000000776,
+              "recognized_precision": 0.5778688524590164
+            },
+            "whisper": {
+              "all_penalized_mae_ms": 1175.3099173553712,
+              "both_within": 0.17768595041322313,
+              "correct": 43,
+              "invalid_matched": 0,
+              "matched_mae_ms": 162.34463276836058,
+              "matched_median_ms": 89.99999999999092,
+              "matched_p90_ms": 320.0000000000136,
+              "recognized_precision": 0.1762295081967213
+            }
+          },
+          "clips": 24,
+          "observed": 244,
+          "pairs": {
+            "edits": 82,
+            "observed": {
+              "ambiguous": 7,
+              "matched": 177,
+              "unmatched": 60
+            },
+            "reference": {
+              "ambiguous": 7,
+              "matched": 177,
+              "unmatched": 58
+            }
+          },
+          "reference": 242
+        },
+        "team_21": {
+          "arms": {
+            "gamma20": {
+              "all_penalized_mae_ms": 1435.9503745318355,
+              "both_within": 0.5655430711610487,
+              "correct": 151,
+              "invalid_matched": 0,
+              "matched_mae_ms": 83.20790816326557,
+              "matched_median_ms": 22.500000000072685,
+              "matched_p90_ms": 136.99999999989018,
+              "recognized_precision": 0.41944444444444445
+            },
+            "wav2vec2": {
+              "all_penalized_mae_ms": 1456.3576779026157,
+              "both_within": 0.5355805243445693,
+              "correct": 143,
+              "invalid_matched": 0,
+              "matched_mae_ms": 111.0076530612161,
+              "matched_median_ms": 27.500000000027228,
+              "matched_p90_ms": 311.50000000002376,
+              "recognized_precision": 0.3972222222222222
+            },
+            "whisper": {
+              "all_penalized_mae_ms": 1492.8838951310872,
+              "both_within": 0.20599250936329588,
+              "correct": 55,
+              "invalid_matched": 0,
+              "matched_mae_ms": 160.7653061224505,
+              "matched_median_ms": 80.00000000001705,
+              "matched_p90_ms": 357.9999999999802,
+              "recognized_precision": 0.1527777777777778
+            }
+          },
+          "clips": 24,
+          "observed": 360,
+          "pairs": {
+            "edits": 175,
+            "observed": {
+              "ambiguous": 63,
+              "matched": 196,
+              "unmatched": 97,
+              "unsupported": 4
+            },
+            "reference": {
+              "ambiguous": 16,
+              "matched": 196,
+              "unmatched": 55
+            }
+          },
+          "reference": 267
+        },
+        "team_33": {
+          "arms": {
+            "gamma20": {
+              "all_penalized_mae_ms": 762.5337837837828,
+              "both_within": 0.5945945945945946,
+              "correct": 110,
+              "invalid_matched": 0,
+              "matched_mae_ms": 73.19166666666553,
+              "matched_median_ms": 27.499999999863523,
+              "matched_p90_ms": 158.49999999995833,
+              "recognized_precision": 0.6111111111111112
+            },
+            "wav2vec2": {
+              "all_penalized_mae_ms": 758.5337837837877,
+              "both_within": 0.6162162162162163,
+              "correct": 114,
+              "invalid_matched": 0,
+              "matched_mae_ms": 68.25833333333823,
+              "matched_median_ms": 22.50000000016361,
+              "matched_p90_ms": 107.99999999993634,
+              "recognized_precision": 0.6333333333333333
+            },
+            "whisper": {
+              "all_penalized_mae_ms": 849.1351351351199,
+              "both_within": 0.1837837837837838,
+              "correct": 34,
+              "invalid_matched": 0,
+              "matched_mae_ms": 179.99999999998113,
+              "matched_median_ms": 89.99999999999986,
+              "matched_p90_ms": 419.99999999993634,
+              "recognized_precision": 0.18888888888888888
+            }
+          },
+          "clips": 22,
+          "observed": 180,
+          "pairs": {
+            "edits": 42,
+            "observed": {
+              "ambiguous": 7,
+              "matched": 150,
+              "unmatched": 21,
+              "unsupported": 2
+            },
+            "reference": {
+              "ambiguous": 13,
+              "matched": 150,
+              "unmatched": 22
+            }
+          },
+          "reference": 185
+        }
+      }
+    },
+    "worker_peak_bytes": 1386201088
+  },
+  "registration": "0be3985a9f3c532e28a3a5db70608f09ddf6bade4d88718ecc6aca237ccbf6c3",
+  "result_sha256": "88f25ea11eb3949e26f32f3b9cd70e3cecc1fcec40b635b5d9f0e519922e4e72"
+}
