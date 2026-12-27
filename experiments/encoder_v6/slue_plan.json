@@ -1,0 +1,127 @@
+{
+  "source": "mteb/voxceleb-sentiment",
+  "revision": "17fb326752c26b58491de360f0a6a152c9bfe19d",
+  "license": "CC-BY-4.0",
+  "files": {
+    "data/test-00000-of-00002.parquet": "58bf3497be18f96347227aef67d9f7fa883b7851178ec27434e0985b910f1aba",
+    "data/test-00001-of-00002.parquet": "4b772d179113bf7c61e4a9ca471934e661e37b4d35285f38167a6224ab9360e7"
+  },
+  "clips": 3553,
+  "rate": 16000,
+  "tick": 1280,
+  "chunk_size": 48,
+  "features": "float16",
+  "pad": "zeros_right",
+  "asr": {
+    "repo": "Systran/faster-whisper-base.en",
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "artifacts": {
+      "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+      "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+      "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+      "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+    },
+    "beam": 1,
+    "vad": false,
+    "prior": false,
+    "language": "en",
+    "temperature": 0.0,
+    "compute": "int8"
+  },
+  "text": {
+    "repo": "Xenova/twitter-roberta-base-sentiment-latest",
+    "revision": "f3ec4d0925f90c3ca7ee7814f52d6ee7cf180445",
+    "artifacts": {
+      "config.json": "cdf2b36e0066bd9996e3b9fb3f7c095dc656a0e62c6e3a7327d4ff5541e55b51",
+      "model_quantized.onnx": "046f7e4cc46b399558fa9b2de966f6b0d42c69e4b01f582bfb4099b01a0bb5d7",
+      "tokenizer.json": "1e6506713f00e34406a757acb80f9f3233c1c3950857d32bbc41bcd419d5d8b6"
+    },
+    "score": "logit_positive_minus_negative",
+    "batch": 1,
+    "max_pieces": 512,
+    "empty": 0.0
+  },
+  "transfer": {
+    "parent": "6c2362c644801155cbd73cfd9a74eca3e5dd05e7b52be0860a307aa4c78854ca",
+    "trial": "08c97a51d1994df8e3a936ebd8fc2d03150ddc9ed1293b4e08362e883d259f77",
+    "select": "best_mean_va_on_NaturalVoices_dev_across_parent_and_trial_ties_parent_then_trial_order",
+    "candidates": [
+      "partial12",
+      "joint",
+      "serial",
+      "fork"
+    ],
+    "controls": [
+      "v5",
+      "acoustic_frames",
+      "partial9",
+      "frozen12",
+      "expand18",
+      "seconds"
+    ],
+    "voice": "native_valence_train_standardized",
+    "fusion": "sum_raw_text_and_voice",
+    "wrong_voice": "roll_1_lexical_id_order_within_speaker_before_label_exclusion",
+    "primary": [
+      "selected_plus_words",
+      "words"
+    ],
+    "secondary": [
+      [
+        "selected",
+        "v5"
+      ],
+      [
+        "selected",
+        "partial12"
+      ],
+      [
+        "selected_plus_words",
+        "v5_plus_words"
+      ],
+      [
+        "selected_plus_words",
+        "misaligned_plus_words"
+      ],
+      [
+        "selected_plus_words",
+        "selected"
+      ]
+    ]
+  },
+  "endpoint": {
+    "scope": "human_rated_spoken_sentiment",
+    "order": [
+      "negative",
+      "neutral",
+      "positive"
+    ],
+    "exclude": [
+      "disagreement",
+      "mixed"
+    ],
+    "metric": "ordinal_concordance_over_all_unequal_label_pairs_then_mean_across_speakers_with_pairs",
+    "tie": 0.5,
+    "controls": [
+      "same_recording",
+      "adjacent_labels",
+      "opposite_labels",
+      "words_score_gap_at_most_025",
+      "equal_ASR_words",
+      "positive_vs_neutral",
+      "negative_vs_neutral"
+    ],
+    "ci": "paired_speaker_percentile_bootstrap_95",
+    "seed": 7121,
+    "draws": 20000,
+    "external_model_pretraining_overlap": "unknown",
+    "outcome_access": "after_complete_prediction_digest_freeze"
+  },
+  "references": [
+    "https://arxiv.org/abs/2111.10367",
+    "https://asappresearch.github.io/slue-toolkit/slue-tasks.html",
+    "https://huggingface.co/datasets/mteb/voxceleb-sentiment",
+    "https://huggingface.co/cardiffnlp/twitter-roberta-base-sentiment-latest",
+    "https://huggingface.co/Systran/faster-whisper-base.en"
+  ]
+}
