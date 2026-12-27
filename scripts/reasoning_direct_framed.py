@@ -28,9 +28,9 @@ from reasoning_direct_store import (
     ROOT, Study, committed, digest, file_hash, parse, read, require, save, timestamp,
 )
 
-AUTHORIZATION = "dev_framed_2127"
-START = datetime(2026, 12, 27, 21, 27, 10, tzinfo=UTC)
-END = datetime(2026, 12, 27, 21, 39, 35, tzinfo=UTC)
+AUTHORIZATION = "dev_framed_2240"
+START = datetime(2026, 12, 27, 22, 40, 0, tzinfo=UTC)
+END = datetime(2026, 12, 27, 22, 52, 25, tzinfo=UTC)
 RESULT = "e3e24ae8ca2e1d3a22e7fb02dcd76eddbaf16b475d9824175bcc186d343a07d3"
 TEARDOWN_S = 12
 

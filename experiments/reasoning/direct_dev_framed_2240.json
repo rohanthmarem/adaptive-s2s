@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "phase": "dev",
+  "start_utc": "2026-12-27T22:40:00Z",
+  "end_utc": "2026-12-27T22:52:25Z",
+  "teardown_s": 12,
+  "indices": [
+    2,
+    96
+  ],
+  "end_exclusive": true,
+  "remaining": 94,
+  "prior_attempts": [
+    "interrupted",
+    "timeout"
+  ],
+  "audit_sha256": "3582d9bbf9c15aa8ca8b7977a1041f3d63cb024444a083e5640d2942fdac9ad5",
+  "result_sha256": "e3e24ae8ca2e1d3a22e7fb02dcd76eddbaf16b475d9824175bcc186d343a07d3",
+  "runtime_sha256": "89947f2f483756527256d6b8a5842d32debb80cc5a6ab816f8ec0f22ecf7f31b",
+  "sources": {
+    "scripts/reasoning_direct_fifo.py": "1e62efdeaf6f3c3673dbb31dd8fb23fa0582c3c2cda2af7a215f8d69d371e80f",
+    "scripts/reasoning_direct_forward.py": "6ce4daa9ac89cad893419dd94b0c3a7611be571901d0e211057ec1cb53c2f53d",
+    "scripts/reasoning_direct_framed.py": "2c4af34c1c850fe3f2a1b1ba44e1e234afae4b3e36b9c5c1a5f4a21b7b3ca743",
+    "tests/test_reasoning_direct_framed.py": "e0eccc60cd87dbc7fc070f6a51c59107acbfc8d20902a3e9936dd8b924c96526"
+  },
+  "framing": "ASCII_space_only_4095_then_4092_after_initial_LF",
+  "proof": {
+    "rows": 96,
+    "first_and_reuse": 192,
+    "against": "sealed_dev_plan_verified_by_TML_0.5.2",
+    "before": [
+      "preflight",
+      "receipt",
+      "activation"
+    ]
+  },
+  "deadline_s": 16,
+  "cap": 192,
+  "retry": false,
+  "cold_kv": true,
+  "unchanged": [
+    "binary",
+    "guard",
+    "activation",
+    "scoring",
+    "prompts",
+    "labels",
+    "journal_context",
+    "parser"
+  ],
+  "timeout": "kill_and_repeat_all_launch_checks_before_next_unsent_index",
+  "unparseable_reply": "abort_session_started_marker_charged_as_interrupted",
+  "activation_requires_committed_complete_receipt": true,
+  "held_access": false,
+  "commands": [
+    ".venv/bin/python -B -S scripts/reasoning_direct_eligibility.py",
+    ".venv/bin/python -B -S scripts/reasoning_direct_framed.py receipt --phase dev --until 2026-12-27T22:52:25Z --dev-headroom",
+    ".venv/bin/python -B -S scripts/reasoning_direct_framed.py activate --phase dev --until 2026-12-27T22:52:25Z --dev-headroom"
+  ],
+  "previous_stop_sha256": "a646b382dfde36639997b4f70562e6278052f418b7e30ef9798a428e86c6f57d",
+  "eligibility_sha256": "3f21cd81e4bec41979ba40dcaf10c86716d5f26ea675b86a9040897f554e21a5",
+  "change": "time_and_previous_stop_pin_only"
+}
