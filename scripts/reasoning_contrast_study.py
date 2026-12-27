@@ -52,18 +52,22 @@ def run(stage):
     CACHE.mkdir(exist_ok=True, parents=True)
     with (CACHE / "serial.lock").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        old, first = preflight(6.5, 535)
+        old, first = preflight(6.3, 535)
         time.sleep(5)
-        low, start = preflight(6.5, 535)
-        floor = 535 if min(first["available_gib"], start["available_gib"]) >= 7 else 930
-        if (
-            low > old
-            or first["swapouts"] != start["swapouts"]
-            or min(first["free_mib"], start["free_mib"]) < floor
-        ):
+        low, start = preflight(6.3, 535)
+        available = min(first["available_gib"], start["available_gib"])
+        free_at_start = min(first["free_mib"], start["free_mib"])
+        if available >= 7:
+            floor, cap = 535, 145
+        elif available >= 6.5 and free_at_start >= 930:
+            floor, cap = 930, 145
+        else:
+            floor, cap = 750, 100
+        if low > old or first["swapouts"] != start["swapouts"] or free_at_start < floor:
             raise SystemExit(f"Deferred under swap guard {start}")
         report = {
             "stage": stage,
+            "cap_mib": cap,
             "initial": start,
             "minimum_swap_mib": start["free_mib"],
             "peak_mib": 0.0,
@@ -98,7 +102,7 @@ def run(stage):
                 level not in (1, 2)
                 or used > low
                 or free < floor
-                or high >= 145
+                or high >= cap
                 or time.monotonic() - begin > 100
             ):
                 raise SystemExit("Resource guard stopped study")
