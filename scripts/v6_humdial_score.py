@@ -36,8 +36,8 @@ def annotation(lang, row):
         if not match:
             raise ValueError("Invalid choice order")
         options.append(index(match[1]))
-    if len(set(options)) != 4:
-        raise ValueError("Repeated emotion in alternatives")
+    if len(set(options)) < 3:
+        raise ValueError("Expected three or four distinct alternatives")
     gold = index(turn["emotion"])
     distractor = index(turn["text_emotion"])
     answer = turn["answer"].strip()
@@ -101,6 +101,11 @@ def rates(logits, rows):
     y = np.take_along_axis(x, options, axis=1)
     choice = y.argmax(axis=1)
     picked = options[k, choice]
+    first = np.stack(
+        [np.all(options[:, :j] != options[:, j, None], axis=1) for j in range(4)], axis=1
+    )
+    distinct = np.where(first, y, -np.inf)
+    without_neutral = np.where(options == 4, -np.inf, y)
     seven = x.argmax(axis=1)
     text = np.array([r["distractor"] for r in rows])
     return {
@@ -108,6 +113,8 @@ def rates(logits, rows):
         "seven": (seven == gold).astype(float),
         "ce4": np.logaddexp.reduce(y, axis=1) - y[k, target],
         "ce7": np.logaddexp.reduce(x, axis=1) - x[k, gold],
+        "ce_unique": np.logaddexp.reduce(distinct, axis=1) - y[k, target],
+        "non_neutral": (without_neutral.argmax(axis=1) == target).astype(float),
         "text_error4": ((picked == text) & (gold != text)).astype(float),
         "text_error7": ((seven == text) & (gold != text)).astype(float),
     }
@@ -213,6 +220,11 @@ def summarize(measures, rows, ids):
     }
 
 
+def shortcut(options):
+    counts = Counter(options)
+    return next((i for i, label in enumerate(options) if counts[label] > 1), 0)
+
+
 def audit(rows):
     positions = Counter(r["position"] for r in rows)
     gold = Counter(r["gold"] for r in rows)
@@ -227,6 +239,18 @@ def audit(rows):
     return {
         "n": len(rows),
         "majority_position": max(positions.values()) / len(rows),
+        "repeated": sum(len(set(r["options"])) < 4 for r in rows),
+        "repeated_gold": sum(r["options"].count(r["gold"]) > 1 for r in rows),
+        "first_duplicate_or_A_correct": sum(shortcut(r["options"]) == r["position"] for r in rows),
+        "uniform_distinct_non_neutral": float(
+            np.mean(
+                [
+                    float(r["gold"] != 4 and r["position"] == r["options"].index(r["gold"]))
+                    / len(set(r["options"]) - {4})
+                    for r in rows
+                ]
+            )
+        ),
         "majority_available_label": float(np.mean(baseline)),
         "choices_appearances": [available[k] for k in range(7)],
         "positions": [positions[k] for k in range(4)],
@@ -312,6 +336,7 @@ def report(data, rows):
         "plan": ps.committed(d.CONFIG),
         "predictions": ps.committed(d.PREDICTIONS),
         "scorer": ps.committed(Path("scripts/v6_humdial_score.py")),
+        "audit": ps.committed(d.CONFIG.with_name("humdial_audit.json")),
         "choice_audit_in_sample": {k: audit([rows[i] for i in ids]) for k, ids in panels.items()},
         "shuffle_unchanged_expected": len(strata(rows)) / len(rows),
     }

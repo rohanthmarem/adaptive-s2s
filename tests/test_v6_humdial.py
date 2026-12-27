@@ -274,3 +274,38 @@ def test_released_answer_includes_both_position_and_text(lang, label):
         turn["answer"] = bad
         with pytest.raises(ValueError):
             s.annotation(lang, row)
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_duplicate_options_preserve_position_loss_and_reveal_the_shortcut(lang):
+    from scripts import v6_humdial_data as d
+    from scripts import v6_humdial_score as s
+
+    row = question(lang)
+    words = d.PLAN["labels"][lang]
+    turn = row["turns"][0]
+    turn.update(
+        emotion=words[2],
+        text_emotion=words[2],
+        answer="B. " + words[2],
+        prompt_text="Choose\n"
+        + "\n".join(k + ". " + words[j] for k, j in zip("ABCD", (4, 2, 3, 2))),
+    )
+    item = s.annotation(lang, row)
+    assert item["gold"] == 2 and not item["conflict"]
+    assert s.shortcut(item["options"]) == 1
+    assert s.shortcut([2, 3, 0, 5]) == 0
+    assert s.shortcut([0, 4, 5, 4]) == 1
+    stats = s.audit([item])
+    assert stats["repeated_gold"] == stats["repeated"] == stats["first_duplicate_or_A_correct"] == 1
+    assert stats["uniform_distinct_non_neutral"] == 0.5
+    guess = np.array([[0.0, 0.0, 2.0, 1.0, 3.0, 0.5, -0.2]])
+    rates = s.rates(guess, [item])
+    assert rates["four"][0] == 0
+    assert rates["non_neutral"][0] == 1
+    assert rates["ce4"][0] == pytest.approx(np.log(np.exp(guess[0, [4, 2, 3, 2]]).sum()) - 2)
+    assert rates["ce_unique"][0] == pytest.approx(np.log(np.exp(guess[0, [4, 2, 3]]).sum()) - 2)
+    turn.update(answer="D. " + words[2])
+    item = s.annotation(lang, row)
+    assert s.audit([item])["first_duplicate_or_A_correct"] == 0
+    assert not s.rates(guess, [item])["non_neutral"][0]
