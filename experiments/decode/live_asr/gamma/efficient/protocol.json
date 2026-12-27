@@ -1,0 +1,110 @@
+{
+  "scope": "AMI_train_development_replay_only",
+  "promotion": false,
+  "references": {
+    "cpu/implementation.json": "8267d2d35591f2a3684e3312f7e47117b497feefe622114c216b97a4fbe979b2",
+    "cpu/replication/implementation.json": "f0e025d63d361423e5b9a1ec8da0436da523d9d38ab444670d5eaa428c103f84",
+    "cpu/replication/development.json": "9c7b45454327730debced66a4fa9800467016c91b7cb89c70e725ac47c71bfad",
+    "exposure.json": "d0e1171d65741d1ee4ca24757547885ab11474cae700dd85c0f864f27d202911",
+    "../assets.json": "c908b482a3cf1bf39c46d748aa86f027dc5aa11a2695cb5afcd429db3db4be19",
+    "../implementation.json": "c7e8670997ba203ac4655a1782aeeef0ff56ccb112d7ad3aceaa92a9506d91cb"
+  },
+  "source": {
+    "repository": "https://github.com/moonshine-ai/moonshine.git",
+    "tag": "v0.1.6",
+    "commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "ort": "libonnxruntime.1.23.2.dylib",
+    "platform": "Darwin-arm64",
+    "jobs": 1,
+    "target": "moonshine",
+    "mode": "Release"
+  },
+  "graph_inventory": {
+    "scope": "constant_uint8_input_1_min_rank_2_unique_bytes",
+    "ops": ["DynamicQuantizeMatMul", "MatMulIntegerToFloat"],
+    "files": {
+      "adapter.ort": [[1, 491520], [0, 0]],
+      "encoder.ort": [[42, 72941568], [42, 20643840]],
+      "cross_kv.ort": [[0, 0], [28, 11468800]],
+      "decoder_kv.ort": [[71, 106987520], [42, 17203200]]
+    },
+    "nodes": 226,
+    "bytes": 229736448,
+    "packing_observed": false
+  },
+  "arms": {
+    "stock": {"wheel": true, "pack": false, "threads": null, "stop_spinning": false, "marker": null},
+    "native": {"wheel": false, "pack": false, "threads": null, "stop_spinning": false, "marker": 0},
+    "pack": {"wheel": false, "pack": true, "threads": null, "stop_spinning": false, "marker": 1},
+    "park4": {"wheel": false, "pack": false, "threads": 4, "stop_spinning": true, "marker": 2}
+  },
+  "design": {
+    "worker": "gamma_text",
+    "reference_blocks": "cpu/implementation.json",
+    "order": [["stock", "native", "pack", "park4"], ["park4", "pack", "native", "stock"]],
+    "one_process_per_block_arm": true,
+    "one_native_library": true,
+    "trials": 64,
+    "clips": 16,
+    "teams": 8,
+    "main_including_long": 8,
+    "brief": 8,
+    "samples": 943360,
+    "frames": 1852,
+    "rate": 16000,
+    "frame_samples": 512,
+    "tail_pad_samples": 2560,
+    "update_interval_s": 1.0,
+    "warmup": "unpaced_silence_16000_samples_per_worker",
+    "turn_origin": "scheduled_end_of_last_input_sample",
+    "ready": "return_from_stop_including_queued_work_and_word_alignment",
+    "backlog": "maximum_worker_push_finish_minus_scheduled_frame_arrival",
+    "stall": "worker_push_exceeds_32ms",
+    "turn_cpu": "process_time_begin_through_stop_and_drain",
+    "worker_cpu": "process_time_through_adapter_close_including_startup",
+    "wall": "parent_launch_through_worker_exit",
+    "interruption": "retain_marker_and_completed_batches_no_retries"
+  },
+  "screen": {
+    "controls": ["stock", "native"],
+    "candidates": ["pack", "park4"],
+    "all_exact_outputs": true,
+    "max_all_cpu_ratio": 0.75,
+    "max_worker_cpu_ratio": 1.0,
+    "max_main_median_ready_ratio": 1.0,
+    "max_main_p95_ready_ratio": 1.0,
+    "max_all_p95_ready_ratio": 1.0,
+    "max_main_p95_backlog_ratio": 1.0,
+    "comparison": "each_candidate_must_pass_every_check_against_both_controls",
+    "disclose": ["spikes", "overruns", "timing_regressions", "startup", "thread_counts", "memory", "failures"]
+  },
+  "guard": {
+    "available_gib": 10.6,
+    "launch_file_backed_gib": 5.3,
+    "running_file_backed_gib": 4.0,
+    "stable_s": 10,
+    "swap_free_mib": 800,
+    "preflight_growth_mib": 0,
+    "swap_growth_mib": 8,
+    "new_swapouts": 0,
+    "max_mib": 2048,
+    "cutoff_margin_mib": 32,
+    "pressure": 1,
+    "nice": 19,
+    "earliest": "2026-12-27T15:00:00+00:00",
+    "requires_separate_slot_authorization": true
+  },
+  "sources": [
+    "https://github.com/moonshine-ai/moonshine/blob/v0.1.6/core/moonshine-streaming-model.cpp#L179-L203",
+    "https://github.com/moonshine-ai/moonshine/blob/v0.1.6/core/ort-utils/ort-utils.cpp#L175-L225",
+    "https://github.com/moonshine-ai/moonshine/blob/v0.1.6/core/transcriber.cpp#L1314-L1378",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/flatbuffers/schema/ort.fbs",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/contrib_ops/cpu/quantization/dynamic_quantize_matmul.cc#L146-L254",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/providers/cpu/quantization/matmul_integer_base.h#L13-L56",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/framework/session_state.cc#L1439-L1462",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/mlas/lib/platform.cpp#L505-L554",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/mlas/lib/qgemm.cpp#L327-L381",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L2611-L2681",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/framework/config_options.cc#L37-L43"
+  ]
+}
