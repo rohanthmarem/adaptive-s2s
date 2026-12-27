@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "basis": {
+    "start": "guided_medium232",
+    "reader": "original",
+    "listener": "fixed",
+    "initial_width": 320,
+    "initial_pool_width": 384,
+    "heads": 4,
+    "layers": 9,
+    "expansion": 2,
+    "partition_seed": 92861,
+    "partition_range": [
+      0.3,
+      0.7
+    ],
+    "random_reservoir": false,
+    "citations": [
+      "https://arxiv.org/abs/1511.05641",
+      "https://www.isca-archive.org/interspeech_2026/omidi26_interspeech.html",
+      "https://arxiv.org/abs/2202.10054"
+    ]
+  },
+  "comparison": {
+    "arms": [
+      "matched",
+      "grown"
+    ],
+    "regimes": [
+      "english",
+      "mixed"
+    ],
+    "primary": [
+      "mixed.grown",
+      "mixed.matched"
+    ],
+    "secondary": [
+      [
+        "english.grown",
+        "english.matched"
+      ],
+      [
+        "mixed.matched",
+        "english.matched"
+      ],
+      [
+        "mixed.grown",
+        "english.grown"
+      ]
+    ],
+    "baseline": "listener_fixed"
+  },
+  "sets": {
+    "english": {
+      "train": 5778,
+      "dev": 1328,
+      "held": [
+        1476,
+        300
+      ],
+      "labels": "crema_fraction_rav_named_votes_conditional_uniform_if_missing",
+      "split": "existing_actor_disjoint"
+    },
+    "italian": {
+      "archive": "https://zenodo.org/records/12616095",
+      "train": 4366,
+      "dev": 1202,
+      "held": 1334,
+      "split": "publisher_disjoint",
+      "include": "mixed_only",
+      "labels": "all_5_categorical_votes",
+      "mapping": "neutral_probability_sum_neutral_calm",
+      "utterances_overlap": true
+    },
+    "scale": 31.75,
+    "exclude_test_from_training": true,
+    "export": [
+      "ticks",
+      "frames",
+      "classes",
+      "train",
+      "votes",
+      "y"
+    ],
+    "classes": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "calm",
+      "surprised"
+    ]
+  },
+  "train": {
+    "source": "development.npz",
+    "partition": "train",
+    "validation": "validation",
+    "seeds": [
+      32677,
+      51701,
+      92531
+    ],
+    "epochs": 9,
+    "batch_size": 48,
+    "sampling": "permuted_without_replacement",
+    "corpus": "uniform_domain_mass",
+    "actor_target": "one_hot",
+    "listener_target": "empirical_development_votes",
+    "label_weights": [
+      0.2,
+      0.8
+    ],
+    "loss": "actor_and_listener_nll_under_observed_category_partition",
+    "groups": {
+      "all": [
+        "head",
+        "listener",
+        "pool",
+        "norm",
+        "layers",
+        "down",
+        "frame"
+      ]
+    },
+    "optimizer": "AdamW",
+    "head_rate": 0.00015,
+    "body_rate": 0.000035,
+    "layer_decay": 0.85,
+    "weight_decay": 0.01,
+    "clip_norm": 1,
+    "precision": "float32",
+    "warmup_fraction": 0.08,
+    "final_rate_fraction": 0.08,
+    "anneal": "cosine",
+    "time_mask": {
+      "probability": 0.5,
+      "fill": "train_center",
+      "width_ticks": 3,
+      "max_fraction": 0.125
+    },
+    "dropout": 0.1,
+    "frame_alignment_italian": "causal42_int8_round_clip_127",
+    "epoch_reproducibility": "same_train_permutation_and_masks_by_seed_and_regime_different_dropout_draws_by_width"
+  },
+  "tuning": {
+    "candidate": "initial_and_each_complete_epoch",
+    "objective": "listener_equal_corpus_mean_cross_entropy",
+    "tie": "earliest_exact_minimum",
+    "parameters": "shared_nonnegative_head_coefficients_and_eight_logit_biases",
+    "optimizer": "L-BFGS-B",
+    "bounds": [
+      10,
+      4
+    ],
+    "bias_penalty": 0.001,
+    "english": "no_italian_validation",
+    "mixed": "shared_calibration_all_three_corpora",
+    "deploy_seed": 32677,
+    "collapse_after_calibration": true
+  },
+  "analysis": {
+    "primary": "mixed_equal_domain_listener_cross_entropy_three_corpora_per_seed_then_mean",
+    "tests": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "secondary": [
+      "actor_accuracy",
+      "listener_majority_accuracy",
+      "expected_listener_agreement",
+      "neutral_false_alarm",
+      "listener_brier",
+      "top_label_calibration_error_10_bins",
+      "italian_listener_plurality"
+    ],
+    "sampling_unit": "speaker_within_domain",
+    "repeats": 10000,
+    "seed": 15270,
+    "quantiles": [
+      0.025,
+      0.975
+    ],
+    "orientation": "first_minus_second",
+    "eligibility": "all_available_votes_and_all_actor_labels",
+    "reuse": "english_and_italian_reused_exploratory",
+    "publish_default": false
+  },
+  "extra": {
+    "source": "https://zenodo.org/records/17651657",
+    "new_subset": "ambiguous_281",
+    "old_subset": "535_seen_sentences_same_ten_speakers",
+    "fit": false,
+    "labels": "proportion_recognizing_intended_emotion",
+    "rule": "recognized_probability_named_target_as_for_italian",
+    "primary": "binary_log_loss_exclude_boredom",
+    "secondary": [
+      "all_281_actor_top1_including_boredom_as_miss",
+      "speaker_macro_mae",
+      "speaker_spearman"
+    ],
+    "no_label_selection": true
+  },
+  "promotion": {
+    "need": [
+      "mixed_better_point_estimate_every_listener_domain",
+      "mixed_paired_CI_below_zero",
+      "no_actor_loss_more_than_1pp",
+      "no_worse_generalization_to_German"
+    ],
+    "scope": "research_candidate_only"
+  }
+}
