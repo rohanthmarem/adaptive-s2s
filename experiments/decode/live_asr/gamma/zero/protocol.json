@@ -1,0 +1,163 @@
+{
+  "scope": "prospective_exact_digital_zero_experiment_only",
+  "seed": "digital-zero-20261227-221011",
+  "prior": {
+    "audit": "experiments/decode/live_asr/gamma/empty/audit.json",
+    "known": "2_of_8_forced_silences_lexical_in_each_arm_all_previous_results_exposed",
+    "not_retested": [
+      10560,
+      10657,
+      18560,
+      18657,
+      26560,
+      26657,
+      34560,
+      34657
+    ],
+    "warm_only": 16000,
+    "question": "exact_zero_at_recognition_and_prefetch_before_fallback",
+    "frozen_blank_repair": "not_used",
+    "prior_conditional_fallback": "not_reopened"
+  },
+  "authorization": {
+    "state": "requires_separate_schedule_before_register_prepare_or_paired",
+    "commands": [
+      "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m unittest -q decode_live_asr_gamma.zero.test_guard",
+      "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m decode_live_asr_gamma.zero.run register",
+      "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.zero.run prepare",
+      "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.zero.run paired"
+    ],
+    "guard": "prior_secondary_stability_over_10s_pressure_1_no_swapouts_or_positive_growth_since_rolling_low_free_swap_800MiB_headroom_10.6GiB_preflight_and_each_launch_8.9GiB_live_file_backed_5.3GiB_launch_4GiB_live",
+    "combined_cutoff_mib": {
+      "prepare": 400,
+      "paired": 2016
+    },
+    "poll_ms": 40,
+    "preflight": "colab_pool_status_plus_kernel_counters",
+    "device": "CPU_only_no_remote_jobs_no_Metal_no_model_downloads_no_live_microphone_or_audio_output",
+    "workers": "one_fresh_at_a_time_19_nice_1_numerical_thread_stock_Moonshine_threads",
+    "reserve_seconds": {
+      "worker": 37,
+      "per_paced_turn": 3,
+      "after_workers": 20,
+      "deadline_margin": 3
+    },
+    "on_failure": "retain_attempt_all_prior_observations_reason_and_resource_records_no_retry",
+    "excluded": "HCRC_all_partitions_no_paths_or_corpus_loading_import_and_IO_guard"
+  },
+  "slot_max_s": {
+    "prepare": 180,
+    "paired": 780
+  },
+  "payload_limit_bytes": 1000000,
+  "source": {
+    "name": "TensorFlow Mini Speech Commands",
+    "attribution": "Google, Pete Warden, Speech Commands, 2018",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "references": [
+      "https://arxiv.org/abs/1804.03209",
+      "https://www.tensorflow.org/tutorials/audio/simple_audio",
+      "https://huggingface.co/datasets/google/speech_commands",
+      "https://storage.googleapis.com/download.tensorflow.org/data/mini_speech_commands.zip?generation=1597959272054507"
+    ],
+    "selection": "verify_previously_cached_ZIP_directory_and_old_public_panel_hash_exclude_all_64_previous_speaker_ids_and_three_schema_examples_two_fresh_nohash_speakers_per_word_fixed_label_order_then_seeded_path_hash",
+    "exposure": "archive_index_exposed_new_speaker_audio_not_previously_decoded_in_project_no_pretraining_or_biometric_claim",
+    "integrity": "generation_etag_range_CRC_16_selected_members_only",
+    "per_block": "one_new_speaker_each_yes_no_up_down_left_right_stop_go",
+    "preprocessing": "16kHz_mono_f32_append_2560_silence_samples_only_to_natural_commands",
+    "private": [
+      "audio",
+      "directory",
+      "speaker_ids",
+      "individual_hypothesis_digests",
+      "per_turn_rows"
+    ],
+    "public": [
+      "registration",
+      "aggregate_results",
+      "receipt_hashes",
+      "resource_guards",
+      "failures"
+    ]
+  },
+  "lengths": [
+    [
+      8191,
+      12800,
+      16383,
+      16385,
+      17920,
+      20479,
+      20481,
+      32767
+    ],
+    [
+      8192,
+      8193,
+      12799,
+      12801,
+      16384,
+      17919,
+      17921,
+      20480
+    ]
+  ],
+  "panel": {
+    "waveforms": 48,
+    "paired_measurements": 96,
+    "primary": "16_exact_zero_forced_endpoints_versus_16_matched_nonzero_and_16_fresh_one_word_recordings",
+    "zero": "8_positive_zero_only_8_alternating_negative_and_positive_zero_all_lengths_new_around_frame_encoder_and_update_boundaries",
+    "lsb": "8_matched_zero_arrays_with_one_signed_pcm16_step_at_start_end_sample_511_or_512",
+    "quiet": "8_matched_center_crop_or_pad_of_same_block_words_for_indices_4_to_7_without_tail_at_1_over_256_gain_diagnostic_only",
+    "parity": "spoken_controls_and_all_nonzero_probes_require_identical_text_word_times_raw_fields_fallback_calls_and_status",
+    "assignment": "each_block_has_8_zero_4_lsb_4_quiet_8_word_within_block_seeded_order_identical_across_arms_separate_process",
+    "order": [
+      [
+        "stock",
+        "zero"
+      ],
+      [
+        "zero",
+        "stock"
+      ]
+    ]
+  },
+  "engine": {
+    "stream": "stock_Moonshine_0.1.6_medium_streaming_en_26_11_02_gamma232_StreamingAdapter_timeout_1s_real_TurnCapture_push_512_frames_real_time",
+    "recognition": "real_SharedASR_per_fixed_span_numeric_spacing_false_primary_prefetch_off_actual_WhisperWordRecognizer_local_pinned_base_en_int8_CPU_no_CTC",
+    "warmup": "one_unpaced_second_zero_through_stream_and_Whisper_words_one_Silero_frame_before_formal_observations",
+    "intervention": "contiguous_mono_native_float32_nonempty_exact_span_every_magnitude_bit_zero_either_sign_explicit_empty_RecognizedSpeech_skip_new_prefetch_detach_old_speculation_clear_cached_result_cancel_matching_capture_no_energy_cutoff",
+    "retirement": "measure_time_to_return_and_wait_separately_for_canceled_work_to_drain_no_cancellation_assumed_to_reclaim_computation",
+    "admission": "real_reset_Silero_v6_and_TurnTaker_v6_fixed608_StaticTurnEnd_no_playback_default_on_0.5_off_0.35_min_voiced_0.12_isolated_each_source_plus_continuous_block_in_seeded_order_zero_pad_to_complete_frame_append_24_zero_frames_at_trace_end",
+    "interpretation": "natural_admission_counter_only_forced_waveform_endpoints_scored_separately_no_mic_no_real_reply_generation",
+    "probes": "separate_after_paced_sweep_per_block_real_completed_prefetch_for_one_each_zero_lsb_quiet_word_with_cache_repeat_zero_to_lsb_and_lsb_to_zero_same_clock_revisions_actual_live_stream_cancel_then_resolve_delayed_stub_for_inflight_detach_only_on_guarded_workers"
+  },
+  "decision": {
+    "safety": [
+      "all_16_zero_results_empty_no_words_no_fallback_retired_canceled_and_drained",
+      "all_32_nonzero_paired_outputs_and_calls_equal",
+      "no_new_32ms_callback_overruns",
+      "no_native_errors_timeout_or_unaccounted_samples_on_nonzero",
+      "prefetch_cache_cancellation_and_revisions_consistent",
+      "natural_opening_and_endpoint_counts_reproduced_per_clip"
+    ],
+    "max_nonzero_cpu_ratio": 1.1,
+    "max_nonzero_p95_delta_ms": 10,
+    "positive": "all_safety_checks_and_at_least_one_fewer_forced_lexical_output",
+    "when_no_opportunity": "report_no_forced_lexical_opportunity_if_safe",
+    "timing": "p50_p95_max_delivered_from_last_scheduled_sample_of_each_fixed_span_wall_CPU_through_drain_exclude_setup_warmup_and_prefetch_or_admission_diagnostics_report_worker_totals_separately",
+    "interpretation": "mechanism_only_zeros_are_constructed_conditions_no_population_rate_no_claim_of_live_false_reply_improvement_no_production_change"
+  },
+  "whisper_revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+  "whisper": {
+    "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+    "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+  },
+  "timing": {
+    "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+    "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+    "out/encoder_v6/alignment/fit_gamma232/ami.npz": "e02abf7158a7eeff8a0e0a16bb27ecfdcf0d308a3f3679586faf16bf7aa0904b"
+  }
+}
