@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "scope": "fixed_depth_causal_listener_supervision",
+  "pins": {
+    "experiments/encoder_v6/listener_growth_plan.json": "cc7801ce51d1e3c370aa6f06f8a3ee2de9e364292d4ba7906904197c7bf4833e",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0",
+    "experiments/encoder_v6/listener_growth_dev.json": "e92bc9682eff655a58f9e96cf0be5db976bb5b349154a7b2f7999887ea35bb5a",
+    "experiments/encoder_v6/listener_growth_predictions.json": "f02a67a9037c922cc4abe5ee6fdaa9cd61d93514b1521284ddfc30218a6d18a5",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f"
+  },
+  "studies": [
+    "wide",
+    "continued"
+  ],
+  "regimes": [
+    "final",
+    "shared"
+  ],
+  "seed_order": [
+    32677,
+    51701,
+    92531
+  ],
+  "training": "listener_growth_plan.train_and_tuning_mixed_no_held_files",
+  "source": "release_dev",
+  "widths": {
+    "continued": 384,
+    "wide": 768
+  },
+  "layers": 12,
+  "depths": [
+    4,
+    8,
+    12
+  ],
+  "loss": {
+    "shared": [
+      0.25,
+      0.25,
+      0.5
+    ],
+    "final": [
+      0,
+      0,
+      1
+    ]
+  },
+  "readout": "same_norm_pool_actor_listener_at_each_exit_final_first_dropout",
+  "selection": "earliest_minimum_calibrated_listener_loss_at_depth_12_per_seed_both_regimes",
+  "calibration": "fit_at_each_depth_on_development_english_and_italian_only_at_locked_epoch",
+  "deployment": "static_slice_one_prefix_one_output_no_confidence_switch",
+  "required_checks": [
+    "same_initial_logits_at_all_depths_per_parent",
+    "same_training_permutation_time_mask_and_batch_count_per_seed",
+    "evaluate_all_seeds_and_both_regimes",
+    "cpu_replay_validation_logits_on_every_selected_checkpoint",
+    "physically_truncated_causal_equivalence",
+    "commit_all_development_results_before_held_prediction",
+    "commit_held_predictions_before_scoring"
+  ],
+  "sources": [
+    "https://arxiv.org/abs/2204.06328",
+    "https://arxiv.org/abs/2406.05464",
+    "https://www.isca-archive.org/interspeech_2026/marchenko26_interspeech.pdf",
+    "https://arxiv.org/abs/2612.10494"
+  ],
+  "analysis": {
+    "compare": [
+      [
+        "wide.shared.4",
+        "wide.final.4"
+      ],
+      [
+        "wide.shared.4",
+        "wide.final.12"
+      ],
+      [
+        "wide.shared.4",
+        "mixed.matched"
+      ],
+      [
+        "wide.shared.4",
+        "mixed.grown"
+      ],
+      [
+        "wide.shared.8",
+        "wide.final.8"
+      ],
+      [
+        "wide.shared.8",
+        "wide.final.12"
+      ],
+      [
+        "wide.shared.8",
+        "mixed.matched"
+      ],
+      [
+        "wide.shared.8",
+        "mixed.grown"
+      ],
+      [
+        "wide.shared.12",
+        "wide.final.12"
+      ],
+      [
+        "wide.shared.12",
+        "mixed.matched"
+      ],
+      [
+        "wide.shared.12",
+        "mixed.grown"
+      ],
+      [
+        "continued.shared.4",
+        "continued.final.4"
+      ],
+      [
+        "continued.shared.4",
+        "continued.final.12"
+      ],
+      [
+        "continued.shared.4",
+        "mixed.matched"
+      ],
+      [
+        "continued.shared.4",
+        "mixed.grown"
+      ],
+      [
+        "continued.shared.8",
+        "continued.final.8"
+      ],
+      [
+        "continued.shared.8",
+        "continued.final.12"
+      ],
+      [
+        "continued.shared.8",
+        "mixed.matched"
+      ],
+      [
+        "continued.shared.8",
+        "mixed.grown"
+      ],
+      [
+        "continued.shared.12",
+        "continued.final.12"
+      ],
+      [
+        "continued.shared.12",
+        "mixed.matched"
+      ],
+      [
+        "continued.shared.12",
+        "mixed.grown"
+      ],
+      [
+        "wide.final.4",
+        "continued.final.4"
+      ],
+      [
+        "wide.final.8",
+        "continued.final.8"
+      ],
+      [
+        "wide.final.12",
+        "continued.final.12"
+      ],
+      [
+        "wide.shared.4",
+        "continued.shared.4"
+      ],
+      [
+        "wide.shared.8",
+        "continued.shared.8"
+      ],
+      [
+        "wide.shared.12",
+        "continued.shared.12"
+      ],
+      [
+        "wide.shared.4",
+        "continued.final.12"
+      ],
+      [
+        "wide.shared.8",
+        "continued.final.12"
+      ]
+    ],
+    "primary": [
+      "wide.shared.4",
+      "wide.final.4"
+    ],
+    "equal_weight": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "metric": "listener_ce",
+    "unit": "per_seed_metric_then_average_then_paired_speaker_bootstrap_within_each_domain",
+    "repeats": 10000,
+    "seed": 15270,
+    "reuse": "previously_measured_cohorts_exploratory",
+    "gate": {
+      "largest_delta": -0.03,
+      "upper_ci": 0,
+      "full_depth_noninferiority_upper": 0.025,
+      "majority_floor": -0.02,
+      "all_corpora": true,
+      "minimum_majority_reference": "wide.final.12"
+    },
+    "additional": "german_emodb2_previously_seen_speakers_unseen_recordings_identification_only",
+    "fresh": "subesco",
+    "default_change": false,
+    "runtime": "optional_benchmark_fixed_int8_prefix_tick_one_80ms_step_without_padding_report_full_and_early",
+    "abstentions": "count_all_no_filtering"
+  },
+  "subesco": {
+    "repo": "sustcsenlp/bn_emotion_speech_corpus",
+    "revision": "4795741637529d511dde1fc6331e97e5087a7a2e",
+    "source": "https://huggingface.co/datasets/sustcsenlp/bn_emotion_speech_corpus",
+    "citation": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0250173",
+    "license": "CC-BY-4.0",
+    "authors": "Sultana S, Rahman MS, Selim MR, Iqbal MZ (2021)",
+    "archive": "subesco.tar.gz",
+    "bytes": 1638254068,
+    "sha": "d25ebe332f04ed91ca58aa1b5bd199cbedcce41569e13242baeaf1430e5effee",
+    "labels": "https://doi.org/10.1371/journal.pone.0250173.s001",
+    "eligibility": "all_phase_one_resolved_filenames_equal_per_recording_no_quality_filter",
+    "size": 7000,
+    "speakers": 20,
+    "sentences": 10,
+    "repeats": 5,
+    "emotions": [
+      "anger",
+      "disgust",
+      "fear",
+      "happiness",
+      "neutral",
+      "sadness",
+      "surprise"
+    ],
+    "output": "seven_via_logsumexp_calm_into_neutral",
+    "evaluation": "unseen_language_zero_fit_external_no_tuning_calibration_normalization_or_ensemble",
+    "models": "all_exit_seed_model_combinations_plus_matched_and_grown_mixed_seeds_and_fixed_listener",
+    "safeguard": "source_filenames_for_alignment_only_commit_all_predictions_before_fetching_phase_one_spreadsheet",
+    "main": [
+      "wide.shared.4",
+      "wide.final.4"
+    ],
+    "primary": "whole_distribution_listener_cross_entropy_nats",
+    "also": [
+      "actor_accuracy",
+      "majority_accuracy",
+      "expected_agreement",
+      "plurality",
+      "brier",
+      "neutral_false_alarm",
+      "paired_actor_variation",
+      "listener_pair_direction_within_speaker_and_sentence"
+    ],
+    "draws": 10000,
+    "rng": 2927483,
+    "bootstrap": "speaker_samples_all_utterances_per_draw_secondary_crossed_resample_sentence",
+    "no_promotion": true,
+    "paper": {
+      "source": "https://arxiv.org/pdf/2312.15185",
+      "table": 4,
+      "wa": 90.91,
+      "ua": 90.96,
+      "wf1": 90.91,
+      "comparison": "not_directly_comparable_cross_corpus_and_no_in_domain_probe"
+    },
+    "pair_grid": "same_speaker_sentence_repetition_21_pairs_of_distinct_actor_directions",
+    "listener_pairs": "unique_different_vote_pluralities_same_speaker_sentence_repetition_positive_sum_of_two_correct_minus_crossed_log_probabilities_require_strict_sign_ties_no_credit",
+    "controls": [
+      "equal_probability",
+      "development_prior_domain_balanced",
+      "pitch_rms_duration_dev_linear"
+    ],
+    "gate": {
+      "primary_ce_max": -0.03,
+      "upper_ci": 0,
+      "full_depth_noninferiority_upper": 0.025,
+      "majority_floor": -0.02,
+      "minimum_majority_reference": "wide.final.12"
+    },
+    "secondary": "analysis.compare",
+    "acoustic_control": "training_only_clock_mean_std_min_max_pitch_level_and_amp_aggregate_ridge_softmax_fixed_l2_0.001"
+  },
+  "training_detail": {
+    "device": "single_T4",
+    "numeric": "float32",
+    "paired_masks": "only_the_final_condition_and_shared_condition_must_have_identical_epoch_order_and_time_masks_at_each_width",
+    "first_epoch": 0,
+    "last_epoch": 9,
+    "auxiliary_calibration": "same_form_as_main_refit_no_test_access",
+    "checkpoints": "save_model_and_replay_all_three_exits_at_the_epoch_selected_by_depth_12_only"
+  }
+}
