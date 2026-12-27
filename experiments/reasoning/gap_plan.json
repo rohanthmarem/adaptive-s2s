@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T06:34:10Z",
+  "phase": "source_and_header_inventory_only_before_VAD_inference_annotations_endpoint_labels_or_selection",
+  "task": "automatic_wait_or_release_on_the_untrimmed_shared_AMI_Mix_Headset_channel",
+  "decision": "release_means_issue_offline_endpoint_signal_no_generated_audio_no_change_to_recorded_conversation",
+  "scope": [
+    "AMI_Meeting_Corpus_public_manual_1.6.2_and_Mix_Headset_CC_BY_4.0",
+    "English_scenario_role_play_spontaneous_wording",
+    "reused_recordings_previous_encoder_and_manual_trigger_studies",
+    "new_task_not_blind_corpus",
+    "no_true_assistant_labels",
+    "no_live_changes"
+  ],
+  "research": {
+    "adaptive_silence": "https://aclanthology.org/W08-0101/",
+    "prosody": "https://www.isca-archive.org/icslp_2002/ferrer02_icslp.html",
+    "duration": "https://www.isca-archive.org/interspeech_2026/tsoi26_interspeech.html",
+    "projected_activity": "https://www.isca-archive.org/interspeech_2022/ekstedt22_interspeech.html",
+    "leakage": "https://arxiv.org/abs/2612.05869",
+    "timing": "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "corpus": "https://groups.inf.ed.ac.uk/ami/corpus/overview.shtml",
+    "acts": "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf#page=10"
+  },
+  "distinctions": {
+    "v6_turns": "no_manual_pause_boundaries_or_first_word_or_oracle_diarization_no_short_gap_filter",
+    "floor_time": "no_anchor_word_no_lexicon_no_annotated_detector_bits_no_observed_next_onset_in_the_readout",
+    "continuous": "new_decision_and_wall_clock_cost_instead_of_event_classification",
+    "warning": "no_caller_outcome_or_transcript_and_no_dialogue_act_input"
+  },
+  "sources": {
+    "experiments/encoder_v6/conversations.json": "c06f1eb2114c66528b46881dbceeb73ed357a9e1a2ecdf147c471b3e6d7c4978",
+    "experiments/encoder_v6/continuous_events_plan.json": "2a0bd6aef1df68fd65e3f57c422a2d8e43e0fad7c3db1962b114cdd07014e4fc",
+    "experiments/encoder_v6/continuous_delivery_plan.json": "56fc6e0b9164edbd1bd6918c4ef4c237158a5b3301a2533ea3404536b9e75250",
+    "data/conversation/ami_scenario/manifest.json": "1549b88fbd7beeee0823697076b3a92aaa1f2bb9d10697569847ba3b0e6258c1",
+    "scripts/v6_conversations.py": "106f385e7688a77c9627ee999628e0bec9ecba9f50675a501f439eb684002d17",
+    "scripts/v6_spans.py": "e2660a47da9869398882107f548e5d6904c35778059a2b0201b00c82a48515e6",
+    "scripts/v6_continuous_data.py": "0bea980a1bfdb332d0bcc52ea01d261ce108a94327c2cf6906936892ab818fac",
+    "scripts/v6_continuous_graph.py": "c85c997a247670b87e938760e4c769900f58cdd0df512514929ab3cacf72afd6",
+    "scripts/prepare_ami_scenario.py": "077d4999d672165a35b751b6cab897519038361fd6ee20b19d92c0306788d4c7",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "src/adaptive_s2s/continuous_events.py": "f9f4c8f27019a1ed443cab7fe6b2569a0068e5be38e5194879e03a942dca38af",
+    "src/adaptive_s2s/overlap_encoder.py": "4dcc51f094d7e8ead5435a207499dcaf9bd7c19c2325c008b8f1470bd87a1385",
+    "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+    "scripts/reasoning_floor_data.py": "ca6b2d2874fb83ca819614d1a36b9ae19adefcd895285530e0e1ec6080377e48",
+    "scripts/reasoning_floor_guard.py": "178f8f36d0c23c381591f09f9376b1985b1a1469a0b533250771e3fa0aae7c9d",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf"
+  },
+  "annotation_sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d",
+  "population": {
+    "source": "continuous_sessions_AMI_scenario_intersect_training_ids_for_train_keep_all_validation_and_test",
+    "sorted_split_team_meeting_samples_ticks_sha256": "d144e861a023b11e0b522029a53b40367b4db50034ecb9a1e3a9dedcbdb675ea",
+    "train": [
+      83,
+      21,
+      84
+    ],
+    "validation": [
+      20,
+      5,
+      20
+    ],
+    "test": [
+      20,
+      5,
+      20
+    ],
+    "units": [
+      "meetings",
+      "teams",
+      "people"
+    ],
+    "whole_32ms_frames": 7397351,
+    "audio": "PCM16_16k_mean_channels_before_inference_drop_incomplete_final_frame",
+    "cache": "verify_frames_ticks_model_extractor_and_cache_file_hashes_reject_mismatch",
+    "graph": "gamma_int8_validation_test_only_transfer_weights_from_small_no_retraining"
+  },
+  "trigger": {
+    "reference_paths": {
+      "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b",
+      "src/inkling_duplex/turns.py": "a9e22f86338efda5e3190e04291554af8340044f6212faae44dc0e345c2b6d65"
+    },
+    "model": "faster_whisper_silero_vad_v6_ONNX_CPU",
+    "sha256": "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2",
+    "clock_ms": 32,
+    "samples": 512,
+    "previous_samples": 64,
+    "threshold": 0.5,
+    "sustain_only_after_voiced": 0.35,
+    "min_voiced_frames": 4,
+    "first_quiet_frames": 7,
+    "parity": "first_sorted_train_meeting_single_frame_vs_batched_streaming_with_state_carry_and_lookahead_perturbation_check_same_trigger_lists",
+    "candidate": "once_on_seventh_observed_quiet_frame_after_minimum_active_mass_in_a_run_joining_subseven_frame_gaps",
+    "reset": "reset_activity_evidence_after_every_seven_frame_gap_even_if_delayed_or_unqualified",
+    "abort": "cancel_pending_if_voice_observed_through_proposed_deadline_or_audio_exhausted",
+    "common_path": "all_policies_share_VAD_and_all_rearm_events_no_effect_of_earlier_actions_no_padding_no_truth_conditioning",
+    "decision": "choose_wait_at_224ms_once_using_only_pre_gap_features_then_watch_VAD_for_cancellation_only",
+    "history": "states_and_20ms_features_end_at_last_full_80ms_boundary_at_or_before_last_active_32ms_frame_end",
+    "forbidden": [
+      "current_gap_confidence",
+      "future_speech",
+      "future_silence_length",
+      "person_or_meeting_features",
+      "transcript",
+      "boundary_hints",
+      "reference_VAD",
+      "annotated_delivery",
+      "post_gap_state",
+      "wraparound",
+      "centered_smoothing"
+    ]
+  },
+  "reference": {
+    "time": "AMI_NXT_microseconds_human_transcripts_forced_aligned_word_timings_imperfect",
+    "population": "all_bounded_strictly_positive_gaps_between_union_components_of_timed_nonpunctuation_lexical_intervals_across_every_channel",
+    "boundaries": "half_open_word_and_gap_intervals_touching_words_merge_overlap_merge_leading_and_trailing_outside_any_gap",
+    "annotations": "NXT_ID_range_links_to_dialogue_acts_unique_or_zero_ambiguous_never_impute",
+    "resume": "unique_same_terminal_and_next_speaker_any_act",
+    "hold": "resume_within_1200ms_inclusive",
+    "inside_act": "subset_of_hold_same_identifiable_dialogue_act_across_gap",
+    "backchannel": "different_unique_speakers_next_act_1_regardless_of_duration",
+    "handover": "different_unique_speakers_sole_on_corresponding_160ms_sides_both_boundary_words_in_content_acts_4_through_13",
+    "other": "ambiguous_change_or_overlap_or_noncontent_not_clear_handover",
+    "idle": "all_gaps_at_least_1600ms_not_automatic_permission",
+    "activity": "vocalsound_tracked_separately_at_emission",
+    "bins_ms": [
+      0,
+      224,
+      480,
+      800,
+      1200,
+      1600,
+      3000
+    ],
+    "support": "abs_last_active_end_minus_human_gap_start_at_most_320ms",
+    "opportunity": "all_including_short_reference_gaps_without_a_candidate_and_without_a_feasible_release",
+    "association": "release_clock_located_in_current_gap_and_support_required_for_credit_no_retrospective_backdating",
+    "coverage": "any_first_decision_in_gap_and_supported_and_any_grid_delay_in_gap_and_supported_report_absence_separately",
+    "duplicates": "every_emission_counted_repeat_in_same_gap_after_first_charged_once_each_no_true_positive_credit",
+    "harm": "each_during_lexical_speech_or_edge_or_unsupported_gap_or_hold_or_duplicate_one_count_max_per_alarm",
+    "gain": "first_supported_handover_release_before_next_onset_earns_max_0_one_minus_delay_over_1600ms_others_zero",
+    "no_credit": [
+      "leading",
+      "trailing",
+      "speech",
+      "unsupported",
+      "unknown",
+      "same_speaker",
+      "backchannel",
+      "miss",
+      "duplicate"
+    ],
+    "sensitivity": [
+      "same_act_hold",
+      "same_resume_800_and_1600ms",
+      "count_backchannel_or_current_vocalsound_as_harm",
+      "drop_support_check",
+      "80ms_interior_of_reference_gap",
+      "idle_delay_including_absent",
+      "conditional_hit_delay",
+      "short_gaps",
+      "no_credit_if_within_160ms_of_next_onset"
+    ]
+  },
+  "training": {
+    "actions_quiet_frames": [
+      7,
+      11,
+      15,
+      19,
+      23,
+      27,
+      31,
+      35,
+      39,
+      43,
+      47,
+      63,
+      94
+    ],
+    "reference_frames": 19,
+    "target": "two_full_information_targets_per_wait_per_training_trigger_harm_and_gain_replay_each_pure_wait_with_cancellations",
+    "solver": "ridge_train_only_center_scale_by_column_and_sqrt_block_width_unpenalized_intercept_equal_mass_per_train_team_equal_triggers_within",
+    "ridge": 0.002,
+    "choice": "maximize_weight_times_predicted_gain_minus_predicted_harm_tie_earlier",
+    "gain_weights_powers_of_two": {
+      "from": -6,
+      "to": 6,
+      "step": 0.5
+    },
+    "features": {
+      "vad": "active_count_span_ratio_preceding_quiet_and_recent_binary_activity_and_Silero_probabilities_only",
+      "raw": "vad_plus_means_of_42_channels_in_last_160ms_and_preceding_320ms",
+      "voice": "raw_plus_last_full_state",
+      "filler": "out_of_team_ridge_on_last_small_state_to_predict_at_least_80ms_total_overlap_with_uh_or_um_in_previous_480ms_before_state_cutoff_five_folds_sorted_train_teams_modulo_five_final_fitted_on_all_train",
+      "cue": "score_and_positive_part_above_half",
+      "past": "substitute_mean_hidden_in_1200ms_ending_800ms_before_state_cutoff",
+      "shift": "substitute_state_5040ms_earlier_same_meeting_zero_for_missing_history"
+    },
+    "arms": [
+      "fixed",
+      "vad",
+      "raw",
+      "v5",
+      "small",
+      "large",
+      "gamma_int8",
+      "past",
+      "shift",
+      "raw_cue",
+      "small_cue",
+      "gamma_int8_cue"
+    ],
+    "primary": "small_cue",
+    "selection": "separate_dev_operating_points_per_learned_arm_minimize_harm_at_or_below_fixed608_delay_and_minimize_delay_at_or_below_fixed608_harm_allow_fixed608_fallback_break_ties_by_other_cost_then_grid_order",
+    "iteration": "original_all_arms_preserved_one_alternative_allowed_only_after_dev_report_must_register_before_hold_separately_and_mark_secondary"
+  },
+  "evaluation": {
+    "delay": "mean_min_1600ms_time_to_first_supported_release_across_all_clear_handovers_misses_and_absent_and_late_1600ms",
+    "false": "harm_count_per_recorded_hour",
+    "aggregate": "per_team_then_mean",
+    "matched": "locked_deterministic_dev_choices_vs_best_randomized_pair_of_all_fixed_waits_at_same_or_lower_held_delay_then_reverse_no_hold_retuning",
+    "increment": "same_matching_vs_entire_frozen_no_voice_vad_sweep_and_secondary_controls_plus_raw_locked_point_differences",
+    "no_bracket": "report_null_if_infeasible",
+    "uncertainty": "paired_whole_team_bootstrap_conditional_on_fits_recompute_matched_costs_for_each_resampled_set_exact_5_power_5_draws_and_leave_one_out",
+    "evidence": "both_matched_improvements_vs_fixed_and_vad_with_95_percent_lower_bounds_above_zero_no_infeasible_draws_and_no_increase_in_same_act_holds_at_primary_harm_point_vs_fixed608",
+    "secondary": "timing_and_role_strata_and_raw_and_v5_and_shifted_and_int8_and_cue_increments_descriptive_no_claim_of_causality_or_deployment",
+    "audit": "independent_count_reconstruction_plus_streaming_prefix_and_future_suffix_checks",
+    "freeze": "commit_design_before_labels_commit_dev_choices_then_all_test_predictions_before_opening_test_words_or_acts",
+    "artifacts": "hash_only_manifests_metrics_aggregate_by_team_predictions_and_parameters_private",
+    "runtime": "guarded_nice19_single_CPU_only_explicit_slots_no_downloads"
+  }
+}
