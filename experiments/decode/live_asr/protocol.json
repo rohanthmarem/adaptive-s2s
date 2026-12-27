@@ -1,0 +1,81 @@
+{
+  "scope": "local_exploratory_ASR_not_live_integration",
+  "seed": 2026122708,
+  "corpus": {
+    "source": "AMI_1.6.2_manual_words_automatic_times_Mix-Headset_16k",
+    "eligible": "scenario_train_only_excluding_teams_with_nonscenario_speakers",
+    "excluded": ["validation", "test", "all_overlaps_with_gamma_alignment_selection"],
+    "holdout": "independent_for_this_ASR_study_only_not_new_to_the_project",
+    "allocation": "first_8_sha256_seed_team_for_development_remaining_10_for_one_confirmation",
+    "development_per_team": 6,
+    "confirmation_per_team": 10,
+    "brief_per_team": 2,
+    "sampling": "without_replacement_up_to_cap_alternate_6_to_10s_and_4_to_6s_balance_fillers_then_speakers_then_hash",
+    "intervals": "maximal_event_group_between_320ms_gaps_with_160ms_audio_on_each_side",
+    "constraints": "one_speaker_nonoverlapping_untruncated_lexical_words_no_timed_unknown_or_nonverbal_events",
+    "invalid_annotations": "reject_meeting_for_untimed_word_ignore_nonlexical_without_start_block_500ms_from_unclosed_nonlexical_start",
+    "primary_s": [4, 10],
+    "primary_min_words": 4,
+    "brief_s": [0.5, 2.5],
+    "brief_max_words": 3
+  },
+  "models": {
+    "live": "inkling_duplex.speech.WhisperWordRecognizer(base.en,align_ctc=False)_int8_beam5_CPU_OMP_NUM_THREADS_1",
+    "default": "same_recognizer_native_thread_defaults_without_thread_environment_overrides",
+    "compact": "same_as_live_but_trim_right_padding_at_ceil_seconds_plus_1s_minimum_4s_no_new_token_or_prompt_settings",
+    "moon": "Moonshine_Streaming_Medium_en_26_11_02_CPU_transcribe_without_streaming",
+    "feed": "same_Moonshine_model_causal_512_sample_chunks_interval_1s_per_turn_new_stream_then_stop",
+    "moon_options": {"ort_providers": "CPU", "word_timestamps": true, "vad_threshold": 0.0},
+    "warmup": "one_second_of_zeros_same_words_path_as_v6_live",
+    "numeric_spacing": false,
+    "tuning": "no_training_no_label_conditioned_inference_no_held_tuning",
+    "confounds": "weights_may_have_seen_AMI_in_pretraining",
+    "ordered_blocks": [["live", "default", "compact", "moon", "feed"], ["feed", "moon", "compact", "default", "live"]]
+  },
+  "score": {
+    "normalization": "NFKC_casefold_join_apostrophes_hyphens_split_other_punctuation_keep_numbers_repetitions_and_fillers",
+    "wer": "total_unit_Levenshtein_cost_per_reference_word",
+    "identity": "exact_pairs_present_on_every_optimal_unit_cost_alignment",
+    "timing": "positive_in_source_both_edges_within_80ms_over_all_reference_words_including_unmatched_and_ambiguous",
+    "edge_ms": 80,
+    "short_ms": 160,
+    "retention": "unaltered_lexical_identity_recall_over_all_references_in_slice",
+    "filled": ["uh","um","er","erm"],
+    "brief": "separate_WER_and_exact_utterance_rate_under_4s",
+    "statistics": "paired_whole_team_percentile_bootstrap_10000_draws_seeded_exact_two_sided_sign_flip_for_counts",
+    "interpretation": "point_estimate_screen_with_uncertainty_no_equivalence_claim"
+  },
+  "timing": {
+    "endpoint": "wall_until_final_joined_text_and_all_word_times_via_recognize_speech_including_any_fallback",
+    "feed": "sum_measured_block_work_then_stop_and_close_debt_simulated_at_32ms_arrivals_no_future_audio",
+    "feed_validation": "first_two_main_cases_each_development_block_additionally_replayed_wall_paced_with_aggregate_parity",
+    "accounting": ["cold_process_to_ready","warmup","cpu","wall","feed_service","max_backlog","flush","median","p95","peak_memory"],
+    "exclusions": ["reading_local_PCM","scoring","LLM","endpoint_detector","TTS"],
+    "paired": "same_order_and_audio_within_block_one_model_process_at_a_time_two_reverse_order_blocks"
+  },
+  "selection": {
+    "priority": "prefer_eligible_endpoint_then_streaming_then_lowest_WER_then_median_latency",
+    "development_screen": {
+      "wer_increase": 0,
+      "edge_recall_loss": 0,
+      "short_word_recall_loss": 0,
+      "filled_pause_recall_loss": 0,
+      "min_live_median_speedup": 2,
+      "max_live_p95_ratio": 1
+    },
+    "confirmation": "only_the_selected_candidate_plus_live_and_default_controls_one_pass_same_gates",
+    "general_replacement_also_requires": "brief_WER_and_exact_rate_no_worse_no_increase_in_missing_word_transcripts",
+    "production_speed_claim": "also_require_at_least_2x_over_default_thread_median_and_no_p95_regression",
+    "fallback": "if_no_development_pass_hold_confirmation_unopened"
+  },
+  "compute": {"device":"cpu","max_mib":2048,"pressure_max":2,"available_gib":8.5,"swap_free_mib":800,"swap_growth_mib":0,"stable_s":10,"nice":19},
+  "sources": [
+    "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "https://arxiv.org/abs/2410.15608",
+    "https://arxiv.org/abs/2602.12241",
+    "https://github.com/moonshine-ai/moonshine/blob/main/docs/api/options.md",
+    "https://github.com/OpenNMT/CTranslate2/blob/master/include/ctranslate2/layers/whisper.h",
+    "https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py"
+  ],
+  "prior_work": ["experiments/decode/whisper/results.json","experiments/decode/encoder/results.json","experiments/decode/ct2/results.json","experiments/decode/note_alignment/ami.json"]
+}
