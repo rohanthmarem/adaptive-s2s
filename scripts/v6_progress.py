@@ -2102,8 +2102,10 @@ def instruction_panels(doc):
                 raise ValueError("Inconsistent instruction support")
         detail = f"{n} pairs · {rows[1][3]} aligned after ASR"
         for output, index in ((both, 0), (ordering, 1)):
-            output.append(row(key, [values[index] / n for values in rows], label=name, detail=detail))
-    return [{"id": key, "label": title, "rows": rows, "metrics": ["Given words", "Recognized words"]}
+            item = row(key, [values[index] / n for values in rows], label=name, detail=detail)
+            output.append(item | {"control": key != doc["contender"]})
+    return [{"id": key, "label": title, "rows": rows, "baseline": doc["comparator"],
+             "metrics": ["Given words", "Recognized words"]}
             for key, title, rows in (("iud_both", "Both actions", both), ("iud_order", "Action ranking", ordering))]
 
 
