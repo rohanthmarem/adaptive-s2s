@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "scope": "exploratory_reuse_after_seeing_translation_and_intonation_results_on_the_same_two_readers",
+  "parents": {
+    "prosem_translation_plan": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+    "prosem_translation_inputs": "33e7938302df5f037d4cd9b52367876a81d933e160830e11216400a7fb26285f",
+    "prosem_translation_test": "53f982920d35ac42a74769af95d130d2845fac44e3ac41969051d0d043125464",
+    "intonation_plan": "8482ea4c2bc0c9e3a497b1fc106b54ea8683e94c8333fb45fc589ef72a3e2069",
+    "intonation_inputs": "e7b7bc9d25befb4393c5547206c8f969f27ad648da3c06041d58af72a33dc9b8",
+    "intonation_test": "64097072c7709b188f6e3ca06204307e921713a57e07c911ee146da75dc811f5"
+  },
+  "references": [
+    "https://arxiv.org/abs/2608.19211",
+    "https://arxiv.org/abs/2410.24019",
+    "https://arxiv.org/abs/2609.31169",
+    "https://aclanthology.org/2021.wmt-1.121/"
+  ],
+  "data": {
+    "source": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "reference": "original_english_column_D_sheet3_trim_only",
+    "deduplicate": false,
+    "duplicates": "retain_equal_translation_ties_as_failures",
+    "input": "identical_korean_gold_transcript_per_phrase_plus_eight_fixed_prefix_slots",
+    "truth": "held_english_options_sorted_by_sha_without_row_mapping_before_score",
+    "speakers": "two_independent_models_fit_one_assess_other_both_directions",
+    "held_rows": 2552,
+    "held_pairs": 2528,
+    "held_predicates": 39,
+    "counts": "same_as_parent",
+    "private": false
+  },
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "prompt": "Translate the Korean speech into English. Preserve the speaker's intent and meaning. Reply with the translation only.",
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 32,
+    "batch": 32,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "compare": "exact_token_buckets_no_other_translations_in_prompt",
+    "candidate": "mean_token_log_probability_of_reference_without_im_end",
+    "ties": "strict_failure",
+    "margin": 0.000001
+  },
+  "training": {
+    "epochs": 3,
+    "seed": 1039,
+    "permutation": 78312,
+    "batch": 24,
+    "lr": 0.00025,
+    "weight_decay": 0.01,
+    "optimizer": "AdamW",
+    "criterion": "half_full_target_mean_NLL_half_mean_NLL_where_another_training_reference_for_the_same_script_shares_the_gold_token_prefix_and_differs_at_that_next_token",
+    "clip_grad": 1,
+    "selection": "min_dev_gold_loss_then_earliest_epoch_without_test_generation",
+    "prompt_tokens_max": 128,
+    "target_tokens_max": 64,
+    "freeze": "all_but_utterance_bridge",
+    "vocab_chunk": 96,
+    "duplicates": "include_im_end_and_skip_padding_full_target_mean_only_if_no_branch",
+    "weight": 0.5,
+    "development": "original_unweighted_CE_every_arm_no_held_labels",
+    "microbatch": 8
+  },
+  "acoustics": {
+    "slots": 8,
+    "blocks": 8,
+    "centers": 128,
+    "bytes": 64,
+    "widths": {
+      "small": 320,
+      "continued": 384,
+      "wide": 768
+    },
+    "code": "first_four_learned_groups_plus_four_explicit_pitch_tracks_or_original_eight_learned_groups",
+    "timing": "endpoint_only",
+    "pitch_only": "zero_first_four_codebook_vectors_and_their_location_offsets"
+  },
+  "studies": {
+    "objective": [
+      "focus",
+      "shuffled",
+      "uniform"
+    ],
+    "representation": [
+      "pitch",
+      "learned",
+      "continued",
+      "wide"
+    ]
+  },
+  "arms": {
+    "focus": [
+      "small",
+      "mix",
+      "weighted"
+    ],
+    "shuffled": [
+      "small",
+      "mix",
+      "weighted_permutation_within_script_each_epoch"
+    ],
+    "uniform": [
+      "small",
+      "mix",
+      "unweighted"
+    ],
+    "pitch": [
+      "small",
+      "pitch",
+      "weighted"
+    ],
+    "learned": [
+      "small",
+      "pq",
+      "weighted"
+    ],
+    "continued": [
+      "continued",
+      "mix",
+      "weighted"
+    ],
+    "wide": [
+      "wide",
+      "mix",
+      "weighted"
+    ]
+  },
+  "controls": {
+    "objective": [
+      "constant",
+      "text"
+    ],
+    "representation": []
+  },
+  "measure": {
+    "primary": "focus_minus_uniform_strict_both_closer_to_own_English_reference_after_greedy_generation",
+    "quality": "chrF_beta2_order6_casefold_remove_whitespace_punctuation_retained_skip_n_above_shorter_text",
+    "negative": "same_both_sentences_but_exchanged_audio",
+    "controls": [
+      "exact",
+      "empty",
+      "limit",
+      "average_own_chrf",
+      "shared_content_retention",
+      "text_only",
+      "hand_contour",
+      "both_speakers_separately",
+      "identical_translations",
+      "word_only_no_punctuation",
+      "strict_all_options",
+      "teacher_forced_length_normalized",
+      "directional_ties_fail",
+      "wh_vs_yn_greedy_first_word"
+    ],
+    "secondary": [
+      "focus_minus_pitch",
+      "focus_minus_learned",
+      "wide_minus_continued",
+      "wide_minus_focus",
+      "learned_minus_pq",
+      "focus_minus_pq",
+      "focus_minus_small"
+    ],
+    "sampling": "both_speakers_joint_by_predicate",
+    "draws": 10000,
+    "seed": 71026,
+    "multiple": "pointwise_exploratory",
+    "scope": "two_acted_speakers_with_correct_transcript_and_in_domain_training_different_from_all_7104_direct_ST_not_human_judgment",
+    "required": [
+      "focus_minus_shuffled",
+      "focus_minus_uniform"
+    ],
+    "guards": [
+      "both_required_global_lower95_above_zero",
+      "both_required_words_delta_positive",
+      "no_loss_mean_own_chrf_gt_0.01_vs_uniform",
+      "positive_vs_shuffled_each_reader"
+    ],
+    "prior_arms": [
+      "pq",
+      "small"
+    ],
+    "comparison_scope": "paired_same_prompts_same_recordings_and_same_reference_tokens",
+    "promotion": false
+  },
+  "locks": [
+    "inputs",
+    "objective_predictions",
+    "representation_predictions",
+    "test"
+  ],
+  "default": false
+}
