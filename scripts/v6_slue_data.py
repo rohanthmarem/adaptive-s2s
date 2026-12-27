@@ -15,6 +15,7 @@ DESIGN = Path("experiments/encoder_v6/slue_plan.json")
 CFG = json.loads(DESIGN.read_bytes())
 INDEX = ROOT / "index.json"
 PACKS = ROOT / "acoustics"
+STAGING = ROOT / "staging"
 
 
 def download():
@@ -141,8 +142,78 @@ def load_index():
     return doc
 
 
-def pack():
+def blocks(archive, size):
+    rows = []
+    for group in range(archive.num_row_groups):
+        table = archive.read_row_group(
+            group, columns=["file", "audio"], use_threads=False
+        )
+        for name, value in zip(
+            table.column("file"), table.column("audio"), strict=True
+        ):
+            blob = memoryview(value["bytes"].as_buffer()).cast("B")
+            rows.append({"file": name.as_py(), "audio": {"bytes": blob}})
+        while len(rows) >= size:
+            yield rows[:size]
+            del rows[:size]
+    if rows:
+        yield rows
+
+
+def stage(path, records, source):
+    if any(set(r) != {"audio", "file"} for r in records):
+        raise ValueError("Audio and keys only")
+    names = [r["file"] for r in records]
+    check_index(names, len(records))
+    meta = {
+        "names": names,
+        "archive": source,
+        "design": digest(DESIGN),
+        "preparation": digest(Path(__file__)),
+    }
+    if not cached(path, meta):
+        blobs = [r["audio"]["bytes"] for r in records]
+        save(
+            path,
+            meta,
+            {
+                "flac": np.frombuffer(b"".join(blobs), dtype=np.uint8),
+                "bytes": np.array(list(map(len, blobs))),
+            },
+        )
+    return meta
+
+
+def unstage(path, meta):
+    if not cached(path, meta):
+        raise ValueError("Unverified interview audio")
+    with np.load(path) as z:
+        data = memoryview(z["flac"])
+        limits = np.r_[0, np.cumsum(z["bytes"])]
+    if limits[-1] != len(data) or np.any(np.diff(limits) <= 0):
+        raise ValueError("Clip offsets changed")
+    return [
+        {"file": key, "audio": {"bytes": data[a:b]}}
+        for key, a, b in zip(meta["names"], limits[:-1], limits[1:], strict=True)
+    ]
+
+
+def unpack():
     import pyarrow.parquet as pq
+
+    items = []
+    for path, source in archives():
+        with pq.ParquetFile(path, pre_buffer=False) as archive:
+            for batch in blocks(archive, CFG["chunk_size"]):
+                items.append(
+                    stage(STAGING / f"part_{len(items):03}.npz", batch, source)
+                )
+    check_index([k for item in items for k in item["names"]], CFG["clips"])
+    (STAGING / "input.json").write_text(json.dumps(items) + "\n")
+    print("prepared", len(items), "shards")
+
+
+def pack():
     import torch
 
     from adaptive_s2s import causal_prosody as cp
@@ -154,20 +225,21 @@ def pack():
         "frontend": digest(Path(cp.__file__)),
     }
     shards = []
-    for path, source in archives():
-        archive = pq.ParquetFile(path)
-        for batch in archive.iter_batches(
-            CFG["chunk_size"], columns=["file", "audio"], use_threads=False
-        ):
-            chunk = PACKS / f"part_{len(shards):03}.npz"
-            item = prepare(
-                batch.to_pylist(),
-                chunk,
-                doc | {"archive": source},
-                cp.extract_causal_frames,
-            )
-            shards.append(item)
-            print(chunk.name, item["clips"], flush=True)
+    items = json.loads((STAGING / "input.json").read_bytes())
+    if list(dict.fromkeys(m["archive"] for m in items)) != list(CFG["files"].values()):
+        raise ValueError("Changed archive order")
+    for i, meta in enumerate(items):
+        if meta["preparation"] != doc["preparation"] or meta["design"] != doc["design"]:
+            raise ValueError("Run unpack with the registered frontend")
+        chunk = PACKS / f"part_{i:03}.npz"
+        item = prepare(
+            unstage(STAGING / chunk.name, meta),
+            chunk,
+            doc | {"archive": meta["archive"]},
+            cp.extract_causal_frames,
+        )
+        shards.append(item)
+        print(chunk.name, item["clips"], flush=True)
     groups = check_index([key for s in shards for key in s["names"]], CFG["clips"])
     summary = {
         "speakers": len({s for s, _ in groups}),
@@ -187,9 +259,11 @@ def pack():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["download", "pack"])
+    parser.add_argument("action", choices=["download", "unpack", "pack"])
     opts = parser.parse_args()
     if opts.action == "download":
         download()
+    elif opts.action == "unpack":
+        unpack()
     else:
         pack()
