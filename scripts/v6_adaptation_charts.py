@@ -178,3 +178,92 @@ def depth(doc):
         panel("depth_exit", "Early exits", exits, ["English loss ↓"], "loss", reference),
         panel("depth_italian", "Italian transfer", italian, ["Listener ↓"], "loss", reference),
     ]
+
+
+def deployed(doc):
+    reference = "wide.last"
+    base = doc["models"][reference]
+    ticks, quality = [], []
+    for key, title in (
+        ("wide.middle", "Wide · 8 / 12"),
+        (reference, "Wide · 12 / 12"),
+        ("guided_medium232.last", "10M · 9 / 9"),
+    ):
+        scores = doc["models"][key]
+        stats = scores["timing"]
+        p = stats["tick_ms"]
+        total = stats["push_and_predict_s"]
+        if (stats["ticks"], stats["files"]) != (59874, 1776) or not (
+            0 < p["p50"] <= p["p95"] <= p["p99"] <= p["max"] < math.inf and 0 < total < math.inf
+        ):
+            raise ValueError("Inconsistent timing or changed cohort")
+        if not 0 <= stats["misses_80ms"] <= stats["ticks"] or bool(stats["misses_80ms"]) != (
+            p["max"] > 80
+        ):
+            raise ValueError("Inconsistent deadline misses")
+        metrics = [
+            scores["risk"],
+            scores["cremad"]["listener_ce"],
+            scores["ravdess"]["listener_ce"],
+        ]
+        consistent(metrics[0], (metrics[1] + metrics[2]) / 2)
+        detail = f"{stats['misses_80ms']} / 59,874 over 80 ms · loss {metrics[0]:.4f}"
+        runtime = entry(
+            key,
+            title,
+            [1000 * total / stats["files"], p["p50"], p["p95"], p["max"]],
+            detail,
+            key != "wide.middle",
+        )
+        outcome = entry(key, title, metrics, f"{total:.2f} s · 1,776 clips", key != "wide.middle")
+        if key != reference:
+            reverse = key == "guided_medium232.last"
+            left, right = (reference, key) if reverse else (key, reference)
+            name = left + "-" + right
+            ratio = doc["ratios"][name]
+            if (ratio["groups"], ratio["blocks"]) != (37, 222) or not 0 <= ratio[
+                "blocks_faster"
+            ] <= 222:
+                raise ValueError("Missing complete measurement cycles")
+            speed = total / base["timing"]["push_and_predict_s"]
+            consistent(ratio["ratio"], 1 / speed if reverse else speed)
+            paired = doc["paired"][name]
+            intervals = []
+            for column, observation, benchmark in zip(
+                (
+                    paired["source_risk"],
+                    paired["cremad"]["listener_ce"],
+                    paired["ravdess"]["listener_ce"],
+                ),
+                metrics,
+                (base["risk"], base["cremad"]["listener_ce"], base["ravdess"]["listener_ce"]),
+                strict=True,
+            ):
+                consistent(
+                    column["value"], benchmark - observation if reverse else observation - benchmark
+                )
+                lo, hi = column["ci"]
+                if not -math.inf < lo <= hi < math.inf:
+                    raise ValueError("Invalid listener interval")
+                intervals.append([-hi, -lo] if reverse else [lo, hi])
+            outcome["paired"] = intervals
+        ticks.append(runtime)
+        quality.append(outcome)
+    return [
+        panel(
+            "depth_clock",
+            "Int8 timing",
+            ticks,
+            ["Mean per clip ↓", "Tick p50 ↓", "Tick p95 ↓", "Slowest tick ↓"],
+            "ms",
+            reference,
+        ),
+        panel(
+            "depth_deployed",
+            "Int8 listener loss",
+            quality,
+            ["English mean ↓", "CREMA-D ↓", "RAVDESS ↓"],
+            "loss",
+            reference,
+        ),
+    ]

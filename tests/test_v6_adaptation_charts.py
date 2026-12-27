@@ -56,3 +56,35 @@ def test_depth_exits_display_actual_parameters_and_unseen_transfer():
     broken["samples"]["italian"]["actors"] += 1
     with pytest.raises(ValueError):
         charts.depth(broken)
+
+
+def test_deployed_depth_keeps_the_latency_and_risk_comparators():
+    record = result("depth_runtime_test")
+    speed, risk = charts.deployed(record)
+    assert speed["baseline"] == risk["baseline"] == "wide.last"
+    assert speed["unit"] == "ms"
+    assert speed["rows"][0]["values"][0] == pytest.approx(77.275214089 * 1000 / 1776)
+    assert speed["rows"][0]["values"][2] == pytest.approx(1.46609835)
+    assert risk["rows"][0]["values"][0] == pytest.approx(1.224723)
+    assert (
+        risk["rows"][0]["paired"][0]
+        == record["paired"]["wide.middle-wide.last"]["source_risk"]["ci"]
+    )
+    assert risk["rows"][-1]["paired"][0][1] < 0
+    assert all("80 ms" in r["detail"] for r in speed["rows"])
+    for path, value in [
+        (("models", "wide.middle", "timing", "files"), 1775),
+        (("models", "wide.last", "timing", "ticks"), 3),
+        (("models", "wide.middle", "timing", "tick_ms", "p95"), 0.01),
+        (("models", "wide.middle", "risk"), 2.3),
+        (("ratios", "wide.middle-wide.last", "ratio"), 0.2),
+        (("ratios", "wide.middle-wide.last", "blocks"), 221),
+        (("paired", "wide.middle-wide.last", "source_risk", "value"), 0.1),
+    ]:
+        copy = deepcopy(record)
+        item = copy
+        for key in path[:-1]:
+            item = item[key]
+        item[path[-1]] = value
+        with pytest.raises(ValueError):
+            charts.deployed(copy)

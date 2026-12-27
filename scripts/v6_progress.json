@@ -206,5 +206,7 @@
   "prosem_nuisance": "Only 774 same-word pairs stay within 80ms duration, 482 are wh vs yes/no, and 163 are within-tick wh vs yes/no. Results cover held-out predicates across only 2 actors.",
   "prosem_qwen": "Frozen Qwen3.5-0.8B uses 8 trained audio vectors and same Korean text for independent A-G choice on 2,528 held pairs. Native first-token scoring counts invalid answers as misses.",
   "prosem_reader": "Cross-reader directions are reported separately. Each direction trains on the opposite single actor and evaluates on 1,276 recordings and 1,264 pairs.",
-  "prosem_prompt": "482 held wh vs yes/no pairs test trained 7-way task and unseen answer-type prompts. Requiring both clips right in both A/B orders gives 0/482 for all 3. No conversation inference."
+  "prosem_prompt": "482 held wh vs yes/no pairs test trained 7-way task and unseen answer-type prompts. Requiring both clips right in both A/B orders gives 0/482 for all 3. No conversation inference.",
+  "depth_clock": "In int8 offline CPU replay, 8 of 12 layers cut total encoder, feature, and readout time by 30.65% (95% interval 30.11–31.18%) vs 12, with zero deadline misses.",
+  "depth_deployed": "On equally weighted CREMA-D and RAVDESS int8 listener vote log loss (lower is better), 8 of 12 layers beat 12 by 0.0132, and the 10M model won the overall mean."
 }
