@@ -75,3 +75,30 @@ def test_refitted_projection_needs_only_raw_encoder_states(units):
     scores = units.AcousticUnits(**fitted, lag=0).logits(x)
     assert losses[-1] < losses[0] * 0.5
     torch.testing.assert_close(scores.argmax(2), expected)
+
+
+def test_preallocated_windows_preserve_shard_order_and_reject_truncated_streams(units):
+    from v6_unitfit import hidden_examples
+
+    class Echo:
+        def encode(self, x):
+            return x[:, ::4], ()
+
+    x = torch.arange(52 * 4).view(52, 4, 1, 1).expand(-1, -1, 4, -1).float()
+    labels = torch.eye(4).expand(52, 4, 4)
+    book = {
+        "lag": 1,
+        "means": [0, 0],
+        "scales": [1, 1],
+        "books": [labels[0], labels[0]],
+    }
+    blocks = [
+        (x[t] * 31.75, labels[t], labels[t].flip(1))
+        for t in (slice(49), slice(49, None))
+    ]
+    features, targets = hidden_examples(Echo(), book, iter(blocks), windows=52)
+    torch.testing.assert_close(features[:, 0], x[:, 1:, 0, 0].reshape(-1))
+    assert targets[:, 0].tolist() == [0, 1, 2] * 52
+    for wrong in [49, 53]:
+        with pytest.raises(ValueError):
+            hidden_examples(Echo(), book, iter(blocks), windows=wrong)
