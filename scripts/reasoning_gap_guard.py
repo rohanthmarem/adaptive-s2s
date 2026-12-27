@@ -24,6 +24,7 @@ STAGES = (
     "score_both",
     "audit",
     "callback",
+    "adapter",
 )
 FLOOR = 6.5
 FREE = 500
@@ -42,6 +43,12 @@ def tests():
 
 
 def work(stage, remaining):
+    if stage == "adapter":
+        from reasoning_gap_adapter_check import verify
+
+        tests()
+        verify()
+        return
     if stage in ("test", "pilot"):
         tests()
         if stage == "test":
