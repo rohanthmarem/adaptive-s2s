@@ -95,6 +95,53 @@ def average(parts, primary):
     }
 
 
+def merge(parts):
+    if not parts:
+        raise ValueError("Missing test shards")
+    names = [k for part in parts for k in part["runs"]]
+    if len(names) != len(set(names)) or any(not part["runs"] for part in parts):
+        raise ValueError("Missing or duplicate model")
+
+    def combine(values, field=None):
+        first = values[0]
+        if not all(isinstance(v, dict) for v in values):
+            if any(v != first for v in values):
+                raise ValueError("Inconsistent paired test values")
+            return first
+        if field not in ("runs", "models", "differences") and any(
+            set(v) != set(first) for v in values
+        ):
+            raise ValueError("Changed test schema")
+        return {
+            k: combine([v[k] for v in values if k in v], k)
+            for k in dict.fromkeys(k for v in values for k in v)
+        }
+
+    return combine(parts)
+
+
+def assemble(root):
+    frozen = check()
+    parts = []
+    for spec in frozen["checkpoints"].values():
+        path = root / spec["tag"] / "test.json"
+        item = read(path)
+        if (
+            list(item["runs"]) != [spec["tag"]]
+            or item["runs"][spec["tag"]]["sha"] != spec["sha256"]
+        ):
+            raise ValueError("Unverified evaluation shard")
+        for subset, data in item["paired"].items():
+            if (
+                not {spec["tag"] + suffix for suffix in ("", "_heard", "_balanced")}
+                <= data["models"].keys()
+            ):
+                raise ValueError(f"Incomplete {subset} predictions")
+        parts.append(item)
+    TEST.parent.mkdir(exist_ok=True, parents=True)
+    lock(TEST, merge(parts))
+
+
 def report():
     frozen = check()
     reference = read(REFERENCE)
@@ -163,7 +210,10 @@ def report():
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=WORK / "affect_test.json")
+    p.add_argument("--parts", type=Path)
     args = p.parse_args()
+    if args.parts:
+        assemble(args.parts)
     result = report()
     lock(args.out, result)
     print(result["primary"], result["gate"], result["mean"]["accuracy"])

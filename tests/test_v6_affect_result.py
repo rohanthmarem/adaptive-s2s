@@ -46,3 +46,18 @@ def test_reject_drift_before_credit(field):
         data["n"] = 3
     with pytest.raises(ValueError):
         paired_summary(data, "primary", ["base"], np.random.default_rng(0))
+
+
+def test_resume_requires_identical_baselines_and_disjoint_arms():
+    from scripts.v6_affect_result import merge
+
+    assert merge([{"runs": {"a": 2}, "v5": 4}, {"runs": {"b": 3}, "v5": 4}]) == {
+        "runs": {"a": 2, "b": 3},
+        "v5": 4,
+    }
+    with pytest.raises(ValueError):
+        merge([{"runs": {"a": 2, "b": 4}, "v5": 3}, {"runs": {"b": 3}, "v5": 3}])
+    with pytest.raises(ValueError):
+        merge([{"runs": {"a": 2}, "v5": 1}, {"runs": {"b": 3}, "v5": 2}])
+    with pytest.raises(ValueError):
+        merge([{"runs": {"a": 2}, "v5": {"A": 1}}, {"runs": {"b": 3}, "v5": {"A": 2}}])
