@@ -1,9 +1,15 @@
 import copy
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
 from scripts import v6_spoken_panel as panel
+
+
+@pytest.fixture(autouse=True)
+def script_path(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
 def test_panel_has_absent_prior_or_ambiguous_items_and_keeps_region_pairs():
@@ -142,3 +148,162 @@ def test_save_only_fully_played_speech():
         "audio_complete": True,
     }
     assert not live.playback(player, trace[::-1])["audio_complete"]
+
+
+def test_last_voice_ignores_short_bursts_and_accepts_hysteresis():
+    from scripts import v6_spoken_score as s
+
+    assert s.last_ms([0.51, 0.36, 0.36, 0.36] + [0.0] * 21 + [1.0] + [0.0] * 23) == 128
+    assert s.last_ms([0.8] * 4 + [0.0] * 18 + [1.0] + [0.0] * 20) == 23 * 32
+    assert s.last_ms([0.0] * 21 + [1.0] * 3 + [0.0] * 25) is None
+    with pytest.raises(ValueError):
+        s.last_ms([0.9] * 4 + [float("nan")])
+    with pytest.raises(ValueError):
+        s.last_ms([0.9] * 4)
+
+
+def test_fully_played_first_reply_is_required_and_failures_stay_in_score():
+    from scripts import policy_spoken_score as qa
+    from scripts import v6_spoken_score as s
+
+    item = {
+        "played": ["The answer is Paris."],
+        "audio_complete": True,
+        "measure": {
+            "valid": True,
+            "users": 1,
+            "replies": 1,
+            "styles": 1,
+            "prompts": 1,
+            "cue_suffixes": ["mark"],
+        },
+        "vad": [0.9] * 4 + [0.0] * 24,
+        "wall_seconds": 10,
+        "cpu_seconds": 1,
+        "calls": [{"text": "The answer is Paris."}],
+        "streams": [{"complete": True, "prompt": "mark"}],
+    }
+    log = {
+        "history": [{"role": "user", "text": "Capital of France?"}],
+        "events": [{"type": "endpoint", "heard": "Capital of France?", "t": 0.736}],
+        "latency": {"asr_calls": 1},
+    }
+    ref = qa.Target("entity", "Paris", ())
+
+    def one(x, events, first=1.25):
+        return s.outcome(
+            x,
+            dict(log, events=events),
+            first,
+            "Capital of France?",
+            ref,
+            [ref],
+            "The answer is Paris.",
+        )
+
+    success = one(item, log["events"])
+    assert success["played_first_hit"] and success[
+        "pcm_delay_last_vad_s"
+    ] == pytest.approx(1.122)
+    assert success["spoken_edits"] == success["input_edits"] == 0
+    assert not one(item, log["events"] * 2)["played_first_hit"]
+    assert not one(item, log["events"], None)["played_first_hit"]
+    assert not one(item, log["events"], 0.1)["played_first_hit"]
+    assert not one(dict(item, played=[]), log["events"])["played_first_hit"]
+    assert not one(
+        dict(item, measure={**item["measure"], "valid": False}), log["events"]
+    )["played_first_hit"]
+    failure = s.outcome(None, None, None, "Capital of France?", ref, [ref], "")
+    assert failure["input_edits"] == failure["input_words"] == 3
+    assert failure["capped_pcm_s"] == 6 and not failure["played_first_hit"]
+    assert not failure["valid"]
+
+
+def test_timing_comparison_conditions_on_same_recordings():
+    from scripts import v6_spoken_score as s
+
+    rows = []
+    for i in range(5):
+        for j, region in enumerate(panel.source.REGIONS):
+            for a, offset in (("a", 0), ("b", 1)):
+                rows.append(
+                    {
+                        "key": f"{i}/{region}",
+                        "arm": a,
+                        "row": i,
+                        "pcm_delay_last_vad_s": None
+                        if (j == 1 and a == "a")
+                        else 1 + offset,
+                        "capped_pcm_s": 6 if (j == 1 and a == "a") else 1 + offset,
+                    }
+                )
+    both = s.timing(rows, "a", "b")
+    assert both["joint_n"] == 10 and both["all_n"] == 15
+    assert both["median_difference_s"] == -1
+    assert both["capped_mean_difference_s"] == pytest.approx(2 / 3)
+    assert both["capped_ci95"] == pytest.approx([2 / 3, 2 / 3])
+    with pytest.raises(ValueError):
+        s.timing(rows[:-1], "a", "b")
+
+
+def test_pcm_uses_playback_sample_index_and_quarter_second_padding(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from scripts import v6_spoken_score as s
+
+    path = tmp_path / "playback.wav"
+    samples = np.zeros(48000, dtype=np.float32)
+    sf.write(path, samples, 24000)
+    assert s.pcm(path)[0] is None
+    samples[12000:14000] = 0.2
+    sf.write(path, samples, 24000)
+    first, trimmed = s.pcm(path)
+    assert first == 0.5 and len(trimmed) == 14000
+    sf.write(path, samples, 22050)
+    with pytest.raises(ValueError):
+        s.pcm(path)
+
+
+def test_full_report_round_trip_preserves_missing_recordings(tmp_path, monkeypatch):
+    import json
+
+    from scripts import policy_spoken_score as qa
+    from scripts import v6_spoken_ledger as ledger
+    from scripts import v6_spoken_score as s
+
+    monkeypatch.setattr(s, "MAIN", dict(s.MAIN, draws=50))
+    for owner, key in ((ledger, "LOCK"), (ledger, "SEALED"), (s, "HEARD_LOCK")):
+        file = tmp_path / key
+        file.write_text("{}")
+        monkeypatch.setattr(owner, key, file)
+    rows = []
+    n = sum(s.PLAN["selection"]["quota"].values())
+    placeholder = s.outcome(
+        None, None, None, "where", qa.Target("entity", "London", ()), [], ""
+    )
+    for row in range(n):
+        for region in s.source.REGIONS:
+            for arm in s.PLAN["arms"]:
+                success = row > 0 and arm == s.MAIN["candidate"]
+                rows.append(
+                    dict(
+                        placeholder,
+                        region=region,
+                        arm=arm,
+                        key=f"{row}/{region}",
+                        row=row,
+                        reader=region,
+                        group="entity",
+                        played_first_hit=success,
+                    )
+                )
+    result = s.report(rows)
+    assert json.loads(json.dumps(result, allow_nan=False)) == result
+    assert result["primary"]["played_first_hit"]["delta"] == pytest.approx((n - 1) / n)
+    assert result["primary"]["audio"]["joint_n"] == 0
+    assert result["totals"]["batch"]["input_wer"] == 1.0
+    assert result["totals"]["batch"]["spoken_wer"] is None
+    assert result["totals"]["batch"]["error"] == n * 3
+    with pytest.raises(ValueError):
+        s.report(rows[:-1])
