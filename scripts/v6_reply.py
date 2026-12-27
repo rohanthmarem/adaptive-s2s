@@ -1,6 +1,7 @@
 import argparse
 import gc
 import json
+from contextlib import contextmanager, nullcontext
 from functools import partial
 from pathlib import Path
 from time import perf_counter
@@ -24,6 +25,20 @@ SYSTEM = (
 MARKERS = ("<|", "|>", "<think>", "</think>", "__PHASE6_AUDIO_SLOT__")
 
 
+class InvalidTurn(ValueError):
+    pass
+
+
+def validate_wave(wave):
+    if (
+        wave.ndim != 1
+        or not 1280 <= len(wave) <= 16000 * 30
+        or not np.isfinite(wave).all()
+        or np.max(np.abs(wave)) < 1e-5
+    ):
+        raise InvalidTurn("Expected 80 ms to 30 s of finite 16 kHz mono speech")
+
+
 def recording(path):
     with sf.SoundFile(path) as stream:
         if (
@@ -33,8 +48,7 @@ def recording(path):
         ):
             raise ValueError("Provide one 16 kHz mono turn between 80 ms and 30 s")
         samples = stream.read(dtype="float32")
-    if not np.isfinite(samples).all() or np.max(np.abs(samples)) < 1e-5:
-        raise ValueError("Missing speech samples")
+    validate_wave(samples)
     return samples
 
 
@@ -46,7 +60,7 @@ def recognize(wave):
 
 def plain(value):
     if not isinstance(value, str) or not value.strip() or any(k in value for k in MARKERS):
-        raise ValueError("Expected nonempty text without reserved control tokens")
+        raise InvalidTurn("Expected nonempty text without reserved control tokens")
     return value.strip()
 
 
@@ -71,12 +85,10 @@ def prepare(render, text, previous, bridge, slots, mode):
     ids = render(
         system_prompt=SYSTEM, history=history, user_text=plain(text), num_audio_tokens=count
     )
-    if (
-        not ids
-        or len(ids) > PLAN["training"]["max_prompt"]
-        or ids.count(PLAN["frozen"]["audio_start_pad_end"][1]) != count
-    ):
-        raise ValueError("Prompt too long or mismatched audio token count")
+    if not ids or len(ids) > PLAN["training"]["max_prompt"]:
+        raise InvalidTurn("Empty prompt or maximum context exceeded")
+    if ids.count(PLAN["frozen"]["audio_start_pad_end"][1]) != count:
+        raise ValueError("Mismatched audio token count")
     return torch.tensor([ids]), {"bridge": bridge, "slots": slots, "zero": mode == "zero"}
 
 
@@ -98,16 +110,21 @@ def decode(vocab, tokens, stops):
     }
 
 
-def chunks(wave, arm, stamp):
-    import torch
-
+def load_encoder(arm, stamp):
     from scripts.v6_detroit_cache import restore
 
-    values, method = PLAN["arms"][arm]
+    values, _ = PLAN["arms"][arm]
     base = "small" if values == "fixed" else values
     model, sha = restore(base)
     if sha != stamp["encoders"][base]:
         raise ValueError("Changed speech encoder")
+    return partial(chunks, model=model, base=base, arm=arm)
+
+
+def chunks(wave, *, model, base, arm):
+    import torch
+
+    values, method = PLAN["arms"][arm]
     batch = data.frames.acoustics([wave[: len(wave) // 1280 * 1280]])
     h = data.frames.encode(model, batch, PLAN["widths"][base])
     x = data.equal_time(h, batch["length"]) if values == "fixed" else data.pack(h, batch)
@@ -132,33 +149,38 @@ def bridge_path(study, arm, record):
     return path
 
 
-def generate(prompt, features, stops, backend):
-    import torch
-
-    from inkling_duplex.acoustic_generation import greedy_tokens
+def load_decoder(backend):
     from scripts import v6_turn_reply as call
+
+    if backend == "mlx":
+        from inkling_duplex.apple_generation import AppleDecoder
+
+        weights = [k for k in call.WEIGHTS if k.endswith(".safetensors")]
+        return AppleDecoder.load(call.snapshot(), weights)
+    if backend == "torch":
+        return call.language(call.snapshot())
+    raise ValueError("Unknown generation backend")
+
+
+def generate(model, prompt, features, stops, backend):
+    from inkling_duplex.acoustic_generation import greedy_tokens
 
     pad = PLAN["frozen"]["pad"]
     limit = PLAN["decoding"]["max_new_tokens"]
     if backend == "mlx":
-        from inkling_duplex.apple_generation import AppleDecoder
-        from scripts.local_gpu import acquire_gpu
-
-        with acquire_gpu("v6 recorded reply"):
-            weights = [k for k in call.WEIGHTS if k.endswith(".safetensors")]
-            model = AppleDecoder.load(call.snapshot(), weights)
-            tokens, first, total = model.generate(prompt, pad, stops, limit, **features)
-            return tokens, {"forward_seconds": total, "first_token_seconds": first}
-    if backend != "torch":
-        raise ValueError("Unknown generation backend")
-    lm = call.language(call.snapshot())
+        tokens, first, total = model.generate(prompt, pad, stops, limit, **features)
+        return tokens, {"forward_seconds": total, "first_token_seconds": first}
     start = perf_counter()
-    with torch.inference_mode():
-        output, used = greedy_tokens(lm, prompt, pad, stops, limit, **features)
+    output, used = greedy_tokens(model, prompt, pad, stops, limit, **features)
     return output[0, : used.item()].tolist(), {"forward_seconds": perf_counter() - start}
 
 
-def respond(wave, text, previous, arm, mode, backend="torch"):
+@contextmanager
+def session(arm, mode, backend):
+    from scripts.local_gpu import acquire_gpu
+
+    if arm not in PLAN["arms"] or mode not in MODES or backend not in ("torch", "mlx"):
+        raise ValueError("Unknown reply settings")
     import torch
     from transformers import AutoTokenizer
 
@@ -185,7 +207,7 @@ def respond(wave, text, previous, arm, mode, backend="torch"):
     ):
         raise ValueError("Incorrect audio or stopping tokens")
     render = partial(render_audio_prompt, vocab, audio_ids=markers)
-    slots = bridge = None
+    encode = bridge = None
     checkpoint = None
     if mode != "text":
         study = next(s for s, arms in PLAN["studies"].items() if arm in arms)
@@ -193,23 +215,48 @@ def respond(wave, text, previous, arm, mode, backend="torch"):
         path = bridge_path(study, arm, record)
         checkpoint = record["outputs"][arm + ".pt"]
         bridge = TimedBridge.restore(torch.load(path, weights_only=True, map_location="cpu"))
-        slots = chunks(wave, arm, stamp)
-        if bridge.cfg.width != slots.shape[-1] or bridge.cfg.pad != markers[1]:
+        encode = load_encoder(arm, stamp)
+        if bridge.cfg.pad != markers[1]:
+            raise ValueError("Mismatch between training and runtime audio marker")
+
+    @torch.inference_mode()
+    def complete(wave, text, previous):
+        if model is None:
+            raise RuntimeError("Reply session is closed")
+        validate_wave(wave)
+        plain(text)
+        if previous is not None:
+            plain(previous)
+        slots = encode(wave) if encode is not None else None
+        if slots is not None and slots.shape[-1] != bridge.cfg.width:
             raise ValueError("Mismatch between training and runtime audio slots")
-    prompt, features = prepare(render, text, previous, bridge, slots, mode)
-    ids, times = generate(prompt, features, stops, backend)
-    return (
-        decode(vocab, ids, stops)
-        | times
-        | {
-            "backend": backend,
-            "arm": arm if mode != "text" else None,
-            "control": mode,
-            "bridge_sha": checkpoint,
-            "audio_tokens": slots.shape[1] if slots is not None else 0,
-            "prompt_tokens": prompt.shape[1],
-        }
-    )
+        prompt, features = prepare(render, text, previous, bridge, slots, mode)
+        ids, times = generate(model, prompt, features, stops, backend)
+        return (
+            decode(vocab, ids, stops)
+            | times
+            | {
+                "backend": backend,
+                "arm": arm if mode != "text" else None,
+                "control": mode,
+                "bridge_sha": checkpoint,
+                "audio_tokens": slots.shape[1] if slots is not None else 0,
+                "prompt_tokens": prompt.shape[1],
+            }
+        )
+
+    lease = acquire_gpu("v6 acoustic reply") if backend == "mlx" else nullcontext()
+    with lease:
+        model = load_decoder(backend)
+        try:
+            yield complete
+        finally:
+            model = None
+
+
+def respond(wave, text, previous, arm, mode, backend="torch"):
+    with session(arm, mode, backend) as complete:
+        return complete(wave, text, previous)
 
 
 def run(path, directory, previous=None, given=None, arm="paired", mode="audio", backend="torch"):
