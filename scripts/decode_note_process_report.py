@@ -65,13 +65,15 @@ def metrics(row, spec, index):
     asr_s = parent["asr_end"][0] - parent["asr_start"][0]
     peak = max(guard["sum_rss_bytes"], parent["finish"][1])
     overlap = guard["concurrent_parent_bytes"]
+    child_peak = 0
     if isolated:
         worker = row["asr_worker"]
         if worker["samples"] != samples or overlap <= 0 or guard["processes"] < 2:
             raise ValueError("Unverified process overlap")
         mel = worker["stages"]
         validate_stages(mel, ("mel_start", "mel_end", "hash_end", "finish"), asr_s)
-        peak = max(peak, overlap + max(mel["finish"][1], worker["reaped_peak"]))
+        child_peak = max(mel["finish"][1], worker["reaped_peak"])
+        peak = max(peak, overlap + child_peak)
     else:
         if overlap:
             raise ValueError("Unexpected child")
@@ -87,6 +89,8 @@ def metrics(row, spec, index):
         "simultaneous_peak_mib": guard["sum_rss_bytes"] / MIB,
         "parent_peak_mib": parent["finish"][1] / MIB,
         "asr_parent_overlap_mib": overlap / MIB,
+        "asr_child_peak_mib": child_peak / MIB,
+        "max_group_members": guard["processes"],
     }
 
 
