@@ -1,0 +1,89 @@
+{
+  "study": "frozen_causal_width_RAVDESS",
+  "paper": "https://aclanthology.org/2024.findings-acl.931/",
+  "table": 3,
+  "published": {
+    "WA": 0.8243,
+    "UA": 0.8286,
+    "WF1": 0.8239,
+    "random_clip_folds": 10,
+    "train_val_test": [
+      0.8,
+      0.1,
+      0.1
+    ]
+  },
+  "automatic_supervision": "NaturalVoices_WavLM",
+  "teacher_contamination": "unknown",
+  "cases": 1440,
+  "speakers": 24,
+  "task": "actor_intent_eight_labels",
+  "compare": [
+    "wide",
+    "continued"
+  ],
+  "conditions": {
+    "wide": {
+      "width": 768,
+      "sha256": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938"
+    },
+    "continued": {
+      "width": 384,
+      "sha256": "b68b24e86aaf7fb4617aa7e605e0b5fc7e71d1d453f36165a6cd23db6f1ac832"
+    }
+  },
+  "archived": {
+    "job": "f04ee1850ffb4f3bb021f580e7edbf11",
+    "files": {
+      "joint": "33727a378ff24ff37560d1a9589638e2ddba5bfe49946716f80238866e0ae2a8",
+      "emotion2vec_base": "a320996ccb8c2ed480c796075bf29d360007b5f0ce2366356758032bda8537a8"
+    },
+    "control_precision": "same_frozen_cuda_protocol_5_seeds_90_folds_per_encoder"
+  },
+  "reuse": {
+    "plan": "9d772c8515b1d865a7e43f3aa1f51be4b19c761c948291b6a63c32adc929ccd7",
+    "protocol": "fd267572f28eaaac7912bf76b7af25a2626ada39c1a49a4f1c4283bd0e3e564a",
+    "clips": "85cf426cc66490ca004f2e4db08a030a52db69f59afc9ddc5b3fa8f22c26097e",
+    "programs": {
+      "v6_reference.py": "f96b3585fd98900c62b450f01d05bb81e159d1231742a038b8c82d81add3ae13",
+      "v6_paper.py": "3daf7eb64f38bebdf5465def8755938b4f30734f69d207a18cdb17f13982aa2d",
+      "v6_paper_track.py": "d629333f2bee2f729a077576e6cfe71ca1cf9e68dcfcd6dddde6bfdc308f93c9"
+    }
+  },
+  "locks": {
+    "experiments/encoder_v6/nv_paper_eval.json": "3bd5e5054efb98d6c2d73fbb900fcc73a89965a6ef99cba627200b63dd9f5a20",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/nv_width_dev.json": "2c0eed043bab20e6e36b6be5f6435729039c0d968eda909952b6dd6a70c19e71",
+    "scripts/run_v6_paper_nv.py": "80d47749bb3e9f746e8e7c7b8b01818628ce691dc7767b212cbaa19ffa067a1a",
+    "scripts/v6_paper_nv_report.py": "6cc0a9646c4ef2c3316919ee77dbec2bb263f9acb5267844f95d7983a27fd87b",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a"
+  },
+  "compute": {
+    "runtime": "cuda",
+    "device": "T4",
+    "features": "float16",
+    "readout": "float32",
+    "tf32": false,
+    "max_batch": 48
+  },
+  "metric": "speaker_WA",
+  "secondary": [
+    "clip_WA",
+    "speaker_UA",
+    "speaker_WF1",
+    "clip_UA",
+    "clip_WF1",
+    "speaker_WA_vs_joint",
+    "speaker_WA_vs_emotion2vec_base"
+  ],
+  "clusters": "bootstrap_24_actors_after_within_clip_mean_across_seeds",
+  "sensitivity": "omit_first_observed_seed",
+  "threshold": {
+    "gain": 0.03,
+    "lower_ci_above": 0,
+    "unit": "accuracy_fraction"
+  },
+  "selection": false,
+  "source_locks": "reused_benchmark_development_no_new_model_or_fold_selection"
+}
