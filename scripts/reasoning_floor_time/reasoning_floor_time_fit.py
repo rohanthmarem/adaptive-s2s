@@ -13,13 +13,13 @@ from time import perf_counter_ns
 from zipfile import ZipFile
 
 import numpy as np
-from reasoning_floor_data import ARCHIVE, ROOT, digest, save
+from reasoning_floor_data import ARCHIVE, ROOT, digest, line, save, sha
 
 from .reasoning_floor_time_controls import select_control, streamed
 from .reasoning_floor_time_data import INDEX, LOCK, SPEC, source_files, split
 from .reasoning_floor_time_evidence import ARMS, META, batch, scales, training_set
 from .reasoning_floor_time_guard import HOME
-from .reasoning_floor_time_heads import FORECAST, RIDGE, STEPS, TASKS, fit
+from .reasoning_floor_time_heads import FORECAST, RIDGE, STEPS, TASKS, Heads, fit
 from .reasoning_floor_time_policy import PRICE, SCHEDULE, Tree
 
 SPEC_HASH = "653cc4605745b9f5ed2de85df13ab24a1bbb689b4037f0cf393777dc742b1ac0"
@@ -72,17 +72,43 @@ def check_lock():
     return summary
 
 
-def train(archive, sets, work):
+def checkpoint(folder, name, compute):
+    path = folder / (name + ".npz")
+    marker = folder / (name + ".json")
+    if marker.is_file():
+        record = json.loads(marker.read_text())
+        if digest(path) != record["sha256"]:
+            raise ValueError("Changed checkpoint " + name)
+        with np.load(path, allow_pickle=False) as data:
+            return dict(data), record["metadata"]
+    arrays, metadata = compute()
+    np.savez(path, **arrays)
+    partial = folder / (name + ".partial")
+    partial.write_text(line({"metadata": metadata, "sha256": digest(path)}))
+    partial.replace(marker)
+    return arrays, metadata
+
+
+def train(archive, sets, work, folder):
     index = json.loads(INDEX.read_text())
-    x, y, meta, fitted = training_set(
-        archive, sets["fit"], index["fitting_only"]["included"]
-    )
+
+    def collect(part, size=None):
+        def create():
+            x, y, meta, info = training_set(archive, sets[part], size)
+            if size:
+                x[:, max(ARMS.values()) :] = 0
+            return {"x": x, "y": y, "meta": meta}, info
+
+        arrays, report = checkpoint(folder, part, create)
+        return arrays["x"], arrays["y"], arrays["meta"], report
+
+    x, y, meta, fitted = collect("fit", index["fitting_only"]["included"])
     if (
         fitted["counts"] != index["fitting_only"]
         or fitted["anchor_sha256"] != index["fit_anchor_sha256"]
     ):
         raise ValueError("Fitting rows differ from the registered inventory")
-    c, truth, key, calibration = training_set(archive, sets["calibrate"])
+    c, truth, key, calibration = collect("calibrate")
     shared = x[:, : max(ARMS.values())]
     mu, scale = scales(shared)
     shared -= mu
@@ -90,12 +116,14 @@ def train(archive, sets, work):
     np.clip(shared, -5, 5, out=shared)
     models = {}
     report = {}
-    for arm, width in sorted(ARMS.items(), key=lambda item: -item[1]):
+
+    def learn(width):
         model, history = fit(x, y, meta, mu, scale, width)
         temp = model.calibrate(c, key, truth)
         options = model.predict_prefix(c)
-        models[arm] = model
-        report[arm] = {
+        return {
+            k: getattr(model, k) for k in ("mean", "scale", "grid", "weight", "temp")
+        }, {
             "width": width,
             "max_abs_gradient": history,
             "temperature_nll": temp,
@@ -103,8 +131,11 @@ def train(archive, sets, work):
                 task: select_control(options, key, truth, task) for task in TASKS
             },
         }
-        print(arm, "trained and calibrated", flush=True)
-        del options
+
+    for arm, width in sorted(ARMS.items(), key=lambda item: -item[1]):
+        states, report[arm] = checkpoint(folder, arm, lambda width=width: learn(width))
+        models[arm] = Heads(**states)
+        print(arm, "ready", flush=True)
     data = {
         arm + "_" + key: getattr(model, key)
         for arm, model in models.items()
@@ -192,10 +223,12 @@ def publish(work, summary):
 def seal():
     source = settings()
     sets = split()
+    folder = HOME / sha(line(source))
+    folder.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=HOME) as tmp, ZipFile(ARCHIVE) as archive:
         work = Path(tmp)
         start = perf_counter_ns()
-        models, training = train(archive, sets, work)
+        models, training = train(archive, sets, work, folder)
         finished = perf_counter_ns()
         estimates = {}
         timings = {}
@@ -211,7 +244,7 @@ def seal():
             "datasets": estimates,
             "artifacts": {name: digest(work / name) for name in FILES},
             "evaluation_role_and_continuation_joined": False,
-            "model_fit_with_feature_loading_s": (finished - start) / 1e9,
+            "last_fit_attempt_with_checkpoint_loading_s": (finished - start) / 1e9,
             "single_prefix_to_exact_plan_us_excludes_feature_extraction_and_observation": timings,
         }
         publish(work, summary)
