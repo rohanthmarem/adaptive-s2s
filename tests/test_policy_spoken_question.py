@@ -13,7 +13,7 @@ from inkling_duplex.llm import Turn
 from inkling_duplex.policy import ReplyPlan
 from inkling_duplex.policy_check_live import CheckDecision
 from policy_spoken_question import delivery_fields, route_question
-from policy_spoken_question.screen import CASES, control_settings, delivery, injection, request
+from policy_spoken_question.screen import CASES, DESIGN, control_settings, delivery, injection, request, screening
 
 
 class Capture:
@@ -121,3 +121,13 @@ def test_observed_directive_suffixes_are_preserved():
         for suffix in CASES["observed_formats"]:
             user = spoken(f"{stem} {suffix}?")
             assert request(settings, [user])[1] == request(settings, [user], "baseline")[1]
+
+
+def test_protected_development_panels_and_voice_moves_are_unchanged():
+    panels = screening(control_settings())["panels"]
+    for name in DESIGN["protected"]:
+        for signal in DESIGN["signals"]:
+            assert not panels[name][signal]["changed_indices"], (name, signal)
+    facts = panels["facts"]
+    assert len(facts["ordinary"]["changed_indices"]) >= 20
+    assert not facts["urgent"]["changed_indices"] and not facts["check"]["changed_indices"]

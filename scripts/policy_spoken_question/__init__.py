@@ -6,20 +6,22 @@ from inkling_duplex.engine import PLAIN_ASSISTANT_PROMPTS, plan_turn
 from inkling_duplex.llm import Turn
 
 STEM = re.compile(
-    r"^(?:who|when|what|which|where|how (?:many|much|old|long|tall|high|fast|far|large|wide|deep|heavy))\b"
+    r"^(?:who|when|what|which|where|how (?:many|much|old|long|tall|high|fast|far|large|wide|deep|thick|heavy))\b"
 )
 CONTEXT = re.compile(
     r"\b(?:i|my|mine|me|we|us|our|you|your|they|he|she|that|this|here|now|it|"
     r"should|could|would|can|might|will|want|feel|think|prefer|care|cares|friend|"
     r"right|again|really|okay|instead|then|if|about|supposed|better|best|worse|wrong|"
+    r"time|happened|happening|options?|choices?|alternatives?|preferable|available|"
     r"today|tomorrow|tonight|next|last|spare|password|gate|platform|ticket|appointment|"
     r"booking|reservation|balance|meeting|delivery|departure|arrival|room|flight|port)\b"
 )
 INSTRUCTION = re.compile(
-    r"\b(?:as|in|into|en|using|via|with|without|only|just|exactly|please|kindly|"
+    r"\b(?:as|in|into|en|auf|using|via|with|without|only|alone|just|exactly|please|kindly|"
     r"answer|say|speak|give|tell|show|explain|include|output|repeat|respond|reply|"
     r"write|round|rounded|spell|spelled|translate|translated|list|ignore|format|formatted|"
-    r"uppercase|lowercase|letters?|digits?|words?|sentences?|json|xml|markdown|code)\b"
+    r"expressed|represented|rendered|converted|encoded|written|decimal|figures?|precision|"
+    r"uppercase|lowercase|letters?|digits?|words?|sentences?|json|xml|csv|markdown|code)\b"
 )
 URGENT = re.compile(
     r"\b(?:quick\w*|fastest|asap|urgent\w*|immediately|emergency|help|need|danger|"
