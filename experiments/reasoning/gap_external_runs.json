@@ -1,0 +1,299 @@
+{
+  "as_of_utc": "2026-12-27T09:43:18Z",
+  "authorization": "window_specific_preflight_not_a_future_reservation",
+  "checks": {
+    "additional_random_interval_cases": 4500,
+    "agentkit_verify": "zsh_command_not_found",
+    "all_7_panels_count_identities": true,
+    "duration_separate_from_wall_cost": true,
+    "energy_witnesses": 3348,
+    "fdb_official_scorer_threshold_fixture_cases": 6,
+    "full_live_and_emitted_audio": "not_run",
+    "one_frame_shift_errors_over_004": 3253,
+    "original_vs_postroll_paired_replays": 10,
+    "raw_pcm_clock_aligned_max_abs": 2.3392836245861304e-07,
+    "registered_checks_passed": 24,
+    "tick_vs_whole_max_abs": 0.0
+  },
+  "commands_in_order": [
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_external_data.py fetch",
+    "guarded_prepare",
+    "guarded_test",
+    "guarded_pilot_gate",
+    "guarded_pilot_smart",
+    "guarded_gate",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_score.py --seal-gate",
+    "commit_gate_manifest",
+    "guarded_smart",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_store.py",
+    "commit_combined_manifest",
+    "guarded_score"
+  ],
+  "gate_seal": "c67225e",
+  "interpretation": {
+    "duplicate_pcm_groups_overlap_cohorts": 87,
+    "endpoint_only_decision": "no_default_change",
+    "livekit_general_ending_silence_ms": [
+      1500.0,
+      1500.062
+    ],
+    "main_arms_capped_time_and_joint_count_stable_with_postroll_livekit": true
+  },
+  "limitations": [
+    "public_selected_human_agent_turns",
+    "no_speaker_ids_or_independent_speaker_CI",
+    "unknown_upstream_pretraining_overlap",
+    "original_end_observation_is_censored",
+    "no_simulated_assistant_feedback",
+    "stop_clock_not_audible_response",
+    "conditional_AUC_not_Sesame_v2"
+  ],
+  "next_hypothesis": {
+    "blind_requirement": [
+      "speaker_and_recording_separation",
+      "fixed_decision_horizon",
+      "same_trigger_for_comparisons",
+      "abstain_unclear_end_intent",
+      "held_conversations_not_resampled_after_observation"
+    ],
+    "comparative_protocols": [
+      "https://arxiv.org/abs/2612.05869",
+      "https://github.com/SesameAILabs/turnbench/blob/main/docs/V2.md",
+      "https://github.com/livekit/eot-bench"
+    ],
+    "decision": "early_completion_confidence_and_bounded_backoff_at_shared_trigger",
+    "independent_sources_for_future_label_audit": [
+      "https://arxiv.org/abs/2305.13040",
+      "https://huggingface.co/datasets/pipecat-ai/smart-turn-data-v3.2-train"
+    ],
+    "prior_work": [
+      "https://aclanthology.org/2022.sigdial-1.51/",
+      "https://arxiv.org/abs/2205.09812",
+      "https://arxiv.org/abs/2609.11066",
+      "https://www.daily.co/blog/smart-turn-v3-2-handling-noisy-environments-and-short-responses/"
+    ],
+    "targets": [
+      "explicit_end_vs_hold",
+      "late_or_no_release_at_fixed_horizons",
+      "off_span_false_release"
+    ]
+  },
+  "paired_seal": "38be6c4",
+  "preregistration": "0d7cb84",
+  "result": "fa1bd08",
+  "runs": [
+    {
+      "cap_mib": 360,
+      "child_peak_mib": 367.46875,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py prepare --start 2026-12-27T07:44:40Z --until 2026-12-27T07:45:25Z --cap 360 </dev/null",
+      "elapsed_s": 0.963761,
+      "end_utc": "2026-12-27T07:44:52+00:00",
+      "error": "memory_watchdog_before_buffered_parquet_reader",
+      "exit": -9,
+      "initial": {
+        "available_gib": 8.728317260742188,
+        "free_mib": 1476.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 8.669570922851562,
+      "min_free_mib": 1476.1875,
+      "peak_combined_mib": 394.0,
+      "stage": "prepare",
+      "start_utc": "2026-12-27T07:44:51+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 540,
+      "child_peak_mib": 341.53125,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py prepare --start 2026-12-27T07:46:05Z --until 2026-12-27T07:46:45Z --cap 540 </dev/null",
+      "elapsed_s": 1.117448,
+      "end_utc": "2026-12-27T07:46:16+00:00",
+      "error": "unexpected_mono_float32_16000_after_first_400_rows",
+      "exit": 1,
+      "initial": {
+        "available_gib": 8.206588745117188,
+        "free_mib": 1484.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 8.131698608398438,
+      "min_free_mib": 1484.1875,
+      "peak_combined_mib": 367.375,
+      "stage": "prepare",
+      "start_utc": "2026-12-27T07:46:15+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 540,
+      "child_peak_mib": 371.09375,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py prepare --start 2026-12-27T07:46:05Z --until 2026-12-27T07:46:45Z --cap 540 </dev/null",
+      "elapsed_s": 2.202602,
+      "end_utc": "2026-12-27T07:46:31+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 8.168441772460938,
+        "free_mib": 1484.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 7.840911865234375,
+      "min_free_mib": 1484.1875,
+      "peak_combined_mib": 394.90625,
+      "stage": "prepare",
+      "start_utc": "2026-12-27T07:46:29+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 390,
+      "child_peak_mib": 72.359375,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py test --start 2026-12-27T08:03:00Z --until 2026-12-27T08:05:00Z --cap 390 </dev/null",
+      "elapsed_s": 0.181537,
+      "end_utc": "2026-12-27T08:03:09+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 12.077056884765625,
+        "free_mib": 1516.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 12.077056884765625,
+      "min_free_mib": 1516.1875,
+      "peak_combined_mib": 91.546875,
+      "stage": "test",
+      "start_utc": "2026-12-27T08:03:09+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 640,
+      "child_peak_mib": 395.078125,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py pilot_gate --start 2026-12-27T08:03:00Z --until 2026-12-27T08:05:00Z --cap 640 </dev/null",
+      "elapsed_s": 3.515958,
+      "end_utc": "2026-12-27T08:03:19+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 12.01690673828125,
+        "free_mib": 1516.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 11.697708129882812,
+      "min_free_mib": 1516.1875,
+      "peak_combined_mib": 411.640625,
+      "stage": "pilot_gate",
+      "start_utc": "2026-12-27T08:03:15+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 880,
+      "child_peak_mib": 359.15625,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py pilot_smart --start 2026-12-27T08:03:00Z --until 2026-12-27T08:05:00Z --cap 880 </dev/null",
+      "elapsed_s": 6.436585,
+      "end_utc": "2026-12-27T08:03:31+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 11.944549560546875,
+        "free_mib": 1516.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 11.644943237304688,
+      "min_free_mib": 1516.1875,
+      "peak_combined_mib": 376.484375,
+      "stage": "pilot_smart",
+      "start_utc": "2026-12-27T08:03:24+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 550,
+      "child_peak_mib": 393.046875,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py gate --start 2026-12-27T08:04:00Z --until 2026-12-27T08:12:00Z --cap 550 </dev/null",
+      "elapsed_s": 315.963192,
+      "end_utc": "2026-12-27T08:09:24+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 11.877044677734375,
+        "free_mib": 1516.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 10.684097290039062,
+      "min_free_mib": 1516.1875,
+      "peak_combined_mib": 419.484375,
+      "stage": "gate",
+      "start_utc": "2026-12-27T08:04:08+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 550,
+      "child_peak_mib": 387.75,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py smart --start 2026-12-27T09:33:00Z --until 2026-12-27T09:50:15Z --cap 550 </dev/null",
+      "elapsed_s": 413.763302,
+      "end_utc": "2026-12-27T09:40:06+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 11.480560302734375,
+        "free_mib": 1636.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 11.112548828125,
+      "min_free_mib": 1636.1875,
+      "peak_combined_mib": 414.4375,
+      "stage": "smart",
+      "start_utc": "2026-12-27T09:33:12+00:00",
+      "swap_growth_mib": 0
+    },
+    {
+      "cap_mib": 550,
+      "child_peak_mib": 92.671875,
+      "command": "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_external_guard.py score --start 2026-12-27T09:33:00Z --until 2026-12-27T09:51:00Z --cap 550 </dev/null",
+      "elapsed_s": 1.815557,
+      "end_utc": "2026-12-27T09:40:30+00:00",
+      "exit": 0,
+      "initial": {
+        "available_gib": 11.531478881835938,
+        "free_mib": 1636.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "min_available_gib": 11.502944946289062,
+      "min_free_mib": 1636.1875,
+      "peak_combined_mib": 119.09375,
+      "stage": "score",
+      "start_utc": "2026-12-27T09:40:28+00:00",
+      "swap_growth_mib": 0
+    }
+  ],
+  "sources": {
+    "experiments/reasoning/gap_external_controls.json": "43a586f2b8dc180656ef3d8b88eb496072756880f286c64caf7a2c2301c67ce4",
+    "experiments/reasoning/gap_external_gate.json": "1ba5fde8784ef5d4ea54eaeaa75f2f4538fb51c929efd96ce17bc7ba2187ced9",
+    "experiments/reasoning/gap_external_inputs.json": "7bc0236a7a10032851b6d3681507325c21f97368343b3064798e0c868ed86378",
+    "experiments/reasoning/gap_external_plan.json": "32fff52b9000577df6fe8ebbde640ce885b7e8ca0831825219dd4f1936cf334d",
+    "experiments/reasoning/gap_external_predictions.json": "b116221ccffc9f6546d2259a76984aebd26b0d536f2a0556e6c156b9cf331104",
+    "experiments/reasoning/gap_external_results.json": "e68a7a1a892a1bcee12f61cebf2307c3dcb5aaa1510d396a93f9f776970facc7",
+    "scripts/reasoning_gap_external_audio.py": "c335808d84e777925b057f46934cc7be4e42970a4f83ef4a6491d7498d0d36e5",
+    "scripts/reasoning_gap_external_clock.py": "1bca3eb9331891e67e196facb2c4ec6000dd67ec0c296d58ab42dd5904f770b8",
+    "scripts/reasoning_gap_external_data.py": "789cb61d54991e486171f94730bb2f4142ea219e89cced480968f021afbdb8de",
+    "scripts/reasoning_gap_external_gate.py": "d74dd0d138d967db7695013f87cd1402d1c89860bd1816986b428bcfab15cfdb",
+    "scripts/reasoning_gap_external_guard.py": "87cc59b4e9f78cc151a8e6717ef7950c2b633d36b38ab1d4ef5a7f09f491a401",
+    "scripts/reasoning_gap_external_metric.py": "915d7a42f29ce00574b364b1424969b72b07b33128033af4649da52a62226436",
+    "scripts/reasoning_gap_external_run.py": "4c94989e21bdb930a4506d8312d04fcd0b9f0b1af30a2c5adef9566bc6d7d900",
+    "scripts/reasoning_gap_external_score.py": "ff8909d8712fbbbb281a69dd68c9db60c796b62fac08baaa29fe106fafe94c07",
+    "scripts/reasoning_gap_external_smart.py": "b6793b3caaf4ae18a6d3ae4ce7b9feeab3ad0bf8950a74b774166b4e49da3299",
+    "scripts/reasoning_gap_external_store.py": "5130518fa74e2cfdc78cd8c9a1ca40fa9e5027f63a5223c9886e5e805ea0fb45",
+    "tests/test_reasoning_gap_external_audio.py": "db886c6a59b87f687aa438f1756ee37ce6a6d784d9b3c6531ae112a10eec0d8b",
+    "tests/test_reasoning_gap_external_data.py": "36987affd0fd8610f5e5d764aebb5b35805a23cb26d8236e2f0e5f16b3fbb428",
+    "tests/test_reasoning_gap_external_metric.py": "cd8bbb6cfc5bd1888b0ca0b1b3f1460eba0431f3f0f2f581a626002ade3029af"
+  },
+  "type": "offline_endpoint_gate_only"
+}
