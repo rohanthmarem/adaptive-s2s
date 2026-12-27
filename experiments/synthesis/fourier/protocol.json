@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "scope": "development_only",
+  "held_access": false,
+  "live_change": false,
+  "promotion": false,
+  "parent": {
+    "uncropped_source": "9e0604b2fcea7651708630bc8a5d475cb6116a25",
+    "development_result_sha256": "cf8fe1fa106931dfe6c943777796817cfc19678f3130e4ba6222aa2650dcfc22",
+    "protocol_sha256": "8bf6a18d8ea1c391725b4b4347f8647d4828e05c18d234643c2efb2b976e940d",
+    "input_sha256": "598573dce913157e627341c4d789001abc9561fc40ad4327c77427a348470e6b",
+    "control": "accelerate",
+    "prior": "fused",
+    "uncropped": "whole",
+    "utterance_sha256": "0ee28dbbda44275cdf9a865623122bae2c1e71c32156e53b00e1c753429b8c5f",
+    "uncropped_vocoder_sha256": "a4df439f52bea00816acdb0c083f53553193b160801701198fb4444ec15e88c2"
+  },
+  "hypothesis": {
+    "target": "full_length_mask_free_1d_cross_correlation",
+    "channels": 128,
+    "taps": 11,
+    "dilations": {
+      "1": 8,
+      "3": 2,
+      "5": 2
+    },
+    "hot_layers": 12,
+    "untouched_convolutions": 36,
+    "clock": "60F+1",
+    "direct_macs_per_22_outputs": 3964928,
+    "fourier_macs_per_22_outputs_including_dense_transforms": 1236992,
+    "additional_weight_bytes_including_direct_fallback": 48758784
+  },
+  "transform": {
+    "n": 32,
+    "valid": 22,
+    "left_pad": 5,
+    "correlation": "real_input_DFT_times_conjugate_weight_DFT",
+    "inverse": "first_22_outputs_then_restore_phase_order_and_add_bias",
+    "dilation": "independent_residue_classes_recombined_at_original_sample_positions",
+    "dtype": "float32",
+    "coefficient_design": "float64_rounded_once",
+    "frequency_panels": "2_real_and_15_complex_as_256_square_real_blocks",
+    "packing": "offline_spectra_keep_unmodified_direct_weights",
+    "never": [
+      "silence_crop",
+      "prefix_synthesis",
+      "quantization",
+      "waveform_cache",
+      "shortened_output",
+      "dropped_turn",
+      "speed_change"
+    ]
+  },
+  "implementation": {
+    "primary": "dense_real_DFT_32_batched_SGEMM",
+    "primary_max_windows": 256,
+    "secondary": "development_only_profile_directed_change_to_transform_layout_or_panel_batching_or_direct_packing",
+    "secondary_rule": "only_after_first_failed_or_no_eligible_dilation_commit_a_separate_manifest_and_replay_all_gates_no_replacing_results",
+    "secondary_limit": 1
+  },
+  "accuracy": {
+    "seed": 812911,
+    "impulse": "all_11_taps_each_dilation_at_zero_padding_valid_seams_and_terminal_tail",
+    "reference": "independent_float64_direct_dot_at_boundary_and_seeded_positions_including_every_output_channel",
+    "random_lengths": [
+      1,
+      2,
+      17,
+      21,
+      22,
+      23,
+      31,
+      32,
+      33,
+      43,
+      44,
+      45,
+      239,
+      385,
+      961,
+      1921,
+      3841,
+      5631,
+      5632,
+      5633,
+      8401,
+      12001
+    ],
+    "max_absolute_error": 0.00008,
+    "minimum_snr_db": 85,
+    "impulse_tolerance": 0.000002,
+    "fallback": "bit_identical_to_original_direct_operator_for_unchanged_paths"
+  },
+  "kernel": {
+    "seed": 112419,
+    "dilations": [
+      1,
+      3,
+      5
+    ],
+    "lengths": [
+      961,
+      1921,
+      3841,
+      5761,
+      8401,
+      12001,
+      18001,
+      25201,
+      36001
+    ],
+    "repeats": 6,
+    "order": "reverse_each_pair_rotate_first_by_shape",
+    "warmup_per_shape": 1,
+    "controls": [
+      "original_direct",
+      "forced_fourier"
+    ],
+    "metrics": [
+      "end_to_end_operator_wall",
+      "process_cpu",
+      "weight_packing_wall_cpu_and_bytes",
+      "session_creation_and_first_call",
+      "resident_peak",
+      "threads",
+      "input_pack",
+      "forward_DFT",
+      "mix",
+      "inverse",
+      "restore"
+    ],
+    "routing": "per_dilation_smallest_tested_minimum_length_at_least_1921_with_each_larger_median_wall_and_cpu_ratio_below_1_and_aggregate_of_those_medians_at_most_0.93_for_both",
+    "no_eligible": "retain_direct_for_that_dilation",
+    "all_disabled": "no_speed_claim_profile_forced_path_and_allow_one_development_iteration",
+    "dispatch": "length_and_dilation_only"
+  },
+  "profile": {
+    "scope": "separate_instrumented_jobs_independent_of_uninstrumented_end_to_end_latency",
+    "inputs": "same_15_development_replies_22_utterances",
+    "order": [
+      "direct",
+      "candidate",
+      "candidate",
+      "direct"
+    ],
+    "measurements": "stage_and_total_wall_and_process_cpu_per_hot_layer_with_actual_lengths_and_dilations_including_fallback_and_packing",
+    "threading": "one_synchronous_BLAS_caller_existing_ORT_pool_only"
+  },
+  "evaluation": {
+    "arms": [
+      "accelerate",
+      "fused",
+      "whole",
+      "candidate"
+    ],
+    "source": "scripts.synthesis_margin.cases.DEV_only",
+    "trios": 5,
+    "replies": 15,
+    "unique_model_calls": 22,
+    "repeats": 6,
+    "steady_per_arm": 90,
+    "cold_per_arm": 30,
+    "schedule": "trios_rotated_by_two_per_pair_reversed_in_pairs_arms_rotated_by_group_plus_pair_with_offsets_0_1_3_2_and_reversed_in_pairs_positions_rotated_then_reversed_in_pairs_cold_index_group_plus_repeat_plus_one_mod_three",
+    "cold": "new_process_to_first_real_callback_including_import_session_spectra_and_first_utterance_OS_cache_warm",
+    "steady": "three_actual_replies_after_cold_each_worker_no_discarded_prerolls",
+    "blind": "seal_all_worker_records_and_waveform_hashes_before_comparison_or_ASR",
+    "timing_and_gate_source": "scripts.synthesis_margin.score.paired_timing_passes_and_metrics.passes_development",
+    "inputs": "require_identical_per_call_token_voice_and_calibrated_speed_hashes",
+    "waveform": "all_raw_pcm_and_returned_sizes_identical_to_accelerate_and_whole_full_unchanged_trim",
+    "minimum_raw_snr_db": 75,
+    "raw_snr_references": [
+      "accelerate",
+      "whole"
+    ],
+    "baseline": "accelerate_and_fused_byte_identical",
+    "repeatability": "every_cold_and_warm_repeat_identical_per_arm",
+    "intelligibility": "pinned_local_Whisper_base_en_int8_beam5_all_unique_returned_waveforms_same_129_word_reference_and_44_edge_words",
+    "interrupt_ms": [
+      5,
+      45,
+      115,
+      260
+    ],
+    "interrupt": "real_active_ONNX_inference_each_delay_then_fresh_recovery",
+    "bootstrap": "8192_seed_137921_paired_trios_all_repeats",
+    "additional_speed_gate": "candidate_must_reduce_both_steady_first_pcm_and_cpu_against_same_run_whole",
+    "decision": "all_accuracy_all_audio_all_ASR_all_cancellation_all_speed_gates_or_no_speed_claim",
+    "no_exclusions": true
+  },
+  "resource": {
+    "combined_cap_mib": 900,
+    "launch_available_gib": 9.6,
+    "launch_file_backed_gib": 5.3,
+    "launch_swap_free_mib": 800,
+    "running_available_gib": 7,
+    "running_swap_free_mib": 580,
+    "pressure": 1,
+    "swapouts": 0,
+    "swap_growth_mib": 0,
+    "preflight_s": 6,
+    "sample_s": 0.06,
+    "ort_threads": 4,
+    "blas_threads": 1,
+    "asr_threads": 1,
+    "spin": false,
+    "parallel_workers": 1,
+    "provider": "CPUExecutionProvider",
+    "network_assets": false,
+    "explicit_window_required": true
+  },
+  "references": [
+    "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L252-L301",
+    "https://huggingface.co/hexgrad/Kokoro-82M/blob/main/config.json",
+    "https://arxiv.org/abs/1312.5851",
+    "https://arxiv.org/abs/1809.07851",
+    "https://www.comm.utoronto.ca/dkundur/course_info/real-time-DSP/notes/8_Kundur_Overlap_Save_Add.pdf",
+    "https://developer.apple.com/documentation/accelerate/blassetthreading(_:)"
+  ]
+}
