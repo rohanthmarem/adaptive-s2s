@@ -1,0 +1,114 @@
+{
+  "audit": "source_order_paragraph_index_offset_step_plus_SHA256_of_all_paths_before_aggregation",
+  "frozen_code": {
+    "scripts/utterance_boundary/gold.py": "ab868b31e020e13d9ff699021f239dfee9bb71c5d9c9be03d17f72a53230c597",
+    "scripts/utterance_boundary/positions.py": "99aafb7d9de8df87d4a3cca2e0e34659d51ad5a2b745dc4009b4d1f327ba8004",
+    "scripts/utterance_boundary/recall.py": "40c7150d4b744df91ad0516a91d3391d62c969cfe52a1f5b7e140852c354af3e",
+    "tests/test_utterance_boundary_recall.py": "29ad9610d99481a3c58af0e9fd15bb5adbebccacbf235a0dffb00392582e55be"
+  },
+  "labels": {
+    "additional_slices": [
+      "one_word",
+      "multi",
+      "same_speaker",
+      "question",
+      "exclamation",
+      "closed_quote"
+    ],
+    "expression": "[.?!…]+[\"')\\]}»]*(?= |$)",
+    "extra": "nonterminal_splits_outside_gold_including_intentional_clauses_and_caps",
+    "false": "internal_gap_split",
+    "fixed_by_renderer": "original_false_split_retained_by_candidate_stream_with_legacy_renderer_only",
+    "gold": "all_within_paragraph_adjacencies_with_lexical_tokens_on_both_sides",
+    "internal": "interior_terminal_gaps_outside_all_gold_offsets_including_nonlexical_gold",
+    "late_many": "exact_at_least_two_events_after_due",
+    "late_one": "exact_one_event_after_due",
+    "lost": "terminal_exact_under_original_only",
+    "lost_to_renderer": "original_true_split_retained_by_candidate_stream_with_legacy_renderer_only",
+    "missing_counter": 0,
+    "nonlexical": "retain_in_input_and_count_separately_without_assigning_recall",
+    "offset": "end_of_speakable_prefix",
+    "overlapping_surface_slices": {
+      "acronym": "(?:[a-z]\\.){2,}",
+      "clock": "[ap]\\.m\\.",
+      "degree": "(?:ph\\.?d|m\\.?sc|b\\.?sc|m\\.?a|b\\.?a|m\\.?d)\\.",
+      "initial": "[a-z]\\.",
+      "measure": "(?:\\d+(?:\\.\\d+)?\\s*)?(?:[ckm]?m|kg|lbs?|in|ft|oz|[km]l|°[fc]|min|sec|hr|mph)\\.?",
+      "numeral": ".*\\d(?:[\\d.,:%°]+)?",
+      "title": "(?:ms|mr|mrs|dr|prof|capt|rev|lt|gov|rep|sen|gen|sr|jr|col)\\."
+    },
+    "recovered": "terminal_exact_under_candidate_only",
+    "terminal": "spaced_gold_with_terminal_punctuation",
+    "unmarked": "other_spaced_gold",
+    "unspaced": "gold_without_whitespace"
+  },
+  "parent": "81dbe89f45400f328641bad2ddac4bd8796128207e62f8e939ba7b5d944f5afd",
+  "primary": {
+    "cap": 0,
+    "mode": "pieces",
+    "paired": [
+      "current_legacy",
+      "candidate_shared"
+    ],
+    "recall": "on_time_plus_late_one_plus_late_many_over_terminal",
+    "safety": "false_over_internal"
+  },
+  "schedule": {
+    "caps": [
+      0,
+      4
+    ],
+    "due": "chunk_with_first_whitespace_after_stop",
+    "eos": "one_event_after_input",
+    "first_held": "no_lexical_segment_yet_confirmed_at_idle",
+    "idle": "no_more_tokens_before_eos_bare_or_one_final_space_preview_at_idle_requires_exact_flush",
+    "idle_eligibility": "lexical_final_sentence",
+    "modes": [
+      "characters",
+      "pieces",
+      "bursts",
+      "whole"
+    ],
+    "no_audio_or_wall_time": true,
+    "time_unit": "input_events",
+    "wait": "extra_events_to_first_confirmed_segment_containing_stop_including_omissions"
+  },
+  "selection": {
+    "diagnostic": "author_constructed_minimal_pairs_standalone_tails_and_explicit_multisentence_cases",
+    "ewt": "UD_English_EWT_r2.17_test_every_paragraph",
+    "golden": "pySBD_English_Golden_Rules_all_with_exact_reconstruction",
+    "gum": "UD_English_GUM_r2.17_test_every_paragraph",
+    "no_pooling": "keep_sources_separate_no_test_tuning",
+    "spacing": "document_and_paragraph_reset_text_field_verbatim_default_space_honor_final_SpaceAfter_No"
+  },
+  "source_bytes": {
+    "ewt": [
+      "https://raw.githubusercontent.com/UniversalDependencies/UD_English-EWT/r2.17/en_ewt-ud-test.conllu",
+      "b837531faddd54f5c89cf5259cfe5306b075556a9ff19b2271393df29c6b02f8"
+    ],
+    "golden": [
+      "https://raw.githubusercontent.com/nipunsadvilkar/pySBD/5905f13be4fc95f407b98392e0ec303617a33d86/benchmarks/english_golden_rules.py",
+      "dec5428d111a4ac0bc83eaa07ad13dd7eeb44519031b3d04a425b84c8db5a4c5"
+    ],
+    "gum": [
+      "https://raw.githubusercontent.com/UniversalDependencies/UD_English-GUM/r2.17/en_gum-ud-test.conllu",
+      "b878a09cd66bac2a714cd15bc3d5eb81bfcb6f2f35c414168b161b029d31435b"
+    ]
+  },
+  "source_documentation": [
+    "https://universaldependencies.org/treebanks/en_ewt/index.html",
+    "https://universaldependencies.org/treebanks/en_gum/index.html",
+    "https://universaldependencies.org/misc.html",
+    "https://gucorpling.org/gum/",
+    "https://aclanthology.org/2020.nlposs-1.15/"
+  ],
+  "stage": {
+    "current_candidate": "stream_only",
+    "end_only": "all_text_submitted_at_eos",
+    "legacy_suffix": "original_onnx_kokoro_gap_and_lexical_filter",
+    "other_calls": "separate_submissions_no_inferred_silence",
+    "pause": "adjacent_lexical_calls_in_same_submission_with_explicit_silence_inserted_between_only",
+    "shared_suffix": "guarded_onnx_kokoro_gap_and_lexical_filter"
+  },
+  "statistics": "descriptive_counts_per_source_cap_and_chunking_no_pooling_of_repeated_schedules"
+}
