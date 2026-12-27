@@ -784,3 +784,23 @@ def test_runtime_chart_requires_identical_packets_and_labels(report):
     data["models"]["scale232"]["runtime"]["ticks"] -= 1
     with pytest.raises(ValueError):
         report.runtime_panels(data)
+
+
+def test_prefix_panel_checks_empty_reply_denominators(report):
+    data = json.loads((report.ROOT / "revision_cache.json").read_bytes())
+    plot = report.prefix_panel(data)
+    assert plot["unit"] == "ms"
+    assert [round(r["values"][0]) for r in plot["rows"]] == [1814, 1164]
+    data["metrics"]["arms"]["cold"]["empty"] -= 1
+    with pytest.raises(ValueError):
+        report.prefix_panel(data)
+
+
+def test_identity_chart_separates_majority_and_id_lookup(report):
+    data = json.loads((report.ROOT / "multilingual_ids.json").read_bytes())
+    plot = report.identity_panel(data)
+    assert plot["rows"][0]["values"][1] == pytest.approx(.9525)
+    assert plot["rows"][0]["values"][2] == pytest.approx(.028)
+    data["urdu"]["speaker"][0]["shared"] = 1
+    with pytest.raises(ValueError):
+        report.identity_panel(data)

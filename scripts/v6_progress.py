@@ -1990,6 +1990,40 @@ def release_transfer(data):
             "metrics": ["Actor · raw", "Actor · calibrated", "Listener", "Neutral false alarms ↓"]}
 
 
+def prefix_panel(data):
+    scores = data["metrics"]
+    n, valid = scores["n"], scores["nonempty_pairs"]
+    if data["pilot"] or (n, valid, data["prefix_tokens"]) != (32, 24, 143):
+        raise ValueError("Unexpected revised prompt cohort")
+    rows = []
+    for name, title in (("cold", "Full prefill"), ("restore", "Restore prefix")):
+        arm = scores["arms"][name]
+        times = [arm[k] for k in ("median_ttft_ms", "median_total_ms")]
+        if not 0 < times[0] < times[1] < math.inf or arm["empty"] != n - valid:
+            raise ValueError("Incomplete latency data")
+        rows.append({"id": name, "label": title, "values": times, "intervals": [None, None],
+                     "control": name == "cold", "detail": f'{arm["empty"]} empty · {n} requests'})
+    return {"id": "revision_cache", "label": "Revised speech", "unit": "ms", "rows": rows,
+            "metrics": ["First token ↓", "Total time ↓"]}
+
+
+def identity_panel(data):
+    rows = []
+    for name, title, clips, ids in (("urdu", "Urdu", 400, 29), ("emodb", "German", 535, 10)):
+        item = data[name]
+        clip, held = item["clip"], item["speaker"]
+        seeds = {f["seed"] for f in clip}
+        if ((item["clips"], item["speakers"]) != (clips, ids)
+                or len(seeds) != 5 or len(clip) != 5 or len(held) != 5 or {f["seed"] for f in held} != seeds
+                or any(f["shared"] or f["absent_class"] or f["train_mode"] != f["train_speaker_mode"] for f in held)):
+            raise ValueError("Invalid split for speaker control")
+        lookup = "train_speaker_mode"
+        values = [sum(f[k] for f in group) / len(group) for group, k in ((clip, "train_mode"), (clip, lookup), (held, lookup))]
+        rows.append(row(name, values, label=title, detail=f'{item["single_emotion_speakers"]}/{ids} IDs · one label'))
+    return {"id": "language_id", "label": "Identity shortcut", "rows": rows,
+            "metrics": ["Majority · clips", "ID · clips", "ID · held speakers"]}
+
+
 def fragment_panel(data):
     labels = {"control": "Keep empty turn", "omit": "Delete empty turn", "join": "Join user fragments"}
     rows = []
@@ -2067,10 +2101,10 @@ SUITES = {
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
-    "Delivery": ("live_pause", "fragment_join", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
+    "Delivery": ("live_pause", "fragment_join", "revision_cache", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
-    "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
+    "External": ("language_id", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
@@ -2190,6 +2224,10 @@ def panels():
         result.append(release_transfer(read("release_parent_test")))
     if (ROOT / "fragment_proof.json").is_file():
         result.append(fragment_panel(read("fragment_proof")))
+    if (ROOT / "revision_cache.json").is_file():
+        result.append(prefix_panel(read("revision_cache")))
+    if (ROOT / "multilingual_ids.json").is_file():
+        result.append(identity_panel(read("multilingual_ids")))
     runtime = "runtime_wide" if (ROOT / "runtime_wide.json").is_file() else "runtime_parent"
     if (ROOT / f"{runtime}.json").is_file():
         result.extend(runtime_panels(read(runtime)))

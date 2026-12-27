@@ -119,5 +119,7 @@
   "live_pause": "10 AMI clips from five development meetings (5 annotated filled pauses, 5 controls). Success needs a single endpoint and spoken reply without barge in. No human quality ratings.",
   "stream_wave": "Streamed INT8 encoders evaluated on the same 1,776 held-out recordings across 23 actors. Listener majority defines 991 labels, and actor panels are reused across runs.",
   "stream_tick": "Measured on a single Mac M5 CPU thread. Time for one 80 ms update includes acoustic features, and final readout is timed separately. Excludes ASR and synthesis.",
-  "fragment_join": "26 prompts after a silent assistant turn, 13 final, using greedy replay. Leaks are control tokens or cue tags in model output before synthesis. Does not measure answer quality."
+  "fragment_join": "26 prompts after a silent assistant turn, 13 final, using greedy replay. Leaks are control tokens or cue tags in model output before synthesis. Does not measure answer quality.",
+  "revision_cache": "Experimental only, using 32 changed-transcript prompts. 24 pairs have usable first-token timing. Totals include 8 empty per arm and static system state restore costs. One reply changed.",
+  "language_id": "This lookup uses 5 shuffled 10-fold splits and no audio. It maps each speaker ID to its top training label or the training mode. URDU files have 29 speaker keys, and the paper reports 38."
 }
