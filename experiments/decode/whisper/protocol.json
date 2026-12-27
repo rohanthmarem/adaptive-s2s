@@ -1,0 +1,222 @@
+{
+  "evidence": {
+    "development": {
+      "accepted": 30,
+      "alignment_ms": null,
+      "always_minus_off_median_ms": -62.65470804646611,
+      "meetings": 18,
+      "pauses": 120,
+      "predicted_minus_off_median_ms": -5.6096664047800004,
+      "smart_turn_plus_asr_ms": [
+        1522.6958119310439,
+        2043.1302187149413
+      ]
+    },
+    "hypothetical_100ms_target_all_turns_offered_40ms_miss_zero_contention": [
+      {
+        "all_turn_hit_fraction": 0.5,
+        "net_if_200ms_lead": 79.944,
+        "required_mean_hidden_per_hit_ms": 240.0
+      },
+      {
+        "all_turn_hit_fraction": 0.75,
+        "net_if_200ms_lead": 139.916,
+        "required_mean_hidden_per_hit_ms": 146.667
+      },
+      {
+        "all_turn_hit_fraction": 0.9,
+        "net_if_200ms_lead": 175.9,
+        "required_mean_hidden_per_hit_ms": 115.556
+      },
+      {
+        "all_turn_hit_fraction": 1.0,
+        "net_if_200ms_lead": 199.889,
+        "required_mean_hidden_per_hit_ms": 100.0
+      }
+    ],
+    "pilot": [
+      {
+        "historical_check_and_asr_ms": 1535.713,
+        "meeting": "TS3011c",
+        "order": "warm",
+        "pcm16_sha256": "f362da58de6906baceb40f6f468fefe6fbfe7612c974303761570feb003b19bc",
+        "tick": 28631
+      },
+      {
+        "historical_check_and_asr_ms": 1266.163,
+        "meeting": "TS3011d",
+        "order": "AB",
+        "pcm16_sha256": "cacd51a8c66e8647eee5de998d94dd0ca072d5e2baffa5b6135c975c8b26bfcd",
+        "tick": 21843
+      },
+      {
+        "historical_check_and_asr_ms": 1459.065,
+        "meeting": "TS3011c",
+        "order": "BA",
+        "pcm16_sha256": "287ce78259a764e0ce38e24f59d7efe38a793951ef98a26eaf9047cd52258572",
+        "tick": 7821
+      },
+      {
+        "historical_check_and_asr_ms": 1560.585,
+        "meeting": "ES2003a",
+        "order": "BA",
+        "pcm16_sha256": "452a7edf167e9145c887099de713283a742aa9bbc3db2de4838d08a1ba35941a",
+        "tick": 213
+      },
+      {
+        "historical_check_and_asr_ms": 1999.795,
+        "meeting": "ES2010d",
+        "order": "AB",
+        "pcm16_sha256": "a209479a4b9d91e63146f9f0f649510e60e37b819adda62149015fd47381b08e",
+        "tick": 4383
+      }
+    ],
+    "prosody_full_overlap_limit_mean_ms": 30.075,
+    "q2_prompt_ms": {
+      "max": 552.011,
+      "median": 346.852,
+      "min": 185.676,
+      "n": 134
+    },
+    "synthetic_final_segment_reencoded_with_leading_space_without_original_ids": {
+      "calibration": {
+        "lost_exact": 0,
+        "n": 280,
+        "projection_exact": 280,
+        "segment_exact": 149
+      },
+      "held": {
+        "lost_exact": 0,
+        "n": 1198,
+        "projection_exact": 1198,
+        "segment_exact": 687
+      }
+    },
+    "v5_examples": [
+      {
+        "asr_ms": 1559.7,
+        "id": "FEE088_p1052_A",
+        "prosody_ms": 14.7,
+        "separate_q2_prompt_ms": [
+          489.186,
+          489.355
+        ]
+      },
+      {
+        "asr_ms": 1693.0,
+        "id": "FEE088_p1052_B",
+        "prosody_ms": 18.6,
+        "separate_q2_prompt_ms": [
+          370.642,
+          377.165
+        ]
+      },
+      {
+        "asr_ms": 2436.6,
+        "id": "SBC051_s0_p2250_A",
+        "prosody_ms": 59.9,
+        "separate_q2_prompt_ms": [
+          358.356,
+          356.23
+        ]
+      },
+      {
+        "asr_ms": 1188.1,
+        "id": "SBC047_s1_p2252_B",
+        "prosody_ms": 27.1,
+        "separate_q2_prompt_ms": [
+          381.021,
+          380.85
+        ]
+      }
+    ]
+  },
+  "nested_timing": "find_alignment_ms_within_alignment_ms",
+  "pilot_design": {
+    "A": "unaltered_recognize_speech",
+    "B": "same_call_with_temporary_instance_timing",
+    "gate": "stop_alignment_only_if_optimistic_mean_below_100ms",
+    "limits": {
+      "free_swap_mib": 1000,
+      "preflight_gib": 7.2,
+      "rss_mib": 755,
+      "seconds": 40,
+      "stable_s": 10,
+      "start_pressure": 1,
+      "swap_growth_mib": 0
+    },
+    "max_cpu_threads": 1,
+    "mismatch": "zero_lead_and_charge_miss",
+    "miss_ms_sensitivity": 40,
+    "prompt_cap": "all_134_historical_q2_prompt_times_crossed_with_each_probe",
+    "requests": 8,
+    "require": [
+      "exact_live_text_and_word_times",
+      "first_complete_timestamp_ending",
+      "one_search_one_alignment"
+    ],
+    "route_match_sensitivity": 0.75,
+    "selection": "published_accepted_development_quartile_midpoints_by_wall_ms",
+    "skipped": "zero_lead_in_denominator",
+    "unit": "8s_ami_development_pause",
+    "warmups": 1
+  },
+  "primary": "pre_alignment_joined_words_ready_to_authoritative_asr_return_ms",
+  "references": [
+    "https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py",
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/src/models/whisper.cc",
+    "https://opennmt.net/CTranslate2/python/ctranslate2.models.Whisper.html"
+  ],
+  "schema": 1,
+  "scope": "opportunity_only_excludes_policy_prompt_equality_contention_synthesis_playback",
+  "sources": {
+    "experiments/encoder_v6/prefetch_dev.json": "331916df5543c6ba0ac0346cdfcfc66bc19ce80dbc140a6181a0340158589965",
+    "experiments/synthesis/stream_protocol.json": "60e2bf6b20c9f7626f4f31ffb6d23721228e74323d8085a9e7aecd202d62772c",
+    "out/decode/q2-residency/controls-optimized/rows.jsonl": "881df8ffeee46b5836f0f77d1aed41da7c0d2f87085f58b7c7397b142f6cb236",
+    "out/decode/q2-residency/live-0-optimized/rows.jsonl": "ec5954ee233eee02fca783776ac7c6a641ebe7380deede1ccf83c47e9744cdd5",
+    "out/decode/q2-residency/live-1-optimized/rows.jsonl": "9c3ca067cb3f4e5c195822708401c41867b608376dd7c4705e71ed84e01a1f9c",
+    "out/live_v5/verified/e2e_report.json": "fbe70271b6acf166a39af0d9ba137ae8d46bcadf1021c922676d35103c35152d",
+    "out/synthesis/spoken_reasoning/calibration/asr.jsonl": "3a64d1fa2cac33fa5d36a02dd0c82296e8a1aaa00f07cb768ab46d9c6b7787e5",
+    "out/synthesis/spoken_reasoning/held/asr.jsonl": "09646b97bf99ce230e0a76f004ee323f8b3d2f5876fd6a0cd0b0d1f5fcf12f89",
+    "scripts/benchmark_spoken_reasoning.py": "425c56dbd401f82183e0ed0f5dd805f37ddf9584842216ec0e36ac5196016244",
+    "scripts/decode_release_guard.py": "01c47a287fa2e09e6ef563cc9793099eae0b82da995b150195b6b4b06d4b6bdb",
+    "scripts/decode_whisper_pilot.py": "1efd0e58449e790fc141f4f1433518819b1f967f4e1add3774229986305e3d20",
+    "scripts/decode_whisper_probe.py": "6b13eadc54f79e01501649c2c19cf014dde1a352f69fd63a3b997f5c1ddd4b81",
+    "scripts/decode_whisper_study.py": "b66639b35dca968dc91f776acb7ea36c1285f49fba0bc297b08fe785022df068",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/v6_prefetch.py": "ec4d2348348a1095256985254bdb2abbb5d0fd0d4892ccd0f9cb4b26ee4dce30",
+    "scripts/v6_turns.py": "7d954d269a53deb559b2470bcb083c149e128182e3a7859ece21d48707094aaa",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "src/adaptive_s2s/delivery_model.py": "380bdd84c96fc51eb01e431afd2e903cb4fb3cdb4844189f1dc0a7540d0542d2",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b"
+  },
+  "whisper": {
+    "asr_numeric_spacing": false,
+    "beam_size": 5,
+    "compute_type": "int8",
+    "config_json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+    "cpu_threads": 1,
+    "device": "cpu",
+    "expected_weights_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "language": "en",
+    "model": "base.en",
+    "packages": {
+      "ctranslate2": "4.9.4",
+      "faster-whisper": "1.2.1",
+      "numpy": "2.5.5",
+      "soxr": "1.2.0",
+      "tokenizers": "0.23.3"
+    },
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "temperature": 0,
+    "tokenizer_json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+    "tokenizer_py": "614a96b6a9660096e4f4e9fbe8860cd75ad250dce8e85a847998a3d6d48165d2",
+    "transcribe_py": "5d5ffb00018561d3d529b2c72e1d9f5fff055bea725f3cccc7c6c67f5cc8ffe4",
+    "vocabulary_txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+    "word_timestamps": true,
+    "workers": 1
+  }
+}
