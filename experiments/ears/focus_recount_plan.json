@@ -1,0 +1,96 @@
+{
+  "analysis": "posthoc_frozen_choices",
+  "ceilings": "arithmetic_only_neither_oracle_accuracy_nor_causal_attribution",
+  "ci": {
+    "draws": 10000,
+    "method": "resample_connected_components_of_reused_audio_bytes_within_set_mix",
+    "percentiles": [
+      2.5,
+      97.5
+    ],
+    "seed": 12271241,
+    "stratify": false
+  },
+  "cluster": "connected_source_audio_components_within_original_600_restricted_to_mask",
+  "comparisons": [
+    [
+      "primary",
+      "baseline"
+    ],
+    [
+      "primary",
+      "acoustic"
+    ],
+    [
+      "primary",
+      "matched_timing"
+    ],
+    [
+      "primary",
+      "shifted"
+    ],
+    [
+      "primary",
+      "lexical"
+    ],
+    [
+      "primary",
+      "shuffled"
+    ],
+    [
+      "gamma",
+      "timing"
+    ],
+    [
+      "tick_primary",
+      "tick_matched_timing"
+    ],
+    [
+      "tick_primary",
+      "primary"
+    ]
+  ],
+  "denominators": "all_arms_on_same_mask_including_fallbacks",
+  "gate_rule": "minimum_top_two_gap_strictly_above_cut_on_complete_nonfallback_arms",
+  "gates": {
+    "conservative": 83,
+    "expanded": 51
+  },
+  "input": {
+    "experiments/ears/focus_plan.json": "e13ec5dbbd5a9dd7279e086d26d7e86abf5380588cb36e7517ff4b6e684b3331",
+    "experiments/ears/focus_seal.json": "4d842bb43742523a4c99e49b6dca334317e669f3c74b9fef851db7bed9969d56",
+    "experiments/ears/plan.json": "40c072d222f0cd9e367e8c1afe1212d3650282eb173f342e41293222fb1187a0",
+    "experiments/encoder_v6/gamma232_focus.json": "52a8dff911eb4dedebef0396d5bb18f90efa48e3d00fc60b46550693d0ae7bbb",
+    "scripts/ears_focus_recount/__init__.py": "750f7251568148221f86f7906e4d47b7135460527d9e9f61e91ce9ae32c867e1",
+    "scripts/ears_focus_recount/__main__.py": "c8b5117e262aa47c497161fb10aa1fbb4c6158072ff695ea4442d9e3f1617c01",
+    "src/adaptive_s2s/focus_cue.py": "e31905ba30e7a2583f948eb7d71abf509d4babe960e2e13ff929ee1dd76bf7e5"
+  },
+  "live_policy": false,
+  "pair_complete": [
+    "both_exact",
+    "both_approximate",
+    "transferred"
+  ],
+  "primary": "sealed_choices_including_every_original_imputation",
+  "roles": [
+    "primary",
+    "baseline",
+    "silent",
+    "shuffled",
+    "lexical",
+    "energy",
+    "acoustic",
+    "gamma",
+    "timing",
+    "matched_timing",
+    "tick_primary",
+    "tick_matched_timing",
+    "shifted"
+  ],
+  "score_selection": false,
+  "sensitivity": "replace_fallback_with_reciprocal_option_count",
+  "stress_complete": [
+    "all_exact",
+    "all_approximate"
+  ]
+}
