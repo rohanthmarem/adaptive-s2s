@@ -57,3 +57,24 @@ class SegmentedToneStream(AffectStream):
         if not self.tone_segments or end_tick < 1:
             return None
         return self.runtime.predict(torch.cat(self.tone_segments, dim=1)[:, :end_tick])
+
+
+class RecentToneStream(AffectStream):
+    window_ticks = 16
+
+    @torch.inference_mode()
+    def predict(self, end_tick: int):
+        stop = self.samples // SAMPLES
+        end = min(end_tick, stop)
+        if end < 1:
+            return None
+        start = max(0, end - self.window_ticks)
+        pieces = []
+        for block in reversed(self.segments):
+            first = stop - block.size(1)
+            if first < end:
+                pieces.append(block[:, max(0, start - first) : end - first])
+            if first <= start:
+                break
+            stop = first
+        return self.runtime.predict(torch.cat(pieces[::-1], dim=1))

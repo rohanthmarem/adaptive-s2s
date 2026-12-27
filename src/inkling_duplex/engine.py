@@ -55,13 +55,22 @@ class Settings(TurnSettings):
     trim_leading_quiet: bool = False
     word_focus: str | None = None
     word_timing: str | None = None
+    recent_affect: bool = False
 
     def delivery(self, observation, stream, samples):
         if self.focus is None:
             return observation.formatted
         return self.focus.render(observation, stream, samples)
 
+    @property
+    def needs_affect_stream(self) -> bool:
+        return bool(self.check or self.local_affect or self.segmented_affect or self.recent_affect or self.focus)
+
     def affect_stream(self, runtime):
+        if self.recent_affect:
+            from adaptive_s2s.segmented_tone import RecentToneStream
+
+            return RecentToneStream(runtime)
         if self.segmented_affect:
             from adaptive_s2s.segmented_tone import SegmentedToneStream
 
@@ -94,6 +103,10 @@ class Settings(TurnSettings):
             if not self.affect_encoder:
                 raise ValueError("Word focus requires a compatible affect encoder")
             self.focus = FocusCue.load(self.word_focus, self.affect_encoder, self.word_timing)
+        if not isinstance(self.recent_affect, bool):
+            raise TypeError("Expected boolean recent_affect")
+        if self.recent_affect and (self.segmented_affect or self.local_affect or not self.affect_encoder):
+            raise ValueError("Recent affect requires an encoder without a second tone mode")
         if not isinstance(self.segmented_affect, bool):
             raise TypeError("Expected boolean segmented_affect")
         if self.segmented_affect and (self.local_affect or not self.affect_encoder):
@@ -491,7 +504,7 @@ class DuplexEngine:
         final_span = None
         began_cue = time.perf_counter()
         if self.prosody is not None:
-            if ((self.settings.check or self.settings.local_affect or self.settings.segmented_affect or self.settings.focus)
+            if (self.settings.needs_affect_stream
                     and getattr(self.prosody, "affect", None) is not None):
                 affect_stream = (affect_stream or self.settings.affect_stream(self.prosody.affect)).complete(turn_audio)
             tp, next_state = preview_prosody(self.prosody, turn_audio, text, words, affect_stream=affect_stream)

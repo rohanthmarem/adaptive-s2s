@@ -132,3 +132,41 @@ def test_each_frame_and_waveform_stem_run_once_and_the_encoder_branches_only_aft
     s.push(pcm[: 50 * SAMPLES])
     s.push(pcm[50 * SAMPLES :])
     assert counts == {"frames": 119, "encoder": 119 + 119 - 48, "stem": 119}
+
+
+@pytest.mark.parametrize("chunk", [1, 37, 119])
+@torch.inference_mode()
+def test_recent_readout_never_looks_ahead_or_changes_the_continuous_encoder(chunk):
+    model = runtime()
+    settings = Settings(affect_encoder="test", recent_affect=True)
+    assert settings.needs_affect_stream
+    pcm = make_audio()
+    s = settings.affect_stream(model)
+    assert s.predict(12) is None
+    for i in range(0, len(pcm), chunk * SAMPLES):
+        s.push(pcm[i : i + chunk * SAMPLES])
+    ref = model.stream().complete(pcm)
+    h = ref.bridge_ticks()[0]
+    for a, b in zip(s.bridge_ticks(), ref.bridge_ticks(), strict=True):
+        torch.testing.assert_close(a, b, rtol=1e-5, atol=2e-5)
+    assert s.predict(0) is None
+    for tick in [1, 15, 16, 17, 36, 37, 38, 48, 118, 119, 150]:
+        end = min(tick, len(h))
+        expected = model.predict(h[None, max(0, end - 16) : end])
+        assert s.predict(tick)["probs"] == pytest.approx(expected["probs"], abs=2e-5)
+    with pytest.raises(ValueError):
+        settings.affect_stream(model).push(pcm[1:])
+    rebuilt = s.complete(pcm[SAMPLES:])
+    assert type(rebuilt) is type(s)
+    assert rebuilt.samples == len(pcm) - SAMPLES
+
+
+def test_readout_modes_are_exclusive_and_explicit():
+    assert not Settings(affect_encoder="foo").needs_affect_stream
+    for extra in ({"local_affect": True}, {"segmented_affect": True}):
+        with pytest.raises(ValueError):
+            Settings(affect_encoder="foo", recent_affect=True, **extra)
+    with pytest.raises(ValueError):
+        Settings(recent_affect=True)
+    with pytest.raises(TypeError):
+        Settings(affect_encoder="foo", recent_affect="yes")

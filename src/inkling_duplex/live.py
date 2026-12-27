@@ -472,7 +472,7 @@ def converse(
         stream = affect_stream if start_s == affect_start else None
         began_cue = time.perf_counter()
         if prosody is not None:
-            if (settings.check or settings.local_affect or settings.segmented_affect or settings.focus) and affect is not None:
+            if settings.needs_affect_stream and affect is not None:
                 stream = (stream or settings.affect_stream(affect)).complete(turn_audio)
                 affect_start, affect_stream = start_s, stream
             tp, next_state = preview_prosody(prosody, turn_audio, text, words, affect_stream=stream)
@@ -714,6 +714,8 @@ def main():
     parser.add_argument("--affect-encoder", type=Path)
     parser.add_argument("--word-timing", help="Use a matching tick alignment head for emphasis scores only")
     parser.add_argument("--word-focus", help="Optional word emphasis gate.json paired with the selected encoder")
+    parser.add_argument("--recent-affect", action=argparse.BooleanOptionalAction,
+                        help="Pool the last 1.28 seconds of encoder states for tone.")
     parser.add_argument("--local-affect", action=argparse.BooleanOptionalAction)
     parser.add_argument("--segmented-affect", action=argparse.BooleanOptionalAction,
                         help="Reset the tone encoder every 3.84 seconds while retaining full-turn evidence.")
@@ -743,7 +745,7 @@ def main():
         options["affect_encoder"] = str(args.affect_encoder)
     for name in (
         "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
-        "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "segmented_affect", "trim_leading_quiet",
+        "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "segmented_affect", "recent_affect", "trim_leading_quiet",
         "word_focus", "word_timing",
     ):
         if (value := getattr(args, name)) is not None:
