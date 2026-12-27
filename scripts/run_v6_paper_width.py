@@ -14,7 +14,7 @@ from scripts import v6_paper_nv_report as report
 from scripts import v6_prosem as ps
 from scripts.v6_cache import digest
 
-DESIGN = ref.DESIGN.with_name("paper_width_plan.json")
+DESIGN = ps.RESULTS / "paper_width_plan.json"
 SPEC = json.loads(DESIGN.read_bytes())
 PROGRAM = "v6_paper_width_gpu.py"
 SEAL = DESIGN.with_name("paper_width_predictions.json")
@@ -27,19 +27,24 @@ def folder(job):
     return ref.ROOT / "paper" / "width" / job
 
 
-def prepare(temp, job):
-    folder(job)
+def verified_protocol():
     for source, sha in SPEC["locks"].items():
         if ps.committed(Path(source)) != sha:
             raise ValueError("Changed evaluation dependency")
     reuse = SPEC["reuse"]
     if (
-        ps.committed(ref.REPEAT) != reuse["protocol"]
-        or ps.committed(ref.DESIGN) != reuse["plan"]
+        ps.committed(ref.REPEAT.relative_to(ref.transfer.ROOT)) != reuse["protocol"]
+        or ps.committed(ref.DESIGN.relative_to(ref.transfer.ROOT)) != reuse["plan"]
         or ref.SPEC["identity"] != reuse["clips"]
         or ref.SPEC["shared"] != reuse["programs"]
     ):
         raise ValueError("Mismatched readout protocol")
+    return reuse["clips"]
+
+
+def prepare(temp, job):
+    folder(job)
+    verified_protocol()
     files = {
         "streaming_affect.py": Path("src/adaptive_s2s/streaming_affect.py"),
         "v6_cache.py": Path("scripts/v6_cache.py"),

@@ -98,3 +98,8 @@ def test_fragments_have_to_be_complete(tmp_path):
     assert dest.read_bytes() == b"1234"
     with pytest.raises(ValueError):
         gpu.restore_file(dest, "3" * 64)
+
+
+def test_study_resolves_repository_relative_protocols_for_git_verification():
+    assert driver.verified_protocol() == driver.SPEC["reuse"]["clips"]
+    assert len(driver.ps.committed(driver.DESIGN)) == 64
