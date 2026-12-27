@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -50,6 +52,14 @@ def test_dashboard_output_is_standalone(report, tmp_path):
     text = page.read_text()
     assert "82.43" in text or "0.8243" in text
     assert "<script src=" not in text and "%%REPORT%%" not in text and "%%CAPTIONS%%" not in text
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="The standalone explorer uses JavaScript")
+def test_explorer_search_navigation_and_selectable_rows(report, tmp_path):
+    page = tmp_path / "summary.html"
+    report.build(page)
+    check = Path(__file__).with_name("v6_progress_ui.mjs")
+    subprocess.run(["node", check, page], timeout=20, check=True)
 
 
 def test_local_panel_distinguishes_fresh_context_from_pooling(report):

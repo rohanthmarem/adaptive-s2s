@@ -25,8 +25,18 @@ button { color:var(--dim); font:inherit; cursor:pointer; border:none; background
 button:focus-visible { outline:2px solid var(--ring,var(--student)); outline-offset:2px }
 nav button { padding-bottom:3px; border-bottom:2px solid transparent }
 nav button[aria-pressed=true] { border-bottom-color:var(--student); color:var(--ink); font-weight:600 }
-#groups { gap:8px 15px }
-#groups button { font-size:13px; font-weight:550 }
+#explorer { display:grid; grid-template-columns:minmax(136px, 36%) minmax(0,1fr); gap:10px; margin-top:11px }
+#explorer select,#explorer input { font:inherit; font-size:13px; padding:7px 10px; color:var(--ink); background:transparent; border:1px solid var(--edge); border-radius:6px; width:100%; min-width:0 }
+#explorer select { font-weight:600 }
+#explorer option { background:Canvas; color:CanvasText }
+#explorer input::placeholder { color:var(--dim) }
+#explorer :focus-visible { outline:2px solid var(--student); outline-offset:1px }
+#results { margin-top:8px; border:1px solid var(--edge); padding:9px; border-radius:6px }
+#matches { max-height:176px; overflow:auto }
+#matches button { width:100%; text-align:left; color:var(--ink); padding:6px; margin-top:2px }
+#matches button:hover,#matches button:focus-visible { background:color-mix(in srgb,var(--student) 11%,transparent); outline-offset:-2px }
+#quick { gap:7px 13px; padding:10px 0 7px }
+#quick button { font-weight:550 }
 #tasks { border:none; padding:11px 0 0; gap:6px 12px }
 #tasks button[aria-pressed=true] { border-bottom-color:transparent; color:var(--student) }
 #metrics { margin:9px 0 11px }
@@ -64,7 +74,15 @@ a { color:var(--base); text-underline-offset:3px }
 }
 </style>
 <header><h2>Adaptive speech</h2><small id="count"></small></header>
-<nav id="groups" aria-label="Benchmark group"></nav>
+<div id="explorer">
+  <select id="groups" aria-label="Benchmark group"></select>
+  <input type="search" id="query" aria-label="Search all benchmarks" aria-controls="matches" autocomplete="off">
+</div>
+<div id="results" hidden>
+  <small role="status" id="found"></small>
+  <div id="matches"></div>
+</div>
+<nav id="quick" aria-label="Featured benchmarks"></nav>
 <nav id="tasks" aria-label="Evaluation"></nav>
 <div id="metrics" aria-label="Metric"></div>
 <p id="scope"></p>
@@ -75,6 +93,10 @@ a { color:var(--base); text-underline-offset:3px }
 <script>
 const panels = %%REPORT%%
 const citations = [
+  [['width_paper_clip','width_paper_speaker'], 'Ma et al. · Table 3', 'https://aclanthology.org/2024.findings-acl.931.pdf#page=6'],
+  [['width_hold','width_dev','width_time'], 'NaturalVoices', 'https://huggingface.co/datasets/JHU-SmileLab/NaturalVoices_VC_870h'],
+  [['Recorded calls'], 'VoiceBench · SD-QA', 'https://huggingface.co/datasets/hlt-lab/voicebench'],
+  [['Compression'], 'H-Net', 'https://arxiv.org/abs/2507.07955'],
   [['ita_paper'], 'Giordano et al. · Table IV', 'https://arxiv.org/pdf/2610.26446#page=5'],
   [['Italian'], 'Emozionalmente', 'https://zenodo.org/records/12616095'],
   [['rav_heard_repeat'], 'RAVDESS · Retest', 'https://doi.org/10.1371/journal.pone.0196391.s007'],
@@ -90,7 +112,7 @@ const citations = [
   [['Listeners'], 'PragSim', 'https://openslr.org/152/'],
   [['focus','packed'], 'ParaPairAudioBench', 'https://arxiv.org/abs/2606.24648'],
   [['clock','clock_speed'], 'StressTest', 'https://aclanthology.org/2026.findings-acl.64/'],
-  [['feedback','long','note_speed','note_bytes','note_rss','note_wall'], 'AMI', 'https://groups.inf.ed.ac.uk/ami/corpus/'],
+  [['asr_pilot_cost','asr_pilot_delay','asr_pilot_text','feedback','long','note_speed','note_bytes','note_rss','note_wall'], 'AMI', 'https://groups.inf.ed.ac.uk/ami/corpus/'],
   [['transfer'], 'ICSI MRDA', 'https://www.sri.com/wp-content/uploads/2021/12/the_icsi_meeting_recorder_dialog_act_mrda_corpus.pdf'],
   [['native_emphasis'], 'Kokoro', 'https://huggingface.co/hexgrad/Kokoro-82M'],
   [['Reply'], 'Inkling', 'https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/']
@@ -113,15 +135,81 @@ function controls(group, options, active, onSelect) {
     return button
   }))
 }
+const primary = [
+  ['call_answer', 'Spoken answers'],
+  ['width_hold', 'Encoder size'],
+  ['width_paper_speaker', 'RAVDESS'],
+  ['stream_ami', 'Conversations'],
+  ['qwen_test', 'Audio tokens'],
+  ['ami_asr_time', 'Recognition']
+].filter(([key]) => panels.some(p => p.id === key))
+const group = byId('groups')
+const query = byId('query')
+const list = byId('matches')
+const groups = [...new Set(panels.map(p => p.group))]
+const cite = p => citations.find(([keys]) => keys.includes(p.id) || keys.includes(p.group))
+const fold = text => text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+const indexed = panels.map((p, index) => ({
+  index,
+  name: p.group + '  ·  ' + p.label,
+  title: fold([p.group, p.label, p.id, cite(p)?.[1]].join(' ')),
+  words: fold([p.caption, ...p.metrics, ...p.rows.map(r => r.label)].join(' '))
+}))
+group.replaceChildren(...groups.map(name => {
+  const option = element('option', name)
+  option.value = name
+  return option
+}))
+function clearQuery() {
+  query.value = ''
+  list.replaceChildren()
+  byId('results').hidden = true
+}
+function openPanel(index) {
+  clearQuery()
+  render(index, 0)
+  byId('tasks').children[index].focus({preventScroll: true})
+}
+group.onchange = () => {
+  clearQuery()
+  render(panels.findIndex(p => p.group === group.value), 0)
+}
+query.placeholder = 'Search ' + panels.length + ' tests'
+query.oninput = () => {
+  const words = fold(query.value).trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return clearQuery()
+  const matches = indexed.filter(p => words.every(w => p.title.includes(w) || p.words.includes(w)))
+  const rank = p => words.filter(w => p.title.includes(w)).length
+  matches.sort((a,b) => rank(b)-rank(a))
+  byId('results').hidden = false
+  byId('found').textContent = matches.length === 1 ? '1 match' : matches.length + ' matches'
+  list.replaceChildren(...matches.map(({name, index}) => {
+    const result = element('button', name)
+    result.onclick = () => openPanel(index)
+    return result
+  }))
+  list.scrollTop = 0
+}
+query.onkeydown = event => {
+  if (event.isComposing) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    clearQuery()
+  }
+  if (event.key === 'Enter' && list.children.length) {
+    event.preventDefault()
+    list.children[0].onclick()
+  }
+}
 function render(i, metric) {
   const {id, metrics, rows} = panels[i]
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
   const unit = panels[i].unit
   const small = ['ap','correlation','spearman','cosine','loss'].includes(unit) || ['turn','event','discrete','yap_scale'].includes(id)
-  const measured = ['seconds','ms','mib'].includes(unit)
+  const suffix = {seconds:' s',ms:' ms',mib:' MiB',kib_s:' KiB/s',packets_s:' /s'}[unit] || ''
+  const measured = Boolean(suffix)
   const decimals = unit === 'mib' ? 0 : unit === 'ms' ? 2 : 3
-  const suffix = unit === 'mib' ? ' MiB' : unit === 'ms' ? ' ms' : measured ? ' s' : ''
   const per100 = ['brier', 'utility'].includes(unit)
   const format = x => per100 ? (100*x).toFixed(2) : measured || small ? x.toFixed(decimals) + suffix : (100*x).toFixed(2) + (unit === 'pp' ? ' pp' : '%')
   const change = x => per100 || small || measured ? format(x) : (100*x).toFixed(2)+' pp'
@@ -129,21 +217,21 @@ function render(i, metric) {
   const magnitude = Math.max(...scale.map(Math.abs))
   const radius = unit === 'pp' ? [.01,.02,.04,.06,.10].find(bound => magnitude <= .96 * bound) : undefined
   const min = ['note_rss', 'note_wall'].includes(id) ? 0 : per100 ? Math.floor(100*Math.min(...scale)-.5)/100 : radius ? -radius : Math.max(['pp','correlation','spearman','cosine'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
-  const max = per100 ? Math.ceil(100*Math.max(...scale)+.5)/100 : radius ?? Math.min(measured || unit === 'loss' ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
+  const max = per100 ? Math.ceil(100*Math.max(...scale)+.5)/100 : radius ?? Math.min(measured || ['loss','wer'].includes(unit) ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
   const referenceId = panels[i].baseline || (['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5')
   const ref = visible.find(r => r.id === referenceId)
-  const groups = [...new Set(panels.map(p => p.group))]
-  const group = panels[i].group
-  const citation = citations.find(([keys])=>keys.includes(id) || keys.includes(group))
+  group.value = panels[i].group
+  const citation = cite(panels[i])
   const source = byId('source')
   source.hidden = !citation
   source.textContent = citation ? citation[1] + ' ↗' : ''
   source.href = citation?.[2] || ''
-  controls(byId('groups'), groups, groups.indexOf(group), j => render(panels.findIndex(p => p.group === groups[j]), 0))
+  controls(byId('quick'), primary.map(p => p[1]), primary.findIndex(p => p[0] === id),
+    j => openPanel(panels.findIndex(p => p.id === primary[j][0])))
   controls(byId('tasks'), panels.map(p=>p.label), i, j => render(j, 0))
-  Array.from(byId('tasks').children).forEach((button,k) => {button.hidden = panels[k].group !== group})
+  Array.from(byId('tasks').children).forEach((button,k) => {button.hidden = panels[k].group !== group.value})
   controls(byId('metrics'), metrics, metric, m => render(i, m))
   byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
@@ -195,6 +283,7 @@ function render(i, metric) {
   const students = visible.filter(r => !r.control)
   select((students.length ? students : visible).reduce((a,b) => direction*(a.values[metric]-b.values[metric])>=0?a:b))
 }
-render(0,0)
+const initial = Math.max(0, panels.findIndex(p => p.id === primary[0]?.[0]))
+render(initial,0)
 </script>
 </html>
