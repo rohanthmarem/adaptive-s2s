@@ -1,0 +1,79 @@
+{
+  "dataset": "Rhapsodie",
+  "credit": "Projet Rhapsodie, ANR 07 CORP 030 01",
+  "license": "CC-BY-NC-SA-3.0-FR",
+  "use": "local_noncommercial_research",
+  "stage": "exploratory_annotated_transfer_after_english_probe_audit",
+  "prior": "disfluency.json",
+  "reference": "https://www.cs.utexas.edu/~gdurrett/papers/ferguson-durrett-klein-naacl2015.pdf",
+  "protocols": {
+    "experiments/encoder_v6/rhapsodie_protocol.json": "aa02bdd736bf96fa37df34d117faa0b0ed39c559ae7417302853c0cc08a01385",
+    "experiments/encoder_v6/disfluency_protocol.json": "216ebf33b9bb545ade7f2f29a1aceba38b17fe2eaae4c212cf46d36e486e6fd5",
+    "experiments/encoder_v6/affect_selection.json": "69588ac79f9e360b317bf3f2269b4c5cceaed59b20ad8b7104e2a2ee23486928",
+    "scripts/v6_rhapsodie.py": "a85ca281a0c48ff280fee9cac078ae8ba2cb7e49e0777890cfb04306e52d0392",
+    "scripts/v6_french_events.py": "2d1199b0e90d1557c6a3125bdc4b762ee9d4b18e046c9a36d76930bfc520642a"
+  },
+  "train": {
+    "semi_spontaneous": 5,
+    "planned": 12,
+    "spontaneous_monologue": 19
+  },
+  "eval": {
+    "spontaneous_dialogue": 21
+  },
+  "partition": "recording",
+  "unseen_speakers_guaranteed": false,
+  "target": "word_has_H",
+  "known_boundaries": true,
+  "known_transcript_when_lexical": true,
+  "future_words": 0,
+  "resolution_ms": 80,
+  "lag": 2,
+  "stride": 32,
+  "overlap": 16,
+  "models": [
+    "v5",
+    "guided_medium232"
+  ],
+  "source": "fixed_english",
+  "audio": "duration_weighted_mean_hidden",
+  "comparison": "frozen_causal_frames_20ms",
+  "timing": [
+    "word_duration",
+    "previous_gap",
+    "prior_duration",
+    "recent_speaking_rate"
+  ],
+  "text": [
+    "surface_length",
+    "euh",
+    "repetition",
+    "frequency",
+    "prior_H",
+    "relative_duration"
+  ],
+  "lexicon": {
+    "training": "leave_recording_out",
+    "evaluation": "training_only",
+    "smoothing": 10
+  },
+  "fit": {
+    "type": "standardized_logistic",
+    "C": 0.01,
+    "max_iter": 1200,
+    "precision_threshold": 0.7
+  },
+  "metric": "equal_recording_AP",
+  "primary": "timing_plus_guided_medium232",
+  "baseline": "timing",
+  "secondary": [
+    "without_euh",
+    "paired_same_word_speaker",
+    "paired_duration_ratio_1.25",
+    "precision_and_coverage",
+    "text_timing_plus_audio",
+    "within_recording_half_roll"
+  ],
+  "seed": 20261226,
+  "draws": 10000
+}
