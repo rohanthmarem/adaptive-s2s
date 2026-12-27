@@ -78,3 +78,11 @@ def test_matched_comparisons_keep_all_labels_and_no_tolerance_collar():
             {"guided_medium232": probs[:-1], refname: probs},
             "guided_medium232",
         )
+
+
+def test_paper_example_with_the_transition_rounded_to_an_80ms_boundary():
+    y = replay.zed.reference(1.22, "angry", 0.39, 1.1)
+    observed = np.arange(len(y)) * 0.08
+    pred = (observed >= 0.6).astype(int)
+    score = replay.zed.observation(y, np.eye(4)[pred])
+    assert score["EDER"] == pytest.approx((0.64 - 0.39 + 0.12) / 1.22)
