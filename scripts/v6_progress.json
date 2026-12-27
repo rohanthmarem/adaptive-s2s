@@ -245,5 +245,8 @@
   "paced_voice": "Latency from last detected voice to first queued speech audio, including the end-of-turn wait, across 50 English file-replay inputs per arm. Each failed turn carries a 12-second penalty.",
   "paced_valid": "Validity rates across 50 clips per arm. Played requires one untruncated spoken reply with measured output. Exact PCM checks agreement between recognizer input and reply audio features.",
   "paced_same": "Fraction of 50 inputs where both replies played and matched exactly on that metric, including generated IDs with stop or nonsilent duration, without claiming audio similarity.",
-  "paced_endpoint": "Mean timings for valid replies, where encoder entry covers post-endpoint work, decoder total includes first token, voice sums all synthesis calls, and timings can overlap."
+  "paced_endpoint": "Mean timings for valid replies, where encoder entry covers post-endpoint work, decoder total includes first token, voice sums all synthesis calls, and timings can overlap.",
+  "bias_scores": "Each two-choice decision on 482 same-word Korean question pairs uses reference-adjusted score differences, counting success when both recordings pass in each order.",
+  "bias_readers": "This secondary analysis splits the known results across two acted readers with 241 pairs each, using an audio-free pass on the same transcript for the correction.",
+  "bias_orders": "Pooled averages signed margins over two option orders per recording. Single-order metrics need both recordings right in that order with no retries or pair checks."
 }

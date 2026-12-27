@@ -13,7 +13,7 @@ if __package__:
     from .v6_language_charts import apple_decode, intonation, italian_probes, translations
     from .v6_new_benchmarks import fourier, humdial
     from .v6_reply_charts import english, masked
-    from .v6_path_charts import binding, playback
+    from .v6_path_charts import bias, binding, playback
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -24,7 +24,7 @@ else:
     from v6_language_charts import apple_decode, intonation, italian_probes, translations
     from v6_new_benchmarks import fourier, humdial
     from v6_reply_charts import english, masked
-    from v6_path_charts import binding, playback
+    from v6_path_charts import bias, binding, playback
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2432,7 +2432,7 @@ SUITES = {
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
-    "Question orders": ("binding_native", "binding_restricted", "binding_reader", "binding_format", "binding_phrases"),
+    "Question orders": ("binding_native", "binding_restricted", "binding_reader", "binding_format", "binding_phrases", "bias_scores", "bias_readers", "bias_orders"),
     "Paced voice replay": ("paced_clock", "paced_voice", "paced_valid", "paced_same", "paced_endpoint"),
     "Growing the encoder": ("growth_votes", "growth_italy", "growth_transfer"),
     "HumDial": ("humdial_unrestricted", "humdial_choices", "humdial_leak"),
@@ -2646,6 +2646,12 @@ def panels():
         if study["plan"] != design or study["stage"] != "test" or study["result"]["stamps"] != expected:
             raise ValueError("Question task predictions changed")
         result.extend(binding(study["result"]))
+        if (ROOT / "binding_calibration.json").is_file():
+            adjustment = read("binding_calibration")
+            protocol = read("binding_calibration_plan")
+            if adjustment["plan"] != hashlib.sha256((ROOT / "binding_calibration_plan.json").read_bytes()).hexdigest() or protocol["base"] != {"binding_plan": design, "binding_test": hashlib.sha256((ROOT / "binding_test.json").read_bytes()).hexdigest()}:
+                raise ValueError("Question calibration inputs changed")
+            result.extend(bias(adjustment))
     if (ROOT / "audio_call_dev.json").is_file():
         doc = read("audio_call_dev")
         if hashlib.sha256((ROOT / "audio_call_predictions.json").read_bytes()).hexdigest() != doc["sealed"]:

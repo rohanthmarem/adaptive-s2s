@@ -255,3 +255,43 @@ def playback(doc):
             )
         )
     return result
+
+
+def bias(doc):
+    labels = {
+        "zero": "Zero-slot correction",
+        "raw": "Uncorrected",
+        "words": "Words correction",
+        "hints": "Mean of two hints",
+        "scrambled": "Shuffled + zero reference",
+        "text": "Words only",
+        "null": "Reference vs itself",
+    }
+    groups = [[] for _ in range(3)]
+    for key, label in labels.items():
+        control = key in ("scrambled", "text", "null")
+        pooled = doc["pooled"]["test_both"][key]
+        readers = [doc["readers"][s]["test_both"][key] for s in SPEAKERS]
+        for field, n in pooled.items():
+            if n != sum(r[field] for r in readers) or any(
+                not 0 <= r[field] <= 241 * (4 if field in ("ties", "hits") else 1) for r in readers
+            ):
+                raise ValueError("Inconsistent bias adjustment counts")
+        scores = (
+            [pooled["strict"] / 482, pooled["reversed"] / 482, pooled["hits"] / 1928],
+            [r["strict"] / 241 for r in readers],
+            [pooled[field] / 482 for field in ("first", "second", "averaged")],
+        )
+        for i, values in enumerate(scores):
+            groups[i].append(
+                entry(key, label, values, "241 pairs each" if i == 1 else "482 pairs", control)
+            )
+    specs = (
+        ("bias_scores", "Reference correction", ["All four", "All reversed ↓", "Per decision"]),
+        ("bias_readers", "Correction by reader", ["Female reader", "Male reader"]),
+        ("bias_orders", "Combine orders", ["First order", "Second order", "Pooled"]),
+    )
+    return [
+        panel(name, title, rows, metrics, reference="raw")
+        for (name, title, metrics), rows in zip(specs, groups, strict=True)
+    ]

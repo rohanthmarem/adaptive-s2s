@@ -138,3 +138,22 @@ def test_reject_drift_in_claims(path):
     current[name] += 1
     with pytest.raises(ValueError):
         render(doc)
+
+
+def test_reference_correction_does_not_mix_readers_or_credit_ties():
+    def values(n):
+        return {
+            k: {m: n for m in ("strict", "first", "second", "averaged", "hits", "reversed", "ties")}
+            for k in ("zero", "raw", "words", "hints", "scrambled", "text", "null")
+        }
+
+    doc = {
+        "readers": {k: {"test_both": values(n)} for k, n in zip(charts.SPEAKERS, [3, 5])},
+        "pooled": {"test_both": values(8)},
+    }
+    panels = charts.bias(doc)
+    assert panels[1]["rows"][0]["values"] == [3 / 241, 5 / 241]
+    assert panels[0]["rows"][0]["values"] == [8 / 482, 8 / 482, 8 / 1928]
+    doc["pooled"]["test_both"]["zero"]["first"] += 1
+    with pytest.raises(ValueError):
+        charts.bias(doc)
