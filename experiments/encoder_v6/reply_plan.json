@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "scope": "projector_only_feasibility_on_selected_acted_recordings",
+  "sources": {
+    "recordings": "https://github.com/CheyneyComputerScience/CREMA-D",
+    "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4313618/",
+    "database": "ODbL-1.0",
+    "contents": "DbCL-1.0",
+    "scenario_revision": "82603060242b894f461b6a108bb220ee30d05322",
+    "scenario_builder": "scripts/build_phase6_real_dataset.py",
+    "scenario_default": "scripts/phase6_audio_dataset.py",
+    "manifest": "public_pairs_only",
+    "sha256": "6df4ddff0957be1a1f5001f0973fa4184286f1bf7dc1b7db59056edae317e828",
+    "references": [
+      "https://arxiv.org/abs/2604.14129",
+      "https://arxiv.org/abs/2511.08723",
+      "https://arxiv.org/abs/2406.03872",
+      "https://aclanthology.org/W15-3049/"
+    ]
+  },
+  "cohort": {
+    "train": {
+      "pairs": 405,
+      "speakers": 59,
+      "scripts": 7,
+      "clips": 647,
+      "expressive_pairs": 226,
+      "replies": 34
+    },
+    "val": {
+      "pairs": 30,
+      "speakers": 13,
+      "scripts": 2,
+      "clips": 50,
+      "expressive_pairs": 11,
+      "replies": 9
+    },
+    "test": {
+      "pairs": 71,
+      "speakers": 18,
+      "scripts": 3,
+      "clips": 110,
+      "expressive_pairs": 44,
+      "replies": 15
+    }
+  },
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fearful"
+  ],
+  "inputs": {
+    "language": "English",
+    "script": "original_reference_no_asr",
+    "dialogue": "identical_system_history_and_text_within_scenario",
+    "filter": "same_setup_speaker_script_modal_delivery_agrees_at_least_half",
+    "split": "original_cremad_actor_folds_and_disjoint_scenario_reply_text_for_bridge_only",
+    "encoder_exposure": "base_properties_previously_evaluated_on_CREMA_test_and_other_scripts_same_words_possible",
+    "references": "scenario_authored_not_listener_preference",
+    "shuffle": "random_audio_exchange_per_training_pair_each_epoch",
+    "timing_ms": [
+      20,
+      80,
+      320
+    ],
+    "tail": "floor_complete_ticks_then_flush_partial_groups",
+    "statistics": [
+      "elapsed_seconds",
+      "duration_seconds",
+      "mean_tick_rms",
+      "mean_final_feature"
+    ],
+    "fixed_slots": 8,
+    "fit_normalization": "training_unique_recordings_active_slots_only",
+    "audio_upload": "derived_packed_numeric_inputs_only",
+    "held_payload": "anonymous_utterances_full_response_inventory_per_script_no_intended_pair_or_label"
+  },
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "studies": {
+    "mechanism": [
+      "paired",
+      "shuffled",
+      "timing",
+      "ce",
+      "fixed"
+    ],
+    "capacity": [
+      "continued",
+      "wide",
+      "wide_shuffled"
+    ]
+  },
+  "controls": {
+    "mechanism": [
+      "text",
+      "constant",
+      "init"
+    ],
+    "capacity": [
+      "wide_constant"
+    ]
+  },
+  "arms": {
+    "paired": [
+      "small",
+      "paired"
+    ],
+    "shuffled": [
+      "small",
+      "randomized"
+    ],
+    "timing": [
+      "small",
+      "timing"
+    ],
+    "ce": [
+      "small",
+      "ce"
+    ],
+    "fixed": [
+      "fixed",
+      "paired"
+    ],
+    "continued": [
+      "continued",
+      "paired"
+    ],
+    "wide": [
+      "wide",
+      "paired"
+    ],
+    "wide_shuffled": [
+      "wide",
+      "randomized"
+    ]
+  },
+  "widths": {
+    "small": 320,
+    "continued": 384,
+    "wide": 768
+  },
+  "training": {
+    "seed": 25104,
+    "epochs": 4,
+    "lr": 0.00025,
+    "clip_grad": 1,
+    "optimizer": "AdamW",
+    "weight_decay": 0.01,
+    "batch_pairs": 12,
+    "micro_pairs": 2,
+    "vocab_chunk": 64,
+    "beta": 4,
+    "nll_weight": 0.25,
+    "objective": "mean_softplus_negative_beta_own_minus_alternate_over_beta_plus_weight_mean_own_nll",
+    "selection": [
+      "min_dev_mean_paired_objective_all_arms",
+      "first_epoch_on_tie"
+    ],
+    "score": "mean_log_likelihood_including_im_end",
+    "wiring": {
+      "pairs": 16,
+      "steps": 16,
+      "require_reduced_training_objective": true
+    },
+    "max_prompt": 224,
+    "max_reply": 64
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 40,
+    "batch": 8,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001
+  },
+  "evaluation": {
+    "primary": "both_replies_ranked_correctly_paired_minus_shuffled",
+    "baselines": [
+      "text",
+      "timing",
+      "init",
+      "constant",
+      "ce",
+      "fixed"
+    ],
+    "capacity": "wide_minus_continued",
+    "unit": "same_speaker_same_words",
+    "secondary": [
+      "individual_preference",
+      "pair_assignment",
+      "neutral_and_expressive",
+      "residual_text_prior",
+      "within_one_chunk",
+      "identical_chunk_count",
+      "level_conflict",
+      "all_expressive_pairs_same_actor_script",
+      "free_generation_both_closer_chrf",
+      "same_normalized_output",
+      "per_script",
+      "per_delivery",
+      "leave_one_script_out"
+    ],
+    "bootstrap": "resample_test_actors_all_their_pairs",
+    "draws": 10000,
+    "seed": 2684,
+    "sign_test": "exact_two_sided_non_tied_actor_differences",
+    "diagnostic_intervals": "pointwise",
+    "gate": [
+      "primary_delta_ge_5pp",
+      "lower_95_above_zero_vs_shuffled_and_timing",
+      "positive_delta_vs_text_and_init",
+      "no_loss_vs_shuffled_any_script"
+    ],
+    "human_vote_for_reply": false,
+    "live_default": false
+  },
+  "locks": [
+    "inputs",
+    "mechanism_predictions",
+    "capacity_predictions",
+    "test"
+  ]
+}
