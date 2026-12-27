@@ -10,6 +10,7 @@ if __package__:
     from .v6_adaptation_charts import adapted, deployed, depth as depth_charts
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
+    from .v6_language_charts import intonation, italian_probes, translations
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -17,6 +18,7 @@ else:
     from v6_adaptation_charts import adapted, deployed, depth as depth_charts
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
+    from v6_language_charts import intonation, italian_probes, translations
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2422,7 +2424,8 @@ def live_pause(data):
 
 SUITES = {
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
-                      "prosem_reader", "prosem_prompt"),
+                      "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
+    "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian", "depth_clock", "depth_deployed"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
@@ -2439,7 +2442,8 @@ SUITES = {
         for width in ("10M", "18M")
         for measurement in ("ami", "delay", "sbc", "wait", "storage", "rate", "error")
     ),
-    "Italian": ("ita_zero", "ita_loss", "ita_consensus", "ita_surprise", "ita_labels", "ita_paper", "ita_archive"),
+    "Italian": ("ita_zero", "ita_loss", "ita_consensus", "ita_surprise", "ita_labels", "ita_paper", "ita_archive",
+                "ita_probe", "ita_expressed", "ita_training_loss"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
     "Delivery": ("live_pause", "fragment_join", "revision_cache", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -2586,6 +2590,25 @@ def panels():
                     or document["plan"] != hashlib.sha256((ROOT / "prosem_plan.json").read_bytes()).hexdigest()):
                 raise ValueError("Unverified Korean study receipt")
         result.extend(korean(probe, model))
+    if (ROOT / "italian_probe_test.json").is_file():
+        trial = read("italian_probe_test")
+        for key, name in (("protocol", "italian_plan"), ("selection", "italian_probe_predictions")):
+            if trial[key] != hashlib.sha256((ROOT / f"{name}.json").read_bytes()).hexdigest():
+                raise ValueError("Unverified Italian probe receipt")
+        result.extend(italian_probes(trial))
+    if (ROOT / "intonation_test.json").is_file():
+        doc = read("intonation_test")
+        lock = ROOT / "intonation_predictions.json"
+        if doc["result"]["predictions"] != hashlib.sha256(lock.read_bytes()).hexdigest():
+            raise ValueError("Unverified pitch probe receipt")
+        result.extend(intonation(doc["result"]))
+    if (ROOT / "prosem_translation_test.json").is_file():
+        doc = read("prosem_translation_test")
+        for study in ("bytes", "capacity"):
+            lock = ROOT / f"prosem_translation_{study}_predictions.json"
+            if doc["locks"][study] != hashlib.sha256(lock.read_bytes()).hexdigest():
+                raise ValueError("Unverified translation receipt")
+        result.extend(translations(doc))
     actions = ROOT.parent / "policy/iud/score.json"
     if actions.is_file():
         result.extend(instruction_panels(json.loads(actions.read_bytes())))

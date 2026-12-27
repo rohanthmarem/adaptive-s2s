@@ -208,5 +208,13 @@
   "prosem_reader": "Cross-reader directions are reported separately. Each direction trains on the opposite single actor and evaluates on 1,276 recordings and 1,264 pairs.",
   "prosem_prompt": "482 held wh vs yes/no pairs test trained 7-way task and unseen answer-type prompts. Requiring both clips right in both A/B orders gives 0/482 for all 3. No conversation inference.",
   "depth_clock": "In int8 offline CPU replay, 8 of 12 layers cut total encoder, feature, and readout time by 30.65% (95% interval 30.11–31.18%) vs 12, with zero deadline misses.",
-  "depth_deployed": "On equally weighted CREMA-D and RAVDESS int8 listener vote log loss (lower is better), 8 of 12 layers beat 12 by 0.0132, and the 10M model won the overall mean."
+  "depth_deployed": "On equally weighted CREMA-D and RAVDESS int8 listener vote log loss (lower is better), 8 of 12 layers beat 12 by 0.0132, and the 10M model won the overall mean.",
+  "ita_probe": "Mean recall spans 7 listener plurality classes over 5 seeds on 1,334 Italian clips from 88 unseen actors. Under vote training, 72M lost 0.85 pp to continued 18M (95% interval -2.40 to +0.60 pp).",
+  "ita_expressed": "These bars report 7-class recall on the intended emotion for the same 88 Italian actors. Columns show training on listener distribution, listener plurality, or the actor prompt.",
+  "ita_training_loss": "Training on full listener votes lowered continued 18M log loss from 2.328 to 1.257 relative to intended-emotion training across 5 seeds. Lower log loss is better.",
+  "ko_pitch_mix": "Korean intent probing scores both readings right on 2,528 same-word pairs across 2 cross-reader tests. Adding explicit pitch at 64 bytes lifted 10M by 14.72 pp (95% interval 12.08 to 18.56).",
+  "ko_pitch_ablation": "Explicit pitch alone beat the mixed 10M packet by 8.78 pp (95% interval 5.07 to 12.43) and got 833 of 2,528 pairs both right. Learned features earn no credit here.",
+  "ko_generation": "Greedy English translations of identical Korean text must each beat the other reference on chrF. At 64 bytes, the gain over shuffled training is +1.11 pp (95% interval -0.68 to +4.05 pp).",
+  "ko_translate_loss": "Candidate ranking scores reference translations by normalized likelihood, separate from free generation. At 64 bytes, it gained +4.91 pp over shuffled training (95% interval 3.01 to 6.59).",
+  "ko_translate_words": "Automated content checks cover 2,552 English outputs from a frozen Qwen3.5 0.8B without human ratings. Character n-gram chrF and 2,122-item shared word recall measure overlap."
 }
