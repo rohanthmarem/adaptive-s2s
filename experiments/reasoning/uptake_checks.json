@@ -1,0 +1,161 @@
+{
+  "recorded_utc": "2026-12-27T06:11:03Z",
+  "stage": "post_reproduction_no_retuning",
+  "commits": {
+    "randomized_alternative": "57238edbd318fe3b8c8beb463f8ef9dc529962e5",
+    "preregistration": "84194c73a1040bc9b3e874df7299cb254907a153",
+    "implementation": "7a0d42436676716d22c2a0b5b36f9c26ffb5d969",
+    "prediction_lock": "c38dd3521b99f92fb721756523bc613b78f57a20",
+    "readout": "38c6c167317e4ec4a9eea136288c9f539caec6d3"
+  },
+  "results_sha256": "f77b23d02739d16cbf5f7223e919a3340cad7a6c87a42f9b83f8dcc8dee309df",
+  "lock_sha256": "e5e45d91a3d1c03981f63329d4930f27bd550df1c28b4afaec6b2b5e41c0e6a3",
+  "replay_from_committed_result": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py test",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py verify"
+  ],
+  "historical_commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py test",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py fit",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py score",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py verify"
+  ],
+  "guard": [
+    {
+      "stage": "test",
+      "start_utc": "2026-12-27T06:09:46+00:00",
+      "initial": {
+        "available_gib": 11.548355102539062,
+        "free_mib": 1268.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "combined_peak_mib": 98,
+      "swap_growth_mib": 0,
+      "max_pressure": 1,
+      "min_available_gib": 11.548355102539062,
+      "min_free_mib": 1268.1875,
+      "end_utc": "2026-12-27T06:09:47+00:00",
+      "elapsed_s": 0.26876,
+      "child_maxrss_mib": 73.953125,
+      "exit": 0
+    },
+    {
+      "stage": "fit",
+      "start_utc": "2026-12-27T06:09:55+00:00",
+      "initial": {
+        "available_gib": 11.3277587890625,
+        "free_mib": 1268.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "combined_peak_mib": 212.359375,
+      "swap_growth_mib": 0,
+      "max_pressure": 1,
+      "min_available_gib": 11.209304809570312,
+      "min_free_mib": 1268.1875,
+      "end_utc": "2026-12-27T06:09:59+00:00",
+      "elapsed_s": 3.6268,
+      "child_maxrss_mib": 188.140625,
+      "exit": 0
+    },
+    {
+      "stage": "score",
+      "start_utc": "2026-12-27T06:10:19+00:00",
+      "initial": {
+        "available_gib": 11.339431762695312,
+        "free_mib": 1268.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "combined_peak_mib": 113.5,
+      "swap_growth_mib": 0,
+      "max_pressure": 1,
+      "min_available_gib": 11.323013305664062,
+      "min_free_mib": 1268.1875,
+      "end_utc": "2026-12-27T06:10:21+00:00",
+      "elapsed_s": 1.30438,
+      "child_maxrss_mib": 88.9375,
+      "exit": 0
+    },
+    {
+      "stage": "verify",
+      "start_utc": "2026-12-27T06:10:33+00:00",
+      "initial": {
+        "available_gib": 11.04119873046875,
+        "free_mib": 1268.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "combined_peak_mib": 213.28125,
+      "swap_growth_mib": 0,
+      "max_pressure": 1,
+      "min_available_gib": 11.04119873046875,
+      "min_free_mib": 1268.1875,
+      "end_utc": "2026-12-27T06:10:38+00:00",
+      "elapsed_s": 4.99796,
+      "child_maxrss_mib": 188.71875,
+      "exit": 0
+    }
+  ],
+  "verified": {
+    "targeted_tests": 12,
+    "refit_exact_weight_and_transform_hashes": true,
+    "membership_and_prediction_digest": "17213f73352725aa4538a9add06235fd4e7c0e272625a661814b29e6dcc5d0a7",
+    "all_predictions_reproduced": true,
+    "independent_join": {
+      "held_questions": 808,
+      "checks": [
+        "decimal_NXT_times_from_word_files",
+        "separate_per_channel_earliest_word_search",
+        "dialogue_act_and_source_target_link_reconstruction",
+        "previous_source_and_destination_exclusions",
+        "single_count_per_linked_reply"
+      ],
+      "differences": 0
+    },
+    "replayed_report": "exact",
+    "aggregate_checks": [
+      "exclusions",
+      "all_stage_counts_per_arm",
+      "team_support",
+      "primary_and_joint_Brier_differences"
+    ],
+    "one_sided_flip_tail": [
+      792,
+      1024
+    ],
+    "ruff_check": "pass",
+    "ruff_format": "pass",
+    "scoped_git_diff_check": "pass",
+    "agentkit_verify": "command_not_found"
+  },
+  "scope": {
+    "decision": "do_not_integrate",
+    "previous_panel_excluded": 286,
+    "topic": "observed_answer_function_given_a_manually_identified_question",
+    "assessment_counts_and_denominators": {
+      "fit": [
+        93,
+        215
+      ],
+      "held_after_exclusions": [
+        66,
+        111
+      ]
+    },
+    "limitations": [
+      "selection_and_label_mix_differ_after_asymmetric_overlap_purge",
+      "held_teams_previously_used_for_other_tasks",
+      "ten_teams_with_unequal_small_conditional_sample_counts",
+      "manual_transcript_timing_and_question_marks",
+      "mixed_headsets_and_possible_earlier_crosstalk",
+      "speaker_response_type_without_preference_or_quality",
+      "no_permission_to_speak_or_claim_of_causality",
+      "shuffle_is_offline_only",
+      "prior_confidence_ties_at_cutoff_stage_every_question",
+      "stage_errors_include_abstention_targets",
+      "timings_exclude_ASR_feature_extraction_and_output"
+    ]
+  }
+}
