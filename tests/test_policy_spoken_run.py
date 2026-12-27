@@ -1,0 +1,220 @@
+import io
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import policy_spoken_capture as capture
+import policy_spoken_data as data
+import policy_spoken_report as report
+import policy_spoken_run as run
+from inkling_duplex.engine import Settings, generate_reply
+from inkling_duplex.llm import Turn
+from policy_spoken_arms import ARMS, prepare
+
+
+class Recognizer:
+    def __init__(self):
+        self.calls = 0
+
+    def words(self, audio):
+        self.calls += 1
+        return [(t, i * 0.1, (i + 1) * 0.1) for i, t in enumerate("Where is the museum?".split())]
+
+
+class FakeStream:
+    tick_samples = 1280
+
+    def __init__(self):
+        self.ticks = 0
+
+    def push(self, samples):
+        assert len(samples) == self.tick_samples
+        self.ticks += 1
+
+    def complete(self, samples):
+        assert self.ticks == len(samples) // self.tick_samples
+        return self
+
+
+class FakeAnalyzer:
+    affect = None
+
+    def reset(self):
+        self.state = SimpleNamespace(clone=lambda: SimpleNamespace())
+        self.until = 0
+
+    def analyze(self, samples, text, words, affect_stream):
+        assert self.until == 0 and len(words) == 4 and affect_stream.ticks == 6
+        self.until = len(samples)
+        return SimpleNamespace(formatted=f'"{text}" w2-w4 urgency=high evidence=good')
+
+
+class FakeClient:
+    def __init__(self, pieces, cached=0):
+        self.pieces = pieces
+        self.calls = []
+        self.cached = cached
+
+    def stream(self, prompt, stats, cache_prompt=True):
+        self.calls.append((prompt, cache_prompt))
+        stats.server_timings = {"cache_n": self.cached, "predicted_n": len(self.pieces) + 1, "prompt_n": 12}
+        yield from self.pieces
+
+
+def test_one_asr_and_new_stream_per_full_recording(monkeypatch):
+    analyzer, asr = FakeAnalyzer(), Recognizer()
+    settings = Settings(reply_policy="guarded", use_prosody=True, use_reasoning=True)
+    monkeypatch.setattr(settings, "affect_stream", lambda _: FakeStream())
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(8100, dtype=np.float32), 16000, format="WAV")
+    for i in range(2):
+        record = capture.capture_one(settings, asr, analyzer, f"0/{i}", buf.getvalue())
+        assert record["samples"] == 8100 and asr.calls == i + 1
+        assert set(record["requests"]) == set(ARMS)
+        for arm, request in record["requests"].items():
+            assert request["prompt"].count(record["heard"]) == 1
+            assert ("urgency=high evidence=good" in request["prompt"]) == (arm in ("guarded", "anchored"))
+
+
+def test_offline_text_matches_spoken_phrases():
+    settings = Settings(reply_policy="guarded", use_prosody=True, use_reasoning=True)
+    text = "Who wrote this book?"
+    cue = f'"{text}" evidence=noisy'
+    fake = FakeClient(["<|content_thinking|>hidden", "<|content_text|>", "It was **Liz**. ", "Yes!"])
+    phrases = []
+    generate_reply(fake, settings, [Turn("user", text, cue)], lambda phrase, _: phrases.append(phrase))
+    job = prepare(settings, text, cue, "guarded")
+    line = run.spoken_reply(fake, job, token_limit=5)
+    assert fake.calls == [(job["prompt"], True), (job["prompt"], False)]
+    assert line["reply"] == " ".join(phrases) == "It was Liz. Yes!"
+    assert line["capped"]
+
+
+def test_silent_and_direct_not_dropped_and_no_warm_cache():
+    fake = FakeClient([])
+    for direct in ("", "I don't have those details."):
+        assert run.spoken_reply(fake, {"prompt": "", "direct": direct}, 56)["reply"] == direct
+    assert not fake.calls
+    assert run.spoken_reply(fake, {"prompt": "hello"}, 56)["reply"] == ""
+    with pytest.raises(RuntimeError, match="non-cold"):
+        run.spoken_reply(FakeClient([], cached=2), {"prompt": "hello"}, 56)
+
+
+def test_validate_launcher_and_assets(monkeypatch):
+    spec = data.read(data.PROTOCOL)["runtime"]
+    decoder = spec["decoder"]
+    launch = [
+        "env", "python", "scripts/inkling_decode.py", "serve", "--port", "18094",
+        "--ctx", "1024", "--loop-layers", "8", "--cache-mib", "512", "--append-prefill",
+    ]
+    processes = [{"cmd": launch, "alive": True, "cwd": str(data.ROOT)}]
+    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **k: json.dumps(processes))
+    run.validate_launcher(decoder)
+    with pytest.raises(ValueError, match="loop8"):
+        run.validate_launcher(decoder | {"cache_mib": 1024})
+    routes = {
+        "/props": {
+            "build_info": decoder["build"], "model_path": decoder["gguf"], "total_slots": 1,
+            "default_generation_settings": {"n_ctx": 1024},
+        },
+        "/health": {"status": "ok"},
+        "/v1/models": {"data": [{"id": decoder["gguf"]}]},
+        "/lora-adapters": [{"id": 0, "scale": 1, "path": decoder["adapter"]["file"]}],
+    }
+
+    def get(url, timeout):
+        assert url.startswith("http://127.0.0.1:18094/") and timeout == 5
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: routes[url.removeprefix(run.URL)])
+
+    client = SimpleNamespace(get=get)
+    run.validate_server(client, decoder)
+    routes["/lora-adapters"][0]["scale"] = 0
+    with pytest.raises(ValueError, match="adapter"):
+        run.validate_server(client, decoder)
+
+
+@pytest.mark.parametrize("split,arms", [("dev", ARMS), ("test", ARMS[:3])])
+def test_balanced_positions_and_resume_rejects_substitutions(tmp_path, split, arms):
+    panel = [p for p in data.read(data.PANEL)["questions"] if p["split"] == split]
+    inputs = {
+        f"{p['row']}/{r}": {
+            "requests": {a: {"source": "model", "prompt": f"{r}/{a}"} for a in arms},
+            "pcm_sha256": data.digest(str(p["row"]) + r),
+        } for p in panel for r in data.REGIONS
+    }
+    jobs = list(run.requests(panel, inputs, arms))
+    assert len(jobs) == len(inputs) * len(arms)
+    positions = Counter((meta["arm"], i % len(arms)) for i, (meta, _) in enumerate(jobs))
+    assert set(positions.values()) == {len(inputs) // len(arms)}
+    rows = [meta | {"reply": "", "cached": 0} for meta, _ in jobs]
+    path = tmp_path / "rows.jsonl"
+    path.write_text(json.dumps(rows[0]) + "\n")
+    assert run.validated_rows(path, jobs, partial=True) == rows[:1]
+    with pytest.raises(ValueError, match="Incomplete"):
+        run.validated_rows(path, jobs)
+    path.write_text(json.dumps(rows[0] | {"pcm": "different"}) + "\n")
+    with pytest.raises(ValueError, match="scheduled"):
+        run.validated_rows(path, jobs, partial=True)
+
+
+def test_capture_failure_cannot_reassign_audio(tmp_path, monkeypatch):
+    path = tmp_path / "inputs.jsonl"
+    panel = [{"row": 1}]
+    monkeypatch.setattr(capture, "INPUTS", path)
+    path.write_text("".join(json.dumps({"key": f"1/{r}"}) + "\n" for r in data.REGIONS))
+    assert len(capture.load_inputs(panel)) == 3
+    with path.open("a") as out:
+        out.write(json.dumps({"key": "1/usa"}) + "\n")
+    with pytest.raises(ValueError, match="duplicated"):
+        capture.load_inputs(panel)
+
+
+def test_reproduce_blinded_results_without_model(tmp_path):
+    panel = [{"row": 0, "group": "year", "speakers": {region: i for i, region in enumerate(data.REGIONS)}}]
+    metadata = [{"prompt": "When was it built?", "reference": "1999"}]
+    spec = data.read(data.PROTOCOL)
+    inputs = {
+        f"0/{r}": {"heard": "When was it built?", "cue": "test", "pcm_sha256": data.digest(r),
+                  "pcm16_sha256": data.digest(r)}
+        for r in data.REGIONS
+    }
+    rows = [
+        {
+            "key": k, "arm": arm, "source": "model", "request": "request",
+            "tokens": 4, "capped": False, "reply": "1999." if arm == "anchored" else "1900.",
+        } for k in inputs for arm in ARMS
+    ]
+    path = tmp_path / "trial.jsonl"
+    report.save_trials(path, report.evidence(inputs, rows))
+    trials = report.load_trials(path)
+    graded, blind = report.score_trials(trials, panel, metadata, spec, ARMS)
+    assert len(blind) == 2
+    codes = {k: "C" if v[-1] == "1999." else "W" for k, v in blind.items()}
+    spec["design"]["uncertainty"]["n"] = 100
+    result = report.summary(trials, graded, ARMS, spec, codes)
+    assert json.loads(json.dumps(result)) == result
+    assert result["paired"]["anchored-guarded"]["first_hit"]["delta"] == 1.0
+    assert result["arms"]["text"]["review_W"] == 3
+
+
+def test_official_waveform_ids_are_complete_and_distinct():
+    from policy_spoken_provenance import SOURCE, compare
+
+    ids = data.read(SOURCE)["pcm16"]
+    assert len(ids) == len(set(ids.values())) == 144
+    assert set(ids) == {
+        f"{row['row']}/{region}" for row in data.read(data.PANEL)["questions"] for region in data.REGIONS
+    }
+    assert compare(ids, ids) == {"same": 144, "misassigned": {}, "duplicates": []}
+    wrong = compare({"x": "a", "y": "b"}, {"x": "b", "y": "b"})
+    assert wrong == {"same": 1, "duplicates": [["x", "y"]], "misassigned": {"x": []}}
+    with pytest.raises(ValueError, match="inventory"):
+        compare(ids, {})

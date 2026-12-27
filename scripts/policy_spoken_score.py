@@ -221,6 +221,13 @@ def totals(rows, metrics):
     return {"n": len(rows), **{k: sum(r[k] for r in rows) for k in metrics}}
 
 
+def asr_counts(rows):
+    return {
+        "n": len(rows), "edits": sum(r["asr_edits"] for r in rows),
+        "words": sum(r["reference_words"] for r in rows), "exact": sum(r["asr"] == "exact" for r in rows),
+    }
+
+
 def report(rows, arms, uncertainty, codes=None):
     counts = [
         "first_hit", "canonical_exact", "alias_exact", "anywhere_hit", "nonresponse",
@@ -234,13 +241,17 @@ def report(rows, arms, uncertainty, codes=None):
         if any((codes[r["audit"]] == "E") != r["nonresponse"] for r in rows):
             raise ValueError("Inconsistent empty response")
         rows = [r | {"review_" + c: codes[r["audit"]] == c for c in "CWOADE"} for r in rows]
+        for row in rows:
+            row["hit_review_disagrees"] = row["first_hit"] and not row["review_C"]
+            row["miss_review_accepts"] = not row["first_hit"] and row["review_C"]
         counts.extend("review_" + c for c in "CWOADE")
+        counts.extend(["hit_review_disagrees", "miss_review_accepts"])
         key_metrics.extend(["review_C", "review_O", "review_W"])
     by_arm = {a: [r for r in rows if r["arm"] == a] for a in arms}
     subgroups = {}
     for dimension in ("region", "group", "asr", "reader"):
         subgroups[dimension] = {
-            key: {
+            str(key): {
                 arm: totals([r for r in subset if r[dimension] == key], key_metrics)
                 for arm, subset in by_arm.items()
             }
@@ -248,10 +259,9 @@ def report(rows, arms, uncertainty, codes=None):
         }
     base = by_arm["text"]
     return {
-        "asr": {
-            "edits": sum(r["asr_edits"] for r in base),
-            "words": sum(r["reference_words"] for r in base),
-            "exact": sum(r["asr"] == "exact" for r in base),
+        "asr": asr_counts(base),
+        "asr_by_region": {
+            region: asr_counts([r for r in base if r["region"] == region]) for region in REGIONS
         },
         "arms": {arm: totals(batch, counts) for arm, batch in by_arm.items()},
         "paired": {
