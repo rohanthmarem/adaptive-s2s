@@ -419,12 +419,17 @@ class KokoroOnnxVoice:
             cpu_bundle = os.environ.get("INKLING_KOKORO_CPU")
         if cpu_threads is None:
             cpu_threads = min(4, os.cpu_count() or 1)
-        self._contour = bool(cpu_bundle) and (Path(cpu_bundle).expanduser() / "contour.json").is_file()
+        bundle = Path(cpu_bundle).expanduser() if cpu_bundle else None
+        self._contour = bundle is not None and (bundle / "contour.json").is_file()
         backend = KokoroTTS
         if self._contour:
             from .synthesis_contour import ContourKokoroTTS
 
             backend = ContourKokoroTTS
+        elif bundle is not None and bundle.name == "fourier.json" and not bundle.is_dir():
+            from .synthesis_fourier import FourierKokoroTTS
+
+            backend = FourierKokoroTTS
         self.tts = backend(model_path=model_path, voices_path=voices_path, cpu_threads=cpu_threads, cpu_bundle=cpu_bundle)
         self.voice = voice
         self.speed = speed

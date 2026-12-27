@@ -140,6 +140,42 @@ def test_explicit_manifest_no_global_thread_defaults(manifest):
     assert 1 <= runtime.FourierKokoroTTS(cpu_bundle=manifest, cpu_threads=0).cpu_threads <= 4
 
 
+def test_voice_requires_an_explicit_manifest_and_keeps_existing_precedence(manifest, tmp_path, monkeypatch):
+    from adaptive_s2s.tts import KokoroTTS
+    from inkling_duplex.speech import KokoroOnnxVoice
+    from inkling_duplex.synthesis_contour import ContourKokoroTTS
+
+    monkeypatch.delenv("INKLING_KOKORO_CPU", raising=False)
+    default = KokoroOnnxVoice().tts
+    assert type(default) is KokoroTTS and default.cpu_bundle is None
+    explicit = KokoroOnnxVoice(cpu_bundle=manifest, cpu_threads=2).tts
+    assert isinstance(explicit, runtime.FourierKokoroTTS)
+    assert explicit.cpu_threads == 2 and explicit.backend is None
+    assert type(KokoroOnnxVoice(cpu_bundle=manifest.parent).tts) is KokoroTTS
+    monkeypatch.setenv("INKLING_KOKORO_CPU", str(manifest))
+    assert isinstance(KokoroOnnxVoice().tts, runtime.FourierKokoroTTS)
+    other = tmp_path / "model.onnx"
+    chosen = KokoroOnnxVoice(model_path=other).tts
+    assert type(chosen) is KokoroTTS and chosen.model_path == other
+    assert type(KokoroOnnxVoice(cpu_bundle=manifest.parent / "accelerate").tts) is KokoroTTS
+    directory = tmp_path / runtime.MANIFEST
+    directory.mkdir()
+    assert type(KokoroOnnxVoice(cpu_bundle=directory).tts) is KokoroTTS
+    (directory / "contour.json").write_text("{}")
+    assert isinstance(KokoroOnnxVoice(cpu_bundle=directory).tts, ContourKokoroTTS)
+    with pytest.raises(ValueError, match="either"):
+        KokoroOnnxVoice(model_path=other, cpu_bundle=manifest)
+
+
+def test_missing_manifest_does_not_select_a_directory_backend(tmp_path, monkeypatch):
+    from inkling_duplex.speech import KokoroOnnxVoice
+
+    monkeypatch.setattr(runtime, "_check_runtime", lambda: None)
+    voice = KokoroOnnxVoice(cpu_bundle=tmp_path / runtime.MANIFEST)
+    with pytest.raises(runtime.BundleError, match="fourier.json"):
+        voice.tts.prepare()
+
+
 def test_no_runtime_provider_retry_and_no_spin(monkeypatch, tmp_path):
     import onnxruntime as ort
 
