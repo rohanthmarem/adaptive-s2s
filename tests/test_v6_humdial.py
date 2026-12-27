@@ -259,3 +259,18 @@ def test_joint_gate_rejects_ranking_only_or_damaged_language():
         mutated = copy.deepcopy(contrasts)
         mutated[subset]["mixed.grown-mixed.matched"][target][metric] = value
         assert not s.decision(mutated)["pass"]
+
+
+@pytest.mark.parametrize("lang,label", [("zh", "厌恶"), ("en", "disgust")])
+def test_released_answer_includes_both_position_and_text(lang, label):
+    from scripts import v6_humdial_score as s
+
+    row = question(lang)
+    turn = row["turns"][0]
+    turn["answer"] = "C. " + label
+    turn["emotion"] = "disgust"
+    assert s.annotation(lang, row)["position"] == 2
+    for bad in ["B. " + label, "C. neutral", "C. " + label + " extra"]:
+        turn["answer"] = bad
+        with pytest.raises(ValueError):
+            s.annotation(lang, row)

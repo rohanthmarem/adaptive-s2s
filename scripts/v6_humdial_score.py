@@ -43,6 +43,8 @@ def annotation(lang, row):
     answer = turn["answer"].strip()
     if answer in list("ABCD"):
         choice = "ABCD".index(answer)
+    elif answer in prompt[1:]:
+        choice = prompt[1:].index(answer)
     else:
         choice = options.index(index(answer))
     if options[choice] != gold:
