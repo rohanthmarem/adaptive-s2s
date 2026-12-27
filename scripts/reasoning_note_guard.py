@@ -104,7 +104,7 @@ def supervise(args):
             or used > low
             or free < minimum
             or report["swapouts"]
-            or available < 7
+            or available < (8 if minimum >= 760 else 7)
             or ("--pilot" in args.options and time.monotonic() - started >= 1)
             or rss >= cap
             or time.time() >= deadline.timestamp() - 0.25
@@ -139,7 +139,7 @@ def supervise(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--until", required=True)
-    parser.add_argument("--swap-free", choices=(550, 700), type=int, default=700)
+    parser.add_argument("--swap-free", choices=(550, 700, 760), type=int, default=700)
     parser.add_argument(
         "stage",
         choices=(
