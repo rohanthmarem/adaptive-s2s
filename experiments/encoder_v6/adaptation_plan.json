@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "models": [
+    "guided_medium232",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "train_modes": [
+    "readout",
+    "all"
+  ],
+  "initial": "release_{model}_dev.json",
+  "research": [
+    "https://arxiv.org/abs/2202.10054",
+    "https://lab-msp.com/MSP/publications/Naini_2024.pdf"
+  ],
+  "train": {
+    "source": "development.npz",
+    "partition": "train",
+    "validation": "validation",
+    "seeds": [
+      32677,
+      51701
+    ],
+    "epochs": 8,
+    "batch_size": 48,
+    "sampling": "permuted_without_replacement",
+    "corpus": "uniform_domain_mass",
+    "actor_target": "one_hot",
+    "listener_target": "all_soft_votes",
+    "label_weights": [
+      0.3,
+      0.7
+    ],
+    "loss": "weighted_sum_of_two_cross_entropies",
+    "groups": {
+      "readout": [
+        "head",
+        "listener"
+      ],
+      "all": [
+        "head",
+        "listener",
+        "pool",
+        "norm",
+        "layers",
+        "down",
+        "frame"
+      ]
+    },
+    "optimizer": "AdamW",
+    "head_rate": 0.00015,
+    "body_rate": 3.5e-05,
+    "layer_decay": 0.85,
+    "weight_decay": 0.01,
+    "clip_norm": 1,
+    "precision": "float32",
+    "warmup_fraction": 0.08,
+    "final_rate_fraction": 0.08,
+    "anneal": "cosine",
+    "time_mask": {
+      "probability": 0.5,
+      "fill": "train_center",
+      "width_ticks": 3,
+      "max_fraction": 0.125
+    },
+    "dropout": 0.1
+  },
+  "selection": {
+    "calibration": "v6_evaluate.calibrate",
+    "criterion": "unrestricted_mean_corpus_0.7_votes_0.3_actor_cross_entropy",
+    "candidates": "each_epoch_and_baseline",
+    "ties": "earliest_epoch",
+    "repeats": "score_both_without_ensembling",
+    "deploy_seed": 32677,
+    "primary": "all",
+    "publish_default": false
+  },
+  "analysis": {
+    "disclosure": "reused_held_panel_exploratory",
+    "candidate": "wide",
+    "baseline": "continued",
+    "primary": "mean_across_seeds_equal_domain_listener_cross_entropy",
+    "controls": [
+      "frozen_parent",
+      "readout",
+      "guided_medium232",
+      "guided_medium232_29",
+      "joint"
+    ],
+    "secondary": [
+      "listener_majority",
+      "actor",
+      "neutral_false_alarm",
+      "calibration",
+      "cost"
+    ],
+    "resampling": "stratified_speaker",
+    "draws": 10000,
+    "seed": 67175
+  },
+  "transfer": {
+    "source": "https://zenodo.org/records/12616095",
+    "language": "it",
+    "target_training": false,
+    "primary": "unrestricted_listener_cross_entropy_on_all_zero_shot_clips",
+    "comparison": [
+      "wide",
+      "continued"
+    ],
+    "repeats": "score_seeds_individually_then_average_metrics",
+    "require_frozen_choices": true
+  },
+  "pins": {
+    "experiments/encoder_v6/release_plan.json": "3eef161cba411c17b500504300ef64cd8f04ee8a98abbeed87dbca251a95438b",
+    "scripts/v6_transfer_body.py": "4559504577ebd4b6bda73c2153bcc8becd33f70ca7b49e9a37e024c8ba55cc47",
+    "scripts/v6_transfer_data.py": "f3ec31bd590e643cf869830d0fbde4108c107c0d729beedfd17324e5b6a7e2b0",
+    "scripts/v6_transfer_fit.py": "f9e7c93fea0613d48ef0b7c9e5a92598d49a1c0a92ae93ce057a0654016d8920",
+    "scripts/v6_transfer_score.py": "c2f2dfff6abe98dffadf1e9e2d883f1cdd4fd10fd139ac2ba108d6ec53417852",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "experiments/encoder_v6/release_guided_medium232_dev.json": "66b4076110576c790c5fb29d6d872952fcfb5cb26614c62a1a4de5ebf7ad294e",
+    "experiments/encoder_v6/release_joint_dev.json": "84cf9e06797812c4e9a1bca44f2e1cc7e1a28fdcc072b032eaf0b50affe0746a"
+  }
+}
