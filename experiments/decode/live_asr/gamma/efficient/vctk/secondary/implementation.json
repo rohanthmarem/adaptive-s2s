@@ -1,0 +1,127 @@
+{
+  "attempt": "d0b1a71da50997c656129dc73d008ffe261d8c39ebd93290dc073755040d579a",
+  "build": {
+    "build": [
+      "cmake",
+      "--build",
+      "out/decode/live_asr/gamma/efficient/build",
+      "--target",
+      "moonshine",
+      "--parallel",
+      "1"
+    ],
+    "build_s": 76.4626787500456,
+    "cmake": "cmake version 4.5.1",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+    "configure": [
+      "cmake",
+      "-S",
+      "out/decode/live_asr/gamma/efficient/src",
+      "-B",
+      "out/decode/live_asr/gamma/efficient/build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_OSX_ARCHITECTURES=arm64",
+      "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+      "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+    ],
+    "dependencies": [
+      "\t@rpath/libmoonshine.dylib (compatibility version 0.0.0, current version 0.0.0)",
+      "\t@rpath/libonnxruntime.1.23.2.dylib (compatibility version 0.0.0, current version 1.23.2)",
+      "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+      "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)"
+    ],
+    "fetch_s": 5.567866624915041,
+    "header": "bcd8e4af7f886cfe076ceb006ec5144a2085f75419f606c82df590f049678a22",
+    "library": "2f2b3e3cbfbf0bd4a84822e16b707c129bc2a290e97207e2428d249ba928a4ed",
+    "ort": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4",
+    "patch": {
+      "instrumented_sha256": "880c9fd6a04e4545c1e6ce895f47e7c1755ce20d888b9f1e77ec13b5f313678c",
+      "lfs": {
+        "cpp-annote/src/community1_cpp_annote_embedded.cpp": {
+          "bytes": 2535244,
+          "sha256": "9424da4176b33e67e4000ea2a776d64b6a78ee9bbf72d40405fb6805d12758c4"
+        },
+        "moonshine-tts/src/zipvoice-voices-data.cpp": {
+          "bytes": 11695724,
+          "sha256": "f3e4d62cae93c465e1de8521bc5706b9a20f834cbbf37404bf03f0d35dffa012"
+        }
+      },
+      "upstream_sha256": "a30c1e159ca806e055ff0086ab1da5b6b1c5a11f644d347fc8eb40078bf80f49"
+    },
+    "source": {
+      "commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+      "jobs": 1,
+      "mode": "Release",
+      "ort": "libonnxruntime.1.23.2.dylib",
+      "platform": "Darwin-arm64",
+      "repository": "https://github.com/moonshine-ai/moonshine.git",
+      "tag": "v0.1.6",
+      "target": "moonshine"
+    },
+    "stock": "cbfcfb593cd265a59a070f15f8062e643e74e5524700683c45b76c61d4d2103b"
+  },
+  "files": {
+    "experiments/decode/live_asr/gamma/efficient/replication/development.json": "cac72a6a513c4e4d5fff31492bb163152680fc436dde2fe1dcb5599254c17148",
+    "experiments/decode/live_asr/gamma/efficient/replication/implementation.json": "0a7662c64b1b49c504668445dba7cf032717e5d34a93227d20737a66d8bf6a48",
+    "experiments/decode/live_asr/gamma/efficient/replication/registration.json": "98e146ea8cddf3b1ed4013a5b2a9c6ff22076f8013cc6da670c22cdc291eb475",
+    "experiments/decode/live_asr/gamma/efficient/vctk/panel.json": "abaf86801844acf971d0910251c691e51c6bb4b60413a7ea5a2cdbaf4525ae50",
+    "experiments/decode/live_asr/gamma/efficient/vctk/preparation.json": "7c16d4b0c2bf86e6cc82cc195fae51d15238c8d9610ec5436defa82c841494fa",
+    "experiments/decode/live_asr/gamma/efficient/vctk/protocol.json": "acd4e71ff76813ca85c076f6a22dac3cb176ea5ab097707e810c391ace1a962f",
+    "experiments/decode/live_asr/gamma/efficient/vctk/ranges.json": "adf512f2ea7340ab08d0fdfeb52e506b4e49f855dcdc81c3d58f0978e71e48f1",
+    "experiments/decode/live_asr/gamma/efficient/vctk/source.json": "1ab013d2cc9efa4c12963b2b8cff5194b65a7e4c1b4ea2f61d2dccc843377fd1",
+    "experiments/decode/live_asr/gamma/efficient/vctk/verified.json": "7f4c05770b8d52cdb61e01f12e4dacdff178a8e2e8b4d966253f38d875947a04"
+  },
+  "limits": {
+    "available_gib": 10.6,
+    "cutoff_margin_mib": 32,
+    "earliest": "2026-12-27T15:00:00+00:00",
+    "launch_file_backed_gib": 5.3,
+    "max_mib": 2048,
+    "new_swapouts": 0,
+    "nice": 19,
+    "preflight_growth_mib": 0,
+    "pressure": 1,
+    "requires_separate_slot_authorization": true,
+    "running_file_backed_gib": 4.0,
+    "stable_s": 10,
+    "swap_free_mib": 800,
+    "swap_growth_mib": 8
+  },
+  "live_limits": {
+    "available_gib": 8.9,
+    "cutoff_margin_mib": 32,
+    "earliest": "2026-12-27T20:30:00+00:00",
+    "launch_file_backed_gib": 5.3,
+    "max_mib": 2048,
+    "new_swapouts": 0,
+    "nice": 19,
+    "preflight_growth_mib": 0,
+    "pressure": 1,
+    "requires_separate_slot_authorization": true,
+    "running_file_backed_gib": 4.0,
+    "stable_s": 10,
+    "swap_free_mib": 800,
+    "swap_growth_mib": 0
+  },
+  "preflight": {
+    "available_gib": 11.361312866210938,
+    "growth_mib": 0,
+    "initial_swapouts": 45009137,
+    "launch_file_backed_gib": 9.112274169921875,
+    "min_file_backed_gib": 8.763656616210938,
+    "min_free_mib": 1576.75,
+    "pressure": 1,
+    "samples": 19,
+    "stable_s": 10.082283458090387,
+    "swapouts": 45009137
+  },
+  "preflight_end_utc": "2026-12-27T20:30:46.641911+00:00",
+  "registration": "c94d2179111cc005701a43978d1a97b38c22754f67c1155b3dcccc4a99a9faf0",
+  "scope": "secondary_vctk_replication_after_interrupted_original",
+  "slot": [
+    "2026-12-27T20:30:00+00:00",
+    "2026-12-27T20:55:00+00:00"
+  ]
+}
