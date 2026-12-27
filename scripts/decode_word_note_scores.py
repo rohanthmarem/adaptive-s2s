@@ -16,20 +16,23 @@ IVIE = SPEC["ivie"]
 def boundary_errors(reference, arms, duration):
     raw = arms["whisper"].words
     mapping = match([w[0] for w in reference], [w.text for w in raw])
-    errors = {}
+    errors, valid = {}, {}
     for name, transcript in arms.items():
-        estimates = []
+        estimates, present = [], []
         for ref, hyp in mapping.pairs:
             word = transcript.words[hyp]
             _, start, end = reference[ref]
+            present.append(0 <= word.start < word.end <= duration + 1e-8)
             estimates.append([abs(word.start - start) * 1000, abs(word.end - end) * 1000])
         errors[name] = np.asarray(estimates, dtype=float).reshape(-1, 2)
+        valid[name] = np.asarray(present, dtype=bool)
     return {
         "pairs": mapping.counts(),
         "duration": duration,
         "reference": len(reference),
         "observed": len(raw),
         "errors": errors,
+        "valid": valid,
     }
 
 
