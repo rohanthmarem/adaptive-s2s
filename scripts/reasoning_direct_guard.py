@@ -23,7 +23,7 @@ LIMITS = {
 CPU = {"tests", "asr", "tokens", "parity"}
 
 
-def execute(stage, phase, isolated=False):
+def execute(stage, phase, isolated=False, renderer_runtime=False):
     protocol()
     execution()
     if stage in CPU:
@@ -64,6 +64,8 @@ def execute(stage, phase, isolated=False):
         from reasoning_direct_grade import grades, review, score
         {"review": review, "grades": grades, "score": score}[stage](study, phase)
     disallowed = {"torch", "mlx"} if stage == "asr" else {"torch", "mlx", "onnxruntime", "ctranslate2"}
+    if renderer_runtime:
+        disallowed.remove("torch")
     require(not disallowed & sys.modules.keys(), "Unexpected model imports")
 
 
@@ -118,6 +120,8 @@ class Monitor:
 
 def supervise(args):
     deadline = time.monotonic() + args.until.timestamp() - time.time()
+    if args.renderer_runtime:
+        deadline = min(deadline, time.monotonic() + 29)
     require(deadline > time.monotonic() + 8, "Approved window too short")
     if args.stage in {"asr", "parity"}:
         require(deadline > time.monotonic() + 23, "Insufficient time for resource check")
@@ -159,6 +163,7 @@ def main():
     parser.add_argument("--phase", choices=("dev", "blind"), default="dev")
     parser.add_argument("--until", required=True, type=datetime.fromisoformat)
     parser.add_argument("--isolated", action="store_true")
+    parser.add_argument("--renderer-runtime", action="store_true")
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     require(sys.platform == "darwin" and sys.flags.no_site and ROOT == ROOT.cwd(), "Use local Python -S")
@@ -167,9 +172,20 @@ def main():
             "Unexpected phase")
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if args.renderer_runtime:
+        from reasoning_direct_store import committed, read
+        require(args.stage == "parity" and args.phase == "dev" and not args.isolated, "Development parity only")
+        study = Study()
+        addendum = study.public("dev_renderer_runtime")
+        committed(addendum)
+        rule = read(addendum)
+        require(rule["candidate_sha256"] == file_hash(study.local("dev_candidate"))
+                and rule["guard_sha256"] == file_hash(ROOT / "scripts/reasoning_direct_guard.py")
+                and rule["cap_mib"] == 512, "Renderer retry inputs changed")
+        LIMITS["parity"] = rule["cap_mib"]
     if args.child:
         require(os.getenv("DIRECT_PARENT_PID") == str(os.getppid()), "Missing resource supervisor")
-        execute(args.stage, args.phase, args.isolated)
+        execute(args.stage, args.phase, args.isolated, args.renderer_runtime)
     else:
         os.setpriority(os.PRIO_PROCESS, 0, 19)
         OUT.mkdir(parents=True, exist_ok=True)
