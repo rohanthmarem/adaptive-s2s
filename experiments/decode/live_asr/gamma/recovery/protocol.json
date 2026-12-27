@@ -1,0 +1,46 @@
+{
+  "designation": "post_interruption_replication_after_resource_stop",
+  "failed_attempt": {
+    "commit": "60ffef9",
+    "phase": "confirmation",
+    "arm": "gamma_text",
+    "block": 0,
+    "reason": "headroom",
+    "elapsed_s": 164.453603041,
+    "min_available_gib": 8.492568969726562,
+    "interrupted_sha256": "99e9b909a9c6a6c9d6509df42866aec62b814040f4c8623f6175bad35e344768",
+    "candidate_output": "worker_killed_before_post_batch_scoring_no_partial_observations_saved",
+    "candidate_exposure": "unscored_audio_prefix_repeated_no_uninterrupted_one_pass_claim"
+  },
+  "prior": {
+    "implementation_sha256": "55b601ea3dced30ea0cd3fe6d7d375397f352a8231c83c9f5ae4848dc308c0a0",
+    "development_sha256": "22b5342bda716da138372addfb181ddd93b90f72cca62b147a50c73a1b82c556",
+    "0_live": "bc90bc1a1660aea3218ca1ce35ec22e8115d2f6343e58cc96f9866d5109fbf30",
+    "0_default": "a15a2b8b0deabed5d854038bd4daf6b85e787af0ca52496df956437447e16cb7"
+  },
+  "rules": {
+    "retain": "reuse_either_control_already_completed_exactly_once_with_original_guard",
+    "candidate": "gamma_text",
+    "block_order": "same_remaining_order_as_sealed_study",
+    "measured_output": "only_first_complete_block_per_arm_no_selection_or_model_changes",
+    "retry": "one_resource_interruption_only_no_new_retries",
+    "unchanged": ["worker","models","inputs","warmup","pacing","scoring","denominators","gates","uncertainty"],
+    "confirmation": "AMI_post_interruption_qualification_same_selection_screen_and_full_auxiliary_checks",
+    "external": "HCRC_train_dev_only_after_confirmation_screen_no_retuning_no_test_access",
+    "limits": "no_pooled_inference_or_reuse_of_running_backend_recheck_guards_per_batch"
+  },
+  "resource": {
+    "available_gib": 7.4,
+    "pressure": 1,
+    "swap_growth_mib": 8,
+    "swap_free_mib": 800,
+    "max_mib": 2048,
+    "cutoff_margin_mib": 32,
+    "stable_s": 10,
+    "nice": 19
+  },
+  "slots": {
+    "confirmation": ["2026-12-27T10:12:00Z","2026-12-27T10:34:00Z"],
+    "external": ["2026-12-27T11:20:00Z","2026-12-27T11:43:00Z"]
+  }
+}
