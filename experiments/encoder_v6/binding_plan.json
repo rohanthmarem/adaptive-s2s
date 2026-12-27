@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "scope": "exploratory_followup_to_prosem_qwen_test_after_disclosure_of_zero_both_orders",
+  "papers": [
+    "https://arxiv.org/abs/2305.08298",
+    "https://arxiv.org/abs/2406.01026",
+    "https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS_2019/papers/ICPhS_3951.pdf"
+  ],
+  "base": "prosem_plan.json",
+  "packets": "intonation_inputs.json",
+  "generator": "ce09cf31e7759cd2688388bef63c93f98963f2eb",
+  "dataset": {
+    "speakers": [
+      "FEMALE",
+      "MALE"
+    ],
+    "splits": {
+      "train": {
+        "predicates": 90,
+        "phrases": 675,
+        "rows": 1835,
+        "pairs": 1717,
+        "wh_yn": 343,
+        "ids_sha": "522299ccdf95da017fe2cbfb6cf99d4347e4938548484770a6570437882a2619"
+      },
+      "dev": {
+        "predicates": 20,
+        "phrases": 161,
+        "rows": 441,
+        "pairs": 418,
+        "wh_yn": 91,
+        "ids_sha": "354de444486e37fc71e685568d06089a8ae0ac8ff5c9c7bff2775445b5525c2f"
+      },
+      "test": {
+        "predicates": 39,
+        "phrases": 456,
+        "rows": 1276,
+        "pairs": 1264,
+        "wh_yn": 241,
+        "ids_sha": "5917ed3d4d941f95db9d56270cbf4722eaf6d0fe8e6e34130c797f7d07768bec"
+      }
+    },
+    "labels": [
+      "s",
+      "yn",
+      "wh",
+      "rq",
+      "c",
+      "r",
+      "rc"
+    ],
+    "task": "wh_vs_yn",
+    "train": "one_reader_in_domain_wording_train_predicates",
+    "dev": "same_reader_other_predicates_wording_and_answer_symbols",
+    "test": "other_reader_other_predicates_wording_and_answer_symbols_both_directions",
+    "no_held_membership": "all_1276_per_direction_even_non_questions",
+    "metric_subset": "241_wh_yn_per_direction",
+    "exclude": "no_external_or_private_recordings"
+  },
+  "qwen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "seed": 17,
+    "batch": 32,
+    "lr": 0.00025,
+    "weight_decay": 0.01,
+    "epochs": 4,
+    "microbatch": 8,
+    "freeze": "audio_encoder_and_entire_language_model",
+    "slots": 8,
+    "criterion": "full_vocab_first_token_cross_entropy",
+    "optimizer": "adamw",
+    "clip_norm": 1,
+    "selection": "max_dev_both_orders_native_pairs_then_both_orders_restricted_pairs_then_correct_individual_native_then_earliest_epoch",
+    "padding": "right",
+    "decode": "greedy_no_generation_constraint",
+    "evaluation_batch": 32,
+    "dev_variant": "dev_both",
+    "primary_variant": "test_both"
+  },
+  "train": {
+    "rows": "343_matched_pairs_by_complete_group_sorted_before_augmentation",
+    "target": "native_answer_token_from_variant_and_intent_and_order",
+    "ordering": "same_seed_per_arm_2_positions_per_row_in_each_epoch_duplicate_first_for_fixed_control",
+    "prompt": "cycle_by_pair_and_epoch_from_train_act_HK_and_train_reply_PR",
+    "updates_per_epoch": 43,
+    "swap_seed": 20513,
+    "swap": "fixed_uniform_sample_171_of_343_pairs_per_source_train_only_exchange_within_shared_text",
+    "dimensions": "normalize_on_all_686_source_training_readings_only"
+  },
+  "arms": {
+    "mix": [
+      "small",
+      "mix",
+      "balanced"
+    ],
+    "fixed": [
+      "small",
+      "mix",
+      "first_twice"
+    ],
+    "scrambled": [
+      "small",
+      "mix",
+      "scrambled"
+    ],
+    "pq": [
+      "small",
+      "pq",
+      "balanced"
+    ],
+    "continued": [
+      "continued",
+      "mix",
+      "balanced"
+    ],
+    "wide": [
+      "wide",
+      "mix",
+      "balanced"
+    ],
+    "pitch": [
+      "small",
+      "mix",
+      "constant_first_four"
+    ]
+  },
+  "jobs": {
+    "mechanism": [
+      "mix",
+      "fixed",
+      "scrambled",
+      "pq"
+    ],
+    "capacity": [
+      "continued",
+      "wide",
+      "pitch"
+    ]
+  },
+  "controls": {
+    "exchange": "swap_within_each_matched_script_after_all_predictions_sealed",
+    "text": "gold_transcript_no_slots",
+    "zero": "learned_mix_projection_bias_without_audio",
+    "hints": [
+      "The speaker asks a wh-question.",
+      "The speaker asks a yes/no question."
+    ],
+    "hints_scope": "both_hypotheses_for_every_script_no_audio_or_choice_lookup_align_after_lock_diagnostic_only",
+    "variants": "both_orders_test_both_test_wording_test_symbols_test_polarity_legacy",
+    "secondary_polarity_caveat": "length_cue_two_tokens",
+    "seen": "train_act_both_orders_for_all_held_recordings"
+  },
+  "metrics": {
+    "primary_outcome": "all_four_native_answers_right_per_matched_wh_yn_pair_both_prompt_orders_over_482_pairs",
+    "primary": [
+      "mix",
+      "fixed"
+    ],
+    "hypothesis": "order_augmentation_enables_transfer",
+    "secondary": [
+      [
+        "mix",
+        "scrambled"
+      ],
+      [
+        "mix",
+        "pq"
+      ],
+      [
+        "mix",
+        "pitch"
+      ],
+      [
+        "mix",
+        "zero"
+      ],
+      [
+        "mix",
+        "exchanged"
+      ],
+      [
+        "mix",
+        "text"
+      ],
+      [
+        "wide",
+        "continued"
+      ],
+      [
+        "wide",
+        "mix"
+      ],
+      [
+        "oracle",
+        "mix"
+      ]
+    ],
+    "gate": [
+      "mix_minus_fixed_native_at_least_5pp",
+      "mix_minus_scrambled_and_mix_minus_exchange_lower_95_above_zero",
+      "primary_lower_95_above_zero",
+      "both_readers_positive_vs_fixed"
+    ],
+    "other": [
+      "strict_binary_choices_in_both_orders",
+      "forced_pair_order",
+      "native_valid",
+      "per_order_both",
+      "total_hits",
+      "collapsed_average",
+      "reader"
+    ],
+    "resampling": "paired_resample_39_predicates_together_both_speakers_percentile_95",
+    "replicates": 10000,
+    "seed": 93101,
+    "caveats": [
+      "two_acted_speakers",
+      "known_test_distribution",
+      "task_specific_binary_question",
+      "pointwise_exploratory",
+      "secondary_prompt_overlap",
+      "selection_by_public_dev",
+      "unequal_projector_parameters_across_widths"
+    ]
+  },
+  "seals": [
+    "inputs",
+    "mechanism_predictions",
+    "capacity_predictions",
+    "test"
+  ]
+}
