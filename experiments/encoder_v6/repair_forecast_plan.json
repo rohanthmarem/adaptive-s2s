@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27 05:24:22 UTC",
+  "stage": "exploratory_new_outcome_before_joins_fits_and_scores",
+  "prior_knowledge": [
+    "same_calls_used_for_anger",
+    "broad_status_marginals_and_prior_timeout_exclusions_known",
+    "no_prior_optimization_for_next_input_failure"
+  ],
+  "question": "does_current_joint_voice_improve_next_input_failure_forecasts_over_prior_voice_log_state_history_ASR_confidence_and_recognized_words",
+  "sources": [
+    "https://www.uni-bamberg.de/en/ds/ressources/lego-spoken-dialogue-corpus/",
+    "https://www.lrec-conf.org/proceedings/lrec2012/pdf/333_Paper.pdf#page=3",
+    "https://aclanthology.org/L12-1157/",
+    "https://www.uni-ulm.de/fileadmin/website_uni_ulm/iui.iwsds.2015/iwsds2015_submission_4.pdf",
+    "https://aclanthology.org/W09-3918.pdf#page=2"
+  ],
+  "primary_document": {
+    "archive_member": "LEGOv2/interaction_parameters.pdf",
+    "sha256": "bac7cdf05b8fc18163d506a4aa57ff132b542acd39fa7df35de0ac387a4192d5",
+    "printed_pages": [
+      27,
+      28,
+      29
+    ],
+    "entries": [
+      "ASRRecognitionStatus",
+      "#TimeOuts_ASRRej"
+    ]
+  },
+  "frozen_sha256": {
+    "experiments/encoder_v6/turn_warning_plan.json": "9875fd6fe8aa6b1e31b9c8d99da18a43c815cf23417a61787eb5bf5652aa11cd",
+    "experiments/encoder_v6/lego_plan.json": "9c2937ce94d28756f1cc48c5ae6f4e4a3bacd0aff90bcf3d43c02231e28c1620",
+    "experiments/encoder_v6/lego_predictions.json": "484c521f369281a7f0a404822a140b4e483b4f8a70813467272eb49dc5d26948",
+    "scripts/v6_turn_warning_data.py": "ac4a5f35cd88ba44cb81683ec44f5d224373d2cf9b13ff75f86ac03d8fe75b98",
+    "scripts/v6_turn_warning_model.py": "1026e75295de2bfee31b85d7c1db5ca495f94eb80f6c0013d788f522fbc3d8ef",
+    "scripts/v6_turn_warning_score.py": "ce130207a9cde00d78c93c2c03cf32ad9d192ec9a994ed0e1e12ae42f1f6377e",
+    "scripts/v6_turn_warning.py": "715e94a41351f9d1423172126c70fedc3a918879d36874e9adc83da08d5faffa",
+    "scripts/reasoning_floor_guard.py": "178f8f36d0c23c381591f09f9376b1985b1a1469a0b533250771e3fa0aae7c9d",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf"
+  },
+  "data": {
+    "archive": "local_research_only_LEGOv2.zip",
+    "csv": "LEGOv2/corpus/csv/interactions.csv",
+    "rows": 13836,
+    "cohort": "every_current_voice_complete_or_no_match_among_sealed_4832_clips_302_calls",
+    "anchors": 4748,
+    "voice_calls": 299,
+    "uncovered_calls": "three_keypad_only",
+    "pre_anchor_exclusions": {
+      "dtmf": 83,
+      "missing_modality": 1
+    },
+    "index": "8224d45a8184ed73b840a1b0955977e94f59cc9af135e059a1a93d65e821f555",
+    "joint": "dcb56e02c4bb6a0e3b80aea13bd67092839bc37aad76eff3b83764847979e222",
+    "checkpoint": "8c27ab43116b6494adad02930ca379db389e3840da52fb216cc672660b40130a",
+    "external_inputs": [],
+    "no_raw_exports": true
+  },
+  "outcome": {
+    "boundary": "after_current_input_and_recognition_before_system_reply",
+    "target": "first_subsequent_nonempty_ASR_status_in_same_call_contiguous_exchange_numbers",
+    "status_column_zero_based": 3,
+    "positive": [
+      "no match",
+      "no input"
+    ],
+    "negative": [
+      "complete"
+    ],
+    "skip": [
+      ""
+    ],
+    "competing": [
+      "call_end",
+      "exchange_number_gap"
+    ],
+    "forecast_all": true,
+    "semantics": "no_accepted_input_on_next_attempt_under_historical_policy",
+    "accounting": [
+      "count_timeouts_and_rejections_as_failures_including_terminal_timeouts",
+      "include_successful_keypad_and_all_unknown_or_unrated_modalities",
+      "no_skipping_failed_turns",
+      "end_or_gap_unobserved_not_success",
+      "no_rater_gate",
+      "report_component_counts_but_fit_one_binary_outcome"
+    ],
+    "limitations": [
+      "grammar_acceptance_can_be_semantically_wrong",
+      "timeout_can_be_silence_or_hangup",
+      "no_intent_or_emotion_inference",
+      "not_a_user_repair_request_label",
+      "future_policy_mediates_outcome",
+      "calls_not_unique_speakers"
+    ]
+  },
+  "features": {
+    "shared": "frozen_Prefix_log_and_words_including_UTD_timing_barge_current_and_previous_ASR_confidence_retries_prefix_failure_counts_prompt_and_activity",
+    "causal_history": "all_prior_logged_attempts_including_nonvoice_failures_and_skipped_system_prompts",
+    "words": "normalized_384_hash_current_and_previous_recognized_words_only_if_accepted_plus_prompt_parse_and_context",
+    "voice": "existing_joint_only_valence_activation_dominance_activation_minus_valence",
+    "past": "last_and_prefix_mean_within_same_call_excluding_current",
+    "current": "current_voice_and_difference_to_past_mean_zero_residual_on_first",
+    "lag": "substitute_previous_for_current_and_residual_no_wrap_zeros_on_first",
+    "excluded": [
+      "upcoming_prompt_or_reprompt",
+      "future_ASR_or_modality",
+      "aggregate_columns_with_corpus_mean_fill",
+      "date_features",
+      "IDs",
+      "dialogue_labels",
+      "rater_labels",
+      "other_encoders",
+      "additional_audio_or_cached_features"
+    ]
+  },
+  "arms": [
+    "training_prevalence",
+    "log",
+    "base",
+    "past",
+    "lag",
+    "joint"
+  ],
+  "design": {
+    "base": [
+      "log",
+      "words"
+    ],
+    "past": [
+      "log",
+      "words",
+      "joint_past"
+    ],
+    "lag": [
+      "log",
+      "words",
+      "joint_past",
+      "lag"
+    ],
+    "joint": [
+      "log",
+      "words",
+      "joint_past",
+      "joint"
+    ]
+  },
+  "protocol": {
+    "split": "identical_frozen_seven_date_partition_all_eligible_calls",
+    "expanding": "past_days_only_start_1_2_predict_3_then_expand_to_7",
+    "transport": "train_days_1_to_4_once_no_updates_on_5_to_7",
+    "identity_check": "all_predictions_on_day_5_identical_across_splits",
+    "estimator": "original_weighted_logistic_ridge_0.002_train_only_standardization_same_solver_and_bootstrap",
+    "tuning": false,
+    "held_days_not_new_population": true
+  },
+  "evaluation": {
+    "primary": "expanding_call_macro_Brier_past_minus_joint_higher_better",
+    "interval": "10000_paired_whole_call_percentile_resamples_seed_4651_conditioned_on_fitted_models",
+    "supporting": [
+      "joint_over_lag_same_width",
+      "joint_over_base_increment_beyond_words_and_logs",
+      "transport_direction",
+      "day_and_omit_day",
+      "current_complete",
+      "current_no_match",
+      "first_spoken",
+      "pooled_AP_AUROC",
+      "within_call_AUROC",
+      "call_log_loss",
+      "mean_calibration_bias",
+      "component_alert_counts"
+    ],
+    "decision_proxy": "same_untuned_threshold_one_third_as_earlier_work_TP_minus_half_FP_per_100_call_weighted_scored_attempts_plus_unknown_bounds",
+    "research_signal_bar": [
+      "positive_primary_lower95",
+      "positive_lag_lower95",
+      "positive_vs_base",
+      "positive_fixed_transport",
+      "positive_after_current_complete"
+    ],
+    "no_claims": [
+      "preference",
+      "causal_repair_benefit",
+      "deployment",
+      "new_speaker_generalization",
+      "multiplicity_adjusted_secondary_inference"
+    ]
+  },
+  "runtime": {
+    "window_utc": [
+      "2026-12-27T05:41:00+00:00",
+      "2026-12-27T05:47:00+00:00"
+    ],
+    "single_cpu": true,
+    "combined_cap_mib": 256,
+    "stop_at_mib": 240,
+    "min_available_gib": 6.5,
+    "min_swap_free_mib": 400,
+    "preflight_stable_s": 5,
+    "max_pressure": 2,
+    "abort_growth_mib": 16,
+    "external_watchdog": true,
+    "colab_pool_status": true,
+    "cloud": false
+  }
+}
