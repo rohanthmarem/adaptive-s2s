@@ -426,3 +426,37 @@ def test_listener_transfer_uses_the_same_13_conversations_and_keeps_zero_coverag
     held["transfer"]["n"] -= 1
     with pytest.raises(ValueError, match="conversation"):
         report.trained_emphasis(heard, held)
+
+
+def test_recording_disjoint_coraa_panels_pair_only_the_right_sources(report):
+    source = report.read("coraa")
+    raw, delta = report.coraa_sections(source)
+    primary = next(r for r in raw["rows"] if r["id"] == "unit232")
+    shift = next(r for r in delta["rows"] if r["id"] == "unit232")
+    assert primary["values"][0] == source["primary"]["mean"]["unit232"]
+    assert shift["intervals"][0] == source["primary"]["vs_v5"]["unit232"]["ci95"]
+    source["matched"]["groups"] += 1
+    with pytest.raises(ValueError):
+        report.coraa_sections(source)
+
+
+def test_timing_baseline_and_nested_held_readers_have_distinct_denominators(report):
+    cuts = report.read("listener_calibration")
+    prompts = report.read("listener_transfer")
+    calibrated, paired = report.calibration_sections(cuts, prompts)
+    assert calibrated["rows"][0]["values"][:2] == [99 / 3626, 89 / 99]
+    entry = next(r for r in paired["rows"] if r["id"] == "listeners")
+    assert entry["values"] == [prompts["transfer"]["models"]["listeners"]["delta"]]
+    prompts["transfer"]["groups"] -= 1
+    with pytest.raises(ValueError):
+        report.calibration_sections(cuts, prompts)
+
+
+def test_french_emphasis_primary_includes_only_spontaneous_interactions(report):
+    source = report.read("rhapsodie")
+    panel = report.french_prominence(source)
+    primary = source["results"]["spontaneous_dialogue"]["metrics"]["strong"]
+    assert panel["rows"][0]["values"][0] == primary["vs_timing"]["listeners"]["ap"]
+    primary["recordings"] -= 1
+    with pytest.raises(ValueError):
+        report.french_prominence(source)

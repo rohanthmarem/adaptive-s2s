@@ -191,6 +191,95 @@ def listener_emphasis(report):
     ]
 
 
+def coraa_sections(report):
+    design = ROOT / "coraa_protocol.json"
+    splits = [report[key] for key in ("primary", "matched")]
+    if (report["protocol"] != hashlib.sha256(design.read_bytes()).hexdigest()
+            or (report["clips"], report["positive"], report["groups"]) != (308, 60, 82)
+            or report["recordings_reused_by_official_split"] != 81
+            or [(r["groups"], r["pairs"]) for r in splits] != [(39, 251), (29, 63)]):
+        raise ValueError("Unexpected recording split")
+    raw, deltas = [], []
+    metrics = ["All pairs", "Similar duration"]
+    for name in read("coraa_protocol")["models"]:
+        values = [r["mean"][name] for r in splits]
+        overall = report["pooled"][name]
+        raw.append(row(name, values + [overall["auc"], overall["ap"]]))
+        if name == "v5":
+            continue
+        paired = [r["vs_v5"][name] for r in splits]
+        changes = [p["delta"] for p in paired]
+        if any(not math.isclose(d, v - r["mean"]["v5"], abs_tol=1e-12)
+               for d, v, r in zip(changes, values, splits, strict=True)):
+            raise ValueError("Comparison is not paired with v5")
+        deltas.append(row(name, changes, [p["ci95"] for p in paired], signed=True))
+    return [
+        {"id": "coraa", "label": "Portuguese", "rows": raw, "unit": "percent",
+         "metrics": metrics + ["Pooled AUC", "Pooled AP"]},
+        {"id": "coraa_delta", "label": "Gains over v5", "rows": deltas, "unit": "pp", "metrics": metrics},
+    ]
+
+
+EMPHASIS_LABELS = {
+    "listeners": "Listener ratings", "timing": "Timing + word shape", "blend": "50/50 blend",
+    "expresso": "Acted emphasis", "duration": "Duration", "rotated": "Rotated scores",
+    "within_utterance_rotated_listeners": "Rotated scores", "prevalence": "Constant",
+}
+
+
+def calibration_sections(calibration, replay):
+    transfer = replay["transfer"]
+    if (replay["design"] != calibration["design"]
+            or replay["calibration"] != hashlib.sha256((ROOT / "listener_calibration.json").read_bytes()).hexdigest()
+            or (transfer["n"], transfer["groups"], replay["matched"]) != (13, 7, 13)
+            or transfer["models"]["timing"]["delta"] != 0):
+        raise ValueError("Mismatched timing benchmark")
+    tables, timing = [], []
+    for name in ("conservative", "expanded"):
+        data = calibration["calibration"]["outer"][name]
+        n, active = data["turns"], data["fired"]
+        if n != 3626 or active / n != data["coverage"] or data["correct"] / active != data["top"]:
+            raise ValueError("Inconsistent alert count")
+        tables.append(row(name, [active / n, data["top"], data["no_vote"] / active, data["correct"] / n],
+                          label=name.title(), detail=f'{data["correct"]}/{active} alerts · {n:,} clips'))
+    for name, data in transfer["models"].items():
+        if name != "timing":
+            timing.append(row(name, [data["delta"]], [data["delta_ci95"]], signed=True,
+                              label=EMPHASIS_LABELS[name], detail=f'{data["wins"]}/13 wins · {data["macro"]:.1%} AP'))
+    return [
+        {"id": "listener_cal", "label": "Alert calibration", "rows": tables, "unit": "percent",
+         "metrics": ["Alert rate", "Hit per alert", "No vote per alert", "Hits per clip"]},
+        {"id": "timing_ivie", "label": "Timing control", "rows": timing, "unit": "pp",
+         "metrics": ["AP vs timing + shape"]},
+    ]
+
+
+def french_prominence(report):
+    spec = read("rhapsodie_protocol")
+    design = ROOT / "rhapsodie_protocol.json"
+    if report["design"] != hashlib.sha256(design.read_bytes()).hexdigest():
+        raise ValueError("Rhapsodie protocol mismatch")
+    groups = {**spec["metadata"]["expected"], "all": 57}
+    tables = []
+    for domain, count in groups.items():
+        result = report["results"][domain]
+        rows = result["metrics"]["strong"]
+        if result["recordings"] != count or rows["recordings"] != count:
+            raise ValueError("Missing Rhapsodie recording")
+        tables.append(rows["vs_timing"])
+    metrics = ["Dialogue", "Planned", "Semi-spontaneous", "Monologue", "All"]
+    rows = []
+    for name in ("listeners", "timing", "duration", "expresso", "blend", "rotated", "prevalence"):
+        results = [table[name] for table in tables]
+        for data, table in zip(results, tables, strict=True):
+            if not math.isclose(data["ap"] - table["timing"]["ap"], data["delta"], abs_tol=1e-12):
+                raise ValueError("Mismatched timing control")
+        wins = results[0]["wins"]
+        rows.append(row(name, [r["ap"] for r in results], label=EMPHASIS_LABELS[name],
+                        detail=f"{wins}/21 dialogue wins vs timing" if name != "timing" else "11 variables"))
+    return {"id": "rhap", "label": "French transfer", "rows": rows, "unit": "percent", "metrics": metrics}
+
+
 def trained_emphasis(report, evaluation):
     lock = ROOT / "listener_focus_protocol.json"
     source = ROOT / "listener_focus.json"
@@ -958,7 +1047,8 @@ SUITES = {
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
-    "Emphasis": ("listener_head", "listener_budget", "listener_transfer"),
+    "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap"),
+    "Natural affect": ("coraa", "coraa_delta"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
@@ -1003,6 +1093,12 @@ def panels():
         result.append(synthesis_section(read("../synthesis/focus_native")))
     if (ROOT / "listener_conversation.json").exists():
         result.extend(trained_emphasis(read("listener_focus"), read("listener_conversation")))
+    if (ROOT / "coraa.json").exists():
+        result.extend(coraa_sections(read("coraa")))
+    if (ROOT / "listener_transfer.json").exists():
+        result.extend(calibration_sections(read("listener_calibration"), read("listener_transfer")))
+    if (ROOT / "rhapsodie.json").exists():
+        result.append(french_prominence(read("rhapsodie")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
