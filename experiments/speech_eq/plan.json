@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "source": "source.json",
+  "scope": "audio_only_frozen_selection",
+  "primary": {
+    "model": "joint",
+    "policy": "situated",
+    "metric": "trajectory",
+    "baseline": [
+      "v5",
+      "situated"
+    ],
+    "cluster": "dialogue",
+    "draws": 10000,
+    "seed": 7115
+  },
+  "confirmatory": "one_comparison_on_all_dialogues",
+  "models": [
+    "joint",
+    "v5",
+    "partial9",
+    "acoustic_frames"
+  ],
+  "exploratory_width": [
+    "continued",
+    "wide"
+  ],
+  "policies": [
+    "situated",
+    "warm_calm",
+    "warm",
+    "calm",
+    "steady",
+    "rapport",
+    "borrowed",
+    "reversed",
+    "second"
+  ],
+  "probes": [
+    "louder",
+    "longer",
+    "higher_pitch_spread",
+    "longer_encoding",
+    "less_active",
+    "mirror",
+    "slot_first"
+  ],
+  "roles": [
+    "user1",
+    "assistant2",
+    "user3",
+    "reply4a",
+    "reply4b",
+    "user5",
+    "reply6a",
+    "reply6b"
+  ],
+  "evaluation": {
+    "target": "authored_high",
+    "training_dialogues": 0,
+    "visible_to_policy": [
+      "audio_only",
+      "chat_order",
+      "user_assistant_roles"
+    ],
+    "position": "randomized_independently_both_turns",
+    "seeds": [
+      58311,
+      65878,
+      91016
+    ],
+    "tie_break": "first",
+    "history": "includes_own_chosen_reply",
+    "scripted_rationale": false,
+    "prompted_llm": false,
+    "turns": [
+      4,
+      6
+    ],
+    "unit": "complete_dialogue",
+    "reference": {
+      "paper": "https://arxiv.org/pdf/2606.25990#page=6",
+      "table": 2,
+      "setting": "full_situation_guided_response_selection",
+      "metrics": [
+        "turn4",
+        "turn6",
+        "trajectory"
+      ],
+      "random": [
+        0.5,
+        0.5,
+        0.25
+      ],
+      "emonum_qwen3_30b": [
+        0.569,
+        0.536,
+        0.358
+      ],
+      "emodes_qwen3_30b": [
+        0.606,
+        0.593,
+        0.403
+      ],
+      "qwen3_omni_30b": [
+        0.785,
+        0.708,
+        0.583
+      ]
+    }
+  },
+  "controls": {
+    "structure": [
+      "single_acoustic_attribute",
+      "blind_choice",
+      "shuffled_history",
+      "opposite_direction",
+      "encoding_length",
+      "pitch_energy_rate",
+      "shortest_change_from_previous_assistant_voice"
+    ],
+    "group_by": [
+      "subscale",
+      "assistant_voice",
+      "pitch_energy_rate_direction",
+      "pitch_energy_rate_magnitude",
+      "scenario_description_hash",
+      "repeated_voice"
+    ],
+    "matched_shift": 211,
+    "repeated_voice": "same_assistant_voice",
+    "rate_proxy": "inverse_duration",
+    "paper_split_proxy": "independent_rule_not_official",
+    "margin": 0.25,
+    "shuffled_context": "other_dialogue_independent_on_each_turn_with_own_chosen_reply",
+    "direction_cutoff": "active_index_difference_sign",
+    "magnitude_cutoff": "abs_active_index_difference"
+  },
+  "sample_rate": 16000,
+  "pad": "right_to_next_1280",
+  "shard_dialogues": 16,
+  "batch": 12,
+  "policy": {
+    "traits": [
+      "valence",
+      "activation",
+      "dominance"
+    ],
+    "units": "naturalvoices_train_z",
+    "active_index": {
+      "energy_dbfs": 5,
+      "voiced_pitch_sd_st": 2,
+      "negative_log_seconds": 0.25
+    },
+    "context": {
+      "speaker": "singular_last_assistant",
+      "latest": "last_user",
+      "baseline": "first_user",
+      "model": "same_frozen",
+      "target_valence": "0.5*speaker+0.5*max(0,latest)+0.45",
+      "target_activation": "0.5*speaker+0.5*latest-0.25+0.25*(latest-baseline)",
+      "target_dominance": "0.75*speaker+0.25*latest-0.15",
+      "distance": "L1",
+      "weights": [
+        1,
+        1,
+        0.25
+      ]
+    },
+    "context_free": "valence-activation",
+    "reversed": "opposite_situated",
+    "borrowed": "other_dialogue_context"
+  }
+}
