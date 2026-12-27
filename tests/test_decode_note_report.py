@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import decode_note_order as order
+import decode_note_process_report as processes
 import decode_note_report as report
 import decode_note_serial as serial
 import decode_note_study as study
@@ -116,6 +117,87 @@ class Audit(unittest.TestCase):
             for fn in (study.worker, order.worker):
                 with self.assertRaisesRegex(SystemExit, "external guard"):
                     fn(0)
+
+
+class ProcessAudit(unittest.TestCase):
+    def setUp(self):
+        self.spec = study.read(processes.trial.SPEC)
+        self.rows = fixtures(self.spec, processes.LOCK)
+        self.prior = {}
+        for row in self.rows:
+            duration = row["duration"]
+            isolated = duration != 60 and row["arm"] == "B"
+            if duration == 60:
+                row["shape"] = [80, 6001]
+            peak = row["stages"]["finish"][1]
+            if isolated:
+                row["asr_worker"] = {
+                    "samples": duration * 16000 if duration else 18236246,
+                    "stages": {
+                        k: [i + 1, peak - 100]
+                        for i, k in enumerate(("mel_start", "mel_end", "hash_end", "finish"))
+                    },
+                    "reaped_peak": peak - 100,
+                }
+                row["stages"] = {
+                    k: [v[0], peak - 400]
+                    for k, v in row["stages"].items()
+                    if k not in ("mel_start", "mel_end", "hash_end")
+                }
+            row["guard"].update(
+                processes=2 if isolated else 1,
+                concurrent_parent_bytes=100 if isolated else 0,
+                peak_bytes=peak,
+                sum_rss_bytes=peak - 10,
+                rss_at_peak_bytes=[100, peak - 110] if isolated else [peak - 10],
+            )
+            self.prior[str(duration)] = {k: row[k] for k in processes.IDENTITY}
+
+    def report(self):
+        return processes.summarize(self.rows, self.spec, self.prior)
+
+    def test_all_groups_pass_both_peak_metrics(self):
+        result = self.report()
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["sample_count"], 12)
+        self.assertEqual(result["prefix"]["bounded_median"]["peak_mib"], 960)
+        self.assertLess(result["prefix"]["bounded_median"]["simultaneous_peak_mib"], 960)
+
+    def test_previous_identity_change_fails_even_if_paired_outputs_match(self):
+        for row in self.rows:
+            if row["duration"] == 600:
+                row["mel"] = "f" * 64
+        self.assertFalse(self.report()["exact"])
+
+    def test_short_control_regression_fails_timing_gate(self):
+        for row in self.rows:
+            if row["arm"] == "B" and row["duration"] == 60:
+                row["guard"]["elapsed_s"] = 21.05
+        self.assertFalse(self.report()["wall"])
+
+    def test_cannot_drop_parent_memory_or_understate_peak(self):
+        for key, value in (
+            ("peak_bytes", 100),
+            ("concurrent_parent_bytes", 0),
+            ("processes", 1),
+            ("sum_rss_bytes", 100),
+        ):
+            with (
+                self.subTest(key=key),
+                patch.dict(self.rows[0]["guard"], {key: value}),
+                self.assertRaises(ValueError),
+            ):
+                self.report()
+
+    def test_unregistered_worker_and_missing_short_control_fail(self):
+        with (
+            patch.dict(self.rows[8], {"asr_worker": self.rows[0]["asr_worker"]}),
+            self.assertRaises(ValueError),
+        ):
+            self.report()
+        self.rows.pop()
+        with self.assertRaises(ValueError):
+            self.report()
 
 
 class SerialNote(unittest.TestCase):
