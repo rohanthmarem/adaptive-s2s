@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T03:18:22Z",
+  "phase": "before_any_real_readout_fit_or_test_prediction",
+  "scope": [
+    "offline",
+    "fully_spoken_target",
+    "only_last_heard_words",
+    "no_previous_or_next_utterance",
+    "no_changes_to_live_actions",
+    "no_claim_of_human_preference",
+    "no_joint_score_across_studies"
+  ],
+  "previous_work": {
+    "StressTest": "interpretation_choices",
+    "EPD": "explicit_parallel_continuations",
+    "used_as_fit_or_calibration": false
+  },
+  "research": {
+    "primary": [
+      {
+        "researchers": "Michael Wagner, ProsodyLab",
+        "data": "https://github.com/prosodylab/prosodylabDatasets/tree/ea1faac69ab97c17a081031e8a233e81baeec357",
+        "fields": "https://rdrr.io/github/prosodylab/prosodylabDatasets/man/trueAlternatives.html",
+        "theory": "https://semanticsarchive.net/Archive/TFhYTYxO/wagner_2019_prosodic-focus.pdf",
+        "license": "CC-BY-NC-SA-4.0",
+        "scope": "noncommercial_research_local_acoustic_summaries_only"
+      },
+      {
+        "researchers": "AMI Consortium, DFKI",
+        "data": "https://groups.inf.ed.ac.uk/ami/corpus/overview.shtml",
+        "scheme": "https://www.dfki.de/fileadmin/user_upload/import/4146_germesin_dsfl_is08%282%29.pdf",
+        "license": "CC-BY-4.0",
+        "scope": "spontaneous_scenario_meetings_repair_annotations_and_cached_mixed_headset_features"
+      }
+    ],
+    "screened": [
+      {
+        "link": "https://www.cs.columbia.edu/speech/games-corpus/",
+        "issue": "relevant_natural_task_no_public_release_link_on_corpus_page"
+      },
+      {
+        "link": "https://osf.io/7z524/",
+        "issue": "MultiFocus_Catalan_recordings_not_public"
+      },
+      {
+        "link": "https://osf.io/86zeg/",
+        "issue": "MultiFocus_German_experimental_materials_only_at_lookup"
+      },
+      {
+        "link": "https://doi.org/10.7488/ds/315",
+        "issue": "scripted_single_speaker_pragmatic_enrichment_not_local_repair"
+      },
+      {
+        "link": "https://huggingface.co/datasets/clap-purdue/MultiWhoAudio",
+        "issue": "relative_clause_attachment_not_repair"
+      }
+    ]
+  },
+  "training_labels": "d89d53cbe872ccc5e904829e2d8ec05e1e46e1bacd72a4f3aba07e6ba93e5ad6",
+  "prosodylab": {
+    "design": "one_obs_per_speaker_item_condition_same_final_phrase_after_last_determiner",
+    "known_before_freeze": [
+      "speaker_item_condition_counts",
+      "target_suffixes",
+      "missingness_count",
+      "one_mismatching_spelling_group"
+    ],
+    "training": "7_hash_ordered_speakers_cross_5_hash_ordered_head_nouns",
+    "primary": "test_unseen_speakers_and_unseen_target_words",
+    "secondary": [
+      "new_item",
+      "new_speaker",
+      "triples_without_missing_pitch",
+      "Alternative_vs_New"
+    ],
+    "gold": "eliciting_context_not_the_perceived_prominence_label",
+    "views": [
+      "within_speaker_within_phrase",
+      "identical_words_each_of_three_recordings"
+    ],
+    "hidden": [
+      "elicitation_prefix",
+      "perceptual_annotation",
+      "actor",
+      "item",
+      "condition",
+      "trial_number"
+    ],
+    "target": "contrast_of_attribute_vs_compatible_modifier_or_fresh_mention",
+    "arms": {
+      "text": "lengths_vowel_counts_head_token_count",
+      "duration": "recorded_log_duration_difference",
+      "pitch_missing": "pitch_missing_indicator",
+      "intensity": "recorded_db_difference",
+      "sound": "recorded_pitch_and_intensity_differences",
+      "joint": "sound_plus_duration"
+    },
+    "primary_rank": "joint_Alternative_above_NoAlternative",
+    "primary_reply": "joint_strict_pair_Alternative_attribute_NoAlternative_whole",
+    "reply_proxy": {
+      "Alternative": "ask_whether_attribute_is_the_contrast",
+      "NoAlternative": "acknowledge_full_phrase",
+      "New": "acknowledge_full_phrase",
+      "rules": [
+        "only_quote_heard_tokens",
+        "never_insert_hidden_competitor",
+        "no_changes_to_facts"
+      ]
+    },
+    "hard_negative": "compatible_modifier_with_noun_already_mentioned",
+    "timing_intervention": "exchange_only_pitch_and_intensity_logit_terms_between_Alternative_and_NoAlternative",
+    "control": "exact_shuffle_all_three_scores_per_triple_expected_rank_half_and_expected_strict_pairs_sum_positive_times_negative_over_six",
+    "inference": [
+      "wins_plus_half_ties",
+      "paired_delta_vs_text_and_duration",
+      "two_sided_exact_cluster_sign_flips",
+      "normal_95_cluster_sandwich_separately_by_speaker_and_item",
+      "descriptive_unadjusted"
+    ],
+    "evidence_rule": "claim_non_timing_signal_only_if_both_speaker_and_item_lower_intervals_joint_minus_duration_positive_and_strict_pairs_beat_text_and_shuffle"
+  },
+  "ami": {
+    "old_hold_exclusion": "prior_floor_time_fit_and_calibration_only_no_previous_test_or_other_partitions",
+    "design_team": [
+      "team_05"
+    ],
+    "evaluation_teams": [
+      "team_20",
+      "team_28",
+      "team_29"
+    ],
+    "design_assumptions": [
+      "ES2008_replacement_and_repeat_text_seen_during_design",
+      "no_held_repair_events_used_for_selection",
+      "no_AMI_task_labels_in_prediction_pass",
+      "earlier_acoustic_features_used_for_other_nonheld_projects"
+    ],
+    "word_clock": "reference_words_forced_alignment_120_to_1000_ms_full_lexical_no_other_annotated_speech_during_word",
+    "window": "four_unpadded_causal_20ms_frames_nearest_word_center_entire_100ms_waveform_support_inside_word",
+    "limits": [
+      "local_reference_timing_required",
+      "causal_running_pitch_and_energy_baselines_can_retain_past_context",
+      "no_ASR_or_speaker_separation_test",
+      "design_roleplay",
+      "not_population_representative"
+    ],
+    "blind": "score_each_eligible_token_by_hashed_identity_before_reading_test_disfluency_XML",
+    "gold": "DFKI_13_with_one_19_and_one_18_one_new_lexeme_and_at_least_one_dropped_lexeme",
+    "primary": "ticks_rank_new_word_in_replacement_above_ordinary_same_word_same_speaker",
+    "matches": "casefolded_surface_without_replacement_2s_apart_or_separate_meetings_no_marked_disfluency_within_2_words",
+    "train": "one_to_eight_same_speaker_same_word_controls_weighted_equally_per_target",
+    "secondary": [
+      "identical_width_20ms_bin",
+      "strict_one_for_one_substitution",
+      "plus_or_minus_20ms_inside_word_for_both_widths_at_least_160ms"
+    ],
+    "choice": "choose_new_word_over_an_adjacent_repeated_unique_word_in_reparans_reversed_order_check_and_last_position_control",
+    "reply_proxy": "ask_which_quoted_word_is_being_revised_no_silent_edits",
+    "negative_controls": [
+      "ordinary_words_outside_disfluencies",
+      "reparans_of_explicit_DFKI_12_verbatim_repetition"
+    ],
+    "arms": {
+      "text": "lexical_length_and_vowel_count",
+      "duration": "log_word_duration",
+      "timing": "duration_and_log1p_previous_same_speaker_gap_ms_capped_1000",
+      "stats": "central_relative_intensity_pitch_voicing_and_periodicity_summaries",
+      "ticks": "four_by_42_raw_clock_channels_only",
+      "joint": "timing_plus_stats"
+    },
+    "interventions": [
+      "exact_uniform_within_pair_shuffle_expectation_half",
+      "joint_keep_timing_fixed_swap_stats_logit_terms",
+      "in_word_realignment_by_one_frame_both_directions"
+    ],
+    "caveats": [
+      "slot_candidates_derived_from_annotations",
+      "both_earlier_and_corrected_phrases_make_unique_new_word_mechanically_recoverable",
+      "reference_midpoints_can_correlate_with_articulation",
+      "three_teams_descriptive_only"
+    ],
+    "gate_sensitivity": "strict_above_0_ln4_and_95_99_99point9_higher_quantiles_on_fit_team_unmarked_words_excluding_matched_training_controls",
+    "research_rule": "no_further_action_trial_unless_ticks_beat_timing_and_text_in_each_team_slot_choice_beats_last_and_train_p999_at_least_20pct_recall_at_most_one_ordinary_trigger_per_thousand"
+  },
+  "policy": {
+    "model": "separate_balanced_binary_ridge_logistic_0.05_penalty_on_mean_NLL_unpenalized_intercept",
+    "scaling": "training_means_only_missing_pitch_to_mean_then_z_score_clip_5",
+    "training": "fixed_parameters_no_validation_selection",
+    "evidence": "logit_not_calibrated_probability",
+    "decision": "strict_positive_vs_negative_zero_abstains",
+    "selective": "absolute_logit_over_ln4_for_context_positive_logit_over_ln4_and_top_gap_over_ln4_for_repair",
+    "strict": "abstention_is_miss",
+    "latency": "500_single_calls_after_100_warmups_training_inputs_from_memory_includes_feature_transform_and_policy_excludes_clock_ASR_endpoint_and_rendering"
+  },
+  "sequence": [
+    "commit_protocol_and_code",
+    "fit_training_only",
+    "commit_lock_before_join",
+    "score_once",
+    "record_aggregate_results_only"
+  ],
+  "commands": [
+    "nice -n 19 .venv/bin/python -S -m scripts.reasoning_contrast_events",
+    "colab-pool status",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study test",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study lock",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study score"
+  ],
+  "code": {
+    "experiments/reasoning/contrast_inventory.json": "6c24a5dc442f8905e2c6fd6d753a02340a6880862c7f5d1b50173c64a41a8b8e",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/prepare_ami_scenario.py": "077d4999d672165a35b751b6cab897519038361fd6ee20b19d92c0306788d4c7",
+    "scripts/reasoning_contrast_events.py": "d620c82729aba21cb17866f63b3dbc197cb10cd6c821e03c36315e69f6244274",
+    "scripts/reasoning_contrast_metrics.py": "04ae372b337b73099d48d752dba82064898297f427cd921a0c9dc078a9e30be6",
+    "scripts/reasoning_contrast_policy.py": "6d9194fc8412c9c559e55a3bf36537474851da8123ce0809c873e8c1e8694890",
+    "scripts/reasoning_contrast_score.py": "af07bfb619610f573ecdca7786f957518b2c6ce4cac59d7978c25f779c52f43c",
+    "scripts/reasoning_contrast_source.py": "a467ec9a500c845e713c34bc8dcec699539c8fa42fbdea1cf483e814708f9b24",
+    "scripts/reasoning_contrast_study.py": "4f5fe9f367954a3f32ee6ef825925f5b661c6c5c453057c5d4006b65e19e367a",
+    "scripts/reasoning_floor_data.py": "ca6b2d2874fb83ca819614d1a36b9ae19adefcd895285530e0e1ec6080377e48",
+    "scripts/reasoning_floor_guard.py": "178f8f36d0c23c381591f09f9376b1985b1a1469a0b533250771e3fa0aae7c9d",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "tests/reasoning_contrast_metrics_test.py": "89bfb7f8917e9abe4eb4efcfe8375c2ac3022b8842180d4d3ee40115684bca2d",
+    "tests/reasoning_contrast_policy_test.py": "4c26b9e55181e6640e892735c692f5b00b69b7fc59675461e2fe4ed1032b0362",
+    "tests/reasoning_contrast_source_test.py": "4ca16a91c3db457dc88501e619acd3c0187ab71273b5fe201c6a05ac66923a1f"
+  }
+}
