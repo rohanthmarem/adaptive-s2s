@@ -1,0 +1,202 @@
+{
+  "recorded_utc": "2026-12-27T11:48:05Z",
+  "protocol": "868d5331a6bc646a2158c1ab78147c5447a8ed89",
+  "pre_replay_sources": "5096e3661566a55258fcd23a8e1f20329afbad4e",
+  "authorized_guard_override": "5a0da2209f34fe050fe7f5bf19aba8864f20d29a",
+  "stages": {
+    "lock": {
+      "path": "experiments/reasoning/gap_rearm_predictions.json",
+      "commit": "b5ccff965c7e00c66cb2d0210b836b434eb7ad29",
+      "sha256": "76f51f81732aaf34da7f4b853d52dfe3e5a218e932c242ee26ce14df9691ef31"
+    },
+    "result": {
+      "path": "experiments/reasoning/gap_rearm_results.json",
+      "commit": "206fed4a26143f6659c4e22ddf58b262481ce306",
+      "sha256": "825ec0e4e3d3ef3780a926b3cab301632f07ee2e487f22983a6fe91fedcb8ab3"
+    }
+  },
+  "post_hoc_recovery": "8ba9071d27bb5a3327bb6bef0a075805fb81068f",
+  "recorded_commands_use_expired_utc_windows": true,
+  "learning_or_inference": false,
+  "training_data": "none",
+  "selection": "none",
+  "held_reuse": "prior_AMI_and_public_gate_outcomes_known_before_rule_creation",
+  "diagnostics": "posthoc_chronology_and_label_join_only",
+  "runtime": {
+    "threads": 1,
+    "pressure": 1,
+    "stability_s": 5,
+    "rss_max_mib": 155,
+    "available_gb": 8.2,
+    "primary_max_swap_growth_mib": 8,
+    "metadata_allow_growth_mib": 0,
+    "default_min_swap_free_mib": 800,
+    "approved_min_swap_free_mib": 700,
+    "arrow_columns": [
+      "language",
+      "duration",
+      "cohort",
+      "silence_spans"
+    ]
+  },
+  "preflight_deferral": {
+    "stage": "lock",
+    "initial_free_mib": 742.3125,
+    "minimum": 800,
+    "then_authorized": 700
+  },
+  "order": [
+    "check",
+    "lock",
+    "commit_lock",
+    "score",
+    "commit_score",
+    "metadata",
+    "join",
+    "audit"
+  ],
+  "controller_invocations": [
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_rearm_guard.py check --start 2026-12-27T11:31:10Z --until 2026-12-27T11:32:10Z",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_rearm_guard.py check --start 2026-12-27T11:31:10Z --until 2026-12-27T11:32:10Z",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_rearm_guard.py lock --start 2026-12-27T11:41:32Z --until 2026-12-27T11:43:05Z",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_rearm_guard.py lock --start 2026-12-27T11:41:32Z --until 2026-12-27T11:43:05Z --swap-free 700",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_rearm_guard.py score --start 2026-12-27T11:41:32Z --until 2026-12-27T11:43:05Z --swap-free 700"
+  ],
+  "controller_records": [
+    {
+      "stage": "check",
+      "started_utc": "2026-12-27T11:31:23+00:00",
+      "min_available_gib": 11.73095703125,
+      "min_swap_free_mib": 1740.1875,
+      "peak_combined_mib": 55.546875,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.121973,
+      "finished_utc": "2026-12-27T11:31:23+00:00",
+      "child_peak_mib": 29.890625,
+      "exit": 0
+    },
+    {
+      "stage": "check",
+      "started_utc": "2026-12-27T11:31:47+00:00",
+      "min_available_gib": 11.666397094726562,
+      "min_swap_free_mib": 1740.1875,
+      "peak_combined_mib": 55.421875,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.112391,
+      "finished_utc": "2026-12-27T11:31:48+00:00",
+      "child_peak_mib": 29.828125,
+      "exit": 0
+    },
+    {
+      "stage": "lock",
+      "started_utc": "2026-12-27T11:42:09+00:00",
+      "min_available_gib": 11.401397705078125,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 60.40625,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 4.219996,
+      "finished_utc": "2026-12-27T11:42:13+00:00",
+      "child_peak_mib": 34.46875,
+      "exit": 0
+    },
+    {
+      "stage": "score",
+      "started_utc": "2026-12-27T11:42:28+00:00",
+      "min_available_gib": 11.42230224609375,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 70.875,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.6649,
+      "finished_utc": "2026-12-27T11:42:29+00:00",
+      "child_peak_mib": 44.96875,
+      "exit": 0
+    }
+  ],
+  "diagnostic_invocations": [
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_recovery_labels.py metadata --start 2026-12-27T11:43:50Z --until 2026-12-27T11:45:00Z --swap-free 700",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_recovery_labels.py join --start 2026-12-27T11:44:35Z --until 2026-12-27T11:45:40Z --swap-free 700",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_recovery_labels.py audit --start 2026-12-27T11:45:14Z --until 2026-12-27T11:49:55Z --swap-free 700",
+    "nice -n 19 .venv/bin/python -B -S scripts/reasoning_gap_recovery_labels.py audit --start 2026-12-27T11:45:14Z --until 2026-12-27T11:49:55Z --swap-free 700"
+  ],
+  "diagnostics_records": [
+    {
+      "stage": "metadata",
+      "started_utc": "2026-12-27T11:44:28+00:00",
+      "min_available_gib": 12.106124877929688,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 89.640625,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.481115,
+      "finished_utc": "2026-12-27T11:44:28+00:00",
+      "child_peak_mib": 66.828125,
+      "exit": 0
+    },
+    {
+      "stage": "join",
+      "started_utc": "2026-12-27T11:45:13+00:00",
+      "min_available_gib": 11.70068359375,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 58.046875,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.230087,
+      "finished_utc": "2026-12-27T11:45:13+00:00",
+      "child_peak_mib": 32.046875,
+      "exit": 0
+    },
+    {
+      "stage": "audit",
+      "started_utc": "2026-12-27T11:46:59+00:00",
+      "min_available_gib": 11.695175170898438,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 69.75,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.523288,
+      "finished_utc": "2026-12-27T11:47:00+00:00",
+      "child_peak_mib": 43.984375,
+      "exit": 0
+    },
+    {
+      "stage": "audit",
+      "started_utc": "2026-12-27T11:47:57+00:00",
+      "min_available_gib": 11.854598999023438,
+      "min_swap_free_mib": 742.3125,
+      "peak_combined_mib": 70.515625,
+      "peak_growth_mib": 0,
+      "max_pressure": 1,
+      "elapsed_s": 0.544551,
+      "finished_utc": "2026-12-27T11:47:58+00:00",
+      "child_peak_mib": 44.34375,
+      "exit": 0
+    }
+  ],
+  "verification": {
+    "controller_unit_tests": 18,
+    "recovery_unit_tests": 4,
+    "baseline_parity": [
+      "Gamma18_gate",
+      "Gamma18_controller",
+      "Gamma19_gate",
+      "Gamma19_controller"
+    ],
+    "independent_count_checks": "six_controller_arms_all_meetings_and_external_denominators",
+    "labels_sha256": "1a246df7549ef865a66798eb26c1ea7f033ac21f5d9306a153ad40eaf9c6bd96",
+    "join_sha256": "bfc9ca5453b2f356d509dfbcf3fb9912835188d63435d1caf18c85c62be7d525",
+    "repeated_audit_sha256": "8df12944dccf5cba3d9749086fb45bb883741abdd91dab41597722cffede7a68",
+    "agentkit_verify": "command_not_found"
+  },
+  "primary_sources": {
+    "ami": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "livekit": "https://huggingface.co/datasets/livekit/eot-bench-data",
+    "latency_tails": "https://arxiv.org/abs/2401.08916",
+    "external_comparability": "https://turnbench.sesame.com/"
+  },
+  "release_semantics": "controller_events_only_no_ASR_or_agent_feedback_replay",
+  "reported_clock": "delay_from_previous_alarm_to_any_later_endpoint_is_not_recovery_of_the_original_turn"
+}
