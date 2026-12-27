@@ -1,0 +1,169 @@
+{
+  "utc": "2026-12-27T03:29:25Z",
+  "python": "3.12.13",
+  "numpy": "2.5.5",
+  "runtime": "Apple_M5_macOS_single_CPU_thread_nice_19",
+  "hashes": {
+    "reasoning_contrast_recount.py": "a2e175fbded32a438a9150b14217a59f769c19e68bc9c25ac63277b912503874",
+    "contrast_lock.json": "db13842c6225dae266be67aae64abe13a35a4075ce12460de0830b42ea2d3441",
+    "contrast_clock.json": "b90c751884ca80ead9d85c4552f00fe21077a0ece293a1583bc6e0e2a1fa253c",
+    "contrast_results.json": "8cbb85db471fe08be579edfeca06af4e3c348042512b60c37bc48de2953e672d"
+  },
+  "sequence": [
+    "6c7184a",
+    "568c9ec",
+    "21a0d17",
+    "fd42e50",
+    "e41e81d"
+  ],
+  "checks": {
+    "unittest": 20,
+    "agentkit_verify": "command_not_found",
+    "full_GPU_suite": false,
+    "recount": "passed",
+    "recount_command": "nice -n 19 .venv/bin/python -S -m scripts.reasoning_contrast_recount",
+    "inference_in_recount": false
+  },
+  "recount_counts": {
+    "test_contexts": 219,
+    "predictions": 38080,
+    "targets": 80,
+    "hit": 14,
+    "ordinary": 15074,
+    "spurious": 1841,
+    "pairs": 54,
+    "ranked": 27,
+    "choices": 45,
+    "last_correct": 34,
+    "ticks_correct": 26
+  },
+  "threshold_interpretation": {
+    "ln4": "uncalibrated_logit_margin",
+    "calibration_subset": "training_team_clean_words_not_used_as_matched_controls",
+    "primary_always_whole_correct": 146,
+    "joint_correct": 131,
+    "ami_tick_ln4_trigger_share_ordinary": 0.122131,
+    "ami_tick_train_p999_counts": [
+      0,
+      7,
+      0
+    ]
+  },
+  "preregistered_rules": {
+    "prosodylab_non_timing": false,
+    "ami_continuation": false,
+    "live_enabled": false
+  },
+  "latency": {
+    "calls": 500,
+    "frozen_heads": "208453cf9aa993583a614facbf64062ff5534fe63b567356aa8fc41dd3d2bf34",
+    "median_p95_us": {
+      "context": [
+        11.354,
+        34.979
+      ],
+      "repair": [
+        22.334,
+        74.454
+      ]
+    },
+    "warmup": 100
+  },
+  "guard": [
+    {
+      "stage": "test",
+      "peak_mib": 38.703125,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:12:40+00:00",
+      "wall_s": 0.1048
+    },
+    {
+      "stage": "test",
+      "peak_mib": 44.6875,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:16:57+00:00",
+      "wall_s": 0.1257
+    },
+    {
+      "stage": "test",
+      "peak_mib": 44.296875,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:18:27+00:00",
+      "wall_s": 0.123
+    },
+    {
+      "stage": "lock",
+      "peak_mib": 69.859375,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": false,
+      "end_utc": "2026-12-27T03:18:50+00:00",
+      "wall_s": 2.8991
+    },
+    {
+      "stage": "test",
+      "peak_mib": 45.140625,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:20:22+00:00",
+      "wall_s": 0.0943
+    },
+    {
+      "stage": "clock",
+      "cap_mib": 100,
+      "peak_mib": 95.0625,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:23:24+00:00",
+      "wall_s": 1.0511
+    },
+    {
+      "stage": "lock",
+      "cap_mib": 100,
+      "peak_mib": 71.0625,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:23:37+00:00",
+      "wall_s": 1.7923
+    },
+    {
+      "stage": "score",
+      "cap_mib": 100,
+      "peak_mib": 71.03125,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:24:00+00:00",
+      "wall_s": 1.88
+    },
+    {
+      "stage": "recount",
+      "cap_mib": 100,
+      "peak_mib": 52.03125,
+      "growth_mib": 0.0,
+      "maximum_pressure": 2,
+      "ok": true,
+      "end_utc": "2026-12-27T03:27:48+00:00",
+      "wall_s": 0.5211
+    }
+  ],
+  "interruption": "TS3007c_end_of_audio_out_of_bounds_before_test_join",
+  "data_distribution": "checksums_and_aggregates_only",
+  "scope_limits": [
+    "elicited_context_not_respondent_preference",
+    "AMI_label_defined_change_not_annotated_emphasis",
+    "mixture_with_reference_segmentation",
+    "weakly_marked_controls",
+    "no_live_replies",
+    "no_ASR_or_audio_to_response_latency"
+  ]
+}
