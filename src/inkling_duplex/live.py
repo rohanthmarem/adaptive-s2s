@@ -7,6 +7,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import soundfile as sf
@@ -252,6 +253,7 @@ class LiveComponents:
     llm: object
     floor: object | None = None
     prosody: object | None = None
+    deadline: Callable[[float, float], float | None] | None = None
 
 
 def _latency_summary(values: list[float]) -> dict:
@@ -419,6 +421,7 @@ def converse(
         turn_prob_fn,
         player.spoken_text,
         floor_decide if floor is not None else None,
+        deadline=getattr(components, "deadline", None),
     )
 
     # Bounded workers for reply generation + TTS + async KV cache priming (never block capture loop)

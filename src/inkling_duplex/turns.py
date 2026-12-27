@@ -1,3 +1,4 @@
+import math
 import re
 from dataclasses import dataclass
 from typing import Callable
@@ -61,7 +62,7 @@ class Event:
     start: float = 0.0
     end: float = 0.0
     text: str = ""
-    turn_prob: float = 0.0
+    turn_prob: float | None = 0.0
 
 
 class TurnTaker:
@@ -72,11 +73,15 @@ class TurnTaker:
         turn_probability: Callable[[float, float], float],
         echo_of: Callable[[], str] = lambda: "",
         floor: Callable | None = None,
+        deadline: Callable[[float, float], float | None] | None = None,
     ):
         self.s = settings
         self.hear = hear
         self.turn_probability = turn_probability
         self.echo_of = echo_of
+        if deadline is not None and floor is not None:
+            raise ValueError("A learned endpoint cannot override the floor controller")
+        self.deadline = deadline
         self.floor = floor
         self.turn_open = False
         self.turn_start = 0.0
@@ -108,6 +113,13 @@ class TurnTaker:
             return []
         if self.floor is not None:
             return self._floor_step(t, silence, agent_active)
+        if self.deadline is not None:
+            release = self.deadline(self.last_voice, t)
+            if release is not None and (not math.isfinite(release) or release < self.last_voice):
+                raise ValueError("Endpoint must follow the last voiced sample")
+            if silence >= s.max_silence_s or (release is not None and round(release - t, 9) <= 0):
+                return self._finish(t, agent_active, None)
+            return self._candidate(t, None) if release is not None else []
         if self.last_turn_check >= 0 and t - self.last_turn_check < s.turn_check_every_s:
             return []
         self.last_turn_check = t
@@ -130,10 +142,16 @@ class TurnTaker:
             patience = max(s.statement_silence_s, s.question_silence_s)
             waiting = silence < patience and silence < s.max_silence_s and (silence < s.question_silence_s or not self._sounds_like_question(t))
         if waiting:
-            if s.speculate and self.candidate_for != self.last_voice:
-                self.candidate_for = self.last_voice
-                return [Event("candidate", t, self.turn_start, t, turn_prob=prob_end)]
-            return []
+            return self._candidate(t, prob_end)
+        return self._finish(t, agent_active, prob_end)
+
+    def _candidate(self, t, prob_end):
+        if self.s.speculate and self.candidate_for != self.last_voice:
+            self.candidate_for = self.last_voice
+            return [Event("candidate", t, self.turn_start, t, turn_prob=prob_end)]
+        return []
+
+    def _finish(self, t, agent_active, prob_end):
         self.turn_open = False
         if self.overlap_only or (self.agent_was_active and agent_active):
             heard = self.hear(self.turn_start, t)
