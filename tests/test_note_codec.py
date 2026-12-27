@@ -147,3 +147,41 @@ def test_focus_stream_is_one_byte_per_word_after_the_utterance():
     trace["focus"]["available_ms"] = 60
     with pytest.raises(ValueError):
         codec.pack(trace)
+
+
+def test_profiled_voice_note_round_trip_preserves_words_and_local_peaks(tmp_path):
+    from scripts.v6_recorded_note import decode, package, save
+
+    trace = example(20)
+    trace["focus"] = {"available_ms": trace["audio_ms"], "kind": "requested_emphasis"}
+    trace["words"][0]["focus_id"] = 180
+    trace["words"][1]["focus_id"] = 20
+    profile = {"encoder": "a" * 64, "projection": "b" * 64, "min_gap_exclusive": 81}
+    payload = package(trace, codebook(), profile)
+    destination = tmp_path / "note"
+    with pytest.raises(ValueError):
+        save(destination, payload | {"../words.json": b""})
+    save(destination, payload)
+    read = decode(destination)
+    assert read["text"] == trace["text"]
+    assert read["highlights"][0]["word"] == 1
+    assert read["highlights"][0]["text"] == trace["words"][0]["text"]
+    assert "tone_prefix" in read["words"][1]
+    assert read["profile"]["projection"] == profile["projection"]
+    with pytest.raises(FileExistsError):
+        save(destination, payload)
+    (destination / "speech.s2n").write_bytes(payload["speech.s2n"][:-1])
+    with pytest.raises(ValueError):
+        decode(destination)
+
+
+def test_no_unprofiled_codes_or_mismatched_text_in_spoken_notes():
+    from scripts.v6_recorded_note import package
+
+    profile = {"encoder": "a" * 64, "projection": "b" * 64, "min_gap_exclusive": 81}
+    with pytest.raises(ValueError):
+        package(example(20), codebook(), profile)
+    trace = example(20, "words from another clip")
+    trace["focus"] = {"available_ms": trace["audio_ms"], "kind": "requested_emphasis"}
+    with pytest.raises(ValueError):
+        package(trace, codebook(), profile)
