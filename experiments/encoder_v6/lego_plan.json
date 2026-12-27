@@ -1,0 +1,84 @@
+{
+  "source": "https://data.ds.uni-bamberg.de/LEGO/LEGOv2.zip",
+  "license": "individual_educational_research_only",
+  "processing": "local_only",
+  "citations": [
+    "https://aclanthology.org/L12-1157/",
+    "https://www.uni-bamberg.de/en/ds/ressources/lego-spoken-dialogue-corpus/",
+    "https://aclanthology.org/W09-3918/"
+  ],
+  "archive": "67a41f6daa139df1dd610ef47ffcd1644cdb75ba813fcbb593d231725b26761c",
+  "csv": "79540d2cbc651ca018b685f949e468c1830cd44f6f9b13535603ac17bda7b7d8",
+  "rows": 13836,
+  "clips": 4832,
+  "calls": 302,
+  "raters": 1,
+  "source_rate": 8000,
+  "sample_rate": 16000,
+  "pad": "right_to_next_1280",
+  "batch": 16,
+  "shard": 192,
+  "selection": "6a7d755f377dd7321adb6dd6f877dbcb87ea0dd30ff1488b16d12a80daa3badd",
+  "initial": "6c2362c644801155cbd73cfd9a74eca3e5dd05e7b52be0860a307aa4c78854ca",
+  "primary": [
+    "joint",
+    "v5"
+  ],
+  "control_models": [
+    "acoustic_frames",
+    "partial9",
+    "partial12",
+    "expand18"
+  ],
+  "score": "train_standardized_arousal_minus_valence",
+  "direct_controls": [
+    "activation",
+    "neg_valence",
+    "length",
+    "rms",
+    "position",
+    "low_asr_confidence",
+    "barge_in",
+    "shifted"
+  ],
+  "labels": [
+    "friendly",
+    "neutral",
+    "slightlyAngry",
+    "angry",
+    "veryAngry"
+  ],
+  "discard": [
+    "N",
+    "garbage"
+  ],
+  "group": "call",
+  "ties": 0.5,
+  "weight": "equal_eligible_calls",
+  "endpoint": "ordered_unequal_ratings",
+  "subsets": [
+    "all",
+    "anger_vs_nonanger",
+    "adjacent_turns",
+    "equal_asr",
+    "equal_asr_within_25pct_duration",
+    "nearby_length",
+    "non_friendly"
+  ],
+  "nearby": {
+    "turn_gap": 3,
+    "duration_ratio": 1.25
+  },
+  "misalign": "previous_with_wrap_all_clips_before_label_filter",
+  "draws": 10000,
+  "seed": 823,
+  "supplemental": {
+    "parent_plan": "c2f6d4d8b0ea50b56fe908ad064286be4e027cf6e0c3a5da92d8b08d2cdb0005",
+    "models": [
+      "continued",
+      "wide"
+    ],
+    "baseline": "joint",
+    "select": false
+  }
+}
