@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
-    from .v6_adaptation_charts import adapted, deployed, depth as depth_charts
+    from .v6_adaptation_charts import adapted, deployed, depth as depth_charts, growth
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
     from .v6_language_charts import apple_decode, intonation, italian_probes, translations
@@ -15,7 +15,7 @@ if __package__:
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
 else:
-    from v6_adaptation_charts import adapted, deployed, depth as depth_charts
+    from v6_adaptation_charts import adapted, deployed, depth as depth_charts, growth
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
     from v6_language_charts import apple_decode, intonation, italian_probes, translations
@@ -2426,6 +2426,7 @@ SUITES = {
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
+    "Growing the encoder": ("growth_votes", "growth_italy", "growth_transfer"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian", "depth_clock", "depth_deployed"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
@@ -2664,6 +2665,11 @@ def panels():
             break
     if (ROOT / "adaptation_test.json").is_file():
         result.extend(adapted(read("adaptation_test")))
+    if (ROOT / "listener_growth_test.json").is_file():
+        trial = read("listener_growth_test")
+        if trial["source"] != hashlib.sha256((ROOT / "listener_growth_predictions.json").read_bytes()).hexdigest():
+            raise ValueError("Unverified listener predictions")
+        result.extend(growth(trial))
     if (ROOT / "depth_test.json").is_file():
         result.extend(depth_charts(read("depth_test")))
     if (ROOT / "depth_runtime_test.json").is_file():

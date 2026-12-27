@@ -267,3 +267,108 @@ def deployed(doc):
             reference,
         ),
     ]
+
+
+def growth(doc):
+    names = {
+        "listener_fixed": "10M · original",
+        "english.matched": "10M · English",
+        "english.grown": "39M · English",
+        "mixed.matched": "10M · mixed",
+        "mixed.grown": "39M · mixed",
+    }
+    ref = "mixed.matched"
+    main = "mixed.grown"
+    diff = doc["effects"][main + "-" + ref]
+    corpora = ("cremad", "ravdess", "italian")
+    cohort = doc["cohorts"]
+    domains = ["equal_domain", *corpora]
+    runs = doc["runs"]
+    groups = {
+        key: (
+            [key]
+            if key == "listener_fixed"
+            else [f"{key}.{seed}" for seed in (32677, 51701, 92531)]
+        )
+        for key in names
+    }
+    criteria = {
+        "better_every_domain": all(diff[k]["listener_ce"]["delta"] < 0 for k in corpora),
+        "paired_interval_below_zero": diff["equal_domain"]["listener_ce"]["ci"][1] < 0,
+        "retained_actor_accuracy": all(
+            diff[k]["actor_accuracy"]["delta"] >= -0.01 for k in corpora
+        ),
+        "german_transfer": diff["emodb"]["binary_ce"]["delta"] <= 0,
+    }
+    if (
+        set(runs) != {i for members in groups.values() for i in members}
+        or set(doc["means"]) != set(names)
+        or [
+            (cohort[k]["clips"], cohort[k]["speakers"], cohort[k]["named"], cohort[k]["majority"])
+            for k in corpora
+        ]
+        != [(1476, 18, 1476, 991), (300, 5, 300, 208), (1334, 88, 1334, 1117)]
+        or cohort["emodb"] != {"clips": 281, "speakers": 10, "matched_classes": 250, "boredom": 31}
+        or doc["criteria"] != criteria
+        or doc["research_candidate"] != all(criteria.values())
+        or doc["published_default"]
+    ):
+        raise ValueError("Inconsistent listener growth study")
+
+    def rows(fields):
+        result = []
+        for name, title in names.items():
+            members = groups[name]
+            values = []
+            intervals = []
+            for domain, metric in fields:
+                value = doc["means"][name][domain][metric]
+                consistent(
+                    value, sum(runs[m]["metrics"][domain][metric] for m in members) / len(members)
+                )
+                values.append(value)
+                if name == main:
+                    pair = diff[domain][metric]
+                    consistent(value - doc["means"][ref][domain][metric], pair["delta"])
+                    lo, hi = pair["ci"]
+                    if (
+                        not math.isfinite(lo)
+                        or not math.isfinite(hi)
+                        or lo > hi
+                        or pair["valid"] != 10000
+                    ):
+                        raise ValueError("Missing speaker bootstrap")
+                    intervals.append(pair["ci"])
+            item = entry(
+                name, title, values, "1 checkpoint" if len(members) == 1 else "Mean of three seeds"
+            )
+            if intervals:
+                item["paired"] = intervals
+            result.append(item)
+        return result
+
+    return [
+        panel(
+            "growth_votes",
+            "Listener loss",
+            rows([(k, "listener_ce") for k in domains]),
+            ["Mean ↓", "CREMA-D ↓", "RAVDESS ↓", "Italian ↓"],
+            "loss",
+            ref,
+        ),
+        panel(
+            "growth_italy",
+            "Italian",
+            rows([("italian", k) for k in ("plurality", "majority_accuracy", "actor_accuracy")]),
+            ["Plurality", "Majority", "Actor"],
+            reference=ref,
+        ),
+        panel(
+            "growth_transfer",
+            "German",
+            rows([("emodb", "binary_ce"), ("emodb", "absolute_error")]),
+            ["Binary loss ↓", "Absolute error ↓"],
+            "loss",
+            ref,
+        ),
+    ]

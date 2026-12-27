@@ -88,3 +88,51 @@ def test_deployed_depth_keeps_the_latency_and_risk_comparators():
         item[path[-1]] = value
         with pytest.raises(ValueError):
             charts.deployed(copy)
+
+
+def test_listener_capacity_tracks_individual_domains_and_label_sources():
+    doc = result("listener_growth_test")
+    loss, votes, transfer = charts.growth(doc)
+    assert all(x["baseline"] == "mixed.matched" for x in (loss, votes, transfer))
+    assert [c["id"] for c in loss["rows"]] == [
+        "listener_fixed",
+        "english.matched",
+        "english.grown",
+        "mixed.matched",
+        "mixed.grown",
+    ]
+    assert loss["rows"][-1]["values"] == pytest.approx(
+        [1.15177, 1.18623, 1.08567, 1.18339], abs=0.00001
+    )
+    assert (
+        loss["rows"][-1]["paired"][0]
+        == doc["effects"]["mixed.grown-mixed.matched"]["equal_domain"]["listener_ce"]["ci"]
+    )
+    assert votes["rows"][-1]["values"] == pytest.approx([0.674163, 0.735303, 0.701149], abs=0.00001)
+    assert transfer["rows"][-1]["values"][0] == pytest.approx(1.135981)
+    assert all(x["intervals"] == [None] * len(x["values"]) for x in transfer["rows"])
+
+
+@pytest.mark.parametrize(
+    "fault", ["seed", "votes", "criteria", "means", "interval", "labels", "defaults", "boredom"]
+)
+def test_growth_charts_require_paired_receipts_and_correct_subsets(fault):
+    doc = result("listener_growth_test")
+    if fault == "seed":
+        doc["runs"].pop("english.grown.51701")
+    if fault == "votes":
+        doc["cohorts"]["italian"]["named"] -= 1
+    if fault == "criteria":
+        doc["criteria"]["better_every_domain"] = True
+    if fault == "means":
+        doc["means"]["mixed.grown"]["italian"]["listener_ce"] -= 0.01
+    if fault == "interval":
+        doc["effects"]["mixed.grown-mixed.matched"]["ravdess"]["listener_ce"]["ci"] = [0.3, -0.3]
+    if fault == "labels":
+        doc["cohorts"]["italian"]["majority"] += 1
+    if fault == "defaults":
+        doc["published_default"] = True
+    if fault == "boredom":
+        doc["cohorts"]["emodb"]["boredom"] -= 1
+    with pytest.raises(ValueError):
+        charts.growth(doc)
