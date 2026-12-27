@@ -11,6 +11,7 @@ if __package__:
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
     from .v6_language_charts import apple_decode, intonation, italian_probes, translations
+    from .v6_new_benchmarks import fourier, humdial
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -19,6 +20,7 @@ else:
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
     from v6_language_charts import apple_decode, intonation, italian_probes, translations
+    from v6_new_benchmarks import fourier, humdial
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2427,6 +2429,8 @@ SUITES = {
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
     "Growing the encoder": ("growth_votes", "growth_italy", "growth_transfer"),
+    "HumDial": ("humdial_unrestricted", "humdial_choices", "humdial_leak"),
+    "Fourier synthesis": ("fft_mean", "fft_p95"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian", "depth_clock", "depth_deployed"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
@@ -2616,6 +2620,18 @@ def panels():
             if sha != hashlib.sha256((ROOT / f"{key}.json").read_bytes()).hexdigest():
                 raise ValueError("Unverified Apple benchmark protocol")
         result.extend(apple_decode(first, second))
+    if (ROOT / "humdial_test.json").is_file():
+        doc = read("humdial_test")
+        for tag in ("plan", "predictions", "audit"):
+            if doc[tag] != hashlib.sha256((ROOT / f"humdial_{tag}.json").read_bytes()).hexdigest():
+                raise ValueError("Unverified bilingual assessment")
+        result.extend(humdial(doc))
+    synth = ROOT.parent / "synthesis/fourier"
+    if (synth / "primary.json").is_file():
+        doc = json.loads((synth / "primary.json").read_bytes())
+        if doc["protocol_sha256"] != hashlib.sha256((synth / "protocol.json").read_bytes()).hexdigest():
+            raise ValueError("Unverified vocoder assessment")
+        result.extend(fourier(doc))
     actions = ROOT.parent / "policy/iud/score.json"
     if actions.is_file():
         result.extend(instruction_panels(json.loads(actions.read_bytes())))

@@ -221,5 +221,10 @@
   "apple_tokens": "CPU token identity across two orders, eight dev recordings times four controls (same audio, exchanged audio, zero, text). Agreement does not prove translation quality.",
   "growth_votes": "Mean listener cross-entropy across CREMA-D, RAVDESS, and EmozionAlmente with equal corpus weight on reused held-out speakers. 39M grew from 10M over the same steps, three seeds, gaining in Italian.",
   "growth_italy": "Held-out Italian set of 1,334 clips from 88 speakers with five ratings each and 1,117 majority labels. Actor and listener labels differ. The mixed model adds 4,366 Italian training clips.",
-  "growth_transfer": "German EmoDB 2.0 ambiguous subset with 281 extra clips from the same ten actors. Listener recognition binary cross-entropy covers 250 mapped clips, and all 31 boredom clips count as actor errors."
+  "growth_transfer": "German EmoDB 2.0 ambiguous subset with 281 extra clips from the same ten actors. Listener recognition binary cross-entropy covers 250 mapped clips, and all 31 boredom clips count as actor errors.",
+  "humdial_unrestricted": "7-class audio-only HumDial Task 4 (200 EN/ZH clips, unverified speakers, no text/choices). Mixed means English and Italian training, 3 seeds.",
+  "humdial_choices": "Original 4 positions with duplicate labels. All 100 agreement clips repeat the key. Conflict and agreement use separate files, no verified pairing.",
+  "humdial_leak": "Post-hoc no-audio controls. All 100 agreement items key the first repeated emotion. Labels from row options, majority prior fitted on same split.",
+  "fft_mean": "Dev CPU Fourier resynthesis (30 cold, 90 warm/arm, with prepacking). Warm first buffer 204.20 to 167.34 ms (-18.05% vs Accelerate), warm CPU -12.76%.",
+  "fft_p95": "Same dev-only CPU runs, p95 wall times in ms across all real Fourier layers above the direct-fallback cutoff, 22 waveform lengths unchanged."
 }
