@@ -1,0 +1,139 @@
+{
+  "source": {
+    "id": "CaFE v1.1",
+    "credit": "Philippe Gournay, Olivier Lahaie, Roch Lefebvre",
+    "record": "https://doi.org/10.5281/zenodo.1478765",
+    "audio": "https://zenodo.org/records/1478765/files/CaFE_48k.zip?download=1",
+    "bytes": 187220691,
+    "md5": "5153e8093056174d41bc0afbb4c11d64",
+    "license": "CC-BY-NC-SA-4.0",
+    "purpose": "noncommercial_research_evaluation_only",
+    "input_rate": 48000,
+    "channel": "mono",
+    "sentences": 6,
+    "actors": 12,
+    "labels": {
+      "C": "Colère",
+      "D": "Dégoût",
+      "J": "Joie",
+      "N": "Neutre",
+      "P": "Peur",
+      "S": "Surprise",
+      "T": "Tristesse"
+    },
+    "strength": {
+      "1": "Faible",
+      "2": "Fort"
+    },
+    "neutral_level": 1,
+    "clips": 936,
+    "pairs": 432
+  },
+  "reference": {
+    "url": "https://arxiv.org/pdf/2312.15185#page=7",
+    "published": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+    "table": 4,
+    "model": "emotion2vec",
+    "WA": 0.7452,
+    "UA": 0.7526,
+    "WF1": 0.7453,
+    "split_identity": "unknown",
+    "comparisons": "local_paired_only"
+  },
+  "fixed_files": {
+    "experiments/encoder_v6/multilingual_plan.json": "1bc0e7abfe2c1b95f8ca92a75f4f7af7e5456726ecdca2fe9e6f9faaad8c4aa6",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/v6_language_fit.py": "416d8035cd67e81ff4a8df933624ca354daa78bd98b8a8d3f0cd80b5bf16a23a",
+    "scripts/v6_language_score.py": "c85b9a0763a07d5f513d88d5827fec037b98e1dff863b3dc8d5fc7b5f02a4fff",
+    "scripts/v6_language_data.py": "396959f62521da47ccfcf6d76be3332298a40639bb1f6d87b5a08bf7b1e8ca1d"
+  },
+  "arms": [
+    "duration_rms",
+    "causal42",
+    "emotion2vec_base",
+    "v5",
+    "guided_medium232",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "audio": {
+    "rate": 16000,
+    "resample": "soxr_HQ",
+    "level_rms": 0.05,
+    "level_clipping": false,
+    "pad": false,
+    "features": "v6_language_features",
+    "encoder_history": "per_clip",
+    "methods": [
+      "recorded",
+      "leveled"
+    ]
+  },
+  "primary": {
+    "rank": "leveled_wide_minus_continued",
+    "category": "speaker_wide_minus_continued",
+    "additional_controls": [
+      "v5",
+      "guided_medium232",
+      "joint",
+      "emotion2vec_base",
+      "causal42",
+      "duration_rms"
+    ]
+  },
+  "rank": {
+    "input": "isolated_clip",
+    "target": "instructed_intensity_not_listener_preference",
+    "contrast": "strong_vs_mild_identical_actor_sentence_emotion",
+    "exclude": "neutral",
+    "features": "time_mean_and_population_sd",
+    "floor": 0.0001,
+    "scaling": "train_clip_zscore",
+    "baseline": "duration_and_log_rms_on_recorded_duration_only_on_leveled",
+    "train": "ridge_dual_strong_minus_mild_target_one",
+    "ridge_fraction_mean_kernel_diagonal": 0.1,
+    "folds": "cartesian_pairs_two_actors_two_scripts_no_training_on_either",
+    "seed": 321799,
+    "actor_folds": 6,
+    "script_folds": 3,
+    "train_pairs": 240,
+    "test_pairs": 24,
+    "tie": 1e-7,
+    "tie_credit": 0.5
+  },
+  "category": {
+    "audio": "recorded",
+    "classes": 7,
+    "modes": [
+      "speaker",
+      "clip"
+    ],
+    "paper_readout": "same_as_multilingual_plan",
+    "training_seeds": 5,
+    "epochs": 100,
+    "folds": 10,
+    "metrics": "mean_pooled_out_of_fold_per_seed",
+    "mixed_actor_clip_split": "descriptive_only"
+  },
+  "inference": {
+    "pairing": "same_utterance_or_pair_across_arms",
+    "seed": 176331,
+    "draws": 10000,
+    "rank_uncertainty": "actors_and_crossed_actor_sentence",
+    "category_uncertainty": "paired_actor_bootstrap_of_seed_mean_correctness",
+    "fixed_held_predictions": true,
+    "ci": [
+      0.025,
+      0.975
+    ],
+    "limitations": [
+      "12_actors",
+      "6_scripts",
+      "directed_expressions",
+      "source_pretraining_overlap_unknown",
+      "not_paired_with_published_numbers",
+      "no_live_promotion"
+    ]
+  }
+}
