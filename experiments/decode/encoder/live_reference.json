@@ -1,0 +1,66 @@
+{
+  "basis": "source_and_clean_shell_environment_explicit_thread_arms_not_full_live_execution",
+  "paired_median_asr_wall_cost_vs_explicit_four_ms": {
+    "1": 362.0775,
+    "2": 88.0765,
+    "4": 0
+  },
+  "production_speedup_demonstrated": false,
+  "results_sha256": "08b3d37a6c1d56f8f9ff9c108c77738373bd96f697effe71f5b95657e31140ed",
+  "source_lines": {
+    "scripts/check_decode_live.py": {
+      "lines": [
+        62
+      ],
+      "sha256": "3b20331d71f96c4fd0f9e9916e4277e36c7c56721e4760435ab2ec5b6b7eb15f"
+    },
+    "scripts/policy_check_live.py": {
+      "lines": [
+        82
+      ],
+      "sha256": "69825f4b8bd864fa112b56a02069c64f85a6d51affd6389453152fb470a70757"
+    },
+    "scripts/v6_live.py": {
+      "lines": [
+        151,
+        295
+      ],
+      "sha256": "b73c6fdb0671743d59306b6841da9b445a46248699c93749579cb67b7e961774"
+    },
+    "src/adaptive_s2s/asr.py": {
+      "lines": [
+        34,
+        35
+      ],
+      "sha256": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d"
+    },
+    "src/inkling_duplex/speech.py": {
+      "lines": [
+        460,
+        462,
+        515
+      ],
+      "sha256": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b"
+    }
+  },
+  "source_resolution": {
+    "ctranslate2_unset_omp_default_intra_threads": 4,
+    "direct_macos_recognizer_without_injected_components": "MlxRecognizer",
+    "faster_whisper_default_cpu_threads": 0,
+    "faster_whisper_lines": [
+      627,
+      694
+    ],
+    "host_cpus": 10,
+    "llama_launcher_and_asr_share_process": false,
+    "policy_check_live_cached_whisper_threads": 1,
+    "scope": "scripts/v6_live.py base.en without OMP override",
+    "shell_OMP_NUM_THREADS": null,
+    "torch_set_num_threads": 1
+  },
+  "urls": [
+    "https://github.com/OpenNMT/CTranslate2/blob/v4.9.4/src/utils.cc#L72-L90",
+    "https://opennmt.net/CTranslate2/parallel.html",
+    "https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py"
+  ]
+}
