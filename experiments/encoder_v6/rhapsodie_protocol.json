@@ -1,0 +1,97 @@
+{
+  "url": "https://rhapsodie.modyco.fr/rp/",
+  "catalog": "https://rhapsodie.modyco.fr/",
+  "license_url": "https://rhapsodie.modyco.fr/propriete-intellectuelle/",
+  "manual": "https://rhapsodie.modyco.fr/tuto/Codage%20Prosodique.pdf",
+  "paper": "https://aclanthology.org/L14-1329/",
+  "credit": "Projet Rhapsodie, ANR 07 CORP 030 01",
+  "terms": "CC-BY-NC-SA-3.0-FR",
+  "usage": "local_noncommercial_research",
+  "files": {
+    "metadonnees/Rhap-meta.zip": "14eb22de809528b3e34872d7c9cc7f7970c11ed537b75e3def1fcf8a007aeb0e",
+    "prosodie/finaux/Rhap-proso-all-textgrids.zip": "0cdcbbf3c8cc557d971133812cb62f56e8b6476257280d1ccf957b159279be02",
+    "waves/Rhap-sound-wav.zip": "270d64553d75f93d499b6d93800663841822c1c6aa6d2d22983fb2eaf4b3e80d"
+  },
+  "inputs": {
+    "listener_focus": "a3e2065274c1dbe35b46d365aebebcf3dbf62a4fd54d121e4d99873d5e9f5408",
+    "listener_calibration_protocol": "39215d553ed396bb49544788f6dcafab2f5fee0051e3e8237ddf0cf812b5c96d"
+  },
+  "audio": {
+    "sample_rate": 16000,
+    "hop": 1280,
+    "stride": 32,
+    "overlap": 16,
+    "lag": 2,
+    "model": "alpha157"
+  },
+  "metadata": {
+    "spontaneous_dialogue": {
+      "planning": "spontaneous",
+      "interactivity": [
+        "semi-interactive",
+        "interactive"
+      ]
+    },
+    "expected": {
+      "spontaneous_dialogue": 21,
+      "planned": 12,
+      "semi_spontaneous": 5,
+      "spontaneous_monologue": 19
+    }
+  },
+  "words": {
+    "levels": [
+      "word",
+      "words"
+    ],
+    "drop": [
+      "",
+      "_",
+      "%"
+    ],
+    "single_speaker": "locuteur",
+    "max_s": 8.0,
+    "gap_s": 0.75,
+    "max_words": 32,
+    "min_words": 2,
+    "alignment": "interval_midpoint_in_word",
+    "mask": "references_before_encoder_end",
+    "scope": "one_speaker_per_phrase"
+  },
+  "targets": {
+    "strong": [
+      "S"
+    ],
+    "any": [
+      "S",
+      "W"
+    ],
+    "disfluency": [
+      "H"
+    ]
+  },
+  "primary": {
+    "domain": "spontaneous_dialogue",
+    "task": "strong",
+    "metric": "recording_macro_AP",
+    "comparison": [
+      "listeners",
+      "timing"
+    ],
+    "control": "fit_identical_11_timing_and_shape_variables"
+  },
+  "other": [
+    "expresso",
+    "duration",
+    "blend",
+    "rotated",
+    "prevalence"
+  ],
+  "transfer": "zero_shot_frozen_after_English_only",
+  "bootstrap": {
+    "cluster": "recording",
+    "seed": 20261227,
+    "draws": 10000
+  },
+  "live_change": false
+}
