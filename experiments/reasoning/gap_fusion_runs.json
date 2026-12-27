@@ -1,0 +1,152 @@
+{
+  "as_of_utc": "2026-12-27T10:13:57+00:00",
+  "scope": "public_audio_endpoint_decisions_only",
+  "design_commit": "c78d8e0c0095ae228a23af4bdafa7c3464bcfcde",
+  "seal_commit": "42024f3a811b47e7d25d9ed98660665f1b192f6f",
+  "hashes": {
+    "gap_fusion_audit.json": "edf2703b883f0a5c57c900aba6fa550a7152a56be2825c98de7b9e01892f2f01",
+    "gap_fusion_plan.json": "4c97e0901944092aac8cf8fcf0fa68d677fea21e54549b4d89f6cc7f9ed83c1f",
+    "gap_fusion_predictions.json": "8c840271418bdfaa0edcc4c10a446e9e6aba5ddb29fde9146381ea266f36d9e2",
+    "gap_fusion_results.json": "d89efffa3b4932db374b58b3b19d7687202412608360d5f014f50f973077009e"
+  },
+  "slot": "historical_not_a_future_reservation",
+  "limits": {
+    "max_combined_rss_mib": 205,
+    "min_available_gb": 8.2,
+    "level": 1,
+    "swap_stop_growth_mib": 8,
+    "min_free_swap_mib": 500,
+    "stable_s": 5,
+    "threads": 1,
+    "acoustic_inference": false
+  },
+  "commands": [
+    "nice -n 19 .venv/bin/python -B -S -m unittest discover -s tests -p 'test_reasoning_gap_fusion.py'",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_fusion_guard.py fit_lock --start 2026-12-27T10:08:57Z --until 2026-12-27T10:11:50Z",
+    "git add -- experiments/reasoning/gap_fusion_predictions.json",
+    "git commit --only -m 'Seal out-of-fold and transfer deadlines before the held reference join' -- experiments/reasoning/gap_fusion_predictions.json",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_fusion_guard.py score --start 2026-12-27T10:08:57Z --until 2026-12-27T10:11:50Z",
+    "nice -n 19 .venv/bin/python -B experiments/reasoning/gap_fusion_audit.py 2026-12-27T10:11:48Z 2026-12-27T10:11:58Z"
+  ],
+  "runs": [
+    {
+      "stage": "fit_lock",
+      "start_utc": "2026-12-27T10:09:06+00:00",
+      "initial": {
+        "available_gib": 11.256072998046875,
+        "free_mib": 1700.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "peak_combined_mib": 128.984375,
+      "swap_growth_mib": 0,
+      "min_available_gib": 10.436386108398438,
+      "min_free_mib": 1700.1875,
+      "end_utc": "2026-12-27T10:09:10+00:00",
+      "elapsed_s": 3.723689,
+      "child_peak_mib": 102.8125,
+      "exit": 0
+    },
+    {
+      "stage": "score",
+      "start_utc": "2026-12-27T10:09:20+00:00",
+      "initial": {
+        "available_gib": 10.689727783203125,
+        "free_mib": 1700.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "max_pressure": 1,
+      "peak_combined_mib": 126.921875,
+      "swap_growth_mib": 0,
+      "min_available_gib": 10.484619140625,
+      "min_free_mib": 1700.1875,
+      "end_utc": "2026-12-27T10:09:24+00:00",
+      "elapsed_s": 3.215555,
+      "child_peak_mib": 100.75,
+      "exit": 0
+    },
+    {
+      "stage": "posthoc_score_only",
+      "cap_mib": 150,
+      "end_utc": "2026-12-27T10:11:56+00:00",
+      "initial": {
+        "available_gib": 12.99310302734375,
+        "free_mib": 1700.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "peak_combined_mib": 132.015625,
+      "swap_growth_mib": 0,
+      "elapsed_s": 2.895309334038757,
+      "exit": 0
+    }
+  ],
+  "timing": [
+    {
+      "lock_sha256": "8c840271418bdfaa0edcc4c10a446e9e6aba5ddb29fde9146381ea266f36d9e2",
+      "decision_us_excluding_upstream": {
+        "fusion": {
+          "n": 3663,
+          "mean": 18.310972153972155,
+          "min": 15.916,
+          "max": 71.625,
+          "p50": 18,
+          "p90": 18.958,
+          "p95": 19.703900000000004
+        },
+        "smart_burst_fit": {
+          "n": 3663,
+          "mean": 14.762162981162982,
+          "min": 12.958,
+          "max": 53.041,
+          "p50": 14.5,
+          "p90": 15.334,
+          "p95": 15.792
+        },
+        "smart_burst_search": {
+          "n": 3663,
+          "mean": 0.155998088998089,
+          "min": 0.083,
+          "max": 0.75,
+          "p50": 0.166,
+          "p90": 0.208,
+          "p95": 0.208
+        }
+      }
+    }
+  ],
+  "verification": {
+    "no_ml_synthetic": 21,
+    "guarded_including_numerical": 23,
+    "legacy_metric": 12,
+    "ruff": "passed",
+    "agentkit_verify": "command_not_found"
+  },
+  "decision": {
+    "primary": "fusion_missed_capped_latency_target_on_transfer",
+    "secondary": "smart_fit_frozen_ablation_selected_for_prospective_validation_only",
+    "transfer_reference_count": 1888,
+    "screened_denominator": 1267,
+    "charges": {
+      "transfer_minimum_smart_fit_wait_ms": 352,
+      "first_smart_frame_ms": 224,
+      "extra_packet_ms": 32,
+      "screened_outcomes_unchanged": true
+    },
+    "ami_smart_prior": {
+      "file": "experiments/encoder_v6/turn_protocol.json",
+      "comparison": "human_word_anchored_speaker_transition_not_equivalent_to_free_running_silero_hold_release"
+    },
+    "runtime_change": false
+  },
+  "limitations": [
+    "overlapping_public_benchmarks_known_in_aggregate",
+    "no_independent_speaker_metadata",
+    "first_common_224ms_Smart_scores_only",
+    "no_interactive_or_listener_audio_score",
+    "timings_exclude_Smart_Gamma_and_transport_unless_indicated",
+    "crossfit_and_transfer_results_exploratory"
+  ]
+}
