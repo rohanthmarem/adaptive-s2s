@@ -1,0 +1,72 @@
+{
+  "exposure": "all_previous_VCTK_splits_and_results_exposed_no_new_audio_or_decoding",
+  "secondary": "experiments/decode/live_asr/gamma/efficient/vctk/secondary/secondary.json",
+  "secondary_sha256": "bb7e1106aaf7c8b826493d3a0971886dedbe3bae152283b3913c7a904c255ebc",
+  "paired": 128,
+  "speakers": 64,
+  "stock_vs_park4": {
+    "matching_raw_digests": 128,
+    "matching_delivered_digests": 128,
+    "matching_status": 128
+  },
+  "common_blank": {
+    "count": 7,
+    "speakers": 6,
+    "raw": "normalized_empty_before_retiming",
+    "accepted_all_samples": 7,
+    "consumed_all_samples": 7,
+    "timeouts": 0,
+    "callback_overruns": 0,
+    "brief_three_words": 3,
+    "long_eleven_words": 4,
+    "clean": 5,
+    "ulaw8": 2,
+    "diagnostic_deletions": 53,
+    "all_positive_edits": 63,
+    "flush_ms_range": [
+      79.474,
+      118.388
+    ],
+    "align_ms_range": [
+      0.089,
+      0.123
+    ],
+    "padded_s_range": [
+      2.7216875,
+      4.632875
+    ],
+    "nominal_remainders_samples_mod_16384": [
+      8590,
+      3839,
+      14213,
+      15303,
+      10779,
+      10138,
+      12202
+    ]
+  },
+  "localization": {
+    "retiming": "early_empty_return_precedes_alignment",
+    "endpoint": "no_timeout_or_missing_samples",
+    "thread_policy": "same_empty_ids",
+    "configured_vad": "threshold_zero_all_frames_active",
+    "tail": "2560_silent_samples_exceed_511_plus_1279_possible_chunk_remainder",
+    "stop": "drain_when_new_audio_cached_result_otherwise",
+    "force_without_new_pcm": "no_independent_redecode",
+    "not_observed": [
+      "interim_text",
+      "final_line_count",
+      "decoder_logits",
+      "first_token_EOS",
+      "encoder_memory_length"
+    ],
+    "inference": "native_blank_mechanism_unresolved"
+  },
+  "references": [
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/transcriber.cpp#L819-L867",
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/transcriber.cpp#L1342-L1502",
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/voice-activity-detector.cpp#L151-L173",
+    "https://github.com/moonshine-ai/moonshine/blob/main/docs/api/c-api.md",
+    "https://download.moonshine.ai/docs/moonshine_streaming_paper.pdf"
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "scope": "prospective_blank_only_stock_streaming_ASR_screen_no_production_or_default_change",
+  "seed": "blank-native-20261227-205709",
+  "slots": {
+    "slurp": {
+      "prepare": [
+        "2026-12-27T21:40:00+00:00",
+        "2026-12-27T21:43:00+00:00"
+      ],
+      "native": [
+        "2026-12-27T21:43:00+00:00",
+        "2026-12-27T22:00:00+00:00"
+      ]
+    },
+    "commands": {
+      "prepare": [
+        "2026-12-27T22:00:00+00:00",
+        "2026-12-27T22:03:00+00:00"
+      ],
+      "native": [
+        "2026-12-27T22:03:00+00:00",
+        "2026-12-27T22:11:00+00:00"
+      ]
+    }
+  },
+  "fallback_earliest": "2026-12-27T22:11:00+00:00",
+  "fallback_max_s": {
+    "slurp": 1500,
+    "commands": 900
+  },
+  "payload_bytes": {
+    "slurp": 90000000,
+    "commands": 10000000
+  },
+  "guard": {
+    "policy": "efficient_vctk_secondary_pressure_1_zero_positive_growth_since_rolling_minimum_new_swapouts_zero",
+    "stability_s": 10,
+    "launch_available_gib": 10.6,
+    "live_available_gib": 8.9,
+    "launch_file_backed_gib": 5.3,
+    "live_file_backed_gib": 4,
+    "free_swap_mib": 800,
+    "nice": 19,
+    "combined_cutoff_mib": {
+      "prepare": 400,
+      "measure": 2016
+    },
+    "poll_ms": 40,
+    "deadline_margin_s": 3,
+    "after_workers_s": 20,
+    "worker_allowance_s": 7,
+    "per_turn_allowance_s": {
+      "native": 1,
+      "fallback": 2.5
+    },
+    "failure": "retain_attempt_partial_journal_and_guard_no_retry_no_late_launch"
+  },
+  "privacy": {
+    "private": [
+      "PCM",
+      "recordings",
+      "text",
+      "speaker_mapping",
+      "per_turn_scores",
+      "archive_members",
+      "reference_and_output_digests"
+    ],
+    "public": [
+      "aggregate_counts",
+      "timings",
+      "file_checksums",
+      "licensed_ESC10_attributions",
+      "failures"
+    ],
+    "disjointness": "speaker_ids_disjoint_between_blocks_cross_corpus_disjoint_namespace_only_no_biometric_or_pretraining_claim"
+  },
+  "slurp": {
+    "role": "primary_native_local_noncommercial_research_only",
+    "attribution": "Bastianelli et al., SLURP, EMNLP 2020",
+    "references": [
+      "https://aclanthology.org/2020.emnlp-main.588/",
+      "https://github.com/pswietojanski/slurp/blob/8eb16545762be97ace75334109d73824217311f1/README.md",
+      "https://zenodo.org/records/4274930",
+      "https://zenodo.org/api/records/4274930/files/LICENSE.txt/content"
+    ],
+    "licenses": {
+      "audio": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "annotations": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "prior": "project_qa_maths_devel_test_text_only_schema_and_archive_header_known_exclude_examples",
+    "source": "human_train_only_read_requests_official_real_gzip_first_50331648_bytes_full_archive_MD5_not_verified",
+    "archive_total": 3918185662,
+    "selection": "complete_distant_mic_non_headset_mono_0.5_to_5s_alphabetic_or_apostrophe_no_qa_maths_no_WER_or_status_selection",
+    "speaker": "usrid_numeric_suffix_one_per_kind_per_speaker_unique_recording_prompt_normalized_sentence",
+    "order": "seeded_sha256_brief_first_then_regular_prefer_unused_speaker_balance_blocks_no_top_up_on_shortfall",
+    "brief": {
+      "words": [
+        1,
+        3
+      ],
+      "n": 32
+    },
+    "regular": {
+      "words": [
+        4,
+        8
+      ],
+      "n": 32
+    },
+    "min_speakers": 32,
+    "limits": [
+      "prompt_may_differ_from_reading",
+      "archive_prefix_convenience_sample",
+      "source_selection_and_transcription_bias",
+      "no_spontaneous_speech_claim"
+    ]
+  },
+  "commands": {
+    "role": "external_single_word_transfer_regardless_of_primary_outcome_independent_native_screen",
+    "attribution": "Pete Warden, Google Speech Commands, 2018, TensorFlow mini subset",
+    "references": [
+      "https://arxiv.org/abs/1804.03209",
+      "https://www.tensorflow.org/tutorials/audio/simple_audio",
+      "https://huggingface.co/datasets/google/speech_commands",
+      "https://storage.googleapis.com/download.tensorflow.org/data/mini_speech_commands.zip?generation=1597959272054507"
+    ],
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "prior": "archive_index_only_exclude_three_schema_speaker_ids",
+    "selection": "eight_seeded_files_each_yes_no_up_down_left_right_stop_go_no_repeated_nohash_speaker_4_per_keyword_per_block",
+    "n": 64,
+    "speakers": 64,
+    "central_sha256": "b9a648bea6e90561117605e2cfe10a44c38055429ee088c7429520f07a6c179c",
+    "limits": [
+      "isolated_words",
+      "filename_labels",
+      "no_speaker_identity_check_across_corpora"
+    ]
+  },
+  "negatives": {
+    "per_cohort": {
+      "silence": 4,
+      "noise": 4,
+      "environment": 8
+    },
+    "synthetic": "four_0.5_to_2s_lengths_with_97_extra_samples_for_transfer_zero_white_noise_hum_impulses",
+    "secondary_proxy": "ESC10_only_center_2s_rain_sea_waves_clock_tick_chainsaw_2_each_disjoint_src_file_per_cohort_unreviewed_possible_background_speech",
+    "attribution": "Karol J. Piczak, ESC, 2015, see LICENSE for each Freesound author by original .ogg filename",
+    "references": [
+      "https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+      "https://github.com/karolpiczak/ESC-50/blob/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/LICENSE"
+    ],
+    "license": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "runtime": {
+    "arm": "stock",
+    "marker": null,
+    "library": "cbfcfb593cd265a59a070f15f8062e643e74e5524700683c45b76c61d4d2103b",
+    "ort": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4"
+  },
+  "packages": {
+    "faster-whisper": "1.2.1",
+    "onnxruntime": "1.32.0",
+    "ctranslate2": "4.9.4",
+    "numpy": "2.5.5",
+    "soundfile": "0.14.0",
+    "soxr": "1.2.0",
+    "torch": "2.16.0"
+  },
+  "vad": {
+    "assets/silero_vad_v6.onnx": "TL9Um4Mm9g-A8lNtnu_rRQqavoM2WgmAMciXGfG-F9I",
+    "vad.py": "N6nHdK790xYtk2uJbI3PVXGy7ZONZb_-z9YxdwBJoY0"
+  },
+  "design": {
+    "preprocessing": "mono_16k_float32_soxr_HQ_if_needed_no_amplitude_change_append_2560_zero_samples_all_turns",
+    "within_block": "identical_PCM_seeded_order_40_paced_turns",
+    "order": [
+      [
+        "stock",
+        "repair"
+      ],
+      [
+        "repair",
+        "stock"
+      ]
+    ],
+    "process": "fresh_per_block_arm_silence_1s_warmup_cpu_offline_single_numerical_thread_shipped_Moonshine_pool",
+    "stock": "Moonshine_medium_streaming_en_26_11_02_0.1.6_vad_zero_1s_update_gamma232_clock_StreamingAdapter_1s_timeout",
+    "repair": "copy_turn_frames_only_if_enabled_after_completed_native_blank_reset_Silero_v6_512_frames_probability_0.5_four_consecutive_and_peak_0.7_outer_128ms_margin_right_pad_to_2560_boundary_fresh_same_model_stream_30s_update_add_once_stop_once_retime_original_gamma_ticks",
+    "exceptions": "unchanged_decline_on_errors_timeouts_or_alignment_failure_no_partial_or_repeated_retry",
+    "observe": [
+      "initial_text_hash",
+      "interim_pass_count_and_nonempty_flag",
+      "final_complete_line_counts",
+      "route",
+      "alignment_status",
+      "final_hash_with_words",
+      "sample_delivery",
+      "startup",
+      "thread_snapshots",
+      "turn_cpu_wall_endpoint",
+      "worker_cpu_wall_peak_memory",
+      "backlog",
+      "callback_and_arrival_overruns"
+    ],
+    "fallback": "conditional_on_qualifying_SLURP_native_separate_authorization_fresh_paired_workers_same_now_exposed_cohorts_actual_v6_SharedASR_recognition_with_stream_resolve_and_WhisperWordRecognizer_base_en_cpu_int8_align_ctc_false_no_prefetch_numeric_spacing_false_warm_words_on_1s_zero_count_second_transcribes",
+    "limits": [
+      "fixed_endpoint_paced_replay",
+      "no_live_mic_detection_or_output_playback",
+      "no_reference_word_timestamps",
+      "no_artificial_word_clock",
+      "no_production_promotion",
+      "fallback_is_conditional_remeasurement_not_fresh_generalization"
+    ]
+  },
+  "analysis": {
+    "primary": "delivered_lexical_S_D_I_WER_over_64_speech_turns_per_arm_failures_empty_full_deletions",
+    "secondary": "unaligned_text_diagnostic_all_speech_brief_and_regular_report_separate_negative_lexical_outputs_and_token_counts",
+    "normalization": "decode_live_asr_metrics_tokens_gamma_diagnostics_edits",
+    "cost": "all_80_turns_paired_cpu_sum_and_linear_quantile_p50_p95_max_from_last_scheduled_sample_including_tail_to_delivery_nonempty_subset_and_paired_delta_separate",
+    "status": "no_recovery_credit_without_accepted_words_report_errors_and_missing_complete_lines",
+    "decision": "all_safety_gates_sufficient_opportunity_and_all_benefit_gates_within_each_cohort_commands_cannot_rescue_failed_primary",
+    "native_benefit": "at_least_two_distinct_speakers_with_accepted_exact_rescue_and_lower_total_edits",
+    "fallback_benefit": "at_least_two_fewer_positive_fallbacks_at_most_equal_speech_edits_and_strict_improvement_in_CPU_or_edits",
+    "safety": "same_initial_digest_and_nonempty_output_including_word_times_no_new_negative_raw_or_delivered_words_no_lost_exact_request_no_worse_brief_edits_no_callback_overrun_no_timeout_no_drop_or_decoder_error"
+  },
+  "gates": {
+    "minimum_blanks": 3,
+    "minimum_blank_speakers": 2,
+    "minimum_exact_rescue_speakers": 2,
+    "max_cpu_ratio": 1.1,
+    "max_p95_delta_ms": 120,
+    "max_nonempty_p95_delta_ms": 30
+  },
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 202612272057,
+    "method": "percentile_95_paired_WER_repair_minus_stock_resample_speaker_ID_with_replacement_within_block_speech_and_length_groups_descriptive_small_panel_not_independent_sessions"
+  }
+}
