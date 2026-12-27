@@ -24,18 +24,66 @@ ARM = CONFIG["arm"]
 CAP = 1000 * CONFIG["fallback_seconds"]
 
 
-def last_voiced(probabilities):
-    start = 0
-    previous = False
+def voice_steps(probabilities):
+    count = stop = 0
     for i, p in enumerate(probabilities, 1):
         if not 0 <= p <= 1:
             raise ValueError("Invalid probability")
-        previous = p >= (0.35 if previous else 0.5)
-        if previous:
-            start = i
-    if not start or len(probabilities) - start < 7:
+        if p >= (0.35 if stop and i == stop + 1 else 0.5):
+            count += 1
+            stop = i
+        candidate = i - stop == 7 and count >= 4
+        if i - stop == 7:
+            count = 0
+        yield i * 32, stop * 32, candidate
+    if count >= 4:
+        raise ValueError("Incomplete speech block")
+
+
+def last_voiced(probabilities):
+    end = max(
+        (stop for _, stop, candidate in voice_steps(probabilities) if candidate),
+        default=0,
+    )
+    if not end:
         raise ValueError("No closed speech block")
-    return start * 32
+    return end
+
+
+def verify_decisions(probabilities, decisions):
+    stream = iter(decisions)
+    releases = set()
+    pending = None
+    for now, stop, candidate in voice_steps(probabilities):
+        cancel = pending if stop == now else None
+        if cancel is None and not candidate and pending != now:
+            continue
+        record = next(stream, None)
+        if record is None:
+            raise ValueError("Missing live decision")
+        delay = record["wait_ms"] if candidate else None
+        if candidate:
+            if type(delay) is not int or delay < 224 or delay > 3008 or delay % 32:
+                raise ValueError("Invalid quiet interval")
+            pending = stop + delay
+        if cancel is not None:
+            pending = None
+        release = now if pending == now else None
+        if record != {
+            "time_ms": now,
+            "voice_end_ms": stop,
+            "wait_ms": delay,
+            "deadline_ms": pending,
+            "cancelled_ms": cancel,
+            "release_ms": release,
+        }:
+            raise ValueError("Mismatched voice activity or deadline")
+        if release is not None:
+            releases.add(release)
+            pending = None
+    if pending is not None or next(stream, None) is not None:
+        raise ValueError("Incomplete or spurious decisions")
+    return releases
 
 
 def outcome(signal, rate, last_ms, *, valid, barge, endpoints):
@@ -163,9 +211,7 @@ def recount(name, marks, baseline):
             if len(g["vad_and_encoder_ms"]) != mark["n_frames"]:
                 raise ValueError("Lost a VAD callback")
             timings.extend(g["vad_and_encoder_ms"])
-            releases = {
-                t["release_ms"] for t in g["decisions"] if t["release_ms"] is not None
-            }
+            releases = verify_decisions(mark["probabilities"], g["decisions"])
             d.update(
                 releases=len(releases),
                 cancelled=sum(t["cancelled_ms"] is not None for t in g["decisions"]),

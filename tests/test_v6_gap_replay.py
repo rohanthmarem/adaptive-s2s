@@ -46,3 +46,40 @@ def test_cost_denominator_retains_a_missed_clip():
     stats = totals([clean, missing])
     assert stats["clean"] == 1 and stats["miss"] == 1
     assert stats["mean_capped_ms"] == 6510
+
+
+def test_clock_matches_the_minimum_speech_rule_across_internal_gaps():
+    four_voiced = [0.6, 0.4, 0.05, 0.4, 0.6, 0.44]
+    assert last_voiced(four_voiced + [0.0] * 7 + [0.99] * 3 + [0.0] * 7) == 192
+    with pytest.raises(ValueError):
+        last_voiced([0.7] * 3 + [0.0] * 7)
+    with pytest.raises(ValueError):
+        last_voiced([0.7] * 4 + [0.0] * 7 + [0.8] * 4 + [0.0] * 4)
+
+
+def test_paired_clock_rejects_early_commit_and_missing_cancellation():
+    from scripts.v6_gap_replay import verify_decisions
+
+    scores = [0.9] * 5 + [0.01] * 10 + [0.8] * 4 + [0] * 20
+    records = [
+        (384, 160, 352, 512, None, None),
+        (512, 512, None, None, 512, None),
+        (832, 608, 352, 960, None, None),
+        (960, 608, None, 960, None, 960),
+    ]
+    keys = (
+        "time_ms",
+        "voice_end_ms",
+        "wait_ms",
+        "deadline_ms",
+        "cancelled_ms",
+        "release_ms",
+    )
+    series = [dict(zip(keys, row, strict=True)) for row in records]
+    assert verify_decisions(scores, series) == {960}
+    with pytest.raises(ValueError):
+        verify_decisions(scores, [series[0], *series[2:]])
+    with pytest.raises(ValueError):
+        verify_decisions(scores, [*series[:-1], dict(series[-1], time_ms=928)])
+    with pytest.raises(ValueError):
+        verify_decisions(scores, series + series[-1:])
