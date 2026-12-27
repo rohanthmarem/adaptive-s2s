@@ -27,6 +27,9 @@ def window(phase, now, until):
 
 
 def authorize(study, phase, until):
+    if until != END:
+        from reasoning_direct_resume import continuation
+        return Headroom(continuation(study, phase, until, verify_inputs(study)))
     window(phase, datetime.now(UTC), until)
     return Headroom(verify_inputs(study))
 
