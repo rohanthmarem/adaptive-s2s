@@ -1,0 +1,74 @@
+{
+  "prior_lock": "6c2362c644801155cbd73cfd9a74eca3e5dd05e7b52be0860a307aa4c78854ca",
+  "parent": "partial12",
+  "parent_ref": {
+    "job": "7b215852f1294b8db4a92b06f6445b16",
+    "sha": "d6fbe06b6ce97538790ac5ac006641b33698fba95c3a52dc157910f1c2f2c52f"
+  },
+  "input_phases": [
+    "train",
+    "dev"
+  ],
+  "outcome": "auto_labels_NaturalVoices",
+  "paths": [
+    "joint",
+    "serial",
+    "fork"
+  ],
+  "split": {
+    "joint": [
+      0,
+      12
+    ],
+    "serial": [
+      6,
+      12
+    ],
+    "fork": [
+      6,
+      6,
+      6
+    ]
+  },
+  "train": {
+    "seed": 83,
+    "epochs": 5,
+    "batch": 64,
+    "pair_stride": 2,
+    "sort_block_batches": 12,
+    "lr": 3e-05,
+    "pool_lr": 9e-05,
+    "weight_decay": 0.02,
+    "warmup": 0.08,
+    "grad_norm": 2,
+    "objective": {
+      "smooth_l1": 1,
+      "concordance": 0.25,
+      "within_recording": 0.35
+    },
+    "amp": "fp16",
+    "mask_probability": 0.45,
+    "mask_ticks": 5
+  },
+  "selection": "development_mean_document_spearman_VA_first_max",
+  "evaluation": {
+    "primary": [
+      "fork",
+      "serial"
+    ],
+    "also": [
+      "joint",
+      "partial12"
+    ],
+    "minimum": 8,
+    "bootstrap_unit": "recording",
+    "draws": 10000,
+    "repeat_previous_hold": "exploratory_only"
+  },
+  "live_default": false,
+  "references": [
+    "https://lab-msp.com/MSP/publications/Parthasarathy_2017_3.pdf",
+    "https://arxiv.org/abs/2401.02415",
+    "https://arxiv.org/abs/1904.08779"
+  ]
+}
