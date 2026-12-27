@@ -204,6 +204,7 @@ REPLAY_POLICIES = {
     "events": "raw",
     "recent-events": "raw",
     "bundle": "guarded",
+    "separate": "separate",
     "guarded": "guarded",
     "policy": "policy",
     "planner": "planner",
@@ -273,8 +274,9 @@ def options_for(args, arm):
         raise ValueError("Continuous endpoint needs the gamma232 graph")
     if arm not in REPLAY_POLICIES:
         raise ValueError("Unrecognized live replay arm")
-    wants_events = arm in ("events", "recent-events", "bundle")
-    wants_focus = arm in ("focus", "aligned-focus", "bundle")
+    bundle = arm in ("bundle", "separate")
+    wants_events = bundle or arm in ("events", "recent-events")
+    wants_focus = bundle or arm in ("focus", "aligned-focus")
     if wants_events and not args.event_head:
         raise ValueError("An event profile is required")
     if wants_focus and not args.word_focus:
@@ -288,16 +290,16 @@ def options_for(args, arm):
         "affect_encoder": None if arm == "v5" else str(args.encoder),
         "reply_policy": REPLAY_POLICIES[arm],
         "preview_speech": arm == "preview",
-        "use_reasoning": arm in ("reasoning", "bundle"),
+        "use_reasoning": bundle or arm == "reasoning",
         "use_grounding": arm == "grounding",
         "join_unspoken": getattr(args, "join_unspoken", False),
         "local_affect": arm == "local",
         "segmented_affect": arm == "segmented",
-        "recent_affect": arm in ("recent", "recent-events", "bundle"),
+        "recent_affect": bundle or arm in ("recent", "recent-events"),
         "event_head": str(args.event_head) if wants_events else None,
         "word_focus": str(args.word_focus) if wants_focus else None,
         "word_timing": str(args.word_timing)
-        if arm in ("aligned-focus", "bundle") and args.word_timing and not streaming
+        if (bundle or arm == "aligned-focus") and args.word_timing and not streaming
         else None,
         "planner_checkpoint": str(args.check_head) if arm == "check-hidden" else None,
         **ENDPOINTS[args.endpoint],

@@ -27,7 +27,7 @@ FADE_S = 0.03
 BACKCHANNEL_CLIPS = ("Mm-hmm.", "Yeah.", "Right.")
 PLANNER_MODES = {"planner": "fused", "planner-text": "text"}
 PLAIN_ASSISTANT_PROMPTS = (VOICE_PERSONA, VOICE_PERSONA + POLICY_GUIDANCE, VOICE_PERSONA + RANKING_GUIDANCE)
-REPLY_POLICIES = ("raw", "guarded", "policy", *PLANNER_MODES, *CHECK_POLICIES)
+REPLY_POLICIES = ("raw", "guarded", "separate", "policy", *PLANNER_MODES, *CHECK_POLICIES)
 
 __all__ = ["DuplexEngine", "Settings", "Chunk", "Reply", "Result", "is_backchannel", "spoken_text", "generate_reply", "synthesize_with_style"]
 
@@ -243,6 +243,8 @@ def join_user_fragments(turns: list[Turn]) -> list[Turn]:
 
 def prime_reply(llm, settings: Settings, history: list[Turn], partial_user: str = ""):
     turns = prior_turns(settings, history)
+    if settings.reply_policy == "separate":
+        partial_user = "" if RANKING_GUIDANCE in settings.system else partial_user.replace("<|", "< |")
     if settings.join_unspoken:
         turns = join_user_fragments(turns)
         if _unfinished_user(turns):
@@ -289,7 +291,9 @@ def plan_turn(settings: Settings, history: list[Turn], span=None, *, check=None,
         elif plan and plan.action == "unknown":
             plan = ReplyTurn.parse(user.text).plan("plain")
     messages = history
-    if settings.reply_policy != "raw":
+    if settings.reply_policy == "separate":
+        messages = [*previous, *prior_turns(settings, [user])]
+    elif settings.reply_policy != "raw":
         current = user if settings.reply_policy == "guarded" else Turn("user", plan.rendered_text)
         messages = [*previous, current]
     direct = plan.direct_reply if plan and plain_assistant else ""

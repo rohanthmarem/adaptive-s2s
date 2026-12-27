@@ -170,6 +170,7 @@ def test_events_require_bound_profile_before_loading_live_components(monkeypatch
         reply_policy="guarded",
         use_reasoning=True,
     )
+    assert options_for(args, "separate") == dict(full, reply_policy="separate")
     assert options_for(args, "reasoning")["event_head"] is None
     assert options_for(args, "check-text")["reply_policy"] == "check-text"
     with pytest.raises(ValueError):
