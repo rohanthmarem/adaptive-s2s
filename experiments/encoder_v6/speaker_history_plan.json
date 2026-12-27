@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "scope": "secondary_causal_readout_after_mixed_listeners",
+  "datasets": [
+    "cremad",
+    "ravdess",
+    "italian"
+  ],
+  "prior": "previously_seen_benchmarks_no_new_cohort_claim",
+  "arm": [
+    "wide.shared.12",
+    "continued.shared.12",
+    "wide.final.12",
+    "continued.final.12",
+    "wide.shared.8",
+    "continued.shared.8",
+    "mixed.grown",
+    "mixed.matched"
+  ],
+  "seeds": [
+    32677,
+    51701,
+    92531
+  ],
+  "source": [
+    "exits_plan.json",
+    "listener_growth_plan.json",
+    "listener_growth_inputs.json"
+  ],
+  "sequence": {
+    "key": "sha256(salt,corpus,unique_clip_id)",
+    "salts": [
+      71653,
+      77647,
+      6353,
+      92389
+    ],
+    "unit": "one_speaker_in_one_domain",
+    "reset": "speaker_start",
+    "turn_order": "simulated_no_observed_chronology",
+    "memory": "eight_most_recent_completed_turns",
+    "history": 8,
+    "keep": "all_including_first_and_short_sequences",
+    "length_slices": [
+      "first",
+      "second_to_fifth",
+      "sixth_or_later"
+    ],
+    "source_knowledge": "identity_only_to_reset_no_selection_by_text_or_annotation"
+  },
+  "transform": {
+    "scalar": "adjusted=calibrated-strength*sum(previous_residuals)/(4+history_size)",
+    "smoothing": 4,
+    "clip": 2,
+    "center": "logits_minus_class_mean_per_turn",
+    "profiles": "corpus_balanced_dev_mean_and_shrunk_expected_centered_logits_by_predicted_class_pseudocount_16_weighted_dev_examples",
+    "pseudocount": 16,
+    "profile_choices": {
+      "conditional": "subtract_prediction_specific_profile_clip_coordinate_recenter",
+      "unconditional": "subtract_global_profile_clip_coordinate_recenter"
+    },
+    "logits": "calibrated_8_before_calm_merge_or_argmax",
+    "history_features": "unadjusted_estimates_only",
+    "no_word_or_label_or_personal_reference": true
+  },
+  "development": {
+    "sources": "selected_epoch_raw_logits_on_validation_actors_from_sealed_runs",
+    "rule": "per_model_family_and_profile_single_shared_strength_min_equal_domain_ce_over_seeds_and_orders_smallest_on_tie",
+    "strength": [
+      0,
+      0.125,
+      0.25,
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2
+    ],
+    "targets": "listener_distribution",
+    "coverage": 2530
+  },
+  "analysis": {
+    "main": "wide.shared.12.conditional",
+    "compare": [
+      "wide.shared.12.none",
+      "wide.shared.12.foreign",
+      "continued.shared.12.conditional",
+      "mixed.matched.conditional",
+      "wide.shared.12.unconditional"
+    ],
+    "baseline": "none_unchanged_identity",
+    "sham": "foreign_uses_conditional_profile_strength_and_a_different_speaker_history_in_same_domain_matched_length_cyclic_derangement_by_sorted_index_with_donor_offsets_wrapped",
+    "metric": "listener_ce",
+    "aggregate": "per_utterance_average_of_metrics_over_seeds_and_orders_equal_domain_speaker_paired_bootstrap",
+    "repeats": 10000,
+    "seed": 72363,
+    "gate": {
+      "largest_delta": -0.02,
+      "upper_bound": 0,
+      "every_domain_improves": true,
+      "majority_min_delta": -0.01,
+      "foreign_advantage_ci_upper": 0,
+      "capacity_advantage_ci_upper": 0
+    },
+    "stress": "separate_repeat_each_recording_8_times_from_empty_state_without_updating_weights_compare_the_eighth_to_the_first_and_track_plurality_and_majority",
+    "stress_max_ce_penalty": 0.03,
+    "limitations": [
+      "acted_dialogue_simulation",
+      "repetitions_not_independent",
+      "no_known_natural_sequence",
+      "donor_bootstrap_descriptive_only",
+      "class_balance_may_make_earlier_predictions_anti_correlated",
+      "not_a_promotion_test"
+    ]
+  },
+  "publication": [
+    "development_tuning_and_id_hashes",
+    "held_predictions_sealed_before_target_join",
+    "paired_results_and_stress"
+  ],
+  "literature": [
+    "https://arxiv.org/abs/2312.15593",
+    "https://arxiv.org/abs/2309.02418",
+    "https://arxiv.org/abs/2201.07876"
+  ]
+}
