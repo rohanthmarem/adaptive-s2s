@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "benchmark": "ProSem",
+  "scope": "exploratory_reuse_after_previous_held_scores_and_hand_pitch_controls",
+  "base": "prosem_plan.json",
+  "source": [
+    "https://github.com/warnikchow/prosem",
+    "https://arxiv.org/abs/2508.11224",
+    "https://arxiv.org/abs/2507.20091",
+    "https://doi.org/10.3389/fcomm.2026.1833068"
+  ],
+  "protocol": {
+    "split": "single_source_train_dev_other_reader_test_both_directions",
+    "test_per_reader": {
+      "predicates": 39,
+      "phrases": 456,
+      "rows": 1276,
+      "pairs": 1264,
+      "wh_yn": 241,
+      "ids_sha": "5917ed3d4d941f95db9d56270cbf4722eaf6d0fe8e6e34130c797f7d07768bec"
+    },
+    "selection": "epoch_per_source_per_arm_by_ensemble_dev_macro_f1_then_order_then_earliest",
+    "use_prompt_or_class_metadata": false,
+    "model_inputs": "frozen_hidden_equal_time_and_20ms_autocorrelation_pitch",
+    "consumption": "full_turn_at_endpoint",
+    "control_resolution": "whole_phrase_one_prediction_no_paired_membership",
+    "scope": "repeated_predicates_no_new_speaker_claim"
+  },
+  "codec": {
+    "bytes": 64,
+    "slots": 8,
+    "subcodes": 8,
+    "bits_each": 7,
+    "payload_bytes": 56,
+    "checksum_bytes": 8,
+    "original": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "quantizer": "standardized_lloyd_on_source_train_hidden_8x128_seed839_as_prosem",
+    "pitch": [
+      "initial_25_frames",
+      "final_25_frames",
+      "global_voiced_interval",
+      "voiced_time_6_per_interdecile_range_floor_3st"
+    ],
+    "center": "per_region_voiced_median_after_isolated_octave_filter",
+    "minimum": 1,
+    "maximum": 127,
+    "unvoiced": 0,
+    "flat": 64,
+    "semitones_per_step": 0.25,
+    "embedding": "fixed_sin_cos_geometric_8_to_80_semitones_per_half_period",
+    "time_order": "start_to_end_inside_every_pitch_track",
+    "forbidden": [
+      "speaker_history",
+      "label_lookup",
+      "utterance_text",
+      "other_readings"
+    ]
+  },
+  "candidates": {
+    "small_mix": [
+      "small",
+      "mix"
+    ],
+    "small_hidden": [
+      "small",
+      "hidden"
+    ],
+    "pitch": [
+      "small",
+      "pitch"
+    ],
+    "continued_mix": [
+      "continued",
+      "mix"
+    ],
+    "wide_mix": [
+      "wide",
+      "mix"
+    ],
+    "continued_pq": [
+      "continued",
+      "pq"
+    ],
+    "wide_pq": [
+      "wide",
+      "pq"
+    ]
+  },
+  "widths": {
+    "small": 320,
+    "continued": 384,
+    "wide": 768
+  },
+  "baseline": [
+    "hand_selected",
+    "hand_pitch",
+    "small",
+    "wide",
+    "pq",
+    "small_contour"
+  ],
+  "probe": "prosem_plan.probe_same_train_cfg_seeds_epochs_and_readout_except_arm_names",
+  "ablation": "zero_decoded_hidden_or_pitch_half_before_training_and_inference_same_width",
+  "primary": [
+    "small_mix",
+    "pq"
+  ],
+  "secondary": [
+    [
+      "small_mix",
+      "small_hidden"
+    ],
+    [
+      "small_mix",
+      "pitch"
+    ],
+    [
+      "small_mix",
+      "small"
+    ],
+    [
+      "small_mix",
+      "hand_selected"
+    ],
+    [
+      "small_mix",
+      "small_contour"
+    ],
+    [
+      "pitch",
+      "hand_pitch"
+    ],
+    [
+      "wide_mix",
+      "wide_pq"
+    ],
+    [
+      "wide_mix",
+      "wide"
+    ],
+    [
+      "wide_mix",
+      "small_mix"
+    ],
+    [
+      "wide_mix",
+      "continued_mix"
+    ],
+    [
+      "wide_pq",
+      "continued_pq"
+    ],
+    [
+      "small_mix",
+      null
+    ],
+    [
+      "wide_mix",
+      null
+    ]
+  ],
+  "controls": {
+    "exchange": "switch_recordings_within_every_label_distinct_identical_script_pair",
+    "baseline": "prosem_predictions.json",
+    "manual": "independent_policy_implementation"
+  },
+  "endpoint": "both_top1_correct_over_all_2528_same_text_pairs_no_forced_choice",
+  "minimum_gain": 0.05,
+  "criteria": [
+    "primary_lower_bound_positive",
+    "primary_delta_at_least_minimum_gain",
+    "no_direction_reversal",
+    "increment_over_pitch_only_lower_bound_positive_to_credit_learned_features"
+  ],
+  "resampling": "paired_resample_39_predicates_together_both_speakers_percentile_95",
+  "replicates": 10000,
+  "seed": 93101,
+  "tests": "pointwise_exploratory",
+  "seals": [
+    "inputs",
+    "dev",
+    "predictions",
+    "test"
+  ]
+}
