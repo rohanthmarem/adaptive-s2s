@@ -104,3 +104,36 @@ def test_bounded_waveform_conversion_matches_the_single_read(tmp_path):
         with ZipFile(path) as source:
             actual = audio(source, "mono")
         np.testing.assert_array_equal(actual, soxr.resample(x, 44100, 16000))
+
+
+def test_drop_truncated_records_whole_without_dropping_valid_silences():
+    from scripts.v6_rhapsodie_audit import sensitivity
+
+    rows = {
+        "a": {
+            "domain": "spontaneous_dialogue",
+            "coverage": {"outside": 3},
+            "ap": {"strong": {"timing": 0.1, "listeners": 0.9}},
+        },
+        "b": {
+            "domain": "spontaneous_dialogue",
+            "coverage": {"silent": 20},
+            "ap": {"strong": {"timing": 0.5, "listeners": 0.6}},
+        },
+        "c": {
+            "domain": "planned",
+            "coverage": {"silent": 20},
+            "ap": {"strong": {"timing": 0.3, "listeners": 0.7}},
+        },
+    }
+    result = sensitivity(
+        rows, {"a": (314.0, 247.0), "b": (14.0, 14.0), "c": (56.0, 56.0)}
+    )
+    assert result["untruncated"]["recordings"] == 1
+    assert result["untruncated"]["vs_timing"]["listeners"]["delta"] == pytest.approx(
+        0.1
+    )
+    assert result["leave_one_recording_out"]["max"] == pytest.approx(0.8)
+    assert result["leave_one_recording_out"]["min"] == pytest.approx(0.1)
+    with pytest.raises(ValueError):
+        sensitivity(rows, {"a": (314.0, 247.0)})
