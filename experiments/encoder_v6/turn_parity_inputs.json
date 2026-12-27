@@ -1,0 +1,160 @@
+{
+  "dependencies": {
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_prosem_audio.py": "ceac5a2f8a94760941c2d8ebfc24fc334959a4df80f02ff74e871d286bff03ed",
+    "scripts/v6_prosem_slots.py": "38b849dba6a0d595b7472704e205e1ea32199fac454e0b5acd97af5487093176",
+    "scripts/v6_turn_codes.py": "36e41198a54a50efa18d1eb62d725541bde85a490292da5390b8067981caf7a9",
+    "scripts/v6_turn_parity.py": "7bd72679b9cb80350f9dcfb189acee0860748957d7161474224c60e68da652e0",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/turn_codes.py": "b2197ed6e9f3f27a0b80ca24d93893ad89f104f4880c8962111db9a1c6a79294",
+    "src/adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725"
+  },
+  "plan": "543d998d2bcc1752e42f7ca58ab85af273bc81ebfab81d78f06a9b50c2000188",
+  "runtime": {
+    "readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+    "ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644"
+  },
+  "targets": {
+    "FEMALE": {
+      "code_matches": 79737,
+      "codes": 81664,
+      "drift": {
+        "cosine": 0.7710133245771723,
+        "float_reconstruction_error": 0.6358760632385962,
+        "index_agreement": 0.9764033111285266,
+        "packet_agreement": 0.22100313479623823,
+        "reconstruction_error": 0.6358720489239705
+      },
+      "packet_matches": 282,
+      "replay": {
+        "matching_ids": 81664,
+        "total_ids": 81664,
+        "trials": 1276,
+        "unchanged": 1276
+      },
+      "rows": 1276,
+      "sha": "adbb12fe204dc02696c25607d35a3ddf52522bbec040910e45d6d594c32ac101",
+      "source": "MALE",
+      "time": {
+        "1280": {
+          "cpu_ms": {
+            "p50": 22.433,
+            "p95": 34.4995,
+            "sum": 29579.534
+          },
+          "encode_from_resampled_pcm_ms": {
+            "p50": 22.689458000000002,
+            "p95": 37.4184585,
+            "sum": 30446.11443
+          },
+          "endpoint_ms": {
+            "p50": 0.858104,
+            "p95": 1.4883440000000001,
+            "sum": 1071.403575
+          },
+          "pcm_seconds": {
+            "p50": 3.38,
+            "p95": 4.1411875,
+            "sum": 4117.35375
+          }
+        },
+        "512": {
+          "cpu_ms": {
+            "p50": 22.72,
+            "p95": 35.268499999999996,
+            "sum": 29875.729
+          },
+          "encode_from_resampled_pcm_ms": {
+            "p50": 22.9945005,
+            "p95": 38.12946925,
+            "sum": 30851.936584
+          },
+          "endpoint_ms": {
+            "p50": 0.85975,
+            "p95": 1.5125625,
+            "sum": 1069.8356979999999
+          },
+          "pcm_seconds": {
+            "p50": 3.38,
+            "p95": 4.1411875,
+            "sum": 4117.35375
+          }
+        }
+      },
+      "translation_rows": 267,
+      "translation_texts": "42850a4f25c50c536848e0b766b12872f958c4e6429d055bf3aa4566c2e12e25",
+      "vocabulary": "b60e104dc9ceb2ffb088af4684a9ee3f5771084fcb4374499a253b741b7b2544"
+    },
+    "MALE": {
+      "code_matches": 80364,
+      "codes": 81664,
+      "drift": {
+        "cosine": 0.8828777369421758,
+        "float_reconstruction_error": 0.47088712288154094,
+        "index_agreement": 0.9840811128526645,
+        "packet_agreement": 0.3605015673981191,
+        "reconstruction_error": 0.4709122613999748
+      },
+      "packet_matches": 460,
+      "replay": {
+        "matching_ids": 81664,
+        "total_ids": 81664,
+        "trials": 1276,
+        "unchanged": 1276
+      },
+      "rows": 1276,
+      "sha": "f70f4e91b8f1470ebc56e896c63b8956347fefbdd9c1a385f872be5570c81945",
+      "source": "FEMALE",
+      "time": {
+        "1280": {
+          "cpu_ms": {
+            "p50": 29.924500000000002,
+            "p95": 50.20175,
+            "sum": 40787.657
+          },
+          "encode_from_resampled_pcm_ms": {
+            "p50": 30.4063125,
+            "p95": 55.82168775,
+            "sum": 42692.981656
+          },
+          "endpoint_ms": {
+            "p50": 0.941417,
+            "p95": 1.708333,
+            "sum": 1226.7817850000001
+          },
+          "pcm_seconds": {
+            "p50": 4.1,
+            "p95": 4.742125,
+            "sum": 5200.3610625
+          }
+        },
+        "512": {
+          "cpu_ms": {
+            "p50": 29.990000000000002,
+            "p95": 52.941,
+            "sum": 41642.577
+          },
+          "encode_from_resampled_pcm_ms": {
+            "p50": 30.526708,
+            "p95": 60.67947975,
+            "sum": 43725.21462700001
+          },
+          "endpoint_ms": {
+            "p50": 0.9401875,
+            "p95": 1.7437915,
+            "sum": 1250.06071
+          },
+          "pcm_seconds": {
+            "p50": 4.1,
+            "p95": 4.742125,
+            "sum": 5200.3610625
+          }
+        }
+      },
+      "translation_rows": 267,
+      "translation_texts": "42850a4f25c50c536848e0b766b12872f958c4e6429d055bf3aa4566c2e12e25",
+      "vocabulary": "d0689ae69b099c41f3cd3b8ef6a1befe6472d1cb292fde55f9579a27bd195355"
+    }
+  }
+}
