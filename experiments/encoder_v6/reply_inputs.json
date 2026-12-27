@@ -1,0 +1,273 @@
+{
+  "dependencies": {
+    "scripts/v6_continuous_data.py": "0bea980a1bfdb332d0bcc52ea01d261ce108a94327c2cf6906936892ab818fac",
+    "scripts/v6_detroit_cache.py": "5d12a4ecbab7c1d478a85c6cbd565808d87e5f4a1f6dd8ecdc7272b9248adbc7",
+    "scripts/v6_map_audio.py": "d6f56c02e8c84f2f4bd5fa8dea60d0695c6e9b62800af2f055168cd9a1d58f43",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_prosem_audio.py": "ceac5a2f8a94760941c2d8ebfc24fc334959a4df80f02ff74e871d286bff03ed",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/v6_prosem_slots.py": "38b849dba6a0d595b7472704e205e1ea32199fac454e0b5acd97af5487093176",
+    "scripts/v6_reply_corpus.py": "37cf482ee219b3b76849b09136def2e4b8d9c398789e69224a88cfeee5dc9c9d",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_transfer_data.py": "f3ec31bd590e643cf869830d0fbde4108c107c0d729beedfd17324e5b6a7e2b0",
+    "scripts/v6_translate_data.py": "6383adcb67c0a67aafe2e44c95250482c636c919ed228bff0ab284ad4ebf64b8",
+    "scripts/v6_width_transfer.py": "6082ed988bd2b962b0d6776a0253bb2d3426c61ba4650f8b87ff39cb33359b30",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "src/adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1"
+  },
+  "design": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+  "encoders": {
+    "continued": "dfbbd5357cf632812404b492ac68b6f99decf0d9472fe936cc8461fffa6b3fb8",
+    "small": "8e2e1a2c3edbdb8a0a3a69326cec470dfa954f18fe44094836fd92e4fd0172d3",
+    "wide": "d4dafba668384029b396a92a56727b198f8f406f56fd63c591d42a812e5f733b"
+  },
+  "folds": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+  "inputs": {
+    "test": {
+      "data": {
+        "continued": {
+          "file": "test_continued.npz",
+          "sha": "b057722a817b4247db4b98a188af1ba098751f7857e61c570241e6c2e12ada8a",
+          "shape": {
+            "continued": [
+              110,
+              13,
+              388
+            ]
+          }
+        },
+        "fixed": {
+          "file": "test_fixed.npz",
+          "sha": "17a4c746c8649139d390764f2bb67eb5080263fca38623aba8794fab287ea209",
+          "shape": {
+            "fixed": [
+              110,
+              8,
+              324
+            ]
+          }
+        },
+        "language": {
+          "file": "test_language.npz",
+          "sha": "f24b7b6aa3507e7fa18660bf1efd6ee6916c9dfb0efbf53d70d926aec2859dda",
+          "shape": {
+            "audio": [
+              110,
+              122
+            ],
+            "candidates": [
+              110,
+              5,
+              20
+            ],
+            "fixed_audio": [
+              110,
+              117
+            ],
+            "text": [
+              110,
+              107
+            ]
+          }
+        },
+        "small": {
+          "file": "test_small.npz",
+          "sha": "5fcf0f6b391ad75c2f2325aadc2dcfe464e4a9aa5c734c5adcf6a2ddf8b7cc1d",
+          "shape": {
+            "small": [
+              110,
+              13,
+              324
+            ]
+          }
+        },
+        "wide": {
+          "file": "test_wide.npz",
+          "sha": "b7f94a9f9fefe9c6e497351f300c6b5f42d6e5388de3b01f29f1c0435e0ad1ac",
+          "shape": {
+            "wide": [
+              110,
+              13,
+              772
+            ]
+          }
+        }
+      },
+      "order": "0a848c3214cff2c9dee24e0feb89c4753d9b01deaac396d93a8b212edb416fde",
+      "pcm_order": "025f533e85b336330e423289b0e50144010d07f4b2aa0ab4a4545def212145e4",
+      "slots": 905,
+      "total_ticks": 3433
+    },
+    "train": {
+      "data": {
+        "continued": {
+          "file": "train_continued.npz",
+          "sha": "2abf5afb53b6cebeb52b4bd30c6ce9ec8bff74fd9bbfa6705ca01ba9a353d3cb",
+          "shape": {
+            "continued": [
+              647,
+              13,
+              388
+            ]
+          }
+        },
+        "fixed": {
+          "file": "train_fixed.npz",
+          "sha": "822d3a547440e9f91ed20eee6a07228154d32fbd8a3fb4ce71fc6be007cb49c7",
+          "shape": {
+            "fixed": [
+              647,
+              8,
+              324
+            ]
+          }
+        },
+        "language": {
+          "file": "train_language.npz",
+          "sha": "8e7cb8899f990644e5833f92d684603f58f87a7b991a3a3efb7ca9474425a202",
+          "shape": {
+            "audio": [
+              647,
+              123
+            ],
+            "fixed_audio": [
+              647,
+              119
+            ],
+            "pairs": [
+              405,
+              2
+            ],
+            "target": [
+              647,
+              26
+            ],
+            "text": [
+              647,
+              109
+            ]
+          }
+        },
+        "small": {
+          "file": "train_small.npz",
+          "sha": "25029444fb17978ec308d37ca0679ec4592afc95c69d96bcd3db5f9bbc48eb2f",
+          "shape": {
+            "small": [
+              647,
+              13,
+              324
+            ]
+          }
+        },
+        "wide": {
+          "file": "train_wide.npz",
+          "sha": "a0ddc47e23017b50cf123e1da1ab9be434fd97548f5a570451510da4494b44c4",
+          "shape": {
+            "wide": [
+              647,
+              13,
+              772
+            ]
+          }
+        }
+      },
+      "order": "1d458c0ba8872f171606f77187f1b8b93be0fa43d17634cf56d50942696059ea",
+      "pcm_order": "9a8a8f4331f5f219ef9c293e79eb481dea031ec650e57da614d45837b7839108",
+      "slots": 5196,
+      "total_ticks": 19798
+    },
+    "val": {
+      "data": {
+        "continued": {
+          "file": "val_continued.npz",
+          "sha": "ecd031e3f6ac4bfb0d96c8eed0afbd4c0b7c4c83a4f6832b2bdf604d5cc5fb96",
+          "shape": {
+            "continued": [
+              50,
+              10,
+              388
+            ]
+          }
+        },
+        "fixed": {
+          "file": "val_fixed.npz",
+          "sha": "63f6ad38e929a431f81eff23f91510eb2b36d93c9ad4c002c3aa06708e5500ce",
+          "shape": {
+            "fixed": [
+              50,
+              8,
+              324
+            ]
+          }
+        },
+        "language": {
+          "file": "val_language.npz",
+          "sha": "96ea6e777c2195ce2901c63406c0b5cb7e00aa6cee0dd19e766f0b1fd35fd83a",
+          "shape": {
+            "audio": [
+              50,
+              118
+            ],
+            "fixed_audio": [
+              50,
+              116
+            ],
+            "pairs": [
+              30,
+              2
+            ],
+            "target": [
+              50,
+              18
+            ],
+            "text": [
+              50,
+              106
+            ]
+          }
+        },
+        "small": {
+          "file": "val_small.npz",
+          "sha": "28dec6e5f24749632b334adf6e7c186e8ad9b4f8da4d2411c96598b0b9996df4",
+          "shape": {
+            "small": [
+              50,
+              10,
+              324
+            ]
+          }
+        },
+        "wide": {
+          "file": "val_wide.npz",
+          "sha": "e29daaee0113bb9ed0ef3ba4bc089453ca8da22788a26a5b014955296686518d",
+          "shape": {
+            "wide": [
+              50,
+              10,
+              772
+            ]
+          }
+        }
+      },
+      "order": "263700c1565a116ca7300da8aa43e4a5aca6a04c929eda5b85ef3076c6e7fdb8",
+      "pcm_order": "f6b47adc68681f5e09ef7631f763bc8558b8e7e46497b1e793cc3342165c0cba",
+      "slots": 393,
+      "total_ticks": 1491
+    }
+  },
+  "stops": [
+    248046,
+    248044
+  ],
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  }
+}
