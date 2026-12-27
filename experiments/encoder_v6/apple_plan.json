@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "cohort": {
+    "corpus": "ProSem",
+    "split": "recorded_translation_dev",
+    "recordings": 8,
+    "phrases": 2,
+    "speakers": 2,
+    "controls": [
+      "audio",
+      "swapped",
+      "zero",
+      "text"
+    ],
+    "reference": "previously_sealed_torch_recorded_dev_decisions",
+    "candidate": "mlx_lm",
+    "unit": "one_complete_serial_call_per_recording_and_control",
+    "task": "generate_english_translation_from_checked_korean_asr_and_optional_64_byte_prefix"
+  },
+  "weights": {
+    "checkpoint": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weights": "same_verified_original_shard",
+    "torch": "float16_sdpa",
+    "mlx": "0.33.0",
+    "mlx_lm": "0.32.2",
+    "mode": "native_audio_embeddings_no_plain_text_proxy",
+    "lm_head": "last_token_only",
+    "cache": "new_per_call",
+    "torch_threads": 2,
+    "mlx_precision": "float16_except_A_log_float32"
+  },
+  "protocol": {
+    "order": [
+      "torch",
+      "mlx",
+      "mlx",
+      "torch"
+    ],
+    "reverse": [
+      false,
+      false,
+      true,
+      true
+    ],
+    "warmup": "one_generation_before_timed_rows_using_first_audio_prompt",
+    "first": "replay_one_token_per_prompt_with_independent_cache_before_full_generation",
+    "full": "wall_seconds_to_greedy_stop_or_32_token_limit_including_soft_injection_and_sync",
+    "excluded": [
+      "language_model_initialization",
+      "whisper",
+      "speech_encoder",
+      "tokenization",
+      "synthesis"
+    ],
+    "cpu": "process_time_full_generation_only",
+    "synchronize": "read_tokens_to_host_before_clock_stops",
+    "assets": "recheck_pinned_assets_before_each_block",
+    "repeatability": [
+      "same_first_token_single_and_full",
+      "same_ids_within_backend_across_orders",
+      "torch_reproduces_previous_decoded_dev_text_count_stop"
+    ]
+  },
+  "report": {
+    "timing": "median_of_item_means_over_orders",
+    "time_samples": [
+      "all_prompts",
+      "only_matching_ids"
+    ],
+    "accuracy": [
+      "identical_full_token_ids",
+      "identical_first_token",
+      "matching_stop",
+      "matching_text",
+      "token_prefix_fraction"
+    ],
+    "gate": {
+      "paired_full_ratio_below": 0.6,
+      "min_identical_ids": 0.95,
+      "max_new_unfinished": 0,
+      "stable": true,
+      "scope": "optional_development_backend_only_no_default_change"
+    },
+    "generalization": "no_blind_test_or_native_speech_quality_claim"
+  }
+}
