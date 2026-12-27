@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "purpose": "offline_synthetic_darwin_libcxx_fifo_only",
+  "start_utc": "2026-12-27T20:12:30Z",
+  "end_utc": "2026-12-27T20:19:30Z",
+  "command": ".venv/bin/python -B -S scripts/reasoning_direct_fifo_guard.py",
+  "granted": [
+    "synthetic_prefix_unit_checks",
+    "synthetic_framing_unit_checks",
+    "isolated_echo_compile_and_fifo"
+  ],
+  "excluded": [
+    "weights",
+    "model",
+    "inference",
+    "journal",
+    "answers",
+    "real_prompts",
+    "media",
+    "GPU",
+    "network",
+    "server",
+    "colab",
+    "production_change"
+  ],
+  "limits": {
+    "combined_mib": 450,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "pressure": 1,
+    "available_gib": 8,
+    "free_swap_mib": 850,
+    "file_backed_gib": 5,
+    "stable_s": 5,
+    "wall_s": 75
+  },
+  "measurement": {
+    "combined": "sum_max_current_RSS_current_physical_peak_physical_for_guard_and_worker_process_group",
+    "monitor_interval_s": 0.025,
+    "available": "free_inactive_purgeable",
+    "backing": "file_backed_pages_only",
+    "echo_seconds": "FIFO_write_to_integer_echo_only",
+    "quantile": "nearest_rank"
+  },
+  "reader": {
+    "native_sections": [
+      "constants",
+      "require",
+      "Request",
+      "ifstream_ofstream",
+      "ws_peek_loop"
+    ],
+    "placeholder_type": "int32_t",
+    "instead_of_decoder": "echo_all_integer_fields_in_order",
+    "compiler": [
+      "/usr/bin/clang++",
+      "-std=c++17",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "compile_timeout_s": 25,
+    "handshake_timeout_s": 2
+  },
+  "control": {
+    "regular_file": {
+      "one_session": 96,
+      "all_fields_exact": true,
+      "exit": 0
+    },
+    "unframed": {
+      "link": "Link",
+      "fields": [
+        "index",
+        "direct",
+        "prefix",
+        "count",
+        "token_ids"
+      ],
+      "ready_byte": "LF",
+      "input_tokens": 103,
+      "prefix_tokens": 47,
+      "direct": true,
+      "timeout_s": 16,
+      "pending_bytes_at_stop": 0,
+      "exit": -9,
+      "replies": 0
+    },
+    "independent_eof": {
+      "silence_s": 0.5,
+      "pending_bytes": 0,
+      "reply_after_close": 1,
+      "all_fields_exact": true,
+      "exit": 0
+    },
+    "threshold_test": {
+      "initial_bytes_with_handshake": 4096,
+      "following_bytes": 4092,
+      "silence_one_byte_short_s": 0.15,
+      "append": "one_ASCII_space",
+      "require_exact_reply_both": true
+    },
+    "on_control_disagreement": "stop_before_candidate"
+  },
+  "candidate": {
+    "link": "FramedLink",
+    "only_change": "append_ASCII_spaces_to_next_input_fill_boundary",
+    "source_integer_identity": true,
+    "packet_clock_reused": true,
+    "single_outstanding": true,
+    "synthetic_requests_per_connection": 96,
+    "synthetic_token_counts": [
+      103,
+      140,
+      167,
+      63,
+      6,
+      179,
+      256,
+      109
+    ],
+    "conditioned_and_native": true,
+    "normal_write": "single",
+    "second_connection": "fragmented_writes",
+    "boundary_lengths_including_leading_space": [
+      4094,
+      4095,
+      4096,
+      4097,
+      8193
+    ],
+    "sixth_packet_extra_trailing_spaces": 37,
+    "next_packet_accounts_for_overshoot": true,
+    "all_fields_exact": true,
+    "no_duplicate_answers": true,
+    "clean_shutdown_both": true,
+    "stopped_reader": {
+      "signal": "SIGSTOP",
+      "link_deadline_s": 16,
+      "exit": -9,
+      "replies": 0
+    },
+    "on_disagreement": "no_production_recommendation"
+  },
+  "synthetic_unit_tests": 12,
+  "prior_audit_sha256": "3582d9bbf9c15aa8ca8b7977a1041f3d63cb024444a083e5640d2942fdac9ad5",
+  "production_authorized": false,
+  "sources": {
+    "scripts/decode_native.cpp": "4f36fff9609ffe5de074a4804c24975870c412dc654b86df8a38e16f75ff7bad",
+    "scripts/decode_native_gate.hpp": "d9013e067f2787bb43713714787125f60330c274aebda2447b79657b57b14236",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/reasoning_direct_fifo.py": "1e62efdeaf6f3c3673dbb31dd8fb23fa0582c3c2cda2af7a215f8d69d371e80f",
+    "scripts/reasoning_direct_fifo_guard.py": "51d912ba1542484a85e02cfdd228cfab2c63955b3b886c9a784131f45ea3001b",
+    "scripts/reasoning_direct_fifo_probe.py": "dd1f14e2492fd0b17deadbfbda6a979b8d420ed3a76b12f1acba8de31858b245",
+    "scripts/reasoning_direct_forward.py": "6ce4daa9ac89cad893419dd94b0c3a7611be571901d0e211057ec1cb53c2f53d",
+    "scripts/reasoning_direct_native.py": "d76399c0ee1a3c7569fe941d577d6d9662be6c0fc55046bb35d74a9ad892052f",
+    "scripts/reasoning_direct_records.py": "5705d6c1adbcb7ffdf1f956b34c63612c20f56164568ab8af6bc62b9e579622f",
+    "scripts/reasoning_direct_resume.py": "fefc63e6b5b6d344a24f06c0970956f1ba2020d1c58c78737231b26e4e4ba737",
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "tests/test_reasoning_direct_fifo.py": "857991dec7aee5f7a95c27397901c393998b4d78b9f82a8d259ea12268208942",
+    "tests/test_reasoning_direct_forward.py": "ca5854c0bc02e26dc08595cd9ffdd23d4807fd149712b6c0bfde75cf10c6d4f6"
+  }
+}
