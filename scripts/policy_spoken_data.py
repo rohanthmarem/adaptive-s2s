@@ -62,7 +62,7 @@ def acquire(folder, files, download=False):
 def parquet(region):
     import pyarrow.parquet as pq
 
-    return pq.ParquetFile(DATA / f"{region}-00000-of-00001.parquet")
+    return pq.ParquetFile(DATA / f"{region}-00000-of-00001.parquet", buffer_size=65536)
 
 
 def metadata():
@@ -178,7 +178,7 @@ def recordings(panel):
     for region in REGIONS:
         offset = 0
         with parquet(region) as table:
-            for batch in table.iter_batches(batch_size=8, columns=["audio.bytes"], use_threads=False):
+            for batch in table.iter_batches(batch_size=1, columns=["audio.bytes"], use_threads=False):
                 for i, audio in enumerate(batch.column(0), start=offset):
                     if i in wanted:
                         yield f"{i}/{region}", audio["bytes"].as_py()
