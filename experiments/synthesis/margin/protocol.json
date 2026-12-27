@@ -1,0 +1,243 @@
+{
+  "archived_development": {
+    "all": {
+      "calls": 60,
+      "discarded_fraction": 0.30651643192488265,
+      "discarded_samples": 914032,
+      "in_sample_support_breaches": 0,
+      "pre_vocoder_wall_fraction": 0.2612474838663686,
+      "proposed_removed_fraction": 0.16901408450704225,
+      "proposed_removed_frames": 1680,
+      "raw_frames": 9940
+    },
+    "confirmed": 59,
+    "extra_sentence_calls": 1,
+    "first": {
+      "calls": 31,
+      "discarded_fraction": 0.34537785588752196,
+      "discarded_samples": 471648,
+      "in_sample_support_breaches": 0,
+      "pre_vocoder_wall_fraction": 0.28795461268009936,
+      "proposed_removed_fraction": 0.20650263620386644,
+      "proposed_removed_frames": 940,
+      "raw_frames": 4552
+    },
+    "metadata_sha256": "745dd6bb081d348bacf002f89a2c32434d348cb0bf3a21bc143516904d1b7150",
+    "path": "out/synthesis/streaming/development4/full",
+    "rendered": 59,
+    "role": "design_only_no_assets"
+  },
+  "arms": {
+    "compensated": "crop_plus_virtual_silent_context_moments",
+    "crop": "duration_bounded_compaction",
+    "development": [
+      "accelerate",
+      "fused",
+      "whole",
+      "crop",
+      "compensated"
+    ],
+    "reserved": [
+      "accelerate",
+      "fused",
+      "development_selection"
+    ],
+    "selection_order_placeholder": "crop",
+    "whole": "uncropped_split_with_fused_normalization"
+  },
+  "assets": {
+    "control": {
+      "kokoro.onnx": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+      "synthesis.dylib": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f"
+    },
+    "full_context": {
+      "utterance.onnx": "0ee28dbbda44275cdf9a865623122bae2c1e71c32156e53b00e1c753429b8c5f",
+      "vocoder.onnx": "96fe493a3cf4b333ec5cea79aea0e2f161ba782a51c1df1f1fcf69fb195bd2a7"
+    },
+    "previous_fused_graph": "24f6dbe6ca9365cf81f977c8c7258d839b3e4e1d69b16de45218f501ec11a93b",
+    "previous_reserved": "1b326f28eaded31522d626a1e0d817f6186f31e5141f8fc5eadef5200f926faf",
+    "voices": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+    "whisper_model": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+    "whisper_revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c"
+  },
+  "audit": {
+    "active_threshold_dbfs": -45,
+    "asr": "offline_Whisper_base_en_int8_beam5_per_unique_waveform_on_joined_returned_phrases",
+    "asr_units": "lowercase_english_words_apostrophes_removed_digits_zero_to_twenty_as_words",
+    "blind": "seal_all_worker_records_before_reading_full_control_pcm_or_transcribing",
+    "crops_from": "candidate_duration_and_terminal_token_only_no_reference_audio",
+    "drift": "unshifted_full_clock_multiresolution_spectral_convergence_20_40ms_and_10ms_envelope",
+    "duplicates": "require_exact_repeated_pcm_across_cold_and_steady_no_inference_cache",
+    "edge_recall": "first_and_last_word_per_original_sentence_or_phrase_from_whole_turn_alignment",
+    "human_preference": false,
+    "pitch": "voiced_normalized_autocorrelation_50_to_450Hz",
+    "proposed_and_applied": true,
+    "support": "omitted_samples_including_fade_inside_full_reference_trim"
+  },
+  "cpu": {
+    "asr": 1,
+    "blas": 1,
+    "combined_mib": 900,
+    "intra_op": 4,
+    "provider": "CPUExecutionProvider",
+    "single_resident_arm": true,
+    "spinning": false
+  },
+  "decision": {
+    "candidate_gate": "waveform_and_word_error_limits_then_faster_steady_first_and_cpu_than_both_controls",
+    "control_gate": "accelerate_fused_bit_identity_and_no_crop_sham_raw_snr_ge_75dB",
+    "exclusions": "none",
+    "live_promotion": false,
+    "none_eligible": "stop_before_reserved",
+    "rank": "lowest_p95_spectral_distance_then_lower_cpu_then_declared_order",
+    "reserved": "all_thresholds_plus_first_and_cpu_upper_ratio_below_one_and_point_gains_both_orders_every_stratum",
+    "timing_controls": [
+      "accelerate",
+      "fused"
+    ],
+    "timings": {
+      "accelerate": {
+        "cold_ms": 1.08,
+        "cpu_ms": 0.88,
+        "first_audible_ms": 0.9,
+        "first_ms": 0.85,
+        "full_ms": 0.9
+      },
+      "fused": {
+        "cold_ms": 1.08,
+        "cpu_ms": 0.9,
+        "first_audible_ms": 0.94,
+        "first_ms": 0.92,
+        "full_ms": 0.94
+      }
+    },
+    "waveform": {
+      "added_overrange_clips": 0,
+      "changed_recoveries": 0,
+      "lost_reference_samples": 0,
+      "max_boundary_shift_ms": 125,
+      "max_interrupt_ms": 50,
+      "max_interrupt_overhead_ms": 15,
+      "median_spectral_distance": 0.18,
+      "nonfinite_fallbacks": 0,
+      "p95_active_mismatch": 0.05,
+      "p95_added_pause_ms": 40,
+      "p95_boundary_shift_ms": 60,
+      "p95_median_level_error_db": 1.5,
+      "p95_median_pitch_error_cents": 40,
+      "p95_spectral_distance": 0.35,
+      "p95_trimmed_length_change_ms": 65,
+      "stale_samples": 0
+    },
+    "word_error": {
+      "development": {
+        "extra_edge_misses": 1,
+        "extra_errors_per_word": 0.025
+      },
+      "reserved": {
+        "extra_edge_misses": 2,
+        "extra_errors_per_word": 0.015,
+        "upper_extra_errors_per_word": 0.03
+      }
+    }
+  },
+  "design": {
+    "bootstrap_draws": 8192,
+    "bootstrap_seed": 137921,
+    "cold": "fresh_process_launch_through_first_actual_reply_publication_os_cache_warm",
+    "cold_cpu_ms": "total_process_cpu_at_first_publication_including_initialization",
+    "cold_ms": "launch_to_first_pcm",
+    "cpu_ms": "process_cpu_dispatch_to_finish_including_fallback",
+    "events": "actual_onnx_run_then_cancel_and_recover",
+    "first_audible_ms": "first_ms_plus_first_active_10ms_frame",
+    "first_ms": "first_nonempty_phrase_callback_minus_dispatch",
+    "full_ms": "final_callback_minus_dispatch",
+    "interruption_input_sha256": "f67411ec124563aaf0ff09433d7253d5294f56b9816a3c215810942c8e2b0e49",
+    "interruption_ms": [
+      5,
+      45,
+      115,
+      260
+    ],
+    "orders": "balanced_rotating_arms_reversed_in_pairs",
+    "ratio": "sum_candidate_div_sum_control",
+    "recovery_sha256": "8793d140864be3dde3a20f3272f31f1b2eacf24cdc304e510a5d1d549b52bb0e",
+    "separate_retry_diagnostic": "single_forced_full_rerender_and_10ms_interruption_inside_second_vocoder",
+    "steady": "three_turns_after_one_actual_cold_reply_no_ready_or_discarded_warmups",
+    "uncertainty": "percentile_95_resample_trios_with_all_repeats"
+  },
+  "intervention": {
+    "compensation": "two_frame_band_one_frame_inward_representing_each_omitted_side_in_adain_statistics",
+    "cosine_ramp_samples": 120,
+    "edge_peak": 0.01,
+    "edge_rms": 0.0025,
+    "edge_samples": 300,
+    "fallback": "rerender_complete_vocoder_on_any_edge_risk_including_cost",
+    "intact": [
+      "text",
+      "tokens",
+      "style",
+      "speed",
+      "duration",
+      "prosody",
+      "harmonic_source",
+      "raw_sample_clock"
+    ],
+    "maximum_head_frames": 22,
+    "maximum_tail_frames": 16,
+    "minimum_frames": 48,
+    "nonfinite": true,
+    "overrange": 1.0,
+    "protected_leading_pad_frames": 18,
+    "tail_basis": "final_punctuation_duration_excluding_eos",
+    "terminal_tokens": ".,!?:;"
+  },
+  "material": {
+    "device_playback": false,
+    "first": "single_committed_reply_all_phrases_available_at_dispatch",
+    "model_frame_samples": 300,
+    "panels": {
+      "development": {
+        "cold_trials_per_arm": 10,
+        "input_sha256": "598573dce913157e627341c4d789001abc9561fc40ad4327c77427a348470e6b",
+        "repeats": 2,
+        "replies": 15,
+        "schedule_sha256": "ebed45662d30f8755574db7367bfbaad8e899d40c079024e83e4323199a04479",
+        "steady_trials_per_arm": 30,
+        "trios": 5,
+        "unique_phrases": 21
+      },
+      "reserved": {
+        "cold_trials_per_arm": 72,
+        "input_sha256": "595846b7cf024dee56a0eea9c0aa6a7fb1dc7ac79e1ba1f1ad65a892b0d97e42",
+        "repeats": 6,
+        "replies": 36,
+        "schedule_sha256": "55efa1e012614f5da1b7c9482f409573e6cb6786ddc9962030001bcfd2786e5d",
+        "steady_trials_per_arm": 216,
+        "trios": 12,
+        "unique_phrases": 51
+      }
+    },
+    "responses_cached": false,
+    "sample_rate": 24000,
+    "source": "disjoint_synthetic_turns",
+    "speed": "StyleDirective_speed_with_default_Kokoro_calibration_in_isolated_home_exact_input_hash_match",
+    "strata": [
+      "short",
+      "statement",
+      "multi"
+    ],
+    "trim": "unchanged_kokoro_trim_60dB_2048_512"
+  },
+  "sources": {
+    "adain": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L16-L26",
+    "asr": "https://arxiv.org/abs/2212.04356",
+    "duration": "https://github.com/hexgrad/kokoro/blob/main/kokoro/model.py#L100-L112",
+    "inference": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/__init__.py#L213-L233",
+    "listening_limits": "https://www.isca-archive.org/interspeech_2017/rosenberg17_interspeech.html",
+    "multiresolution_spectrum": "https://arxiv.org/abs/1910.11480",
+    "trim": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/trim.py#L194-L259",
+    "vocoder": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L275-L306"
+  },
+  "version": 1
+}
