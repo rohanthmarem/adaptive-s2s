@@ -7,13 +7,22 @@ import torch
 from e2v_features import digest
 from v6_data import aligned
 from v6_event_probe import Panel
-from v6_local_events import WORK, aligned as align_panel
+from v6_local_events import WORK
+from v6_local_events import aligned as align_panel
 from v6_tone_balance import PROTOCOL as BALANCE
-from v6_tone_codes import DELAY, PROTOCOL as CODES, actor_states, train_heads
-from v6_tone_decode import PROTOCOL as DECODE, SPEC, code_features, conversation, fit, label_targets, posterior
+from v6_tone_codes import DELAY, actor_states, train_heads
+from v6_tone_codes import PROTOCOL as CODES
+from v6_tone_decode import PROTOCOL as DECODE
+from v6_tone_decode import (
+    SPEC,
+    code_features,
+    conversation,
+    fit,
+    label_targets,
+    posterior,
+)
 
 from adaptive_s2s.affect_runtime import AffectRuntime
-
 
 SHARE = 0.125
 
@@ -37,7 +46,7 @@ def coefficients(x, labels, weights, teacher, ami, natural):
 @torch.inference_mode()
 def pack(path, out):
     torch.set_num_threads(1)
-    rows, frames, _ = aligned()
+    rows, frames = aligned()[:2]
     ix = train_indices(rows)
     rows = [rows[i] for i in ix]
     states, counts = actor_states(rows, frames, ix, path)

@@ -79,3 +79,12 @@ def test_small_batches_preserve_train_rows_and_exact_sample_with_ragged_lengths(
         reference(ami.flatten(0, 1), np.random.default_rng(183)),
         tone.sample_ticks(ami, np.random.default_rng(183)),
     )
+
+
+def test_project_each_domain_before_merging_without_reordering_ticks(tone):
+    rng = np.random.default_rng(818)
+    weight = rng.normal(size=(14, 384)).astype(np.float32)
+    bias = rng.normal(size=14).astype(np.float32)
+    domains = [rng.normal(size=(64, 384)).astype(np.float32) for _ in range(3)]
+    expected = np.concatenate(domains) @ weight.T + bias
+    np.testing.assert_allclose(tone.project_samples(weight, bias, iter(domains)), expected, atol=1e-5, rtol=1e-5)

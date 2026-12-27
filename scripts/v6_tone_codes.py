@@ -48,8 +48,12 @@ def histogram(ids, counts, size, delay):
     return result / valid.sum(1)[:, None]
 
 
+def project_samples(weight, bias, samples):
+    return np.concatenate([sample @ weight.T for sample in samples]) + bias
+
+
 def learn(weight, bias, samples):
-    data = np.concatenate(samples) @ weight.T + bias
+    data = project_samples(weight, bias, samples)
     scale = np.maximum(data.std(0), 1e-4)
     kmeans = MiniBatchKMeans(n_clusters=SPEC["centers"], batch_size=2048, max_iter=35,
                              n_init=3, random_state=SPEC["seed"])
@@ -87,14 +91,18 @@ def train_heads(rows, hidden, lengths, train, ami, words, remove):
     rng = np.random.default_rng(SPEC["seed"])
     train_rows = [rows[i] for i in train]
     means = actor_means(hidden, lengths, train)
-    samples = [sample_ticks(ami, rng)]
-    for corpus in SPEC["classes"]:
-        index = train[np.array([r["corpus"] == corpus for r in train_rows])]
-        samples.append(sample_actors(hidden, lengths, index, rng))
     weight, bias = directions(train_rows, means)
+
+    def domains():
+        yield sample_ticks(ami, rng)
+        for corpus in SPEC["classes"]:
+            index = train[np.array([r["corpus"] == corpus for r in train_rows])]
+            yield sample_actors(hidden, lengths, index, rng)
+
     if not remove:
-        yield "", learn(weight, bias, samples)
+        yield "", learn(weight, bias, domains())
         return
+    samples = list(domains())
     from v6_lexical_removal import PROTOCOL as REMOVAL
     from v6_lexical_removal import ablate
 
