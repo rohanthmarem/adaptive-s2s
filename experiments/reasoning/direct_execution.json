@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "recorded_utc": "2026-12-27T14:48:34Z",
+  "phase": "operational_lock_before_corpus_access_and_tests",
+  "plan_sha256": "021c52164603dc1d68ef05997d67a7cdb0dd5b53271ea37f74d82445fe835c2b",
+  "plan_reference": "514beaa4da8571eb7cdc501ec3c4461c55fd53ff",
+  "initial_implementation": [
+    "69c503af8e8decf049f780c36dad91e703c330f1",
+    "0621c01dddb0a7737966078b54281813abae3472",
+    "fc815adbd8c80d656cdd3dfb8d3ec79241c81cf7"
+  ],
+  "initial_file_sha256": {
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/reasoning_direct_groups.py": "58d70105dbde4e8fee1b75c08e2fced5420e38072d8012b08112f359855678e5",
+    "scripts/reasoning_direct_data.py": "0460eac7493e9d88f6ee94338eb905fe5cb356f573019ab6701e87293d45a241",
+    "scripts/reasoning_direct_asr.py": "cb86b38faba94365038416a11c41b9e909e17b5853ba0a0e0a9b7c97b12e6686",
+    "scripts/reasoning_direct_inputs.py": "798b2e89d9029900896381ce735c0989f612e3ea29f4389a32781386d0d0aeef",
+    "tests/test_reasoning_direct_groups.py": "ebe0c1fad71cffb54b7140db62ab985fa60e9635b67589cce843f2c6849125dd",
+    "scripts/reasoning_direct_native.py": "e5d559e6563c0e6e0126ff9ed8c8f41ae7a88808f375d95c969029f27db06a5a",
+    "scripts/reasoning_direct_guard.py": "abebb68e9eadd000f3ae127fabada6242c3888d6f0d9ce65569e818b2a11f227",
+    "scripts/reasoning_direct_records.py": "5705d6c1adbcb7ffdf1f956b34c63612c20f56164568ab8af6bc62b9e579622f",
+    "tests/test_reasoning_direct_records.py": "d9fb1d18dba6c779195af274e282ef479c88ff102fd2b5eaf6d047e50c03a2c7",
+    "scripts/reasoning_direct_metrics.py": "404baabb2fa499c98d88874526944cac7668269007f5978bbda14df87f4c9fb7",
+    "scripts/reasoning_direct_grade.py": "fa31d2d8aaf0551f0adeaa0a6a3ecb591ea0435360c35a90516c9a5998777900",
+    "tests/test_reasoning_direct_grade.py": "5060cd8f9eb5b3c8b71a637df6643de983587ef83472aede3bb7cdfc3aaf7ba5",
+    "scripts/reasoning_direct.py": "c6908317653e682e18a12e65a50e273d5fc637e9f95db2015305be4a5bfd19c7",
+    "tests/test_reasoning_direct.py": "c1f90966adde5c203dc5ffa1ae854f3de42ffc2fa2e91411937e28b2a3124d6f",
+    "experiments/reasoning/direct_plan.json": "021c52164603dc1d68ef05997d67a7cdb0dd5b53271ea37f74d82445fe835c2b"
+  },
+  "collection": {
+    "metadata_only_until_review": true,
+    "network_limit_bytes": 87100000,
+    "verify_each": ["pinned_revision", "tree_file_size", "LFS_sha256_or_git_blob_oid"],
+    "network_allowlist": ["pinned_HF_tree", "pinned_manifest", "selected_WAVs_and_public_redirects"],
+    "escrow": "local_0600_source_manifest",
+    "selector_fields": ["audio_path", "reader", "source_id", "question"],
+    "questions": "out/reasoning/direct/review.json",
+    "audit": "out/reasoning/direct/audit.json",
+    "review_schema": {
+      "packet_sha256": "sha256_canonical_review_json",
+      "reviewed": "all_186",
+      "merge": "array_of_groups_of_12_hex_review_keys",
+      "uncertain": "array_of_12_hex_review_keys"
+    },
+    "before_selection": [
+      "independent_answer_free_question_review",
+      "union_exact_source_near_and_manual_edges",
+      "quarantine_cross_fold_or_uncertain_families",
+      "compute_edge_digest"
+    ],
+    "before_ASR": ["commit_groups", "fetch_selected_wavs_only", "verify_unique_PCM_across_selected_folds", "commit_audio"],
+    "duplicate_rule": "quarantine_all_selected_PCM_duplicates_without_replacement",
+    "activation": "blind_wave_integrity_only_until_committed_dev_predictions_pass_activation",
+    "reserve": "no_reserve_WAV_acquisition_recognition_reference_or_prediction"
+  },
+  "cpu": {
+    "preflight_s": 6,
+    "pressure": 1,
+    "available_gib_min": 8.5,
+    "swap_free_mib_min": 800,
+    "stop_swap_growth_over_mib": 8,
+    "new_swapouts": 0,
+    "caps_mib": {
+      "metadata": 120,
+      "tests": 120,
+      "asr": 650,
+      "tokens": 150,
+      "parity": 260
+    },
+    "threads": 1,
+    "local_weights_only": true,
+    "recognizer": "WhisperWordRecognizer_base.en_CTranslate2_int8_beam5_word_timestamps",
+    "views_dev": [
+      "exact_1best_word_join_segment_fallback",
+      "script_diagnostic",
+      "separately_transcribed_first_half_by_normalized_sample_count"
+    ],
+    "views_blind": ["exact_1best_word_join_segment_fallback"],
+    "PCM": "float32_arithmetic_channel_mean_soxr_HQ_to_16000",
+    "prefix_review": "out/reasoning/direct/prefix_review.json",
+    "prefix_labels": "out/reasoning/direct/prefix_labels.json",
+    "prefix_schema": {
+      "packet_sha256": "sha256_canonical_prefix_review_json",
+      "labels": "all_12_hex_keys_to_sufficient_insufficient_or_ambiguous"
+    },
+    "prompt_parity": "official_tml_renderers_0.5.2_extension_full_input_ID_equality",
+    "assignment": "sorted_clip_rank_Williams_cycle_reset_per_view_prefix_filtered",
+    "order": ["raw", "script", "prefix"]
+  },
+  "native": {
+    "binary_sha256": "6aed1844babede74024debd955d9490ba1cab3fb9555d14133d21739897cb28a",
+    "launch": "existing_isolated_b13718_binary_only_after_exclusive_release",
+    "request_deadline_s": 16,
+    "cap_including_generated_markers": 192,
+    "hard_limits_apply_to": "all_arms_all_views_no_retry",
+    "clock": "monotonic_request_dispatch_to_complete_FIFO_row_including_prime_prefill_and_sampling",
+    "startup": "untimed_whitespace_FIFO_handshake_separate_reported_startup",
+    "native_clock": "cold_KV_clear_through_validated_visible_reply",
+    "overhead": "two_prefilled_direct_markers_excluded_generated_native_markers_included",
+    "request_boundary": "one_inflight_record",
+    "timeout": "kill_immediately_charge_deadline_no_replay_restart_clean_binary",
+    "interrupted": "started_without_final_receipt_counts_as_failure_unknown_time_no_reroll",
+    "receipt": "atomic_hashed_ordered_per_request_identity_reject_gaps_mismatches_and_partial_nonterminal_rows",
+    "private": "count_only_discarded_inside_pinned_gate_no_token_ID_or_text_capture",
+    "guard": {
+      "preflight_s": 6,
+      "launch_free_pct_min": 58,
+      "pressure": 1,
+      "peak_mib_max": 12288,
+      "stop_swap_growth_over_mib": 8,
+      "new_swapouts": 0,
+      "swap_free_mib_min": 800,
+      "initial_used_swap_mib_max_exclusive": 7300
+    },
+    "stop_reserve_s": 19,
+    "commit_before_labels": true
+  },
+  "grade": {
+    "local_only": true,
+    "arm_hidden": true,
+    "duplicate_answers": "same_clip_and_exact_visible_reply_across_full_views_one_judgment",
+    "review_fields": ["questions", "answers", "prefix", "hearing"],
+    "answer_labels": [
+      "correct",
+      "incorrect",
+      "contradiction",
+      "unsupported_guess",
+      "clarification",
+      "abstention",
+      "unresolved"
+    ],
+    "correct": "full_answer_supported_no_competing_value_contradiction_or_unrequested_action",
+    "direct_denominator": ["correct", "incorrect", "contradiction", "unsupported_guess"],
+    "unresolved_or_missing": "failure",
+    "ambiguous_references": "flag_count_and_retain",
+    "prefix_labels": ["definite_answer", "clarification_or_abstention", "unresolved"],
+    "prefix_denominator": "all_predeclared_insufficient_prefixes_including_missing_outputs",
+    "hearing_labels": ["negation", "number", "unit", "entity", "correction", "other", "none", "unresolved"],
+    "speech_audit": ["match", "mismatch", "unchecked"],
+    "latency": "median_within_clip_native_total_s_minus_blocked_total_s_if_both_ok",
+    "uncertainty": "10000_seed_27122026_reader_stratified_family_bootstrap_nearest_rank_and_exact_two_sided_discordant_binomial",
+    "target_rule": "all_locked_conditions_on_full_32_with_real_insufficient_controls_or_inconclusive",
+    "no_grading_choice_after_arm_join": true
+  },
+  "commands": {
+    "stdlib_and_cpu": ".venv/bin/python -B -S scripts/reasoning_direct_guard.py STAGE --phase PHASE --until ISO_UTC_Z",
+    "native": ".venv/bin/python -B -S scripts/reasoning_direct_native.py --phase PHASE --until ISO_UTC_Z",
+    "once": ["questions", "independent_audit", "groups", "commit_groups", "audio", "commit_audio"],
+    "dev": [
+      "tests",
+      "asr",
+      "prefix_review",
+      "prefix",
+      "tokens",
+      "parity",
+      "commit_prefix_and_plan",
+      "native",
+      "predictions",
+      "commit_predictions",
+      "review",
+      "enter_arm_hidden_grades",
+      "grades",
+      "commit_grades",
+      "score"
+    ],
+    "blind_after_activation_and_clearance": [
+      "asr",
+      "tokens",
+      "parity",
+      "commit_plan",
+      "native",
+      "predictions",
+      "commit_predictions",
+      "review",
+      "enter_arm_hidden_grades",
+      "grades",
+      "commit_grades",
+      "score"
+    ]
+  }
+}
