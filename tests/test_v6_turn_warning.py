@@ -62,6 +62,7 @@ def toy():
     blocks = {
         k: rng.normal(size=(len(day), 2)) for spec in SPECS.values() for k in spec
     }
+    blocks["words"] /= np.sqrt((blocks["words"] ** 2).sum(axis=1, keepdims=True))
     return Corpus(
         day,
         call,
@@ -228,8 +229,8 @@ class TrainingTests(unittest.TestCase):
         result, steps, _ = forecast(d.blocks, a, b, d.target[a], d.call[a])
         d.target[b] = 1
         d.current[:] = 1
-        for v in d.blocks.values():
-            v[b[0]] += 500
+        for key, v in d.blocks.items():
+            v[b[0]] = -v[b[0]] if key == "words" else v[b[0]] + 500
         changed, new_steps, _ = forecast(d.blocks, a, b, d.target[a], d.call[a])
         self.assertEqual(steps, new_steps)
         for name in result:
