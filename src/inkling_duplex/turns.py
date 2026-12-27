@@ -100,7 +100,7 @@ class TurnTaker:
             return self._voiced(t, frame_s, agent_active, agent_elapsed)
         if not self.turn_open:
             return []
-        silence = t - self.last_voice
+        silence = round(t - self.last_voice, 9)
         if self.voiced < s.min_voiced_s and silence > s.end_silence_s:
             self.turn_open = False
             return []

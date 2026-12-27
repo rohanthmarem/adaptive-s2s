@@ -199,3 +199,46 @@ def test_combined_replay_keeps_events_in_generated_prompts_but_never_overrides_d
     _, answer = plan_turn(config, [observation], decision=decision)
     assert decision["source"] == "reasoning"
     assert answer and "heard=" not in answer
+
+
+def test_comparable_endpoint_modes_share_the_same_silence_clock(monkeypatch):
+    from types import SimpleNamespace
+
+    from inkling_duplex.engine import Settings
+    from inkling_duplex.turns import TurnTaker
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_live import options_for
+
+    def simulate(endpoint, pulses):
+        args = SimpleNamespace(
+            endpoint=endpoint,
+            encoder=Path("v6"),
+            event_head=None,
+            word_focus=None,
+            word_timing=None,
+            check_head=None,
+        )
+        cfg = Settings(**options_for(args, "v5"))
+        taker = TurnTaker(cfg, lambda *_: "text", lambda *_: 1.0)
+        out = []
+        for i, p in enumerate(pulses):
+            out.extend(
+                (e.kind, i) for e in taker.step((i + 1) * 0.032, p, 0.032, False)
+            )
+        return out
+
+    simple = [1] * 12 + [0] * 35
+    assert simulate("smart", simple) == [("endpoint", 18)]
+    assert simulate("confirm", simple) == [("candidate", 18), ("endpoint", 30)]
+    assert simulate("fixed608", simple) == [("endpoint", 30)]
+    midway = [1] * 12 + [0] * 10 + [1] * 12 + [0] * 28
+    assert simulate("confirm", midway) == [
+        ("candidate", 18),
+        ("candidate", 40),
+        ("endpoint", 52),
+    ]
+    for delay in (0, 10, 22, 100, 3001):
+        assert simulate("fixed608", [0] * delay + simple) == [("endpoint", 30 + delay)]
+    with pytest.raises(ValueError):
+        simulate("unknown", simple)

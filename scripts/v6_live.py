@@ -216,7 +216,23 @@ REPLAY_POLICIES = {
 }
 
 
+SMART_END = ("smart", "confirm")
+ENDPOINTS = {
+    "smart": {"end_silence_s": 0.2},
+    "energy": {"end_silence_s": 0.55},
+    "fixed608": {"end_silence_s": 0.608},
+    "confirm": {
+        "end_silence_s": 0.2,
+        "statement_silence_s": 0.608,
+        "question_silence_s": 0.608,
+        "speculate": True,
+    },
+}
+
+
 def options_for(args, arm):
+    if args.endpoint not in ENDPOINTS:
+        raise ValueError("Unknown endpoint")
     if arm not in REPLAY_POLICIES:
         raise ValueError("Unrecognized live replay arm")
     wants_events = arm in ("events", "recent-events", "bundle")
@@ -245,7 +261,7 @@ def options_for(args, arm):
         if arm in ("aligned-focus", "bundle") and args.word_timing
         else None,
         "planner_checkpoint": str(args.check_head) if arm == "check-hidden" else None,
-        "end_silence_s": 0.2 if args.endpoint == "smart" else 0.55,
+        **ENDPOINTS[args.endpoint],
     }
 
 
@@ -262,7 +278,7 @@ def run(args):
         clips = materialize(args.out)
     else:
         clips = verify_ranking_clips()[: args.limit or 4]
-    turn = PinnedTurnEnd() if args.endpoint == "smart" else StaticTurnEnd()
+    turn = PinnedTurnEnd() if args.endpoint in SMART_END else StaticTurnEnd()
     voice = KokoroOnnxVoice(voice="af_heart", speed=1.0)
     recognizer = WhisperWordRecognizer(model_name="base.en", align_ctc=False)
     llm = Inkling(
@@ -283,7 +299,7 @@ def run(args):
             timed, styled = TimedInkling(llm), StyledVoice(voice)
             components = LiveComponents(
                 recognizer,
-                SileroStream() if args.endpoint == "smart" else EnergyVoiceActivity(),
+                SileroStream() if args.endpoint != "energy" else EnergyVoiceActivity(),
                 turn,
                 styled,
                 timed,
@@ -369,7 +385,7 @@ if __name__ == "__main__":
     parser.add_argument("--word-focus", type=Path)
     parser.add_argument("--word-timing", type=Path)
     parser.add_argument("--event-head", type=Path)
-    parser.add_argument("--endpoint", choices=["smart", "energy"], default="energy")
+    parser.add_argument("--endpoint", choices=tuple(ENDPOINTS), default="energy")
     parser.add_argument("--append-prefill", action="store_true")
     parser.add_argument(
         "--arms",
