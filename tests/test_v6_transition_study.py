@@ -68,3 +68,11 @@ def test_same_recording_control_preserves_posteriors_and_moves_time():
 def test_frozen_training_prior_uses_seconds_not_label_counts():
     y = [np.eye(4)[[1, 2]] * [[0.08], [0.005]], np.eye(4)[[2]] * 0.01]
     assert study.global_class(y) == 1
+
+
+def test_perfect_predictions_remain_in_range_for_float32_time_intervals():
+    y = np.tile(np.array([0.0, 0.08, 0.0, 0.0], dtype=np.float32), (28, 1))
+    report = study.describe(
+        [{"corpus": "sample", "speaker": "A"}], [y], [np.tile([0, 1, 0, 0], (28, 1))]
+    )
+    assert report["actor_EDER"] == pytest.approx(0)

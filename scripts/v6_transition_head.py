@@ -58,16 +58,16 @@ def read(arm, split, items):
         )
         h = ft.read_cache(ft.features(arm, split, offset), ft.identity(arm, source), n)
         x.extend(torch.from_numpy(h).split(n.tolist()))
-        y.extend(torch.from_numpy(ref).float().split(n.tolist()))
+        y.extend(torch.from_numpy(ref).split(n.tolist()))
     return Examples(x, y)
 
 
 def balance(items, errors):
     grouped = defaultdict(lambda: defaultdict(list))
     for row, score in zip(items, errors, strict=True):
-        if not np.isfinite(score) or not 0 <= score <= 1.0:
+        if not np.isfinite(score) or not -1e-12 <= score <= 1.0 + 1e-12:
             raise ValueError("Invalid error rate")
-        grouped[row["corpus"]][row["speaker"]].append(score)
+        grouped[row["corpus"]][row["speaker"]].append(float(np.clip(score, 0, 1)))
     if not grouped:
         raise ValueError("Missing actors")
     return float(
@@ -109,7 +109,7 @@ def fit(panel, seed, *, epochs=12, batch=36):
             for selection in torch.randperm(len(panel.x), generator=rng).split(batch):
                 ids = selection.tolist()
                 x = normalize([panel.x[i] for i in ids], center, scale)
-                y = pad_sequence([panel.y[i] for i in ids], batch_first=True)
+                y = pad_sequence([panel.y[i] for i in ids], batch_first=True).float()
                 error = loss(model(x), y)
                 opt.zero_grad(set_to_none=True)
                 error.backward()

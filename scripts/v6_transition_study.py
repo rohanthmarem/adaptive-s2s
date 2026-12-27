@@ -53,7 +53,8 @@ def describe(items, ref, probs):
     from scripts.v6_transition_head import balance
 
     scores = [
-        zed.observation(np.asarray(y), p) for y, p in zip(ref, probs, strict=True)
+        zed.observation(np.asarray(y, dtype=np.float64), p)
+        for y, p in zip(ref, probs, strict=True)
     ]
     return {
         "actor_EDER": balance(items, [s["EDER"] for s in scores]),
@@ -66,7 +67,7 @@ def describe(items, ref, probs):
 def panel_digest(items, labels):
     h = hashlib.sha256(json.dumps(items, sort_keys=True).encode())
     for a in labels:
-        h.update(np.asarray(a, dtype="<f4").tobytes())
+        h.update(np.asarray(a, dtype="<f8").tobytes())
     return h.hexdigest()
 
 
