@@ -83,3 +83,25 @@ def test_paired_clock_rejects_early_commit_and_missing_cancellation():
         verify_decisions(scores, [*series[:-1], dict(series[-1], time_ms=928)])
     with pytest.raises(ValueError):
         verify_decisions(scores, series + series[-1:])
+
+
+def test_each_policy_compares_once_per_paired_turn():
+    from scripts.v6_gap_replay import discordant
+
+    a = [
+        {"id": str(i), "clean": x, "cost_ms": 1000}
+        for i, x in enumerate((True, True, False, False))
+    ]
+    b = [
+        {"id": str(i), "clean": x, "cost_ms": 1100}
+        for i, x in enumerate((True, False, True, True))
+    ]
+    assert discordant(a, b) == {
+        "both": 1,
+        "only_baseline": 1,
+        "only_candidate": 2,
+        "neither": 0,
+        "delta_mean_cost_ms": 100,
+    }
+    with pytest.raises(ValueError):
+        discordant(a, list(reversed(b)))

@@ -118,6 +118,25 @@ def totals(rows):
     }
 
 
+def discordant(control, candidate):
+    pairs = list(zip(control, candidate, strict=True))
+    if (
+        any(a["id"] != b["id"] for a, b in pairs)
+        or len({a["id"] for a, b in pairs}) != len(pairs)
+        or not pairs
+    ):
+        raise ValueError("Unpaired replay")
+    return {
+        "both": sum(a["clean"] and b["clean"] for a, b in pairs),
+        "only_baseline": sum(a["clean"] and not b["clean"] for a, b in pairs),
+        "only_candidate": sum(not a["clean"] and b["clean"] for a, b in pairs),
+        "neither": sum(not a["clean"] and not b["clean"] for a, b in pairs),
+        "delta_mean_cost_ms": statistics.mean(
+            b["cost_ms"] - a["cost_ms"] for a, b in pairs
+        ),
+    }
+
+
 def clips(path):
     records = read(path / "inputs/panel.json")
     if [pcm_identity(c)["pcm"] for c in records] != CONFIG["pcm"]:
@@ -261,6 +280,11 @@ def audit():
         "plan": signature(PLAN),
         "clock": signature(CLOCK),
         "code": signature(Path(__file__)),
+        "vs_reference": {
+            k: discordant(reports[CONFIG["reference"]]["files"], v["files"])
+            for k, v in reports.items()
+            if k != CONFIG["reference"]
+        },
         "matched_ms": matched,
         "modes": reports,
     }

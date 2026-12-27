@@ -744,3 +744,15 @@ def test_transfer_panels_keep_vote_and_actor_denominators_separate(report):
     result["models"]["guided_medium232"]["metrics"]["listener"]["n"] = 1776
     with pytest.raises(ValueError):
         report.release_transfer(result)
+
+
+def test_require_same_real_audio_for_every_endpoint_policy(report):
+    names = ("smart", "fixed608", "confirm", "adaptive", "adaptive-fast")
+    rows = [{"id": str(i), "clean": i < 6, "valid": True, "early": False,
+             "barge": int(i == 6), "endpoints": 1 + int(i >= 6)} for i in range(10)]
+    modes = {name: {"files": list(rows), "stats": {"clean": 6, "valid": 10, "early": 0}} for name in names}
+    panel = report.live_pause({"modes": modes})
+    assert panel["rows"][0]["values"] == [0.6, 1.0, 0.4, 0.1, 0.0]
+    modes["confirm"]["files"][2] = dict(rows[4])
+    with pytest.raises(ValueError):
+        report.live_pause({"modes": modes})

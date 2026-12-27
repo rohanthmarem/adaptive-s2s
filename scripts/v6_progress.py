@@ -1990,12 +1990,37 @@ def release_transfer(data):
             "metrics": ["Actor · raw", "Actor · calibrated", "Listener", "Neutral false alarms ↓"]}
 
 
+def live_pause(data):
+    modes = data["modes"]
+    labels = {"smart": "Smart Turn", "fixed608": "Silence · 608 ms", "confirm": "Smart + 608 ms",
+              "adaptive": "10M · conservative", "adaptive-fast": "10M · fast"}
+    if set(modes) != set(labels):
+        raise ValueError("Incomplete live controls")
+    ids = [r["id"] for r in modes["smart"]["files"]]
+    if len(ids) != 10 or len(set(ids)) != len(ids):
+        raise ValueError("Expected 10 distinct AMI turns")
+    rows = []
+    for name, label in labels.items():
+        files = modes[name]["files"]
+        stats = modes[name]["stats"]
+        if [r["id"] for r in files] != ids or any(
+            sum(r[k] for r in files) != stats[k] for k in ("clean", "valid", "early")
+        ):
+            raise ValueError("Inconsistent live evidence")
+        counts = [stats["clean"], stats["valid"], sum(r["endpoints"] > 1 for r in files),
+                  sum(r["barge"] > 0 for r in files), stats["early"]]
+        rows.append(row(name, [x / len(ids) for x in counts], label=label))
+        rows[-1]["control"] = not name.startswith("adaptive")
+    return {"id": "live_pause", "label": "Reply timing", "rows": rows,
+            "metrics": ["Clean turn", "Any reply", "Split turn ↓", "Barge-in ↓", "Early audio ↓"]}
+
+
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test", "release_transfer"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
-    "Delivery": ("word_compare", "word_packet", "word_highlight"),
+    "Delivery": ("live_pause", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
@@ -2116,6 +2141,8 @@ def panels():
         result.append(isolated_memory(read("../decode/note/process_results")))
     if (ROOT / "release_parent_test.json").is_file():
         result.append(release_transfer(read("release_parent_test")))
+    if (ROOT / "gap_live.json").is_file():
+        result.append(live_pause(read("gap_live")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
