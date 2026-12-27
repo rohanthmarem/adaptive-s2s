@@ -8,6 +8,11 @@ import time
 
 import numpy as np
 
+LEDGER = np.dtype([("row", "<i4"), ("ticks", "<i4"), ("pcm", "V32")])
+AUDITED = np.dtype([*LEDGER.descr, ("samples", "<i4"), ("rate", "<i4")])
+RATES = (16000, 44100, 48000)
+TOLERANCE = 0.001
+
 
 def sha(path):
     with path.open("rb") as f:
@@ -39,24 +44,31 @@ def rows_for(path, keys):
                 yield pos, stream.read()
 
 
-def prepare(raw, seconds):
+def decode(raw):
     import soundfile as sf
 
     with sf.SoundFile(io.BytesIO(raw)) as f:
-        if (
-            f.channels != 1
-            or f.samplerate not in (16000, 44100, 48000)
-            or abs(len(f) / f.samplerate - seconds) > 0.001
-        ):
-            raise ValueError("Unexpected audio duration or format")
+        rate = f.samplerate
+        if f.channels != 1 or rate not in RATES:
+            raise ValueError("Unexpected audio format")
         x = f.read(dtype="float32")
-        if f.samplerate != 16000:
+        samples = len(x)
+        if samples != len(f):
+            raise ValueError("Incomplete waveform")
+        if rate != 16000:
             import soxr
 
-            x = soxr.resample(x, f.samplerate, 16000)
+            x = soxr.resample(x, rate, 16000)
     if not np.isfinite(x).all() or len(x) < 1280:
         raise ValueError("Empty or invalid audio")
-    return x[: len(x) // 1280 * 1280]
+    return x[: len(x) // 1280 * 1280], samples, rate
+
+
+def prepare(raw, seconds):
+    x, samples, rate = decode(raw)
+    if not np.isfinite(seconds) or abs(samples / rate - seconds) > TOLERANCE:
+        raise ValueError("Unexpected audio duration or format")
+    return x
 
 
 def publish(path, value):
@@ -70,7 +82,17 @@ def fields(table):
     return (table["show"].astype(np.uint64) << 32) | table["part"]
 
 
-def convert(path, expected, table, folder, extract, shard_clips=1024, limit=None):
+def convert(
+    path,
+    expected,
+    table,
+    folder,
+    extract,
+    shard_clips=1024,
+    limit=None,
+    *,
+    audit_duration=False,
+):
     if not re.fullmatch(r"part_\d+\.tar\.gz", path.name) or shard_clips < 1:
         raise ValueError("Invalid archive or chunk size")
     if path.stat().st_size != expected["bytes"] or sha(path) != expected["sha"]:
@@ -110,11 +132,16 @@ def convert(path, expected, table, folder, extract, shard_clips=1024, limit=None
         if consumed[i]:
             raise ValueError("Duplicate audio identifier in archive")
         consumed[i] = True
-        wave = prepare(content, table["seconds"][i])
+        if audit_duration:
+            wave, samples, rate = decode(content)
+            duration = (samples, rate)
+        else:
+            wave = prepare(content, table["seconds"][i])
+            duration = ()
         x = extract(wave)[0].astype(np.float16)
         if x.shape != (len(wave) // 320, 42) or not np.isfinite(x).all():
             raise ValueError("Invalid features")
-        records.append((i, len(wave) // 1280, hashlib.sha256(wave).digest()))
+        records.append((i, len(wave) // 1280, hashlib.sha256(wave).digest(), *duration))
         batch.append(x.reshape(-1, 4, 42))
         if len(batch) == shard_clips:
             flush()
@@ -125,7 +152,7 @@ def convert(path, expected, table, folder, extract, shard_clips=1024, limit=None
     index = folder / f"{label}_index.npy"
     publish(
         index,
-        np.array(records, dtype=[("row", "<i4"), ("ticks", "<i4"), ("pcm", "V32")]),
+        np.array(records, dtype=AUDITED if audit_duration else LEDGER),
     )
     return {
         "archive": path.name,
@@ -146,7 +173,29 @@ def checked(folder, name, digest):
     return path
 
 
-def exclusions(rows, pcm, table, previous):
+def duration_errors(ledger, table):
+    if ledger.dtype != AUDITED:
+        raise ValueError("Expected per-clip sample counts and rate")
+    rows = ledger["row"]
+    samples = ledger["samples"].astype(np.int64)
+    rates = ledger["rate"].astype(np.int64)
+    expected = table["seconds"][rows]
+    if (
+        not np.isin(rates, RATES).all()
+        or np.any(samples <= 0)
+        or not np.isfinite(expected).all()
+        or np.any(expected <= 0)
+    ):
+        raise ValueError("Invalid duration ledger")
+    length = (samples * 16000 + rates // 2) // rates
+    if (ledger["ticks"] <= 0).any() or not np.array_equal(
+        length // 1280, ledger["ticks"]
+    ):
+        raise ValueError("Audio ticks disagree with the recorded frame count")
+    return rows[np.abs(samples / rates - expected) > TOLERANCE]
+
+
+def exclusions(rows, pcm, table, previous, *, duration_rows=()):
     if (
         not len(rows)
         or previous.ndim != 1
@@ -164,7 +213,10 @@ def exclusions(rows, pcm, table, previous):
         count[labels[group == phase]] += 1
     shared = np.unique(shows[count[labels] > 1])
     reused = np.unique(shows[np.isin(pcm, previous)])
-    eligible = np.flatnonzero(~np.isin(shows, np.union1d(shared, reused)))
+    damaged = np.unique(table["show"][np.asarray(duration_rows, dtype=np.intp)])
+    eligible = np.flatnonzero(
+        ~np.isin(shows, np.union1d(np.union1d(shared, reused), damaged))
+    )
     order = eligible[np.argsort(rows[eligible])]
     _, first = np.unique(labels[order], return_index=True)
     keep = np.zeros(len(pcm), dtype=bool)
@@ -174,6 +226,8 @@ def exclusions(rows, pcm, table, previous):
     return keep, {
         "shared_shows": shared.tolist(),
         "prior_shows": reused.tolist(),
+        "duration_shows": damaged.tolist(),
+        "duration_rows": sorted(map(int, duration_rows)),
         "repeated": len(eligible) - len(first),
         "dropped": len(keep) - len(first),
     }
@@ -216,8 +270,11 @@ def verify(folder, manifests, table, complete=True, previous=None):
         raise ValueError("Duplicate or out of range segment")
     if complete and len(rows) != len(table):
         raise ValueError("Incomplete release coverage")
+    bad = duration_errors(combined, table) if combined.dtype == AUDITED else ()
     if previous is not None:
-        keep, audit = exclusions(rows, combined["pcm"], table, previous)
+        keep, audit = exclusions(
+            rows, combined["pcm"], table, previous, duration_rows=bad
+        )
         return {
             "rows": rows,
             "ticks": combined["ticks"],
@@ -225,6 +282,8 @@ def verify(folder, manifests, table, complete=True, previous=None):
             "audit": audit,
             "ledger": combined,
         }
+    if len(bad):
+        raise ValueError("Mismatched durations require recording quarantine")
     order = combined["pcm"].argsort()
     phase = table["phase"][rows[order]]
     signatures = combined["pcm"][order]

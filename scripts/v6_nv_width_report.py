@@ -18,20 +18,34 @@ from scripts.v6_nv_storage import validate
 PLAN = launch.SPEC
 LOCK = launch.DESIGN.with_name("nv_width_dev.json")
 RESULT = launch.DESIGN.with_name("nv_width_hold.json")
-FORMAT = np.dtype([("row", "<i4"), ("ticks", "<i4"), ("pcm", "V32")])
+FORMAT = archive.LEDGER
 
 
 def splits(table, ledger, previous):
-    if ledger.ndim != 1 or ledger.dtype != FORMAT or len(ledger) != len(table):
+    if (
+        ledger.ndim != 1
+        or ledger.dtype not in (FORMAT, archive.AUDITED)
+        or len(ledger) != len(table)
+    ):
         raise ValueError("Incomplete archive ledger")
     rows = ledger["row"]
     if (
         not np.array_equal(np.sort(rows), np.arange(len(table)))
         or np.any(ledger["ticks"] <= 0)
-        or np.any(np.abs(ledger["ticks"] * 0.08 - table["seconds"][rows]) > 0.082)
+        or (
+            ledger.dtype == FORMAT
+            and np.any(np.abs(ledger["ticks"] * 0.08 - table["seconds"][rows]) > 0.082)
+        )
     ):
         raise ValueError("Mismatched archive identities or durations")
-    keep, audit = archive.exclusions(rows, ledger["pcm"], table, previous)
+    bad = (
+        archive.duration_errors(ledger, table)
+        if ledger.dtype == archive.AUDITED
+        else ()
+    )
+    keep, audit = archive.exclusions(
+        rows, ledger["pcm"], table, previous, duration_rows=bad
+    )
     phase = table["phase"][rows]
     outputs = {k: rows[keep & (phase == i)] for i, k in enumerate(data.PHASES)}
     if any(not len(group) for group in outputs.values()) or sum(
@@ -118,6 +132,8 @@ def development(job):
     table = np.load(data.OUTPUT / "expanded.npy")
     validate(table, data.CONFIG["new"])
     ledger = np.load(folder / "ledger.npy")
+    if ledger.dtype != archive.AUDITED:
+        raise ValueError("Missing recording-level duration audit")
     members, audit = splits(table, ledger, np.load(data.OUTPUT / "previous.npy"))
     coverage = {}
     ticks = np.empty(len(table), dtype=np.int64)

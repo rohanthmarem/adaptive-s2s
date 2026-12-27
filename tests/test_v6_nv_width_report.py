@@ -88,3 +88,24 @@ def test_selection_requires_first_max_matching_orders_and_every_step():
         altered["wide"].update(change)
         with pytest.raises(ValueError):
             evaluation.check_fits(altered, 97, arms)
+
+
+def test_duration_receipts_rechecked_before_offline_scoring():
+    table, old, previous = sample()
+    ledger = np.empty(len(old), dtype=evaluation.archive.AUDITED)
+    for key in old.dtype.names:
+        ledger[key] = old[key]
+    ledger["samples"] = 19520
+    ledger["rate"] = 16000
+    ledger["samples"][0] = 19284
+    ids, audit = evaluation.splits(table, ledger, previous)
+    assert ids["dev"].tolist() == [1]
+    assert audit["duration_shows"] == [9]
+    assert audit["duration_rows"] == [4]
+    ledger["ticks"][0] = 14
+    with pytest.raises(ValueError, match="ticks"):
+        evaluation.splits(table, ledger, previous)
+    ledger["ticks"][0] = 15
+    ledger["rate"][0] = 0
+    with pytest.raises(ValueError):
+        evaluation.splits(table, ledger, previous)

@@ -92,3 +92,39 @@ def wrong_length():
     test = table()
     test["seconds"][1] = 2.2
     return test
+
+
+def test_audited_durations_remove_whole_recording_before_deduplication(tmp_path):
+    records = table()
+    records["phase"][1] = 0
+    records["show"][1] = 1
+    records["part"][1] = 10
+    records["seconds"][1] = 2.002
+    records = np.append(records, np.array([(2, 1, 0, 2.0, [1, 2, 3])], dtype=COLUMNS))
+    part, expected = packed(
+        tmp_path,
+        [
+            (key(1), pcm(0.5)),
+            (key(1).replace("_1.wav", "_10.wav"), pcm(0.25)),
+            (key(2), pcm(0.5)),
+        ],
+    )
+    folder = tmp_path / "out"
+    report = ar.convert(part, expected, records, folder, features, audit_duration=True)
+    with pytest.raises(ValueError, match="quarantine"):
+        ar.verify(folder, [report], records)
+    checked = ar.verify(folder, [report], records, previous=np.empty(0, dtype="V32"))
+    assert len(checked["ledger"]) == 3
+    assert checked["ledger"]["samples"].tolist() == [32000] * 3
+    assert checked["ledger"]["rate"].tolist() == [16000] * 3
+    assert checked["keep"].tolist() == [False, False, True]
+    assert checked["audit"]["duration_shows"] == [1]
+    assert checked["audit"]["duration_rows"] == [1]
+    assert checked["audit"]["dropped"] == 2
+    assert checked["audit"]["repeated"] == 0
+
+
+def test_audited_durations_fail_closed_on_undecodable_audio(tmp_path):
+    part, meta = packed(tmp_path, [(key(1), b"corrupt")])
+    with pytest.raises(sf.LibsndfileError):
+        ar.convert(part, meta, table(), tmp_path / "out", features, audit_duration=True)
