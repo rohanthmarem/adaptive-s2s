@@ -80,6 +80,7 @@ def decode(folder):
     } | {
         "profile": profile,
         "highlights": collect(result, profile["min_gap_exclusive"]),
+        **({"alerts": result["alerts"]} if "alerts" in result else {}),
     }
 
 
@@ -109,6 +110,10 @@ def transcribe(pcm, options):
             for w in obj["words"]
         ]
         return Transcript(obj["text"], words, source="locked")
+    if options.bounded_asr:
+        from adaptive_s2s.note_asr import NoteASR
+
+        return NoteASR(options.asr).transcribe(pcm)
     from adaptive_s2s.asr import WhisperASR
 
     return WhisperASR(options.asr).transcribe(pcm)
@@ -139,7 +144,22 @@ def record(options):
     cue = FocusCue.load(options.profile, options.encoder)
     runtime = AffectRuntime.load(options.encoder)
     units = runtime.units or AcousticUnits.load(options.encoder)
-    trace = encode_note(pcm, runtime, units, transcript, 32, "note", focus=cue.head)
+    if options.event_head is None:
+        trace = encode_note(pcm, runtime, units, transcript, 32, "note", focus=cue.head)
+    else:
+        from adaptive_s2s.event_stream import EventProfile
+
+        if __package__:
+            from .v6_event_note import encode_note as with_events
+        else:
+            from v6_event_note import encode_note as with_events
+
+        detector = EventProfile.load(options.event_head, options.encoder)
+        trace = with_events(
+            pcm, runtime, detector, transcript, chunk=32, focus=cue.head
+        )
+        if "focus" not in trace:
+            cue.head.attach(trace, np.empty((0, cue.head.width), dtype=np.float32))
     profile = {
         "encoder": encoder_digest(options.encoder),
         "projection": hashlib.sha256(
@@ -155,7 +175,12 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     reader = commands.add_parser("decode")
     reader.add_argument("folder", type=Path)
+    prompt = commands.add_parser("prompt")
+    prompt.add_argument("folder", type=Path)
+    prompt.add_argument("--include-tone", action="store_true")
     writer = commands.add_parser("encode")
+    writer.add_argument("--event-head", type=Path)
+    writer.add_argument("--bounded-asr", action="store_true")
     writer.add_argument("audio", type=Path)
     writer.add_argument("--out", type=Path, required=True)
     writer.add_argument("--encoder", type=Path, required=True)
@@ -167,6 +192,18 @@ def main():
     if args.action == "decode":
         print(encode_json(decode(args.folder)).decode("utf-8"), end="")
         return
+    if args.action == "prompt":
+        from adaptive_s2s.voice_prompt import view
+
+        print(
+            encode_json(
+                view(decode(args.folder), include_tone=args.include_tone)
+            ).decode("utf-8"),
+            end="",
+        )
+        return
+    if args.transcript and args.bounded_asr:
+        parser.error("Use a saved transcript or run ASR")
     if args.out.exists():
         parser.error("Output directory already exists")
     save(args.out, record(args))

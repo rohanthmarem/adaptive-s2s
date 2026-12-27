@@ -215,3 +215,36 @@ def test_note_alert_payload_rejects_out_of_grid_and_duplicate_records():
     for bad in [[[3,1,.98]],[[0,1,.98]],[[2,2,.99]],[[2,1,1.3]],[[True,0,1]],[[1,1,.9],[2,1,.95]],[None],{}]:
         with pytest.raises(ValueError):
             book.unpack(envelope(raw[:4],{**meta,"alert_ticks":bad},data))
+
+
+def test_profiled_voice_note_for_a_text_model_preserves_alert_evidence(tmp_path):
+    from adaptive_s2s.voice_prompt import view
+    from scripts.v6_recorded_note import decode, package, save
+
+    trace = example(20)
+    trace["focus"] = {"available_ms": trace["audio_ms"], "kind": "requested_emphasis"}
+    trace["words"][0]["focus_id"] = 180
+    trace["words"][1]["focus_id"] = 20
+    trace["alerts"] = [
+        {
+            "event": "filled_pause",
+            "word_index": 1,
+            "start_ms": 80,
+            "end_ms": 240,
+            "available_ms": 400,
+            "score": 0.9901,
+        }
+    ]
+    profile = {"encoder": "a" * 64, "projection": "b" * 64, "min_gap_exclusive": 81}
+    destination = tmp_path / "voice"
+    save(destination, package(trace, codebook(), profile))
+    doc = decode(destination)
+    assert doc["alerts"] == trace["alerts"]
+    assert view(doc)["delivery"] == [
+        {"cue": "emphasis", "text": "I…", "word": 1, "at_ms": 80},
+        {"cue": "filled_pause", "near_word": 2, "at_ms": 160},
+    ]
+    assert (
+        json.loads((destination / "words.json").read_bytes())["alerts"]
+        == trace["alerts"]
+    )
