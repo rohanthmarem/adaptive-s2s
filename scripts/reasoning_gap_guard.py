@@ -13,7 +13,18 @@ from pathlib import Path
 from reasoning_floor_guard import ROOT, environment, preflight, pressure, swap, usage
 from reasoning_gap_data import CACHE
 
-STAGES = ("pilot", "test", "vad", "features", "develop", "lock", "score", "audit")
+STAGES = (
+    "pilot",
+    "test",
+    "vad",
+    "features",
+    "develop",
+    "secondary",
+    "lock_both",
+    "score_both",
+    "audit",
+    "callback",
+)
 FLOOR = 6.5
 FREE = 500
 CAP = 205
@@ -39,6 +50,32 @@ def work(stage, remaining):
         from reasoning_gap_vad import run
 
         run(stage, remaining - 8)
+    elif stage in ("secondary", "lock_both", "score_both"):
+        from reasoning_gap_secondary import develop, lock, score
+
+        {"secondary": develop, "lock_both": lock, "score_both": score}[stage]()
+    elif stage == "callback":
+        from reasoning_gap_callback import benchmark
+
+        benchmark()
+    elif stage == "audit":
+        from reasoning_gap_audit import audit
+        from reasoning_gap_data import EXPERIMENT, digest, require, script_hashes
+        from reasoning_gap_recount import alternative
+        from reasoning_gap_study import SCORES, committed
+
+        prior = EXPERIMENT / "gap_audit.json"
+        if prior.exists():
+            record = json.loads(prior.read_bytes())
+            committed(SCORES)
+            require(
+                record["results"] == digest(SCORES)
+                and record["scripts"] == script_hashes("online", "audit"),
+                "Stale primary audit",
+            )
+        else:
+            audit()
+        alternative()
     else:
         from reasoning_gap_study import run
 
