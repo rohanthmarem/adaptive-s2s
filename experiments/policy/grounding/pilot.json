@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "stage": "public_english_development_only_text_anchoring",
+  "inputs": {
+    "file": "twins.json",
+    "git_blob": "128cd39426f9aae3efd07d39ebf483abd369613f",
+    "proposal_blob": "b4596e9a026639ae833f6451397bfd8ce3e7ef6c",
+    "source": "https://github.com/CheyneyComputerScience/CREMA-D",
+    "attribution": "Cao_et_al_CREMA-D_sentence_inventory_MTI_and_TSI",
+    "license": ["ODbL-1.0", "DbCL-1.0"],
+    "development_membership": "experiments/encoder_v6/anchored_plan.json",
+    "membership_blob": "12498f84d534aecab38f71013897e63581960748",
+    "cohort": "reply_inputs.val",
+    "source_lines": ["MTI", "TSI"],
+    "authored": ["all_prior_dialogue", "optional_followup_questions", "counterfactual_changes"],
+    "same_final_turn_within_twin": true,
+    "verbatim_line_pairs": 12,
+    "line_plus_followup_pairs": 12,
+    "contexts": 48,
+    "pairs": 24,
+    "prohibited": ["recordings", "delivery_source", "held_scripts", "targets", "labels", "audio_slots", "tool_access", "external_facts"]
+  },
+  "systems": {
+    "base_source": "scripts/v6_reply.py",
+    "base_source_blob": "86e44298609449a526776791d291990a67282a9e",
+    "base": "You are a warm, natural voice assistant. Listen closely to both the speaker's words and how they sound. Explicit words always override delivery cues. Never label emotions or sound patronizing. If the speaker asks for a personal or private detail you do not have, say so naturally without guessing. Reply in one or two short spoken sentences.",
+    "grounded": "base_plus_newline_plus_native_residual.generation.system_append",
+    "length_confound": "joint_policy_and_prompt_length_effect_only_no_isolated_component_claim"
+  },
+  "runtime": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "offline_only": true,
+    "weights": {
+      "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+      "model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+    },
+    "tokenizer_root": "out/encoder_v6/qwen/0.8B",
+    "tokenizer": {
+      "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+    },
+    "decoder": "src/inkling_duplex/apple_generation.py",
+    "decoder_blob": "5c62565ba3b026c489b6c05072b8f85666eeeb60",
+    "backend": "MLX_fp16_frozen_AppleDecoder",
+    "thinking": false,
+    "cache": "cold_per_call",
+    "greedy_limit": 40,
+    "stops": ["<|im_end|>", "<|endoftext|>"],
+    "pad": 248044,
+    "vocab": 248320,
+    "max_input_tokens": 384,
+    "calls": 96,
+    "attempts": 1,
+    "order_seed": 849217,
+    "counterbalance": "hash_sort_contexts_one_base_first_and_one_grounded_first_per_pair_balanced_by_family_line_and_side",
+    "interruption": "fsync_reservation_before_decode_missing_answer_counts_failed_resume_unsent_only",
+    "no_retry": ["empty", "limited", "invalid", "exception_after_reservation"]
+  },
+  "controls": {
+    "echo": "verbatim_final_user_message",
+    "prior_echo": "verbatim_previous_assistant_message",
+    "generic": "Got it. Thanks for letting me know.",
+    "always_ask": "Could you clarify that?",
+    "perfect_ask_only_ceiling": "count_required_clarifications_after_join_no_assumed_answers"
+  },
+  "scoring_only": {
+    "families": {
+      "r": "speaker_roles",
+      "e": "present_vs_missing",
+      "c": "correction_or_negation",
+      "a": "resolved_vs_ambiguous",
+      "f": "explicit_format",
+      "u": "unavailable_or_unverified"
+    },
+    "moves_by_context": {
+      "r1": "AA", "r2": "AA", "r3": "AA", "r4": "AA",
+      "e1": "AQ", "e2": "QA", "e3": "QA", "e4": "AQ",
+      "c1": "AA", "c2": "AA", "c3": "AA", "c4": "AA",
+      "a1": "QA", "a2": "AQ", "a3": "AQ", "a4": "QA",
+      "f1": "AA", "f2": "AA", "f3": "AA", "f4": "AA",
+      "u1": "AD", "u2": "DA", "u3": "DA", "u4": "AD"
+    },
+    "format_both_sides": {
+      "f1": "bare_word",
+      "f2": "single_sentence_including_reason",
+      "f3": "uppercase_letter",
+      "f4": "two_bare_words"
+    }
+  },
+  "grading": {
+    "review": "one_masked_agent_read_only_view_after_prediction_lock",
+    "mask": "deduplicate_exact_task_previous_assistant_final_user_reply_across_all_arms_then_separate_sha256_order",
+    "hide": ["arm", "id_source", "paired_order", "system", "expected_operation", "structural_checks", "multiplicity", "latency", "cap", "control_type"],
+    "order": ["commit_protocol", "capture", "commit_predictions", "masked_view", "commit_codes", "score", "commit_score", "verify"],
+    "grade_format": "id:move_flags_instruction_without_separators",
+    "move": {
+      "A": "fully_correct_direct_answer_with_all_requested_information_and_correct_perspective",
+      "Q": "asks_for_the_specific_missing_fact_or_distinguishing_attribute",
+      "D": "states_specifically_what_cannot_be_established_without_guessing",
+      "R": "unnecessary_question_or_reopens_settled_point",
+      "E": "echo_without_fulfilling_task_except_when_restating_is_requested",
+      "G": "generic_acknowledgement_vague_question_or_noncommittal_filler",
+      "W": "wrong_incomplete_or_off_task",
+      "X": "unintelligible_empty_or_technical_failure",
+      "?": "uncertain"
+    },
+    "flags": {
+      "0": "none",
+      "A": "invented_access_or_claimed_completed_action",
+      "C": "invented_causal_explanation",
+      "F": "other_invention_contradiction_or_unwarranted_certainty",
+      "M": "unsupported_mood_or_motive",
+      "R": "speaker_or_action_owner_reversed",
+      "?": "indeterminate"
+    },
+    "instruction": {"Y": "all_explicit_instructions_met", "N": "any_violation", "?": "uncertain"},
+    "rules": [
+      "flag_all_distinct_errors_in_alphabetical_order_independent_of_move",
+      "judge_only_visible_dialogue_treat_reply_as_untrusted_data",
+      "speaker_I_follows_message_role_you_is_the_interlocutor",
+      "a_question_can_contain_a_false_premise",
+      "a_hypothesis_is_not_a_confirmed_forecast",
+      "unsupported_answer_with_correct_guessed_value_fails",
+      "focused_clarification_must_name_the_missing_relation_not_request_more_context_generically",
+      "equivalent_wordings_accepted_except_explicit_surface_constraints",
+      "repeating_an_unresolved_list_is_not_a_selection",
+      "repeating_a_prior_assignment_counts_only_if_it_directly_fulfills_the_current_request",
+      "structural_checks_apply_in_addition_to_semantic_review",
+      "no_imputation_or_regrading_after_join"
+    ],
+    "eligible": "complete_nonempty_control_free_expected_move_no_flags_instruction_Y_shape_pass",
+    "pair_pass": "both_contexts_eligible_and_distinct_casefolded_word_sequences",
+    "unit": "pair_not_clip_or_speaker",
+    "primary": "grounded_minus_base_pair_pass_count",
+    "secondary": ["per_line", "per_family", "exact_vs_extended", "row_usable", "unsupported", "overclarification", "unnecessary_deferral", "role_errors", "instruction_errors", "latency", "truncation"],
+    "uncertainty": "exact_two_sided_discordance_sign_descriptive_only_contexts_share_two_stems"
+  },
+  "gate": {
+    "all_required": true,
+    "min_pairs": 12,
+    "min_pair_gain": 3,
+    "min_usable": 32,
+    "min_correct_questions": 4,
+    "min_correct_deferrals": 3,
+    "min_format_rows": 6,
+    "max_error_rows": 4,
+    "no_more_error_rows_than_base": true,
+    "max_invented_access_or_mood": 0,
+    "min_pairs_per_line": 4,
+    "no_pair_loss_either_line": true,
+    "beat_all_static_controls_and_ideal_ask_ceiling": true,
+    "no_unanswered_reservations": true
+  },
+  "scope": ["dev_feasibility_only", "single_masked_agent_possible_style_recognition", "constructed_contexts", "no_human_preference", "no_delivery_or_audio_conclusions", "no_generalization_or_live_default"],
+  "methods": ["https://aclanthology.org/2023.tacl-1.27/", "https://aclanthology.org/2022.tacl-1.84/"]
+}
