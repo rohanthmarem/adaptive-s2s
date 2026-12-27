@@ -191,6 +191,11 @@ def main():
     prompt = commands.add_parser("prompt")
     prompt.add_argument("folder", type=Path)
     prompt.add_argument("--include-tone", action="store_true")
+    evidence = commands.add_parser("evidence", help="Select timestamped quotes for a question")
+    evidence.add_argument("folder", type=Path)
+    evidence.add_argument("question")
+    evidence.add_argument("--context", type=int, default=1024)
+    evidence.add_argument("--budget", type=int, default=512)
     writer = commands.add_parser("encode")
     writer.add_argument("--event-head", type=Path)
     writer.add_argument("--bounded-asr", action="store_true")
@@ -204,6 +209,18 @@ def main():
     args = parser.parse_args()
     if args.action == "decode":
         print(encode_json(decode(args.folder)).decode("utf-8"), end="")
+        return
+    if args.action == "evidence":
+        if __package__:
+            from .v6_note_evidence import load_meter, select
+        else:
+            from v6_note_evidence import load_meter, select
+
+        excerpts = select(
+            decode(args.folder), args.question, load_meter(),
+            context=args.context, budget=args.budget,
+        )
+        print(encode_json(excerpts).decode("utf-8"), end="")
         return
     if args.action == "prompt":
         from adaptive_s2s.voice_prompt import view
