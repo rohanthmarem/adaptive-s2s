@@ -1,5 +1,6 @@
 import itertools
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -27,17 +28,29 @@ class Prompts(unittest.TestCase):
                 x, y = pc.symbols(variant)
                 if variant.endswith("_polarity"):
                     first, second = (pc.prompt(TEXT, variant, order)[0] for order in (0, 1))
-                    self.assertRegex(first, "wh-question|particular detail")
+                    self.assertRegex(first, "wh-question|missing value")
                     self.assertRegex(second, "yes/no question|plain yes or no")
                     self.assertEqual(first.split("? ")[1], second.split("? ")[1])
                     continue
                 detail = (
-                    "wh-question|give a detail|fill a blank like who or where|specify an unknown detail|a specific detail"
+                    "wh-question|give a detail|fill a blank like who or where|specify the missing value|a specific detail"
                 )
                 binary = "yes/no question|confirm or deny|say yes or no|state whether something is true|yes or no"
                 for order, (a, b) in enumerate(((detail, binary), (binary, detail))):
                     system = pc.prompt(TEXT, variant, order)[0]
                     self.assertRegex(system, rf" {x} ({a}), {y} ({b})\. Answer {x} or {y}\.$")
+
+    def test_reserved_primary_descriptors_do_not_reuse_source_cue_words(self):
+        def descriptors(arm):
+            x, y = pc.symbols(arm)
+            options = pc.prompt(TEXT, arm, 0)[0].split(f" {x} ", 1)[1].split(". Answer")[0]
+            return set(re.findall("[a-z]+", options.replace(f", {y} ", " ")))
+
+        reserved = descriptors(pc.variants("test")[0])
+        self.assertIn("value", reserved)
+        self.assertIn("whether", reserved)
+        for arm in (*pc.variants("train"), pc.variants("dev")[0], "legacy"):
+            self.assertTrue(reserved.isdisjoint(descriptors(arm)))
 
     def test_render_checks_all_boundaries_without_model_dependencies(self):
         class Tokenizer:

@@ -12,7 +12,7 @@ _SPLITS = {
 _ACT = ("Classify the Korean question.", "wh-question", "yes/no question")
 _REPLY = ("What response does the speaker seek?", "give a detail", "confirm or deny")
 _DEV = ("How should the listener answer?", "fill a blank like who or where", "say yes or no")
-_TEST = ("Which reply fits this question?", "specify an unknown detail", "state whether something is true")
+_TEST = ("Which reply fits this question?", "specify the missing value", "state whether something is true")
 _LEGACY = ("What does this Korean speaker want in reply?", "a specific detail", "yes or no")
 
 
@@ -44,7 +44,7 @@ _PROMPTS = {
     "test_wording": _options("HK", _TEST),
     "test_symbols": _options("XY", _ACT),
     "test_polarity": _polarity(
-        "XY", "Must a direct answer supply a particular detail?", "Would a plain yes or no answer this question?",
+        "XY", "Must the listener supply the missing value?", "Would a plain yes or no answer this question?",
     ),
     "legacy": _options("AB", _LEGACY),
 }
