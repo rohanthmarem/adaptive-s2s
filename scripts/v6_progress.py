@@ -2007,6 +2007,34 @@ def prefix_panel(data):
             "metrics": ["First token ↓", "Total time ↓"]}
 
 
+def spoken_qa_panels(result):
+    primary, strata, review = [], [], []
+    n, exact = result["asr"]["n"], result["asr"]["exact"]
+    questions = result["delivery"]["distinct_questions"]
+    if (n, exact, questions) != (108, 68, 36):
+        raise ValueError("Unexpected SD-QA population")
+    groups = result["strata"]["asr"]
+    for arm, label in (("guarded", "Full voice cues"), ("text", "Transcript"), ("compact", "Compact cues")):
+        item = result["arms"][arm]
+        pieces = [groups[k][arm] for k in ("exact", "edited")]
+        if (item["n"] != n or [p["n"] for p in pieces] != [exact, n - exact]
+                or sum(p["first_hit"] for p in pieces) != item["first_hit"]
+                or sum(item["review_" + k] for k in "CWODAE") != n):
+            raise ValueError("Inconsistent speech QA scores")
+        primary.append(row(arm, [item["first_hit"] / n], label=label,
+                           detail=f'{item["first_hit"]}/{n} · {questions} questions'))
+        strata.append(row(arm, [p["first_hit"] / p["n"] for p in pieces], label=label,
+                          detail=" · ".join(f'{p["first_hit"]}/{p["n"]}' for p in pieces)))
+        review.append(row(arm, [item["review_" + k] / n for k in "CDW"], label=label,
+                          detail=f'{n} clips · agent review'))
+    return [
+        {"id": "vqa_first", "label": "Spoken QA", "rows": primary, "metrics": ["First answer hit"]},
+        {"id": "vqa_asr", "label": "Transcript errors", "rows": strata, "metrics": ["Exact ASR", "ASR edits"]},
+        {"id": "vqa_blind", "label": "Answer quality", "rows": review,
+         "metrics": ["Correct", "Echo / clarify", "On-topic error"]},
+    ]
+
+
 def identity_panel(data):
     rows = []
     for name, title, clips, ids in (("urdu", "Urdu", 400, 29), ("emodb", "German", 535, 10)):
@@ -2105,7 +2133,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("language_id", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
-    "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
+    "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
@@ -2233,6 +2261,9 @@ def panels():
         result.extend(runtime_panels(read(runtime)))
     if (ROOT / "gap_live.json").is_file():
         result.append(live_pause(read("gap_live")))
+    qa = ROOT.parent / "policy" / "spoken" / "test.json"
+    if qa.is_file():
+        result.extend(spoken_qa_panels(json.loads(qa.read_bytes())))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

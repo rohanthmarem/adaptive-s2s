@@ -121,5 +121,8 @@
   "stream_tick": "Measured on a single Mac M5 CPU thread. Time for one 80 ms update includes acoustic features, and final readout is timed separately. Excludes ASR and synthesis.",
   "fragment_join": "26 prompts after a silent assistant turn, 13 final, using greedy replay. Leaks are control tokens or cue tags in model output before synthesis. Does not measure answer quality.",
   "revision_cache": "Experimental only, using 32 changed-transcript prompts. 24 pairs have usable first-token timing. Totals include 8 empty per arm and static system state restore costs. One reply changed.",
-  "language_id": "This lookup uses 5 shuffled 10-fold splits and no audio. It maps each speaker ID to its top training label or the training mode. URDU files have 29 speaker keys, and the paper reports 38."
+  "language_id": "This lookup uses 5 shuffled 10-fold splits and no audio. It maps each speaker ID to its top training label or the training mode. URDU files have 29 speaker keys, and the paper reports 38.",
+  "vqa_first": "First-answer hits on 108 SD-QA clips (36 questions). Compact hit 47 vs guarded 24 (+21.3 pp, 95% CI +10.2 to +33.3), while compact vs transcript-only 45 stays unresolved.",
+  "vqa_asr": "Same QA split by ASR accuracy. On 68 clips where ASR matched, compact gained a net 23 hits over guarded, while both arms hit only 3 on the 40 clips with ASR errors.",
+  "vqa_blind": "Arm-masked review by one rater on these clips, separate from auto hits. Fewer clarification and echo replies (41 to 15) came with more on-topic wrong answers (15 to 29)."
 }

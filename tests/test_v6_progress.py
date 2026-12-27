@@ -804,3 +804,14 @@ def test_identity_chart_separates_majority_and_id_lookup(report):
     data["urdu"]["speaker"][0]["shared"] = 1
     with pytest.raises(ValueError):
         report.identity_panel(data)
+
+def test_spoken_qa_hits_are_partitioned_and_distinct_from_review(report):
+    qa = report.ROOT.parent / "policy" / "spoken" / "test.json"
+    result = report.json.loads(qa.read_bytes())
+    first, split, review = report.spoken_qa_panels(result)
+    assert [r["values"][0] for r in first["rows"]] == [24 / 108, 45 / 108, 47 / 108]
+    assert split["rows"][-1]["values"] == [44 / 68, 3 / 40]
+    assert review["rows"][0]["values"][1] == 41 / 108
+    result["strata"]["asr"]["edited"]["guarded"]["first_hit"] += 1
+    with pytest.raises(ValueError):
+        report.spoken_qa_panels(result)
