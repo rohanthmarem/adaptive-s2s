@@ -1,0 +1,64 @@
+{
+  "inputs": "cd6b62449757d2b61dded4a94d2f9df2566a7754bb67f60dba71e5302b1dc277",
+  "scope": "same_prompt_after_one_or_more_streams",
+  "prefix": "6a1204541ff5e97ce3c799ae64693d3133fe9831ad234f4057405a2a39aefeb2",
+  "requests": [
+    "15e9450035e0ad1d4c0ed93f322ef8593d3bf796ddce3795db40d154c81aa0d3",
+    "f41434ac26225c3ad6b4c731cedc520fcdd2650ddbf11f01ce017c56625d99ba",
+    "6b10bd91fd1574a98758ba3e3a293648f54e5dab75552521aee719b60ba3d5e8",
+    "6cc409fbe1eb64f0343db0efdcfb9932ae0f7415796163939a4adf04975a99e1",
+    "02adcdcc23c17e11e45a1d2c3e48cfb571be671b1bb1bab53de12f05c5bc3fe8",
+    "cf18d6e3d5ea948cda0d7ee3cb4b00079902ddf4e618ed64ae2e90da2eb0ddfb",
+    "ed0e3d3fd1fa799fe4ff69f0166f3a26fd143de4fbcc036c334cbbcb74f280df",
+    "fa6d9c9633f76fed531f94091ab8ccf5589e3cbbba74bfbc89917563d1aeb8f5",
+    "0926407935175dd2de20e8846722d59d0bca2a1074a8105227fbcc77f76ff58a",
+    "e8c7dbf1d15f84c4ae2467474e0d9a31b115f16389913bad42e8a07852f13ff9",
+    "05ba944fcc496733e55b5fd5927385c964d76f6330bd0e2e5cc1bf296fa0af66",
+    "c2541b8705b3611f13f1dfbd5ca599cf9081f92cd4882f245400db30c20ecee5",
+    "62f772af79a26835102fd27679f2071cbad765531454b4aa04e00e9936250369",
+    "58cc38c1396bf786aafcdb8811ddd9600b5192ff00f1b499a85c0b58993f9889",
+    "eb75a944d452b6103f76cbc1e58e0ab4bf324b7c9c3a806c948011139b16b556",
+    "6a4ffa35360b6852bd3a98167b154d2d2fcd48e169ffe0cd8bd41db79678f673",
+    "c80ebd834e65f9e9f1eaf5d12713b5021e5789d3614b1162119967f6888c50d1",
+    "19a7cae4f9317da88b2335d39528f3a405aad97e90f35a680ac7a2620aac2195",
+    "7250782eb87975ce0eb129a37d0d2562f32672250810e0095f479f0b48666e75",
+    "b6fd3b202ce351b3c6aeeadb385f3a2c29b40887238b8af06dd4f212df106972",
+    "1826f4d6db6ce0f099c24b19d4706f2af735949a9745e6092d50f1f31ea0def5",
+    "aab9f3d39c327b7b9ade888419257cd70877ef6f6b033d4548c5369765b83f42",
+    "e3ad9e0a83f93c1bd96de65439b393f64e2e1b51df9f65b2105420b1730b4e6c",
+    "a854c43fb0e90b1298cb7f0730a63a5aebe4ddc94aba93d026fe8c087a5312b0",
+    "437a34e07422b399776d9d8581b7f7997aed04b4b2095773f240b348d34b9ec3",
+    "7ecb8ace5fa6db397e89d3c013ccaddd4006361520b7b761fcd15c9a26be44f0",
+    "866407e0ee480dea2e9307c7b166de3dc65c75e0ab78966151831ef93a38440a",
+    "34a63837532b6c0e8df24d64b83cf4ceb89dec5228d7406171f7f8f896535b11",
+    "f67494bfbdbcbc659e379e253514ae39967c7552d17ceb780f9f3c9fedb93f54",
+    "52008f5c8fc9777e2ec6fb3014b5ed41acb2236455812ec122992b2307fec1cf",
+    "3c648c2f2a6168af138a8d7331fa5460cb867c1b6adad891be609cb693df1945",
+    "7a6166c257a7aa4ed3ee19a27bf1344bc2f95d5a47927df99b105fab1d92037b"
+  ],
+  "model": "inkling2-mini-b42841608ea3-lora725dde801874-b13718-loop8-c512-ctx1024-append",
+  "n_predict": 56,
+  "temperature": 0.0,
+  "slot": 0,
+  "arms": [
+    "cold",
+    "restore"
+  ],
+  "alternating": true,
+  "primary": "paired_nonempty_median_ttft_ms_includes_restore",
+  "secondary": [
+    "same_text_and_count",
+    "empty",
+    "total_latency_including_empty",
+    "cold_setup_and_save_ms"
+  ],
+  "gate": {
+    "median_saved_ms": 250,
+    "text_and_count_changed": 0,
+    "added_empty": 0
+  },
+  "references": [
+    "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/README.md",
+    "https://arxiv.org/abs/2609.33443"
+  ]
+}
