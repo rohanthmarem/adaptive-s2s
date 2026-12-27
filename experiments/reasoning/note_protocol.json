@@ -1,0 +1,244 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T12:01:28Z",
+  "status": "before_development_scores_or_any_held_predictions",
+  "task": "post_meeting_query_to_verbatim_support",
+  "targets": {
+    "primary": "specific_with_human_core_evidence",
+    "secondary": [
+      "general_with_core_evidence",
+      "whole_core_fits",
+      "whole_core_exceeds_512",
+      "whole_core_exceeds_1536",
+      "unknown_speakers",
+      "lexically_weak",
+      "explicit_negation",
+      "repeated_query",
+      "active_group",
+      "prefix_core_present",
+      "prefix_core_and_peripheral_absent",
+      "same_meeting_hard_pair"
+    ],
+    "not_measured": [
+      "answer_generation",
+      "answer_truth",
+      "live_TTFT",
+      "semantic_entailment"
+    ]
+  },
+  "source": {
+    "dataset": "ExplainMeetSum",
+    "source": "https://github.com/hkim-etri/ExplainMeetSum",
+    "revision": "d8459311a6578cd438a785bf19dd2fa757ade1c5",
+    "sha256": "7a457d4f4171a5b08e1f75456e406db66d962ad2a7f592fa722e064ae661b530",
+    "bytes": 13007058,
+    "scope": "data/ExplainMeetSum/{train,val,test}/*.json",
+    "meetings": {
+      "train": 161,
+      "val": 35,
+      "test": 35
+    },
+    "exclude": [
+      "upstream_omitted_covid_1",
+      "supplemental_ami_and_icsi_long_summaries",
+      "empty_utterance_text"
+    ],
+    "human_queries": "explainable_qmsum.{specific_query_list,general_query_list}",
+    "utterances": "meeting_transcripts[].sentence_level_content[].dialogue_sentence",
+    "references": "explainable_answer[].evidence[]",
+    "core": "CES",
+    "auxiliary": "PES",
+    "join": [
+      "turn_index",
+      "sent_index"
+    ],
+    "unique_ids": true,
+    "reused_project_ami_split_counts": {
+      "train": {
+        "train": 65,
+        "validation": 12,
+        "test": 20
+      },
+      "val": {
+        "train": 16,
+        "validation": 4,
+        "test": 0
+      },
+      "test": {
+        "train": 16,
+        "validation": 4,
+        "test": 0
+      }
+    }
+  },
+  "provenance": [
+    [
+      "https://aclanthology.org/2021.naacl-main.472/",
+      "human_queries"
+    ],
+    [
+      "https://aclanthology.org/2023.acl-long.731/",
+      "human_central_and_peripheral_support"
+    ],
+    [
+      "https://github.com/hkim-etri/ExplainMeetSum/blob/d8459311a6578cd438a785bf19dd2fa757ade1c5/LICENSE",
+      "MIT_Hyun_Kim_Euidong_Yang_2023"
+    ],
+    [
+      "https://github.com/Yale-LILY/QMSum/blob/main/LICENSE",
+      "MIT_Yale_LILY_2021"
+    ],
+    [
+      "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+      "AMI_CC_BY_4.0"
+    ],
+    [
+      "https://groups.inf.ed.ac.uk/ami/icsi/",
+      "ICSI_core_CC_BY_4.0_no_third_party_ASR"
+    ],
+    [
+      "https://doi.org/10.1561/1500000019",
+      "BM25"
+    ],
+    [
+      "https://research.google/pubs/a-markov-random-field-model-for-term-dependencies/",
+      "term_dependence"
+    ],
+    [
+      "https://aclanthology.org/P11-1052/",
+      "diminishing_returns_diversity"
+    ]
+  ],
+  "license_scope": "local_research_aggregate_only_no_transcript_or_question_redistribution",
+  "rules": {
+    "query_time": "after_observed_recording",
+    "prefix_probe": "first_floor_half_nonblank_units_only_rebuild_index",
+    "predictor_inputs": [
+      "one_question",
+      "ordered_visible_sentences",
+      "utterance_display_speaker_or_null",
+      "citation_line_costs",
+      "budget"
+    ],
+    "excluded_fields": [
+      "identifiers",
+      "topics",
+      "summaries",
+      "evidence",
+      "broad_relevance_intervals",
+      "adjacent_queries",
+      "train_exemplars",
+      "query_type",
+      "split",
+      "corpus_domain"
+    ],
+    "supervision": "human_only_no_fitting_or_generation",
+    "phase_order": [
+      "blind_projection_and_costs",
+      "train_development",
+      "val_selection",
+      "commit_final_code_and_thresholds",
+      "test_prediction",
+      "commit_prediction_digest",
+      "score_by_join_then_audit"
+    ],
+    "exports": "hashes_counts_histograms_no_text"
+  },
+  "budget": {
+    "content_tokens": [
+      512,
+      1536
+    ],
+    "primary": 512,
+    "measure": "Q2_BPE_ordinary_on_rendered_user_content",
+    "include": [
+      "question",
+      "format",
+      "quoted_speaker_or_null",
+      "chronological_local_id",
+      "text",
+      "start_end_ms_when_available"
+    ],
+    "outside": [
+      "fixed_Inkling_voice_system_and_message_envelope",
+      "160_output_reserve"
+    ],
+    "context_tokens": 1024,
+    "history_tokens": 0,
+    "larger_context": "diagnostic_only",
+    "timing": [
+      "one_time_input_read",
+      "index_build",
+      "query_rank",
+      "render_pack",
+      "tokenization",
+      "CPU_and_wall_distributions",
+      "peak_rss"
+    ],
+    "packing": "entire_source_units_only_restore_chronology_escape_literal_control_markers_no_paraphrase",
+    "timestamps": "order_only_for_public_sentences_no_imputed_times"
+  },
+  "comparators": [
+    "latest_contiguous",
+    "uniform_position",
+    "length_only",
+    "matching_keywords",
+    "BM25_sentence",
+    "BM25_sliding_passage",
+    "speaker_only",
+    "query_swap"
+  ],
+  "candidates": [
+    "smoothed_local_BM25",
+    "speaker_aware",
+    "cost_and_coverage_rerank"
+  ],
+  "selection": {
+    "scope": "train_exploration_then_validation_only_before_test",
+    "lexical": "strongest_of_keyword_sentence_BM25_passage_BM25_by_validation_512_specific_meeting_macro_core_F1",
+    "candidate": "max_validation_512_specific_meeting_macro_core_F1_then_recall_then_order",
+    "abstention": "largest_fixed_grid_threshold_retaining_at_least_90pct_full_validation_specific_F1_and_90pct_coverage",
+    "report_failures": true
+  },
+  "metrics": {
+    "primary": "meeting_macro_of_per_question_2*core_hits/(selected+core)_on_512_specific",
+    "empty_selection": "zero_precision_recall_F1",
+    "no_core": "report_counts_separately_never_infer_unanswerable",
+    "secondary": [
+      "exact_core_id_recall",
+      "exact_core_id_precision",
+      "core_text_mass_coverage",
+      "any_hit",
+      "all_hit",
+      "core_facet_hit",
+      "CES_or_PES",
+      "support_free_prefix_false_pack",
+      "per_domain",
+      "token_overhead",
+      "chronology",
+      "oversize_rows"
+    ],
+    "grouping": [
+      "AMI_teams",
+      "ICSI_meetings_connected_by_participants",
+      "parliament_session_families"
+    ],
+    "paired_uncertainty": "fixed_seed_paired_group_resample_and_leave_group_out_descriptive_few_clusters",
+    "hard_pairs": "most_lexically_similar_same_meeting_specific_human_queries_with_disjoint_core_sets_on_scoring_side_only",
+    "near_duplicates": [
+      "normalized_text",
+      "high_entropy_source_shingles",
+      "content_word_query_overlap"
+    ],
+    "success": "positive_lower_paired_95_F1_delta_vs_selected_lexical_and_latest_with_nonnegative_recall_and_precision_delta_on_512_primary"
+  },
+  "transfer": {
+    "file": "out/encoder_v6/note_demo/ES2003a_combo/words.json",
+    "sha256": "d1a7ad27c668238b383b8fded2d650e1dab301650fe11c6120c7a98fa08d076e",
+    "split": "train_only_deployment_diagnostic",
+    "segmentation": "speaker_change_punctuation_or_800ms_pause",
+    "alignment": "manual_annotation_time_alignment_after_selection_only",
+    "labels_not_used_for_candidates": true,
+    "independent_asr_evaluation": false
+  }
+}
