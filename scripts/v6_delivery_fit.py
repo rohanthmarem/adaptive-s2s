@@ -76,7 +76,7 @@ def validate(arrays, cfg, n):
     forbidden = torch.tensor([start, slot, end, *cfg["stops"][1:]])
     if (
         torch.any(length < 2)
-        or torch.any(torch.isin(targets, forbidden))
+        or torch.any((targets != pad) & torch.isin(targets, forbidden))
         or torch.any(total > cfg["max_training_pair_tokens"])
         or torch.any((targets == cfg["stops"][0]).sum(1) != 1)
         or torch.any(targets[torch.arange(2 * n), length - 1] != cfg["stops"][0])

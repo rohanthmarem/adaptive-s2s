@@ -123,3 +123,17 @@ def test_injection_training_selection_replay_and_identical_teacher_tie(tmp_path)
     rows["target"][1] = rows["target"][0]
     ties = gpu.reply.paired_predictions(lm, table, rows, "paired", cfg)
     torch.testing.assert_close(ties[::2], ties[1::2])
+
+
+def test_qwen_endoftext_is_padding_only_after_the_required_end_marker():
+    raw = sample()
+    cfg = settings() | {"stops": [248046, 248044]}
+    target = raw["target"]
+    target[target == 11] = 248046
+    actual = gpu.validate(raw, cfg, 1)
+    assert actual["target"].tolist() == target.tolist()
+    for index in (0, 1):
+        faulty = deepcopy(raw)
+        faulty["target"][1, index] = cfg["pad"]
+        with pytest.raises(ValueError):
+            gpu.validate(faulty, cfg, 1)
