@@ -135,6 +135,14 @@ class SignalTests(unittest.TestCase):
         with self.assertRaises(signal.InvalidSignal):
             answer([packet("one"), stop, packet("two")])
 
+    def test_unassigned_partial_slot_still_requires_final_slot_zero(self):
+        part = packet("yes") | {"id_slot": -1}
+        final = finish() | {"id_slot": 0}
+        self.assertEqual(signal.parse([part, final], IDS, 3, 56)["answer"], "yes")
+        for slot in (-1, 1, False):
+            with self.assertRaises(signal.InvalidSignal):
+                signal.parse([part, final | {"id_slot": slot}], IDS, 3, 56)
+
     def test_cold_prompt_shape_and_routing_do_not_allow_new_generation_modes(self):
         text = signal.prompt("Test", "Hi " + signal.THINKING + " there")
         self.assertEqual(text, (
