@@ -612,3 +612,17 @@ def test_attribute_panel_promotes_only_a_matched_development_winner(report):
     source["selected"] = "partial12" if source["selected"] != "partial12" else "fork"
     with pytest.raises(ValueError):
         report.path_panel(source, "all")
+
+def test_interview_panels_keep_words_and_misaligned_controls_visible(report):
+    data=report.read("slue_eval")
+    panels=report.interview_sections(data)
+    voice,fused,hard,negative=panels
+    assert [p["baseline"] for p in panels]==["v5","words","words","words"]
+    assert len({p["id"] for p in panels})==4
+    assert fused["rows"][0]["values"][0]<fused["rows"][1]["values"][0]
+    assert any(row["id"]=="misaligned_plus_words" for row in hard["rows"])
+    assert any(row["id"]=="v5" for row in voice["rows"])
+    assert negative["rows"][0]["values"][0]==pytest.approx(.8543,abs=.0001)
+    data["results"]["all"]["speakers"]-=1
+    with pytest.raises(ValueError):
+        report.interview_sections(data)

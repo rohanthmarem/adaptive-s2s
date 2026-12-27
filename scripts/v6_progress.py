@@ -815,6 +815,56 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def interview_sections(doc):
+    lock = read("slue_predictions")
+    if (doc["predictions"] != hashlib.sha256((ROOT / "slue_predictions.json").read_bytes()).hexdigest()
+            or doc["protocol"] != lock["plan"] or doc["selected"] != read("paths_dev")["selected"]
+            or doc["summary"] != lock["summary"] or sum(doc["counts"].values()) != 3553
+            or doc["primary"] != ["selected_plus_words", "words"]):
+        raise ValueError("Changed interview protocol or membership")
+    labels = {
+        "selected_plus_words": "Transcript + 18M",
+        "words": "Transcript model",
+        "v5_plus_words": "Transcript + v5",
+        "misaligned_plus_words": "Transcript + shifted 18M",
+        "selected": "Voice · 18M",
+        "misaligned": "Voice · shifted 18M",
+        "v5": "Voice · v5",
+        "acoustic_frames": "Acoustic features",
+        "seconds": "Clip length",
+        "frozen12": "Frozen · 18M",
+        "partial9": "Adapted · 10M",
+        "partial12": "Parent · 18M",
+        "serial": "Deeper · 27M",
+        "fork": "Two paths · 27M",
+    }
+    voice = ["selected", "v5", "partial9", "frozen12", "partial12", "serial", "fork", "seconds", "misaligned"]
+    fused = [*doc["primary"], "v5_plus_words", "misaligned_plus_words", "selected", "v5"]
+    panels = []
+    for key, title, arms, groups in (
+        ("slue_voice", "Voice only", voice, [("all", 32, 91182), ("same_recording", 32, 8523)]),
+        ("slue_fusion", "Add voice", fused, [("all", 32, 91182), ("same_recording", 32, 8523)]),
+        ("slue_hard", "Similar text scores", fused, [("words_score_gap_at_most_025", 32, 3043)]),
+        ("slue_negative", "Negative · neutral", fused, [("negative_vs_neutral", 26, 17790)]),
+    ):
+        subset = []
+        for name, count, pairs in groups:
+            part = doc["results"][name]
+            if (part["speakers"], part["pairs"]) != (count, pairs) or part["arms"]["selected"] != part["arms"][doc["selected"]]:
+                raise ValueError("Unmatched speaker comparison")
+            delta = part["comparisons"]["-".join(arms[:2])]
+            diff = part["arms"][arms[0]]["score"] - part["arms"][arms[1]]["score"]
+            if (not math.isclose(diff, delta["delta"], abs_tol=1e-10)
+                    or sum(delta[x] for x in ("wins", "losses", "ties")) != count):
+                raise ValueError("Inconsistent speaker contrast")
+            subset.append(part["arms"])
+        metrics = ["All pairs", "Same recording"] if len(groups) == 2 else ["Correct order"]
+        rows = [row(k, [s[k]["score"] for s in subset], [s[k]["interval95"] for s in subset],
+                    label=labels[k], detail=f"{groups[0][1]} speaker IDs") for k in arms]
+        panels.append({"id": key, "label": title, "rows": rows, "baseline": arms[1], "metrics": metrics})
+    return panels
+
+
 def natural_voice_sections(doc):
     manifest = read("nv_selected")
     if (doc["lock"] != hashlib.sha256((ROOT / "nv_selected.json").read_bytes()).hexdigest()
@@ -1566,6 +1616,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
+    "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
                        "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
@@ -1652,6 +1703,8 @@ def panels():
         if (ROOT / f"{report}.json").is_file():
             doc = read(report)
             result.extend(path_panel(doc, group) for group in ("all", "unseen_utterances"))
+    if (ROOT / "slue_eval.json").is_file():
+        result.extend(interview_sections(read("slue_eval")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
