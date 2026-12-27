@@ -264,16 +264,22 @@ def inventory():
     }
 
 
+def check_sources(check=None):
+    items, _ = roots()
+    for key in sorted({r["meeting"] for r in ami.read(DATA)["rows"]}):
+        permitted(key)
+        if check is not None:
+            check()
+        if digest(files.audio_path(key)) != items[key]["sha256"]:
+            raise ValueError("Changed HCRC speaker source")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=("freeze", "check", "sources"))
     args = p.parse_args()
     if args.action == "sources":
-        items, _ = roots()
-        for key in {r["meeting"] for r in ami.read(DATA)["rows"]}:
-            permitted(key)
-            if digest(files.audio_path(key)) != items[key]["sha256"]:
-                raise ValueError("Changed HCRC speaker source")
+        check_sources()
         print("Source SHA256 verified")
     else:
         actual = inventory()
