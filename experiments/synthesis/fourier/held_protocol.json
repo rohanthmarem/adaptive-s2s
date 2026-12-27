@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "scope": "single_held_confirmation_full_length",
+  "development_retuning": false,
+  "production_changes": false,
+  "repeat_after_outcomes": false,
+  "parents": {
+    "margin_protocol_sha256": "8bf6a18d8ea1c391725b4b4347f8647d4828e05c18d234643c2efb2b976e940d",
+    "margin_development_sha256": "cf8fe1fa106931dfe6c943777796817cfc19678f3130e4ba6222aa2650dcfc22",
+    "fourier_protocol_sha256": "05c6acdba62241d29203b337ff6ba3ba4105406f21bd940ae46bfbfc23c77da4",
+    "fourier_implementation": "17200d9f9cea5eb7969ebf09207c306a88f31ee1",
+    "fourier_development_sha256": "5cf15da01a4d19de94163849ef1778f892698b2bf477789bab218b54fd84b9ef",
+    "reference_graph_sha256": "a4df439f52bea00816acdb0c083f53553193b160801701198fb4444ec15e88c2",
+    "candidate_graph_sha256": "2b758155ae43f640179212198a1c538f12abbd7eb3c901413e125251acf6b127",
+    "candidate_dylib_sha256": "503fe586d562d562903ee4455b5b8ee0421a14eec31396dec172c5d08f332553"
+  },
+  "cohort": {
+    "source": "scripts.synthesis_margin.cases.GROUPS.reserved",
+    "input_sha256": "595846b7cf024dee56a0eea9c0aa6a7fb1dc7ac79e1ba1f1ad65a892b0d97e42",
+    "original_schedule_sha256": "55efa1e012614f5da1b7c9482f409573e6cb6786ddc9962030001bcfd2786e5d",
+    "trios": 12,
+    "replies": 36,
+    "phrases": 51,
+    "repeats": 6,
+    "cold_per_arm": 72,
+    "steady_per_arm": 216,
+    "strata": [
+      "short",
+      "statement",
+      "multi"
+    ],
+    "changes": "none",
+    "exclusions": "none",
+    "independence": "existing_authored_synthetic_prompts_not_unseen_humans_voices_or_models",
+    "prior_use": "margin_development_no_selection_no_tracked_reserve_results_fourier_development_only_text_already_exposed_to_duplicate_checks",
+    "overlap_check": {
+      "phase": "separate_metadata_worker_after_clearance_before_timing",
+      "references": [
+        "fast_reserved",
+        "fast_development",
+        "margin_development"
+      ],
+      "normalization": "scripts.synthesis_margin.metrics.words",
+      "units": [
+        "whole_reply",
+        "phrase",
+        "voice_speed_and_ordered_phrases"
+      ],
+      "policy": "report_all_intersections_preserve_all_rows_no_selection"
+    }
+  },
+  "design": {
+    "arms": [
+      "accelerate",
+      "fused",
+      "whole",
+      "candidate"
+    ],
+    "schedule": "original_reserve_placeholder_crop_maps_to_candidate_insert_whole_at_group_plus_repeat_pair_mod_four_mirror_for_odd_repeat",
+    "trial_unit": "same_group_repeat_position_in_every_arm",
+    "cold": "fresh_spawn_to_first_real_PCM_callback_including_weight_prepacking_each_session",
+    "warm": "three_complete_replies_after_cold_no_prerolls",
+    "first_audible": "first_publication_plus_10ms_frame_onset",
+    "full": "dispatch_to_final_publication",
+    "cpu": "process_cpu_dispatch_to_finish",
+    "operator_width": "60_times_model_frames_plus_one",
+    "thresholds": {
+      "1": 1921,
+      "3": 1921,
+      "5": 1921
+    },
+    "fallback": "unaltered_direct_path_below_threshold",
+    "short_exposure": "count_observed_paths_separately_replay_same_prior_operator_impulses_and_random_shapes_outside_speech_panel",
+    "timing_source": "scripts.synthesis_margin.render.measure",
+    "instrumentation": "untimed_operator_accuracy_only_no_instrumentation_in_panel",
+    "seal": "hash_all_job_requests_and_outputs_and_raw_and_returned_PCM_before_scoring_no_partial_outcomes"
+  },
+  "paired_uncertainty": {
+    "primary": "sum_candidate_over_sum_paired_reference",
+    "tail": "nearest_rank_p95_of_each_arm_then_ratio_and_difference_also_p95_of_paired_differences",
+    "metrics": [
+      "first_ms",
+      "first_audible_ms",
+      "full_ms",
+      "first_cpu_ms",
+      "cpu_ms",
+      "cold_ms",
+      "cold_cpu_ms"
+    ],
+    "cluster": "resample_same_12_trios_with_all_positions_repeats_and_arms",
+    "draws": 8192,
+    "seed": 137921,
+    "interval": "percentile_2.5_97.5",
+    "regressions": "report_ratios_above_one_with_uncertainty_and_per_order_per_stratum_splits"
+  },
+  "quality": {
+    "all_repeats": "identical_inputs_calibrated_speed_hashes_raw_and_returned_audio_within_arm",
+    "baseline": "accelerate_fused_bit_identity",
+    "reference_arms": [
+      "accelerate",
+      "whole"
+    ],
+    "raw_and_returned": "require_same_lengths_and_at_least_75dB_per_sentence_raw_and_per_reply_returned",
+    "minimum_snr_db": 75,
+    "raw_clock": "no_omissions_no_extra_rerenders_no_changed_phrase_order",
+    "acoustic_limits": "unchanged_margin_WAVE_LIMITS",
+    "asr_limits": "unchanged_margin_ASR_LIMITS_reserved",
+    "asr": "same_local_Whisper_base_en_int8_CPU1_beam5_all_unique_joined_waveforms_aligned_word_and_edge_errors_report_against_both_references",
+    "naturalness": "no_human_or_device_inference"
+  },
+  "cancellation": {
+    "inputs": "existing_margin_INTERRUPT_and_recovery_only",
+    "delays_ms": [
+      5,
+      45,
+      115,
+      260
+    ],
+    "modes": [
+      "direct_cancel",
+      "invalidate_running_and_queued",
+      "supersede_in_flight_preview"
+    ],
+    "each_arm": 12,
+    "trigger": "after_entry_to_actual_backend_run",
+    "path": "KokoroOnnxVoice_cancel_and_PhraseSynthesis_with_one_worker_real_submission_and_publication",
+    "evidence": [
+      "trigger_and_cancel_calls",
+      "idle_ms",
+      "replacement_ms",
+      "raw_cancelled_samples",
+      "stale_publications",
+      "queued_stale_starts",
+      "exact_fresh_recovery"
+    ],
+    "limits": "zero_stale_zero_missing_zero_changed_recovery_max_idle_50ms_and_max_overhead_15ms_relative_to_accelerate_by_mode",
+    "device_playback": false
+  },
+  "decision": {
+    "primary": "unchanged_margin_speed_limits_vs_accelerate_and_fused_with_paired_upper_first_and_cpu_below_one_and_both_orders_all_strata",
+    "uncropped": "first_and_cpu_point_ratios_below_one",
+    "tail": {
+      "maximum_p95_ratio": 1.05,
+      "controls": [
+        "accelerate",
+        "whole"
+      ],
+      "metrics": [
+        "first_ms",
+        "full_ms",
+        "cpu_ms"
+      ]
+    },
+    "separate": [
+      "controls",
+      "accuracy",
+      "quality",
+      "interruption",
+      "mean_speed",
+      "tail",
+      "regression_flags"
+    ],
+    "claim": "only_all_gates_pass_no_automatic_integration"
+  },
+  "guard": {
+    "source": "unchanged_scripts.synthesis_fourier.guard.Guard",
+    "start": "2026-12-27T22:11:15+00:00",
+    "until": "2026-12-27T22:33:55+00:00",
+    "peak_combined_mib": 900,
+    "launch_available_gib": 9.6,
+    "launch_file_backed_gib": 5.3,
+    "launch_swap_free_mib": 800,
+    "live_available_gib": 7,
+    "live_swap_free_mib": 580,
+    "pressure": 1,
+    "swapouts": 0,
+    "rolling_swap_growth_mib": 0,
+    "preflight_s": 6,
+    "sample_s": 0.06,
+    "ort_threads": 4,
+    "blas_threads": 1,
+    "asr_threads": 1,
+    "parallel_workers": 1,
+    "cpu_only": true,
+    "new_assets": false
+  }
+}
