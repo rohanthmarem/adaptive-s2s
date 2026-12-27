@@ -149,8 +149,9 @@ def isolated(runtime_paths, link):
 
 
 class Monitor:
-    def __init__(self, end):
+    def __init__(self, end, headroom=None):
         self.end = end
+        self.headroom = headroom
         self.low, self.free = swap()
         self.memory = MacMemory()
         self.memory.available()
@@ -183,7 +184,9 @@ class Monitor:
             and record["max_swap_growth_mib"] <= 8 and record["min_swap_free_mib"] >= 800
             and not record["swapouts"] and record["max_mib"] < 12288, "Native resource or window stop",
         )
-        if launching or time.monotonic() - self.last >= 1.0:
+        if self.headroom is not None:
+            self.headroom.check(record, self.memory.stats, free, proc, launching)
+        elif launching or time.monotonic() - self.last >= 1.0:
             sample = memory_sample()
             check_sample(sample, self.low, self.previous)
             self.previous = sample["free_pct"]
@@ -192,7 +195,15 @@ class Monitor:
             self.last = time.monotonic()
 
 
-def run(study, phase, end):
+def stable(watch):
+    for step in range(25):
+        if step:
+            time.sleep(0.25)
+        watch.check(launching=watch.headroom is not None or step == 0)
+        require(not watch.record["max_swap_growth_mib"], "Unstable swap before native launch")
+
+
+def run(study, phase, end, headroom=None):
     from decode_release_guard import competing
     from local_gpu import local_server
 
@@ -206,22 +217,25 @@ def run(study, phase, end):
     require(end - time.monotonic() > 50, "Insufficient window for initialization")
     preflight()
     require(not competing(), "Conflicting model process")
-    watch = Monitor(end)
+    watch = Monitor(end, headroom)
     log = watch.record
     log.update(start_index=index, phase=phase, context=identity, binary_sha256=BINARY_SHA)
     try:
-        for step in range(25):
-            if step:
-                time.sleep(0.25)
-            watch.check(launching=step == 0)
-            require(not log["max_swap_growth_mib"], "Unstable swap before native launch")
+        stable(watch)
         paths = runtime()
         while index < len(rows) and end - time.monotonic() > MIN_RESERVE + 10:
+            if headroom is not None and headroom.children:
+                stable(watch)
             watch.check(launching=True)
+            if headroom is not None:
+                require(not log["max_swap_growth_mib"], "Unstable swap before process start")
             with ExitStack() as stack:
                 link = Link(stack, study.root)
                 start = time.monotonic()
                 proc = stack.enter_context(local_server(isolated(paths, link), Path(os.devnull)))
+                if headroom is not None:
+                    headroom.children.append(proc)
+                    headroom.last = None
                 link.stop = proc.kill
 
                 def check():
@@ -238,6 +252,8 @@ def run(study, phase, end):
                         break
         log["ok"] = index == len(rows)
     finally:
+        if headroom is not None:
+            headroom.finish(log)
         log.update(end=timestamp(), stop_index=index, requests=len(rows))
         with (study.root / "native_runs.jsonl").open("a") as stream:
             print(json.dumps(log), file=stream)
@@ -248,14 +264,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--phase", required=True, choices=("dev", "blind"))
     parser.add_argument("--until", required=True, type=datetime.fromisoformat)
+    parser.add_argument("--dev-headroom", action="store_true")
     args = parser.parse_args()
     require(sys.platform == "darwin" and sys.flags.no_site and ROOT == ROOT.cwd(), "Use local Python -S")
     require(args.until.tzinfo == UTC and args.until > datetime.now(UTC), "Need an approved UTC deadline")
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    with (OUT / "study.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        run(Study(), args.phase, time.monotonic() + args.until.timestamp() - time.time())
+    study = Study()
+    headroom = None
+    try:
+        with (OUT / "study.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if args.dev_headroom:
+                from reasoning_direct_headroom import authorize
+                headroom = authorize(study, args.phase, args.until)
+            run(study, args.phase, time.monotonic() + args.until.timestamp() - time.time(), headroom)
+    finally:
+        if headroom is not None:
+            headroom.confirm_release(study)
 
 
 if __name__ == "__main__":
