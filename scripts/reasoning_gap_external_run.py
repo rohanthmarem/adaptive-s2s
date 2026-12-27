@@ -4,7 +4,7 @@ from collections import defaultdict
 
 import numpy as np
 from reasoning_gap_data import fingerprint, require, write_json
-from reasoning_gap_external_audio import PACKET, waveform
+from reasoning_gap_external_audio import PACKET, POST, TICK, waveform
 from reasoning_gap_external_clock import audit_clock
 from reasoning_gap_external_data import AUDIT, committed, inventory, verify
 from reasoning_gap_external_gate import Gate, decode_vad
@@ -41,6 +41,23 @@ def smart_prefix(trace, packets, n):
             for arm, times in trace["releases_ms"].items()
         },
     }
+
+
+def original_timing(timing, trace, packets):
+    result = {}
+    for name, values in timing.items():
+        if name in {"silero", "smart_step"} or name.endswith("_total"):
+            count = packets
+        elif name in {"features", "encoder"}:
+            count = packets * PACKET // TICK
+        elif name == "smart_check":
+            count = sum(c[1] <= packets for c in trace["smart_calls"])
+        else:
+            continue
+        require(count <= len(values), "Missing callback costs")
+        if count:
+            result[name] = histogram(values[:count])
+    return result
 
 
 def forecast(kind, model, clip, run, pilot):
@@ -92,6 +109,9 @@ def forecast(kind, model, clip, run, pilot):
         "timing": {
             name: histogram(measurements) for name, measurements in timing.items()
         },
+        "original_timing": original_timing(
+            timing, trace, (len(audio) - POST) // PACKET
+        ),
     }
 
 

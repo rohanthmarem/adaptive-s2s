@@ -135,6 +135,7 @@ def lock():
     unique_audio = {}
     traces = {}
     timing = Timing()
+    original_timing = Timing()
     counts = Counter()
     for clip in clips:
         clip.audio()
@@ -147,11 +148,16 @@ def lock():
         )
         traces[clip.key] = hashes
         counts["packets"] += gate["trace"]["packets"]
+        counts["original_packets"] += clip.samples * 16000 // clip.rate // 512
+        counts["original_ticks"] += (
+            (clip.samples * 16000 // clip.rate // 512) * 512 // 1280
+        )
         counts["ticks"] += gate["trace"]["ticks"]
         counts["candidates"] += len(gate["trace"]["stops"])
         counts.update(audit_clock(clip, gate["trace"], smart["trace"]))
         for item in (gate, smart):
             timing.add(item["timing"])
+            original_timing.add(item["original_timing"])
             if clip.pilot:
                 pilot = read(item["kind"], clip, run, pilot=True)
                 require(item["hash"] == pilot["hash"], "Non-repeatable pilot")
@@ -164,6 +170,7 @@ def lock():
         "trace_manifest_sha256": fingerprint(traces),
         "clocks": dict(counts),
         "timing_including_postroll": timing.stats(),
+        "timing_original_only": original_timing.stats(),
         "pilot_reproduced": dict(pilot_evidence),
     }
     write_json(LOCK, lockfile)

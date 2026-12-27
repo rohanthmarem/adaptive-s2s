@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from reasoning_gap_external_audio import PACKET, POST, causal_16k, waveform
 from reasoning_gap_external_gate import control_waits, schedule
+from reasoning_gap_external_run import original_timing
 from reasoning_gap_external_smart import infer
 from reasoning_gap_external_store import Timing, histogram
 from reasoning_gap_trigger import stream, track
@@ -25,6 +26,18 @@ def replay(activity, model):
 
 
 class AudioChecks(unittest.TestCase):
+    def test_wall_cost_omits_tail_and_partial_acoustic_ticks(self):
+        times = {
+            "silero": [10] * 7 + [100] * 3,
+            "encoder": [10, 20, 400, 800],
+            "smart_check": [5, 6, 7],
+        }
+        trace = {"smart_calls": [[0, 6], [0, 7], [0, 8]]}
+        observed = original_timing(times, trace, 7)
+        self.assertEqual(observed["silero"]["total_ns"], 70)
+        self.assertEqual(observed["encoder"]["total_ns"], 30)
+        self.assertEqual(observed["smart_check"]["total_ns"], 11)
+
     def test_pcm16_and_float32_inputs_preserve_samples_and_complete_packets_only(self):
         pcm = np.arange(-8193, 2645, dtype="<i2")
         original = pcm.astype("<f4") / np.float32(32768)
