@@ -1,0 +1,109 @@
+{
+  "bank_plan": "e2a00f68837d27a47f88a21ba85edd816af102b385841c9db3ce53cb128106bd",
+  "config": {
+    "band_range": [
+      0,
+      32
+    ],
+    "cutoff": 0.92,
+    "query_span": 32,
+    "retrieval_stride": 3,
+    "retrieval_top": 32,
+    "step_ms": 20
+  },
+  "groups": {
+    "all": {
+      "above": {
+        "0.7": 87,
+        "0.8": 29,
+        "0.85": 17,
+        "0.92": 9,
+        "0.98": 4
+      },
+      "flagged_sources": {
+        "cremad_test": 3,
+        "cremad_train": 6
+      },
+      "maximum": 0.9996518492698669,
+      "pieces": 800,
+      "quantiles_50_95_99": [
+        0.5357737839221954,
+        0.7731432914733887,
+        0.9585459244251251
+      ],
+      "scored": 800
+    },
+    "compare_delivery": {
+      "above": {
+        "0.7": 8,
+        "0.8": 0,
+        "0.85": 0,
+        "0.92": 0,
+        "0.98": 0
+      },
+      "flagged_sources": {},
+      "maximum": 0.7406876087188721,
+      "pieces": 400,
+      "quantiles_50_95_99": [
+        0.5056684017181396,
+        0.6608626484870911,
+        0.7189760839939118
+      ],
+      "scored": 400
+    },
+    "vocal_affect": {
+      "above": {
+        "0.7": 79,
+        "0.8": 29,
+        "0.85": 17,
+        "0.92": 9,
+        "0.98": 4
+      },
+      "flagged_sources": {
+        "cremad_test": 3,
+        "cremad_train": 6
+      },
+      "maximum": 0.9996518492698669,
+      "pieces": 400,
+      "quantiles_50_95_99": [
+        0.5717536807060242,
+        0.8284482091665265,
+        0.9758088219165801
+      ],
+      "scored": 400
+    }
+  },
+  "limitations": [
+    "approximate_search",
+    "subframe_offsets",
+    "resynthesized_audio",
+    "short_clips",
+    "unknown_speaker_and_other_training_overlap"
+  ],
+  "matches": "034b17862f1c92ca6ccee8e239b751c40222e0ec09130aa1c9529e5d1ffaf506",
+  "perturbations": [
+    "crop_integer_frames",
+    "scaled_log_bands",
+    "per_frame_gain",
+    "stationary_filter",
+    "additive_feature_noise"
+  ],
+  "positive_controls": {
+    "correct_row_offset_above_threshold": 288,
+    "min_score": 0.9969622492790222,
+    "n": 288
+  },
+  "reference": {
+    "cremad_test": 1476,
+    "cremad_train": 4818,
+    "cremad_validation": 1148,
+    "expresso": 1113,
+    "ravdess_test": 300,
+    "ravdess_train": 960,
+    "ravdess_validation": 180,
+    "savee": 360,
+    "tess": 1400
+  },
+  "scope": "exploratory_acoustic_excerpt_overlap_screen",
+  "source": "28a85137ff62717e2b6316bea4e698ccd703df2365883083be28b6536d3b993e"
+}
