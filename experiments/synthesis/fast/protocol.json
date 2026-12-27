@@ -1,0 +1,116 @@
+{
+  "backend": "CPUExecutionProvider",
+  "blas_threads": 1,
+  "cancellation_text_sha256": "4b965878ce9ddd947d46dee4c3505720c6c131426cd3ef4594f49af6905b7188",
+  "control": {
+    "kokoro.onnx": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+    "synthesis.dylib": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f"
+  },
+  "decision": {
+    "all_unsafe": "stop",
+    "eligibility": "quality_then_prefer_point_estimates_meeting_all_three_speed_targets",
+    "limits": {
+      "first_wall_ratio": 0.95,
+      "full_cpu_ratio": 0.98,
+      "full_wall_ratio": 0.95,
+      "max_abs_error": 8e-05,
+      "max_added_clipped_samples": 0,
+      "max_cancellation_penalty_ms": 15,
+      "max_edge_shift_samples": 24,
+      "reverse_wall_ratio": 1.0,
+      "snr_db": 85.0,
+      "stratum_wall_ratio": 1.02
+    },
+    "promotion": "none",
+    "rank": "minimum_geometric_mean_first_wall_full_wall_full_cpu",
+    "reverse": "both_orders_and_each_repeat_for_first_wall_and_full_wall",
+    "stratum": "first_wall_and_full_wall_in_every_stratum",
+    "tie_order": [
+      "fused",
+      "static",
+      "combined"
+    ],
+    "useful": "quality_and_limits_and_upper_95_bound_below_one_for_first_wall_and_full_wall"
+  },
+  "design": {
+    "bootstrap_draws": 8192,
+    "bootstrap_seed": 291627,
+    "clocks": [
+      "perf_counter_ns",
+      "process_time_ns"
+    ],
+    "development": "balanced_Williams_4x4_then_reverse_arms_prompts_and_groups",
+    "first": "first_phrase_returned_PCM",
+    "full": "complete_turn_all_phrase_calls_no_playback",
+    "graph": "same_observer_per_run_captures_feed_and_optional_duration_hashes_after_timing",
+    "paired_ratio": "sum_candidate_div_sum_control",
+    "process": "one_new_worker_per_arm_per_trio_first_render_Ready_then_three_turns",
+    "reserved": "locked_single_candidate_AB_BA_twice_reversed_and_rotated_fixed_trios",
+    "startup": "process_launch_through_first_Ready_PCM_with_warm_OS_file_cache",
+    "uncertainty": "paired_percentile_95_resample_whole_trios_including_repeats",
+    "warm": "real_KokoroOnnxVoice_synthesize_unchanged_style_speed_and_phrase_calls"
+  },
+  "interrupted_delays_ms": [
+    15,
+    60,
+    125,
+    220
+  ],
+  "modes": [
+    "fused",
+    "static",
+    "combined"
+  ],
+  "ort_intra_op": 4,
+  "provenance": "new_synthetic_english_no_recordings",
+  "quality": {
+    "compare": "per_phrase_including_cold_and_recovery",
+    "edge": "first_and_last_absolute_sample_above_0.001",
+    "require": [
+      "finite",
+      "nonempty",
+      "identical_lengths",
+      "matched_silence_intervals",
+      "same_calibration",
+      "no_stale_pcm",
+      "bitwise_same_recovery_as_own_warmup"
+    ],
+    "silence": "exact_zero_runs_at_least_50_ms",
+    "waveform": "complete_returned_float32_unaligned"
+  },
+  "registration_order_placeholder": "fused",
+  "sample_rate_hz": 24000,
+  "spinning": false,
+  "splits": {
+    "development": {
+      "input_sha256": "5a66873299067a7ad69c19b9564266bf751c943c0ba58ecb5a3bd053f93621ab",
+      "order_sha256": "fd4529a7573eadc871bd57ef6600577aaae61784aad07e4d201c04ea2ca64ae6",
+      "phrases": 17,
+      "prompts": 12,
+      "repeats": 2,
+      "trios": 4
+    },
+    "reserved": {
+      "input_sha256": "f33592afda3efe35280e003d065a0f54beacb4d3a8235895444cf8dec58e1652",
+      "order_sha256": "64d821372325178ca75bafd5863f0dba8711eb52c657c2f77278f97f4d9ddeac",
+      "phrases": 52,
+      "prompts": 36,
+      "repeats": 4,
+      "trios": 12
+    }
+  },
+  "strata": [
+    "short",
+    "statement",
+    "multi"
+  ],
+  "targets": [
+    0.85,
+    0.94,
+    1.0,
+    1.06,
+    1.15
+  ],
+  "version": 1,
+  "voices_sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+}

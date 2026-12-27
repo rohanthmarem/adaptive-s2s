@@ -1,0 +1,35 @@
+{
+  "expected_extra_filter_bytes": 50331648,
+  "generator_counts": {
+    "affine_snake": 240,
+    "dilated": 80,
+    "unit_dilation": 160
+  },
+  "matrix_multiply_adds_unit_dilation_only_excludes_transforms": {
+    "direct": 149831024640,
+    "transformed": 85966454784
+  },
+  "node_durations_us_overlapping_subtotals": {
+    "affine": 24875,
+    "dilated": 165170,
+    "generator": 822000,
+    "snake": 93018,
+    "style_projection": 1850,
+    "unit_dilation": 315578,
+    "whole_graph": 983750
+  },
+  "path": "out/synthesis/native/wide:2:off:prof_2026-12-26_02-41-12_451.json",
+  "purpose": "development_target_selection_only",
+  "runs": 5,
+  "runtime": "archived_wide_two_thread_noncontrol",
+  "sha256": "bbe009cf81c4f567a4d849b30c19b5388dceeec937329047c76a6c8c52d56d97",
+  "sources": {
+    "blas_threads": "https://developer.apple.com/documentation/accelerate/blas_threading",
+    "custom_operators": "https://onnxruntime.ai/docs/reference/operators/add-custom-op.html",
+    "generator": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py",
+    "numerical_error": "https://arxiv.org/abs/1803.10986",
+    "ort_parallel_for": "https://github.com/microsoft/onnxruntime/blob/v1.32.0/onnxruntime/core/session/custom_ops.cc#L244-L267",
+    "ort_threads": "https://onnxruntime.ai/docs/performance/tune-performance/threading.html",
+    "winograd": "https://arxiv.org/abs/1509.09308"
+  }
+}
