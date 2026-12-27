@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T02:27:00Z",
+  "purpose": "offline_sequential_decision_after_ambiguous_first_word",
+  "no_live_release": true,
+  "causal_clock": "manual_first_word_offset_in_ms_excludes_transcription_diarization_and_synthesis",
+  "sources": {
+    "endpointing": "https://aclanthology.org/W08-0101/",
+    "nonmyopic_wait_cost": "https://arxiv.org/abs/2005.09945",
+    "early_exit_risk": "https://papers.neurips.cc/paper_files/paper/2024/file/ea5a63f7ddb82e58623693fd1f4933f7-Paper-Conference.pdf",
+    "reject_cost": "https://proceedings.mlr.press/v97/franc19a.html",
+    "temperature": "https://proceedings.mlr.press/v70/guo17a.html",
+    "corpus": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "attribution": "AMI Meeting Corpus public manual 1.6.2 and Mix-Headset causal features, CC BY 4.0",
+    "act_manual": "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf"
+  },
+  "registration": {
+    "state": "after_training_only_inventory_before_new_fits_or_calibration_or_held_outcome_joins",
+    "inventory_sha256": "8e56df02a8b699bef079a22a34675af64e48eb4713dce7641ca06cb9a9415275",
+    "git": "commit_protocol_before_fit_and_full_prefix_forecasts_before_scoring",
+    "stages": [
+      "inventory",
+      "test",
+      "fit",
+      "score"
+    ]
+  },
+  "cohorts": {
+    "partitions": "AMI_training_only_for_both_scenario_and_natural_no_validation_or_test",
+    "excluded": "entire_original_seven_team_readout_including_two_former_train_teams",
+    "previous_exposure": "remaining_scenario_groups_used_in_previous_aggregate_fitting_or_temperature_calibration",
+    "deployment_claim": "new_policy_out_of_sample_not_a_project_level_blind_test",
+    "all_training_examples": "all_admitted_feedback_and_starters_in_nine_scenario_teams",
+    "groups": "force_all_five_teams_sharing_natural_speakers_into_scenario_evaluation_then_sort_remaining_by_sha256_floor-time-1_slash_team_within_site",
+    "site_allocations_evaluation_then_calibration_then_fit": {
+      "ES": [
+        3,
+        2,
+        4
+      ],
+      "TS": [
+        2,
+        1,
+        4
+      ],
+      "IS": [
+        1,
+        0,
+        1
+      ]
+    },
+    "primary": {
+      "source": "scenario",
+      "teams": 11,
+      "people": 44,
+      "target": "role"
+    },
+    "external": {
+      "source": "natural",
+      "recordings": 18,
+      "people": 35,
+      "connected_speaker_components": 4,
+      "target": "continuation",
+      "role_annotation": false
+    },
+    "exposure": "no_speaker_shared_between_fit_calibration_or_any_evaluation_partition",
+    "dependence": "seven_people_shared_between_scenario_and_natural_readouts_never_pool",
+    "disjoint_check": "six_scenario_teams_without_any_natural_participant",
+    "no_encoder_inference_or_ssl_features": true
+  },
+  "admission": {
+    "anchors": "prior_floor_lexicon_word_and_vocal_gap_at_least_200ms_recent_other_within_8s_duration_120_to_1280ms",
+    "complete_followup_ms": 1200,
+    "evaluation": "all_prior_feedback_terms_including_non_target_roles",
+    "controls": "all_other_starters_evaluated_separately",
+    "prohibited_inputs": [
+      "identity",
+      "meeting",
+      "site",
+      "team",
+      "annotation_ids",
+      "dialogue_acts",
+      "punctuation",
+      "adjacency",
+      "future_word_identity",
+      "future_durations",
+      "pair_status",
+      "end_of_recording",
+      "gold_outcomes"
+    ],
+    "observed_future_signal": "first_new_same_speaker_word_or_vocal_onset_after_anchor_offset_binned_by_elapsed_time_only",
+    "bins_ms": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100,
+      120,
+      140,
+      160
+    ],
+    "bins": "left_closed_right_open_separate_quiet_state",
+    "evidence": "only_bits_completed_by_deadline",
+    "lag_sensitivity": "delay_each_observed_onset_by_80ms_clip_at_horizon_no_refit",
+    "scheduling_sensitivity": "round_resulting_delay_up_to_next_80ms_boundary"
+  },
+  "endpoints": {
+    "role": [
+      "passive_ami_1",
+      "wait_ami_2_or_3",
+      "recognize_assessment_ami_9",
+      "other_or_unknown_defer"
+    ],
+    "continuation": [
+      "no_new_substantive_onset",
+      "new_substantive_onset"
+    ],
+    "continuation_definition": "same_participant_non_feedback_nonstarter_lexical_word_start_in_160_to_1200ms_after_offset_left_closed_right_open_excluding_all_observation_bins",
+    "caution": "absence_of_new_words_does_not_imply_silence_or_permission_to_speak",
+    "cost": {
+      "correct": 1,
+      "incorrect": -3,
+      "defer": 0,
+      "probability_threshold": 0.75
+    },
+    "delay_price_per_160ms": 0.02,
+    "alternative_prices": [
+      0.005,
+      0.05
+    ],
+    "price_interpretation": "one_correct_decision_per_50_full_horizon_waits_explicit_sensitivity_only_no_user_measurement"
+  },
+  "features": {
+    "prior": "first_word_duration_overlap_clipped_activity_and_hashed_history_words_completed_before_anchor_start",
+    "active": "prior_plus_own_and_other_trailing_20_80_160_320ms_activity_actor_counts_and_other_offset_gap",
+    "partner": "active_plus_last_other_speaker_lexical_hashes_and_lexical_indicators_from_last_eight_words_completed_at_least_200ms_ago_within_8s_exclude_competing_speaker_within_last_80ms_or_most_recent_completion_over_1600ms_before_lexical_cut",
+    "mixed": "partner_plus_mean_sd_linear_quadratic_moments_of_42_causal_native_channels_entirely_inside_anchor",
+    "primary": "mixed",
+    "lag": "time_to_next_onset_only_no_following_words_enter_the_policy"
+  },
+  "estimation": {
+    "method": "single_thread_multinomial_ridge_with_intercept_regularized_nonconstant_coefficients_only",
+    "ridge": 0.005,
+    "steps": 56,
+    "solver": "accelerated_gradient_preconditioned_by_curvature_bound",
+    "temperature": "per_head_lowest_calibration_negative_log_likelihood_0.60_to_1.80_steps_0.05",
+    "direct": "specialized_for_each_elapsed_time_using_single_cumulative_activity_bit_at_time_or_none_at_zero",
+    "tree": "prefix_first_onset_distribution_times_class_conditional_given_onset_bucket_with_shared_prefix_coefficients_and_cumulative_activity_indicators",
+    "survival": "posterior_conditional_on_no_onset_yet_via_suffix_mixture_over_all_still_possible_onsets"
+  },
+  "comparison": {
+    "static": "all_nine_direct_and_all_nine_tree_delays_plus_abstain",
+    "calibrated_best": "maximize_mean_group_net_utility_among_static_controls_on_calibration_feedback_break_ties_by_lower_delay_then_name",
+    "adaptive": {
+      "onset": "observe_until_first_onset_or_160",
+      "exact": "earliest_time_all_remaining_terminal_tree_actions_agree_or_first_onset",
+      "preserve_top": "exact_plus_same_most_likely_label",
+      "binary_exact": "earliest_time_both_direct_160ms_branches_agree_or_first_onset",
+      "confidence": "commit_if_routable_at_zero_else_onset",
+      "bellman": "finite_horizon_backward_induction_immediate_best_expected_reward_or_expected_value_of_next_bit_minus_time_price_stop_on_ties"
+    },
+    "no_held_selection": true,
+    "matched_controls": "retrospective_upper_bound_over_randomized_static_delays_at_same_or_lower_mean_delay_and_separately_same_or_fewer_wrong_actions",
+    "causal_checks": [
+      "streaming_and_batch_equivalence",
+      "future_suffix_invariance",
+      "terminal_route_equivalence",
+      "no_onset_before_its_completed_bin",
+      "constrained_head_mask"
+    ]
+  },
+  "readout": {
+    "primary": "scenario_feedback_mixed_exact_equal_team_utility_difference_against_direct_zero",
+    "standard": [
+      "same_actions_as_tree160_on_every_row",
+      "positive_role_utility_gain_over_direct_zero_one_sided_p_at_most_0.05",
+      "mean_delay_at_most_120ms",
+      "at_least_10_percent_mean_delay_saving_among_selected_actions"
+    ],
+    "additional": [
+      "exact_vs_direct160",
+      "bellman_vs_calibration_selected_static_at_fixed_price",
+      "continuation_transfer_to_natural",
+      "scenario_continuation",
+      "contrast_pairs_same_speaker_word_ticks_and_overlap",
+      "errors_created_and_fixed",
+      "conditional_delays_for_active_calls_and_abstentions",
+      "full_action_confusions",
+      "active_speaker_and_lexical_and_acoustic_ablation",
+      "calibration_by_exit",
+      "no_overlap",
+      "starter_controls",
+      "timestamp_lag",
+      "no_claim_of_conversational_success"
+    ],
+    "inference": "all_group_sign_flips_paired_one_sided_under_sign_exchangeability_with_leave_one_group_out_range_primary_only_other_comparisons_descriptive",
+    "equivalence": "terminal_action_preservation_by_construction_not_a_statistical_test",
+    "worktree": "new_reasoning_floor_time_paths_only"
+  }
+}
