@@ -125,8 +125,8 @@ def rows_for(words, arm):
 
 def train_model(x, y):
     from sklearn.linear_model import LogisticRegression
-    from sklearn.preprocessing import StandardScaler
     from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
 
     opts = SPEC["fit"]
     head = LogisticRegression(

@@ -52,3 +52,28 @@ def test_paired_inference_and_uncertain_recordings():
     assert score.compare(rows, "matched", "future", "base") == {"recordings": 0}
     assert score.alerts(rows, "base")["precision"] is None
     assert score.alerts(rows, "future")["recall"] == pytest.approx(1 / 3)
+
+
+def test_test_truth_cannot_change_training_or_prediction(monkeypatch):
+    train = {"a": turn([0, 1]), "b": turn([0, 0, 1])}
+    timing = {"a": np.ones((2, 1)), "b": np.zeros((3, 1)), "x": np.array([[1], [2]])}
+    hidden = {k: 2 * v for k, v in timing.items()}
+    seen = []
+
+    class Fixed:
+        def predict_proba(self, matrix):
+            p = matrix[:, 1] * 0.01
+            return np.column_stack((1 - p, p))
+
+    def fit(x, y):
+        seen.append((x.tolist(), y.tolist()))
+        return Fixed()
+
+    monkeypatch.setattr(score, "train_model", fit)
+    for bits in ([1, 1], [0, 0]):
+        predictions = {"x": {}}
+        score.predict(train, {"x": turn(bits)}, timing, hidden, "joint", predictions)
+        np.testing.assert_array_equal(predictions["x"]["joint"], [0.02, 0.04])
+        np.testing.assert_array_equal(predictions["x"]["joint_rotated"], [0.04, 0.02])
+    assert seen[0] == seen[1]
+    assert seen[0][1] == [False, True, False, False, True]
