@@ -1,0 +1,111 @@
+{
+  "candidate_sha256": "97e91ac11ddaf1625d5743e46bb9e1d8c733f1aa4acbe03d87ad7a1568ca64ad",
+  "code": {
+    "guard": "fed32cfbf0963f89f258bc18126f4b255a7f545b95fd7facb1d4547ca2e27434",
+    "inputs": "798b2e89d9029900896381ce735c0989f612e3ea29f4389a32781386d0d0aeef",
+    "parity": "551a8b101f17328e831c6655b2a88639b22386fd6dce6462d0061b989cb39e0c"
+  },
+  "command": ".venv/bin/python -B -S scripts/reasoning_direct_guard.py parity --phase dev --isolated --until 2026-12-27T15:38:50Z",
+  "committed_inputs": [
+    "d5099f128910b1c501c32f04a6549846fb3ea73f83d286220412c7abe9d4f9ec",
+    "d6bcf85afd0ec7b8bf6b6ac43fcbc96027f95af6ea73fb0958d8dba976b822f0"
+  ],
+  "diagnosis": "first_log_lacks_runtime_stage",
+  "diagnostics": [
+    "RSS_before_import",
+    "before_constructor",
+    "before_render",
+    "after_render",
+    "forbid_model_imports"
+  ],
+  "execution_sha256": "9fe78f695cb4eb9f0f7e9246ce6c0c7a1a9a5f85c012550dd02049277393aa66",
+  "failure": "TML_guard_stop_before_receipt",
+  "new_inference": false,
+  "phase": "dev",
+  "prior_attempts": [
+    {
+      "cap_mib": 120,
+      "ended": "2026-12-27T15:33:11.340+00:00",
+      "growth_mib": 0,
+      "max_mib": 39.984375,
+      "min_gib": 12.66259765625,
+      "min_swap_mib": 1014.3125,
+      "ok": true,
+      "phase": "dev",
+      "pressure": 1,
+      "stage": "tests",
+      "started": "2026-12-27T15:33:04.891+00:00",
+      "swapouts": 0,
+      "wall_s": 6.448580249911174
+    },
+    {
+      "cap_mib": 650,
+      "ended": "2026-12-27T15:33:37.942+00:00",
+      "growth_mib": 0,
+      "max_mib": 482.71875,
+      "min_gib": 11.955078125,
+      "min_swap_mib": 1014.3125,
+      "ok": true,
+      "phase": "dev",
+      "pressure": 1,
+      "receipt_sha256": "d5099f128910b1c501c32f04a6549846fb3ea73f83d286220412c7abe9d4f9ec",
+      "stage": "asr",
+      "started": "2026-12-27T15:33:16.296+00:00",
+      "swapouts": 0,
+      "wall_s": 21.64571979199536
+    },
+    {
+      "cap_mib": 120,
+      "ended": "2026-12-27T15:33:51.579+00:00",
+      "growth_mib": 0,
+      "max_mib": 29.5625,
+      "min_gib": 12.284912109375,
+      "min_swap_mib": 1014.3125,
+      "ok": true,
+      "phase": "dev",
+      "pressure": 1,
+      "stage": "prefix",
+      "started": "2026-12-27T15:33:51.492+00:00",
+      "swapouts": 0,
+      "wall_s": 0.08705574995838106
+    },
+    {
+      "cap_mib": 150,
+      "ended": "2026-12-27T15:34:01.772+00:00",
+      "growth_mib": 0,
+      "max_mib": 76.0,
+      "min_gib": 12.207687377929688,
+      "min_swap_mib": 1014.3125,
+      "ok": true,
+      "phase": "dev",
+      "pressure": 1,
+      "stage": "tokens",
+      "started": "2026-12-27T15:33:55.345+00:00",
+      "swapouts": 0,
+      "wall_s": 6.426449083024636
+    },
+    {
+      "cap_mib": 260,
+      "ended": "2026-12-27T15:34:12.450+00:00",
+      "growth_mib": 0,
+      "max_mib": 279.90625,
+      "min_gib": 12.406448364257812,
+      "min_swap_mib": 1014.3125,
+      "ok": false,
+      "phase": "dev",
+      "pressure": 1,
+      "stage": "parity",
+      "started": "2026-12-27T15:34:05.610+00:00",
+      "swapouts": 0,
+      "wall_s": 6.840053457999602
+    }
+  ],
+  "recorded_utc": "2026-12-27T15:35:57.566+00:00",
+  "retry": "exec_same_supervised_pid_between_official_efforts",
+  "retry_limit_mib": 260,
+  "same_input_and_guard": true,
+  "window_utc": [
+    "2026-12-27T15:36:45Z",
+    "2026-12-27T15:38:50Z"
+  ]
+}

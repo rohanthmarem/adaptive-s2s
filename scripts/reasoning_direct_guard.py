@@ -23,13 +23,18 @@ LIMITS = {
 CPU = {"tests", "asr", "tokens", "parity"}
 
 
-def execute(stage, phase):
+def execute(stage, phase, isolated=False):
     protocol()
     execution()
     if stage in CPU:
         folder = ROOT / f".venv/lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
         sys.path.extend([str(ROOT / "src"), str(folder)])
     study = Study()
+    if isolated:
+        require(stage == "parity" and phase == "dev", "Only isolated development parity is authorized")
+        from reasoning_direct_parity import isolated_parity
+        isolated_parity(study)
+        return
     if stage == "tests":
         suite = unittest.defaultTestLoader.discover("tests", "test_reasoning_direct*.py")
         status = unittest.TextTestRunner().run(suite)
@@ -129,6 +134,7 @@ def supervise(args):
             "CUDA_VISIBLE_DEVICES": "", "PYTHONDONTWRITEBYTECODE": "1",
             "DIRECT_PARENT_PID": str(os.getpid()), "HF_HUB_OFFLINE": "1",
         }
+        env.pop("DIRECT_PARITY_FIRST", None)
         command = [sys.executable, "-B", "-S", "-u", __file__, *sys.argv[1:], "--child"]
         child = subprocess.Popen(command, stdin=subprocess.DEVNULL, env=env)
         try:
@@ -152,6 +158,7 @@ def main():
     parser.add_argument("stage", choices=tuple(LIMITS))
     parser.add_argument("--phase", choices=("dev", "blind"), default="dev")
     parser.add_argument("--until", required=True, type=datetime.fromisoformat)
+    parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     require(sys.platform == "darwin" and sys.flags.no_site and ROOT == ROOT.cwd(), "Use local Python -S")
@@ -162,7 +169,7 @@ def main():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if args.child:
         require(os.getenv("DIRECT_PARENT_PID") == str(os.getppid()), "Missing resource supervisor")
-        execute(args.stage, args.phase)
+        execute(args.stage, args.phase, args.isolated)
     else:
         os.setpriority(os.PRIO_PROCESS, 0, 19)
         OUT.mkdir(parents=True, exist_ok=True)
