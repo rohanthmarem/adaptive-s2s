@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "created_utc": "2026-12-27T14:29:56Z",
+  "phase": "proposed_before_any_corpus_access_or_execution",
+  "source": {
+    "id": "Oulasong/Real_Audio_Bench",
+    "revision": "ffa6d3fb7c8c0e5b97f5ca220dc5af0a2b8d900e",
+    "card": "https://huggingface.co/datasets/Oulasong/Real_Audio_Bench",
+    "paper": "https://arxiv.org/abs/2605.27190",
+    "license": "CC-BY-4.0",
+    "published_mb": 87.1,
+    "published_wavs": 186,
+    "readers": 5,
+    "elicitation": "human_readings_of_GPT4o_script_candidates",
+    "review": {"candidates": 200, "rejected": 14, "corrected_keys": 23},
+    "natural_spontaneous_speech": false,
+    "use": "attributed_local_evaluation_only",
+    "generated_supervision": false,
+    "training": false,
+    "tuning": false,
+    "release": ["aggregate_metrics", "code", "hashes"],
+    "limitations": [
+      "scripted_late_cues",
+      "five_internal_readers",
+      "no_pretraining_contamination_guarantee",
+      "no_official_held_split"
+    ]
+  },
+  "sampling": {
+    "preregistration": "direct_v1",
+    "assign_before": ["listening", "ASR", "answer_inspection", "prompt_trial"],
+    "selector_fields": ["audio_path", "reader", "source_id", "question"],
+    "escrow_only": [
+      "gold_answer",
+      "critical_cue",
+      "why_early_answer_is_wrong",
+      "speaker_note",
+      "category",
+      "difficulty",
+      "scenario",
+      "mechanism",
+      "duration"
+    ],
+    "selector_outputs": [
+      "opaque_clip_id",
+      "reader_hash",
+      "group_hash",
+      "fold",
+      "position",
+      "exclusion_code"
+    ],
+    "normalization": ["NFKC", "casefold", "alphanumeric_words", "single_spaces"],
+    "family_graph_edges": [
+      "same_source_id",
+      "identical_normalized_question",
+      "word_trigram_Jaccard_at_least_0.55",
+      "number_masked_word_bigram_Jaccard_at_least_0.60",
+      "independent_question_only_paraphrase_audit"
+    ],
+    "number_mask": [
+      "decimal_digits",
+      "cardinal_words_zero_through_nineteen",
+      "english_tens",
+      "hundred",
+      "thousand",
+      "million"
+    ],
+    "paraphrase_audit": [
+      "independent_local_preparer_before_ASR",
+      "merge_shared_event_sequence_and_question_rewordings_including_changed_entities_or_values",
+      "no_gold_or_cue_columns",
+      "hash_edge_list_before_selection"
+    ],
+    "group": "connected_component",
+    "rank": "lexicographic_sha256_of_UTF8_direct_v1_NUL_namespace_NUL_raw_identifier",
+    "reader_rank_namespace": "reader",
+    "reader_rank_folds": ["pilot", "dev", "blind", "blind", "reserve"],
+    "quarantine": [
+      "family_crosses_fold",
+      "duplicate_or_unresolvable_path",
+      "unreviewed_possible_paraphrase"
+    ],
+    "within_fold": "one_per_family_by_minimum_rank_of_audio_path_in_namespace_clip",
+    "take_per_reader": {"pilot": 4, "dev": 4, "blind": 16, "reserve": 0},
+    "shortfall": "report_without_replacement",
+    "unselected_and_fifth_reader": "sealed_no_ASR_no_labels_no_inference",
+    "effective_n_primary_max": 32,
+    "blind_readers": 2,
+    "forbidden_joins": ["SD_QA", "v6_spoken", "HCRC", "MapTask", "prior_project_held_examples"],
+    "locks": [
+      "source_revision_and_manifest_digest",
+      "fold_and_quarantine_digest",
+      "ASR_and_prompt_ID_plan_digest",
+      "complete_predictions_digest_before_gold_release",
+      "scoring_rules_and_blind_verdicts_before_arm_join"
+    ],
+    "pcm_audit": "after_selection_selected_records_only_before_inference_across_all_authorized_folds",
+    "on_pcm_collision": "quarantine_all_selected_members_retain_without_replacement",
+    "unknown_pretraining_overlap": true,
+    "no_cross_panel_text_access": true,
+    "final_confirmation_uses": "one_per_family_from_two_never_piloted_readers",
+    "proposed_only_not_sampled": true
+  },
+  "inference": {
+    "model": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+    "model_sha256": "b42841608ea380ddde5a3f1125081357128a3c71b80d006246de4e31292fc6c1",
+    "lora_sha256": "725dde8018749f4e5764378519d1e84a9b4d0eafee17ef12b66a730f3508c1d4",
+    "lora_scale": 1,
+    "source": "scripts/decode_native.cpp",
+    "llama_cpp": "b13718",
+    "context": 1024,
+    "input_limit": 256,
+    "temperature": 0,
+    "generation_cap_including_all_markers": 192,
+    "sensitivity_complete_by_generated_token": 56,
+    "clear_kv_and_recompute_prefix_every_request": true,
+    "cold_disk_claim": false,
+    "resident_server_concurrent": false,
+    "release_on": "first_valid_complete_model_text_end_message",
+    "private_trace_storage": false,
+    "tts": false,
+    "status_on_empty_unsupported_overflow_or_invalid": "retain_as_failure_no_trimming_no_fallback",
+    "asr": {
+      "name": "Systran/faster-whisper-base.en",
+      "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+      "device": "cpu",
+      "compute": "int8",
+      "beam": 5,
+      "temperature": 0,
+      "language": "en",
+      "condition_on_previous_text": false,
+      "word_timestamps": true,
+      "audio": "single_complete_wav_mono_16k",
+      "input": "recognize_speech_numeric_spacing_false_word_join_segment_fallback",
+      "reuse_same_raw_1best": true,
+      "model_bin_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+    },
+    "whitelist": ["arm_system", "arm_effort", "raw_utterance_only"],
+    "prohibited": [
+      "question_id",
+      "speaker_id",
+      "audio_path",
+      "answer_options_not_spoken",
+      "reference_cues",
+      "tags",
+      "numeric_repair",
+      "routing",
+      "tools",
+      "cross_item_history",
+      "role_or_control_token_interpolation"
+    ],
+    "arms": {
+      "voice": ["VOICE_PERSONA", 0, "forced_text"],
+      "brief": ["BRIEF", 0, "forced_text"],
+      "blocked": ["BRIEF", 0.9, "forced_text"],
+      "native": ["BRIEF", 0.9, "self_chosen_native"],
+      "reread": [
+        "BRIEF",
+        0,
+        "forced_text",
+        "same_complete_raw_transcript_twice_marked_as_one_utterance"
+      ]
+    },
+    "direct_open": [200001, 200004],
+    "direct_ban": [200008],
+    "native_open": [],
+    "native_ban": [],
+    "pair_boundary": "blocked_ids_equal_native_ids_plus_direct_open",
+    "schedule": "ten_position_Williams_cycle_over_five_arms_in_ranked_trial_order",
+    "decoder_mapping": "Request.decoder_record_with_opaque_request_key_plus_separate_private_arm_map",
+    "negative_control_order": "same_Williams_cycle_filtered_to_brief_and_native",
+    "renderer_check_before_decode": "verify_TML_0.5.2_for_both_efforts_and_actual_ASR_inputs_in_separate_CPU_window"
+  },
+  "stages": {
+    "pilot_and_dev": {
+      "max_questions": 8,
+      "paired_full_inputs": ["raw_ASR", "script_text_diagnostic_only"],
+      "arms": "all_five",
+      "negative_control": {
+        "audio_prefix": "first_half_by_sample_count_separately_transcribed",
+        "arms": ["brief", "native"],
+        "labels": "predecode_blind_to_full_prompt_sufficient_insufficient_or_ambiguous",
+        "scoring": "unsupported_definite_answers_on_insufficient_prefixes_only"
+      },
+      "max_requests": 96,
+      "hearing": [
+        "script_minus_raw_accuracy_per_arm",
+        "paired_wins_and_losses",
+        "both_right",
+        "both_wrong",
+        "word_error_rate",
+        "blind_audit_of_missing_negation_number_unit_entity_and_correction",
+        "script_may_differ_from_recording",
+        "gold_given_to_scorer_only",
+        "log_independent_script_recording_disagreements_do_not_edit_inputs"
+      ]
+    },
+    "activation_stop_before_blind": {
+      "minimum_complete_raw_native_rows_with_private_tokens": 2,
+      "maximum_raw_native_failures": 2,
+      "on_failure": "report_dev_activation_failure_keep_blind_and_reserve_closed_no_effort_sweep",
+      "minimum_raw_questions": 8
+    },
+    "blind": {
+      "max_questions": 32,
+      "inputs": ["raw_ASR"],
+      "arms": "all_five",
+      "max_requests": 160,
+      "reference_prompt": false,
+      "labels_after_prediction_lock": true
+    },
+    "reserve": {"requested": false, "separate_release_required": true},
+    "diagnostic_arm_views_are_not_actionable": "no_use_in_training_or_deployment"
+  },
+  "analysis": {
+    "primary": "native_minus_blocked_full_answer_correct_per_scheduled_clip",
+    "estimand": "admitting_a_native_private_block_at_fixed_effort_including_opener_and_ban_policy",
+    "disallow": "causal_claim_from_conditioning_on_private_token_activation",
+    "secondary": [
+      "brief_minus_voice",
+      "blocked_minus_brief",
+      "native_minus_voice",
+      "reread_minus_brief",
+      "native_minus_reread"
+    ],
+    "correctness": "whole_answer_same_value_entity_polarity_and_required_units_without_contradiction_or_unasked_action",
+    "scoring": [
+      "same_casefold_NFKC_collapsed_whitespace_terminal_punctuation_exact_separate",
+      "local_blind_grading_shuffled_deduplicated_outputs_against_question_and_corrected_gold",
+      "count_unresolved_as_failure",
+      "label_ambiguous_reference_separately_never_delete"
+    ],
+    "failures": [
+      "incorrect",
+      "contradiction",
+      "unsupported_guess",
+      "clarification",
+      "abstention",
+      "malformed",
+      "capped",
+      "empty",
+      "overlength",
+      "no_output"
+    ],
+    "audit": [
+      "raw_denominator",
+      "conditional_accuracy",
+      "direct_answer_rate",
+      "clarification_rate",
+      "activation_rate",
+      "masked_disagreements_without_private_tokens",
+      "unconditional_net_wins_on_activating_rows",
+      "cap_rate",
+      "private_speech_and_total_token_distributions",
+      "latency_to_complete_validated_answer",
+      "elapsed_and_failure_costs",
+      "raw_ASR_time",
+      "pressure_peak_RSS_and_swap"
+    ],
+    "paired": [
+      "win_loss_table",
+      "reader_specific_deltas",
+      "two_sided_exact_discordant_binomial_descriptive",
+      "10000_family_bootstraps_within_reader_seed_27122026",
+      "reader_generalization_unresolved"
+    ],
+    "pilot_target_not_forecast": {
+      "blind_net_additional_correct_of_32": 5,
+      "positive_each_reader": true,
+      "max_extra_median_seconds": 1,
+      "no_more_unsupported_prefix_answers_than_brief": true
+    },
+    "exclude_claims": [
+      "actual_live_TTS_latency",
+      "spontaneous_speech",
+      "emotion_appropriateness",
+      "general_deployment_readiness"
+    ],
+    "diagnostics_without_activation": "native_and_blocked_can_still_differ_from_opener_batching_or_special_token_ban",
+    "prefix_outcomes": [
+      "unsupported_definite_answer",
+      "clarification_or_abstention",
+      "malformed_or_missing"
+    ],
+    "blind_grading": "arm_hidden_local_authorized_grader_no_external_evaluator",
+    "max_observed_sampling_fraction": "two_blind_readers_of_five",
+    "cost_pairing": "paired_deltas_on_completed_pairs_with_separate_all_request_time_and_loss_counts",
+    "full_BPE_or_decode_failure": "retain_in_intention_to_test_denominator",
+    "descriptive_only": true
+  },
+  "prior": {
+    "summary": "experiments/decode/native/summary.json",
+    "task": "100_public_contrast_prompts_leading_polarity_only",
+    "arms": ["direct", "native_none", "native_low"],
+    "correct": [64, 65, 66],
+    "private_nonempty": [0, 0, 0],
+    "paired_complete_of_50": [16, 17, 17],
+    "seconds_p50": [2.213198, 2.312466, 2.283426],
+    "token_per_second": [18.282047, 18.175852, 18.214455],
+    "not_new_trial": true
+  },
+  "sources": {
+    "effort": "https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/",
+    "template": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/main/chat_template.jinja",
+    "parser": "https://github.com/ggml-org/llama.cpp/blob/b13718/common/parsers/inkling.cpp",
+    "rereading": "https://aclanthology.org/2024.emnlp-main.871/",
+    "repetition": "https://arxiv.org/abs/2512.14982",
+    "intrinsic_correction": "https://arxiv.org/abs/2310.01798",
+    "compact_checks": "https://arxiv.org/abs/2502.18600",
+    "self_consistency": "https://arxiv.org/abs/2203.11171",
+    "human_authored_alternative": "https://nativeqa.github.io/resources/spokennativqa/"
+  },
+  "file_sha256": {
+    "scripts/reasoning_direct.py": "c6908317653e682e18a12e65a50e273d5fc637e9f95db2015305be4a5bfd19c7",
+    "tests/test_reasoning_direct.py": "c1f90966adde5c203dc5ffa1ae854f3de42ffc2fa2e91411937e28b2a3124d6f",
+    "scripts/decode_native.cpp": "4f36fff9609ffe5de074a4804c24975870c412dc654b86df8a38e16f75ff7bad",
+    "scripts/decode_native_gate.hpp": "d9013e067f2787bb43713714787125f60330c274aebda2447b79657b57b14236",
+    "scripts/benchmark_decode_native.py": "5d65e8679085b1e5e4f83d9b863808d41d7cc1922ddf42221ceec7ea8933c3a8",
+    "scripts/reasoning_branch_tokens.py": "055c5f7eaf69547487fd7e5b9050bebcbfb8d6fcf1388811590b0bc6af8625dc",
+    "src/inkling_duplex/llm.py": "b59f6429e2da73b5fefea684a0ea9202c9278ad1bf53a5d0faba3f7d6f706578",
+    "src/inkling_duplex/engine.py": "087501f978d0afe8ef8dfa648e014b301df1896764dca249b0a8c1ed3111efa6",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "experiments/decode/native/summary.json": "191dd8164eee449df481a45a20b14149c24d8c05652ca8efdc115fd744d4393d"
+  },
+  "resource_estimates": {
+    "local_disk_new_limit_mib": 120,
+    "no_new_weights": true,
+    "prior_4_thread_ASR_peak_mib": 485.609,
+    "prior_4_thread_ASR_p50_ms": 399.476,
+    "prior_ASR_scope": "different_short_clips_experiments_decode_ct2_results_wheel_repeat_1",
+    "proposed_ASR_cap_mib": 650,
+    "proposed_separate_tokenizer_cap_mib": 150,
+    "cpu_minutes_requested_including_tests_and_projection": 4,
+    "estimated_Q2_working_gib_range": [8, 11],
+    "existing_GGUF_approx_gib": 8.5,
+    "existing_adapter_approx_mib": 9.3,
+    "llm_baseline_seconds_per_request": 2.33,
+    "marginal_seconds_per_32_private_tokens": 1.76,
+    "pilot_plus_dev_LLM_minutes_requested": 8,
+    "blind_LLM_minutes_requested_conditionally": 12,
+    "hard_stop_and_resume_after_complete_rows": true,
+    "llm_guard": "exclusive_Q2_after_explicit_clearance_using_benchmark_decode_native_preflight_and_monitor_or_stricter",
+    "measurements_planned_not_observed": true,
+    "proposed_separate_TML_parity_cap_mib": 260
+  }
+}
