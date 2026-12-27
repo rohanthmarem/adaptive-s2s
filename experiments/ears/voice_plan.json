@@ -1,0 +1,105 @@
+{
+  "protocol": "experiments/ears/plan.json",
+  "part": "voice",
+  "goal": "generalize_external_readouts_without_target_examples_or_answer_index",
+  "arms": {
+    "primary": "small",
+    "baseline": "v5",
+    "silent": "uniform_random",
+    "shuffled": "small_deranged_within_task",
+    "energy": "energy_only",
+    "acoustics": "causal42",
+    "scale": "large",
+    "adapted": "joint",
+    "stack": "arithmetic_mean_v5_small_large_joint"
+  },
+  "backbones": {
+    "v5": "out/causal_prosody_v5_rank/student.pt",
+    "small": "out/encoder_v6/gamma232_units/encoder.pt",
+    "large": "out/encoder_v6/scale232/pretrained.pt",
+    "joint": "out/encoder_v6/release/joint/encoder.pt"
+  },
+  "reference": {
+    "dataset": "https://huggingface.co/datasets/ylacombe/expresso",
+    "revision": "9fb79a189698de3255eff48edd2bc0d9e487adc0",
+    "upstream": "https://speechbot.github.io/expresso/",
+    "paper": "https://arxiv.org/abs/2308.05725",
+    "groups_by_shard_modulo_3": [
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        5,
+        9
+      ],
+      [
+        3,
+        7
+      ]
+    ],
+    "style": [
+      "confused",
+      "default",
+      "enunciated",
+      "happy",
+      "laughing",
+      "sad",
+      "whisper"
+    ],
+    "rule": "unique_normalized_text_x_speaker_in_all_seven_conditions",
+    "utterances": 159,
+    "additional_sources": {
+      "ravdess": 960,
+      "savee": 360,
+      "tess": 1400
+    },
+    "folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "max_source_ticks": 64,
+    "shared_path": "out/encoder_v6/ears/reference",
+    "labels_from_EARS": 0
+  },
+  "alignment": {
+    "complete_tick_samples": 1280,
+    "rate": 16000,
+    "dual_packed": "lowest_energy_interior_160ms_gap"
+  },
+  "random": {
+    "shuffled": 319711,
+    "silent": 928378
+  },
+  "caveats": [
+    "task_specific_decoding",
+    "voice_style_sources_may_overlap_encoder_pretraining",
+    "no_benchmark_target_fit",
+    "CREMA_D_and_AMI_exposure_possible",
+    "unseen_speaker_status_unknown",
+    "sarcasm_heuristic",
+    "no_semantic_transcript",
+    "intensity_is_an_effort_proxy"
+  ],
+  "hashes": {
+    "out/causal_prosody_v5_rank/student.pt": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "out/encoder_v6/gamma232_units/encoder.pt": "8e2e1a2c3edbdb8a0a3a69326cec470dfa954f18fe44094836fd92e4fd0172d3",
+    "out/encoder_v6/scale232/pretrained.pt": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e",
+    "out/encoder_v6/release/joint/encoder.pt": "6b66f9c872419dc4273af6222589df5c5533d67b55ad69e5f6d220ff69b69081",
+    "out/encoder_v6/continuous/heads/v5_temporal.pt": "52338f01c79988227766e85629b2cb406253bb71ff007d78cade27309af3b97a",
+    "out/encoder_v6/continuous/heads/small_temporal.pt": "f77ef8e3ee3500ee107a90889b57fc537aaaf838617e57a46f8c5fa229259767",
+    "out/encoder_v6/continuous/heads/large_temporal.pt": "265c9f79b1e69a8b31cd12b4b7a978af5eca4e8b92e128e955078ba2b9183578",
+    "out/causal_prosody_v4/cache/affect_meta.json": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+    "out/causal_prosody_v4/cache/affect_x20_f16.npy": "ecc38020d53c6934be0dbac9e4dc1cf51aa957f9330033b7617e654c52e171fa",
+    "out/causal_prosody_v4/cache/affect_mask.npy": "acfea7df1e4cda59f55cbf22d4b96e108ccaf83987626169a41a82669ca6effe",
+    "data/multiemotion/tess/meta.json": "8604f26b4b9aad0973810d78327d17ea8f3ab4fa695c1337bab60823633f6bab",
+    "data/multiemotion/tess/x20_f16.npy": "d0f4637426b314dece7481a0e6ae3300c2ba0df435b0542baa4a01e9732807c3",
+    "data/multiemotion/tess/mask.npy": "547c016d5bcd2ab09c0174bc0bcbf434837e1057bbfc3f8e3d70914e237ae675",
+    "data/multiemotion/savee/meta.json": "1a60473cb037c9b0a6fd2186d3ac9424d7ed7f21f32886e10be6ae6a290ba104",
+    "data/multiemotion/savee/x20_f16.npy": "5bda990637944cd83ab7830903a4ef90dcbb4afd7df1951da1fba9771f4c3639",
+    "data/multiemotion/savee/mask.npy": "d3821e27d5a8799820e85d5146280b3c837ee645e7b125ffbe4c29f38f2fb48c"
+  }
+}
