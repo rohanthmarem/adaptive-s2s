@@ -50,6 +50,7 @@ class Settings(TurnSettings):
     use_reasoning: bool = False
     use_grounding: bool = False
     local_affect: bool = False
+    segmented_affect: bool = False
     asr_numeric_spacing: bool = False
     trim_leading_quiet: bool = False
     word_focus: str | None = None
@@ -61,6 +62,10 @@ class Settings(TurnSettings):
         return self.focus.render(observation, stream, samples)
 
     def affect_stream(self, runtime):
+        if self.segmented_affect:
+            from adaptive_s2s.segmented_tone import SegmentedToneStream
+
+            return SegmentedToneStream(runtime)
         if self.local_affect:
             from adaptive_s2s.rolling_affect import LocalToneStream
 
@@ -89,6 +94,10 @@ class Settings(TurnSettings):
             if not self.affect_encoder:
                 raise ValueError("Word focus requires a compatible affect encoder")
             self.focus = FocusCue.load(self.word_focus, self.affect_encoder, self.word_timing)
+        if not isinstance(self.segmented_affect, bool):
+            raise TypeError("Expected boolean segmented_affect")
+        if self.segmented_affect and (self.local_affect or not self.affect_encoder):
+            raise ValueError("Segmented affect needs an encoder and is incompatible with local affect")
         if self.local_affect and not self.affect_encoder:
             raise ValueError("Local affect requires an affect encoder")
         if self.affect_encoder:
@@ -482,7 +491,7 @@ class DuplexEngine:
         final_span = None
         began_cue = time.perf_counter()
         if self.prosody is not None:
-            if ((self.settings.check or self.settings.local_affect or self.settings.focus)
+            if ((self.settings.check or self.settings.local_affect or self.settings.segmented_affect or self.settings.focus)
                     and getattr(self.prosody, "affect", None) is not None):
                 affect_stream = (affect_stream or self.settings.affect_stream(self.prosody.affect)).complete(turn_audio)
             tp, next_state = preview_prosody(self.prosody, turn_audio, text, words, affect_stream=affect_stream)
