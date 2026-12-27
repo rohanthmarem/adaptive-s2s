@@ -977,3 +977,14 @@ def test_italian_transfer_displays_paper_values_separately(report):
     data["population"]["test"]["arms"]["joint"]["plurality_confusion"][0][0]+=1
     with pytest.raises(ValueError):
         report.italian_panels(data,plan)
+
+def test_instruction_choices_count_asr_failures_and_separate_ranking(report):
+    data = json.loads((report.ROOT.parent / "policy/iud/score.json").read_bytes())
+    both, order = report.instruction_panels(data)
+    assert both["rows"][0]["values"] == [95 / 120, 82 / 120]
+    assert both["rows"][1]["values"] == [93 / 120, 80 / 120]
+    assert order["rows"][0]["values"] == [112 / 120, 97 / 120]
+    assert order["rows"][-1]["values"] == [60 / 120, 52 / 120]
+    data["held"]["blind"]["conditions"]["recognized"]["arms"]["guided_hand"][3] = 80
+    with pytest.raises(ValueError):
+        report.instruction_panels(data)

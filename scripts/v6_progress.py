@@ -2079,6 +2079,34 @@ def overlap_panel(wave, audit):
     return {"id": "ears_overlap", "label": "Audio reuse", "metrics": ["10M route", "v5 route"], "rows": rows}
 
 
+def instruction_panels(doc):
+    group = doc["held"]["blind"]
+    n = group["pairs"]
+    if (doc["primary"], doc["condition"], doc["contender"], doc["comparator"], n) != (
+        "blind", "shared", "guided_hand", "hand", 120
+    ):
+        raise ValueError("Unexpected instruction comparison")
+    arms = [("guided_hand", "10M + cues"), ("hand", "Hand-built cues"), ("timing", "Timing"),
+            ("v5", "v5 + timing"), ("guided", "10M + timing"), ("front", "Input + timing"),
+            ("exchange_clock", "Swap timing"), ("exchange_rest", "Swap other cues"), ("words", "Words only")]
+    conditions = [group["conditions"][key] for key in ("shared", "recognized")]
+    for c in conditions:
+        if c["columns"] != ["both", "order", "correct", "coverage", "tie"]:
+            raise ValueError("Unexpected action columns")
+    both, ordering = [], []
+    for key, name in arms:
+        rows = [c["arms"][key] for c in conditions]
+        for b, r, hits, valid, ties in rows:
+            if not (0 <= b <= valid <= n and 0 <= ties <= valid and ties / 2 <= r <= valid - ties / 2
+                    and 2 * b <= hits <= b + n):
+                raise ValueError("Inconsistent instruction support")
+        detail = f"{n} pairs · {rows[1][3]} aligned after ASR"
+        for output, index in ((both, 0), (ordering, 1)):
+            output.append(row(key, [values[index] / n for values in rows], label=name, detail=detail))
+    return [{"id": key, "label": title, "rows": rows, "metrics": ["Given words", "Recognized words"]}
+            for key, title, rows in (("iud_both", "Both actions", both), ("iud_order", "Action ranking", ordering))]
+
+
 def spoken_qa_panels(result):
     primary, strata, review = [], [], []
     n, exact = result["asr"]["n"], result["asr"]["exact"]
@@ -2397,7 +2425,7 @@ SUITES = {
     "EARS": ("ears_all", "ears_sets", "ears_delta", "ears_voice", "ears_focus", "ears_affect", "ears_tasks", "ears_overlap"),
     "SpeechEQ": ("seq_primary", "seq_ablate", "seq_deltas", "seq_direction", "seq_paper"),
     "External": ("delivery_expresso", "delivery_pairs", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
-    "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
+    "Calls": ("iud_both", "iud_order", "vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker",
                 "rav_heard_loss", "rav_heard_top", "rav_heard_repeat", "rav_heard_control", "rav_heard_crema"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
@@ -2526,6 +2554,9 @@ def panels():
         result.extend(runtime_panels(read(runtime)))
     if (ROOT / "gap_live.json").is_file():
         result.append(live_pause(read("gap_live")))
+    actions = ROOT.parent / "policy/iud/score.json"
+    if actions.is_file():
+        result.extend(instruction_panels(json.loads(actions.read_bytes())))
     qa = ROOT.parent / "policy" / "spoken" / "test.json"
     if qa.is_file():
         result.extend(spoken_qa_panels(json.loads(qa.read_bytes())))
