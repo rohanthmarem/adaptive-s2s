@@ -1,0 +1,112 @@
+{
+  "registered_utc": "2026-12-27 04:31:52 UTC",
+  "status": "numerical_replay_after_first_scores",
+  "protocol_unchanged": "164339c317a8afcc03ac37d98130395ce43b58af",
+  "initial_code": "1723e33bb66680c7691f86d14e18371d8ac3943a",
+  "initial_run": "7f46e0717cd2d2da40edcac070e06f9f6f1c4fbe",
+  "initial_sha256": "afe7e4417d461b9ddbe7d631916f3448fe3c6b9ad5cf4ed163cea352c9fe5931",
+  "replay_observation": {
+    "machine": "Apple_M5_cpu",
+    "numpy": "2.5.5",
+    "backend": "accelerate",
+    "thread_limits": 1,
+    "first_verify": "exact_equality_failure",
+    "diagnosis_replay": {
+      "ordinal_fields_changed": 0,
+      "selection_fields_changed": 0,
+      "classification_fields_changed": 12,
+      "inner_loss_or_rank_fields_changed": 5,
+      "forecast_digests_changed": [
+        "bank"
+      ]
+    },
+    "primary_first_and_diagnosis_replay": -0.004669758893295489,
+    "direct_product_checks": [
+      {
+        "function": "objective",
+        "source_line": 109,
+        "left": [
+          2586,
+          8
+        ],
+        "right": [
+          8,
+          2
+        ],
+        "absolute_errors_over_1e_10": 24,
+        "max_abs_error_divided_by_1_plus_abs_reference": 1.7047088318589472
+      },
+      {
+        "function": "gradient",
+        "source_line": 116,
+        "left": [
+          2,
+          2577
+        ],
+        "right": [
+          2577,
+          5
+        ],
+        "absolute_errors_over_1e_10": 6,
+        "at": [
+          1,
+          2
+        ],
+        "first": -0.00023349049579475748,
+        "math_fsum": -0.00027363226200827087,
+        "unoptimized_einsum": -0.00027363226200826274,
+        "immediate_repeat": -0.00027363226200826274
+      }
+    ],
+    "attribution": "observed_float64_matmul_disagreement_no_hardware_or_library_causality_assumed"
+  },
+  "action": "replace_float_matmul_with_explicit_unoptimized_einsum_and_verify_linear_algebra_residuals",
+  "held_constant": [
+    "inputs",
+    "folds",
+    "features",
+    "speaker_mass",
+    "objective",
+    "solver",
+    "grids",
+    "selection_rule",
+    "decision_rule",
+    "conditions",
+    "endpoints",
+    "bootstrap",
+    "evidence_bar"
+  ],
+  "require_exact_replay": true,
+  "arithmetic_probe": {
+    "data": "synthetic",
+    "seed": 1706,
+    "iterations": 16384,
+    "shapes": [
+      [
+        2586,
+        8,
+        2
+      ],
+      [
+        2,
+        2577,
+        5
+      ]
+    ],
+    "atol": 1e-10
+  },
+  "posthoc_diagnostics_only": [
+    "linear-text",
+    "valence-text",
+    "frames-text",
+    "v5_fusion-text",
+    "text_flexible-text",
+    "duration_text-text",
+    "leave_one_speaker_influence",
+    "per_fold_pair_support_and_class_counts",
+    "pair_weighted_sensitivity",
+    "ordinal_and_class_parity_vs_initial"
+  ],
+  "additional_tuning": false,
+  "additional_models": false
+}
