@@ -1,0 +1,325 @@
+{
+  "saved_utc": "2026-12-27 04:39:02 UTC",
+  "stage": "exploratory_speaker_disjoint_replay",
+  "revision": "db4775963eacbe9a96cb226cbc8cb610289c90ea",
+  "results_sha256": "8d5bd790b08347b8dac51c9864a65b59f5039383fc62c01fa859bc48094a294f",
+  "commands_in": "interview_fusion_results.json#/provenance/commands",
+  "targeted_tests": 13,
+  "tests_passed": 13,
+  "ruff_check_and_format_pass": true,
+  "agentkit_verify": {
+    "exit": 127,
+    "stderr": "zsh: command not found: agentkit"
+  },
+  "gpu_checks": false,
+  "live_changes": false,
+  "publication": false,
+  "equality_scope": [
+    "all_nested_choices",
+    "all_inner_criteria",
+    "19_forecast_sha256_after_rounding_to_10_decimals",
+    "all_ordinal_results",
+    "all_confusions",
+    "classification_losses",
+    "all_paired_bootstrap_intervals",
+    "source_file_digests"
+  ],
+  "exact_replays": [
+    {
+      "start_utc": "2026-12-27T04:36:11+00:00",
+      "end_utc": "2026-12-27T04:36:22+00:00",
+      "success": true,
+      "wall_seconds": 10.63628,
+      "peak_mib": 127.8125,
+      "growth_mib": 0,
+      "min_available_gib": 8.6353759765625,
+      "min_swap_mib": 1254.4375,
+      "max_pressure": 1
+    },
+    {
+      "start_utc": "2026-12-27T04:36:28+00:00",
+      "end_utc": "2026-12-27T04:36:40+00:00",
+      "success": true,
+      "wall_seconds": 12.52846,
+      "peak_mib": 119.234375,
+      "growth_mib": 0,
+      "min_available_gib": 8.095504760742188,
+      "min_swap_mib": 1254.4375,
+      "max_pressure": 1
+    }
+  ],
+  "original_slue_verified": {
+    "raw_forecasts": 16,
+    "conditions": 7,
+    "counts": true,
+    "point_estimates": true,
+    "intervals": true,
+    "atol": 1e-12
+  },
+  "shared_fields_delta_vs_first": {
+    "max_inner_criterion_abs": 0.000003955946578981795,
+    "max_classification_abs": 2.706168622523819e-16,
+    "all_ordinal_exact": true,
+    "choices_exact": true
+  },
+  "shared_fields_delta_vs_interim": {
+    "max_inner_criterion_abs": 1.6653345369377348e-16,
+    "max_classification_abs": 1.6132928326584306e-16,
+    "all_ordinal_exact": true,
+    "choices_exact": true
+  },
+  "posthoc_timer_diagnostic": {
+    "goal": "assess_sensitivity_to_in_process_timer_on_fixed_synthetic_inputs",
+    "data": "synthetic",
+    "timer_period_s": 0.04,
+    "reference": "math.fsum",
+    "external_parent_guard": true,
+    "guard": {
+      "peak_combined_mib": 59.390625,
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "wall_seconds": 7.393352375016548
+    },
+    "worker_source": [
+      "import json,signal",
+      "from scripts.v6_interview_fusion_replay import arithmetic_probe",
+      "ticks=0",
+      "def tick(*unused):",
+      "    global ticks",
+      "    ticks+=1",
+      "signal.signal(signal.SIGALRM,tick)",
+      "for timer in [0.,.04,.04,0.,.04,0.,0.,.04]:",
+      "    ticks=0",
+      "    signal.setitimer(signal.ITIMER_REAL,timer,timer)",
+      "    result=arithmetic_probe()",
+      "    signal.setitimer(signal.ITIMER_REAL,0.)",
+      "    print(json.dumps([timer,ticks,result[\"products\"]]),flush=True)"
+    ],
+    "fields": [
+      "timer_seconds",
+      "signal_count",
+      "products"
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          }
+        ]
+      ],
+      [
+        0.04,
+        22,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 2,
+            "direct_mismatches": 0,
+            "matmul_example": {
+              "scalar": -35.67355372805742,
+              "observed": -36.069867308635786
+            }
+          }
+        ]
+      ],
+      [
+        0.04,
+        23,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 1,
+            "direct_mismatches": 0,
+            "matmul_example": {
+              "scalar": -35.67355372805742,
+              "observed": -37.18436876940551
+            }
+          }
+        ]
+      ],
+      [
+        0,
+        0,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          }
+        ]
+      ],
+      [
+        0.04,
+        22,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 2,
+            "direct_mismatches": 0,
+            "matmul_example": {
+              "scalar": -0.3620876957738427,
+              "observed": 0.9767462324254269
+            }
+          }
+        ]
+      ],
+      [
+        0,
+        0,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          }
+        ]
+      ],
+      [
+        0,
+        0,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          }
+        ]
+      ],
+      [
+        0.04,
+        24,
+        [
+          {
+            "shape": [
+              2586,
+              8,
+              2
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          },
+          {
+            "shape": [
+              2,
+              2577,
+              5
+            ],
+            "matmul_mismatches": 0,
+            "direct_mismatches": 0
+          }
+        ]
+      ]
+    ],
+    "shape_2_2577_5": {
+      "calls_per_arm": 65536,
+      "matmul_mismatches_timer_on": 5,
+      "matmul_mismatches_timer_off": 0,
+      "direct_mismatches_timer_on": 0,
+      "direct_mismatches_timer_off": 0
+    },
+    "attribution": "local_observation_only"
+  },
+  "qualification": [
+    "released_aggregate_known",
+    "speaker_bootstrap_conditional_on_fixed_oof_forecasts",
+    "secondary_intervals_not_multiplicity_corrected",
+    "hard_subset_requires_two_transcript_scores_not_a_single_turn_gate",
+    "sentiment_forecasts_do_not_establish_causal_effect_of_tone_on_response_quality"
+  ]
+}
