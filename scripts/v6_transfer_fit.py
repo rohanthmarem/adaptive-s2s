@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.linalg import cholesky, solve_triangular
 from scipy.optimize import minimize
 from scipy.special import log_softmax
 
@@ -62,13 +63,21 @@ def solve(features, target, corpus, penalty):
     scale = np.maximum(np.sqrt(np.einsum("ij,ij,i->j", x, x, cost.ravel())), 0.01)
     x /= scale
 
+    curvature = x.T @ (x * cost) / y.shape[1]
+    curvature.flat[:: x.shape[1] + 1] += penalty
+    factor = cholesky(curvature, lower=True)
+
+    def unpack(params):
+        w = solve_triangular(factor, params[:-8].reshape(-1, 8), lower=True, trans="T")
+        return w, params[-8:]
+
     def objective(params):
-        w = params[:-8].reshape(-1, 8)
-        b = params[-8:]
+        w, b = unpack(params)
         logp = log_softmax(x @ w + b, axis=1)
         diff = (np.exp(logp) - y) * cost
         loss = -(cost * y * logp).sum() + penalty * 0.5 * (w * w).sum()
         grad = x.T @ diff + penalty * w
+        grad = solve_triangular(factor, grad, lower=True)
         return loss, np.concatenate((grad.ravel(), diff.sum(0)))
 
     fit = minimize(
@@ -82,16 +91,19 @@ def solve(features, target, corpus, penalty):
             "maxiter": data.SPEC["train"]["maximum_iterations"],
         },
     )
+    gradient = factor @ fit.jac[:-8].reshape(-1, 8)
     report = {
+        "coordinates": "cholesky_of_penalized_uniform_fisher",
         "iterations": int(fit.nit),
         "converged": bool(fit.success),
-        "gradient": float(np.abs(fit.jac).max()),
+        "gradient": float(max(np.abs(gradient).max(), np.abs(fit.jac[-8:]).max())),
         "loss": float(fit.fun),
     }
     if not np.isfinite(fit.x).all() or not np.isfinite(fit.fun):
         raise ValueError("Nonfinite affine classifier")
-    w = fit.x[:-8].reshape(-1, 8).T / scale
-    return (w, fit.x[-8:] - w @ center), report
+    weights_raw, bias = unpack(fit.x)
+    w = weights_raw.T / scale
+    return (w, bias - w @ center), report
 
 
 def targets():

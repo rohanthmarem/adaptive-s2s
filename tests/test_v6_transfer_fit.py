@@ -58,3 +58,27 @@ def test_acoustic_selection_uses_validation_votes_only():
     z = y + np.linspace(-1, 1, 8)
     p = fit.risk(z, y, c)
     assert fit.risk(2 * y, y, c) < p < fit.risk(-z, y, c)
+
+
+def test_ill_conditioned_fit_respects_budget_and_original_penalty():
+    rng = np.random.default_rng(143)
+    n = 600
+    x = (
+        rng.normal(size=(n, 2)) @ rng.normal(size=(2, 512))
+        + rng.normal(size=(n, 512)) * 0.02
+    )
+    y = np.eye(8)[rng.integers(8, size=n)]
+    c = np.array(["cremad"] * 400 + ["ravdess"] * 200)
+    (w, b), stats = fit.solve(x, y, c, 0.001)
+    assert stats["converged"] and stats["iterations"] <= 400
+    weight = fit.weights(c)
+    mean = weight @ x
+    scale = np.maximum(np.sqrt(weight @ ((x - mean) ** 2)), 0.01)
+    z = x @ w.T + b
+    prob = np.exp(fit.log_softmax(z, axis=1))
+    d = (prob - y) * weight[:, None]
+    grad = ((x - mean) / scale).T @ d + 0.001 * (w * scale).T
+    assert np.abs(grad).max() < 1.0e-4
+    assert np.abs(d.sum(0)).max() < 1.0e-4
+    true_loss = fit.risk(z, y, c) + 0.0005 * np.square(w * scale).sum()
+    assert stats["loss"] == pytest.approx(true_loss, abs=1e-9)
