@@ -1,0 +1,122 @@
+{
+  "split": "validation",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "protocol": "0c0f0b4f039de4e781d0c71b20cf5277929b29fad24a1d14b7fa3bb2ded673df",
+  "aggregation": "mean_seed_correctness",
+  "resampling": "paired_speakers_within_corpus",
+  "arms": {
+    "medium232": {
+      "params": 9773265,
+      "frozen": 3,
+      "initial": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c",
+      "hashes": {
+        "medium232_17": "478e23b9fd17531fa7a0e155376c3ccf6c80d5b3a3a3cf6a018d87b21e6242e0",
+        "medium232_29": "4e359f30485045d1e1c616bbcf6331ced80feb9dff723ffefb0e8e400183306f",
+        "medium232_43": "a42771c777836aeebc297546e92b240c5125efa25cb2a020a43e7f13d8d14e09"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    },
+    "prefix_medium232": {
+      "params": 9547793,
+      "frozen": 2,
+      "initial": "f1d4d0e827a9b2f9a0c9dc1fbffa322a8cbd06a4e46e6bed9510f06603faf45a",
+      "hashes": {
+        "prefix_medium232_17": "4eba4155d41a6e38c4e34d8a9611bfd19cd7aa952c7f95b15f16b0a8fe64a6f3",
+        "prefix_medium232_29": "034f3dbf91843b4ffd7e63ec9e02a31803d90e79d6c75394c7d3fb68550ab215",
+        "prefix_medium232_43": "808602785deaf592fb8988faabad6ef74cb5d3aa804dd1a68cf4cdd549d5e945"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    },
+    "prune_medium232": {
+      "params": 9547793,
+      "frozen": 2,
+      "initial": "a441ddcf2bf118cedcf58197b1514f88c0f418cce5ec18569d6318b12ba2e19c",
+      "hashes": {
+        "prune_medium232_17": "4aa39b90fcb49abe0038fd134b35b26d6b0e34a5596e24cb8a5bf53fe29f4684",
+        "prune_medium232_29": "acbc34ccc95b17b79369d29e54ddba477489591cd405f8b8fb438e8912391fdd",
+        "prune_medium232_43": "07373d09d07da0beedc78f796e7d2e032c067c61fd4f324375d23bbf2f1c9cd9"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    }
+  },
+  "comparisons": {
+    "primary": {
+      "reference": "prefix_medium232",
+      "candidate": "prune_medium232",
+      "scores": {
+        "cremad": {
+          "n": 1148,
+          "speakers": 14,
+          "reference": 0.7166085946573753,
+          "candidate": 0.7006387921022068,
+          "delta": -0.01596980255516841,
+          "paired95": [
+            -0.03455284552845528,
+            0.002032520325203252
+          ]
+        },
+        "ravdess": {
+          "n": 180,
+          "speakers": 3,
+          "reference": 0.7888888888888889,
+          "candidate": 0.7537037037037038,
+          "delta": -0.03518518518518519,
+          "paired95": [
+            -0.08888888888888889,
+            -0.005555555555555551
+          ]
+        },
+        "mean": {
+          "reference": 0.752748741773132,
+          "candidate": 0.7271712479029553,
+          "delta": -0.0255774938701768,
+          "paired95": [
+            -0.04977521293070074,
+            -0.005536198219125045
+          ]
+        }
+      }
+    },
+    "secondary": {
+      "reference": "medium232",
+      "candidate": "prune_medium232",
+      "scores": {
+        "cremad": {
+          "n": 1148,
+          "speakers": 14,
+          "reference": 0.710801393728223,
+          "candidate": 0.7006387921022068,
+          "delta": -0.010162601626016262,
+          "paired95": [
+            -0.025551684088269452,
+            0.005516840882694542
+          ]
+        },
+        "ravdess": {
+          "n": 180,
+          "speakers": 3,
+          "reference": 0.8092592592592592,
+          "candidate": 0.7537037037037038,
+          "delta": -0.05555555555555555,
+          "paired95": [
+            -0.1388888888888889,
+            -0.005555555555555552
+          ]
+        },
+        "mean": {
+          "reference": 0.7600303264937411,
+          "candidate": 0.7271712479029553,
+          "delta": -0.032859078590785906,
+          "paired95": [
+            -0.07118660472319009,
+            -0.005720092915214866
+          ]
+        }
+      }
+    }
+  }
+}
