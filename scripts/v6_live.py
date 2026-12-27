@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
@@ -218,10 +219,11 @@ REPLAY_POLICIES = {
 }
 
 
-SMART_END = ("smart", "confirm")
+SMART_END = ("smart", "confirm", "smart-calibrated")
 ENDPOINTS = {
     **{k: {"end_silence_s": 0.224, "max_silence_s": 3.04} for k in TARGETS},
     "smart": {"end_silence_s": 0.2},
+    "smart-calibrated": {"end_silence_s": 0.224, "max_silence_s": 1.248},
     "energy": {"end_silence_s": 0.55},
     "fixed608": {"end_silence_s": 0.608},
     "confirm": {
@@ -306,6 +308,22 @@ def options_for(args, arm):
     }
 
 
+@contextmanager
+def deadline_for(endpoint, vad, turn, prosody):
+    if endpoint in TARGETS:
+        yield AcousticDeadline.bind(vad, prosody.affect, endpoint)
+    elif endpoint == "smart-calibrated":
+        from reasoning_gap_smart_live import SmartDeadline
+
+        gate = SmartDeadline.bind(vad, turn)
+        try:
+            yield gate
+        finally:
+            gate.close(wait=True)
+    else:
+        yield None
+
+
 def run(args):
     args.out.mkdir(exist_ok=True, parents=True)
     if len(set(args.arms)) != len(args.arms):
@@ -341,29 +359,25 @@ def run(args):
             timed, styled = TimedInkling(llm), StyledVoice(voice)
             vad = SileroStream() if args.endpoint != "energy" else EnergyVoiceActivity()
             prosody = CausalProsodyAnalyzer.from_checkpoint(affect_path=path)
-            gate = (
-                AcousticDeadline.bind(vad, prosody.affect, args.endpoint)
-                if args.endpoint in TARGETS
-                else None
-            )
-            components = LiveComponents(
-                recognizer,
-                gate or vad,
-                None if gate else turn,
-                styled,
-                timed,
-                prosody=prosody,
-                deadline=gate.deadline if gate else None,
-            )
-            log = args.out / f"{arm}_{i}.json"
-            summary = converse(
-                FileSource(Path(clip["path"]), tail_s=args.tail),
-                settings,
-                args.url,
-                log,
-                components,
-                **streaming_arguments(stream_config),
-            )
+            with deadline_for(args.endpoint, vad, turn, prosody) as gate:
+                components = LiveComponents(
+                    recognizer,
+                    gate or vad,
+                    None if gate else turn,
+                    styled,
+                    timed,
+                    prosody=prosody,
+                    deadline=gate.deadline if gate else None,
+                )
+                log = args.out / f"{arm}_{i}.json"
+                summary = converse(
+                    FileSource(Path(clip["path"]), tail_s=args.tail),
+                    settings,
+                    args.url,
+                    log,
+                    components,
+                    **streaming_arguments(stream_config),
+                )
             result = measure(summary, log, timed, styled)
             metadata = {
                 "endpoint": args.endpoint,

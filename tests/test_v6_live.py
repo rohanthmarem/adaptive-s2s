@@ -243,3 +243,38 @@ def test_comparable_endpoint_modes_share_the_same_silence_clock(monkeypatch):
         assert simulate("fixed608", [0] * delay + simple) == [("endpoint", 30 + delay)]
     with pytest.raises(ValueError):
         simulate("unknown", simple)
+
+
+def test_calibrated_deadlines_are_opt_in_and_cleanup_on_failure(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import reasoning_gap_smart_live as smart
+    import v6_live as live
+
+    mode = "smart-calibrated"
+    vad, turn = object(), object()
+    closed = []
+    gate = SimpleNamespace(close=lambda wait: closed.append(wait))
+    seen = []
+
+    def bind(v, e):
+        seen.append((v, e))
+        return gate
+
+    monkeypatch.setattr(smart.SmartDeadline, "bind", bind)
+    args = SimpleNamespace(endpoint=mode, encoder=Path("gamma"), word_timing=None)
+    cfg = live.Settings(**live.options_for(args, "v5"))
+    assert cfg.floor == "rules"
+    assert cfg.end_silence_s == 0.224 and cfg.max_silence_s >= 1.248
+    assert mode in live.SMART_END
+    with live.deadline_for("smart", vad, turn, None) as default:
+        assert default is None
+    assert not seen
+    with (
+        pytest.raises(RuntimeError, match="audio interrupted"),
+        live.deadline_for(mode, vad, turn, None) as bound,
+    ):
+        assert bound is gate
+        raise RuntimeError("audio interrupted")
+    assert closed == [True] and seen == [(vad, turn)]
