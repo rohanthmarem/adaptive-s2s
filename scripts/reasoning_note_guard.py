@@ -127,6 +127,7 @@ def main():
             "archive",
             "tests",
             "data",
+            "labels",
             "meter",
             "parity",
             "replay",
