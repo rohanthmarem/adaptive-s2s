@@ -136,7 +136,26 @@ def event_batches(features, keep):
     return center, scale, select
 
 
-def fit(features, labels, epochs=12, *, bounded=False):
+def categorical_batches(features, keep, size):
+    if features.ndim != 3 or features.dtype != torch.uint8 or not 1 <= size <= 256:
+        raise ValueError("Expected byte tokens with known codebook size")
+    ids = features.flatten(0, 1)[keep].long()
+    if ids.max() >= size:
+        raise ValueError("Unknown token")
+    columns = ids + size * torch.arange(ids.size(1))
+    width = size * ids.size(1)
+    counts = torch.bincount(columns.flatten(), minlength=width)
+    frequency = counts.double() / len(ids)
+    scale = (frequency * (1 - frequency)).sqrt().float().clamp_min(.05)
+
+    def select(indices):
+        chosen = columns[indices]
+        return torch.zeros(len(chosen), width).scatter_(1, chosen, 1.)
+
+    return frequency.float(), scale, select
+
+
+def fit(features, labels, epochs=12, *, bounded=False, categories=None):
     if features.shape[:2] != labels.shape[:2] or labels.size(-1) != len(EVENTS):
         raise ValueError("Unaligned event data")
     y = labels.flatten(0, 1).float()
@@ -145,8 +164,11 @@ def fit(features, labels, epochs=12, *, bounded=False):
     positive, negative = (y == 1).sum(0), (y == 0).sum(0)
     if not ((positive > 0) & (negative > 0)).all():
         raise ValueError("Both positive and negative training examples required")
-    if bounded:
-        mean, scale, select = event_batches(features, keep)
+    if bounded or categories is not None:
+        if categories is None:
+            mean, scale, select = event_batches(features, keep)
+        else:
+            mean, scale, select = categorical_batches(features, keep, categories)
 
         def normalized(indices):
             return (select(indices) - mean) / scale
@@ -159,7 +181,7 @@ def fit(features, labels, epochs=12, *, bounded=False):
         scaled = (x - mean) / scale
         select, normalized = x.__getitem__, scaled.__getitem__
     rng = torch.Generator().manual_seed(CONFIG["seed"])
-    weight = torch.zeros(len(EVENTS), features.size(-1), requires_grad=True)
+    weight = torch.zeros(len(EVENTS), len(mean), requires_grad=True)
     bias = (positive / negative).log().requires_grad_()
     opt = torch.optim.AdamW([weight, bias], lr=0.02, weight_decay=0.03)
     batch_size = max(32, min(4096, len(y) // 16))

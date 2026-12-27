@@ -93,3 +93,24 @@ def test_bound_event_ids_skip_the_same_history_as_their_scores(codec):
     tokens = units.timeline(hidden, [])["tokens"]
     assert all("event_id" not in r for r in tokens[:8])
     assert [r["event_id"] for r in tokens[8:]] == [180] * 8
+
+
+@pytest.mark.parametrize("streams", [1, 2])
+def test_memory_bounded_categorical_fit_matches_dense_masked_training(codec, streams):
+    rng = torch.Generator().manual_seed(77)
+    ids = torch.randint(9, (21, 36, streams), generator=rng, dtype=torch.uint8)
+    targets = torch.randint(0, 2, (21, 36, len(codec.EVENTS)), generator=rng)
+    targets[:3, :9, :] = -1
+    targets[5:, ::7, 0] = -1
+    compact = codec.fit(ids, targets, epochs=3, categories=12)
+    dense = codec.fit(codec.indicators(ids, 12), targets, epochs=3)
+    for key in dense:
+        torch.testing.assert_close(compact[key], dense[key], atol=2e-5, rtol=2e-5)
+    torch.testing.assert_close(
+        codec.project(compact, ids, 12),
+        codec.project(dense, ids, 12),
+        atol=2e-5,
+        rtol=2e-5,
+    )
+    with pytest.raises(ValueError):
+        codec.fit(ids, targets, epochs=1, categories=5)

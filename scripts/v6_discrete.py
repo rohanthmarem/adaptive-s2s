@@ -58,28 +58,39 @@ def codes(units, hidden):
     return torch.cat([units.logits(batch).argmax(-1).byte() for batch in hidden.split(64)])
 
 
-def evaluate(path, train, held, work):
+def evaluate(path, train, held, work, *, bounded=False):
     sha = fingerprint(path)
     units = AcousticUnits.load(path)
     lag = units.lag
     if lag != SPEC["unit_delay_ticks"] or units.size != SPEC["vocabulary"]:
         raise ValueError("Different acoustic token protocol")
-    source = aligned(train.encode(path, work, 48)[0], lag)
-    target = aligned(held.encode(path, work, 48)[0], lag)
+    batch = 8 if bounded else 48
+    source = aligned(train.encode(path, work, batch)[0], lag)
+    target = aligned(held.encode(path, work, batch)[0], lag)
     inputs, test = codes(units, source), codes(units, target)
-    ref = fit(source, train.target)
-    bundle = fit_vocabulary(logits(ref, source))
+    ref = fit(source, train.target, bounded=bounded)
+
+    def probe(states):
+        if bounded:
+            return torch.cat([logits(ref, part) for part in states.split(32)])
+        return logits(ref, states)
+
+    bundle = fit_vocabulary(probe(source))
     vocab = EventVocabulary(bundle)
-    predictions = logits(ref, target)
+    predictions = probe(target)
     discrete = vocab.encode(predictions.sigmoid())
     reconstructed = vocab.decode(discrete).logit(eps=1e-7)
     results = {"continuous": metrics(held.target, predictions, held.teams),
                "event": metrics(held.target, reconstructed, held.teams)}
     usage = {"event": statistics(discrete, units.size)}
+    del source, target
     for name, keep in {"speech": [0], "delivery": [1], "both": [0, 1]}.items():
         if len(keep) == 1:
             usage[name] = statistics(test[:, :, keep[0]], units.size)
-        head = fit(indicators(inputs[:, :, keep], units.size), train.target)
+        if bounded:
+            head = fit(inputs[:, :, keep], train.target, categories=units.size)
+        else:
+            head = fit(indicators(inputs[:, :, keep], units.size), train.target)
         guessed = project(head, test[:, :, keep], units.size)
         results[name] = metrics(held.target, guessed, held.teams)
     out = work / f"{sha}_{lag}_discrete.pt"
@@ -107,7 +118,7 @@ def run(args):
         name = path.parent.name
         if name in report["models"]:
             raise ValueError("Duplicate encoder")
-        result = evaluate(path, train, held, WORK)
+        result = evaluate(path, train, held, WORK, bounded=args.bounded)
         report["models"][name] = result
         for method, scores in result["scores"].items():
             print(name, method, *(round(scores[k]["average_precision"], 4) for k in EVENTS), flush=True)
@@ -119,5 +130,6 @@ if __name__ == "__main__":
     cli.add_argument("encoders", type=Path, nargs="+")
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--test", action="store_true")
+    cli.add_argument("--bounded", action="store_true")
     torch.set_num_threads(1)
     run(cli.parse_args())
