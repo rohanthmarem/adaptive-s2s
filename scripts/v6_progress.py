@@ -815,6 +815,49 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def shift_sections(first, audit):
+    expected = hashlib.sha256((ROOT / "zed_result.json").read_bytes()).hexdigest()
+    if audit["first"] != expected or audit["model"] != first["selected"] + "_local":
+        raise ValueError("Mismatched shift audit")
+    main = {"guided_medium232": "10M · transition", "same_arch_v5_retrained": "v5 · transition",
+            "raw_retrained": "Raw · transition", "unit232": "10M · pretrained", "scale232": "18M · pretrained",
+            "grow18": "27M · pretrained", "circular_half_roll": "Misaligned", "always_neutral": "Neutral",
+            "v5_causal_prefix": "v5 · prefix"}
+    short = {"guided_medium232_local": "10M · short", "v5_local": "v5 · short",
+             "guided_medium232_causal_prefix": "10M · prefix", "v5_causal_prefix": "v5 · prefix",
+             "guided_medium232": "10M · transition", "always_neutral": "Neutral"}
+    output = []
+    for group, title, models, reference in [("primary", "ZED · first test", main, "v5_causal_prefix"),
+                                            ("local", "ZED · readout", short, "v5_local")]:
+        entries = []
+        for arm, label in models.items():
+            for lag, key in [("0", "EDER"), ("1", "late")]:
+                parts = audit["lags"][lag]["by_arm"][arm]
+                if not math.isclose(sum(parts[k] for k in ("miss", "false_alarm", "wrong_emotion")), first["arms"][arm][key]):
+                    raise ValueError("Incomplete error accounting")
+            parts = audit["lags"]["0"]["by_arm"][arm]
+            entries.append(row(arm, [first["arms"][arm]["EDER"], parts["miss"], parts["false_alarm"],
+                                     parts["wrong_emotion"], first["arms"][arm]["late"]], label=label))
+        output.append({"id": "zed_" + group, "label": title, "unit": "percent", "rows": entries, "baseline": reference,
+                       "metrics": ["Time wrong ↓", "Missed", "False alarm", "Confusion", "+80 ms ↓"]})
+    contrasts = []
+    for key, label in [("", "All"), ("angry", "Angry"), ("happy", "Happy"), ("sad", "Sad")]:
+        pair = []
+        for lag in ["0", "1"]:
+            result = audit["lags"][lag]["local_minus"]["v5_local"]
+            local = audit["lags"][lag]["by_arm"]
+            if (result["speakers"], result["n"]) != (73, 180) or not math.isclose(
+                local[audit["model"]]["error"] - local["v5_local"]["error"], result["mean"]
+            ):
+                raise ValueError("Unpaired readout scores")
+            pair.append(result["event_types"][key] if key else result)
+        contrasts.append(row(key or "all", [p["mean"] for p in pair], [p["ci95"] for p in pair],
+                             label=f'{label} · {pair[0]["n"]}', signed=True))
+    output.append({"id": "zed_lag", "label": "ZED · paired error", "unit": "pp", "rows": contrasts,
+                   "metrics": ["Same tick", "80 ms later"]})
+    return output
+
+
 def tone_memory(dev, replay):
     expected = hashlib.sha256((ROOT / "context_protocol.json").read_bytes()).hexdigest()
     for doc, kind, n, groups in ((dev, "development", 108, 17), (replay, "replay", 280, 280)):
@@ -1423,7 +1466,7 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
-    "External": ("vocal_affect", "vocal_windows", "tone_memory"),
+    "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag"),
     "Natural affect": ("coraa", "coraa_delta"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
@@ -1499,6 +1542,8 @@ def panels():
         result.extend(vocal_affect(read("vocal_affect")))
     if (ROOT / "context_replay.json").exists():
         result.append(tone_memory(read("context_development"), read("context_replay")))
+    if (ROOT / "zed_audit.json").exists():
+        result.extend(shift_sections(read("zed_result"), read("zed_audit")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

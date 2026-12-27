@@ -567,3 +567,14 @@ def test_context_panel_is_paired_and_keeps_development_separate_from_replay(repo
     replay["heads"]["live"]["accuracy"]["010"]["mean"] += .04
     with pytest.raises(ValueError):
         report.tone_memory(dev,replay)
+
+
+def test_zed_pairs_and_all_error_components_must_match_the_first_readout(report):
+    first, audit = report.read("zed_result"), report.read("zed_audit")
+    primary, local, lag = report.shift_sections(first, audit)
+    assert primary["rows"][0]["values"][0] == first["arms"]["guided_medium232"]["EDER"]
+    assert lag["rows"][0]["values"][0] == pytest.approx(local["rows"][0]["values"][0] - local["rows"][1]["values"][0])
+    local_arm = audit["lags"]["0"]["by_arm"]["v5_local"]
+    local_arm["miss"] += 0.01
+    with pytest.raises(ValueError):
+        report.shift_sections(first, audit)
