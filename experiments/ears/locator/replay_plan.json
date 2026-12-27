@@ -1,0 +1,87 @@
+{
+  "affected": [
+    "emphasis_clip",
+    "stressed_word"
+  ],
+  "change": "replace_only_target_to_ASR_binding",
+  "cohorts": [
+    "all_600",
+    "named_266",
+    "emphasis_clip",
+    "stressed_word",
+    "current_incomplete",
+    "current_complete"
+  ],
+  "digests": {
+    "experiments/ears/delivery_results.json": "a1fe1cd744d8a203f7b1075233026fad0b480e55bc30c47c912651808ee56e36",
+    "experiments/ears/focus_plan.json": "e13ec5dbbd5a9dd7279e086d26d7e86abf5380588cb36e7517ff4b6e684b3331",
+    "experiments/ears/focus_seal.json": "4d842bb43742523a4c99e49b6dca334317e669f3c74b9fef851db7bed9969d56",
+    "experiments/ears/locator/design.json": "c66f5542d43f1fb8f4424c518034b68d0ea2f7407a781bcfae3888905f3ad421",
+    "experiments/ears/locator/fit.json": "5bfba414b2eda9b6f5ff2355035d0c0348aa09de88e508508c5aebfc7024a65b",
+    "experiments/ears/locator/verification.json": "20f147a088dc54fcbc29015fabdffa18323af193a8459e991f0c2d400f662381",
+    "experiments/ears/plan.json": "40c072d222f0cd9e367e8c1afe1212d3650282eb173f342e41293222fb1187a0",
+    "experiments/ears/prediction_lock.json": "e0e7fb6e0f76df9b9fcde05b20af13064433ab5b9260f1ed7b6b0dae37ca177e",
+    "scripts/ears_focus_recount/__init__.py": "750f7251568148221f86f7906e4d47b7135460527d9e9f61e91ce9ae32c867e1",
+    "scripts/ears_focus_recount/__main__.py": "c8b5117e262aa47c497161fb10aa1fbb4c6158072ff695ea4442d9e3f1617c01",
+    "scripts/ears_locator/replay.py": "9a78a7f2090acbf502589a7f92838b365aa89dd18a6d8308f3c8161b640bea1f",
+    "scripts/ears_locator/scoring.py": "91980c122838a3e30f840df4ccf88949bc7b4cfd3064361f7212f370bfd42510",
+    "scripts/ears_protocol.py": "644f6fa048df57c3bf661e4be4dd668a694b4cbf33288751cecea716f77b9c69"
+  },
+  "exploratory": true,
+  "features": "sealed_greedy_ASR_and_cached_word_and_frame_evidence_only",
+  "fit_or_selection_on_ears": false,
+  "geometry": "original_word_index_intervals_with_bounds_check_no_reference_times_in_EARS",
+  "live": false,
+  "locators": [
+    "exact",
+    "current",
+    "phones",
+    "text",
+    "duration",
+    "checked",
+    "expand",
+    "rescue"
+  ],
+  "matched": "all_rows_same_masks_including_every_original_and_new_fallback",
+  "other_controls": {
+    "current": "sealed_string_similarity_and_cross_clip_recovery",
+    "exact": "exact_word_sequence_only_no_cross_clip_transfer",
+    "expand_and_rescue": "apply_only_after_original_transfer_fails",
+    "flat": "certainty_one_for_all_located_spans_with_unchanged_rejections",
+    "lexical_on_checked": "inherits_duration_and_level_dependent_binding",
+    "lexical_only": [
+      "exact",
+      "current",
+      "phones",
+      "text"
+    ],
+    "sensitivity": "uniform_expected_credit_instead_of_seeded_fallback"
+  },
+  "paired": {
+    "cluster": "connected_cached_PCM_identity",
+    "draws": 10000,
+    "seed": 12271155
+  },
+  "roles": [
+    "primary",
+    "baseline",
+    "silent",
+    "shuffled",
+    "lexical",
+    "energy",
+    "acoustic",
+    "gamma",
+    "timing",
+    "matched_timing",
+    "tick_primary",
+    "tick_matched_timing",
+    "shifted"
+  ],
+  "unchanged": [
+    "correction_slot",
+    "focus_fit",
+    "focus_fit_context",
+    "list_finished",
+    "query_or_confirm"
+  ]
+}
