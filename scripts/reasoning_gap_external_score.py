@@ -1,3 +1,4 @@
+import argparse
 import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from reasoning_gap_data import (
 from reasoning_gap_external_data import (
     AUDIT,
     BENCH,
+    COUNTS,
     FIRST_ID,
     LOCK,
     PIN,
@@ -39,10 +41,11 @@ from reasoning_gap_external_metric import (
     paired,
     summarize,
 )
-from reasoning_gap_external_store import KINDS, provenance, read
+from reasoning_gap_external_store import KINDS, check_scripts, provenance, read
 from reasoning_gap_trigger import FIRST
 
 CONTROL_FILE = EXPERIMENT / "gap_external_controls.json"
+GATE_FILE = EXPERIMENT / "gap_external_gate.json"
 NULL = json.loads(CONTROL_FILE.read_bytes())["timing_only_null"]
 
 
@@ -84,8 +87,44 @@ def unpack(gate, smart, duration):
     return Trace(releases, waits, shared, actual, smart["matched_p"])
 
 
+def seal_gate():
+    record = provenance()
+    check_scripts(record)
+    run = fingerprint(record)
+    committed(AUDIT)
+    traces, unique = {}, {}
+    totals = {"ticks": 0, "packets": 0}
+    for clip in inventory():
+        item = read("gate", clip, run)
+        traces[clip.key] = item["hash"]
+        require(
+            unique.setdefault(clip.sha256, item["hash"]) == item["hash"],
+            "Inconsistent duplicate",
+        )
+        for field in totals:
+            totals[field] += item["trace"][field]
+        if clip.pilot:
+            require(
+                item["hash"] == read("gate", clip, run, pilot=True)["hash"],
+                "Changed pilot",
+            )
+    write_json(
+        GATE_FILE,
+        {
+            "provenance": record,
+            "counts": COUNTS,
+            "pipeline_hash": run,
+            "distinct_pcm": len(unique),
+            "trace_manifest_sha256": fingerprint(traces),
+            "clocks": totals,
+        },
+    )
+    print(digest(GATE_FILE))
+
+
 def locked_predictions(clips):
     lock = committed(LOCK)
+    earlier = committed(GATE_FILE)
     verify()
     require(
         lock["provenance"] == provenance()
@@ -100,6 +139,12 @@ def locked_predictions(clips):
         decisions[clip.key] = unpack(gate["trace"], smart["trace"], clip.us)
     require(
         fingerprint(hashes) == lock["trace_manifest_sha256"], "Prediction lock mismatch"
+    )
+    require(
+        earlier["pipeline_hash"] == lock["pipeline_hash"]
+        and fingerprint({key: pair[0] for key, pair in hashes.items()})
+        == earlier["trace_manifest_sha256"],
+        "Independent gate lock mismatch",
     )
     return decisions
 
@@ -396,6 +441,7 @@ def score():
     views["livekit_singletons"] = [g[0] for g in pcm.values() if len(g) == 1]
     result = {
         "lock": digest(LOCK),
+        "gate_lock": digest(GATE_FILE),
         "controls": digest(CONTROL_FILE),
         "scripts": manifest(
             [
@@ -415,3 +461,10 @@ def score():
             {"scored": len(clips), "result": digest(RESULT), "panels": list(views)}
         )
     )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seal-gate", action="store_true", required=True)
+    parser.parse_args()
+    seal_gate()

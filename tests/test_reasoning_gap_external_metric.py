@@ -1,3 +1,4 @@
+import random
 import sys
 import unittest
 from pathlib import Path
@@ -37,6 +38,34 @@ def example():
 
 
 class EndpointMetrics(unittest.TestCase):
+    def test_interval_ledger_against_independent_event_counts(self):
+        rng = random.Random(31108)
+        duration = 109 * 32000
+        for i in range(4500):
+            cuts = sorted(rng.sample(range(1, 105), 7))
+            end = Span(cuts[6] * 32000, duration) if i % 3 else None
+            holds = tuple(Span(cuts[j] * 32000, cuts[j + 1] * 32000) for j in (0, 2, 4))
+            ref = Reference("livekit", "test", duration, holds, end)
+            alarms = sorted(j * 32000 for j in rng.sample(range(1, 181), i % 18))
+            padded = i % 2 == 0
+            observed = observe(ref, alarms, [], padded)
+            premature = [j for j in alarms if (j < end.start if end else j <= duration)]
+            correct = [
+                j
+                for j in alarms
+                if end and end.start <= j <= duration + 4096000 * padded
+            ]
+            failed = [s for s in holds if any(s.start <= t < s.stop for t in premature)]
+            outside = [
+                t for t in premature if not any(s.start <= t < s.stop for s in holds)
+            ]
+            self.assertEqual(observed.false, len(failed))
+            self.assertEqual(observed.outside, len(outside))
+            self.assertEqual(observed.before, bool(premature))
+            self.assertEqual(
+                observed.delay, correct[0] - end.start if correct else None
+            )
+
     def test_excludes_resume_but_includes_final_sample(self):
         ref = example()
         out = observe(ref, [100_000, 700_000, 800_000, 999_999, 2_000_000], [], False)
