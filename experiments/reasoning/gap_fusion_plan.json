@@ -1,0 +1,203 @@
+{
+  "design_started_utc": "2026-12-27T09:53:04Z",
+  "freeze_utc": "2026-12-27T10:01:54Z",
+  "role": "exploratory_cross_fit_and_cohort_transfer_on_previously_evaluated_public_sources",
+  "prior_prediction_sha256": "b116221ccffc9f6546d2259a76984aebd26b0d536f2a0556e6c156b9cf331104",
+  "prior_input_sha256": "7bc0236a7a10032851b6d3681507325c21f97368343b3064798e0c868ed86378",
+  "preserved_results_sha256": "e68a7a1a892a1bcee12f61cebf2307c3dcb5aaa1510d396a93f9f776970facc7",
+  "sources": {
+    "prosody_dependent_endpointing": "https://www.isca-archive.org/icslp_2002/ferrer02_icslp.html",
+    "vad_endpoint_distinction": "https://www.isca-archive.org/interspeech_2017/shannon17_interspeech.html",
+    "smart_training_data_no_paired_native_traces": "https://huggingface.co/datasets/pipecat-ai/smart-turn-data-v3.2-train",
+    "spoken_dialogue_no_matched_clocks": "https://arxiv.org/abs/2305.13040",
+    "short_responses": "https://www.daily.co/blog/smart-turn-v3-2-handling-noisy-environments-and-short-responses/",
+    "evaluation_data": "https://huggingface.co/datasets/livekit/eot-bench-data/tree/ae834af9e9bddf73d1f550c190aaeb99bf31f523",
+    "original_eot_grid_protocol": "https://github.com/livekit/eot-bench",
+    "fdb_official_audio_scoring_not_reproduced": "https://github.com/DanielLin94144/Full-Duplex-Bench/blob/35c6a95dfb0070341b148498d590b589e0f0ce55/v1_v1.5/evaluation/eval_pause_handling.py"
+  },
+  "split": {
+    "trainable": "first_400_general_only",
+    "general_block": "connected_by_either_numeric_ID_exact_PCM_or_exact_first_16_Silero_float32_packets_from_first_active",
+    "folds": 5,
+    "assignment": "descending_size_greedy_minimum_load_then_lower_fold_tiebreak_stable_key",
+    "outer": "predict_left_out_fold_from_other_four",
+    "inner": "one_grouped_fold_out_of_outer_training_only",
+    "transfer": "all_general_models_to_entire_unseen_by_fit_v4_and_FDB",
+    "transfer_family": "connected_by_v4_validation_index_part_suffix_exact_PCM_or_active_prefix",
+    "primary": "v4_after_full_family_exclusion",
+    "exclusions": [
+      "either_numeric_field_intersects_general_first_or_second",
+      "empty_normalized_words",
+      "same_normalized_transcript",
+      "any_five_consecutive_normalized_words",
+      "identical_nonempty_assistant_message",
+      "identical_PCM",
+      "identical_first_16_VAD_packets_at_activity"
+    ],
+    "normalization": "lowercase_regex_[a-z0-9]+",
+    "secondary": [
+      "v4_all_1888",
+      "primary_by_cohort",
+      "v4_all_by_cohort",
+      "primary_first_per_PCM",
+      "general_oof",
+      "FDB_137"
+    ],
+    "limitations": [
+      "source_ID_semantics_unverified",
+      "same_number_across_namespaces_conservatively_excluded",
+      "not_speaker_disjoint_proof",
+      "word_and_context_heuristics_may_remove_generic_replies",
+      "pretraining_overlap_unknown",
+      "prior_study_aggregate_results_known",
+      "transfer_exclusions_use_metadata_only"
+    ]
+  },
+  "decision": {
+    "shared_trigger_ms": 224,
+    "clock_ms": 32,
+    "waits_frames": [
+      7,
+      11,
+      15,
+      19,
+      23,
+      27,
+      31,
+      35,
+      39
+    ],
+    "short_less_than_voiced_frames": 32,
+    "inputs": [
+      "first_matched_smart_p",
+      "voiced_packet_count",
+      "within_burst_span",
+      "Gamma18_selected_wait",
+      "Gamma19_selected_wait"
+    ],
+    "forbidden": [
+      "future_quiet_length",
+      "EOF",
+      "absolute_time",
+      "labels",
+      "identity",
+      "cohort",
+      "rechecks",
+      "word_marks",
+      "post_decision_audio"
+    ],
+    "cancellation": "on_first_active_packet_up_to_and_including_deadline",
+    "cached_paths": [
+      "original_live_Smart_callbacks_reference_only",
+      "Gamma_returns_wait_choices_no_calibrated_probabilities"
+    ],
+    "no_new_audio_model_inference": true
+  },
+  "controls": {
+    "prior": [
+      "fixed_224",
+      "fixed_480",
+      "fixed_608",
+      "fixed_736",
+      "fixed_992",
+      "short",
+      "smart",
+      "smart_once",
+      "gamma_18",
+      "gamma_19",
+      "raw_19"
+    ],
+    "smart_cap": "p>=.5_7_else_31",
+    "smart_burst_rule": "p_ge_.85_.5_else_low__long_7_15_27__short_11_19_35",
+    "fast_veto": "short_31_else_p_ge_.9_7_else_19",
+    "gamma_cap": "clip_gamma19_to_7_31",
+    "smart_burst_search": {
+      "threshold": [
+        0.2,
+        0.5,
+        0.8,
+        0.95
+      ],
+      "fast": [
+        7,
+        11,
+        15
+      ],
+      "slow": [
+        19,
+        23,
+        27
+      ],
+      "short_slow": [
+        31,
+        35
+      ],
+      "short_fast": 19,
+      "selection": "outer_training_only_same_constraints_tie_break_search_order"
+    }
+  },
+  "fit": {
+    "primary": "fusion",
+    "ablations": [
+      "burst_fit",
+      "smart_fit",
+      "smart_burst_fit",
+      "gamma_burst_fit",
+      "free_fusion"
+    ],
+    "model": "multioutput_standardized_ridge",
+    "penalty": 16,
+    "targets": [
+      "per_action_on_time_release_surplus_1_minus_delay_over_1600ms",
+      "premature_release_indicator"
+    ],
+    "cancellation_or_beyond_eof": [
+      0,
+      0
+    ],
+    "utility": "clip_expected_surplus_0_1_minus_price_times_clip_expected_premature_0_1",
+    "tie": "shortest_feasible_action",
+    "prices": [
+      0,
+      0.125,
+      0.25,
+      0.5,
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "guarded": [
+      "fusion",
+      "smart_burst_fit"
+    ],
+    "bounds": "short_low_p_lt_.85_min_31_short_high_p_min_15_long_p_lt_.35_min_19_long_p_ge_.85_max_11",
+    "selection": "minimize_premature_rows_then_capped_latency_then_maximize_clean_then_first_price_under_inner_OOF_capped_delay_le_and_clean_ge_fixed608_fallback_fixed608",
+    "calibration": "only_general_labels_for_eligible_training_rows_no_transfer_tuning"
+  },
+  "test": {
+    "lock": "commit_code_plan_hashes_and_all_wait_predictions_digest_before_reading_v4_or_FDB_references",
+    "main_comparator": "fixed_608",
+    "additional_comparators": [
+      "short",
+      "smart",
+      "smart_burst_rule",
+      "smart_burst_search",
+      "smart_burst_fit"
+    ],
+    "joint_pass": [
+      "strictly_fewer_premature_rows",
+      "no_higher_mean_capped_delay",
+      "no_lower_clean_by_1600"
+    ],
+    "primary_view": "original_annotated_clock_except_FDB_same_uniform_4096ms_postroll",
+    "sensitivity": "4096ms_uniform_postroll",
+    "smart_compute_sensitivity": "charge_32ms_for_immediate_224ms_one_shot_releases_and_cancel_on_resumption_at_or_before_256ms",
+    "replay_check": "all_primary_waits_replayed_against_packet_by_packet_vad_and_cancellation_before_transfer_join",
+    "uncertainty": "paired_cluster_sandwich_95_percent_normal_approximation_by_recording_component_or_v4_family_conditional_on_fixed_models",
+    "hardware": "one_local_CPU_thread_no_new_acoustic_inference_no_runtime_change",
+    "wall_latency": "cached_audio_timestamps_exclude_acoustic_forward_and_transport_costs"
+  }
+}
