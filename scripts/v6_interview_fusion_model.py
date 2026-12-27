@@ -11,6 +11,21 @@ RANK_GRID = CFG["rank_sensitivity"]["penalty"]
 SHIFTS = ("roll", "matched", "video")
 
 
+def product(a, b):
+    return np.einsum("ij,jk->ik", a, b, optimize=False)
+
+
+def multiply_rows(x, vector):
+    return np.einsum("ij,j->i", x, vector, optimize=False)
+
+
+def solve_checked(system, target):
+    solution = np.linalg.solve(system, target)
+    error = multiply_rows(system, solution) - target
+    require(np.max(np.abs(error)) < 1e-10, "Unstable linear system")
+    return solution
+
+
 def masses(speakers):
     names, index, counts = np.unique(speakers, return_inverse=True, return_counts=True)
     return 1.0 / (len(names) * counts[index])
@@ -18,8 +33,8 @@ def masses(speakers):
 
 def normalize(x, w, clip=8):
     train = x[: len(w)]
-    mean = w @ train
-    std = np.sqrt(w @ np.square(train - mean))
+    mean = np.einsum("i,i...->...", w, train, optimize=False)
+    std = np.sqrt(np.einsum("i,i...->...", w, np.square(train - mean), optimize=False))
     return np.clip((x - mean) / np.where(std > 1e-10, std, 1.0), -clip, clip)
 
 
@@ -35,8 +50,14 @@ def design(clips, idx, w, duration):
 def project(base, features, w):
     n = len(w)
     root = np.sqrt(w[:, None])
-    beta = np.linalg.lstsq(root * base[:n], root * features[:n], rcond=None)[0]
-    return normalize(features - base @ beta, w)
+    weighted = root * base[:n]
+    beta = np.linalg.lstsq(weighted, root * features[:n], rcond=None)[0]
+    residual = features - product(base, beta)
+    require(
+        np.max(np.abs(product(weighted.T, root * residual[:n]))) < 1e-10,
+        "Unstable projection",
+    )
+    return normalize(residual, w)
 
 
 def conditional(v, t):
@@ -90,7 +111,9 @@ def targets(y):
 
 
 def nll(logits, y, w):
-    return float(w @ (log_normalizer(logits) - (logits * targets(y)).sum(axis=1)))
+    return float(
+        np.sum(w * (log_normalizer(logits) - (logits * targets(y)).sum(axis=1)))
+    )
 
 
 def solve(x, y, w, ridge, offset=None):
@@ -106,19 +129,19 @@ def solve(x, y, w, ridge, offset=None):
     coef = np.zeros((2, d))
 
     def objective(b):
-        logits = offset[:n] + train @ b.T
+        logits = offset[:n] + product(train, b.T)
         loss = log_normalizer(logits) - (gold * logits).sum(axis=1)
-        return float(w @ loss + 0.5 * (penalty * b**2).sum())
+        return float(np.sum(w * loss) + 0.5 * (penalty * b**2).sum())
 
     for _ in range(60):
-        logits = offset[:n] + train @ coef.T
+        logits = offset[:n] + product(train, coef.T)
         p = np.exp(logits - log_normalizer(logits)[:, None])
-        gradient = ((p - gold) * w[:, None]).T @ train + penalty * coef
+        gradient = product(((p - gold) * w[:, None]).T, train) + penalty * coef
         if np.max(np.abs(gradient)) < 1e-8:
-            return offset + x @ coef.T
+            return offset + product(x, coef.T)
 
         def moment(weights):
-            return train.T @ ((w * weights)[:, None] * train)
+            return product(train.T, (w * weights)[:, None] * train)
 
         left, right = p.T
         mixed = moment(-left * right)
@@ -126,7 +149,7 @@ def solve(x, y, w, ridge, offset=None):
             [[moment(left * (1 - left)), mixed], [mixed, moment(right * (1 - right))]]
         )
         hessian.flat[:: 2 * d + 1] += np.tile(penalty, 2)
-        step = np.linalg.solve(hessian, gradient.ravel()).reshape(coef.shape)
+        step = solve_checked(hessian, gradient.ravel()).reshape(coef.shape)
         old = objective(coef)
         rate = 1.0
         slope = float((gradient * step).sum())
@@ -155,13 +178,14 @@ def rank_step(x, t, pairs):
         delta = x[j] - x[i]
         q = np.exp(-np.logaddexp(0, t[j] - t[i]))
         weight = 1 / (len(i) * len(pairs))
-        gradient += weight * (q @ delta)
-        hessian += weight * (delta.T @ ((q * (1 - q))[:, None] * delta))
+        gradient += weight * multiply_rows(delta.T, q)
+        hessian += weight * product(delta.T, (q * (1 - q))[:, None] * delta)
     return np.column_stack(
         [
             t
             if ridge is None
-            else t + x @ np.linalg.solve(hessian + ridge * np.eye(d), gradient)
+            else t
+            + multiply_rows(x, solve_checked(hessian + ridge * np.eye(d), gradient))
             for ridge in RANK_GRID
         ]
     )

@@ -14,6 +14,8 @@ from reasoning_floor_guard import ROOT, environment, preflight, pressure, swap, 
 
 OUT = Path("experiments/encoder_v6/interview_fusion_results.json")
 PLAN = OUT.with_name("interview_fusion_plan.json")
+REPLAY = OUT.with_name("interview_fusion_replay.json")
+NUMERICS = OUT.with_name("interview_fusion_numerics.json")
 CONFIG = json.loads(PLAN.read_bytes())["runtime"]
 COMMAND = "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_interview_fusion.py"
 SOURCES = [
@@ -46,18 +48,20 @@ def provenance():
 
     from scripts.v6_interview_fusion_data import sha
 
-    files = [*SOURCES, PLAN]
+    files = [*SOURCES, PLAN, REPLAY]
     if invoke("git", "status", "--short", "--", *files):
         raise SystemExit("Freeze all study sources first")
     return {
         "source_revision": invoke("git", "log", "-1", "--format=%H", "--", *SOURCES),
         "registration_revision": invoke("git", "log", "-1", "--format=%H", "--", PLAN),
+        "replay_revision": invoke("git", "log", "-1", "--format=%H", "--", REPLAY),
         "source_sha256": {str(p): sha(p) for p in [*files, *GUARDS]},
         "python": sys.version.split()[0],
         "numpy": np.__version__,
         "pyarrow": pa.__version__,
         "commands": [
-            f"{COMMAND} {stage}" for stage in ("test", "audit", "study", "verify")
+            f"{COMMAND} {stage}"
+            for stage in ("test", "audit", "probe", "study", "verify")
         ],
         "redistributed_rows": 0,
     }
@@ -77,7 +81,10 @@ def execute(stage):
     from scripts.v6_interview_fusion_data import read, require
     from scripts.v6_interview_fusion_metrics import evaluate
     from scripts.v6_interview_fusion_model import crossfit
+    from scripts.v6_interview_fusion_replay import arithmetic_probe, comparison
 
+    if stage == "probe":
+        return {"arithmetic_probe": arithmetic_probe()}
     clips, y, raw, prior, audit = read()
     if stage == "audit":
         print(json.dumps(audit))
@@ -93,6 +100,7 @@ def execute(stage):
         "inner_criteria": curves,
         **metrics,
     }
+    results["numerical_replay"] = comparison(results)
     if stage == "verify":
         original = json.loads(OUT.read_bytes())
         require(original["results"] == results, "OOF or aggregate replay mismatch")
@@ -111,11 +119,13 @@ def execute(stage):
 
 def run(stage):
     if (
-        stage not in {"test", "audit", "study", "verify"}
+        stage not in {"test", "audit", "probe", "study", "verify"}
         or sys.platform != "darwin"
         or Path.cwd() != ROOT
     ):
-        raise SystemExit("Use test, audit, study or verify from local project root")
+        raise SystemExit(
+            "Use test, audit, probe, study or verify from local project root"
+        )
     if stage == "study" and OUT.exists():
         raise SystemExit("Results already recorded. Use verify")
     os.setpriority(os.PRIO_PROCESS, 0, 19)
@@ -194,6 +204,17 @@ def run(stage):
         encoded = (
             json.dumps({**report, "guard": guard}, indent=2, allow_nan=False) + "\n"
         )
+        if stage == "probe":
+            print(encoded)
+            if not NUMERICS.exists():
+                with NUMERICS.open("x") as stream:
+                    stream.write(encoded)
+            if any(
+                row["direct_mismatches"]
+                for row in report["arithmetic_probe"]["products"]
+            ):
+                raise SystemExit("Explicit contraction mismatch")
+            return
         with OUT.open("x") as stream:
             stream.write(encoded)
         print(

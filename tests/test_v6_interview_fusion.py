@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -23,9 +24,11 @@ from scripts.v6_interview_fusion_model import (
     normalize,
     pair_rows,
     probabilities,
+    product,
     project,
     rank_step,
     solve,
+    solve_checked,
 )
 
 
@@ -77,6 +80,20 @@ class PartitionTests(unittest.TestCase):
 
 
 class ModelTests(unittest.TestCase):
+    def test_checked_linear_algebra_rejects_bad_system_and_projection(self):
+        x = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+        np.testing.assert_array_equal(product(x.T, x), [[35.0, 44.0], [44.0, 56.0]])
+        with (
+            patch.object(np.linalg, "solve", return_value=np.array([1.0, 2.0])),
+            self.assertRaisesRegex(ValueError, "Unstable linear system"),
+        ):
+            solve_checked(np.eye(2), np.ones(2))
+        with (
+            patch.object(np.linalg, "lstsq", return_value=(np.zeros((2, 2)),)),
+            self.assertRaisesRegex(ValueError, "Unstable projection"),
+        ):
+            project(x, x, np.ones(3) / 3)
+
     def test_equal_speaker_mass_and_intercept_only_fit(self):
         w = masses(np.array([0, 1, 1, 1]))
         np.testing.assert_allclose(w, [0.5, 1 / 6, 1 / 6, 1 / 6])
@@ -180,6 +197,9 @@ class MetricTests(unittest.TestCase):
         scores = {"text": clips.words, "fusion": y}
         results = ordinal(clips, y, scores, 100)
         self.assertEqual(results["all"]["pairs"], 4)
+        self.assertEqual(
+            results["all"]["posthoc_influence"]["pair_weighted_delta"], 0.125
+        )
         self.assertEqual(results["all"]["arms"]["text"]["score"], 0.75)
         self.assertEqual(results["same_recording_and_hard"]["pairs"], 2)
         self.assertEqual(results["opposite_labels"]["pairs"], 2)

@@ -5,7 +5,7 @@ import hashlib
 import numpy as np
 
 from scripts.v6_interview_fusion_data import CFG, LABELS, groups, require
-from scripts.v6_interview_fusion_model import pair_rows
+from scripts.v6_interview_fusion_model import pair_rows, product
 
 EVAL = CFG["evaluation"]
 MAIN = "fusion-text"
@@ -30,6 +30,12 @@ CONTRASTS = [
     "rank_fusion-rank_roll",
     "rank_fusion-words",
     "selected_plus_words-words",
+    "linear-text",
+    "valence-text",
+    "frames-text",
+    "v5_fusion-text",
+    "text_flexible-text",
+    "duration_text-text",
 ]
 
 
@@ -57,7 +63,7 @@ def contrast(gap, boot):
 
 def summarize(names, points, draws, contrasts, *, loss=False):
     n = len(points)
-    bank = (resample(n, draws) / n) @ points
+    bank = product(resample(n, draws) / n, points)
     mean = points.mean(axis=0)
     arms = {
         name: {"score": float(mean[i]), "interval95": interval(bank[:, i], n)}
@@ -142,6 +148,8 @@ def ordinal(clips, y, scores, draws, reference=None):
             report[key]["omit_one_fold_delta"] = [
                 float(gap[folds != v].mean()) for v in np.unique(folds)
             ]
+            if len(gap) > 1:
+                report[key]["posthoc_influence"] = influence(clips, y, rows, gap, folds)
     if reference is not None:
         parity(reference, report)
         retain = set(CFG["controls"]["raw"]) | (
@@ -156,6 +164,26 @@ def ordinal(clips, y, scores, draws, reference=None):
                     k: v for k, v in result["comparisons"].items() if k in CONTRASTS
                 }
     return report
+
+
+def influence(clips, y, rows, gap, folds):
+    counts = np.array([row[0] for row in rows])
+    omit = (gap.sum() - gap) / (len(gap) - 1)
+    return {
+        "pair_weighted_delta": float(np.sum(counts * gap) / counts.sum()),
+        "min_max_omit_one_speaker_delta": [float(omit.min()), float(omit.max())],
+        "folds": [
+            {
+                "support": np.bincount(y[clips.fold == k], minlength=3).tolist(),
+                "pairs": int(counts[folds == k].sum()),
+                "speaker_pair_count_min": int(counts[folds == k].min()),
+                "delta_min_median_max": np.quantile(
+                    gap[folds == k], [0, 0.5, 1]
+                ).tolist(),
+            }
+            for k in np.unique(folds)
+        ],
+    }
 
 
 def safe_divide(x, y):
@@ -219,7 +247,7 @@ def errors(speakers, y, probs, draws):
             "roll_fit",
             "matched_fit",
         }:
-            metrics = performance((counts @ matrices).reshape(-1, 3, 3))
+            metrics = performance(product(counts, matrices).reshape(-1, 3, 3))
             bootstrap[name] = {
                 k: metrics[k] for k in ("accuracy", "macro_f1", "recall")
             }
