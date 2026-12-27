@@ -1,0 +1,63 @@
+{
+  "phase": "registered_followup_after_native_Moonshine_timestamp_failure",
+  "inputs": "same_183_AMI_clips_and_order_as_original_ASR_registration",
+  "prior": {
+    "development": "4a0abe72eeee69179d508329c71054bf997d10e6d95e40984c7de25bc87d5af3",
+    "implementation": "c7e8670997ba203ac4655a1782aeeef0ff56ccb112d7ad3aceaa92a9506d91cb",
+    "exposure": "d0e1171d65741d1ee4ca24757547885ab11474cae700dd85c0f864f27d202911"
+  },
+  "scope": {
+    "independence": "confirmation_actors_and_recordings_disjoint_from_this_ASR_development_only",
+    "gamma232": "full_overlap_with_unlabeled_pretraining_index_not_evidence_of_unseen_audio",
+    "gamma20": "shared_actors_and_meetings_verify_union_overlap_by_source_PCM_and_exact_half_open_sample_ranges",
+    "unknown": "ASR_pretraining_may_have_seen_these_recordings",
+    "same_source": "SHA256_of_whole_PCM_with_channels_frame_count_and_16kHz_rate_independent_of_segment_names",
+    "credit": "AMI_Meeting_Corpus_manual_words_and_automatic_word_times_v1.6.2"
+  },
+  "design": {
+    "development_block": ["live", "default", "text_only", "gamma_native", "gamma_text"],
+    "reverse_order_on_second_half": true,
+    "control": "fresh_live_OMP1_and_native_default_thread_Whisper_base.en_int8_exact_production_final_word_path",
+    "text_only": "development_upper_bound_Moonshine_stream_no_timestamps_no_ticks_no_word_cues_never_eligible",
+    "gamma_native": "original_Moonshine_stream_with_attention_keep_final_words_ignore_all_native_times_then_gamma20",
+    "gamma_text": "Moonshine_stream_without_attention_word_times_then_gamma20",
+    "model": "same_Moonshine_medium_streaming_en_26_11_02_CPU_512_sample_chunks_VAD_threshold_0_update_1s",
+    "alignment": "gamma232_frozen_CPU_stream_complete_80ms_ticks_then_gamma20_AMI_grapheme_CTC_on_final_words_no_native_clock_priors",
+    "text": "collapse_whitespace_only_join_existing_v6_lexical_pieces_to_original_word_owners_attach_punctuation_only_tokens_to_neighbors",
+    "failures": "no_reference_or_native_time_fallback_no_reroll_empty_or_unalignable_keeps_text_and_zero_edge_credit",
+    "negative_control": "same_recognized_words_time_proportional_to_lexical_character_count_across_whole_clip",
+    "warmup": "one_second_silence_through_the_full_warm_path_once_before_each_block",
+    "no_training": true
+  },
+  "latency": {
+    "primary": "wall_from_final_16k_sample_to_final_joined_text_and_all_word_intervals_including_close_and_any_backlog",
+    "early_text": "same_service_until_final_text_before_CTC_projection_and_forced_alignment_including_ongoing_causal_features",
+    "development": "exact_per_block_service_serialized_at_32ms_virtual_arrivals_including_final_short_frame",
+    "audit": "first_two_nonbrief_cases_per_development_block_per_gamma_model_repeated_wall_paced_compare_final_word_digests",
+    "confirmation": "every_streamed_case_wall_paced_including_brief_all_remaining_processing_charged_after_scheduled_final_sample",
+    "exclusions": ["PCM_loading", "scoring", "VAD_endpoint_policy", "prompt", "LLM", "TTS"],
+    "accounting": ["launch", "warmup", "CPU_ms", "wall_ms", "service_ms", "tail_ms", "p50", "p95", "max_backlog", "peak_process_group_plus_supervisor"],
+    "controls": "single_CPU_worker_at_a_time_one_ASR_sequential_with_one_optional_gamma_clock_same_resource_guard_as_first_study"
+  },
+  "score": {
+    "primary": "inherit_normalization_invariant_optimal_match_80ms_both_edges_and_all_scoring_denominators",
+    "edits": "unit_cost_WER_trace_from_end_prefer_equal_then_substitution_deletion_insertion",
+    "bounds": "min_and_max_trailing_insertions_and_deletions_over_all_optimal_paths_last_word_exact_unambiguous",
+    "breakdown": ["4_to_under_6_seconds", "6_to_10_seconds", "brief", "all_turns"],
+    "statistics": "paired_whole_team_10000_seeded_draws_exact_sign_flips_exploratory_no_equivalence_claim"
+  },
+  "selection": {
+    "eligible": "original_development_screen_on_main_only_WER_edges_short_fillers_no_loss_and_at_least_2x_live_median_no_p95_regression",
+    "promotion": "eligible_and_original_general_brief_and_missing_clock_checks_and_paced_output_parity",
+    "rank_eligible": ["promotion", "2x_default_no_p95_regression", "lower_WER", "lower_p95", "lower_CPU", "lower_median", "arm"],
+    "confirmation": "at_most_one_eligible_candidate_only_plus_live_and_default_unchanged_gates_no_further_selection",
+    "speed_statement": "state_comparators_separately_2x_production_claim_requires_2x_default_too"
+  },
+  "references": [
+    "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "https://arxiv.org/abs/2602.12241",
+    "https://arxiv.org/abs/2303.00747",
+    "https://github.com/moonshine-ai/moonshine/blob/main/core/moonshine-c-api.h",
+    "https://github.com/moonshine-ai/moonshine/blob/main/docs/api/options.md"
+  ]
+}
