@@ -626,3 +626,19 @@ def test_interview_panels_keep_words_and_misaligned_controls_visible(report):
     data["results"]["all"]["speakers"]-=1
     with pytest.raises(ValueError):
         report.interview_sections(data)
+
+
+def test_podcast_paper_panels_filter_v5_and_keep_first_arm(report):
+    data = report.read("nv_paper_eval")
+    clip, speakers = report.podcast_paper(data)
+    assert clip["baseline"] == speakers["baseline"] == "frozen12"
+    for panel in clip, speakers:
+        assert not any(r["id"] == "v5" for r in panel["rows"])
+        assert panel["rows"][0]["id"] == "joint"
+    assert clip["rows"][0]["values"][0] == pytest.approx(0.84347, abs=1e-5)
+    assert speakers["rows"][0]["values"][0] == pytest.approx(0.69583, abs=1e-5)
+    assert ["published"] == [r["id"] for r in clip["rows"] if r["id"] == "published"]
+    assert not any(r["id"] == "published" for r in speakers["rows"])
+    data["speaker"]["models"]["joint"]["WA"] += 0.001
+    with pytest.raises(ValueError):
+        report.podcast_paper(data)

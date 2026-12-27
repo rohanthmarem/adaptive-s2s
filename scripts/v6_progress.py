@@ -883,6 +883,43 @@ def phone_sections(doc):
     return sections
 
 
+def podcast_paper(doc):
+    plan = read("nv_paper_plan")
+    if (doc["plan"] != hashlib.sha256((ROOT / "nv_paper_plan.json").read_bytes()).hexdigest()
+            or doc["actors"] != 24 or doc["clips"] != 1440
+            or doc["primary"] != plan["primary"] or plan["primary"] != ["joint", "frozen12"]
+            or set(doc["prior_supervised_exposure"]) != {"v5"}):
+        raise ValueError("Changed actor transfer inputs")
+    labels = {"joint": "18M joint", "frozen12": "18M frozen", "emotion2vec_base": "emotion2vec · local",
+              "partial9": "10M adapted", "partial12": "18M adapted", "expand18": "27M grown",
+              "serial": "27M serial", "fork": "27M split"}
+    panels = []
+    for stage, title in (("clip", "Random clips"), ("speaker", "Unseen actors")):
+        part = doc[stage]
+        models = part["models"]
+        if set(models) != set(labels) | {"v5"} or {
+                k: (v["clips"], v["actors"]) for k, v in part["posthoc_v4_exposure"].items()
+        } != {"trained": (960, 16), "calibration": (180, 3), "untouched": (300, 5)}:
+            raise ValueError("Missing actor overlap audit")
+        rows = []
+        for key, label in labels.items():
+            scores = models[key]
+            cmp = part["comparisons"]["frozen12"]["all"][key]
+            if (len(scores["seeds"]) != 5 or any(
+                not math.isclose(scores[m], sum(x[m] for x in scores["seeds"]) / 5, abs_tol=1e-9)
+                for m in PAPER_METRICS) or not math.isclose(
+                    scores["WA"] - models["frozen12"]["WA"], cmp["delta_reference_wa"], abs_tol=1e-9)):
+                raise ValueError("Inconsistent transfer scores")
+            rows.append(row(key, [scores[m] for m in PAPER_METRICS], [cmp["wa_ci95"], None, None],
+                            label=label, detail="5 seeds · 24 actors"))
+        if stage == "clip":
+            rows.append(row("published", [doc["published"][k] for k in PAPER_METRICS],
+                            label="Ma et al. · paper", detail="ACL 2024 · other splits"))
+        panels.append({"id": "nv_paper_" + stage, "label": title, "rows": rows,
+                       "baseline": "frozen12", "metrics": ["Accuracy", "Macro recall", "Weighted F1"]})
+    return panels
+
+
 def interview_sections(doc):
     lock = read("slue_predictions")
     if (doc["predictions"] != hashlib.sha256((ROOT / "slue_predictions.json").read_bytes()).hexdigest()
@@ -1685,6 +1722,7 @@ SUITES = {
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat"),
+    "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
                        "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
@@ -1774,6 +1812,8 @@ def panels():
             result.extend(path_panel(doc, group) for group in ("all", "unseen_utterances"))
     if (ROOT / "slue_eval.json").is_file():
         result.extend(interview_sections(read("slue_eval")))
+    if (ROOT / "nv_paper_eval.json").is_file():
+        result.extend(podcast_paper(read("nv_paper_eval")))
     if (ROOT / "lego_eval.json").is_file():
         result.extend(phone_sections(read("lego_eval")))
     if (ROOT / "lego_crossfit.json").is_file():
