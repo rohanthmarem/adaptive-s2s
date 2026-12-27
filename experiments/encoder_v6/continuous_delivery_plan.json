@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "phase": "after_linear_and_temporal_development_before_test",
+  "sources": [
+    "https://arxiv.org/abs/1906.06909",
+    "https://www.isca-archive.org/interspeech_2022/zhu22e_interspeech.pdf",
+    "https://www.isca-archive.org/interspeech_2021/condron21_interspeech.pdf"
+  ],
+  "head": "small_temporal",
+  "inputs": {
+    "experiments/encoder_v6/continuous_events_plan.json": "2a0bd6aef1df68fd65e3f57c422a2d8e43e0fad7c3db1962b114cdd07014e4fc",
+    "out/encoder_v6/continuous/heads/small_temporal.pt": "f77ef8e3ee3500ee107a90889b57fc537aaaf838617e57a46f8c5fa229259767",
+    "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+    "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871"
+  },
+  "clock": {
+    "tick_ms": 80,
+    "lag_ticks": 2,
+    "encoder_stride": 32,
+    "state_overlap": 16,
+    "readout_history": 12,
+    "frames": "continuous_20_ms"
+  },
+  "selection": {
+    "corpus": "ami_scenario",
+    "split": "validation",
+    "target": "highest_recall_under_all_limits_then_higher_precision_then_higher_cut",
+    "min_consecutive": 2,
+    "fires": "one_per_run_at_second_tick",
+    "cuts": [
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.925,
+      0.95,
+      0.965,
+      0.98,
+      0.985,
+      0.99,
+      0.995,
+      0.999
+    ],
+    "min_predictions": 50,
+    "min_precision": 0.9,
+    "min_worst_team_precision": 0.8,
+    "max_false_per_minute": 0.1,
+    "no_feasible": "abstain"
+  },
+  "score": {
+    "split": "test",
+    "target": "point_inside_annotated_interval",
+    "point": "second_tick_of_run_aligned_to_acoustic_time",
+    "one_per_annotation": true,
+    "collar_ticks": 0,
+    "unknown": "do_not_credit_or_count_alerts_when_trigger_tick_unknown",
+    "latency": "evidence_available_at_tick_end_including_160ms_delay",
+    "compare": [
+      "v5_native",
+      "v5_temporal",
+      "small_temporal",
+      "large_temporal",
+      "gamma_int8"
+    ],
+    "bootstrap_clusters": "team",
+    "draws": 10000,
+    "sensitivity": "onset_and_offset_both_within_two_ticks",
+    "evaluation_after_freeze_only": true
+  },
+  "deployment": {
+    "automatic": false,
+    "promote": false,
+    "require_graph_validation": true,
+    "word_index": "maximum_time_overlap",
+    "tags": [
+      "laughter",
+      "filled_pause"
+    ],
+    "scope": "evidence_only",
+    "no_emotion_or_intent_from_event": true
+  }
+}
