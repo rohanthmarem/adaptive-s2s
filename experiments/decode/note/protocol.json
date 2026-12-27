@@ -1,0 +1,100 @@
+{
+  "arms": {
+    "A": "WhisperASR",
+    "B": "NoteASR"
+  },
+  "controls": [
+    "same_input",
+    "mel_f32_sha256",
+    "text_word_start_end_probability_sha256",
+    "json",
+    "s2n",
+    "s2b"
+  ],
+  "cpu_threads": 1,
+  "decision": {
+    "exact": true,
+    "max_median_paired_wall_delta_s": 0,
+    "min_full_median_rss_ratio": 2
+  },
+  "duration_zero": "complete",
+  "guard": {
+    "max_s": 125,
+    "max_swap_growth_mib": 8,
+    "min_available_gb_exclusive": 10,
+    "peak_mib_exclusive": 2850,
+    "pressure": 1,
+    "stable_s": 10
+  },
+  "model": "base.en",
+  "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+  "order": [
+    [
+      0,
+      "A"
+    ],
+    [
+      0,
+      "B"
+    ],
+    [
+      0,
+      "B"
+    ],
+    [
+      0,
+      "A"
+    ],
+    [
+      600,
+      "A"
+    ],
+    [
+      600,
+      "B"
+    ],
+    [
+      600,
+      "B"
+    ],
+    [
+      600,
+      "A"
+    ],
+    [
+      0,
+      "B"
+    ],
+    [
+      0,
+      "A"
+    ],
+    [
+      0,
+      "A"
+    ],
+    [
+      0,
+      "B"
+    ]
+  ],
+  "reference": {
+    "json": "997bf5019ec10c7a8735de19af6d2666e87947ceb89ecfe820ea196ec64d84b2",
+    "s2b": "fe51919f94cd6f862b3f9640d7fb3574e026cdec2ef1ab1d5f606f26bccb60ec",
+    "s2n": "2e3f0dd7ccd1dc64a19d27d1b768fa0384db084d2e6923c0da540bcdc116fd86"
+  },
+  "sources": {
+    "data/conversation/ami_scenario/audio_samples/ES2003a.Mix-Headset.wav": "41cf861afafc20e70061c6cc82b2cb1c620d630be6d13361da928f04fc00beea",
+    "out/encoder_v6/continuous/heads/event_head.json": "12212f02a6353e2cdfb59a2576148468992734b2b7a81f511164b57a2d02d64f",
+    "out/encoder_v6/continuous/heads/small_temporal.pt": "f77ef8e3ee3500ee107a90889b57fc537aaaf838617e57a46f8c5fa229259767",
+    "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+    "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+    "scripts/decode_note_study.py": "4d0fb0c563d862e2fecbd05a635d5ee2ad52fc9733b9694880428d18819ac901",
+    "scripts/v6_event_note.py": "84234f16ae05c000a2a97e54c3ae0ba5f380e135dd5a4985334687b22ea30843",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "src/adaptive_s2s/event_stream.py": "7506e60cf5ed84cb6693792cb286370898f99e55d8a84ca8386d75d46566e990",
+    "src/adaptive_s2s/note_asr.py": "9a2bc9d57d952e3f92bfdd640aef8e0f6081cbe7cb29c2ef50a40bbea7bfaf76"
+  },
+  "transcript": "36b3657c4692d606b84e7e493ea3065f654beb981435bb989585d187975e5c45",
+  "word_count": 1750
+}
