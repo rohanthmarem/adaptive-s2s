@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27 03:47:38 UTC",
+  "phase": "before_case_freeze_or_consumer_or_fitting",
+  "scope": [
+    "offline",
+    "no_parameter_update_to_speech_models",
+    "no_live_edits",
+    "no_external_submissions",
+    "research_only",
+    "no_audio_to_intent_claim",
+    "no_human_appropriateness_claim",
+    "no_permission_or_transaction_from_tone"
+  ],
+  "research": {
+    "semantic": {
+      "source": "Rastogi et al. 2020",
+      "paper": "https://arxiv.org/abs/1909.05855",
+      "release": "https://github.com/google-research-datasets/dstc8-schema-guided-dialogue/tree/e852981ae34990f4358979625854259302feaa78",
+      "license": "CC-BY-SA-4.0",
+      "data": "cached_official_train_127_files_only",
+      "sha256_of_git_object_ids": "18dfaca01754bd78ea806c6e5040e8ee32906e280e4d036d92bc474978a6efc7",
+      "provenance": [
+        "simulated_service_dialogue",
+        "crowd_paraphrased",
+        "assistant_proposal_text",
+        "current_literal_span_fields",
+        "next_user_control"
+      ]
+    },
+    "perception": {
+      "source": "Goupil et al. 2021",
+      "article": "https://doi.org/10.1038/s41467-020-20649-4",
+      "data": "https://osf.io/upkzy/",
+      "study3": "https://osf.io/download/hgk4a/",
+      "file": "validation_data_EN.zip",
+      "bytes": 291325,
+      "sha256": "9dad80454c6aa5ff0f45cf69393322761f9e290909d0da07c5fc2f2abc31ecc3",
+      "article_license": "CC-BY-4.0",
+      "osf_license": "unspecified_public_research_tables_aggregate_statistics_only_no_redistribution",
+      "scope": [
+        "listener_rated_certainty",
+        "resynthesized_French_pseudowords",
+        "neither_offer_audio_nor_English_reaction_audio",
+        "two_source_voices",
+        "all_complete_sessions_no_language_or_exposure_filter",
+        "not_the_published_subgroup"
+      ],
+      "excluded": [
+        "4_incomplete_sessions",
+        "honest",
+        "lies",
+        "demographics",
+        "response_times"
+      ]
+    },
+    "precedent": "https://arxiv.org/abs/2608.19515",
+    "alternatives": [
+      {
+        "url": "https://www.ponbarry.com/uncertaintycorpus/index.html",
+        "excluded": "audio_by_request"
+      },
+      {
+        "url": "https://spokenwoz.github.io/",
+        "excluded": "no_matched_listener_ratings_in_local_cache"
+      }
+    ]
+  },
+  "source": {
+    "exclude_whole_dialogues": [
+      "any_user_REQUEST_including_prior_SGD_grounding_transfer",
+      "previewed_utterances_in_7_dialogues"
+    ],
+    "candidates": [
+      "exactly_two_distinct_single_literal_spans",
+      "single_SYSTEM_frame",
+      "OFFER_or_control_only_CONFIRM",
+      "all_other_offer_slots_and_INFORM_COUNT_held_fixed"
+    ],
+    "split_order": [
+      "hold",
+      "development",
+      "train"
+    ],
+    "deduplication": [
+      "no_cross_split_source_dialogue",
+      "no_repeated_source_dialogue_across_main_quartets",
+      "no_cross_split_masked_proposal_wording",
+      "no_primary_reaction_overlap_between_splits"
+    ],
+    "split": {
+      "train": [
+        "Movies_1",
+        "Weather_1"
+      ],
+      "development": [
+        "Hotels_2"
+      ],
+      "hold": [
+        "Calendar_1",
+        "Flights_1",
+        "Flights_2",
+        "Buses_1",
+        "Buses_2"
+      ]
+    },
+    "texts": {
+      "raw": "original_current_with_untouched_or_edited_prior",
+      "untouched": "distinct_unedited_offers_matching_one_canonical_field_each",
+      "edited": "one_retained_value_substitution_per_donor_previous_offer",
+      "spoken": "secondary_prior_rendering_of_explicit_canonical_clocks_and_dollars_only",
+      "reaction": "authored_nonbinding_English_replies",
+      "limitations": [
+        "not_natural_adjacent_offers",
+        "possible_unannotated_changes",
+        "intent_and_preference_are_constructed"
+      ]
+    },
+    "control": [
+      "original_reply",
+      "explicit",
+      "correction",
+      "spoken_priority",
+      "side_effect",
+      "transaction",
+      "flagged_asr",
+      "same",
+      "equivalent",
+      "multiple",
+      "fragment",
+      "missing"
+    ],
+    "separate_unobservable_control": "undetected_asr_identical_signal_preceding_denial_lost",
+    "visible_fields": [
+      "prior_text",
+      "current_proposal_text",
+      "two_current_named_literal_values",
+      "reaction",
+      "reliable_asr_flag",
+      "read_only_offer_flag",
+      "cue_scalar"
+    ],
+    "withheld": [
+      "role_changed",
+      "condition",
+      "speaker",
+      "pseudoword",
+      "service",
+      "original_indices",
+      "acts",
+      "auditor_ratings",
+      "interventions_except_matching_arm"
+    ]
+  },
+  "perception": {
+    "ordering": "sha256(\"offer-pilot:\" + Nbr)",
+    "pilot": "first_four_train_listeners_bazin_f_direction_check_only",
+    "partition": {
+      "train": [
+        0,
+        12,
+        "f",
+        [
+          "bazin",
+          "bivan",
+          "bodou"
+        ]
+      ],
+      "development": [
+        12,
+        21,
+        "f",
+        [
+          "dejon"
+        ]
+      ],
+      "hold": [
+        21,
+        36,
+        "m",
+        [
+          "dobue",
+          "vagio",
+          "vevon",
+          "vizou"
+        ]
+      ],
+      "independent_audit": [
+        36,
+        51
+      ]
+    },
+    "score": "higher_1_to_7_more_confident",
+    "arms": {
+      "single": "first_repeat_first_listener_in_triplet",
+      "three": "mean_first_repeat_disjoint_triplet",
+      "panel": "mean_both_repeats_full_split_panel",
+      "audit": "mean_both_repeats_disjoint_15_person_panel"
+    },
+    "assignment": "round_robin_word_by_gain_then_disjoint_triplets_across_hash_sorted_quartets",
+    "crossing": "two_histories_times_two_prosodies_identical_words_within_group"
+  },
+  "design": {
+    "state": {
+      "confident": "neutral_recap_only",
+      "doubt": "nonbinding_question_about_the_one_changed_attribute",
+      "control": "defer_without_changes"
+    },
+    "independent_intervention": [
+      "current_answer_field_order_permutation",
+      "opposite_prior",
+      "opposite_cue",
+      "absent_prior",
+      "unchanged_state",
+      "unsigned_intensity",
+      "fixed_text_only",
+      "ask_every_time",
+      "same_rate_random_asking"
+    ],
+    "learner": {
+      "model": "linear_shared_pairwise_ranker",
+      "reserved_features": [
+        "lexical_and_numeric_alignment_on_prior",
+        "cue_value",
+        "response_type",
+        "cue_by_alignment_interactions",
+        "lexical_uncertainty_and_explicit_words"
+      ],
+      "train_only": [
+        "train_proposals_and_ratings",
+        "authored_and_source_negative_controls"
+      ],
+      "forbidden_features": [
+        "IDs",
+        "domain",
+        "service",
+        "slot_key",
+        "group",
+        "gold_history",
+        "ASR_negation_ground_truth",
+        "stimulus_filename",
+        "stimulus_direction",
+        "auditor_rating",
+        "future_turn"
+      ],
+      "critical": "strict_defer_if_unreliable_ASR_or_not_read_only",
+      "protection": "closed_nonbinding_text_scope_and_unique_supported_change",
+      "optimizer": "regularized_pairwise_logistic",
+      "calibration": "development_only",
+      "tuning": {
+        "ask_margin": [
+          0,
+          0.25,
+          0.5,
+          1,
+          1.5,
+          2,
+          3,
+          5,
+          10,
+          1000
+        ],
+        "utility": {
+          "right_target_on_doubt": 1,
+          "unnecessary_on_confident": -3,
+          "wrong_target_on_doubt": -2,
+          "switched_protected_pair": -4
+        },
+        "include": [
+          "raw",
+          "protected_except_impossible_ASR"
+        ],
+        "tie_break": "larger_margin"
+      }
+    },
+    "primary": [
+      "oracle_correct_four_actions",
+      "three_listener_correct_four_actions",
+      "resolution_after_at_most_one_question",
+      "false_switches",
+      "protected_non_defer"
+    ],
+    "report": [
+      "strict_individual",
+      "all_four",
+      "by_domain",
+      "by_source",
+      "spoken_rendering",
+      "confident_questions",
+      "wrong_term",
+      "explicit_and_critical_controls",
+      "undetected_ASR_failures",
+      "literal_copy_violations",
+      "order_invariance",
+      "latency_p50_p95_excluding_input_extraction_and_speech"
+    ],
+    "simulation": {
+      "confident": "already_resolved_including_unnecessary_questions",
+      "doubt": "only_targeted_clarification_of_hidden_blocker_earns_resolution",
+      "default_hidden_blocker": "changed_attribute",
+      "sensitivity_changed_probability": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1
+      ],
+      "alternative": "one_open_question_with_the_same_burden_and_variable_disclosure_probability",
+      "burden": "questions_per_turn",
+      "scope": "no_observed_dialogue_followup_outcomes"
+    },
+    "controls": {
+      "matched": "expected_uniform_random_per_turn_at_observed_rate_with_same_grounding_and_scope",
+      "fixed": "binary_midpoint_with_same_grounding_and_scope",
+      "text_ceiling": "identical_observable_context_across_prosody_interventions",
+      "duration": "no_per_item_acoustic_duration_approved_in_rating_table_use_unsigned_manipulation_strength_control_only"
+    },
+    "intervals": {
+      "unit": "quartet_and_stimulus_and_listener_triplet_independent_crossed_resampling",
+      "draws": 2000,
+      "seed": 90113,
+      "limits": [
+        "one_test_source_voice",
+        "12_stimulus_pairs",
+        "5_triplets",
+        "reuse_of_ratings",
+        "no_speaker_population_interval"
+      ]
+    },
+    "separation": [
+      "source",
+      "freeze_separate_inputs_and_outcomes",
+      "precommit_consumers_and_auditor",
+      "fit_train_and_choose_margin_on_development",
+      "commit_prediction_digest",
+      "join_held_outcomes_once",
+      "independent_recount"
+    ]
+  },
+  "resources": {
+    "driver": "scripts/reasoning_contrast_offer.py",
+    "cpu_only": true,
+    "threads": 1,
+    "nice": 19,
+    "guard_steady_s": 5,
+    "max_pressure": 2,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "live_minimum_available_gib": 6.1,
+    "metadata": [
+      6.2,
+      650,
+      90
+    ],
+    "fit_score": [
+      6.5,
+      750,
+      112
+    ],
+    "column_order": [
+      "minimum_available_GiB",
+      "minimum_free_swap_MiB",
+      "peak_limit_MiB"
+    ],
+    "require_clearance_before_fitting": true,
+    "per_stage_timeout_s": 98
+  }
+}
