@@ -1,0 +1,74 @@
+{
+  "experiment": "binding_context_calibration_v1",
+  "stage": "posthoc_known_test_results_fixed_before_computing_new_predictions",
+  "base": {
+    "binding_plan": "195fa6717560040dea8420af61de13f1b69065b05d7904e21e48a6ee58d16fd4",
+    "binding_test": "69bdb17ac01cb3d29b8942b0a482056a97cb5dc6f54d5bed734cbeb5327bbfc6"
+  },
+  "input": "archived_frozen_token_logits_2_orders_same_korean_transcript",
+  "cohort": {
+    "training_sources": [
+      "FEMALE",
+      "MALE"
+    ],
+    "held_per_source": 1276,
+    "eligible_per_reader": 241,
+    "groups": 28
+  },
+  "reference": {
+    "raw": "no_subtraction",
+    "zero": "same_mix_bridge_bias_with_audio_input_zeroed",
+    "words": "no_slots",
+    "hints": "mean_two_text_only_alternative_descriptions_wh_and_yn"
+  },
+  "controls": {
+    "null": "same_zero_reference_in_both_terms",
+    "text": "no_audio",
+    "scrambled": "use_fixed_mix_bias_for_cross_projector_negative_control_only",
+    "exchange": "opposite_utterance_only_for_reversal_score"
+  },
+  "primary": {
+    "variant": "test_both",
+    "model": "mix",
+    "candidate": "zero",
+    "baseline": "raw",
+    "estimand": "both_recordings_correct_in_each_independent_order_2_options_constrained",
+    "ties": "wrong",
+    "formula": "(choice0_logit_minus_choice1_logit)_audio_minus_same_for_reference",
+    "comparisons": [
+      "raw",
+      "words",
+      "hints",
+      "scrambled",
+      "exchange"
+    ],
+    "gate": [
+      "at_least_5pp_over_raw",
+      "lower95_above_zero_vs_raw_scrambled_exchange",
+      "positive_vs_raw_each_reader",
+      "positive_vs_raw_test_polarity"
+    ]
+  },
+  "secondary": [
+    "per_order",
+    "independent_accuracy",
+    "reverse",
+    "both_orders_collapsed_average_signed_two_order_margins",
+    "unmodified_full_vocabulary",
+    "all_six_prompt_variants",
+    "transfer_all_models_words_only_reference"
+  ],
+  "resample": "paired_predicate_clusters_original_design",
+  "limitations": [
+    "exploratory",
+    "additional_forward_for_reference",
+    "two_acted_voices",
+    "not_free_generation",
+    "controls_share_prior_mix_bias_only_where_flagged",
+    "no_joint_assignment_in_decoding"
+  ],
+  "references": [
+    "https://arxiv.org/abs/2102.09690",
+    "https://arxiv.org/abs/2309.03882"
+  ]
+}
