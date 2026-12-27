@@ -10,8 +10,9 @@ import time
 import unittest
 from datetime import UTC, datetime
 
-from reasoning_floor_guard import preflight, pressure, swap, usage
+from reasoning_floor_guard import pressure, swap, usage
 from reasoning_note_archive import OUT, ROOT, require
+from synthesis_focus_slot import MacMemory
 
 
 def timestamp():
@@ -41,16 +42,25 @@ def supervise(args):
         "Provide a valid approved UTC deadline",
     )
     os.setpriority(os.PRIO_PROCESS, 0, 19)
-    old, before = preflight(7.6, 700)
-    require(before["pressure"] == 1, "Memory pressure")
-    time.sleep(5)
-    low, ready = preflight(7.6, 700)
-    require(
-        ready["pressure"] == 1
-        and low <= old
-        and ready["swapouts"] == before["swapouts"],
-        "Swap unstable",
-    )
+    memory = MacMemory()
+    minimum = args.swap_free
+    low, _ = swap()
+    memory.available()
+    first = memory.stats.remaining[3]
+    for sample in range(21):
+        if sample:
+            time.sleep(0.25)
+        used, free = swap()
+        available = memory.available()
+        require(
+            pressure() == 1
+            and available >= 8
+            and free >= minimum
+            and used <= low
+            and first == memory.stats.remaining[3],
+            f"Preflight deferred {available:.3f} GiB, {free:.2f} MiB free swap",
+        )
+        low = used
     cap = 150 if args.stage in {"meter", "parity"} else 100
     report = {
         "start": timestamp(),
@@ -59,7 +69,9 @@ def supervise(args):
         "peak_mib": 0,
         "growth_mib": 0,
         "pressure": 1,
-        "free_mib": ready["free_mib"],
+        "free_mib": free,
+        "min_gib": available,
+        "swapouts": 0,
         "ok": False,
     }
     started = time.monotonic()
@@ -84,10 +96,16 @@ def supervise(args):
         report["free_mib"] = min(report["free_mib"], free)
         report["pressure"] = max(report["pressure"], level)
         report["peak_mib"] = max(report["peak_mib"], rss)
+        available = memory.available()
+        report["min_gib"] = min(report["min_gib"], available)
+        report["swapouts"] = max(report["swapouts"], memory.stats.remaining[3] - first)
         if (
             level != 1
             or used > low
-            or free < 700
+            or free < minimum
+            or report["swapouts"]
+            or available < 7
+            or ("--pilot" in args.options and time.monotonic() - started >= 1)
             or rss >= cap
             or time.time() >= deadline.timestamp() - 0.25
         ):
@@ -121,6 +139,7 @@ def supervise(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--until", required=True)
+    parser.add_argument("--swap-free", choices=(550, 700), type=int, default=700)
     parser.add_argument(
         "stage",
         choices=(

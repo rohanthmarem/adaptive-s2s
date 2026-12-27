@@ -2,6 +2,7 @@ import argparse
 import json
 import subprocess
 import time
+from statistics import median
 
 from reasoning_note_archive import (
     OUT,
@@ -200,11 +201,13 @@ def run(split, *, pilot=False):
     folder = location(split)
     if pilot:
         folder = folder / "pilot"
+        demo = input_path(split, DEMO_ID)
+        selected = [(demo, costs_for(demo))]
+    else:
+        selected = paths(split)
     signatures = {}
     timing = {}
-    for source, costs in paths(split):
-        if pilot and source != input_path("train", DEMO_ID):
-            continue
+    for source, costs in selected:
         key = source.stem
         target = folder / (key + ".json")
         trace = folder / (key + ".time")
@@ -220,6 +223,14 @@ def run(split, *, pilot=False):
             write(trace, encode(measurements))
         signatures[key] = sha(target)
         timing[key] = sha(trace)
+        if pilot:
+            data = json.loads(trace.read_bytes())
+            print(
+                len(costs["attributed"]),
+                len(costs["query"]),
+                data["build"]["attributed"],
+                {k: median(i[1] for i in v) for k, v in data["samples"].items()},
+            )
     require(
         len(signatures) == (1 if pilot else SPLITS.get(split, 1)),
         "Incomplete predictions",
