@@ -254,6 +254,60 @@ def calibration_sections(calibration, replay):
     ]
 
 
+def french_events(doc):
+    design = ROOT / "disfluency_protocol.json"
+    result = doc["primary"]
+    if (
+        doc["design"] != hashlib.sha256(design.read_bytes()).hexdigest()
+        or doc["training_in_french"]
+        or doc["recordings"] != 21
+        or [result[k] for k in ("n", "h", "pairs", "close")] != [11911, 1492, 781, 328]
+    ):
+        raise ValueError("Incomplete or changed Rhapsodie sample")
+    names = {
+        "v5": "v5", "unit232": "10M", "scale232": "18M", "guided232": "Guided 10M",
+        "guided_medium232": "Guided + affect", "duration": "Duration only", "unit232_rotated": "Shifted 10M",
+    }
+    def panel(tag, title, fields, metrics):
+        rows = []
+        for name, label in names.items():
+            scores = []
+            for field in fields:
+                table = result[field]["arms"]
+                measure = table[name]
+                for key in ("v5", "duration"):
+                    delta = measure["score"] - table[key]["score"]
+                    if not math.isclose(delta, measure["vs_" + key]["mean"], abs_tol=1e-10):
+                        raise ValueError("Incorrect paired change")
+                scores.append(measure["score"])
+            rows.append(row(name, scores, label=label, detail=label))
+        return {"id": tag, "label": title, "unit": "percent", "metrics": metrics, "rows": rows, "baseline": "v5"}
+
+    return [
+        panel("french_h", "French disfluency", ["all", "exclude_euh"], ["All words", "Without euh"]),
+        panel("french_pairs", "Same word", ["matched", "within_25"], ["All pairs", "Close duration"]),
+    ]
+
+
+def secondary_pitch(doc):
+    path = ROOT.parent / "synthesis" / "focus_waveform_protocol.json"
+    if (doc["protocol"] != hashlib.sha256(path.read_bytes()).hexdigest() or not doc["opened_panel"]
+            or not doc["secondary"] or doc["human_judgments"] or doc["calls"] != 432):
+        raise ValueError("Expected the secondary timing audit")
+    rows = []
+    for name, label in (("native", "Native pitch"), ("level", "Gain only"), ("sham", "No change"), ("prior", "Older pitch edit")):
+        stats = [doc["results"][name][k] for k in ("both", "all_three_windows")]
+        for item in stats:
+            if item["n"] != 48 or item["sentences"] != 24 or abs(item["rate"] - item["count"] / 48) > .0001:
+                raise ValueError("Mismatched emphasis panel")
+        if stats[1]["count"] > stats[0]["count"]:
+            raise ValueError("Impossible shift result")
+        rows.append(row(name, [k["count"] / 48 for k in stats], [k["ci95"] for k in stats],
+                        label=label, detail=f"{stats[0]['count']} of 48 pairs"))
+    return {"id":"pitchcheck", "label":"Pitch location", "rows":rows,
+            "metrics":["Neutral clock", "Also ±25 ms"], "unit":"percent"}
+
+
 def french_prominence(report):
     spec = read("rhapsodie_protocol")
     design = ROOT / "rhapsodie_protocol.json"
@@ -1222,7 +1276,7 @@ def packed_section(doc):
 
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine"),
-    "Conversation": ("turn", "yap_scale", "yap_delta", "rank", "event", "recency", "feedback", "transfer"),
+    "Conversation": ("turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -1231,7 +1285,7 @@ SUITES = {
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
-    "Reply": ("decoder", "actions", "native_emphasis", "rejudge"),
+    "Reply": ("decoder", "actions", "native_emphasis", "rejudge", "pitchcheck"),
 }
 
 
@@ -1289,6 +1343,11 @@ def panels():
         result.append(alert_section(read("note_peaks")))
     if (ROOT / "listener_synthesis.json").exists():
         result.append(rejudge_section(read("listener_synthesis")))
+    if (ROOT / "disfluency.json").exists():
+        result.extend(french_events(read("disfluency")))
+    waveform = ROOT.parent / "synthesis" / "focus_waveform.json"
+    if waveform.exists():
+        result.append(secondary_pitch(json.loads(waveform.read_bytes())))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

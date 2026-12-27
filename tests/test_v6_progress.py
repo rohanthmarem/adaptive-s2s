@@ -495,3 +495,25 @@ def test_keep_same_phrase_budget_and_held_width_across_readouts(report):
     judged["results"]["timing"]["level"]["strict_rate"]["n"] = 42
     with pytest.raises(ValueError):
         report.rejudge_section(judged)
+
+
+def test_french_h_displays_lexical_controls_separately(report):
+    data=report.read("disfluency")
+    primary, same=report.french_events(data)
+    assert primary['id']=="french_h" and same['id']=="french_pairs"
+    candidate=next(r for r in primary["rows"] if r["id"]=="unit232")
+    assert candidate["values"][0]==pytest.approx(.51461,abs=1e-5)
+    assert primary["rows"][0]["values"][0] < candidate["values"][0]
+    data["primary"]["matched"]["arms"]["unit232"]["score"]=.8
+    with pytest.raises(ValueError):
+        report.french_events(data)
+
+
+def test_pitch_secondary_stays_distinct_from_the_original_measurement(report):
+    data=json.loads((report.ROOT.parent/"synthesis"/"focus_waveform.json").read_bytes())
+    panel=report.secondary_pitch(data)
+    assert panel["id"]=="pitchcheck"
+    assert panel["rows"][0]["values"] == pytest.approx([45/48,43/48])
+    data["results"]["level"]["both"]["n"]=47
+    with pytest.raises(ValueError):
+        report.secondary_pitch(data)
