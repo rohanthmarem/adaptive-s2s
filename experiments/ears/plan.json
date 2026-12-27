@@ -1,0 +1,86 @@
+{
+  "dataset": "https://huggingface.co/datasets/PolyAI/EARS-bench",
+  "revision": "be9d8d4fc0606e92c3c0e6bd8cc21f3971e46817",
+  "license": "CC-BY-NC-4.0",
+  "track": "Delivery",
+  "split": "test",
+  "source": {
+    "compare_delivery": "d3c26f44e9cd212d7602c7a1ad617378f62a8a0be8341edc9d676119aae3d4f3",
+    "vocal_affect": "64c8cc587047f85035190d688be4cb7c3943de7fa5ebd7fd8e268b3bfd743182",
+    "prosody": "53f15423d4cc09b63c473695750b47ef00202fbe254d6868231497ba1a0166fd"
+  },
+  "counts": {
+    "compare_delivery": {
+      "emphasis_clip": 200,
+      "style_clip": 200
+    },
+    "prosody": {
+      "focus_fit": 67,
+      "focus_fit_context": 67,
+      "correction_slot": 67,
+      "list_finished": 67,
+      "stressed_word": 66,
+      "query_or_confirm": 66
+    },
+    "vocal_affect": {
+      "emotion": 50,
+      "sounds_emotion": 50,
+      "vocal_effort": 50,
+      "sarcasm": 50,
+      "sarcastic": 50,
+      "speaking_rate": 50,
+      "hesitant": 50,
+      "whispering": 50
+    }
+  },
+  "parts": {
+    "focus": [
+      "emphasis_clip",
+      "focus_fit",
+      "focus_fit_context",
+      "correction_slot",
+      "list_finished",
+      "stressed_word",
+      "query_or_confirm"
+    ],
+    "voice": [
+      "style_clip",
+      "emotion",
+      "sounds_emotion",
+      "vocal_effort",
+      "sarcasm",
+      "sarcastic",
+      "speaking_rate",
+      "hesitant",
+      "whispering"
+    ]
+  },
+  "paired": [
+    "primary",
+    "baseline",
+    "shuffled",
+    "silent"
+  ],
+  "statistic": "correct_index_over_all_rows",
+  "abstain": "count_fallback_as_answer",
+  "ci": {
+    "method": "resample_connected_components_of_reused_audio_bytes_within_set_mix",
+    "stratify": false,
+    "seed": 12271241,
+    "draws": 10000,
+    "percentiles": [
+      2.5,
+      97.5
+    ]
+  },
+  "test_adaptation": false,
+  "scope": "task_specific_decoders_pretrained_on_external_speech",
+  "overlap_check": "report_possible_source_exposure_including_CREMA-D",
+  "reference": "https://github.com/PolyAI-LDN/EARS-bench/blob/main/RESULTS.md",
+  "release_order": [
+    "pin_raw_files",
+    "commit_question_parsers_and_method",
+    "seal_all_choice_hashes",
+    "score_once"
+  ]
+}
