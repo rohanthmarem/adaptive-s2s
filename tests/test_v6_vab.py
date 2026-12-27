@@ -97,3 +97,20 @@ def test_no_cached_predictions_reused_across_revisions(tmp_path):
     np.savez(path, probs=data * 0.5, tag="A")
     with pytest.raises(ValueError):
         study.stored(path, "A")
+
+
+def test_vab_wide_feature_extraction_keeps_pitch_history():
+    from adaptive_s2s.causal_prosody import extract_causal_frames
+    from adaptive_s2s.delivery_model import SAMPLES
+
+    x = np.arange(SAMPLES * 114, dtype=np.float32)
+    audio = (
+        0.13 * np.sin(0.088 * x + 2 * np.sin(0.001 * x)) + 0.02 * np.sin(x * 0.29)
+    ).astype(np.float32)
+    audio[:SAMPLES] = 0.0
+    expected = extract_causal_frames(audio)[0]
+    np.testing.assert_allclose(
+        study.continuous_frames(audio, 48), expected, atol=1e-6, rtol=1e-6
+    )
+    with pytest.raises(ValueError):
+        study.continuous_frames(audio[:-1], 48)

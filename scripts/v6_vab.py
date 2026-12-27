@@ -158,6 +158,21 @@ def systems():
     return decision, expected, digest(LOCK)
 
 
+def continuous_frames(padded, block):
+    from adaptive_s2s.causal_prosody import extract_causal_frames
+    from adaptive_s2s.delivery_model import SAMPLES
+
+    if not len(padded) or len(padded) % SAMPLES or block < 1:
+        raise ValueError("Expected full acoustic ticks")
+    width = block * SAMPLES
+    parts = []
+    state = None
+    for start in range(0, len(padded), width):
+        x, _, state = extract_causal_frames(padded[start : start + width], state)
+        parts.append(x)
+    return np.concatenate(parts)
+
+
 def inferencer(name, locked):
     import soundfile as sf
     import torch
@@ -165,7 +180,6 @@ def inferencer(name, locked):
     from adaptive_s2s.affect_runtime import AffectRuntime
     from adaptive_s2s.causal_prosody import (
         AFFECT_LABELS,
-        extract_causal_frames,
         load_causal_student,
     )
     from adaptive_s2s.delivery_model import RATE, SAMPLES
@@ -200,7 +214,7 @@ def inferencer(name, locked):
 
     def classify(pcm):
         padded = np.pad(pcm, (0, (-len(pcm)) % SAMPLES))
-        x = extract_causal_frames(padded)[0]
+        x = continuous_frames(padded, 48)
         scores = predict(torch.from_numpy(x).unsqueeze(0))
         return restrict(AFFECT_LABELS, scores.numpy())
 
