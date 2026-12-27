@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "design": "frozen_backbones_ami_to_unseen_conversation",
+  "tier": "extension_after_ami_test",
+  "corpus": {
+    "credit": "Kendall, Tyler and Charlie Farrington (2023). The Corpus of Regional African American Language. Version 2023.06. https://doi.org/10.7264/1ad5-6t35",
+    "source": "https://lingtools.uoregon.edu/coraal/dta/2023.06/",
+    "guide": "https://lingtools.uoregon.edu/coraal/userguide/CORAALUserGuide_current.pdf#page=19",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "access": "local_noncommercial_research_no_redistribution",
+    "archives": {
+      "DTA_audio_part05_2023.06.tar.gz": "1b126a75ebc961f1b7b360a9891aceeca14e2f3f4645b26ccbbc33c89812588e",
+      "DTA_audio_part06_2023.06.tar.gz": "c78640aa0bf3954a022452b07241c42e4fa6a2fc3c185e4673b7d86abf248933",
+      "DTA_audio_part07_2023.06.tar.gz": "fec084dd5cb52e72e95c4636f977d91bb4fe12017d6f97cb5b994cc3ef5db886",
+      "DTA_audio_part08_2023.06.tar.gz": "b0b72c705f568ce74d409df7979897efe32aef1cf836565b69f60efd280b9930",
+      "DTA_audio_part09_2023.06.tar.gz": "5c2833ebadcaa444ed825f0020b0fb0f9cb31d5803f7fa419e3dc687e053f9b8",
+      "DTA_audio_part10_2023.06.tar.gz": "ee12368ec9248f3b877ca09888d10ef353f0d17f95b33eb284cdf080cc151e09"
+    },
+    "transcript": "DTA_textfiles_2023.06.tar.gz",
+    "text_sha": "327bba11744e75735b24b2d5f5594b2702f8e70b953feeaea2181f0473a247bb",
+    "seen": "data/conversation/coraal/expanded.json",
+    "seen_sha": "1ea1689a75b44cc215388a3c49eb02d055aa5dcc4999079216e461f5b7a595ea",
+    "screen": "all_primary_speaker_ids_outside_coraal_pretraining_manifest",
+    "interviewer_overlap": "unknown",
+    "count": 25
+  },
+  "segmentation": {
+    "audio": "continuous_untrimmed_mono_16k",
+    "features": "42d_20ms",
+    "stride_ticks": 32,
+    "prior_ticks": 16,
+    "latency_ticks": 2,
+    "tick_seconds": 0.08,
+    "range": "complete_80ms_ticks_in_transcript_line",
+    "min_ticks": 3,
+    "max_ticks": 125,
+    "subject": "primary_participant",
+    "exclude": [
+      "pause",
+      "brackets",
+      "slash",
+      "overlap_any_other_speaker_through_latency",
+      "zero_lexical_or_laugh"
+    ],
+    "targets": [
+      "standalone_uh_or_um",
+      "laugh_tag"
+    ],
+    "reject_positive": [
+      "uh-huh",
+      "uh-uh",
+      "nuh-uh",
+      "truncation"
+    ]
+  },
+  "models": [
+    "v5",
+    "small",
+    "large",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "controls": [
+    "duration",
+    "rms",
+    "shift_5s",
+    "on_time",
+    "retrained_v5",
+    "frozen_18m_before_attributes"
+  ],
+  "training": {
+    "plan": "continuous_events_plan",
+    "train": "ami_scenario_train",
+    "selection": "highest_validation_macro_AP_both_events_first_epoch_max",
+    "head": "temporal",
+    "replay": [
+      "v5",
+      "small",
+      "large"
+    ],
+    "width_arms": "nv_width_dev",
+    "hidden": "final_post_norm",
+    "thresholds": "unchanged_AMI_development_delivery_rule"
+  },
+  "primary": {
+    "population": "detroit",
+    "metric": "within_speaker_pair_accuracy",
+    "class": "filled_pause",
+    "matching": "all_opposite_label_pairs_within_one_tick",
+    "duration_tolerance_ticks": 1,
+    "ties": 0.5,
+    "score": "maximum_over_aligned_decisions",
+    "aggregation": "equal_speaker",
+    "comparison": [
+      "wide",
+      "continued"
+    ],
+    "seed": 820117,
+    "bootstrap_unit": "speaker",
+    "draws": 10000
+  },
+  "secondary": [
+    "large_minus_v5",
+    "continued_minus_joint",
+    "joint_minus_large",
+    "wide_minus_large",
+    "small_minus_v5",
+    "wide_minus_v5",
+    "wide_minus_rms",
+    "laugh",
+    "macro_speaker_AP",
+    "AMI_macro_team_AP",
+    "delivery_precision_recall",
+    "exact_duration_pairs",
+    "rolling_shift_past_63_ticks",
+    "same_line_end_deadline"
+  ],
+  "seal": "all_predictions_before_detroit_scoring",
+  "allowed_use": "model_evaluation_only",
+  "episode_metrics": "presence_inside_transcript_line_without_claim_of_exact_event_boundaries",
+  "eligibility": "one_or_more_matched_pairs_per_speaker_per_event",
+  "silence": "nonoverlap_through_160ms_excludes_foreign_speech_not_pauses",
+  "prespecified_labels": "count_audit_before_scoring",
+  "controls_distribution": "use_same_eligible_pairs_as_model",
+  "pilot_scoring": "tests_only_on_synthetic_tracks",
+  "inputs": {
+    "experiments/encoder_v6/continuous_events_plan.json": "2a0bd6aef1df68fd65e3f57c422a2d8e43e0fad7c3db1962b114cdd07014e4fc",
+    "experiments/encoder_v6/continuous_events_dev.json": "af610516cf8c8966f3c2fe0d77e2a77fb8944f77b808de41001b16f045fd3410",
+    "experiments/encoder_v6/continuous_events_test.json": "60074b9225c8efa1d992a34a9dc881fd89e42ae3c31a880335d76fa5fd7716ed",
+    "experiments/encoder_v6/continuous_delivery_plan.json": "56fc6e0b9164edbd1bd6918c4ef4c237158a5b3301a2533ea3404536b9e75250",
+    "experiments/encoder_v6/continuous_delivery_dev.json": "f481c79d7d0dbf8f22afe35f8890f0adbb43cb077942604d429f9910e5163b6a",
+    "experiments/encoder_v6/nv_width.json": "c2f6d4d8b0ea50b56fe908ad064286be4e027cf6e0c3a5da92d8b08d2cdb0005",
+    "experiments/encoder_v6/nv_width_inventory.json": "6892e4c5994d402a5495ea147893271e61ea3fd68c0f2e3da62555d7e69d1a18",
+    "experiments/encoder_v6/release_plan.json": "3eef161cba411c17b500504300ef64cd8f04ee8a98abbeed87dbca251a95438b",
+    "scripts/v6_ssl_cache.py": "90ac91f9a87b86f2ead6e0846e5db00adc7130b3dfb3c514ae7d068528b7d3cf",
+    "scripts/v6_interviews.py": "9a5d872dccec85378518e425d4349fd1e5e20813de43207902d5aaa8233c27f9",
+    "scripts/v6_continuous_data.py": "0bea980a1bfdb332d0bcc52ea01d261ce108a94327c2cf6906936892ab818fac",
+    "scripts/v6_continuous_train.py": "348737024ab469863932447fa0506948b1d767454a18bf137d64c76315f95296",
+    "scripts/v6_continuous_metrics.py": "d59e16f3132965abeb640dfd5250920fddcaeef8819260f93e6a122d13cd2283",
+    "scripts/v6_continuous_score.py": "0bdf7d6951ff9a05ab7bf84fe3cba2816fc9a4c04a720b43ef183f3903d422d7",
+    "scripts/v6_continuous_delivery.py": "7368691fe3fd005480399a512c1a517fe172976cbd7b5d16e15b64d6f7f0f889",
+    "scripts/v6_transfer_data.py": "f3ec31bd590e643cf869830d0fbde4108c107c0d729beedfd17324e5b6a7e2b0",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/continuous_events.py": "f9f4c8f27019a1ed443cab7fe6b2569a0068e5be38e5194879e03a942dca38af"
+  }
+}
