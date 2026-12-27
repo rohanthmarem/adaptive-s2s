@@ -1,0 +1,69 @@
+{
+  "alternative": "canonicalize_matching_words_only_separate_from_identical_ASR",
+  "conditions": [
+    "canonical_text_only",
+    "actual_ASR_and_local_cues",
+    "canonical_words_with_reference_intervals_and_local_cues",
+    "fixed_matching_transcript_with_bound_cue_suffixes",
+    "drop_delivery",
+    "swap_delivery_within_pair"
+  ],
+  "context_sha256": "d4c56aa6b9eac712aede99cd5d5eb452cef99c3ebeaabf513043267bc7a2da52",
+  "identifiability": "distinct_typed_delivery_inputs_are_necessary_not_sufficient_for_appropriate_responses",
+  "integrity_sha256": "fb1e2e870b19d5d9d6087c11b00de2bad6d0986763dfc6e70ef20769ed868a6a",
+  "observed_before_freeze": [
+    "source_inventory",
+    "pair_counts",
+    "preliminary_duration_and_overlap",
+    "preliminary_next_speaker_counts"
+  ],
+  "pairs": {
+    "assignment": "scripts.maptask_eval.match_max_cardinality_min_log_duration_difference",
+    "expected_count": 170,
+    "fields": [
+      "text",
+      "speaker",
+      "role"
+    ],
+    "verify": "exact_previous_Qwen_train_indices_and_labels"
+  },
+  "primary": "both_identical_correct_ASR_both_valid_good_distinct_delivery_both_model_routed_and_prompt_budget_then_duration_and_no_overlap",
+  "qwen_train_sha256": "c70409031377d97f0146bc721a6b2deb488315394f31177fc0b95c008b56129a",
+  "reference": "controlled_sensitivity_to_ASR_use_reference_text_and_annotated_intervals_never_act_or_following_turn",
+  "responses": {
+    "listener_ratings": 0,
+    "prohibited_as_targets": [
+      "target",
+      "act",
+      "next_act",
+      "next_reply",
+      "next_status",
+      "speaker",
+      "role",
+      "dialogue",
+      "wording_frequency"
+    ],
+    "response_preferences": 0
+  },
+  "runtime_sha256": "e61e03b351a30da9d94a95bbf816c1764d12470130f880a129e1aba5476e8936",
+  "scope": "HCRC_Map_Task_train",
+  "screen": {
+    "ASR": "both_nonempty_identical_verbatim_and_match_canonical_words",
+    "acoustic_reliability": "both_last_delivery_spans_evidence_good",
+    "context_match": "last_6400ms_word_strings_by_side",
+    "context_tokens": 1024,
+    "contour": "inkling_duplex.policy_check.contour_on_cached_20ms_frames",
+    "max_duration_ratio": 1.25,
+    "max_word_overlap_frames": 0,
+    "reference_minimum_ms": 120,
+    "response_reserve_tokens": 56,
+    "tokenization": "reasoning_branch_tokens.Vocabulary_Q2_header_only"
+  },
+  "seed": 2026122709,
+  "sources": [
+    "https://groups.inf.ed.ac.uk/maptask/maptasknxt.html",
+    "https://groups.inf.ed.ac.uk/maptask/interface/expl.html"
+  ],
+  "stage": "train_only_feasibility_no_response_targets_no_training",
+  "summary": "aggregate_only_no_rows_recording_identifiers_or_raw_samples"
+}
