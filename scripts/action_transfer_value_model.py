@@ -14,7 +14,7 @@ from action_transfer_stage import CACHE, atomic, audio_path, fold, identifier
 from action_transfer_stream import FRAME_MS, HISTORY, ON
 
 FOLDER = CACHE / "value"
-LOCK = FOLDER / "train.json"
+LOCK = FOLDER / "train_lock.json"
 MODELS = FOLDER / "weights.npz"
 ARMS = v.TRAIN["arms"]
 BLOCKS = tuple(dict.fromkeys(part for parts in ARMS.values() for part in parts))

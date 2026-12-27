@@ -37,7 +37,10 @@ def workers():
             and "run_v6_colab.py" not in args
             and (
                 int(rss) >= 120 * 1024
-                or float(cpu) >= 12
+                or (
+                    float(cpu) >= 12
+                    and any(x in args for x in ("scripts/", "encoder_v6/", "torch", "mlx", "train", "infer"))
+                )
                 or any(x in args for x in ("low_cpu.py", "schedule_voice", "renderer.py"))
             )
         ):
