@@ -1,0 +1,22 @@
+{
+  "freeze_utc": "2026-12-27T07:55:55Z",
+  "plan_sha256": "32fff52b9000577df6fe8ebbde640ce885b7e8ca0831825219dd4f1936cf334d",
+  "scope": "supplemental_diagnostics_before_model_replay_or_span_join",
+  "change_to_primary": false,
+  "wave_repeats": {
+    "observed_prelabel": {"livekit_rows": 2288, "livekit_distinct_pcm": 2201, "pairs": 87},
+    "main": "all_rows",
+    "sensitivities": ["first_occurrence_in_pinned_shard_order", "only_singletons"],
+    "audit": ["repeated_pcm_label_disagreement", "cross_cohort_repeats", "identical_decision_hash_for_identical_pcm"],
+    "identity": "sha256_of_original_WAV_data_chunk_bytes"
+  },
+  "timing_only_null": {
+    "unit": "independent_fixed_wait_draw_per_clip",
+    "distribution": "empirical_proposed_wait_histogram_per_source_including_all_postroll_candidates",
+    "arms": ["gamma_18", "gamma_19", "raw_19", "vad_19", "short", "smart_once"],
+    "expectation": "sum_over_locked_waits_of_probability_times_corresponding_fixed_policy_mean",
+    "identified": "mean_change_from_having_no_clip_or_gap_information_at_same_marginal_wait_mix",
+    "limitations": ["descriptive_only", "no_live_policy_selection", "within_clip_wait_dependence_changes", "shared_candidate_process_only", "includes_artificial_postroll"],
+    "metrics": ["failed_hold_fraction", "premature_rows_fraction", "missed_ends_fraction", "mean_capped_ms", "clean_rows_fraction"]
+  }
+}
