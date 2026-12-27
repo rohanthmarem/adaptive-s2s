@@ -185,3 +185,33 @@ def test_no_unprofiled_codes_or_mismatched_text_in_spoken_notes():
     trace["focus"] = {"available_ms": trace["audio_ms"], "kind": "requested_emphasis"}
     with pytest.raises(ValueError):
         package(trace, codebook(), profile)
+
+
+def test_temporal_alerts_keep_confirmation_time_and_confidence_even_before_code_burn_in():
+    book = codebook()
+    trace = example(14)
+    unchanged = book.pack(trace)
+    alert = {"event": "filled_pause", "word_index": 1, "start_ms": 80, "end_ms": 240, "available_ms": 400, "score": 0.988812}
+    trace["alerts"] = [alert]
+    packet = book.pack(trace)
+    assert packet[:4] == unchanged[:4]
+    assert 0 < len(packet) - len(unchanged) < 64
+    assert book.unpack(packet)["alerts"] == trace["alerts"]
+    assert "alerts" not in book.unpack(unchanged)
+    for bad in [{"available_ms": 320},{"start_ms": -1},{"score": float("nan")},{"event": "urgent"},
+                {"word_index": 0},{"end_ms": 400},{"score": True}]:
+        with pytest.raises(ValueError):
+            book.pack({**trace,"alerts":[alert | bad]})
+    with pytest.raises(ValueError):
+        book.pack({**trace,"alerts":[alert,alert]})
+
+
+def test_note_alert_payload_rejects_out_of_grid_and_duplicate_records():
+    from adaptive_s2s.note_codec import envelope, split
+
+    book = codebook()
+    raw = book.pack(example(3))
+    meta, data = split(raw[:4],raw)
+    for bad in [[[3,1,.98]],[[0,1,.98]],[[2,2,.99]],[[2,1,1.3]],[[True,0,1]],[[1,1,.9],[2,1,.95]],[None],{}]:
+        with pytest.raises(ValueError):
+            book.unpack(envelope(raw[:4],{**meta,"alert_ticks":bad},data))

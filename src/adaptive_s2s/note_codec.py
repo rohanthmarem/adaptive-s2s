@@ -126,6 +126,28 @@ class NoteCodec:
             raise ValueError("Invalid audio duration")
         return max(0, int(duration // TICK) - self.lag)
 
+    def _alerts(self, encoded, matches):
+        if not isinstance(encoded, list) or len(encoded) > 2 * len(matches):
+            raise ValueError("Expected a list of alert ticks")
+        previous = -1
+        last = [-2, -2]
+        result = []
+        for item in encoded:
+            if not isinstance(item, list) or len(item) != 3:
+                raise ValueError("Invalid alert record")
+            tick, kind, score = item
+            if (type(tick) is not int or type(kind) is not int or kind not in (0, 1)
+                    or not 1 <= tick < len(matches) or tick < previous or tick - last[kind] < 3
+                    or type(score) not in (float, int) or not 0 < score <= 1):
+                raise ValueError("Invalid alert timing, event or score")
+            previous = last[kind] = tick
+            result.append({
+                "event": self.event_labels[kind], "word_index": matches[tick],
+                "start_ms": TICK * (tick - 1), "end_ms": TICK * (tick + 1),
+                "available_ms": TICK * (tick + self.lag + 1), "score": score,
+            })
+        return result
+
     def pack(self, trace):
         if (trace.get("tick_ms") != TICK or trace.get("delay_ms") != self.lag * TICK
                 or trace.get("codes_per_stream") != 256 or self.count(trace["audio_ms"]) != len(trace["tokens"])):
@@ -145,6 +167,19 @@ class NoteCodec:
                     raise ValueError("Expected an unsigned byte per acoustic stream")
                 data.append(value)
         meta = {"decoder": self.identity, "words": words, "text": trace["text"], "audio_ms": trace["audio_ms"]}
+        if "alerts" in trace:
+            records = trace["alerts"]
+            if not isinstance(records, list) or any(
+                not isinstance(r, dict) or type(r.get("end_ms")) is not int or r.get("event") not in self.event_labels[:2]
+                for r in records
+            ):
+                raise ValueError("Expected event observations on completed ticks")
+            encoded = [[r["end_ms"] // TICK - 1, self.event_labels.index(r["event"]), r.get("score")] for r in records]
+            matches = align_intervals(((t["start_ms"], t["end_ms"]) for t in trace["tokens"]),
+                                      [(a * 1000, b * 1000) for _, a, b, _ in words])
+            if self._alerts(encoded, matches) != records:
+                raise ValueError("Alert and word alignment disagree")
+            meta["alert_ticks"] = encoded
         if "context" in trace:
             meta["context"] = trace["context"]
         if "focus" in trace:
@@ -178,6 +213,10 @@ class NoteCodec:
             data = data[:size]
         matches = align_intervals(((i * TICK, (i + 1) * TICK) for i in range(count)),
                                   [(r["start"] * 1000, r["end"] * 1000) for r in words])
+        if "alerts" in meta:
+            raise ValueError("Expected compact alert ticks")
+        if "alert_ticks" in meta:
+            meta["alerts"] = self._alerts(meta.pop("alert_ticks"), matches)
         requested = {}
         for row in words:
             tick = min(count, int((row["end"] * 1000 + 1e-6) // TICK) - self.lag)
