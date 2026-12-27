@@ -43,3 +43,21 @@ def test_paired_intervals_average_repeats_before_resampling_people():
     assert res["comparisons"]["reference"]["additional"]["new"][
         "delta_reference_wa"
     ] == pytest.approx(0.5)
+
+
+def test_prior_supervision_is_counted_once_per_actor():
+    from scripts.v6_paper_nv_report import prior_buckets
+
+    actors = np.repeat(np.arange(24), 60)
+    folds = np.repeat([*([0, 1, 2, 3] * 4), 4, 4, 4, -1, -1, -1, -1, -1], 60)
+    masks = prior_buckets(actors, folds)
+    assert {k: int(v.sum()) for k, v in masks.items()} == {
+        "trained": 960,
+        "calibration": 180,
+        "untouched": 300,
+    }
+    folds[3] = -1
+    with pytest.raises(ValueError):
+        prior_buckets(actors, folds)
+    with pytest.raises(ValueError):
+        prior_buckets(actors, np.zeros_like(folds))

@@ -96,8 +96,57 @@ def summarize(hits, stats, actors, paired, controls):
     return {"models": models, "comparisons": comparisons}
 
 
+def prior_buckets(actors, folds):
+    if (
+        folds.shape != actors.shape
+        or not np.isin(folds, [-1, 0, 1, 2, 3, 4]).all()
+        or any(len(np.unique(folds[actors == who])) != 1 for who in np.unique(actors))
+    ):
+        raise ValueError("Inconsistent prior exposure")
+    masks = {
+        "trained": (folds >= 0) & (folds < 4),
+        "calibration": folds == 4,
+        "untouched": folds == -1,
+    }
+    if any(
+        (len(np.unique(actors[mask])), int(mask.sum())) != (count, count * 60)
+        for mask, count in zip(masks.values(), [16, 3, 5], strict=True)
+    ):
+        raise ValueError("Unexpected RAVDESS exposure")
+    return masks
+
+
+def training_overlap(inputs, actors):
+    base = launch.transfer.ROOT / "out"
+    legacy = base / "causal_prosody_v4"
+    manifest = json.loads(
+        (base / "causal_prosody_v5_rank" / "ranking_metrics.json").read_bytes()
+    )
+    prior = manifest["metadata"]["frozen_v4_fingerprint"]
+    original = legacy / "cache" / "affect_meta.json"
+    if (
+        prior != digest(legacy / "student.pt")
+        or manifest["checkpoint_sha256"] != digest(inputs["v5.pt"])
+        or digest(original) != launch.SPEC["metadata"]
+    ):
+        raise ValueError("Unverified v4 backbone in v5")
+    records = [r for r in json.loads(original.read_bytes()) if r["corpus"] == "ravdess"]
+    if not np.array_equal(actors, np.array([r["speaker"] for r in records])):
+        raise ValueError("Wrong prior split order")
+    return prior_buckets(actors, np.array([r["fold"] for r in records]))
+
+
 def calculate(
-    directory, receipt, source, labels, actors, primary, reference, controls, repeat
+    directory,
+    receipt,
+    source,
+    labels,
+    actors,
+    primary,
+    reference,
+    controls,
+    repeat,
+    exposure=None,
 ):
     rules = runpy.run_path(str(source))
     results = {}
@@ -115,6 +164,18 @@ def calculate(
             rules["paired"],
             list(dict.fromkeys([reference, primary[1], *controls])),
         )
+        if exposure is not None:
+            out[stage]["posthoc_v4_exposure"] = {
+                k: {
+                    "actors": len(np.unique(actors[m])),
+                    "clips": int(m.sum()),
+                    "pooled_WA": {
+                        name: float(values[:, m].mean())
+                        for name, values in hits.items()
+                    },
+                }
+                for k, m in exposure.items()
+            }
         delta = out[stage]["comparisons"][primary[1]]["all"][primary[0]]
         print(
             stage,
@@ -147,6 +208,7 @@ def run(job):
             repeats["reference"],
             ["partial12", "v5"],
             repeats,
+            training_overlap(files, actors),
         )
     result = {
         "plan": digest(launch.DESIGN),
@@ -155,6 +217,9 @@ def run(job):
         "arms": design["primary"] + design["controls"],
         "primary": design["primary"],
         "receipt": receipt,
+        "prior_supervised_exposure": {
+            "v5": "v4_RAVDESS_supervised_exclude_from_clean_comparisons"
+        },
         "actors": 24,
         "clips": 1440,
         "draws": 10000,
