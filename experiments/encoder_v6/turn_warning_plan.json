@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27 04:43:33 UTC",
+  "phase": "before_any_fit_or_inspection_of_emotion_transitions",
+  "scope": [
+    "exploratory_after_current_turn_aggregates",
+    "individual_educational_research_only",
+    "offline",
+    "no_clips_logs_identifiers_text_parameters_or_row_predictions_exported",
+    "no_live_changes",
+    "no_causal_intervention_claim",
+    "no_speaker_identity_guarantee"
+  ],
+  "references": [
+    "https://www.uni-bamberg.de/en/ds/ressources/lego-spoken-dialogue-corpus/",
+    "https://aclanthology.org/L12-1157/",
+    "https://www.uni-ulm.de/fileadmin/website_uni_ulm/iui.iwsds.2015/iwsds2015_submission_4.pdf",
+    "https://aclanthology.org/W09-3918/",
+    "https://www.isca-archive.org/speechprosody_2010/schmitt10_speechprosody.html",
+    "https://cdn.aaai.org/ocs/15450/15450-68649-1-PB.pdf",
+    "https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf",
+    "LEGOv2/interaction_parameters.pdf"
+  ],
+  "locks": {
+    "plan": "9c2937ce94d28756f1cc48c5ae6f4e4a3bacd0aff90bcf3d43c02231e28c1620",
+    "predictions": "484c521f369281a7f0a404822a140b4e483b4f8a70813467272eb49dc5d26948",
+    "scores": "e0e17d67838e023d4f26cfcd9a478bf540804395536aded7abd6f85bbe94cdb6",
+    "source": "e4e17f48d0b6843507d43d9c106ae96e1ed75daf70fe2f5dec1a3e70869740df",
+    "scorer": "8e3cc8ce0a7d838e00ab344eea5039828ae93feab312484f0f1d871b6ea92a93",
+    "praat": "d7c22622fef76362fc3d6d9ccbe0f1ad5f16b5689d89bbcdac773f405742fe0b"
+  },
+  "known": {
+    "unfiltered_clips": 4832,
+    "calls": 302,
+    "days": 7,
+    "current_voice_clips": 4748,
+    "current_dtmf": 83,
+    "current_modality_missing": 1,
+    "sequence_holes": 5,
+    "next_nonempty_pre_exclusions": {
+      "complete": 3728,
+      "no_match": 438,
+      "no_input": 664,
+      "end": 2
+    },
+    "current_labels_aggregate_known": true
+  },
+  "question": {
+    "boundary": "after_current_spoken_response_and_final_ASR_parse_before_any_following_prompt",
+    "forecast_population": "all_current_voice_clips_even_if_terminal_or_current_rating_unavailable",
+    "outcome": "one_rater_next_spoken_response_at_least_slightly_angry",
+    "target_column": 55,
+    "positive": [
+      "slightlyAngry",
+      "angry",
+      "veryAngry"
+    ],
+    "negative": [
+      "friendly",
+      "neutral"
+    ],
+    "unrated": [
+      "N",
+      "garbage"
+    ],
+    "mechanics": "same_call_first_subsequent_nonempty_ASR_status_skip_only_system_only_rows_require_contiguous_logged_exchange_numbers",
+    "censor": [
+      "call_end",
+      "exchange_number_gap",
+      "next_no_input",
+      "next_not_voice",
+      "next_unrated"
+    ],
+    "forbidden": [
+      "skipping_a_failed_response_to_find_a_rated_one",
+      "using_censoring_or_future_eligibility_as_input",
+      "IQ_ratings",
+      "current_or_prior_emotion_labels_as_input",
+      "manual_dialogue_acts",
+      "call_totals",
+      "elapsed_fraction",
+      "future_prompts",
+      "future_oracle_ASR",
+      "caller_or_date_as_feature",
+      "corpus_mean_filled_log_fields",
+      "wrapping_first_to_last"
+    ],
+    "conditioning": "risk_given_next_response_observed_spoken_and_rated_under_historical_policy",
+    "decomposition": "unseen_current_rating_for_evaluation_only_new_onset_after_friendly_or_neutral_persistence_after_at_least_slightly_angry_unknown_current_separate"
+  },
+  "partition": {
+    "unit": "complete_call_and_recording_day",
+    "order": "recording_directory_date_ascending",
+    "primary": "expanding_past_only_train_days_1_and_2_predict_day_3_then_extend_each_day_until_day_7",
+    "transport": "fit_once_on_days_1_to_4_test_days_5_to_7_without_updates",
+    "test_calls": 227,
+    "transport_calls": 130,
+    "training": "all_prior_days_eligible_targets_only",
+    "tuning": false
+  },
+  "features": {
+    "indices_zero_based": [
+      1,
+      2,
+      3,
+      16,
+      20,
+      23,
+      24,
+      25,
+      26,
+      30,
+      31,
+      32,
+      33,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      46,
+      47
+    ],
+    "log": "ASR_success_confidence_barge_modality_reprompt_elapsed_duration_position_role_words_per_turn_semantic_and_prompt_context",
+    "history": "reconstructed_prefix_counts_and_rates_no_input_no_match_barge_reprompt_recent_three_prior_confidence_and_repetition_word_overlap",
+    "words": {
+      "method": "stable_signed_hash_unigrams_and_bigrams_and_activity_categories",
+      "width": 384,
+      "sources": [
+        "current_prompt",
+        "recognized_ASR_only_if_complete",
+        "current_semantic_parse",
+        "previous_spoken_ASR",
+        "activity_and_role"
+      ],
+      "normalization": "per_row_l2"
+    },
+    "cheap": "log_duration_log_RMS_full_53_cached_Praat_columns_with_training_mean_imputation_and_missing_indicator_plus_means_and_sds_of_10_cached_causal_frame_channels",
+    "cheap_history": "past_voice_clip_running_and_short_recent_controls_for_level_duration_pitch_voicing",
+    "voice": "three_frozen_dimensions_valence_activation_dominance_plus_activation_minus_valence",
+    "past_voice": "causal_mean_and_most_recent_observation_before_anchor",
+    "current_voice": "current_and_difference_to_prefix_mean_zero_residual_if_no_history",
+    "lag": "previous_voice_clip_in_place_of_current_no_wrap_zero_if_no_history",
+    "normalization": "equal_call_train_only_clamped_zscore_5_per_dense_block_divide_by_sqrt_width_except_hashed_words",
+    "scale_floor": 0.000001
+  },
+  "model": {
+    "technique": "binary_logistic_ridge_unpenalized_intercept",
+    "risk": "mean_training_log_loss_equal_mass_per_eligible_call_then_equal_scored_turns_plus_half_lambda_squared_weight_norm",
+    "lambda": 0.002,
+    "solver": "deterministic_lbfgs_explicit_contractions",
+    "max_iterations": 180,
+    "tolerance": 0.000001,
+    "base": "log_history_words_cheap_cheap_history",
+    "candidate": "base_plus_past_joint_and_current_joint",
+    "comparator": "base_plus_past_joint",
+    "controls": [
+      "training_prevalence",
+      "log_and_history",
+      "log_history_words",
+      "base",
+      "past",
+      "lag",
+      "joint",
+      "v5",
+      "acoustic_frames",
+      "partial9",
+      "partial12",
+      "expand18"
+    ],
+    "alignment": "lag_uses_identical_history_and_substitutes_previous_voice_for_current",
+    "selection": "joint_independently_preselected_parent_only_no_search_over_arms"
+  },
+  "evaluation": {
+    "primary": "equal_call_mean_Brier_past_minus_joint_positive_is_improvement_expanding_past_forecasts",
+    "primary_unit": "brier_probability_squared",
+    "secondary": [
+      "macro_call_log_loss",
+      "average_precision",
+      "AUROC",
+      "within_call_ordering",
+      "new_onset",
+      "persistence",
+      "unknown_current",
+      "current_complete",
+      "current_no_match",
+      "first_spoken",
+      "per_day",
+      "omit_one_day",
+      "fixed_model_transport"
+    ],
+    "bootstrap": "paired_whole_call_percentile_fixed_forecasts_95_percent",
+    "draws": 10000,
+    "seed": 4651,
+    "conditioned_on_training": true,
+    "shared_day_dependence_not_removed": true,
+    "confidence_for_subgroups": "descriptive_uncorrected",
+    "action": {
+      "decision": "flag_before_reply_if_predicted_risk_at_least_one_third",
+      "threshold": 0.3333333333333333,
+      "benefit_true_positive": 1,
+      "cost_false_positive": 0.5,
+      "utility": "observed_scorable_TP_minus_half_FP_per_100_call_weighted_opportunities",
+      "bounds": "additional_all_alert_counts_and_worst_best_unscorable_bounds",
+      "interpretation": "illustrative_utility_no_intervention_outcome_observed"
+    },
+    "evidence_bar": [
+      "primary_paired95_lower_above_zero",
+      "positive_brier_vs_base",
+      "positive_brier_vs_lag",
+      "positive_new_onset_brier_vs_past",
+      "positive_fixed_transport_brier_vs_past",
+      "positive_alert_value_delta_vs_past",
+      "positive_net_alert_value_vs_silence"
+    ],
+    "limitations": [
+      "ratings_single_rater_not_anger_ground_truth",
+      "right_censoring_depends_on_logged_policy",
+      "no_identified_human_causal_effect",
+      "seven_recording_days",
+      "calls_not_verified_speaker_ids",
+      "subset_comparisons_not_for_deployment"
+    ]
+  },
+  "runtime": {
+    "allowed_utc": [
+      "2026-12-27T04:55:00+00:00",
+      "2026-12-27T05:15:00+00:00"
+    ],
+    "single_cpu": true,
+    "external_guard": true,
+    "available_gib": 6.5,
+    "free_swap_mib": 400,
+    "pressure_max": 2,
+    "swap_growth_mib": 16,
+    "combined_mib_cap": 188,
+    "no_cost": true
+  }
+}
