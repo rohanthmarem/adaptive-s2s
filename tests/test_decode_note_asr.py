@@ -79,6 +79,28 @@ class MelParity(unittest.TestCase):
         audio.flags.writeable = False
         self.compare(audio, mels=128)
 
+    def test_final_hop_uses_zero_padding_before_reflection(self):
+        encoder = FeatureExtractor()
+        bounded = BoundedMel(encoder)
+        bounded.block_frames = 256
+        values = signal(519 * 160 + 39).astype(np.float64)
+        values[-1] = 1.0
+        for padding in (0, 1, 40, 120, 121, 160, 199, 200, 201):
+            with self.subTest(padding=padding):
+                reference = encoder(values, padding=padding)
+                result = bounded(values, padding=padding)
+                self.assertTrue(np.array_equal(result.view("u4"), reference.view("u4")))
+
+    def test_explicit_chunk_length_preserves_extractor_state(self):
+        source = FeatureExtractor()
+        bounded = BoundedMel(source)
+        bounded.block_frames = 256
+        audio = signal(513 * 160 + 41)
+        reference = FeatureExtractor()(audio, chunk_length=12)
+        result = bounded(audio, chunk_length=12)
+        self.assertTrue(np.array_equal(result.view("u4"), reference.view("u4")))
+        self.assertEqual((bounded.n_samples, bounded.nb_max_frames), (12 * 16000, 1200))
+
     def test_fixed_upper_bound_on_each_fft(self):
         source = FeatureExtractor()
         audio = signal(160 * 4339)
