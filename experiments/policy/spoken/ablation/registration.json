@@ -1,0 +1,70 @@
+{
+  "scope": "exploratory_development_only_after_dev_choice_before_viewing_held_replies",
+  "bindings": {
+    "freeze.json": "4a26f224e0e7d935895121f38856dd0ce53f3a917cc801d46e035149e91e8757",
+    "capture.json": "56fe84ecb93f86234dea2dd1a7e6785b72a4cb6dce9d9fa4a106f1a57fd6bcee",
+    "choice.json": "74d9d9ef0e8fbc117e266e1916efaedeaeeaa6fdba68be88c49c93dacb06e3de",
+    "dev.json": "158e724221a597b3b9cdb66c60818da8bfdd962558b501f86a8fa14526d0d0df",
+    "dev_trials.jsonl": "f393db6499c5c7e0e889a5a6b900d37b2722aeee1893bbdce217e481ea8dea8e",
+    "__main__.py": "5e86234f6ec0a67231ea882d355f51c2e8486e890a89d09c58e524bd80cec1fe"
+  },
+  "conditions": {
+    "quoted": "escaped_quoted_ASR_without_suffix",
+    "suffix": "raw_ASR_with_unchanged_delivery_suffix",
+    "muted": "compact_without_urgency_or_hesitation_sentence_keep_out_of_scope_fallback"
+  },
+  "pairs": [
+    [
+      "quoted",
+      "text"
+    ],
+    [
+      "guarded",
+      "suffix"
+    ],
+    [
+      "suffix",
+      "text"
+    ],
+    [
+      "guarded",
+      "quoted"
+    ],
+    [
+      "compact",
+      "muted"
+    ],
+    [
+      "muted",
+      "text"
+    ],
+    [
+      "anchored",
+      "guarded"
+    ]
+  ],
+  "metrics": [
+    "first_hit",
+    "alias_exact",
+    "exact_echo",
+    "echo",
+    "question",
+    "nonresponse",
+    "unpunctuated",
+    "at_most_two_tokens",
+    "token_cap",
+    "unmatched_attempt"
+  ],
+  "exact_echo": "same_nonempty_normalized_word_sequence_as_ASR",
+  "echo": "exact_echo_or_question_with_at_least_four_ASR_words_and_edit_fraction_at_most_one_quarter",
+  "question": "ends_question_mark_after_stripping_outer_quotes",
+  "truncation_check": "compare_server_prompt_tokens_to_separate_tokenize_and_56_token_budget",
+  "timing_scope": "complete_utterances_only_no_endpoint_or_premature_speech_measurement",
+  "order": "rotate_all_six_orders_reuse_sealed_cold_baselines_no_reselection",
+  "subsets": [
+    "out_of_scope",
+    "eligible_no_hint",
+    "urgency",
+    "hesitation"
+  ]
+}
