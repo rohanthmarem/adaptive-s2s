@@ -1,0 +1,54 @@
+{
+  "scope": "development_only_deployment_screen_no_holdout_access_or_reselection",
+  "candidate": "gamma_text",
+  "parent_seal": "55b601ea3dced30ea0cd3fe6d7d375397f352a8231c83c9f5ae4848dc308c0a0",
+  "parent_output": "22b5342bda716da138372addfb181ddd93b90f72cca62b147a50c73a1b82c556",
+  "slot": ["2026-12-27T11:43:15Z", "2026-12-27T11:49:20Z"],
+  "guard": "inherit_recovery_pressure_1_7.4_GiB_free_800_MiB_free_swap_8_MiB_growth_2_GiB_combined_RSS_nice19",
+  "start_only_after": "external_result_exists_without_reading_its_scores",
+  "panel": {
+    "seed": 202612271143,
+    "order": "sort_development_teams_by_SHA256_of_seed_and_team_split_even_odd",
+    "main": "alternate_4_to_under_6_and_6_to_10_s_per_half_choose_first_by_SHA256_seed_and_clip_id",
+    "brief": "one_by_same_seeded_rule_after_each_primary_clip",
+    "n": 16,
+    "total_samples": 943360
+  },
+  "arms": {
+    "control": {"single": false, "defer": false},
+    "single": {"single": true, "defer": false},
+    "defer": {"single": false, "defer": true},
+    "single_defer": {"single": true, "defer": true}
+  },
+  "implementation": {
+    "order": ["control", "single", "defer", "single_defer"],
+    "balance": "reverse_on_second_half_fresh_process_and_one_second_silence_each_time",
+    "fixed": "same_CPU_Moonshine_medium_26_11_02_word_timestamps_false_vad_threshold_0_update_interval_1_speculation_default_gamma232_gamma20",
+    "single": "MOONSHINE_ORT_SINGLE_THREAD_1_before_import_control_unset_other_OMP_and_numerical_threads_1",
+    "defer": "decode_incomplete_lines_false_keep_incremental_encoding_finalize_words_at_line_completion",
+    "release_audit": "shipped_arm64_wheel_0.1.6_streaming_constructor_calls_ort_maybe_force_single_thread_at_0x3e7b4_and_helper_reads_environment_at_0xe8f60",
+    "source_limits": "upstream_main_and_local_binary_disagree_possible_thread_pool_side_effects_report_live_thread_counts_and_process_CPU",
+    "telemetry": "live_StreamingAdapter_default_one_second_stop_timeout_with_worker_measured_after_each_push",
+    "cadence": "real_wall_512_sample_16k_float32_mono_callbacks_last_remainder_unpadded",
+    "latency": "from_scheduled_final_sample_to_adapter_stop_return_with_full_exact_PCM_validation_and_word_clocks",
+    "backlog": "maximum_worker_push_return_wall_clock_minus_scheduled_arrival_of_that_push_in_each_turn",
+    "cpu": "sum_of_process_CPU_during_each_turn_including_completion_of_inflight_work_after_decline",
+    "failures": "retain_every_timeout_invalidity_and_decline_in_denominator_no_substitute_recognizer_replay_or_publication",
+    "record": ["callback","queued_samples","service","post_timeout_drain","startup","ready","stop","CPU","native_thread_count","wait","wall"]
+  },
+  "selection": {
+    "first": "every_positional_text_and_word_time_digest_and_success_status_equal_frozen_gamma_text_in_both_paired_arms",
+    "max_all_cpu_ratio": 0.75,
+    "max_main_p95_backlog_ratio": 0.75,
+    "max_main_median_ready_ratio": 1.0,
+    "max_main_p95_ready_ratio": 1.0,
+    "rule": "report_all_tradeoffs_no_adoption_or_unseen_generalization_claim_from_eight_primary_turns"
+  },
+  "references": [
+    "https://github.com/moonshine-ai/moonshine/blob/main/core/ort-utils/ort-utils.cpp#L115-L124",
+    "https://github.com/moonshine-ai/moonshine/blob/main/core/moonshine-streaming-model.cpp#L195-L199",
+    "https://github.com/moonshine-ai/moonshine/blob/main/core/transcriber.cpp#L1314-L1333",
+    "https://github.com/moonshine-ai/moonshine/blob/main/docs/api/options.md",
+    "https://onnxruntime.ai/docs/performance/tune-performance/threading.html"
+  ]
+}
