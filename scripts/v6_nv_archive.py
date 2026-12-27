@@ -146,7 +146,40 @@ def checked(folder, name, digest):
     return path
 
 
-def verify(folder, manifests, table, complete=True):
+def exclusions(rows, pcm, table, previous):
+    if (
+        not len(rows)
+        or previous.ndim != 1
+        or pcm.dtype != previous.dtype
+        or pcm.dtype != np.dtype("V32")
+        or len(rows) != len(pcm)
+    ):
+        raise ValueError("Invalid PCM ledger")
+    group = table["phase"][rows]
+    shows = table["show"][rows]
+    keys, labels = np.unique(pcm, return_inverse=True)
+    labels = labels.reshape(-1)
+    count = np.zeros(len(keys), dtype=np.uint8)
+    for phase in range(3):
+        count[labels[group == phase]] += 1
+    shared = np.unique(shows[count[labels] > 1])
+    reused = np.unique(shows[np.isin(pcm, previous)])
+    eligible = np.flatnonzero(~np.isin(shows, np.union1d(shared, reused)))
+    order = eligible[np.argsort(rows[eligible])]
+    _, first = np.unique(labels[order], return_index=True)
+    keep = np.zeros(len(pcm), dtype=bool)
+    keep[order[first]] = True
+    if len(np.unique(pcm[keep])) != keep.sum() or np.isin(pcm[keep], previous).any():
+        raise ValueError("Incomplete decontamination")
+    return keep, {
+        "shared_shows": shared.tolist(),
+        "prior_shows": reused.tolist(),
+        "repeated": len(eligible) - len(first),
+        "dropped": len(keep) - len(first),
+    }
+
+
+def verify(folder, manifests, table, complete=True, previous=None):
     parts = []
     for info in manifests:
         if info["limited"] and complete:
@@ -183,6 +216,15 @@ def verify(folder, manifests, table, complete=True):
         raise ValueError("Duplicate or out of range segment")
     if complete and len(rows) != len(table):
         raise ValueError("Incomplete release coverage")
+    if previous is not None:
+        keep, audit = exclusions(rows, combined["pcm"], table, previous)
+        return {
+            "rows": rows,
+            "ticks": combined["ticks"],
+            "keep": keep,
+            "audit": audit,
+            "ledger": combined,
+        }
     order = combined["pcm"].argsort()
     phase = table["phase"][rows[order]]
     signatures = combined["pcm"][order]
@@ -211,7 +253,11 @@ def local(part, limit):
         CONFIG["shard_clips"],
         limit,
     )
-    view = verify(folder, [report], index, complete=False)
+    previous = OUTPUT / "previous.npy"
+    prior = np.load(previous) if previous.is_file() else None
+    view = verify(folder, [report], index, complete=False, previous=prior)
+    if "audit" in view:
+        print(view["audit"])
     (folder / f"part_{part}.json").write_text(json.dumps(report, indent=2) + "\n")
     print(len(view["rows"]), view["ticks"].sum(), report["excluded"])
 

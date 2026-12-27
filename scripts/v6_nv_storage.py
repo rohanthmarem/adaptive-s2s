@@ -1,0 +1,233 @@
+import argparse
+import http.client
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+if __package__:
+    from scripts import v6_nv_archive as archive
+else:
+    import v6_nv_archive as archive
+
+
+def fetch(base, path, expected, opener=urllib.request.urlopen):
+    if path.exists():
+        if (
+            path.stat().st_size != expected["bytes"]
+            or archive.sha(path) != expected["sha"]
+        ):
+            raise ValueError("Staged file checksum mismatch")
+        return
+    path.parent.mkdir(exist_ok=True, parents=True)
+    temp = path.with_suffix(".partial")
+    total = expected["bytes"]
+    last = 0
+    for attempt in range(12):
+        n = temp.stat().st_size if temp.exists() else 0
+        if n > total:
+            raise ValueError("Oversized partial response")
+        if n == total:
+            break
+        headers = {"Accept-Encoding": "identity", "User-Agent": "adaptive-s2s/1.0"}
+        if n:
+            headers["Range"] = f"bytes={n}-"
+        req = urllib.request.Request(
+            base + "/" + path.name + "?download=true", headers=headers
+        )
+        try:
+            with opener(req, timeout=30) as response:
+                if response.status == 200:
+                    n = 0
+                elif (
+                    response.status != 206
+                    or response.headers.get("Content-Range")
+                    != f"bytes {n}-{total - 1}/{total}"
+                ):
+                    raise ValueError("Bad range response")
+                with temp.open("ab" if n else "wb") as output:
+                    while block := response.read(2**21):
+                        n += len(block)
+                        if n > total:
+                            raise ValueError("Too many archive bytes")
+                        output.write(block)
+                        if n - last >= 2**30:
+                            print(path.name, n, total, flush=True)
+                            last = n
+        except (http.client.HTTPException, OSError) as exc:
+            print(
+                path.name,
+                "retry",
+                attempt + 1,
+                n,
+                type(exc).__name__,
+                getattr(exc, "code", None),
+                flush=True,
+            )
+            if attempt == 11:
+                raise
+            time.sleep(min(8, 2**attempt))
+        if n == total and temp.is_file() and temp.stat().st_size == total:
+            break
+    if (
+        not temp.is_file()
+        or temp.stat().st_size != total
+        or archive.sha(temp) != expected["sha"]
+    ):
+        raise ValueError("Incomplete or corrupt archive")
+    temp.replace(path)
+
+
+def validate(table, sizes):
+    keys = archive.fields(table)
+    if (
+        len(keys) == 0
+        or np.any(keys[1:] <= keys[:-1])
+        or not np.isfinite(table["targets"]).all()
+        or np.any(table["phase"] > 2)
+        or table["targets"][table["phase"] == 2].any()
+    ):
+        raise ValueError("Invalid or unblinded samples")
+    for i, name in enumerate(("train", "dev", "hold")):
+        keep = table["phase"] == i
+        if [int(keep.sum()), len(np.unique(table["show"][keep]))] != sizes[name]:
+            raise ValueError("Unexpected split size")
+    if np.any(
+        (table["show"][1:] == table["show"][:-1])
+        & (table["phase"][1:] != table["phase"][:-1])
+    ):
+        raise ValueError("Shared recording")
+
+
+def convert_one(folder, name):
+    from adaptive_s2s.causal_prosody import extract_causal_frames
+
+    cfg = json.loads((folder / "nv_extended.json").read_bytes())
+    part = folder / "downloads" / name
+    expected = cfg["archives"][name]
+    index = folder / "expanded.npy"
+    if archive.sha(index) != cfg["blind_index"]:
+        raise ValueError("Unexpected data table")
+    table = np.load(index, mmap_mode="r")
+    fetch(cfg["source"], part, expected)
+    store = folder / "packs"
+    report = archive.convert(
+        part, expected, table, store, extract_causal_frames, cfg["shard_clips"]
+    )
+    (store / (name + ".json")).write_text(json.dumps(report) + "\n")
+    part.unlink()
+    print(name, report["kept"], report["excluded"], flush=True)
+
+
+def obtain(folder, config):
+    paths = sorted(
+        config["archives"],
+        key=lambda name: config["archives"][name]["bytes"],
+        reverse=True,
+    )
+    sizes = [config["archives"][key]["bytes"] for key in paths]
+    free = shutil.disk_usage(folder).free
+    reserve = 17 * 2**30
+    if free < reserve + sizes[0]:
+        raise ValueError("Not enough space to stage a single archive")
+    parallel = 2 if free >= reserve + sum(sizes[:2]) else 1
+    print("Temporary storage", free, parallel, flush=True)
+    env = os.environ | {
+        k: "1"
+        for k in [
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "NUMEXPR_NUM_THREADS",
+        ]
+    }
+    env["CUDA_VISIBLE_DEVICES"] = ""
+
+    def process(name):
+        cmd = [
+            sys.executable,
+            "-u",
+            str(Path(__file__).resolve()),
+            "--source",
+            str(folder),
+            "--archive",
+            name,
+        ]
+        subprocess.run(cmd, env=env, check=True, stdin=subprocess.DEVNULL)
+        result = json.loads((folder / "packs" / (name + ".json")).read_bytes())
+        if (
+            result["archive"] != name
+            or result["source"] != config["archives"][name]["sha"]
+        ):
+            raise ValueError("Mismatched conversion receipt")
+        return result
+
+    with ThreadPoolExecutor(max_workers=parallel) as pool:
+        return list(pool.map(process, paths))
+
+
+def pack(folder, manifests, table, device, previous=None, ledger=None):
+    import torch
+
+    if __package__:
+        from scripts.v6_nv_gpu import Clips
+    else:
+        from v6_nv_gpu import Clips
+
+    view = archive.verify(folder, manifests, table, previous=previous)
+    order = view["rows"]
+    phase = table["phase"][order]
+    if previous is not None:
+        phase[~view["keep"]] = 3
+        if ledger is not None:
+            archive.publish(ledger, view["ledger"])
+        print("PCM exclusions", view["audit"], flush=True)
+
+    class PackedClips(Clips):
+        def __init__(self, group):
+            select = phase == group
+            self.rows = order[select].copy()
+            self.ticks = view["ticks"][select].astype(np.int64)
+            self.groups = table["show"][self.rows].astype(np.int64)
+            self.values = table["targets"][self.rows].copy()
+            self.offsets = np.cumsum(np.r_[0, self.ticks[:-1]])
+            self.y = torch.from_numpy(self.values).to(device)
+            self.labels = torch.from_numpy(self.groups).to(device)
+            self.frames = torch.empty(
+                (int(self.ticks.sum()), 4, 42), device=device, dtype=torch.float16
+            )
+
+    parts = [PackedClips(k) for k in range(3)]
+    pos = 0
+    added = [0, 0, 0]
+    for info in manifests:
+        for shard in info["shards"]:
+            stop = pos + shard["clips"]
+            lanes = np.repeat(phase[pos:stop], view["ticks"][pos:stop])
+            x = np.load(folder / shard["file"], mmap_mode="r")
+            if not np.isfinite(x).all():
+                raise ValueError("Invalid features in transfer")
+            for group, part in enumerate(parts):
+                block = torch.from_numpy(x[lanes == group])
+                begin = added[group]
+                part.frames[begin : begin + len(block)].copy_(block)
+                added[group] += len(block)
+            pos = stop
+    if added != [len(p.frames) for p in parts] or pos != len(order):
+        raise ValueError("Incomplete tensor transfer")
+    return parts
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--archive", required=True)
+    args = parser.parse_args()
+    convert_one(args.source, args.archive)
