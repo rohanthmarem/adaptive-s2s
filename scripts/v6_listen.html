@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<title>Adaptive speech · Listening test</title>
+<style>
+:root{color-scheme:light dark;--paper:#fbfaf7;--ink:#1b2624;--line:#dbddd5;--muted:#576760;--accent:#086856;--control:#fff;--tint:#e6f2ea}
+@media(prefers-color-scheme:dark){:root{--paper:#131717;--ink:#f2f4ef;--line:#343c38;--muted:#afbfb7;--accent:#89e0be;--control:#212826;--tint:#1e332c}}
+*{box-sizing:border-box}body{margin:0 auto;color:var(--ink);background:var(--paper);padding:24px 20px 60px;max-width:800px;font:16px/1.5 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}h1{margin:24px 0 7px;font:500 clamp(25px,5vw,39px)/1.13 Georgia,serif;letter-spacing:-.03em}p{margin:7px 0 12px;text-wrap:pretty}button,summary{cursor:pointer}button{border:1px solid var(--line);background:var(--control);color:inherit;padding:10px 16px;line-height:1.5;font:inherit;font-weight:550;border-radius:10px}button:hover:enabled,button.picked{color:var(--accent);border-color:var(--accent);background:var(--tint)}button:disabled:not(.picked){opacity:.48;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}header,nav,.row,footer{display:flex;align-items:center;gap:10px;justify-content:space-between}header,.note,#alert,details,footer{font-size:14px;color:var(--muted)}header strong,summary,#count{color:var(--accent)}progress{display:block;height:7px;width:100%;margin:10px 0 0;accent-color:var(--accent)}.player{display:flex;gap:16px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line)}.player strong{font:27px Georgia,serif}.action{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;width:50px;height:50px;flex-shrink:0;padding:0}.action.playing,button.primary:enabled{background:var(--accent);color:var(--paper);border-color:var(--accent)}svg{fill:currentColor;width:19px;height:19px;pointer-events:none}.track{flex:1;min-width:40px;overflow:hidden}.track span{font-size:12px;color:var(--muted)}.track progress{margin:5px 0;height:10px}.stamp{font-size:14px;text-align:right;color:var(--muted)}h2{font-size:17px;font-weight:600;margin:22px 0 10px}#votes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#votes button{padding-inline:0;font-size:15px}#alert{min-height:21px}#reveal{padding:4px 0;border:none;background:none;font-weight:400;text-decoration:underline;text-underline-offset:4px;font-size:14px}nav{margin:14px 0 20px}.row{align-items:flex-start}#result{padding-top:6px}#choice{padding:14px 16px;background:var(--tint);font-weight:600;border-radius:9px}#actual{display:grid;grid-template-columns:1fr 1fr;gap:20px}article{padding:13px 0 0;border-top:1px solid var(--line)}dt{font-size:13px;color:var(--muted)}dd{margin:0 0 11px}footer{border-top:1px solid var(--line);padding-top:18px;margin:20px 0}details{padding-bottom:8px}audio,[hidden]{display:none!important}@media(max-width:540px){body{padding:18px 14px}#actual{grid-template-columns:1fr;gap:6px}#votes{grid-template-columns:1fr 1fr}.player{gap:11px}button{padding:10px}nav{flex-wrap:wrap;gap:6px}nav button{font-size:14px}header,footer,.note,details,#alert{font-size:13px}}
+</style>
+<header><strong>Adaptive speech</strong><span id="count"></span></header>
+<progress id="overall" aria-label="Reviewed"></progress>
+<main>
+<h1>Which reply works better?</h1>
+<p>Two unnamed systems each answer the same recorded human question.</p>
+<p class="note">Play both calls to the end before choosing. Judge correctness and timing first.</p>
+<div id="players"></div>
+<h2>Your preference</h2>
+<div id="votes">
+<button data-value="A">A</button><button data-value="B">B</button>
+<button data-value="tie">Both</button><button data-value="neither">Neither</button>
+</div>
+<p role="status" id="alert"></p>
+<nav><button id="prev">Previous</button><button id="reveal">Skip and reveal</button><button id="next" class="primary">Next pair</button></nav>
+<div id="result" hidden>
+<div id="choice"></div>
+<h2 id="question"></h2>
+<p id="answer"></p>
+<p class="note">Model answers can be wrong. The reference shows one accepted answer.</p>
+<div id="actual"></div>
+<p class="note">The score checks the first sentence against the supplied reference and does not fact-check it.</p>
+</div>
+</main>
+<footer><span id="rated"></span><button id="save">Download ratings</button></footer>
+<details><summary>About this test</summary>
+<p>Use headphones, focus on the answer and the wait, and choose neither if both fail.</p><p>Showing the systems without voting skips this pair for the rest of this session.</p><p>Questions come from VoiceBench SD-QA with fixed replays, real timings, and synthetic Kokoro replies.</p><p>Trailing silence is shortened. The original pause before each answer is kept.</p><p>Exports save only your ratings and item IDs. Audio and transcripts are excluded.</p>
+</details>
+<p class="note">Your ratings stay in this browser tab until you download them. Closing the tab erases them.</p>
+<template id="player">
+<div class="player">
+<strong></strong>
+<audio preload="metadata"></audio>
+<button class="action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 L21 12 L6 21Z"/></svg></button>
+<div class="track"><span></span><progress value="0" max="1"></progress></div>
+<span class="stamp"></span>
+</div>
+</template>
+<script id="data" type="application/json">__STUDY__</script>
+<script>
+"use strict"
+function review(study) {
+  const seen = study.pairs.map(()=>new Set())
+  const votes = new Map()
+  function record(i,value) {
+    if (votes.has(i) || !seen[i] || !["A","B","tie","neither","skip"].includes(value)) return false
+    if (value!=="skip" && seen[i].size!==2) return false
+    votes.set(i,value)
+    return true
+  }
+  function save() {
+    return {
+      study:study.study,
+      seed:study.seed,
+      ratings:Array.from(votes,([i,value])=>({id:study.pairs[i].id,value}))
+    }
+  }
+  return {seen,votes,record,save}
+}
+const el=id=>document.getElementById(id)
+const book=JSON.parse(el("data").textContent)
+const state=review(book)
+const ballots=[...el("votes").querySelectorAll("button")]
+const sides=["A","B"]
+let index=0
+function stop(except) {
+  for (const a of document.querySelectorAll("#players audio")) if(a!==except)a.pause()
+}
+function refresh() {
+  const completed=state.votes.has(index)
+  const ready=state.seen[index].size===2
+  const choice=state.votes.get(index)
+  el("count").textContent="Pair "+(index+1)+" of "+book.pairs.length
+  el("overall").max=book.pairs.length
+  el("overall").value=state.votes.size
+  el("prev").disabled=index===0
+  el("next").disabled=index===book.pairs.length-1 && book.pairs.every((_,i)=>i===index || state.votes.has(i))
+  el("next").textContent=index===book.pairs.length-1 && !el("next").disabled?"First open pair":"Next pair"
+  el("reveal").hidden=completed
+  el("save").disabled=!state.votes.size
+  el("result").hidden=!completed
+  const skipped=[...state.votes.values()].filter(v=>v==="skip").length
+  el("rated").textContent=(state.votes.size-skipped)+" rated · "+skipped+" skipped"
+  for (const b of ballots) {
+    b.disabled=completed || !ready
+    b.classList.toggle("picked",choice===b.dataset.value)
+  }
+  el("alert").textContent=completed?(choice==="skip"?"Skipped":"Your choice is locked for this pair. You can now compare the transcripts."):(ready?"Ready to rate":state.seen[index].size+" of 2 heard")
+}
+function detail(label,data) {
+  const card=document.createElement("article")
+  const title=document.createElement("strong")
+  title.textContent=label+" · "+data.name
+  card.append(title)
+  const dl=document.createElement("dl")
+  function row(name,value) {
+    const dt=document.createElement("dt"), dd=document.createElement("dd")
+    dt.textContent=name
+    dd.textContent=value||"—"
+    dl.append(dt,dd)
+  }
+  row("Last detected voice to first audio",data.valid?data.wait.toFixed(2)+" s":data.barge?"Interruption":"Invalid turn")
+  row("Recognized question",data.input)
+  row("Completed phrases",data.played)
+  row("Whisper transcription of reply",data.reheard)
+  row("First sentence",data.valid?(data.hit?"Reference matched":"No match"):"Unscored")
+  card.append(dl)
+  return card
+}
+function reveal() {
+  if(!state.votes.has(index)) return
+  const pair=book.pairs[index]
+  const value=state.votes.get(index)
+  el("choice").textContent=({skip:"Skipped",A:"You picked A",B:"You picked B",tie:"Both",neither:"Neither"})[value]
+  el("question").textContent=pair.question
+  el("answer").textContent="Reference · "+pair.reference
+  el("actual").replaceChildren(...pair.choices.map((item,i)=>detail(sides[i],item)))
+}
+function player(data,i,id) {
+  const fragment=el("player").content.cloneNode(true)
+  const label=sides[i], audio=fragment.querySelector("audio"), button=fragment.querySelector("button")
+  const status=fragment.querySelector(".track span"), progress=fragment.querySelector("progress")
+  const stamp=fragment.querySelector(".stamp")
+  fragment.querySelector("strong").textContent=label
+  progress.setAttribute("aria-label","Call "+label)
+  function update() {
+    const playing=!audio.paused
+    status.textContent=playing?"Playing":state.seen[id].has(i)?"Heard":audio.currentTime?"Paused":"Play call"
+    stamp.textContent=audio.currentTime.toFixed(1)+" s"
+    progress.value=audio.currentTime/(audio.duration||1)
+    button.classList.toggle("playing",playing)
+    button.setAttribute("aria-label",(playing?"Pause ":"Play ")+label)
+    button.querySelector("path").setAttribute("d",playing?"M5 3h5v18H5zM14 3h5v18h-5z":"M6 3L21 12L6 21Z")
+  }
+  for(const type of ["play","pause","timeupdate","loadedmetadata"]) audio.addEventListener(type,update)
+  audio.onended=()=>{state.seen[id].add(i);update();if(index===id)refresh()}
+  button.onclick=async()=>{
+    if(!audio.paused){audio.pause();return}
+    stop(audio)
+    try{await audio.play()}catch(e){if(e.name!=="AbortError")status.textContent="Playback unavailable"}
+  }
+  audio.src="data:audio/wav;base64,"+data.pcm
+  update()
+  return fragment
+}
+function show(i) {
+  stop()
+  index=i
+  el("actual").replaceChildren()
+  el("question").textContent=el("answer").textContent=el("choice").textContent=""
+  el("players").replaceChildren(...book.pairs[i].choices.map((item,side)=>player(item,side,i)))
+  refresh()
+  reveal()
+}
+function decide(value) {
+  if(!state.record(index,value))return
+  stop()
+  reveal()
+  refresh()
+}
+for (const button of ballots) button.onclick=()=>decide(button.dataset.value)
+el("reveal").onclick=()=>decide("skip")
+el("prev").onclick=()=>show(index-1)
+el("next").onclick=()=>show(index+1<book.pairs.length?index+1:book.pairs.findIndex((p,i)=>!state.votes.has(i)))
+el("save").onclick=()=>{
+  const link=document.createElement("a")
+  const body=JSON.stringify(state.save(),null,2)
+  link.href=URL.createObjectURL(new Blob([body],{type:"application/json"}))
+  link.download="listening-"+book.seed+".json"
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+show(0)
+</script>
+</html>
