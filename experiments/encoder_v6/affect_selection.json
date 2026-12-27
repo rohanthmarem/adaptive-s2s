@@ -1,0 +1,126 @@
+{
+  "primary": "guided_medium232_29",
+  "family": "guided_medium232",
+  "checkpoints": {
+    "guided_medium232": {
+      "tag": "guided_medium232_29",
+      "path": "out/encoder_v6/guided_medium232_dev/guided_medium232_29.pt",
+      "sha256": "fc90ef7af14936dcf088beb181c20cb8377d8f7368703aa6aeb073a7bc05eae4"
+    },
+    "labels_medium": {
+      "tag": "labels_medium_29",
+      "path": "out/encoder_v6/labels_medium_dev/labels_medium_29.pt",
+      "sha256": "9a9fd400135b82ae308fc26f03d711c8861cd091a2e190aa56af4b78fc21596b"
+    },
+    "medium232": {
+      "tag": "medium232_29",
+      "path": "out/encoder_v6/medium232_dev/medium232_29.pt",
+      "sha256": "4e359f30485045d1e1c616bbcf6331ced80feb9dff723ffefb0e8e400183306f"
+    },
+    "resume_medium232": {
+      "tag": "resume_medium232_29",
+      "path": "out/encoder_v6/resume_medium232_dev/resume_medium232_29.pt",
+      "sha256": "15bc08aa860fa12628588a18c682009c13372c51022aba2a73938510240bc81b"
+    },
+    "rehearse157": {
+      "tag": "rehearse157_29",
+      "path": "out/encoder_v6/rehearse157_dev/rehearse157_29.pt",
+      "sha256": "ed57c1cd10d2657aeb50632a07ac7426d7663b3170cd694b91b773650ee5a572"
+    }
+  },
+  "total_families": 50,
+  "eligible_families": 44,
+  "dev_gate": {
+    "delta": {
+      "cremad": 0.318815331010453,
+      "ravdess": 0.16481481481481475
+    },
+    "mean_delta": 0.24181507291263388,
+    "pass": true
+  },
+  "retain_v5": [
+    "hesitation"
+  ],
+  "ranking": "development_fitted_urgency",
+  "labels_control": {
+    "config": {
+      "features": 42,
+      "width": 320,
+      "layers": 9,
+      "heads": 4,
+      "expansion": 3,
+      "kernel": 5,
+      "dropout": 0.16,
+      "pool_width": 384
+    },
+    "params": 9773265,
+    "data_sha": "19ff8256b6bab11c672109231204be65ea09a25e1738a215ce82e334846c6ad6",
+    "code_sha": {
+      "train_v6.py": "993dc08c1ac21776b5a7fb70610e7f2069e58b885b8455f5b6fb2128b289094f",
+      "streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a"
+    },
+    "n_train": 5778,
+    "n_development": 1328,
+    "training": {
+      "data": "development.npz",
+      "out": "results",
+      "name": "labels_medium",
+      "source_sha": "993dc08c1ac21776b5a7fb70610e7f2069e58b885b8455f5b6fb2128b289094f",
+      "job": "0e98a969fe484c1685ab3651b09f318c",
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "width": 320,
+      "layers": 9,
+      "pool_width": 384,
+      "frozen_layers": 0,
+      "dropout": 0.16,
+      "epochs": 26,
+      "batch": 128,
+      "lr": 0.00038,
+      "decay": 0.06,
+      "layer_decay": 1.0,
+      "listener_weight": 1.0,
+      "teacher_weight": 0.0,
+      "rav_weight": 2.2,
+      "augment": 0.8,
+      "history_weight": 0,
+      "history_batch": 32,
+      "history_ticks": 96,
+      "gain_probability": 0.65,
+      "retain_weight": 0.0,
+      "timeline": null,
+      "timeline_weight": 0.8,
+      "timeline_batch": 16,
+      "rehearsal": null,
+      "rehearsal_weight": 1.5,
+      "rehearsal_batch": 32,
+      "oof_weight": 0.0,
+      "contrast_weight": 0.0,
+      "speaker_weight": 0,
+      "spans": null,
+      "cue_weight": 0.5,
+      "podcast_weight": 0,
+      "cue_batch": 64,
+      "warp": 1.0,
+      "exclude_ravdess": false,
+      "control": false,
+      "smoke": false,
+      "init": null
+    },
+    "all_seeds_verified": [
+      17,
+      29,
+      43
+    ]
+  },
+  "sources": {
+    "experiments/encoder_v6/development.json": "14c24164620a0d2c28720d68bbd08caa0bf85e636e6cf7d57e8e0b1e3e00ebc5",
+    "experiments/encoder_v6/reference.json": "68e22bd35df7de3015cd1c190154234ed8fd762e6d963c6553c16c00362dbff8",
+    "experiments/encoder_v6/protocol.json": "9a9edc9fc2e0ba42190f739b86abf5e5cded8915d6a4ea9373c878440eaf6ec1",
+    "scripts/v6_track.py": "a9ab7209aeb7f126975867db8ec6c43841380c3091f64e99d6ad688261833aaa",
+    "scripts/v6_evaluate.py": "2b9459dc04dac95cb9c9882845d0f48da524895d7f86242df9047ed8bacc5536"
+  }
+}
