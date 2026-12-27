@@ -815,6 +815,38 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def phone_training(doc):
+    if (doc["plan"] != hashlib.sha256((ROOT / "lego_crossfit_plan.json").read_bytes()).hexdigest()
+            or read("lego_crossfit_plan")["base"] != hashlib.sha256((ROOT / "lego_eval.json").read_bytes()).hexdigest()
+            or sum(k["predictions"] for k in doc["folds"]) != 4832 or len(doc["folds"]) != 6
+            or doc["primary"] != ["cue_plus_joint", "cue"]):
+        raise ValueError("Changed phone training plan")
+    labels = {"cue_plus_joint": "Controls + 18M", "cue": "Controls", "cue_plus_shift": "Controls + lag",
+              "cue_plus_v5": "Controls + v5", "context_level": "Context + loudness",
+              "rms": "Loudness · RMS", "context": "Context", "joint_only": "Only 18M"}
+    panels = []
+    for key, title, subsets, metrics in (
+        ("lego_crossfit", "Call transfer", ["all", "adjacent_turns"], ["All", "Adjacent"]),
+        ("lego_crossfit_repeat", "Same ASR transfer", ["equal_asr", "equal_asr_within_25pct_duration"], ["All", "Length match"]),
+    ):
+        groups = []
+        for name in subsets:
+            part = doc["results"][name]
+            base = read("lego_eval")["subsets"][name]
+            if (part["calls"] != base["calls"] or part["pairs"] != base["pairs"]
+                    or part["arms"]["rms"] != base["arms"]["rms"]):
+                raise ValueError("Changed phone labels or pair coverage")
+            entry = part["arms"]
+            if not math.isclose(entry["cue_plus_joint"]["score"] - entry["cue"]["score"],
+                                part["comparisons"]["cue_plus_joint-cue"]["delta"], abs_tol=1e-9):
+                raise ValueError("Incorrect phone gain")
+            groups.append(entry)
+        rows = [row(k, [p[k]["score"] for p in groups], [p[k]["interval95"] for p in groups],
+                    label=label, detail="6 folds · by call") for k, label in labels.items()]
+        panels.append({"id": key, "label": title, "rows": rows, "baseline": "cue", "metrics": metrics})
+    return panels
+
+
 def phone_sections(doc):
     lock = read("lego_predictions")
     if (doc["lock"] != hashlib.sha256((ROOT / "lego_predictions.json").read_bytes()).hexdigest()
@@ -1652,7 +1684,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
-    "Calls": ("lego_voice", "lego_repeat", "lego_nearby"),
+    "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
                        "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
@@ -1744,6 +1776,8 @@ def panels():
         result.extend(interview_sections(read("slue_eval")))
     if (ROOT / "lego_eval.json").is_file():
         result.extend(phone_sections(read("lego_eval")))
+    if (ROOT / "lego_crossfit.json").is_file():
+        result.extend(phone_training(read("lego_crossfit")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
