@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "source": "prosem_qwen_inputs",
+  "roles": [
+    "FEMALE",
+    "MALE"
+  ],
+  "encoder": {
+    "reference": "small",
+    "float": "out/encoder_v6/gamma232_units/encoder.pt",
+    "int8": "out/encoder_v6/gamma232",
+    "package": "rav_ratings_runtime",
+    "assets": "inputs.live"
+  },
+  "layout": {
+    "header": "BLAKE2b-64(vocabulary_identity || body)",
+    "identity": "SHA256(s2s-turn-v1 || mean_f32LE || scale_f32LE || permutation_i64LE || vectors_f32LE)",
+    "body": "row_major_big_endian_7bit",
+    "order": [
+      "slot",
+      "subspace"
+    ],
+    "slots": 8,
+    "blocks": 8,
+    "centers": 128,
+    "bytes": 64,
+    "metadata": "shared_codebook_out_of_band"
+  },
+  "source_pcm": {
+    "rate": 16000,
+    "mono": true,
+    "normalization": "none",
+    "resampling": "soxr_before_chunking",
+    "tail": "pad_only_last_incomplete_tick",
+    "tick_samples": 1280
+  },
+  "replay": {
+    "subset": "all_development",
+    "repetitions": 1,
+    "order": "as_manifest",
+    "graph": "int8_cpu",
+    "chunks": [
+      512,
+      1280
+    ],
+    "reversed_alternating": true,
+    "reference": "archived_batched_float_codes",
+    "paired_identity": "on_all_chunkings",
+    "exact_wire_roundtrip": true,
+    "timings": [
+      "encode_from_resampled_pcm_ms",
+      "endpoint_ms",
+      "cpu_ms",
+      "pcm_seconds"
+    ],
+    "timing_excludes": [
+      "initialization",
+      "disk_io",
+      "sample_rate_conversion",
+      "decoder",
+      "text"
+    ],
+    "audit_only": true
+  },
+  "score": {
+    "primary": "index_agreement_with_reference",
+    "others": [
+      "packet_identity",
+      "relative_reconstruction_error",
+      "mean_per_record_cosine"
+    ],
+    "held_changes": "no_retuning",
+    "labels": "none"
+  }
+}
