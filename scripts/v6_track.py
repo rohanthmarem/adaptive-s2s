@@ -3,10 +3,9 @@ import json
 import statistics
 from pathlib import Path
 
-from v6_data import WORK
-from v6_reference import PROTOCOL
-
+WORK = Path("out/encoder_v6")
 REPORTS = Path("experiments/encoder_v6")
+PROTOCOL = json.loads((REPORTS / "protocol.json").read_bytes())
 CORPORA = ("cremad", "ravdess")
 
 
