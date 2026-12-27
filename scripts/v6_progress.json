@@ -142,5 +142,11 @@
   "ears_voice": "200 style comparisons and 400 vocal affect questions. External data is used only for training, and some source audio may overlap with pretraining.",
   "ears_focus": "Gamma 10M word emphasis scores and acoustic cues share timing ablation alignments across 467 focus cases, while 133 terminal intonation cases use rules.",
   "ears_affect": "Style comparison includes 200 pairs and eight other tasks have 50 questions each. Fallback guesses are kept, and correctness concerns perceived vocal delivery only.",
-  "ears_tasks": "Seeded fallbacks account for 92 of 600 primary focus answers, including 83 of 200 emphasis pairs, with individual denominators shown."
+  "ears_tasks": "Seeded fallbacks account for 92 of 600 primary focus answers, including 83 of 200 emphasis pairs, with individual denominators shown.",
+  "seq_primary": "In 2,265 SpeechEQ dialogues, turns 4 and 6 offer two same-word replies. Full credit matches authored choices on both turns. Only our rule reads audio traits and lacks text or labels.",
+  "seq_ablate": "Swapping in another dialogue hurts, yet always picking the lower-activation reply without context beats our fixed policy. This result alone cannot establish dialogue understanding.",
+  "seq_deltas": "95% intervals use 10,000 paired bootstrap draws of whole dialogues on the complete success rate. One comparison against v5 was planned, while all other comparisons are exploratory.",
+  "seq_paper": "Published Table 2 gives prompted models detailed scenario instructions in the full setting. Our local run reads only acoustic traits. Differing protocols prevent ranking the methods.",
+  "seq_direction": "This exploratory split sorts authored answers by lower or higher predicted arousal via the 18M model. Both groups count, and always choosing lower arousal fails every higher case.",
+  "ears_overlap": "Post hoc waveform checks on EARS Delivery exclude CREMA-D matches or affected question types. Matching can miss transformed clips, and other training sources and speakers may overlap."
 }

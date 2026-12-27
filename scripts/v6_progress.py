@@ -2007,6 +2007,76 @@ def prefix_panel(data):
             "metrics": ["First token ↓", "Total time ↓"]}
 
 
+def eq_panels(report, options, audit):
+    if (report["candidate"] != ["joint", "situated"] or report["baseline"] != ["v5", "situated"]
+            or report["trajectory"]["n"] != 2265 or report["prediction_lock"] != audit["predictions"]):
+        raise ValueError("Changed SpeechEQ population or candidates")
+    reference = options["evaluation"]["reference"]
+    keys = ["trajectory", "turn4", "turn6"]
+    metrics = ["Both correct", "Turn 4", "Turn 6"]
+
+    def series(model, name, label):
+        stats = report["scores"][model][name]
+        if (stats["dialogues"] != 2265 or len(stats["seed_hits"]) != 3 or
+                not math.isclose(sum(stats["seed_hits"]) / (3 * 2265), stats["trajectory"])):
+            raise ValueError("Inconsistent SpeechEQ predictions")
+        detail = "3 orders" if stats["order_sensitive"] else f'{stats["seed_hits"][0]:,} / 2,265'
+        return row(model if name == "situated" else name, [stats[k] for k in keys], label=label, detail=detail)
+
+    primary = [series(model, "situated", label) for model, label in [
+        ("joint", "18M"), ("partial9", "10M"), ("v5", "v5"), ("acoustic_frames", "Acoustics")]]
+    controls = [series(model, name, label) for model, name, label in [
+        ("joint", "calm", "Lower arousal"), ("joint", "warm_calm", "Warmer + calmer"),
+        ("probes", "longer", "Longer clip"), ("joint", "steady", "Match own voice"),
+        ("joint", "situated", "Context rule"), ("joint", "borrowed", "Swapped context"),
+        ("joint", "rapport", "Mirror user"), ("joint", "reversed", "Reverse rule")]]
+    differences = []
+    for arm, label, comparison in [
+        ("v5", "vs v5", report["trajectory"]), ("partial9", "vs 10M", report["controls"]["partial9/situated"]),
+        ("borrowed", "vs swapped context", report["controls"]["joint/borrowed"]),
+        ("duration", "vs longer clip", audit["contrasts"]["duration"]),
+        ("calm", "vs lower arousal", audit["contrasts"]["calm"]),
+    ]:
+        differences.append(row(arm, [comparison["delta"]], [comparison["interval95"]],
+                               label=label, detail=f'+{comparison["wins"]} · −{comparison["losses"]}', signed=True))
+    paper = [row(name, [reference[name][i] for i in (2, 0, 1)], label=label, detail="Table 2") for name, label in [
+        ("qwen3_omni_30b", "Qwen3-Omni 30B"), ("emodes_qwen3_30b", "Qwen3 · descriptive"),
+        ("emonum_qwen3_30b", "Qwen3 · numeric")]]
+    paper.append(series("joint", "situated", "Local · 18M"))
+    contrast = audit["conditions"]["calm"]
+    if (contrast["unstable"] or
+            sum(contrast[key]["calm"]["n"] for key in ("same", "opposite")) != 4530):
+        raise ValueError("Check the arousal split")
+    directions = [row(name, [contrast[k][name]["turn_accuracy"] for k in ("same", "opposite", "balanced")],
+                      label=label) for name, label in [
+        ("calm", "Lower arousal"), ("duration", "Longer clip"), ("situated", "18M"),
+        ("steady", "Match own voice"), ("partial9", "10M"), ("v5", "v5"), ("borrowed", "Swapped context")]]
+    return [
+        {"id": "seq_primary", "label": "Two decisions", "metrics": metrics, "rows": primary},
+        {"id": "seq_ablate", "label": "Shortcuts", "metrics": metrics, "rows": controls},
+        {"id": "seq_deltas", "label": "18M gain", "metrics": ["Both correct"], "unit": "pp", "rows": differences},
+        {"id": "seq_direction", "label": "Arousal split", "metrics": ["Lower · 3,728", "Higher · 802", "Balanced"], "rows": directions},
+        {"id": "seq_paper", "label": "Paper reference", "metrics": metrics, "rows": paper},
+    ]
+
+
+def overlap_panel(wave, audit):
+    rows = []
+    for tag, label, score in [
+        ("all", "All questions", wave["all"]),
+        ("train", "Drop train matches", audit["without_train_dev"]),
+        ("detected", "Drop all matches", audit["without_detected"]),
+        ("broad", "Drop all candidates", audit["without_prefilter"]),
+        ("task", "Drop affected tasks", audit["without_affected_tasks"]),
+        ("vocal", "No vocal affect", wave["omit_all_vocal_affect"]),
+    ]:
+        arms, n = score["arms"], score["n"]
+        if not all(math.isclose(x["accuracy"], x["correct"] / n) for x in arms.values()):
+            raise ValueError("Overlapping clip exclusion totals differ")
+        rows.append(row(tag, [arms[key]["accuracy"] for key in ("primary", "baseline")], label=label, detail=f"{n:,} questions"))
+    return {"id": "ears_overlap", "label": "Audio reuse", "metrics": ["10M route", "v5 route"], "rows": rows}
+
+
 def spoken_qa_panels(result):
     primary, strata, review = [], [], []
     n, exact = result["asr"]["n"], result["asr"]["exact"]
@@ -2320,7 +2390,8 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "Languages": ("language_id", "language_de", "language_de_paper", "language_ur", "language_ur_paper", "language_transfer"),
-    "EARS": ("ears_all", "ears_sets", "ears_delta", "ears_voice", "ears_focus", "ears_affect", "ears_tasks"),
+    "EARS": ("ears_all", "ears_sets", "ears_delta", "ears_voice", "ears_focus", "ears_affect", "ears_tasks", "ears_overlap"),
+    "SpeechEQ": ("seq_primary", "seq_ablate", "seq_deltas", "seq_direction", "seq_paper"),
     "External": ("delivery_expresso", "delivery_pairs", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
@@ -2462,6 +2533,13 @@ def panels():
         if hashlib.sha256((ears / "prediction_lock.json").read_bytes()).hexdigest() != report["lock"]:
             raise ValueError("Unverified EARS receipt")
         result.extend(delivery_panels(report, json.loads((ears / "plan.json").read_bytes())))
+    if (ears / "crema_recheck.json").is_file():
+        result.append(overlap_panel(json.loads((ears / "crema_overlap.json").read_bytes()),
+                                    json.loads((ears / "crema_recheck.json").read_bytes())))
+    eq = ROOT.parent / "speech_eq"
+    if (eq / "sensitivity.json").is_file():
+        result.extend(eq_panels(*(json.loads((eq / (kind + ".json")).read_bytes())
+                                  for kind in ("results", "plan", "sensitivity"))))
     recovery = ROOT.parent / "decode/live_asr/gamma/recovery"
     if (recovery / "confirmation.json").is_file():
         result.extend(asr_panels(json.loads((recovery / "confirmation.json").read_bytes()), "ami"))

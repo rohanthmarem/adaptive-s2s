@@ -916,3 +916,28 @@ def test_multilingual_checks_pooled_seeds_and_group_coverage(report):
     scores["speakers"]-=1
     with pytest.raises(ValueError,match="support"):
         report.language_panels(doc,plan)
+
+def test_speech_eq_ordinary_success_is_different_from_arousal_balance(report):
+    root = report.ROOT.parent / "speech_eq"
+    results, plan, audit = (json.loads((root / (k + ".json")).read_bytes()) for k in ("results", "plan", "sensitivity"))
+    panel = {x["id"]: x for x in report.eq_panels(results, plan, audit)}
+    score = {r["id"]: r["values"] for r in panel["seq_primary"]["rows"]}
+    assert score["joint"][0] == 1212 / 2265
+    assert score["v5"][0] == 999 / 2265
+    assert panel["seq_ablate"]["rows"][0]["values"][0] == 1627 / 2265
+    assert panel["seq_direction"]["rows"][0]["values"] == [1., 0., .5]
+    assert panel["seq_deltas"]["rows"][0]["intervals"][0] == results["trajectory"]["interval95"]
+    results["scores"]["joint"]["situated"]["seed_hits"][0] += 1
+    with pytest.raises(ValueError):
+        report.eq_panels(results, plan, audit)
+
+
+def test_overlap_panel_keeps_the_unrestricted_row_and_separate_cuts(report):
+    docs = [json.loads((report.ROOT.parent / "ears" / (k + ".json")).read_bytes())
+            for k in ("crema_overlap", "crema_recheck")]
+    panel = report.overlap_panel(*docs)
+    assert panel["rows"][0]["values"] == [802 / 1200, 687 / 1200]
+    assert panel["rows"][-1]["values"] == [558 / 800, 469 / 800]
+    docs[1]["without_detected"]["arms"]["baseline"]["correct"] -= 1
+    with pytest.raises(ValueError):
+        report.overlap_panel(*docs)
