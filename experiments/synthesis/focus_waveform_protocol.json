@@ -1,0 +1,110 @@
+{
+  "bootstrap": {
+    "ci": 0.95,
+    "repetitions": 5000,
+    "seed": 67521,
+    "unit": "sentence_both_voices"
+  },
+  "code": {
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/synthesis_focus_native_run.py": "d8f0912360b0089943d204bb809ade84dc4c4a16de477bedfd5a2c62a218b386",
+    "scripts/synthesis_focus_native_study.py": "886a7a284ca0daa2a239a19e25b6b1c0b365b4868aa6d9044e30f0128dcfac6d",
+    "scripts/synthesis_focus_render.py": "54d058fcc81cd35503e7a6a0db96252ebe4e05f309fe427b1076a30b4e5ae240",
+    "scripts/synthesis_focus_score.py": "43ca0028ca609a54b1730a8713e8b3fc153831a00f6949e0dfe30b3517d97202",
+    "scripts/synthesis_focus_study.py": "49139635df681da2889c4da371db326baa50cc924417c80f1fd9361a286e5019",
+    "scripts/synthesis_focus_waveform.py": "9053eba0fd98fbe015574f1d906a827b10af514bf3570c09acfb53782d8a5654",
+    "scripts/synthesis_focus_waveform_study.py": "885e7033cc7583f2b0f4e12d48f2182b2264d01c36a8c6ed67bdc08b0985553a",
+    "src/adaptive_s2s/textutil.py": "62b0b7f656bf61dae04dcb89425277ad4e200e8884240134ed2a09cc34ecc8b9"
+  },
+  "development_check": "e11228a779f5ad2f682c1ed892dd3d9eda504c449ecc6466571854b3f663dee5",
+  "gate": {
+    "pitch_only_required_pairs": 4,
+    "pitch_only_total_pairs": 8,
+    "sham_false_localizations": 0
+  },
+  "human_judgments": 0,
+  "inputs": {
+    "cached_asr_index": "af4d41b9bc31e70939d73711fb8de6aa7bb1aa85713877d1cc9ae5242decaff0",
+    "development": "7a3b94498c9451414685327032a2741eb5469c2124399e34acbaeea3212bca2c",
+    "held": "fdb4af6ae5d68fb372241d5bbba5c0d362bd917c8a2a74184fb1527c12c87d6b",
+    "listener_replay": "7c8a1cb854661e319e7ca7c0919e611751e1f884be9181a7741aa6ebef7a59ff",
+    "original": "c9479cbadfb4f46ccf0206a19556ac4a7c90cf08c41891208865c994c6b93eb4",
+    "protocol": "79aee8c285a39ffbb376c96a5f2abdb22014e6e0b971014f0cb0ea767d026b83",
+    "selection": "4b8ee77d34100f78854cdee3ae4fb2bf4b472c301b24d70030dfef60336eb69e",
+    "table": "da2e9b3cf7dabf9db8f9a16b938c0094f4b82f970e9727b975164dd8856cb002"
+  },
+  "measurement": {
+    "abstentions": "failure",
+    "attenuation": 0.03,
+    "clock_validity": "approximate_not_manually_aligned",
+    "decision": "unique_max_over_measurable_words_with_both_alternatives_measured",
+    "diagnostics": {
+      "asr_failure": "independent_of_localization",
+      "clock_contrast": "original_q80_opposite_request_same_word_both_sides",
+      "clocks": [
+        "saved_whisper",
+        "fixed_neutral",
+        "per_render_source"
+      ],
+      "duration_ms": "reported_source_bounds_delta",
+      "empty_render_clock": "reuse_reference_only_if_pcm_identical",
+      "level": "whole_window_rms_db",
+      "minimum_db": 0.5,
+      "raw": {
+        "pitch_ceiling": 450,
+        "pitch_floor": 65,
+        "time_step": 0.01
+      },
+      "relative_db": "target_minus_median_other_delta",
+      "run": "midpoint_of_unique_longest_contiguous_lift_at_least_three_frames_before_reading_any_clock",
+      "shifts_samples": [
+        -600,
+        600
+      ],
+      "voiced_and_rms_clock": "fixed_neutral",
+      "voiced_ms": "frame_count_delta"
+    },
+    "estimator": "gaussian_lowpass_then_praat_raw_autocorrelation",
+    "min_frames": 3,
+    "minimum_st": 0.75,
+    "pair_success": "requested_index_wins_in_both_separate_renders",
+    "rate_hz": 24000,
+    "reference": "original_pcm_with_both_identical_zero_control_clocks",
+    "settings": {
+      "max_number_of_candidates": 15,
+      "octave_cost": 0.055,
+      "octave_jump_cost": 0.35,
+      "pitch_ceiling": 800,
+      "pitch_floor": 50,
+      "silence_threshold": 0.09,
+      "time_step": 0.01,
+      "very_accurate": false,
+      "voiced_unvoiced_cost": 0.14,
+      "voicing_threshold": 0.5
+    },
+    "shared": "nearest_frame_within_half_step_voiced_in_both",
+    "speaker_and_speed": "matched_within_pair",
+    "tie_st": 1e-06,
+    "time_base": "fixed_neutral_intervals_no_treatment_warp",
+    "unit": "zero_based_word_occurrence",
+    "word": "median_framewise_12log2_edited_over_neutral"
+  },
+  "promotion": false,
+  "role": "secondary_on_previously_opened_panel",
+  "sources": {
+    "duration": "https://github.com/hexgrad/kokoro/blob/main/kokoro/model.py",
+    "emphasis": "https://www.isca-archive.org/interspeech_2022/seshadri22_interspeech.html",
+    "position": "https://doi.org/10.1016/j.wocn.2004.11.001",
+    "timestamps": "https://github.com/hexgrad/kokoro/blob/main/kokoro/pipeline.py",
+    "tracker": "https://www.fon.hum.uva.nl/praat/manual/pitch_analysis_by_filtered_autocorrelation.html",
+    "whisper": "https://github.com/openai/whisper/discussions/1855"
+  },
+  "version": 1,
+  "versions": {
+    "numpy": "2.5.5",
+    "praat": "6.1.38",
+    "praat-parselmouth": "0.4.7",
+    "rapidfuzz": "4.0.1",
+    "soundfile": "0.14.0"
+  }
+}
