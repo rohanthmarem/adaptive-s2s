@@ -4,7 +4,7 @@ import io
 import json
 import re
 from dataclasses import dataclass
-from itertools import groupby
+from itertools import chain, groupby
 from pathlib import Path
 
 import numpy as np
@@ -53,16 +53,34 @@ def cpu_session(path):
     return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
+def container_audio(data):
+    import av
+
+    with av.open(io.BytesIO(data), mode="r") as source:
+        if len(source.streams.audio) != 1:
+            raise ValueError("Expected one speech track")
+        stream = source.streams.audio[0]
+        stream.codec_context.thread_count = 1
+        convert = av.AudioResampler(format="fltp", layout="mono", rate=RATE, threads=1)
+        frames = chain(source.decode(stream), [None])
+        samples = [part.to_ndarray().reshape(-1) for frame in frames for part in convert.resample(frame)]
+    return np.concatenate(samples)
+
+
 def waveform(data):
     import soundfile as sf
     import soxr
 
     if not data:
         raise ValueError("Expected a nonempty audio payload")
-    wave, rate = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
-    wave = wave.mean(axis=1)
-    if rate != RATE:
-        wave = soxr.resample(wave, rate, RATE)
+    try:
+        wave, rate = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+    except sf.LibsndfileError:
+        wave = container_audio(data)
+    else:
+        wave = wave.mean(axis=1)
+        if rate != RATE:
+            wave = soxr.resample(wave, rate, RATE)
     if len(wave) < 1600 or not np.isfinite(wave).all() or not np.any(wave):
         raise ValueError("Unusable audio")
     return wave

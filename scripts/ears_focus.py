@@ -26,7 +26,7 @@ DEPENDENCIES = (
     "delivery_model", "delivery_words", "note_codec", "speaker_change", "streaming_affect", "tick_alignment",
     "types", "word_focus",
 )
-PACKAGES = ("numpy", "onnxruntime", "torch", "soundfile", "soxr", "pyarrow", "tokenizers", "praat-parselmouth")
+PACKAGES = ("numpy", "onnxruntime", "torch", "soundfile", "soxr", "av", "pyarrow", "tokenizers", "praat-parselmouth")
 
 
 def plan(rows):
@@ -48,7 +48,7 @@ def plan(rows):
         "assets": WEIGHTS,
         "asr": "wav2vec2_base_960h_int8_greedy_16khz_unguided",
         "clock": "greedy_ctc_runs_20ms_midpoint_capped_60ms",
-        "alignment_variant": "tick_primary_gamma232_ami_ctc",
+        "alignment_variants": {"gamma232_ami_ctc": ["tick_primary", "tick_matched_timing"]},
         "word_evidence": {
             "primary": {"gamma": .55, "acoustic": .45},
             "matched_timing": {"timing": .55, "acoustic": .45},
@@ -60,12 +60,13 @@ def plan(rows):
             "lexical": "recognized_tokens_no_times_or_punctuation",
             "lookahead_ms": 160,
             "padding": "complete_last_80ms_tick_then_two_silent_ticks",
+            "comparison": {"relative_to_competitors": .68, "matched_non_target_words": .32},
         },
         "semantics": "alternative_question_overlap_wh_roles_and_minilm_for_correction_only",
         "terminal": {
             "baseline": "final_voiced_median_minus_prior",
             "primary": "final_register_rise_recoil_trend",
-            "hold_primary_fixed": ["gamma", "timing", "matched_timing", "acoustic", "tick_primary"],
+            "hold_primary_fixed": ["gamma", "timing", "matched_timing", "acoustic", "tick_primary", "tick_matched_timing"],
             "energy": "final_active_level_minus_median",
         },
         "silent": "seeded_uniform_option",
@@ -166,6 +167,7 @@ def project(query, raw, model, clock, previous):
             continue
         clip["tick_spans"] = spans
         clip["tick_gamma"] = clock.attempt("tick_gamma", model.codes, model.head, hidden, words, spans) or []
+        clip["tick_timing"] = clock.attempt("tick_timing", model.codes, model.timing, hidden, words, spans) or []
         if "trace" in source:
             trace = Trace.load(source["trace"])
             measures = clock.attempt("tick_features", trace.words, words, spans)

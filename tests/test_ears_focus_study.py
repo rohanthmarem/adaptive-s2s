@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from scripts import ears_focus as study
+from scripts import ears_focus_data as data
 from scripts.ears_focus_data import Prompt, digest, immutable
 from scripts.ears_focus_decode import ROLES
 from scripts.ears_focus_guard import Sample, limits
@@ -122,3 +123,30 @@ def test_live_guards_are_stricter_at_launch_and_include_system_swapouts():
         ({"used_swap_mib": 116.5}, "swap_growth"), ({"swapouts": 91}, "swap_growth"),
     ):
         assert limits(replace(interactive, **change), state, 100.) == reason
+
+
+def test_real_arrow_nested_projection_never_exposes_paths_or_extra_fields(tmp_path, monkeypatch):
+    pa = pytest.importorskip("pyarrow")
+    parquet = pytest.importorskip("pyarrow.parquet")
+    row = {"context": [{"role": "user", "text": "not a transcript", "audio": "audio_1"}],
+           "question": "Which part?", "task_type": "emphasis_clip", "options": ["First", "Second", "Neither"],
+           "audio_1": {"bytes": b"placeholder", "path": "discard"}, "audio_2": {"bytes": None, "path": "discard"},
+           "unrelated": "discard"}
+    other = row | {"task_type": "other", "audio_1": {"bytes": b"outside the scope", "path": "discard"}}
+    path = tmp_path / "compare_delivery.parquet"
+    table = pa.Table.from_pylist([row] * 200 + [other] * 200)
+    parquet.write_table(table, path, row_group_size=100)
+    size, etag = path.stat().st_size, digest(path)
+    path.with_suffix(".receipt").write_text(f'x-linked-size: {size}\nx-linked-etag: "{etag}"\n')
+    monkeypatch.setattr(data, "ROOT", tmp_path)
+    monkeypatch.setitem(data.SOURCES, "compare_delivery", (size, etag))
+    rows = list(data.projected("compare_delivery"))
+    assert len(rows) == 200
+    for index, metadata in rows:
+        assert set(metadata) == {"question", "options", "task_type", "context"}
+        assert data.Prompt.from_row("compare_delivery", index, metadata).context == ""
+    for _, raw in data.projected("compare_delivery", audio=True):
+        assert raw == {"audio_1": {"bytes": b"placeholder"}, "audio_2": {"bytes": None}}
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        list(data.projected("compare_delivery"))

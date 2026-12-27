@@ -4,6 +4,7 @@ import random
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -23,7 +24,7 @@ from scripts.ears_focus_language import (
 
 ROLES = (
     "primary", "baseline", "silent", "shuffled", "lexical", "energy", "acoustic",
-    "gamma", "timing", "matched_timing", "tick_primary", "shifted",
+    "gamma", "timing", "matched_timing", "tick_primary", "tick_matched_timing", "shifted",
 )
 SEED = 12271035
 
@@ -57,12 +58,13 @@ def views(clip):
     result = {"lexical": lexical_scores(words)} if words else {}
     for key, values in clip.get("acoustic", {}).items():
         result[key] = np.asarray(values, dtype=float)
-    for key, blend in (("gamma", "primary"), ("timing", "matched_timing"), ("tick_gamma", "tick_primary")):
+    for key, blend in (("gamma", "primary"), ("timing", "matched_timing"),
+                       ("tick_gamma", "tick_primary"), ("tick_timing", "tick_matched_timing")):
         cue = normalized_codes(clip.get(key, []))
         if cue is None:
             continue
         result[key] = cue
-        support = clip.get("tick_acoustic") if key == "tick_gamma" else result.get("acoustic")
+        support = clip.get("tick_acoustic") if key.startswith("tick_") else result.get("acoustic")
         if support is not None:
             result[blend] = .55 * cue + .45 * np.asarray(support)
     if any(v.shape != (len(words),) or not np.isfinite(v).all() for v in result.values()):
@@ -80,9 +82,24 @@ def relative(scores, span):
     return float(.55 * (target - other.mean()) + .45 * gap), float(gap)
 
 
-def compare(differences):
+def comparison_anchors(words, spans):
+    remainder = [[(word, i) for i, word in enumerate(part) if not a <= i < b]
+                 for part, (a, b, _) in zip(words, spans, strict=True)]
+    sequences = [[word for word, _ in row] for row in remainder]
+    direct = SequenceMatcher(None, *sequences, autojunk=False).get_matching_blocks()
+    reverse = SequenceMatcher(None, *sequences[::-1], autojunk=False).get_matching_blocks()
+    pairs = {(a + i, b + i) for a, b, n in direct for i in range(n)}
+    pairs.intersection_update((a + i, b + i) for b, a, n in reverse for i in range(n))
+    return [(remainder[0][i][1], remainder[1][j][1]) for i, j in sorted(pairs)]
+
+
+def compare(differences, anchors, scores, spans):
     (left, gap1), (right, gap2) = differences
     delta = left - right
+    if len(anchors) >= 2:
+        background = [scores[0][i] - scores[1][j] for i, j in anchors]
+        peaks = [v[a:b].max() for v, (a, b, _) in zip(scores, spans, strict=True)]
+        delta = .68 * delta + .32 * (peaks[0] - peaks[1] - np.median(background))
     same_peak = min(gap1, gap2) > .25
     both_background = max(gap1, gap2) < -.65
     margin = .95 if both_background or same_peak else .48
@@ -135,6 +152,7 @@ class Decoder:
                     self.spans[i] = recover_span(self.words[1 - i], self.words[i], self.spans[1 - i])
             if not all(self.spans):
                 return "target_not_located"
+            self.anchors = comparison_anchors(self.words, self.spans)
             self.mapping = [clip_slot(option) for option in q.options]
             if set(self.mapping) != {0, 1, 2}:
                 return "unmapped_options"
@@ -201,7 +219,8 @@ class Decoder:
             differences = [relative(v, span) for v, span in zip(values, self.spans, strict=True)]
             if None in differences:
                 return self.fallback("no_comparator")
-            selected = compare(differences)
+            anchors = self.anchors if role not in {"baseline", "energy", "lexical"} else ()
+            selected = compare(differences, anchors, values, self.spans)
             polarity = re.sub(r'["“][^"”]+["”]', "", q.question.casefold())
             if selected and re.search(r"\b(less|weaker|plainly|lighter)\b", polarity):
                 selected = 3 - selected

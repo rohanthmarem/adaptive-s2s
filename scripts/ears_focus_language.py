@@ -14,7 +14,7 @@ are is were was have has had been be being do does did can could would should mi
 it its that's it's this that these those there here me i i'm i'd my your his her our their you we they he she
 """.split())
 TIME = set("""
-am pm noon midnight o'clock oclock morning afternoon evening tonight tonight night midday breakfast lunch
+am pm noon midnight o'clock oclock morning afternoon evening tonight night midday breakfast lunch
 """.split())
 DAYS = set("""
 monday tuesday wednesday thursday friday saturday sunday today yesterday tomorrow week weekend month
@@ -95,13 +95,15 @@ def recover_span(first, second, span):
 
 
 def clip_slot(option):
-    text = option.lower()
+    text = re.sub(r'["“][^"”]+["”]', "", option.lower())
     if re.search(r"\b(neither|same|equal|both|tie)\b", text):
         return 0
-    if re.search(r"\b(first|before|one|1)\b", text):
+    if re.search(r"\b(first|before|1)\b", text):
         return 1
-    if re.search(r"\b(second|after|two|2)\b", text):
+    if re.search(r"\b(second|after|2)\b", text):
         return 2
+    if match := re.search(r"\b(one|two)\b", text):
+        return 1 if match[1] == "one" else 2
     return None
 
 
@@ -111,7 +113,7 @@ def positive(query):
         first = re.search(r"\b(asking|question|query|checking|statement|stating|confirmation|confirming)\b", question)
         return first and first[1] in {"asking", "question", "query", "checking"}
     if query.task == "list_finished":
-        return bool(re.search(r"\b(still to come|partway|pausing|continuing)\b", question))
+        return bool(re.search(r"\b(still to come|partway|pausing|continuing|(?<!no )more digits)\b", question))
     if query.task == "focus_fit_context":
         return not re.search(r"\b(doesn't|does not|different|wrong|unrelated|mismatch)\b", question)
     raise ValueError("Unexpected binary question")

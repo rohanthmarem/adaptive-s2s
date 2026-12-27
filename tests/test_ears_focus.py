@@ -5,7 +5,7 @@ import pytest
 
 from scripts import ears_focus_data as data
 from scripts.ears_focus_audio import Trace, greedy_words, pause_cut
-from scripts.ears_focus_decode import ROLES, Decoder, derange
+from scripts.ears_focus_decode import ROLES, Decoder, comparison_anchors, derange
 from scripts.ears_focus_language import locate, recover_span, tokens
 
 
@@ -22,7 +22,7 @@ def clip(words, stressed, clock=None, gamma=None):
 
     return {"words": words, "acoustic": dict.fromkeys(("baseline", "energy", "acoustic"), strengths),
             "gamma": codes(stressed if gamma is None else gamma), "timing": codes(clock),
-            "tick_gamma": codes(stressed), "tick_acoustic": strengths}
+            "tick_gamma": codes(stressed), "tick_timing": codes(clock), "tick_acoustic": strengths}
 
 
 def test_metadata_excludes_user_description():
@@ -153,6 +153,7 @@ def test_substitution_retains_the_same_acoustic_component():
     values = [clip(("bring", "red", "tea"), 0, clock=1, gamma=2)]
     decoder = Decoder(q, values)
     assert [decoder.predict(role).index for role in ("primary", "matched_timing", "baseline")] == [2, 1, 0]
+    assert [decoder.predict(role).index for role in ("tick_primary", "tick_matched_timing")] == [0, 1]
     assert decoder.predict("shifted").index != decoder.predict("primary").index
     assert decoder.predict("silent").fallback == "silent"
 
@@ -193,3 +194,56 @@ def test_derangement_is_reproducible_without_borrowing_other_subtasks():
     assert donors == derange(rows)
     assert set(donors) == set(donors.values())
     assert all(a != b and a[1] % 3 == b[1] % 3 for a, b in donors.items())
+
+
+def test_comparison_uses_only_mutual_non_target_correspondences():
+    parts = (("she", "wants", "more", "blue", "and", "blue"),
+             ("she", "wants", "the", "blue", "and", "blue"))
+    spans = ((3, 4, 1.), (3, 4, 1.))
+    pairs = comparison_anchors(parts, spans)
+    assert pairs == [(0, 0), (1, 1), (4, 4), (5, 5)]
+    assert [(j, i) for i, j in pairs] == comparison_anchors(parts[::-1], spans[::-1])
+
+
+def test_changing_the_delivery_cannot_change_the_lexical_or_silent_control():
+    text = ("its", "eight", "today")
+    q = ask("stressed_word", options=('"eight"', '"today"'))
+    a, b = (Decoder(q, [clip(text, i)]) for i in (1, 2))
+    for role in ("silent", "lexical"):
+        assert a.predict(role) == b.predict(role)
+    for role in ("primary", "gamma", "baseline", "energy", "tick_primary"):
+        assert a.predict(role).index != b.predict(role).index
+
+
+def test_a_quoted_comparative_does_not_flip_the_question():
+    parts = [clip(("we", "want", "less"), i) for i in (2, 1)]
+    q = ask("emphasis_clip", 'Which clip stresses "less" more?',
+            ("The second one", "About the same", "Clip one"))
+    assert Decoder(q, parts).predict("primary").index == 2
+
+
+def test_neutral_completion_wording_and_continuation_have_opposite_polarity():
+    continuation = [{"ending": {"continuation": 2.}}]
+    for body, expected in (("Has the caller finished, with no more digits to come?", 0),
+                           ("Are more digits to come?", 1), ("Are they pausing partway?", 1)):
+        q = ask("list_finished", body)
+        assert Decoder(q, continuation).predict("primary").index == expected
+
+
+def test_unvoiced_ending_falls_back_for_pitch_while_preserving_energy():
+    n = 40
+    trace = Trace(np.arange(n) / 100, np.zeros(n), np.linspace(-30., -20., n))
+    q = ask("query_or_confirm", "Is this a query?")
+    decoder = Decoder(q, [{"ending": trace.endings()}])
+    assert decoder.predict("primary").fallback == "no_terminal_contour"
+    assert decoder.predict("baseline").fallback == "no_terminal_contour"
+    assert decoder.predict("energy").index == 1
+
+
+def test_lexical_only_binding_is_invariant_to_speaker_and_word_cue_scale():
+    words = ("send", "three", "today")
+    a, b = (clip(words, i) for i in (1, 2))
+    q = ask("focus_fit", options=("How many should I send today?", "When should I send three?"))
+    pred = [Decoder(q, [c]) for c in (a, b)]
+    assert pred[0].predict("lexical") == pred[1].predict("lexical")
+    assert [d.predict("primary").index for d in pred] == [0, 1]
