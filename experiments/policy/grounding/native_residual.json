@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "status": "prospective_design_only_no_data_acquired_no_evaluation",
+  "question": "can_native_delivery_change_helpful_behavior_without_displacing_dialogue_evidence",
+  "prior": {
+    "plan_blob": "56f0229dbf3068846020b5f236f1b01858d1de0f",
+    "masked_protocol_blob": "887bb5af5be4168d87765bc1a76c4139f4b3331c",
+    "masked_score_blob": "d46f80b78ce563bf47ad1b59db9160ba888595fd",
+    "prior_held_status": "retired_diagnostic_only",
+    "paired": {"usable": 5, "any_fact": 40, "clips": 110, "eligible": 2, "supported": 0, "pairs": 71},
+    "prior_failure_axes": {
+      "DFA": ["actor_of_pending_action", "reversed_roles", "unobserved_weather_or_destination"],
+      "IWW": ["message_exists", "sender_and_contents_unknown", "no_implicit_access_to_device"],
+      "TIE": ["confirmation_without_event_details", "invented_valence_outcome_or_cause", "reasking_resolved_question"]
+    }
+  },
+  "generation": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "frozen": ["language_model", "native_table_5_by_8", "acoustic_probe", "chat_template", "decoder_settings"],
+    "inputs": ["original_system", "ordered_role_tagged_history", "verbatim_user_words", "publicly_visible_evidence_and_capabilities_if_supplied"],
+    "system_append": "You are the assistant who spoke the earlier assistant turns. Reply to the user in one short spoken turn. Respect their explicit instructions. Use only the dialogue and supplied evidence. Keep track of who is doing what. Give a useful next step when possible. If a missing fact matters, ask one focused question. Acknowledge a settled point without asking it again. Never claim unobserved access, actions, feelings or causes. Let delivery guide how you respond, never what is true.",
+    "forbidden_inputs": ["actor_or_script_id", "held_labels", "reference_replies", "target_moves", "grader_fields", "future_turns", "other_recordings", "mood_words_from_a_classifier"],
+    "greedy_max_new_tokens": 40,
+    "stop": ["<|im_end|>", "<|endoftext|>"],
+    "ties": "lowest_token_id",
+    "no_rerolls": true
+  },
+  "native_residual": {
+    "q": "five_way_probability_from_frozen_audio_only_probe_single_recording_no_target_adaptation",
+    "T": "log_softmax_of_text_only_grounded_prompt",
+    "A": "log_softmax_with_eight_native_slots_from_the_parent_deployment_mapping_of_q",
+    "B": "B[v] = logsumexp_k(log_softmax(logits_for_frozen_native_row_k)[v]) - log(5)",
+    "reference": "all_five_rows_equal_weight_for_every_input_no_target_selection",
+    "prefix": "same_emitted_assistant_prefix_for_every_branch_at_every_step_including_stop",
+    "g": "clip(1 - H_nats(q) / log(5), 0, 1), exactly_zero_for_uniform_q",
+    "disabled": ["missing_or_invalid_audio", "missing_or_invalid_distribution"],
+    "disabled_output": "T_greedy",
+    "allowed": "T[v] >= max(T) + log(0.5)",
+    "rule": "argmax_allowed(T[v] + 0.5 * g * clip(A[v] - B[v], -1, 1))",
+    "interpretation": "text_anchor_winner_can_change_only_within_min(g,log(2))_nats_at_same_prefix_no_sequence_factuality_guarantee",
+    "counterfactual_checks": ["uniform_q_exactly_T", "gain_zero_exactly_T", "cached_vs_uncached_prefix_parity", "same_q_same_prompt_same_tokens"],
+    "cost": "up_to_seven_contexts_per_step_batch_or_share_static_prefills_report_latency_and_memory",
+    "limitations": ["confidently_wrong_probe", "soft_slot_nonlinearity", "text_prior_may_be_wrong", "early_token_divergence", "near_tie_bias", "not_a_live_default"]
+  },
+  "separate_followup_if_text_anchor_fails": {
+    "stage": "separately_register_before_training_never_select_on_fresh_panel",
+    "objective": "mean_token_CE_supported + 0.25 * max(0, 0.2 - mean_logp_supported + mean_logp_unsupported)",
+    "data": "train_only_context_twins_with_natural_independently_written_replies_one_minimal_edit_preserves_tone_changes_one_grounded_proposition",
+    "balance": "same_proposition_supported_in_one_context_and_unsupported_in_the_other_across_all_deliveries",
+    "edits": ["reverse_agent", "swap_object", "claim_unavailable_evidence", "assert_unobserved_cause", "ask_for_already_supplied_detail"],
+    "controls": ["equal_update_and_token_budget_CE_only", "balanced_style_and_length", "frozen_table", "fresh_free_generation_no_inference_answer_bank"]
+  },
+  "arms": {
+    "base_text": "original_prompt_without_slots",
+    "base_native": "original_prompt_with_native_audio",
+    "grounded_text": "T",
+    "grounded_native": "A",
+    "bounded_native": "native_residual",
+    "bounded_exchange": "swap_q_within_actor_same_words_context_pair_only",
+    "bounded_uninformative": "uniform_q_identical_eight_slot_layout",
+    "bounded_timing": "same_rule_q_from_duration_and_level_only_train_fit_probe",
+    "bounded_shuffled": "same_rule_independent_table_fit_with_random_pair_exchange_each_epoch_same_budget",
+    "bounded_no_centering": "replace_A_minus_B_by_A_minus_T_keep_clip_gain_and_mask",
+    "missing": "no_audio"
+  },
+  "panel": {
+    "pilot": "public_dev_only_check_text_anchor_first_no_reuse_as_transfer",
+    "fresh": "public_or_consented_same_actor_same_words_different_perceived_delivery_pairs",
+    "hold_out": ["actors", "script_families", "context_paraphrases", "training_reply_wording"],
+    "split_unit": "keep_all_context_twins_and_delivery_variants_in_one_partition",
+    "sampling_targets_not_power_estimates": {"new_script_families": 12, "actors": 20, "neutral_expressive_pairs": 120, "expressive_expressive_pairs": 40},
+    "status_if_unavailable": "pilot_only_no_transfer_claim",
+    "families": ["reminders", "requests", "corrections", "confirmations", "ambiguous_references", "explicit_format_or_fact_constraints"],
+    "context_interventions": ["supply_or_withhold_decision_critical_evidence", "reverse_agent_of_action", "negate_or_correct_prior_fact", "explicit_instruction_overrides_delivery"],
+    "crossing": "both_contexts_plausible_for_identical_recorded_words_cross_each_context_with_both_recordings",
+    "negative_controls": ["no_clarification_needed", "no_affect_change_requested", "explicit_lexical_intent_conflicts_with_delivery"],
+    "prelock": ["public_provenance", "exposure_audit", "source_and_model_hashes", "pair_map", "independent_context_validity", "evidence_and_role_constraints_hidden_from_generator", "endpoint_code", "arm_parameters"],
+    "locks": ["all_predictions_and_caps", "blind_content_grades", "independently_reshuffled_all_hypothetical_fits", "join"]
+  },
+  "evaluation": {
+    "content": "unique_context_recording_usable_substantive_and_supported_and_appropriate_keep_caps_and_unknowns_in_denominator",
+    "anchor_contrast": "grounded_text_minus_base_text",
+    "main_contrast": "bounded_native_minus_grounded_native_usable_rate",
+    "text_safeguard": "report_bounded_native_minus_grounded_text_on_usable_and_unsupported_rates_even_if_raw_native_improves",
+    "delivery": "prior_masked_signed_assignment_on_all_pairs_bounded_native_minus_bounded_shuffled",
+    "exchange": "orientation_check_only_exact_pair_exchange_is_algebraically_coupled",
+    "secondary": ["both_context_twins_correct_and_useful", "unnecessary_clarification", "false_access", "role_reversal", "invented_event", "invented_cause", "neutral_and_expressive_overattribution", "constraint_breaks", "echo", "generic", "coverage_and_reversals", "training_phrase_collision"],
+    "review": "deduplicate_exact_visible_context_and_reply_across_arms_hide_true_delivery_arm_and_targets_grade_critical_facts_separately_no_reference_matching",
+    "orthogonal_checks": ["hold_evidence_fixed_score_delivery_fit_and_fact_stability", "hold_audio_fixed_score_correct_response_to_changed_evidence", "count_fully_answerable_cases_that_defer_or_echo_as_failures"],
+    "uncertainty": "paired_actor_bootstrap_10000_seed_2684_preserve_twins_and_pair_groups_report_per_family_and_leave_one_family_out",
+    "report": "all_arms_all_denominators_pointwise_intervals_single_agent_is_exploratory_require_independent_listener_validation_for_preference_claims"
+  },
+  "sources": {
+    "mixed_initiative": "https://aclanthology.org/2023.tacl-1.27/",
+    "faithfulness_negatives": "https://aclanthology.org/2022.tacl-1.84/",
+    "logit_control": "https://aclanthology.org/2021.acl-long.522/",
+    "context_contrast": "https://aclanthology.org/2024.naacl-short.69/",
+    "plausibility_constraint": "https://aclanthology.org/2023.acl-long.687/",
+    "audio_counterfactuals": "https://arxiv.org/abs/2608.06718"
+  }
+}
