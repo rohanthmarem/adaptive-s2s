@@ -15,6 +15,7 @@
     "gamma18_live",
     "gamma18_fresh",
     "gamma18_bounded",
+    "gamma18_soft",
     "gamma19_live",
     "gamma19_fresh"
   ],
@@ -29,6 +30,7 @@
     "bounded": "orphan_wait_gets_one_additional_existing_1600ms_horizon_then_release_if_still_quiet",
     "fault": "eligible_callback_without_score_still_falls_back_at_3040ms_in_both_rules",
     "unresolved": "one_nonspoken_review_notification_at_3040ms_with_last_voice_offset_retained_counted_as_no_release_no_automatic_reply",
+    "soft": "only_for_unqualified_fallback_wait_for_95_packets_since_last_VAD_at_or_above_existing_sustain_threshold_bounded_at_145_after_last_voice",
     "taker": "no_agent_activity_transcription_or_audio_synthesis_in_replay",
     "action": "abstention_keeps_listening_never_drops_words_or_claims_a_user_finished"
   },
@@ -96,8 +98,15 @@
     "scripts/reasoning_gap_rearm_data.py",
     "scripts/reasoning_gap_rearm_score.py",
     "scripts/reasoning_gap_rearm_guard.py",
-    "tests/test_reasoning_gap_rearm.py"
+    "tests/test_reasoning_gap_rearm.py",
+    "scripts/reasoning_gap_rearm_reference.py"
   ],
+  "pre_replay_addendum": {
+    "utc": "2026-12-27T11:30:30Z",
+    "original_commit": "868d5331a6bc646a2158c1ab78147c5447a8ed89",
+    "scope": "secondary_pre_outcome_control_no_change_to_primary_or_admission",
+    "rationale": "test_if_lesser_activity_between_sustain_and_reonset_thresholds_can_inform_the_orphan_timeout_with_the_same_upper_bound_as_the_extra_wait"
+  },
   "guard": {
     "threads": 1,
     "minimum_available_gb": 8.2,
