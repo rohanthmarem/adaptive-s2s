@@ -42,3 +42,52 @@ def test_logits_in_the_released_order_and_count_empty_outputs():
     model = SimpleNamespace(run=run)
     assert words.sentiment(model, token, "yup") == pytest.approx(2.5)
     assert words.sentiment(None, None, "  ") == 0
+
+
+def test_ordered_word_control_refuses_unknown_tensors_and_tampering(tmp_path):
+    from scripts import run_v6_slue_words as run
+
+    task = {
+        "job": "a" * 32,
+        "batches": [{"ids": "x", "length": 2}, {"ids": "y", "length": 1}],
+    }
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps(task))
+    for i, batch in enumerate(task["batches"]):
+        words.transcribe_part(
+            tmp_path / f"part_{i:03}.json", batch, range(batch["length"]), str
+        )
+    result = tmp_path / "scores.npy"
+    np.save(result, np.array([1.0, -1.0, 2.0]))
+    receipt = tmp_path / "complete.json"
+    receipt.write_text(
+        json.dumps(
+            {
+                "request": words.digest(request),
+                "scores": words.digest(result),
+                "words": words.stamp({}, ["0", "1", "0"]),
+                "job": task["job"],
+            }
+        )
+    )
+    raw, scores, _ = run.validated(tmp_path, task)
+    assert raw == ["0", "1", "0"]
+    np.testing.assert_array_equal(scores, [1, -1, 2])
+    with pytest.raises(ValueError):
+        run.validated(tmp_path, task | {"job": "b" * 32})
+    np.save(result, np.array([3.0, -1.0, 2.0]))
+    with pytest.raises(ValueError):
+        run.validated(tmp_path, task)
+
+
+def test_model_control_uses_the_same_parameters_on_cpu_and_accelerator():
+    model = SimpleNamespace(
+        transcribe=lambda wave, **kw: (
+            [
+                SimpleNamespace(text=" " + str(kw["beam_size"])),
+                SimpleNamespace(text=" ok"),
+            ],
+            None,
+        )
+    )
+    assert words.decode(model, None, words.data.CFG["asr"]) == "1 ok"

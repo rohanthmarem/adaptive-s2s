@@ -86,32 +86,40 @@ def shards():
         )
 
 
-def recognize(limit=None):
+def decode(engine, wave, cfg):
+    tokens, _ = engine.transcribe(
+        wave,
+        language=cfg["language"],
+        beam_size=cfg["beam"],
+        temperature=cfg["temperature"],
+        condition_on_previous_text=cfg["prior"],
+        vad_filter=cfg["vad"],
+    )
+    return "".join(t.text for t in tokens).strip()
+
+
+def whisper(device):
     from faster_whisper import WhisperModel
 
     cfg = verify(ASR, "asr")
+    return WhisperModel(
+        str(ASR),
+        device=device,
+        compute_type=cfg["compute"],
+        cpu_threads=1,
+        num_workers=1,
+        local_files_only=True,
+    )
+
+
+def recognize(limit=None):
     engine = None
 
     def predict(wave):
         nonlocal engine
         if engine is None:
-            engine = WhisperModel(
-                str(ASR),
-                device="cpu",
-                compute_type=cfg["compute"],
-                cpu_threads=1,
-                num_workers=1,
-                local_files_only=True,
-            )
-        tokens, _ = engine.transcribe(
-            wave,
-            language=cfg["language"],
-            beam_size=cfg["beam"],
-            temperature=cfg["temperature"],
-            condition_on_previous_text=cfg["prior"],
-            vad_filter=cfg["vad"],
-        )
-        return "".join(t.text for t in tokens).strip()
+            engine = whisper("cpu")
+        return decode(engine, wave, data.CFG["asr"])
 
     completed = 0
     pending = 0
@@ -159,7 +167,7 @@ def identity(texts):
     }
 
 
-def classify():
+def classify_texts(texts):
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
@@ -167,10 +175,6 @@ def classify():
     classes = json.loads((TEXT / "config.json").read_text())["id2label"]
     if classes != {"0": "negative", "1": "neutral", "2": "positive"}:
         raise ValueError("Unexpected sentiment classifier")
-    texts = load_text()
-    meta = identity(texts)
-    if cached(SENTIMENT, meta):
-        return
     opts = ort.SessionOptions()
     opts.inter_op_num_threads = opts.intra_op_num_threads = 1
     opts.enable_cpu_mem_arena = False
@@ -196,7 +200,14 @@ def classify():
     )
     if len(values) != data.CFG["clips"] or not values.std() > 0:
         raise ValueError("Empty or incomplete sentiment outputs")
-    save(SENTIMENT, meta, {"values": values})
+    return values
+
+
+def classify():
+    texts = load_text()
+    meta = identity(texts)
+    if not cached(SENTIMENT, meta):
+        save(SENTIMENT, meta, {"values": classify_texts(texts)})
 
 
 if __name__ == "__main__":
