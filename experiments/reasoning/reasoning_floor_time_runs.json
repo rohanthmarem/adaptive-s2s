@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "local": {
+    "platform": "Darwin 27.3.0 arm64",
+    "python": "3.12.13",
+    "dtype": "float32",
+    "blas_threads": 1,
+    "scheduling_nice": 19,
+    "neural_models": 0,
+    "gpu": false
+  },
+  "assets": {
+    "src": "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "timing": "forced_alignment",
+    "manual_version": "1.6.2",
+    "license": "CC BY 4.0",
+    "raw_features": "cached 42-channel causal Mix-Headset arrays at 20 ms per frame",
+    "raw_shared": false,
+    "cache": "out/reasoning_floor_time"
+  },
+  "commands": [
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time.reasoning_floor_time_guard inventory",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time.reasoning_floor_time_guard test",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time.reasoning_floor_time_guard fit",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time.reasoning_floor_time_guard score",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time_checks.reasoning_floor_time_check fit",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -m reasoning_floor_time_checks.reasoning_floor_time_check score"
+  ],
+  "frozen_start": "fafe8fe01fd0378e9fa19a86fb14d704dc3e7c54",
+  "pre_fit_code_changes": {
+    "9482dba0b1f4b8a2bdddec45ab0bffb135950e6b": "in_place_normalization_descending_feature_width_and_blocked_gradient_after_peak_memory_guard",
+    "46000de0cf3fc28570f24b2ea4a9ae16702cf342": "agreed_launch_and_live_limits",
+    "72c998edc8bac3942544396b9553dfbfc11f49dd": "hash_bound_restartable_training_cache"
+  },
+  "commits": {
+    "first_forecast": "bda4022cbb8b3dd2c8d8cadc50499ffea916d406",
+    "first_readout": "e04e7055660fead12866db9af41b36c64bb83a02",
+    "diagnostic_protocol": "2c5d867edb1706df4d47171001e961992490811a",
+    "diagnostic_forecast": "c6a2bccfff2dc0df35cc5025f072b77f3ec866e3",
+    "diagnostic_readout": "759dfbb08cdaef534d76c351e5c2786836f06477"
+  },
+  "prefix_policy": {
+    "class": "reasoning_floor_time.reasoning_floor_time_heads.Heads",
+    "parameters": "out/reasoning_floor_time/heads.npz",
+    "fields": [
+      "mixed_mean",
+      "mixed_scale",
+      "mixed_grid",
+      "mixed_weight",
+      "mixed_temp"
+    ],
+    "entry": "Heads.plan(prefix,task,strategy).start()",
+    "task": [
+      "role",
+      "continuation"
+    ],
+    "first_return": "listener.action",
+    "stream": "listener.advance(started)",
+    "observations": "one_bit_per_elapsed_20ms_interval_left_closed_right_open",
+    "actions": {
+      "null": "no_decision_yet",
+      "role": [
+        "passive",
+        "wait",
+        "recognize_assessment",
+        "defer"
+      ],
+      "continuation": [
+        "no_new_substantive_start",
+        "new_substantive_start",
+        "defer"
+      ]
+    },
+    "authority": "advisory_offline_only"
+  },
+  "current_plan_preconditions": [
+    "complete_trigger_word_and_offset",
+    "pre_offset_manual_diarization_and_lexicon",
+    "timely_target_speaker_activation_or_explicit_complete_interval_watermark_for_timed_plans"
+  ],
+  "data_boundaries": [
+    "original_seven_excluded",
+    "train_only",
+    "separate_development_teams",
+    "previous_scenario_aggregate_exposure",
+    "natural_continuation_not_human_policy",
+    "no_human_rating_or_live_asr",
+    "observed_20ms_steps_not_end_to_end_latency"
+  ],
+  "execution": {
+    "guard_wall_clock_seconds_exclude_preflight": 5,
+    "launch_only_deferrals_logged": false,
+    "failed_fit_peak_mib": 157.828125,
+    "failed_fit_peak_action": "guard_abort_before_forecast_join_then_workspace_reuse_and_blocking",
+    "registered_log": [
+      {
+        "stage": "inventory",
+        "initial": {
+          "available_gib": 8.138381958007812,
+          "free_mib": 1141,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 40.625,
+        "growth_mib": 0,
+        "minimum_gib": 8.138381958007812,
+        "minimum_swap_mib": 1141,
+        "max_pressure": 2,
+        "ok": true,
+        "wall_s": 1.0806,
+        "end_utc": "2026-12-27T02:22:22+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 6.9755096435546875,
+          "free_mib": 1245,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 52.046875,
+        "growth_mib": 0,
+        "minimum_gib": 6.364593505859375,
+        "minimum_swap_mib": 1245,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 1.54,
+        "end_utc": "2026-12-27T02:34:39+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 7.121337890625,
+          "free_mib": 1253,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 157.828125,
+        "growth_mib": 0,
+        "minimum_gib": 6.7077484130859375,
+        "minimum_swap_mib": 1253,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 7.3772,
+        "end_utc": "2026-12-27T02:35:01+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 7.2595672607421875,
+          "free_mib": 1269,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 62.796875,
+        "growth_mib": 0,
+        "minimum_gib": 6.488525390625,
+        "minimum_swap_mib": 1269,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 2.5824,
+        "end_utc": "2026-12-27T02:35:47+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 6.625091552734375,
+          "free_mib": 1277,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 78.5,
+        "growth_mib": 0,
+        "minimum_gib": 6.361358642578125,
+        "minimum_swap_mib": 1277,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 5.6724,
+        "end_utc": "2026-12-27T02:36:08+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "live_gib": 6.1,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 6.993499755859375,
+          "free_mib": 1301,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 68.375,
+        "growth_mib": 0,
+        "minimum_gib": 5.9782867431640625,
+        "minimum_swap_mib": 1301,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 4.1202,
+        "end_utc": "2026-12-27T02:36:44+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "live_gib": 6.1,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 6.8170928955078125,
+          "free_mib": 1325,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 99.859375,
+        "growth_mib": 0,
+        "minimum_gib": 6.047210693359375,
+        "minimum_swap_mib": 1325,
+        "max_pressure": 2,
+        "ok": false,
+        "wall_s": 7.1849,
+        "end_utc": "2026-12-27T02:38:28+00:00"
+      },
+      {
+        "stage": "fit",
+        "guard_gib": 6.5,
+        "live_gib": 6.1,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 7.213623046875,
+          "free_mib": 1325,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 115.8125,
+        "growth_mib": 0,
+        "minimum_gib": 6.2735595703125,
+        "minimum_swap_mib": 1325,
+        "max_pressure": 2,
+        "ok": true,
+        "wall_s": 15.711,
+        "end_utc": "2026-12-27T02:39:24+00:00"
+      },
+      {
+        "stage": "score",
+        "guard_gib": 6.5,
+        "live_gib": 6.1,
+        "guard_free_mib": 930,
+        "initial": {
+          "available_gib": 7.0632476806640625,
+          "free_mib": 1325,
+          "pressure": 2,
+          "swapouts": 44453499
+        },
+        "peak_mib": 112.78125,
+        "growth_mib": 0,
+        "minimum_gib": 6.3367919921875,
+        "minimum_swap_mib": 1325,
+        "max_pressure": 2,
+        "ok": true,
+        "wall_s": 5.0675,
+        "end_utc": "2026-12-27T02:39:47+00:00"
+      }
+    ],
+    "sensitivity_log": [
+      {
+        "stage": "fit",
+        "launch": {
+          "available_gib": 7.151336669921875,
+          "free_mib": 1528.875,
+          "pressure": 2,
+          "swapouts": 44542603
+        },
+        "free_gib": 6.5268707275390625,
+        "peak_mib": 118.171875,
+        "pressure": 2,
+        "swap_growth": 0,
+        "free_mib": 1528.875,
+        "ok": true,
+        "wall_s": 8.172,
+        "utc": "2026-12-27T02:51:14+00:00"
+      },
+      {
+        "stage": "score",
+        "launch": {
+          "available_gib": 7.0626373291015625,
+          "free_mib": 1528.875,
+          "pressure": 2,
+          "swapouts": 44542603
+        },
+        "free_gib": 6.766387939453125,
+        "peak_mib": 101.515625,
+        "pressure": 2,
+        "swap_growth": 0,
+        "free_mib": 1528.875,
+        "ok": true,
+        "wall_s": 5.4472,
+        "utc": "2026-12-27T02:51:38+00:00"
+      }
+    ]
+  },
+  "verification": {
+    "agentkit_verify": "executable_missing_exit_127",
+    "original_stream_matches": 75408,
+    "original_tests": 14,
+    "verified_source_entries": 24,
+    "independent_aggregate_checks": 459,
+    "independent_equivalent_activity_bins": 28819,
+    "independent_outcome_replay": "all_three_panels_match_original_frozen_hashes",
+    "live_asr_diarization_and_human_preferences": "not_evaluated",
+    "lint_command": "RAYON_NUM_THREADS=1 uvx --offline ruff check --no-cache scripts/reasoning_floor_time*/*.py tests/reasoning_floor_time*_test.py",
+    "targeted_tests": 24,
+    "lint": "ruff check and format --check",
+    "held_joins": "exact matched fresh inventory and earlier outcome digests"
+  },
+  "boundary_audit": {
+    "method": "Decimal_XML_per_channel_sorted_starts_binary_search_no_multispeaker_forward_loop",
+    "n_held_anchors": 16333,
+    "n_held_feedback": 13109,
+    "n_held_feedback_renewals_by_160ms": 5756,
+    "of_which_exactly_contiguous": 5754,
+    "strict_positive_gap_check": "skip_coincident_starts_then_find_next_later_word_or_vocal_even_if_a_subsequent_word_in_same_utterance"
+  },
+  "diagnostic_parameters": {
+    "selected_using": "scenario_calibration_only",
+    "selection_metric": "equal_team_mean_correct_minus_three_wrong_minus_0.02_per_160ms",
+    "outcome": "new_nonstarter_nonfeedback_word_start_in_[160,1200)_ms",
+    "act_trial": "AMI_first_word_role",
+    "speaker_continuation_trial": "all_admitted_feedback_from_AMI_natural_training_recordings",
+    "caveats": [
+      "post_readout_audit",
+      "shared_scenario_and_natural_evaluation_actors",
+      "no_automatic_speech_trigger",
+      "no_time_saved_credit_for_diarization_or_transcription"
+    ]
+  }
+}
