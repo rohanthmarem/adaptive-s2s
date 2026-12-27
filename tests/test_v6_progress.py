@@ -890,3 +890,29 @@ def test_paced_asr_plots_preserve_scheduled_and_lexical_clocks(report):
     data["systems"]["gamma_text"]["main"]["ms"]["ready"]["median"]+=.01
     with pytest.raises(ValueError):
         report.asr_panels(data, "ami")
+
+
+
+def test_ears_keeps_failed_targets_and_checks_paired_counts(report):
+    base=Path("experiments/ears")
+    data=json.loads((base/"delivery_results.json").read_bytes())
+    plan=json.loads((base/"plan.json").read_bytes())
+    panels={v["id"]: v for v in report.delivery_panels(data,plan)}
+    assert panels["ears_all"]["rows"][0]["values"] == [802/1200]
+    assert panels["ears_delta"]["rows"][0]["values"] == pytest.approx([115/1200])
+    assert panels["ears_tasks"]["rows"][0]["values"][1] == 122/200
+    data["all"]["primary_minus"]["baseline"]["lost"]-=1
+    with pytest.raises(ValueError,match="ledger"):
+        report.delivery_panels(data,plan)
+
+
+def test_multilingual_checks_pooled_seeds_and_group_coverage(report):
+    plan=report.read("multilingual_plan")
+    doc=report.read("multilingual_parents")["corpora"]
+    values={v["id"]:v for v in report.language_panels(doc,plan)}
+    assert set(values)=={"language_de","language_ur","language_de_paper","language_ur_paper","language_transfer"}
+    assert len(values["language_de"]["rows"])==6
+    scores=doc["emodb"]["speaker"]["models"]["v5"]
+    scores["speakers"]-=1
+    with pytest.raises(ValueError,match="support"):
+        report.language_panels(doc,plan)

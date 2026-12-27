@@ -135,5 +135,12 @@
   "ami_asr_time": "On 99 AMI clips of 4 to 10 seconds, ready time covers flush and alignment from last word or the 160 ms cutoff, at 201 ms versus 382 for default. Excludes reply and synthesis.",
   "ami_asr_accuracy": "Scored on 1612 words and 88 fillers, with timing within 80 ms on both bounds. Gamma232 pretraining saw this audio, and the timestamp head saw these speakers on other intervals.",
   "ami_asr_brief": "Measured on a separate set of 20 short AMI clips totaling 32 words, reporting word errors and exact transcript matches. One empty streaming transcript is retained in the results.",
-  "ami_asr_cost": "Aggregated over 119 clips and 608 seconds of audio, summing CPU seconds across all threads including work during speech. Streaming uses 579 CPU seconds versus 206 for default."
+  "ami_asr_cost": "Aggregated over 119 clips and 608 seconds of audio, summing CPU seconds across all threads including work during speech. Streaming uses 579 CPU seconds versus 206 for default.",
+  "ears_all": "On 1200 official EARS-bench Delivery questions, our specialist local decoders receive the task type while published leaderboard reference scores use different protocols.",
+  "ears_sets": "Each track has 400 multiple choice questions with v5 baselines on affect and style, acoustic rules on focus, and seeded guesses counted on every failure.",
+  "ears_delta": "Full local method minus each control uses a 95% paired bootstrap over 1186 connected groups sharing original audio, with unadjusted error bars per comparison.",
+  "ears_voice": "200 style comparisons and 400 vocal affect questions. External data is used only for training, and some source audio may overlap with pretraining.",
+  "ears_focus": "Gamma 10M word emphasis scores and acoustic cues share timing ablation alignments across 467 focus cases, while 133 terminal intonation cases use rules.",
+  "ears_affect": "Style comparison includes 200 pairs and eight other tasks have 50 questions each. Fallback guesses are kept, and correctness concerns perceived vocal delivery only.",
+  "ears_tasks": "Seeded fallbacks account for 92 of 600 primary focus answers, including 83 of 200 emphasis pairs, with individual denominators shown."
 }

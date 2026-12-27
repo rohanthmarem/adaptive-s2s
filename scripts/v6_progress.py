@@ -2083,6 +2083,74 @@ def asr_panels(data, cohort):
     ]
 
 
+def delivery_panels(doc, plan):
+    focus, voice = (doc["parts"][k] for k in ("focus", "voice"))
+    all_tasks = {**focus["tasks"], **voice["tasks"]}
+    combined = doc["all"]
+    if (combined["n"], combined["groups"]) != (1200, 1186):
+        raise ValueError("Changed EARS Delivery support")
+    labels = {"primary": "10M + decoders", "baseline": "v5 + basic cues", "shuffled": "Shuffled audio",
+              "silent": "Random draw"}
+    if set(combined["arms"]) != set(labels):
+        raise ValueError("Changed comparison arms")
+    for group, counts in plan["counts"].items():
+        group_result = doc["sets"][group]
+        if group_result["n"] != 400 or any(all_tasks[k]["n"] != n for k, n in counts.items()):
+            raise ValueError("Changed question counts")
+        for arm in labels:
+            if sum(all_tasks[k]["arms"][arm]["correct"] for k in counts) != group_result["arms"][arm]["correct"]:
+                raise ValueError("Inconsistent task totals")
+    for name, part in doc["parts"].items():
+        if set(part["tasks"]) != set(plan["parts"][name]) or part["summary"]["n"] != 600:
+            raise ValueError("Changed decoder tasks")
+    levels, parts, deltas = [], [], []
+    for arm, label in labels.items():
+        score = combined["arms"][arm]
+        correct = [doc["sets"][k]["arms"][arm]["correct"] for k in ("compare_delivery", "prosody", "vocal_affect")]
+        if score["correct"] != sum(correct) or not math.isclose(score["accuracy"], sum(correct) / 1200):
+            raise ValueError("Inconsistent delivery totals")
+        levels.append(row(arm, [score["accuracy"]], label=label, detail=f'{sum(correct)}/1200'))
+        parts.append(row(arm, [v / 400 for v in correct], label=label, detail=" · ".join(map(str, correct))))
+        if arm != "primary":
+            comparison = combined["primary_minus"][arm]
+            won, lost = comparison["improved"], comparison["lost"]
+            if won - lost != combined["arms"]["primary"]["correct"] - score["correct"]:
+                raise ValueError("Changed paired ledger")
+            deltas.append(row(arm, [comparison["delta"]], [comparison["ci95"]], f"+{won} · −{lost}",
+                              label="vs " + label, signed=True))
+    levels.append(row("uniform", [combined["chance"]], label="Expected chance", detail="By option count"))
+    for arm, label, value in [("omni", "Qwen3-Omni · 30B", .596), ("decibel", "Decibel · 30B", .641),
+                              ("dcn", "Dialog-DCN-1 · 7B", .956), ("dcn_moe", "Dialog-DCN-1 · 30B", .963)]:
+        levels.append(row(arm, [value], label=label, detail="Published · PolyAI"))
+    result = [
+        {"id": "ears_all", "label": "Delivery", "metrics": ["All 1,200"], "rows": levels},
+        {"id": "ears_sets", "label": "Breakdown", "metrics": ["Comparisons", "Prosody", "Vocal affect"], "rows": parts},
+        {"id": "ears_delta", "label": "Paired effect", "unit": "pp", "metrics": ["Difference"], "rows": deltas},
+    ]
+    for part, code, name, names in [
+        (voice, "voice", "Voice · model", {"energy": "Energy", "acoustics": "Acoustics", "baseline": "v5",
+         "primary": "10M", "scale": "18M · original", "adapted": "18M · adapted", "stack": "Mean of four"}),
+        (focus, "focus", "Focus · model", {"lexical": "Words only", "energy": "Energy", "baseline": "Basic cues",
+         "acoustic": "Full acoustics", "gamma": "10M focus", "timing": "Timing", "matched_timing": "Timing + acoustics",
+         "primary": "10M + acoustics", "shifted": "Shifted emphasis", "tick_primary": "10M · tick timing",
+         "tick_matched_timing": "Timing · tick"})]:
+        scores = part["summary"]["arms"]
+        values = [row(k, [scores[k]["accuracy"]], label=v, detail=f'{scores[k]["correct"]}/600') for k, v in names.items()]
+        result.append({"id": "ears_" + code, "label": name, "metrics": ["All 600"], "rows": values})
+    for part, code, label, names, control in [
+        (voice, "affect", "Voice · task", ["Style pair", "Emotion", "Sounds like", "Effort", "Sarcasm",
+                                         "Sarcastic", "Rate", "Hesitation", "Whisper"], "v5"),
+        (focus, "tasks", "Focus · task", ["Emphasis pair", "Focus", "In context", "Correction", "List ended",
+                                         "Stress", "Question"], "Basic cues")]:
+        values = []
+        for name, display in zip(plan["parts"]["voice" if part is voice else "focus"], names, strict=True):
+            item = part["tasks"][name]
+            values.append(row(name, [item["arms"][k]["accuracy"] for k in ("baseline", "primary")] + [item["chance"]],
+                              label=display, detail=f'{item["arms"]["primary"]["correct"]}/{item["n"]} · 10M route'))
+        result.append({"id": "ears_" + code, "label": label, "metrics": [control, "10M route", "Chance"], "rows": values})
+    return result
+
+
 def style_panels(report):
     if (len(report["actors"]) != 4 or sum(report["actors"].values()) != 1113
             or any(k % 7 for k in report["actors"].values())):
@@ -2252,6 +2320,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "Languages": ("language_id", "language_de", "language_de_paper", "language_ur", "language_ur_paper", "language_transfer"),
+    "EARS": ("ears_all", "ears_sets", "ears_delta", "ears_voice", "ears_focus", "ears_affect", "ears_tasks"),
     "External": ("delivery_expresso", "delivery_pairs", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
@@ -2387,6 +2456,12 @@ def panels():
     style = ROOT.parent / "ears" / "voice_reference.json"
     if style.is_file():
         result.extend(style_panels(json.loads(style.read_bytes())))
+    ears = ROOT.parent / "ears"
+    if (ears / "delivery_results.json").is_file():
+        report = json.loads((ears / "delivery_results.json").read_bytes())
+        if hashlib.sha256((ears / "prediction_lock.json").read_bytes()).hexdigest() != report["lock"]:
+            raise ValueError("Unverified EARS receipt")
+        result.extend(delivery_panels(report, json.loads((ears / "plan.json").read_bytes())))
     recovery = ROOT.parent / "decode/live_asr/gamma/recovery"
     if (recovery / "confirmation.json").is_file():
         result.extend(asr_panels(json.loads((recovery / "confirmation.json").read_bytes()), "ami"))
