@@ -70,7 +70,7 @@ def development(data=DEV):
             or z["train"].all()
         ):
             raise ValueError("Mismatched development frames")
-        end = np.cumsum(4 * lengths)
+        end = np.cumsum(lengths, dtype=np.int64) * 4
         return [frames[a:b] for a, b in zip([0, *end[:-1]], end, strict=True)]
 
 

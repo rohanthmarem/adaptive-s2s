@@ -124,3 +124,18 @@ def test_split_metadata_and_tick_lengths_are_checked(tmp_path):
         np.savez(p, **(arrays | change))
         with pytest.raises(ValueError):
             development(p)
+
+
+def test_long_uint8_segments_keep_every_frame(tmp_path):
+    import numpy as np
+
+    from scripts.v6_transfer_data import development
+
+    file = tmp_path / "data.npz"
+    np.savez(
+        file,
+        train=np.array([False, True]),
+        ticks=np.array([68, 118], np.uint8),
+        frames=np.zeros((744, 42), np.int8),
+    )
+    assert [len(x) for x in development(file)] == [272, 472]
