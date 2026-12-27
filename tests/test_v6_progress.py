@@ -642,3 +642,15 @@ def test_podcast_paper_panels_filter_v5_and_keep_first_arm(report):
     data["speaker"]["models"]["joint"]["WA"] += 0.001
     with pytest.raises(ValueError):
         report.podcast_paper(data)
+
+
+def test_risk_forecast_and_warning_value_keep_separate_units(report):
+    data = report.read("turn_warning_results")
+    risk, actions = report.phone_forecast(data)
+    assert risk["unit"] == "brier" and actions["unit"] == "utility"
+    assert risk["rows"][0]["values"][0] == pytest.approx(.10192137, abs=1e-8)
+    assert actions["rows"][0]["values"][0] == pytest.approx(.04606268, abs=1e-8)
+    assert risk["rows"][-1]["values"][1] is None
+    data["results"]["expanding"]["panels"]["all"]["arms"]["joint"]["call_brier"] = 0
+    with pytest.raises(ValueError):
+        report.phone_forecast(data)

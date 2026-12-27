@@ -815,6 +815,36 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def phone_forecast(doc):
+    data = doc["results"]
+    tests = [data["expanding"]["panels"]["all"], data["expanding"]["panels"]["new_onset"],
+             data["transport"]["panels"]["all"]]
+    if (doc["provenance"]["sha256"]["experiments/encoder_v6/turn_warning_plan.json"]
+            != hashlib.sha256((ROOT / "turn_warning_plan.json").read_bytes()).hexdigest()
+            or [(x["calls"], x["scored"]) for x in tests] != [(214, 2864), (210, 2057), (125, 1667)]):
+        raise ValueError("Different response forecast population")
+    labels = {"joint": "Current voice", "past": "Voice history", "lag": "Prior turn",
+              "base": "Words + acoustics", "log_history_words": "ASR + logs",
+              "v5": "Add v5", "partial9": "Add 10M"}
+    charts = []
+    for name, title, metric, measure, units, factor in (
+        ("phone_forecast", "Next response", "call_brier", "brier_reduction", "brier", 1),
+        ("phone_action", "Warnings", "call_net_value_per100", "net_value_gain_per100", "utility", .01),
+    ):
+        rows = []
+        for p in tests:
+            delta = p["arms"]["joint"][metric] - p["arms"]["past"][metric]
+            if not math.isclose(delta * (-1 if units == "brier" else 1),
+                                p["gains"]["joint_over_past"][measure]["estimate"], abs_tol=1e-9):
+                raise ValueError("Different benefit estimated for these calls")
+        for arm, label in labels.items():
+            values = [p["arms"][arm][metric] * factor if arm in p["arms"] else None for p in tests]
+            rows.append(row(arm, values, label=label, detail="By call · 1 rater", signed=True))
+        charts.append({"id": name, "label": title, "baseline": "past", "metrics": ["All", "Onset", "Later dates"],
+                       "rows": rows, "unit": units})
+    return charts
+
+
 def phone_training(doc):
     if (doc["plan"] != hashlib.sha256((ROOT / "lego_crossfit_plan.json").read_bytes()).hexdigest()
             or read("lego_crossfit_plan")["base"] != hashlib.sha256((ROOT / "lego_eval.json").read_bytes()).hexdigest()
@@ -1721,7 +1751,7 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
-    "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat"),
+    "Calls": ("lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
     "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
@@ -1818,6 +1848,8 @@ def panels():
         result.extend(phone_sections(read("lego_eval")))
     if (ROOT / "lego_crossfit.json").is_file():
         result.extend(phone_training(read("lego_crossfit")))
+    if (ROOT / "turn_warning_results.json").is_file():
+        result.extend(phone_forecast(read("turn_warning_results")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
