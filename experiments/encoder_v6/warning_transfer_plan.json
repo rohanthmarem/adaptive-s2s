@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27 04:59:41 UTC",
+  "stage": "posthoc_architecture_followup_after_original_aggregate_before_either_new_forecast",
+  "inherited_from": "fb6557b087378ffe8d7e5ae62bcd336ae18541ee",
+  "warning": "ed72dd8ae13910910555996b9135187ffcdd02277cdcca88b638fde96fa0aafa",
+  "seal_sha256": "484c521f369281a7f0a404822a140b4e483b4f8a70813467272eb49dc5d26948",
+  "index": "8224d45a8184ed73b840a1b0955977e94f59cc9af135e059a1a93d65e821f555",
+  "arms": {
+    "continued": {
+      "million_parameters": 18,
+      "file": "continued.npz",
+      "checkpoint_key": "fit_continued.pt"
+    },
+    "wide": {
+      "million_parameters": 72,
+      "file": "wide.npz",
+      "checkpoint_key": "fit_wide.pt"
+    }
+  },
+  "schema": {
+    "pred": [
+      4832,
+      3
+    ],
+    "columns": [
+      "valence",
+      "activation",
+      "dominance"
+    ],
+    "index": "original_index_sha256",
+    "inputs": "scalar_JSON_mapping_including_unique_named_checkpoint_digest",
+    "archive": "numpy_allow_pickle_false"
+  },
+  "outcome_access": "write_once_pair_hash_lock_before_any_outcome_read",
+  "primary": "paired_call_mean_Brier_continued_minus_wide_forward_days_3_to_7",
+  "interpretation": "posthoc_no_new_selection_or_promotion_original_joint_preserved",
+  "replay": [
+    "identical_logged_features",
+    "same_original_voice_filter",
+    "same_turn_boundary_and_response_proxy",
+    "identical_days_and_training_calls",
+    "identical_blocks_ridge_threshold_and_costs",
+    "same_12_arms_per_replacement",
+    "same_cluster_bootstrap",
+    "exact_original_control_fingerprint_parity"
+  ],
+  "voice_substitution": "replace_joint_current_past_and_lag_as_a_unit_with_same_arm_keep_all_other_features_and_model_selection_fixed",
+  "contrasts": [
+    "current_vs_own_prior",
+    "current_vs_previous_voice_no_wrap",
+    "current_vs_original_joint",
+    "wide_vs_continued",
+    "difference_in_current_over_lag_improvement",
+    "current_vs_log_history_words",
+    "current_vs_full_cheap_acoustic_baseline",
+    "unconditional_alert_count",
+    "unknown_alert_bounds"
+  ],
+  "calibration": {
+    "selection": false,
+    "refit": false,
+    "weight": "equal_call",
+    "metrics": [
+      "mean_forecast_minus_observed",
+      "mean_observed",
+      "mean_forecast",
+      "absolute_calibration_error_fixed_bins"
+    ],
+    "edges": [
+      0,
+      0.1,
+      0.2,
+      0.3333333333333333,
+      0.5,
+      0.75,
+      1
+    ]
+  },
+  "decision": {
+    "model_selection": false,
+    "default_remains": "joint",
+    "production": false,
+    "required_descriptive_checks": [
+      "positive_forward_wide_over_continued_lower95",
+      "positive_wide_over_lag_lower95",
+      "fixed_transport_same_direction",
+      "onset_same_direction",
+      "positive_net_utility_gain",
+      "calibration_not_worse"
+    ]
+  },
+  "reporting": "all_registered_arms_and_adverse_effects_call_clusters_speaker_identity_unavailable",
+  "limitations": [
+    "historical_policy",
+    "one_emotion_rater",
+    "future_ratings_conditionally_observed",
+    "same_corpus_may_share_callers",
+    "posthoc_width_choice",
+    "no_causal_claim_about_a_changed_reply",
+    "forecast_scale_only_no_feature_or_model_refit_selection"
+  ],
+  "local_only": true,
+  "real_arms_evaluated_in_initial_handoff": false,
+  "no_live_changes": true
+}
