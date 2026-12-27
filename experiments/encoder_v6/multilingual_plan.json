@@ -1,0 +1,157 @@
+{
+  "reference": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+  "reference_tables": [
+    3,
+    4
+  ],
+  "published_pct": {
+    "emodb": {
+      "WA": 84.34,
+      "UA": 84.85,
+      "WF1": 84.32
+    },
+    "urdu": {
+      "WA": 81.5,
+      "UA": 81.87,
+      "WF1": 81.6
+    }
+  },
+  "archives": {
+    "emodb": {
+      "url": "https://zenodo.org/records/7447302/files/emodb.zip",
+      "sha256": "1beeeee9276a43ab0c81fce3954ed7827afb677d2be5a336ac1ccac05e360155",
+      "md5": "9d21362dbc5676ef3ab4745d83ced0db",
+      "role": "acted_de",
+      "speaker_key": "db.files.csv/speaker",
+      "speakers": 10,
+      "n": 535,
+      "per_class": [
+        127,
+        71,
+        79,
+        62,
+        81,
+        46,
+        69
+      ]
+    },
+    "urdu": {
+      "url": "https://codeload.github.com/siddiquelatif/URDU-Dataset/zip/4b546d4e0fa36d1c86c53a281631b2ab7ce2fdec",
+      "source": "https://arxiv.org/pdf/1812.10411#page=3",
+      "sha256": "f7b9c7bee3077854268e7df8280d913f5efa8cfae1abfe603020a1d7d1bb6630",
+      "role": "talk_shows_ur",
+      "use": "research_only",
+      "speaker_key": "SGX",
+      "speakers": 29,
+      "paper_speakers": 38,
+      "single_emotion_speakers": 26,
+      "n": 400,
+      "per_class": [
+        100,
+        100,
+        100,
+        100
+      ]
+    }
+  },
+  "class_order": [
+    "anger",
+    "happiness",
+    "neutral",
+    "sadness",
+    "boredom",
+    "disgust",
+    "fear"
+  ],
+  "input_rate": 16000,
+  "readout": {
+    "type": "frame_linear_relu_masked_mean_linear",
+    "hidden": 256,
+    "optimizer": "RMSprop",
+    "lr": 0.0005,
+    "max_lr": 0.001,
+    "momentum": 0.9,
+    "cyclic_step_up_epochs": 10,
+    "epochs": 100,
+    "selection": "first_max_valid_correct",
+    "batch": 128,
+    "init": 42
+  },
+  "folds": {
+    "n": 10,
+    "seeds": [
+      20261226,
+      20261227,
+      20261228,
+      20261229,
+      20261230
+    ],
+    "primary": "speaker",
+    "sensitivity": "clip",
+    "validation": "next_fold",
+    "test": "one_fold",
+    "speaker_permutation": "numpy_default_rng_sorted_unique_then_array_split"
+  },
+  "controls": [
+    "train_mode",
+    "train_speaker_mode",
+    "duration_rms",
+    "causal42"
+  ],
+  "models": {
+    "emotion2vec_base": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+    "v5": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "guided_medium232": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+    "joint": "6b66f9c872419dc4273af6222589df5c5533d67b55ad69e5f6d220ff69b69081",
+    "continued": "release/continued/encoder.pt",
+    "wide": "release/wide/encoder.pt"
+  },
+  "width_lock": "experiments/encoder_v6/nv_width_dev.json",
+  "metrics": [
+    "WA",
+    "UA",
+    "WF1",
+    "macro_speaker_WA",
+    "unweighted_fold_WA"
+  ],
+  "statistic": "mean_oof_accuracy_over_seeds",
+  "uncertainty": {
+    "unit": "speaker_id",
+    "paired_bootstrap": 10000,
+    "seed": 110207,
+    "level": 0.95
+  },
+  "primary_contrasts": [
+    [
+      "guided_medium232",
+      "v5"
+    ],
+    [
+      "guided_medium232",
+      "emotion2vec_base"
+    ],
+    [
+      "joint",
+      "guided_medium232"
+    ],
+    [
+      "wide",
+      "continued"
+    ]
+  ],
+  "minimum_wide_gain": 0.03,
+  "criteria": [
+    "both_speaker_WA_gain_at_least_minimum",
+    "both_WA_gain_lower_positive"
+  ],
+  "interpretation": "external_replication_different_folds_urdu_identity_unresolved_no_encoder_selection",
+  "transfer": {
+    "classes": 4,
+    "source_split": "speaker_folds",
+    "source_only_validation": true,
+    "all_target_evaluation": true,
+    "ensemble": "argmax_average_probability",
+    "selector": "none",
+    "status": "exploratory"
+  }
+}
