@@ -1,0 +1,74 @@
+{
+  "date_utc": "2026-12-27T02:45:00Z",
+  "scope": "diagnostic_after_first_readout_no_new_confirmatory_claim",
+  "prior_readout_sha256": "f94dee77d2de4e2fb974d1d0cb683e751f687e5b1782988620d8e3e4333dbdb3",
+  "prior_lock_sha256": "09ad550591248926d26273ee8e35287691cdc7576b66b9df0964815a029b150f",
+  "motivation": "5754_of_5756_renewals_in_first_20ms_binary_activity_evidence_may_reflect_transcript_alignment",
+  "transcription": "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+  "independent_audit": [
+    "parse_per_participant_NXT_word_and_vocal_channels_with_decimal_times",
+    "join_by_sha256_token_id_and_check_subject_group_token_clock_and_ticks_against_frozen_row",
+    "bisect_same_participant_start_times_instead_of_original_multispeaker_forward_loop",
+    "count_exact_contiguity_and_positive_gaps_all_tokens_and_feedback",
+    "evaluate_strictly_positive_gap_diagnostic_without_refit"
+  ],
+  "reuse": "same_predeclared_nine_fit_three_calibration_eleven_scenario_and_eighteen_natural_recordings_evaluation_all_training_only_old_seven_excluded",
+  "proxy": "cached_mix_headset_native_causal_frames_only_after_offset_no_new_word_boundaries_or_identity_or_annotated_self_activity_at_inference",
+  "conditions": "oracle_first_word_ending_and_pre_offset_diarization_and_transcript_still_required",
+  "grid_ms": [
+    0,
+    20,
+    40,
+    60,
+    80,
+    100,
+    120,
+    140,
+    160
+  ],
+  "raw": "four_full_clock_frames_ending_by_offset_plus_completed_post_offset_frames_ending_at_or_before_clock_each_frame_carries_20ms_past_support",
+  "approach": "update_locked_probability_of_any_self_renewal_by_160ms_with_calibration_shrunk_acoustic_log_odds_relative_to_fit_overlap_base_rate_then_mix_locked_active_and_quiet_conditional_posteriors",
+  "onset_fit": {
+    "classifier": "ridge_logistic_acoustic_descriptors_and_overlap",
+    "ridge": 0.01,
+    "steps": 32,
+    "shrinkage_grid": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1,
+      1.25
+    ],
+    "selection": "calibration_onset_log_loss_per_deadline"
+  },
+  "route_thresholds": [
+    0.67,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9
+  ],
+  "early_stop_margins": [
+    0.02,
+    0.05,
+    0.1,
+    0.2
+  ],
+  "policies": [
+    "matched_annotated_activity_baselines",
+    "all_acoustic_fixed_deadlines",
+    "immediate_if_both_extreme_posteriors_agree_else_160",
+    "first_absolute_distance_to_non_defer_threshold_reaches_margin_or_extremes_agree_at_zero_else_160"
+  ],
+  "selection": "for_role_and_continuation_separately_maximize_equal_calibration_group_net_reward_per_100_at_fixed_2_points_per_160ms_using_only_scenario_calibration_feedback_ties_higher_threshold_then_name",
+  "deployment": false,
+  "secondary": [
+    "fixed_0.75_every_policy",
+    "only_positive_gaps_on_oracle",
+    "shuffle_coverage_matched_by_speaker_word_overlap_and_tick_count",
+    "80ms_complete_interval_delivery_lag_without_treating_unobserved_bits_as_silence",
+    "same_outcome_hash_check_before_any_diagnostic"
+  ]
+}
