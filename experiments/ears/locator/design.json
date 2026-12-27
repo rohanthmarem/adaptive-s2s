@@ -1,0 +1,162 @@
+{
+  "asr": {
+    "models--Xenova--wav2vec2-base-960h/snapshots/a19f851b3d42865797e410752b4c570c871e4825/onnx/model_quantized.onnx": "cd5040c147381580ed73258143dd8e0c28e800a09e74ee42ee2b3e8cb4d760a3",
+    "models--Xenova--wav2vec2-base-960h/snapshots/a19f851b3d42865797e410752b4c570c871e4825/vocab.json": "4178db26b3c7570f6a47f14ac6a1c7b32950b8c2800fb097287e53776934f1c5"
+  },
+  "asr_input": "waveform_only_no_prompts_no_forced_path_no_reference_words",
+  "code": {
+    "scripts/ears_focus_audio.py": "d7da901b05b7dc55e14f8a839b6a3d27c23978255c5a76b4724a5727936282a3",
+    "scripts/ears_focus_data.py": "131f0aae72c2c4a1248780fbcc3a37f3acfdf839b903035f0f3d9cb8d7859695",
+    "scripts/ears_focus_guard.py": "f2314d8d59656563c9ae1cb1dcab07277ba5287386383eb371384f60ab11749d",
+    "scripts/ears_focus_language.py": "47b8552a4d83c987dc93b5fa7867c3a6851cd0a58913835768ca750512248e80",
+    "scripts/ears_locator/__main__.py": "c3a00c1099bfffe17aedc7f5d5d9bbfca81bd103fac145783f9e53eef0da114d",
+    "scripts/ears_locator/analysis.py": "6bd5031e55c72e32f70ceb1f010aa29b5e24c4251667cf84ebf601b17d4bc3ee",
+    "scripts/ears_locator/corpus.py": "9f32d9e40354d9d03a7aa163cfab7ca2b372e7fd28fce8b8632f5caa0f33b5d3",
+    "scripts/ears_locator/guard.py": "453fe9fc416999748c20f9e0e7334e3c828d472750fbe77a3a08962615b322ea",
+    "scripts/ears_locator/search.py": "f8727e7aeaee3a6a5706dc913d18904f2eb7ffcf5388a6482955475e1db6f2c3",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0"
+  },
+  "cuts": {
+    "goal": "recall",
+    "grid": [
+      0,
+      1,
+      0.01
+    ],
+    "if_infeasible": "flag_and_report_best_f0.5",
+    "limits": {
+      "accepted": 30,
+      "near_fpr": 0.12,
+      "precision": 0.9,
+      "random_fpr": 0.03
+    },
+    "source": "calibrate_only"
+  },
+  "estimator": {
+    "fit": "fit_only",
+    "penalty": 8,
+    "solver": "l2_logistic_newton",
+    "target": "one_highest_temporal_iou_hit_per_reference_occurrence"
+  },
+  "metrics": [
+    "precision",
+    "recall",
+    "near_fpr",
+    "random_fpr",
+    "timing_all_accepted_positives",
+    "matched_accepted_timing",
+    "unaltered_rejection_denominators",
+    "greedy_word_error_rate"
+  ],
+  "paired_ci": {
+    "cluster": "team",
+    "draws": 10000,
+    "seed": 12271110
+  },
+  "partition_seed": 202612271046,
+  "partitions": {
+    "calibrate": {
+      "order": "9dfc4226b24fefb1b69347e6255f4d71c9d1b24c22ef482b092c23655e6cae8f",
+      "rostered_speakers": 16,
+      "seconds": 342.35,
+      "teams": 4,
+      "turns": 95
+    },
+    "fit": {
+      "order": "31c352c697043beb79cb1fbaa7bb969b460bf2157ae642e9f909ea168219a026",
+      "rostered_speakers": 40,
+      "seconds": 765.42,
+      "teams": 10,
+      "turns": 222
+    },
+    "verify": {
+      "order": "333832ad8d532144924e96dee40750d673c50aedb573f6c1cbedc99ce33c21af",
+      "rostered_speakers": 28,
+      "seconds": 546.97,
+      "teams": 7,
+      "turns": 153
+    }
+  },
+  "per_team_cap": 24,
+  "per_turn": {
+    "absence": "not_in_turn_reference",
+    "negative_per_positive": [
+      "nearest_absent_pronunciation",
+      "distant_absent_control"
+    ],
+    "negative_vocabulary": "fit_partition_only",
+    "positive": "up_to_five_distinct_words_and_one_adjacent_pair"
+  },
+  "pronunciation": {
+    "en_dict": "1053f74a34af38abb6fbd64b7838dacbc655a687c48ce1bb663d364a127b05de",
+    "lib": "bb635eee1ee9c456f4a5cf06fb6cb352ecdd4d61e1951743b423ef22bb57f470",
+    "voice": "en-us"
+  },
+  "reference": "AMI_manual_words_forced_aligned_timestamps_on_real_meeting_speech",
+  "reference_hit": {
+    "max_center_ms": 160,
+    "min_iou": 0.3,
+    "repeats": "any"
+  },
+  "references": [
+    "https://groups.inf.ed.ac.uk/ami/corpus/annotation.shtml",
+    "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "https://www.clsp.jhu.edu/wp-content/uploads/2015/11/asru2013_proxy_keyword.pdf",
+    "https://aclanthology.org/A00-2038/",
+    "https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h",
+    "https://huggingface.co/facebook/wav2vec2-base-960h"
+  ],
+  "roster_sha256": "1549b88fbd7beeee0823697076b3a92aaa1f2bb9d10697569847ba3b0e6258c1",
+  "runtime": "single_worker_joint_search_all_arms_warm_pronunciation_cache_excluding_asr",
+  "scope": "AMI_scenario_training_only",
+  "search": {
+    "acoustic_evidence": [
+      "asr_span_duration",
+      "local_pace",
+      "interword_gaps",
+      "relative_frame_power"
+    ],
+    "activity": {
+      "floor_db": -75,
+      "relative_to_p90_db": -18
+    },
+    "all_arms": [
+      "exact",
+      "current",
+      "phones",
+      "text",
+      "duration",
+      "checked",
+      "expand",
+      "rescue"
+    ],
+    "closest_absent": "max_phone_similarity_to_any_reference_unigram_or_bigram_gte_two_thirds",
+    "duration_control": "text_plus_asr_intervals_and_local_rate_without_power",
+    "expansion": "current_first_checked_on_reject",
+    "primary": "checked",
+    "rescue": {
+      "fit_cut_on": "only_calibration_rejects_of_current",
+      "if_infeasible": "keep_current_and_reject_all_additions",
+      "limits": {
+        "accepted": 15,
+        "near_fpr": 0.05,
+        "precision": 0.8,
+        "random_fpr": 0.02
+      }
+    },
+    "text_control": "same_fit_same_candidates_no_time_or_power",
+    "width": [
+      1,
+      2,
+      3
+    ]
+  },
+  "source_sha256": "3f7f0e88cb32739c71f13e8178b2732c0e12292f4649e54d1a3ce71d9f55107e",
+  "versions": {
+    "espeakng-loader": "0.2.4",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "rapidfuzz": "4.0.1",
+    "soundfile": "0.14.0"
+  }
+}
