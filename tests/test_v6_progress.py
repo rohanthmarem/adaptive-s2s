@@ -578,3 +578,23 @@ def test_zed_pairs_and_all_error_components_must_match_the_first_readout(report)
     local_arm["miss"] += 0.01
     with pytest.raises(ValueError):
         report.shift_sections(first, audit)
+
+
+def test_nv_scores_use_the_frozen_model_and_the_unseen_subset(report):
+    data = report.read("nv_hold")
+    full, new = report.natural_voice_sections(data)
+    assert full['unit'] == new['unit'] == 'spearman'
+    assert full["rows"][0]["values"][0] == data["all"]["arms"]["partial12"]["score"]
+    assert new["rows"][0]["values"][0] == data["unseen_utterances"]["arms"]["partial12"]["score"]
+    data["unseen_utterances"]["arms"]["partial9"]["documents"] -= 1
+    with pytest.raises(ValueError):
+        report.natural_voice_sections(data)
+
+
+def test_live_labels_are_not_limited_to_the_four_annotated_classes(report):
+    data = report.read("zed_int8")
+    panel = report.packaged_shift(data)
+    assert panel["rows"][0]["values"] == [data["open"]["recent"]["mean"], data["closed"]["arms"]["recent"]["EDER"], data["open"]["recent"]["outside"]]
+    data["vs_previous"]["recent"]["ticks"] -= 1
+    with pytest.raises(ValueError):
+        report.packaged_shift(data)

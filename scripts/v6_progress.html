@@ -114,7 +114,7 @@ function render(i, metric) {
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
   const unit = panels[i].unit
-  const small = ['ap','correlation','cosine'].includes(unit) || ['turn','event','discrete','yap_scale'].includes(id)
+  const small = ['ap','correlation','spearman','cosine'].includes(unit) || ['turn','event','discrete','yap_scale'].includes(id)
   const duration = ['seconds','ms'].includes(unit)
   const decimals = unit === 'ms' ? 2 : 3
   const suffix = unit === 'ms' ? ' ms' : duration ? ' s' : ''
@@ -123,7 +123,7 @@ function render(i, metric) {
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
   const magnitude = Math.max(...scale.map(Math.abs))
   const radius = unit === 'pp' ? [.01,.02,.04,.06,.10].find(bound => magnitude <= .96 * bound) : undefined
-  const min = radius ? -radius : Math.max(['pp','correlation','cosine'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
+  const min = radius ? -radius : Math.max(['pp','correlation','spearman','cosine'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
   const max = radius ?? Math.min(duration ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
@@ -142,7 +142,7 @@ function render(i, metric) {
   controls(byId('metrics'), metrics, metric, m => render(i, m))
   byId('scope').textContent = panels[i].caption
   byId('count').textContent = visible.length + ' results · ' + label
-  byId('unit').textContent = ({seconds:'Seconds', ms:'ms', correlation:'Pearson r', cosine:'Cosine', pp:'Points'})[unit] || (small ? 'Score' : 'Percent')
+  byId('unit').textContent = ({seconds:'Seconds', ms:'ms', correlation:'Pearson r', spearman:'Rank ρ', cosine:'Cosine', pp:'Points'})[unit] || (small ? 'Score' : 'Percent')
   byId('ticks').replaceChildren(...Array.from({length:5}, (_,j)=>{
     const x = min + j/4 * (max-min)
     return element('span', small || duration ? x.toFixed(2) : +(100*x).toFixed(1))

@@ -77,5 +77,8 @@
   "tone_memory": "Resetting tone memory every 3.84s with cumulative pooling helps on simulated acted streams and 280 seen clips (31.8%). Fresh test and conversational gains remain unverified.",
   "zed_primary": "On ZED with 180 real English clips from 73 speakers, error is the mean fraction of time classified incorrectly. We picked the 10M transition head on stitched acting.",
   "zed_local": "Two preplanned controls use the last 1.28 seconds of hidden states per tick. The 10M model reduces emotion confusion and false alarms. It misses more emotional speech.",
-  "zed_lag": "This exploratory follow-up shows 10M minus v5 using the same short readout. Negative values are better. Speaker resampling gives the 95% intervals."
+  "zed_lag": "This exploratory follow-up shows 10M minus v5 using the same short readout. Negative values are better. Speaker resampling gives the 95% intervals.",
+  "nv_all": "Against automatic ratings, 18M outperformed 10M by 0.0235 in mean rank correlation (95% CI 0.0141–0.0330), with 58 of 71 podcast recordings qualified.",
+  "nv_fresh": "Excluding 3,138 clips seen in pretraining left 8,801 clips with automatic ratings, and fifty-five recordings qualified for scoring. Compared to 18M, the 27M encoder improved arousal and hurt valence.",
+  "zed_quantized": "This follow-up evaluates 180 natural clips where lower error is better, and the eight-way score treats any prediction outside the four benchmark classes as an error."
 }

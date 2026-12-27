@@ -815,6 +815,48 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def natural_voice_sections(doc):
+    manifest = read("nv_selected")
+    if (doc["lock"] != hashlib.sha256((ROOT / "nv_selected.json").read_bytes()).hexdigest()
+            or doc["selected"] != manifest["selected"] or doc["supervision"] != "automatic"
+            or doc["resample"] != "paired_recording" or doc["phase"] != "hold"):
+        raise ValueError("Unregistered podcast evaluation")
+    names = {"partial12": "18M · last six", "expand18": "27M · six new", "partial9": "10M · last five",
+             "frozen12": "18M · frozen", "v5": "v5 · frozen", "acoustic_frames": "Frames"}
+    panels = []
+    for group, key, title, count in [("all", "nv_all", "Podcast · all", 11939),
+                                     ("unseen_utterances", "nv_fresh", "Podcast · unseen", 8801)]:
+        s = doc[group]
+        if s["clips"] != count or s["arms"].keys() != names.keys():
+            raise ValueError("Incomplete dimension study")
+        rows = []
+        for name, label in names.items():
+            v = s["arms"][name]
+            if v["documents"] != s["documents"] or not math.isclose(v["score"], sum(v["by_document"][:2])/2):
+                raise ValueError("Inconsistent recording weights")
+            rows.append(row(name, [v["score"], *v["by_document"]], label=label,
+                            detail=f'{s["documents"]} recordings', signed=True))
+        panels.append({"id": key, "label": title, "unit": "spearman", "rows": rows, "baseline": "partial9",
+                       "metrics": ["Mean V/A", "Valence", "Arousal", "Dominance"]})
+    return panels
+
+
+def packaged_shift(doc):
+    if (doc["first"] != hashlib.sha256((ROOT / "zed_result.json").read_bytes()).hexdigest()
+            or len(set(doc["order"])) != 8 or max(doc["closed"]["official_max_abs_error"].values()) > 1e-8):
+        raise ValueError("Unmatched ZED replay")
+    rows = []
+    for key, label in [("recent", "Latest 1.28 s"), ("prefix", "Full history")]:
+        v = doc["open"][key]
+        match = doc["vs_previous"][key]
+        if match["ticks"] != 12186 or not 0 <= match["changed"] <= match["ticks"]:
+            raise ValueError("Incomplete packaged replay")
+        rows.append(row(key, [v["mean"], doc["closed"]["arms"][key]["EDER"], v["outside"]], label=label,
+                        detail=f'{match["changed"]} changed after quantization'))
+    return {"id": "zed_quantized", "label": "ZED · int8", "unit": "percent", "rows": rows,
+            "baseline": "prefix", "metrics": ["All eight ↓", "Four only ↓", "Outside set ↓"]}
+
+
 def shift_sections(first, audit):
     expected = hashlib.sha256((ROOT / "zed_result.json").read_bytes()).hexdigest()
     if audit["first"] != expected or audit["model"] != first["selected"] + "_local":
@@ -1466,8 +1508,8 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
-    "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag"),
-    "Natural affect": ("coraa", "coraa_delta"),
+    "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
+    "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
@@ -1544,6 +1586,10 @@ def panels():
         result.append(tone_memory(read("context_development"), read("context_replay")))
     if (ROOT / "zed_audit.json").exists():
         result.extend(shift_sections(read("zed_result"), read("zed_audit")))
+    if (ROOT / "zed_int8.json").exists():
+        result.append(packaged_shift(read("zed_int8")))
+    if (ROOT / "nv_hold.json").exists():
+        result.extend(natural_voice_sections(read("nv_hold")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
