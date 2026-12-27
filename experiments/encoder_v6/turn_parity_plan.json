@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "parents": {
+    "turn_codes_plan": "5a059feb511087aeb5fab61f03b645fc2134c9d5759ed6c0b88088b8799dc9af",
+    "turn_codes_dev": "bb39ab1f907babb34ccc104c3f38b2169569994f8f020cf29ea70a40cfbf0355",
+    "prosem_plan": "76163fc953d141d0a5b928e478b4182d011cd1af04fc1084517d8ff6bd6965e3",
+    "prosem_audio": "d6b2b0f1a933f220a94dcaa11e06ec7dc6ad33232bf4c79730fbc87714346898",
+    "prosem_qwen_inputs": "7a9fe5cb9dc5e315d1de5c5833415354a7cb57f09f66b3afded43034a7d8c956",
+    "prosem_translation_plan": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+    "prosem_translation_inputs": "33e7938302df5f037d4cd9b52367876a81d933e160830e11216400a7fb26285f",
+    "prosem_predictions": "f0789fffb4720df1297bf1b86928cb75ac3b5358946c19856c46716e250520d0"
+  },
+  "scope": "paired_numerical_transfer_offline_float_encoder_to_live_int8_stream",
+  "defaults": "unchanged",
+  "language": "Korean",
+  "dataset": "ProSem",
+  "labels": "earlier_registered_partitions_no_reselection",
+  "speakers": [
+    "FEMALE",
+    "MALE"
+  ],
+  "speaker_direction": "opposite_reader_only_codebook_and_bridge_fitted_on_source",
+  "encoding": {
+    "engine": "gamma232",
+    "frames": 4,
+    "tick_samples": 1280,
+    "alternated_blocks": [
+      512,
+      1280
+    ],
+    "replay_agreement": "require_identical_serialized_packets_per_utterance",
+    "slots": 8,
+    "bytes": 64,
+    "test_rows_per_reader": 1276,
+    "keys": "ordered_by_committed_qwen_inputs",
+    "sealed_first": "all_packets_and_order_before_loading_trained_language_heads"
+  },
+  "inference": {
+    "device": "cpu",
+    "temperature": 0,
+    "condition_order": [
+      "offline",
+      "stream"
+    ],
+    "prompt": "identical_official_Korean_text_no_punctuation_no_ASR",
+    "weights": "same_language_snapshot_and_committed_train_reader_pq_bridge",
+    "intent": {
+      "split": "all_held",
+      "rows": 2552,
+      "pairs": 2528,
+      "primary": "native_full_vocabulary_top1_agreement",
+      "quality": "stream_minus_offline_count_change_both_original_letters_correct_all_pairs",
+      "secondary": [
+        "letter_validity",
+        "hits",
+        "constrained_letter",
+        "swapped_both",
+        "same_id_packet_invariance"
+      ]
+    },
+    "translation": {
+      "groups": 96,
+      "selector": "lowest_sha256_of_v6-transfer-v1|_concatenated_with_exact_held_text_all_readings_and_both_voices",
+      "primary": "exact_generated_tokens_agreement_including_stop_or_limit",
+      "quality": "stream_minus_offline_strict_global_pair_using_chrf_beta2",
+      "secondary": [
+        "limited_generations",
+        "unchanged_packets",
+        "own_chrf",
+        "exact"
+      ]
+    },
+    "batch_max": 12,
+    "comparison": "each_backend_same_precision_same_padding_same_batch_rows_interleaved_prevent_backend_and_batch_confound",
+    "no_fallback_or_retraining": true
+  },
+  "uncertainty": {
+    "groups": "predicate_across_both_readers",
+    "replicates": 10000,
+    "seed": 62317,
+    "interpretation": "pointwise_descriptive_two_readers_reused_panel"
+  },
+  "locks": [
+    "inputs",
+    "intent_predictions",
+    "translation_predictions",
+    "test"
+  ],
+  "analysis": "require_both_parent_and_both_paired_predictions_committed_before_linking_reference_labels",
+  "limits": [
+    "not_live_translation",
+    "not_bilingual_comprehension",
+    "not_general_speaker_transfer",
+    "post_development_diagnostic"
+  ]
+}
