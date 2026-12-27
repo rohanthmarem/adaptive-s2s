@@ -243,3 +243,59 @@ def test_empty_voice_note_keeps_uncovered_end_and_recognized_word():
     assert trace["uncovered_tail_ms"] == 2.5
     assert trace["text"] == "a"
     assert trace["alerts"] == trace["tokens"] == []
+
+
+def test_filtered_disfluencies_use_their_time_without_claiming_a_word():
+    spans = [SimpleNamespace(word_start=i, word_end=i, evidence="good") for i in (1, 2)]
+    trace = {
+        "words": [
+            {"text": "my", "start": 0.0, "end": 0.28},
+            {"text": "name", "start": 0.69, "end": 1.12},
+        ],
+        "alerts": [
+            {
+                "event": "filled_pause",
+                "word_index": 1,
+                "start_ms": 560,
+                "end_ms": 720,
+                "available_ms": 880,
+            }
+        ],
+    }
+    turn = SimpleNamespace(
+        transcript="my name", acoustic_units=trace, spans=spans, evidence="good"
+    )
+    assert delivery_hint(turn) == "heard=filled_pause@640ms"
+    trace["alerts"] = [
+        {
+            "event": "filled_pause",
+            "word_index": None,
+            "start_ms": 320,
+            "end_ms": 480,
+            "available_ms": 640,
+        }
+    ]
+    assert delivery_hint(turn) == "heard=filled_pause@400ms"
+    for span in spans:
+        span.evidence = "missing"
+        assert delivery_hint(turn) == ""
+        span.evidence = "good"
+    trace["words"][1].update(start=3.2, end=3.6)
+    assert delivery_hint(turn) == ""
+    trace["alerts"][0].update(word_index=0, event="laugh")
+    assert delivery_hint(turn) == "heard=laugh@400ms"
+
+
+@pytest.mark.parametrize("word", ["Um,", "uhm", "Uh", "Err...", "erm"])
+def test_delivery_uses_word_position_for_explicit_filler(word):
+    span = SimpleNamespace(word_start=1, word_end=1, evidence="good")
+    trace = {
+        "words": [{"text": word}],
+        "alerts": [
+            {"event": "filled_pause", "word_index": 0, "start_ms": 0, "end_ms": 160}
+        ],
+    }
+    turn = SimpleNamespace(
+        transcript=word, spans=[span], acoustic_units=trace, evidence="good"
+    )
+    assert delivery_hint(turn) == "heard=filled_pause@w1"

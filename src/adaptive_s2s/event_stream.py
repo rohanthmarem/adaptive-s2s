@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -96,6 +97,16 @@ def emitted(tokens, scores, cuts):
     return sorted(result, key=lambda row: row["available_ms"])
 
 
+def anchors(words, idx, middle):
+    if idx is not None:
+        return [idx] if type(idx) is int and 0 <= idx < len(words) else []
+    left = [i for i, w in enumerate(words) if 0 <= middle - w["end"] * 1000 <= 480]
+    right = [i for i, w in enumerate(words) if 0 <= w["start"] * 1000 - middle <= 480]
+    if left and right and left[-1] + 1 == right[0]:
+        return [left[-1], right[0]]
+    return []
+
+
 def delivery_hint(turn):
     trace = turn.acoustic_units
     if not trace or turn.evidence != "good":
@@ -105,15 +116,26 @@ def delivery_hint(turn):
         return ""
     for alert in reversed(trace.get("alerts", [])):
         idx = alert["word_index"]
-        if (
-            idx is None
-            or not 0 <= idx < len(trace["words"])
-            or alert["event"] not in LOCAL_EVENTS[:2]
+        if alert["event"] not in LOCAL_EVENTS[:2]:
+            continue
+        middle = (alert["start_ms"] + alert["end_ms"]) // 2
+        indices = anchors(trace["words"], idx, middle)
+        if not indices:
+            continue
+        spans = [
+            [s for s in turn.spans if s.word_start <= i + 1 <= s.word_end]
+            for i in indices
+        ]
+        if not all(
+            group and all(s.evidence == "good" for s in group) for group in spans
         ):
             continue
-        spans = [s for s in turn.spans if s.word_start <= idx + 1 <= s.word_end]
-        if spans and all(s.evidence == "good" for s in spans):
-            return f"heard={alert['event']}@w{idx + 1}"
+        position = f"{middle}ms"
+        if idx is not None and alert["event"] == "filled_pause":
+            word = trace["words"][idx]["text"].strip().casefold().strip(".,?!…;:")
+            if re.fullmatch(r"(?:u+h*m+|u+h+|e+r+(?:m+)?)", word):
+                position = f"w{idx + 1}"
+        return f"heard={alert['event']}@{position}"
     return ""
 
 
