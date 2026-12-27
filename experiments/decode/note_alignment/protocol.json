@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "scope": "exploratory_development_only",
+  "parent_baseline": "483ff31",
+  "seed": 20261227,
+  "asr": {
+    "name": "base.en",
+    "source": "NoteASR",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "en",
+    "temperature": 0.0,
+    "beam": 5,
+    "attempts_per_clip": 1,
+    "retained": ["text", "ordered_word_surfaces", "probabilities", "source", "model"]
+  },
+  "arms": {
+    "baseline": "whisper",
+    "primary": "gamma20",
+    "secondary": "wav2vec2",
+    "gamma20": {
+      "head": "out/encoder_v6/alignment/fit_gamma232/ami.npz",
+      "encoder": "out/encoder_v6/gamma232",
+      "source": "bounded_event_hidden",
+      "frames_ms": 20,
+      "context_future_ticks": 2,
+      "inference": "offline_force_lexical_ctc_with_original_grid_offset",
+      "projection": "adaptive_s2s.tick_alignment.intervals"
+    },
+    "wav2vec2": {
+      "source": "Xenova/wav2vec2-base-960h",
+      "model": "onnx/model_quantized.onnx",
+      "inference": "local_single_thread_refine_times",
+      "dependency": "same_teacher_as_greedy_label_clock_and_gamma20_distillation"
+    },
+    "grouping": "v6_note_alignment.align",
+    "fallback": "unchanged_words_and_times",
+    "trained_on_target_labels": false
+  },
+  "pairs": {
+    "normalization": "casefold_curly_apostrophes_strip_outer_punctuation_one_ascii_lexeme",
+    "mapping": "exact_diagonals_present_in_every_minimum_unit_levenshtein_alignment",
+    "tie_policy": "ambiguous_unscored",
+    "alignment_features": ["lexemes"],
+    "counts": ["matched", "ambiguous", "unsupported", "unmatched"]
+  },
+  "ami": {
+    "split": "validation",
+    "reused_teams": 5,
+    "selection": "v6_alignment_data.select_turn",
+    "exclude": "any_padded_overlap_with_alignment_model_selection_or_another_selected_clip",
+    "nonoverlap": "earliest_finish_then_start_then_id_per_meeting",
+    "sample": "ordered_by_sha256_of_seed_and_id_within_team",
+    "max_per_team": 24,
+    "reference": "ami_corpus_forced_word_boundaries",
+    "collar_ms": 80,
+    "primary": "both_edges_within_collar_all_reference_words",
+    "miss_policy": "zero_for_unmatched_ambiguous_or_missing_alignment",
+    "secondary": ["recognized_precision", "matched_mean_absolute_boundary_error_ms", "matched_median_ms", "matched_p90_ms", "all_reference_clip_duration_penalized_mae_ms"],
+    "cluster": "team"
+  },
+  "ivie": {
+    "split": "reused_13_free_conversations",
+    "clusters": 7,
+    "cluster": "variety",
+    "all_p_marks": 737,
+    "baseline_packet_pin": "experiments/encoder_v6/note_delivery.json",
+    "clock": "out/encoder_v6/ivie/emphasis_clocks.npz",
+    "clock_input_to_retimers": false,
+    "clock_status": "independent_preexisting_greedy_decode_with_shared_teacher",
+    "active": "fixed_clock_word_intersects_first_to_last_annotation",
+    "primary_label": "P_unique_nearest_fixed_center_within_radius",
+    "radius_ms": 100,
+    "assignment": "all_greedy_clock_centers_before_lexical_matching",
+    "time_tie": "no_assignment",
+    "secondary_label": "P_in_half_open_fixed_clock_word",
+    "same_labels_across_arms": true,
+    "missing_focus_score": 0,
+    "rank": "recording_macro_noninterpolated_AP_ties_grouped",
+    "score_controls": ["timing", "duration", "fixed_clock_duration", "rotated_within_phrase", "prevalence"],
+    "duration_sensitivity": "pooled_within_recording_equal_fixed_clock_duration_case_control_concordance_half_credit_ties",
+    "excluded_ap": "same_constant_label_recordings_for_all_arms_report_counts",
+    "primary_contrasts": ["gamma20_acoustic_minus_whisper_acoustic", "gamma20_acoustic_minus_gamma20_timing", "change_in_acoustic_minus_timing"],
+    "calibration": "experiments/encoder_v6/gamma232_focus.json",
+    "thresholds": {"expanded": 51, "conservative": 83},
+    "delivery": "NoteCodec.pack_serialize_load_unpack_then_positions",
+    "primary_profile": "expanded",
+    "actual": "P_within_decoded_interval_half_open",
+    "near_ms": 80,
+    "fixed": "P_assigned_to_same_clock_identity",
+    "coverage_denominator": "all_737_including_unmatched_missing_ambiguous_and_unselected",
+    "call_controls": ["timing_same_phrase", "longest_same_phrase", "rotated_same_phrase", "timing_own_uncalibrated_gate"],
+    "duration_opportunity": "fraction_of_annotation_span_covered_by_union_of_called_word_intervals"
+  },
+  "statistics": {
+    "paired": true,
+    "bootstrap_draws": 10000,
+    "interval": "percentile_95_resample_whole_clusters",
+    "test": "exact_two_sided_cluster_sign_flip",
+    "multiplicity": "Holm_across_three_primary_ivie_AP_contrasts",
+    "other_comparisons": "exploratory_unadjusted",
+    "no_threshold_search": true
+  },
+  "compute": {
+    "device": "cpu",
+    "threads": 1,
+    "priority": 19,
+    "max_sum_rss_mib": 2048,
+    "max_swap_growth_mib": 8,
+    "min_preflight_available_gb_exclusive": 10,
+    "stable_s": 10,
+    "pressure": 1
+  },
+  "sources": [
+    "https://www.isca-archive.org/interspeech_2023/bain23_interspeech.html",
+    "https://arxiv.org/abs/2007.09127",
+    "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "https://www.phon.ox.ac.uk/files/apps/IViE/guide.html"
+  ]
+}
