@@ -1,15 +1,15 @@
 import argparse
 import json
-import shutil
-import subprocess
 import tempfile
 import uuid
 from pathlib import Path
 
 from scripts import run_v6_translate as previous
 from scripts import v6_contrast_data as cut
+from scripts import v6_frozen_job as remote
 from scripts import v6_prosem as ps
 from scripts.run_v6_colab import MAX_PART, verify_download
+from scripts.v6_study_job import execute
 
 TRAINER = Path("scripts/v6_contrast_gpu.py")
 
@@ -28,6 +28,7 @@ def files(manifest, study):
         del deployment[speaker + ".npz"]
     deployment.update(
         {
+            TRAINER.name: TRAINER,
             "plan.json": cut.DESIGN,
             "inputs.json": cut.receipt("inputs"),
             "v6_translate_gpu.py": previous.TRAINER,
@@ -77,6 +78,8 @@ def source(study, inputs):
         "study": study,
         "trainer": ps.committed(TRAINER),
         "runner": ps.committed(Path("scripts/run_v6_contrast.py")),
+        "launcher": ps.committed(Path("scripts/v6_frozen_job.py")),
+        "entry": ps.committed(Path("scripts/run_v6_colab.py")),
         "metrics": ps.committed(Path("scripts/v6_translate_metrics.py")),
         "parent_report": ps.committed(Path("scripts/v6_translate_report.py")),
         "report": ps.committed(Path("scripts/v6_contrast_report.py")),
@@ -112,55 +115,26 @@ def launch(study, preview):
     fingerprints = source(study, inputs)
     print("upload", study, len(inputs), sum(x.stat().st_size for x in inputs.values()), flush=True)
     job = uuid.uuid4().hex
-    target = result(study, job)
-    if not preview:
-        target.mkdir(parents=True)
-        ps.write_json(target / "source.json", fingerprints)
-    command = [
-        "colab-pool",
-        "run",
-        "--account",
-        "auto",
-        "--gpu",
-        "T4",
-        "--session",
-        "contrast-" + job[:8],
-        "--pip",
-        "transformers==" + cut.PLAN["frozen"]["transformers"],
-    ]
     with tempfile.TemporaryDirectory() as directory:
-        folder = Path(directory)
-        for remote, path in inputs.items():
-            local = folder / remote
-            local.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, local)
-            if ps.digest(local) != fingerprints["files"][remote]:
-                raise ValueError("Upload changed during staging")
+        folder = Path(directory) / "stage"
+        folder.mkdir()
+        target = Path(directory) / "preview" if preview else result(study, job)
+        command = remote.stage(
+            folder,
+            target,
+            "contrast",
+            job,
+            TRAINER,
+            inputs,
+            fingerprints,
+            cut.PLAN["frozen"]["transformers"],
+            15900,
+        )
         if preview:
             preview_inputs(folder, manifest, study)
             return
-        shutil.copyfile(target / "source.json", folder / "source.json")
-        for item in sorted(folder.iterdir()):
-            command.extend(["--upload", f"{item}:/content/{item.name}"])
-        command.extend(
-            [
-                "--download",
-                f"/content/results:{target}",
-                "--download-on-fail",
-                "--timeout",
-                "15900",
-                str(TRAINER.resolve()),
-                "--",
-                "--job",
-                job,
-                "--study",
-                study,
-                "--source",
-                ps.digest(target / "source.json"),
-            ]
-        )
         print("study", study, job, flush=True)
-        subprocess.run(command, check=True)
+        execute(command)
     record = outputs(study, job, manifest)
     print("verified", job, round(record["seconds"]), flush=True)
 
