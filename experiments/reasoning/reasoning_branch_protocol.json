@@ -1,0 +1,192 @@
+{
+  "study": "one_pre_cue_checkpoint_for_canonical_history",
+  "version": 1,
+  "registered_utc": "2026-12-27T01:21:04Z",
+  "base": "986f72693af6d271983165a6273f9dcee502a120",
+  "use": "offline_rehearsal_only",
+  "diagnostic_seen_before_registration": {
+    "cached_current_prefix_all": true,
+    "q4_append_policy_next_full_replays": 6,
+    "q4_append_raw_next_extensions": 10,
+    "q4_checkpoint_already_restores_history": true,
+    "cached_rows_and_timings_previously_published": true,
+    "unseen_in_this_study": [
+      "validation_eligibility_rates",
+      "per_turn_state_replay",
+      "isolated_cpu_timings",
+      "alignment_of_emitted_and_retained_tokens"
+    ]
+  },
+  "comparison": {
+    "primary": "after_fixed_reply_next_primer_input_tokens_avoided_vs_recorded_append",
+    "selection": "only_if_rendered_current_user_differs_from_retained_user_and_native_footprint_fits",
+    "sides": [
+      "whole_prompt_tokenization",
+      "incremental_at_complete_user_and_model_special_token_boundaries",
+      "existing_append",
+      "existing_rolling_four_filler_checkpoint",
+      "always_restore",
+      "unreachable_token_lcp"
+    ],
+    "barriers": [
+      "latest_exact_turn_identity",
+      "exclusive_sequence",
+      "unchanged_full_prompt",
+      "complete_untruncated_reply",
+      "authoritative_released_history",
+      "no_revision_or_cancellation",
+      "exact_next_prefix_extension",
+      "single_use"
+    ],
+    "unverified": [
+      "native_state_roundtrip",
+      "new_decoder_latency",
+      "future_greedy_output_parity",
+      "audio_or_asr_speedup",
+      "natural_followup_rate",
+      "live_overlap"
+    ],
+    "deferred_integration_requires": [
+      "actual_server_or_native_replay_under_guard",
+      "repeated_greedy_and_task_quality_comparison_on_next_turn",
+      "same_speech_authority_and_cancellation",
+      "benchmark_time_and_memory_with_priming_overlap"
+    ]
+  },
+  "evidence": {
+    "prefill": {
+      "rounds": [
+        0,
+        1
+      ],
+      "arms": [
+        "append",
+        "checkpoint"
+      ],
+      "suites": [
+        "policy",
+        "live",
+        "engine"
+      ],
+      "per_arm_per_round": 8,
+      "primer_reply_and_next_primer": true,
+      "independent_captured_prompts": 8,
+      "identical_clean_history_subset": "only_equal_full_next_prompt_tokens_after_removing_checkpoint_filler",
+      "paired_unit": "case_not_round",
+      "next_turn_not_observed": true,
+      "no_inference": true
+    },
+    "validation": {
+      "ami": "out/policy/planner/ami_validation.jsonl",
+      "n_ami": 817,
+      "timing": "data/conversation/ami_scenario/turns/{validation_meeting}.jsonl",
+      "v6": "out/encoder_v6/dev_replay/int8_v6/validation_cues.jsonl",
+      "arms": [
+        "policy",
+        "guarded",
+        "raw"
+      ],
+      "text": "gold_transcript_with_cached_cues_not_streaming_asr",
+      "emit_labels": false,
+      "prior": "at_most_eight_immediately_preceding_nonoverlapping_alternating_turns_from_same_dyad_only",
+      "prior_cues": false,
+      "partner": "immediately_following_nonempty_nonoverlapping_other_speaker_same_dyad_when_known",
+      "speaker_text": "annotated_response_proxy_only",
+      "followup": "immediately_following_nonempty_nonoverlapping_original_speaker",
+      "gap": "end_of_response_to_end_of_followup_ms",
+      "future_fields_only_for_outcomes": true,
+      "v6_purpose": "single_turn_opportunity_no_response_or_timing_assumed",
+      "report": [
+        "all",
+        "direct",
+        "plain_extension",
+        "transient_user",
+        "over_budget",
+        "censoring",
+        "valid_response_pairs",
+        "valid_followup_triplets",
+        "mean_over_groups",
+        "token_seams",
+        "cpu_costs"
+      ]
+    },
+    "conditional_clock": {
+      "metric": "max(0,next_primer_ms-available_ms)",
+      "cashable_if_followup": true,
+      "no_followup_ms": 0,
+      "lead_ms": [
+        0,
+        250,
+        500,
+        1000,
+        2000,
+        4000,
+        6000
+      ],
+      "source": "observed_q4_equal_histories_only",
+      "new_policy_latency": "not_identifiable",
+      "no_transfer_to_q2": true
+    },
+    "negative": [
+      "raw_retains_cue",
+      "unmodified_policy",
+      "direct_reply",
+      "changed_identity_or_transcript_or_cue",
+      "cancelled_or_unreleased",
+      "wrong_slot_or_duplicate",
+      "marker_injection",
+      "invalid_native_state_or_receipt",
+      "size_and_context_limit"
+    ],
+    "local_cpu": [
+      "TML_tok_only_interleaved_order",
+      "synthetic_byte_adapter_check_including_caps",
+      "no_loading_llama_libraries"
+    ],
+    "scope": [
+      "no_model",
+      "no_audio",
+      "no_colab",
+      "no_servers",
+      "no_held_tests",
+      "no_HCRC",
+      "one_niced_worker_below_150_MiB"
+    ]
+  },
+  "settings": {
+    "tml_renderers": "0.5.2",
+    "server": "b13718",
+    "max_full_snapshot_bytes": 67108864,
+    "context_tokens": 2048,
+    "tokens_reserved": 56,
+    "estimate_overhead_mib": 4,
+    "estimate_KiB_per_anchor_token": 192,
+    "cpu_repeats": 5
+  },
+  "files": {
+    "experiments/decode/paired/rows.csv": "8b6e6108f34c3a065e74f5050e555d417e32acd9c7e9f47b426ef66c609faf2d",
+    "experiments/decode/live_prompts.json": "20aa036b741fa7c84fd9d23cc9bb7f29b882fd37c0f58495dae7bc2309afdd80",
+    "out/policy/live_plans.jsonl": "e92ab0de6acb22e7a67d76be611ade5b1b2ab3ef2731bd0743e20da144f86cb1",
+    "out/policy/planner/ami_validation.jsonl": "5c10cac0555878ea084dc394a74043f56bf8beca23899d8bac901d376d007137",
+    "out/encoder_v6/dev_replay/int8_v6/validation_cues.jsonl": "63f5e7d064eb5113700232982ee8b1f9b8a84504e0f310f25c554435609c029c",
+    "out/decode/native/include/llama.h": "159cbe46419de02dfaafe02d65c22664a25dddfd3653148e7b9886b5ee70e457",
+    "scripts/benchmark_decode_prefill.py": "409be0b7ddaf69f42e0ffe4bcd489bb92fe67fe450f005f1b72c9ca31df0041c",
+    "scripts/eval_policy.py": "8f01917ce2d60d14723deac71ddc27d45843a9afd28229764e80d1719ef9cb22",
+    "src/inkling_duplex/llm.py": "b59f6429e2da73b5fefea684a0ea9202c9278ad1bf53a5d0faba3f7d6f706578",
+    "src/inkling_duplex/engine.py": "0ce75f0d4837eab08c5f1d9b779029d7913022d2e5e3d9c011fe112d3aaf6b69",
+    "src/inkling_duplex/policy.py": "d49654c38d1d3d1724147ae939131ff38464f38c618840b398a66e06f190030f",
+    "src/inkling_duplex/live.py": "3a22dfa6610d61730c34a842250d906cd8fbbba0a7f75f03a1727db5b89c86c8",
+    "src/inkling_duplex/turns.py": "a9e22f86338efda5e3190e04291554af8340044f6212faae44dc0e345c2b6d65",
+    "src/inkling_duplex/phrases.py": "d93c0fd7f7fdf942b3c044643e8253fe669c26804c4eb17d67dbc7ce50b43422"
+  },
+  "references": {
+    "hybrid": "https://thinkingmachines.ai/model-card/inkling-2-mini/",
+    "boundary_selection": "https://arxiv.org/abs/2605.05219",
+    "structured_prefixes": "https://arxiv.org/abs/2312.07104",
+    "isolation": "https://docs.vllm.ai/en/latest/design/prefix_caching/",
+    "batch_drift": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/",
+    "loader": "https://github.com/ggml-org/llama.cpp/blob/b13718/tools/server/server-context.cpp",
+    "state": "https://github.com/ggml-org/llama.cpp/blob/b13718/include/llama.h",
+    "snapshot": "https://github.com/ggml-org/llama.cpp/blob/b13718/src/llama-memory-hybrid-iswa.cpp"
+  }
+}
