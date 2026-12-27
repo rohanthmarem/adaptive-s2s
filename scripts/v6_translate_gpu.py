@@ -73,11 +73,14 @@ def train_epoch(lm, bridge, data, cfg, arm, opt, epoch):
     losses = []
     for batch in order.split(cfg["batch"]):
         opt.zero_grad(set_to_none=True)
-        loss = autoregressive_loss(
-            lm, data["audio"][batch], data["answer"][batch], cfg["pad"], bridge,
-            x[batch], chunk=cfg["vocab_chunk"],
-        )
-        loss.backward()
+        loss = torch.zeros((), device=next(bridge.parameters()).device)
+        for part in batch.split(qa.MICROBATCH):
+            step = autoregressive_loss(
+                lm, data["audio"][part], data["answer"][part], cfg["pad"], bridge,
+                x[part], chunk=cfg["vocab_chunk"],
+            ) * (len(part) / len(batch))
+            step.backward()
+            loss += step.detach()
         torch.nn.utils.clip_grad_norm_(bridge.parameters(), cfg["clip_grad"], error_if_nonfinite=True)
         opt.step()
         losses.append(float(loss.detach()) * len(batch))
@@ -240,6 +243,7 @@ def run(job, study, root, out, source):
     lm = qa.load_model(plan["frozen"], manifest)
     info = {
         "job": job, "inputs": qa.digest(root / "inputs.json"), "study": study,
+        "microbatch": qa.MICROBATCH,
         "source": source, "plan": manifest["plan"], "torch": str(torch.__version__),
         "transformers": transformers.__version__, "device": device,
         "lm_parameters": sum(p.numel() for p in lm.parameters()),

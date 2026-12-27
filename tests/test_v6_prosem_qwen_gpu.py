@@ -50,6 +50,37 @@ class AcousticChoices(unittest.TestCase):
         self.ids = torch.tensor([[17, 18, 18, 19, 20, 0], [17, 18, 18, 19, 20, 21]] * 7)
         self.y = torch.arange(7).repeat_interleave(2)
 
+    def test_update_split_preserves_objective_for_uneven_and_class_weighted_batches(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        from scripts import v6_translate_gpu as translation
+
+        cfg=self.cfg | {"batch": 11, "clip_grad": 1.0, "seed": 17,"vocab_chunk": 5}
+        labels=self.y.clone()
+        labels[2:5:2]=0
+        answer=torch.tensor([[2,8,4],[11,8,0]]*7)
+        data={"audio":self.ids, "answer":answer,"small":self.values}
+
+        def train(count, translate):
+            bridge=deepcopy(self.bridge)
+            opt=torch.optim.SGD(bridge.parameters(),lr=.01,momentum=.2)
+            torch.manual_seed(4135)
+            with patch.object(study,"MICROBATCH",count):
+                if translate:
+                    loss=translation.train_epoch(self.lm,bridge,data,cfg,"small",opt,1)
+                else:
+                    loss=study.update(self.lm,bridge,self.ids,self.values,labels,cfg,opt)
+            return loss, [opt.state[p]["momentum_buffer"] for p in bridge.parameters() if p.grad is not None]
+
+        for translation_mode in (True,False):
+            full,reference=train(16,translation_mode)
+            split,actual=train(4,translation_mode)
+            self.assertAlmostEqual(full,split,places=5)
+            self.assertTrue(len(actual)>0)
+            for a,b in zip(reference,actual,strict=True):
+                torch.testing.assert_close(a,b,rtol=1e-4,atol=2e-6)
+
     def test_choice_loss_equals_full_unpadded_forward(self):
         scores, _ = study.decide(
             self.lm, self.ids, self.cfg, self.bridge, self.values, False, False

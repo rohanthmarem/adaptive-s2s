@@ -14,6 +14,9 @@ from adaptive_s2s.utterance_tokens import ProductVocabulary
 from inkling_duplex.utterance_bridge import SlotConfig, UtteranceBridge
 
 
+MICROBATCH = 8
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -90,9 +93,15 @@ def update(lm, bridge, ids, values, labels, cfg, optimizer):
     total = 0.0
     for batch in torch.randperm(len(ids)).split(cfg["batch"]):
         optimizer.zero_grad(set_to_none=True)
-        logits, _ = decide(lm, ids[batch], cfg, bridge, values[batch], False, False)
-        loss = F.cross_entropy(logits, labels[batch].to(device), weight=weights)
-        loss.backward()
+        mass = weights[labels[batch].to(device)].sum()
+        loss = weights.new_zeros(())
+        for part in batch.split(MICROBATCH):
+            logits, _ = decide(lm, ids[part], cfg, bridge, values[part], False, False)
+            step = F.cross_entropy(
+                logits, labels[part].to(device), weight=weights, reduction="sum"
+            ) / mass
+            step.backward()
+            loss += step.detach()
         torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0, error_if_nonfinite=True)
         optimizer.step()
         total += float(loss.detach()) * len(batch)
@@ -294,7 +303,7 @@ def run(job, root, out):
     if any(p.requires_grad for p in lm.parameters()):
         raise ValueError("The language model must remain frozen")
     info = {
-        "job": job, "inputs": digest(root / "inputs.json"),
+        "job": job, "inputs": digest(root / "inputs.json"), "microbatch": MICROBATCH,
         "study": manifest["plan"], "torch": str(torch.__version__),
         "transformers": transformers.__version__, "device": device,
         "lm_parameters": sum(p.numel() for p in lm.parameters()),
