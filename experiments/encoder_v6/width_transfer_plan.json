@@ -1,0 +1,114 @@
+{
+  "protocol": 1,
+  "phase": "posthoc_after_original_evaluation_before_width_training",
+  "width_selection": "fixed_first_dev_max_per_arm_no_transfer_selection",
+  "candidates": [
+    "wide",
+    "continued"
+  ],
+  "joint_parent": "joint",
+  "frozen_designs": {
+    "nv_width": "c2f6d4d8b0ea50b56fe908ad064286be4e027cf6e0c3a5da92d8b08d2cdb0005",
+    "nv_width_fallback": "8116e6d091086f2a9706eddf92408197caf03b9e2bd1b47a48e7ec8ec0d59fdb",
+    "nv_paper_plan": "9d772c8515b1d865a7e43f3aa1f51be4b19c761c948291b6a63c32adc929ccd7",
+    "nv_paper_eval": "3bd5e5054efb98d6c2d73fbb900fcc73a89965a6ef99cba627200b63dd9f5a20",
+    "repeat_protocol": "fd267572f28eaaac7912bf76b7af25a2626ada39c1a49a4f1c4283bd0e3e564a",
+    "slue_plan": "aae8ce08840bdace918facb30516ee00d2423691d14997f75e993c07dc4bfb77",
+    "slue_predictions": "032bbd5de0e2f0503b3cac9fdd0f5f501fb8f6f4b88d07fb95cb09b177345c97",
+    "slue_eval": "b33fa7a076060ba5f6cecd21b90b90df6d6c544faaf96b0a9c76c6edcf805502",
+    "lego_plan": "9c2937ce94d28756f1cc48c5ae6f4e4a3bacd0aff90bcf3d43c02231e28c1620",
+    "lego_predictions": "484c521f369281a7f0a404822a140b4e483b4f8a70813467272eb49dc5d26948",
+    "lego_eval": "e0e17d67838e023d4f26cfcd9a478bf540804395536aded7abd6f85bbe94cdb6",
+    "lego_crossfit_plan": "fe132c8791524e0a68bc91d056ce2eba9331425662864aa3b671d03677bb66d7",
+    "lego_crossfit": "c97d9b78496659772a7fb575cc51653be9ad6a7c70adaa056e010c63b287a3ae",
+    "warning_transfer_plan": "7d6a65142241d6cfc0a15c0a3bda58208078347986ae7010a1b884d19cf95db5"
+  },
+  "primary": {
+    "dataset": "lego",
+    "unit": "call",
+    "subset": "all",
+    "target": "higher_anger_single_rater",
+    "fixed_score": "activation_minus_valence",
+    "difference": [
+      "wide",
+      "continued"
+    ],
+    "bootstraps": 10000
+  },
+  "secondary": {
+    "lego": {
+      "controls": [
+        "joint",
+        "v5",
+        "rms",
+        "position",
+        "shifted_wide"
+      ],
+      "subsets": "all_original_masks",
+      "calls": 302,
+      "turns": 4832
+    },
+    "lego_crossfit": {
+      "design": "same_observed_cues_plus_levels_and_past_only_deltas",
+      "difference": [
+        "cue_plus_wide",
+        "cue_plus_continued"
+      ],
+      "controls": [
+        "cue",
+        "cue_plus_joint",
+        "cue_plus_v5",
+        "cue_plus_wide_lag",
+        "rms"
+      ],
+      "folds": "inherit_6"
+    },
+    "slue": {
+      "unit": "speaker",
+      "subset": "all",
+      "score": "valence",
+      "difference": [
+        "wide",
+        "continued"
+      ],
+      "controls": [
+        "joint",
+        "v5",
+        "words",
+        "misaligned_wide"
+      ],
+      "word_test": [
+        "wide_plus_words",
+        "continued_plus_words",
+        "words"
+      ],
+      "clips": 3553
+    },
+    "ravdess": {
+      "protocol": "same_readout_all_5_seeds",
+      "metric": "WA",
+      "stages": [
+        "speaker",
+        "clip"
+      ],
+      "actors": 24,
+      "clips": 1440,
+      "difference": [
+        "wide",
+        "continued"
+      ],
+      "controls": [
+        "joint",
+        "emotion2vec_base",
+        "frozen12"
+      ],
+      "exclusion": "v5_prior_supervised_overlap"
+    }
+  },
+  "interpretation": {
+    "new_unseen_population": false,
+    "all_secondary_exploratory": true,
+    "calibrate_on_transfer": false,
+    "live_default": false
+  }
+}
