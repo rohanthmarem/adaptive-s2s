@@ -1,0 +1,111 @@
+{
+  "status": "proposal_only_not_registered_or_run",
+  "question": "Does matched response training improve Inkling's choice of conversational action without changing requested facts or format?",
+  "change": {
+    "trainable": {
+      "base": "thinkingmachines/Inkling-2-Mini",
+      "initialize_from": "out/phase4c_converged/tinker_mini/paired/peft",
+      "rank": 8,
+      "parameters": "GGUF-exportable LoRA tensors in a separate copy"
+    },
+    "frozen": ["base_model", "reference_adapter", "recognizer", "delivery_encoder", "renderer", "direct_routes", "voice_style_path"],
+    "input": "same_guarded_system_and_transcript_plus_locally_validated_delivery_fields",
+    "target": "short_natural_assistant_response",
+    "inference": "single_generation_no_new_instruction_no_letter_selection_no_answer_reranking",
+    "serialization": {
+      "reply_policy": "guarded",
+      "system": "experiments/policy/spoken/protocol.json#/runtime/settings/system",
+      "include_fixed_ranking_guidance_for_all_arms": true,
+      "append_format_instruction": false,
+      "model_generated_tags": false
+    },
+    "trust": "local_encoder_only_validate_fields_and_word_alignment_drop_untrusted_or_invalid_suffix",
+    "comparison": {
+      "current_guarded_inkling": "quoted_transcript_and_cue_tags_in_user_content_existing_phase4_weights",
+      "qwen_binary": "frozen_Qwen3.5_0.8B_with_alpha157_uniform4_chunk_projector_trained_on_two_next_token_choices",
+      "qwen_dialogue": "three_way_development_extension_with_6400ms_history",
+      "selective_rule": "fixed_switch_between_two_existing_prompts_no_change_to_model_conditionals",
+      "proposed": "learn_when_reply_preferences_should_reverse_or_remain_invariant_with_the_same_words"
+    }
+  },
+  "pilot": {
+    "source": "HCRC_Map_Task_training_only",
+    "existing_scored_training_turns": 4281,
+    "existing_reference_matched_training_pairs": 170,
+    "matching": ["speaker", "role", "identical_reference_text"],
+    "contrasts": ["check_or_align", "acknowledge"],
+    "limitations": ["not_170_verified_response_pairs", "not_guaranteed_identical_ASR", "not_170_independent_speakers", "no_assumption_of_matching_live_gamma232_suffixes"],
+    "preflight_counts": ["unique_speakers", "dialogue_groups", "wordings", "equal_ASR", "both_model_routed", "duration_ratio_at_most_1.25", "both_reliable", "distinct_validated_suffixes", "listener_agreement", "usable_reversals"],
+    "action_labels": "independent_listeners_judge_two_responses_under_both_recordings_without_seeing_tags_or_model_outputs",
+    "rule": "two_blinded_listeners_agree_on_both_directions_or_retain_as_uncertain",
+    "filter": "no_missing_facts_unsupported_confirmation_partner_leakage_or_reliance_on_omitted_history",
+    "identical_cues": "report_as_unidentifiable_keep_in_coverage_denominator_no_contradictory_preference_targets",
+    "priority": "annotate_distinct_valid_cues_first_cap_contributions_per_speaker_and_phrase",
+    "counterbalance": "both_response_orderings_equalized_lengths_multiple_independent_paraphrases",
+    "invariants": ["independent_train_only_factual_questions", "explicit_language_and_format_requests", "user_supplied_facts", "neutral_non_requests"],
+    "invariant_target": "same_verified_content_across_deliveries_with_permitted_differences_in_wording_and_pace",
+    "acted": "optional_training_augmentation_only_separate_natural_only_comparison",
+    "acted_risks": ["script_and_voice_shortcuts", "exaggerated_pitch_energy_or_duration", "requested_affect_is_not_observed_intent", "mismatch_to_spontaneous_speech"]
+  },
+  "objective": {
+    "notation": "x1,x2 identical text and history with distinct validated delivery observations. y1,y2 approved replies. ref frozen Phase4.",
+    "margin": "m(x) = log p_theta(y1|x) - log p_theta(y2|x) - log p_ref(y1|x) + log p_ref(y2|x)",
+    "reversal": "softplus(-beta*m(x1)) + softplus(beta*m(x2))",
+    "anchor": "assistant_only_cross_entropy_on_approved_responses",
+    "invariance": "assistant_only_cross_entropy_on_verified_answer_for_each_delivery_and_no_delivery",
+    "reference_cost": "cache_train_only_reference_log_probabilities_on_exact_token_sequences",
+    "balance": "equal_total_mass_for_reversals_and_invariants_weight_repeated_speaker_wordings_once",
+    "unsupported_backend_fallback": "predeclare_paired_assistant_only_cross_entropy_as_a_separate_baseline"
+  },
+  "evaluation": {
+    "selection": "grouped_cross_validation_inside_training_only_fixed_budget_before_confirmation",
+    "never_select_on": ["held_answers", "test_labels", "held_reply_ratings", "held_generated_text", "SD_QA_dev_or_test", "StressTest", "prior_Qwen_dev_or_test", "Phase4_or_Phase5_evaluation"],
+    "confirmation": {
+      "source": "new natural interactions",
+      "disjoint": ["speaker", "dialogue", "question family"],
+      "stratify": ["repeated conversational phrases", "unseen wording"],
+      "previously_inspected_benchmarks": "diagnostic reuse only"
+    },
+    "lock": ["speaker_and_dialogue_groups", "wording_families", "data_hashes", "model_and_adapter_hashes", "ASR_and_encoder", "settings", "seeds", "checkpoints", "thresholds", "metrics", "minimum_effects", "sample_size"],
+    "seal": "commit_inputs_without_answers_hash_predictions_before_once_only_join",
+    "factorial": {
+      "training": ["unchanged_phase4", "matched_response_supervision", "matched_response_supervision_plus_reversal_loss", "within_group_random_audio_assignment_same_budget"],
+      "inference": ["aligned_recording", "opposite_recording_same_speaker_role_and_words", "plain_transcript", "quoted_transcript", "missing_delivery", "fixed_presence_and_length_control"],
+      "matched_boundary": "exchange_recorded_audio_before_cue_extraction_hold_transcript_history_system_and_decoder_fixed_reset_acoustic_state_realign_each_recording",
+      "training_permutation": "randomize_one_orientation_bit_per_training_pair_never_reverse_every_pair_deterministically",
+      "secondary": ["duration_matched", "timing_only", "natural_only", "actual_ASR_including_mismatches", "wrong_or_low_quality_cues", "unrelated_and_social_turns", "explicit_urgency", "focus_shift"]
+    },
+    "primary": "both_replies_appropriate_per_pair_by_blind_listeners_against_aligned_baseline_missing_and_opposite_audio",
+    "safeguards": ["factual_first_answer", "unsupported_assertion", "echo", "format_and_language_compliance", "unnecessary_checks", "cue_leakage", "appropriate_abstention"],
+    "delivery": "independent_audio_ratings_separate_from_content",
+    "statistics": "paired_deltas_resampled_by_speaker_and_dialogue_with_wording_sensitivity_report_full_coverage_and_exclusions",
+    "decision": "no_promotion_without_aligned_gain_over_controls_and_predeclared_noninferiority_for_facts_and_instruction_following"
+  },
+  "dependencies": [
+    "confirm_local_training_rights_and_access_to_compatible_trainable_base",
+    "do_not_treat_Q2_inference_GGUF_as_a_training_checkpoint",
+    "confirm_adapter_resume_reference_scoring_and_custom_loss_support",
+    "verify_repeated_layer_mapping_and_export_parity_before_cold_Q2_confirmation",
+    "consent_for_new_recordings_no_external_uploads"
+  ],
+  "local_evidence": [
+    "experiments/encoder_v6/qwen_plan.json",
+    "experiments/encoder_v6/qwen_lock.json",
+    "experiments/encoder_v6/dialogue_protocol.json",
+    "scripts/maptask_eval.py",
+    "scripts/v6_qwen_prepare.py",
+    "scripts/verify_inkling_lora_gguf.py",
+    "experiments/policy/spoken/selective/ceiling.json",
+    "experiments/policy/spoken/selective/independent.json"
+  ],
+  "sources": {
+    "maptask_moves": "https://groups.inf.ed.ac.uk/maptask/interface/expl.html",
+    "stress_contrasts": "https://aclanthology.org/2026.findings-acl.64/",
+    "acted_spontaneous_mismatch": "https://www.isca-archive.org/interspeech_2020/dhamyal20_interspeech.html",
+    "frozen_base_adaptation": "https://arxiv.org/abs/2106.09685",
+    "reference_preference_loss": "https://arxiv.org/abs/2305.18290",
+    "audio_vs_lexical_preference": "https://proceedings.mlr.press/v306/pang26b.html",
+    "paralinguistic_response_preferences": "https://arxiv.org/abs/2612.05670",
+    "content_vs_style": "https://arxiv.org/abs/2511.08723"
+  }
+}
