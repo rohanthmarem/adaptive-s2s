@@ -9,7 +9,8 @@ from sklearn.cluster import MiniBatchKMeans
 from v6_data import aligned
 from v6_discrete import statistics
 from v6_lexical import WordPanel, classify, features, paired
-from v6_local_events import WORK, aligned as align_panel
+from v6_local_events import WORK
+from v6_local_events import aligned as align_panel
 from v6_token_affect import classifier, compare, extract, reduce
 
 from adaptive_s2s.affect_runtime import AffectRuntime
@@ -61,24 +62,41 @@ def encode(data, head):
                       for x in data.split(48)])
 
 
-def sample(data, rng):
-    return data[rng.choice(len(data), SPEC["ticks_per_domain"], replace=False)].float().numpy()
+def actor_means(hidden, lengths, indices):
+    groups = (indices[i:i + 64] for i in range(0, len(indices), 64))
+    return np.concatenate([reduce(hidden[g].float(), lengths[g])["hidden"] for g in groups])
+
+
+def sample_ticks(ami, rng):
+    flat = rng.choice(ami.size(0) * ami.size(1), SPEC["ticks_per_domain"], replace=False)
+    return ami[flat // ami.size(1), flat % ami.size(1)].float().numpy()
+
+
+def sample_actors(hidden, lengths, indices, rng):
+    ticks = lengths[indices].numpy() - DELAY
+    if not len(indices) or (ticks <= 0).any() or (ticks > hidden.size(1) - DELAY).any():
+        raise ValueError("No valid actor samples")
+    stops = ticks.cumsum()
+    flat = rng.choice(stops[-1], SPEC["ticks_per_domain"], replace=False)
+    rows = np.searchsorted(stops, flat, side="right")
+    offsets = flat - (stops[rows] - ticks[rows])
+    return hidden[indices[rows], offsets + DELAY].float().numpy()
 
 
 def train_heads(rows, hidden, lengths, train, ami, words, remove):
     rng = np.random.default_rng(SPEC["seed"])
     train_rows = [rows[i] for i in train]
-    means = reduce(hidden[train].float(), lengths[train])["hidden"]
-    samples = [sample(ami.flatten(0, 1), rng)]
+    means = actor_means(hidden, lengths, train)
+    samples = [sample_ticks(ami, rng)]
     for corpus in SPEC["classes"]:
         index = train[np.array([r["corpus"] == corpus for r in train_rows])]
-        valid = torch.arange(DELAY, hidden.size(1))[None] < lengths[index, None]
-        samples.append(sample(hidden[index, DELAY:][valid], rng))
+        samples.append(sample_actors(hidden, lengths, index, rng))
     weight, bias = directions(train_rows, means)
     if not remove:
         yield "", learn(weight, bias, samples)
         return
-    from v6_lexical_removal import PROTOCOL as REMOVAL, ablate
+    from v6_lexical_removal import PROTOCOL as REMOVAL
+    from v6_lexical_removal import ablate
 
     for label, w, b, rank in ablate(weight, bias, ami, words.y, words.spans):
         yield "_" + label, learn(w, b, samples) | {"removal": digest(REMOVAL), "rank": rank}

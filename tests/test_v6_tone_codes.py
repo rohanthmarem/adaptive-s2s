@@ -52,3 +52,30 @@ def test_never_fit_task_directions_on_evaluation_speakers(tone):
     rows = [{"corpus": "cremad", "label_idx": i % 6, "split": "test"} for i in range(16)]
     with pytest.raises(ValueError, match="train"):
         tone.directions(rows, x)
+
+
+def test_small_batches_preserve_train_rows_and_exact_sample_with_ragged_lengths(
+    tone, monkeypatch
+):
+    monkeypatch.setitem(tone.SPEC, "ticks_per_domain", 47)
+
+    def reference(x, rng):
+        return x[rng.choice(len(x), 47, replace=False)].float().numpy()
+
+    hidden = torch.randn(
+        (204, 81, 13), generator=torch.Generator().manual_seed(24)
+    ).half()
+    lengths = torch.arange(204) % 73 + 5
+    indices = np.random.default_rng(4).permutation(204)[::2]
+    expected = tone.reduce(hidden[indices].float(), lengths[indices])["hidden"]
+    actual = tone.actor_means(hidden, lengths, indices)
+    np.testing.assert_array_equal(actual, expected)
+    valid = torch.arange(tone.DELAY, hidden.size(1))[None] < lengths[indices, None]
+    sampled = reference(hidden[indices, tone.DELAY :][valid], np.random.default_rng(81))
+    actual = tone.sample_actors(hidden, lengths, indices, np.random.default_rng(81))
+    np.testing.assert_array_equal(actual, sampled)
+    ami = hidden[:, 2:-2]
+    np.testing.assert_array_equal(
+        reference(ami.flatten(0, 1), np.random.default_rng(183)),
+        tone.sample_ticks(ami, np.random.default_rng(183)),
+    )
