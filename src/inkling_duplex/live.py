@@ -495,7 +495,7 @@ def converse(
             reply_id = state["reply"]
             revision = state["revision"]
             state["last_voice_for_reply"][reply_id] = last_voice_key
-            state["turn_units"] = (reply_id, aligned_units)
+            state["turn_units"] = (reply_id, aligned_units, int(end_s * INPUT_RATE) - len(turn_audio))
             if (asr_text := recognition.trace()) is not None:
                 state["turn_asr_text"] = (reply_id, asr_text)
             if decision is not None:
@@ -539,9 +539,10 @@ def converse(
         owner, asr_text = state.pop("turn_asr_text", (None, None))
         if owner == reply_id:
             events[-1]["asr_text"] = asr_text
-        owner, units = state.pop("turn_units", (None, None))
+        owner, units, start_sample = state.pop("turn_units", (None, None, None))
         if owner == reply_id and units is not None:
             events[-1]["acoustic_units"] = units
+            events[-1]["audio_start_sample"] = start_sample
         owner, decision = state.pop("turn_decision", (None, None))
         if owner == reply_id:
             events[-1]["decision"] = decision

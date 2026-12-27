@@ -633,3 +633,31 @@ def test_live_rank_history_excludes_discarded_speculation():
     assert analyzer.state.speaker_turns_seen == 1
     assert result["history"][0]["text"] == "Friday works"
     assert "hesitation=high" in result["history"][0]["cue_suffix"]
+
+
+@pytest.mark.parametrize("speculate", [False, True])
+def test_released_acoustic_ticks_retain_the_input_sample_clock(monkeypatch, speculate):
+    from types import SimpleNamespace
+    from inkling_duplex import live
+    from inkling_duplex.speech import EnergyVoiceActivity, StaticTurnEnd
+
+    def preview(analyzer, pcm, text, words, *, affect_stream=None):
+        nonzero = np.flatnonzero(pcm)
+        units = {"first": int(nonzero[0]), "last": int(nonzero[-1])}
+        return SimpleNamespace(formatted=text, style=None, acoustic_units=units), None
+
+    monkeypatch.setattr(live, "preview_prosody", preview)
+    components = live.LiveComponents(
+        recognizer=ScriptedRecognizer([(0, "Friday"), (2, "Friday works")]),
+        vad=EnergyVoiceActivity(), turn_end=StaticTurnEnd(), voice=SilentVoice(),
+        llm=CannedLlm(), prosody=SimpleNamespace(),
+    )
+    result = live.converse(
+        resumed_source(), Settings(statement_silence_s=1.0, speculate=speculate), "unused", components=components
+    )
+    rows = [e for e in result["events"] if e.get("acoustic_units")]
+    assert len(rows) == 1
+    event = rows[0]
+    start = event["audio_start_sample"]
+    assert start + event["acoustic_units"]["first"] == int(.2 * INPUT_RATE) + 1
+    assert start + event["acoustic_units"]["last"] == int(3.4 * INPUT_RATE) - 1
