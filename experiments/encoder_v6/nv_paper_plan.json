@@ -1,0 +1,43 @@
+{
+  "paper": "https://aclanthology.org/2024.findings-acl.931/",
+  "table": 3,
+  "benchmark": "RAVDESS_speech",
+  "scope": "additional_automatic_supervision",
+  "stages": [
+    "clip",
+    "speaker"
+  ],
+  "primary": [
+    "joint",
+    "frozen12"
+  ],
+  "controls": [
+    "emotion2vec_base",
+    "v5",
+    "partial9",
+    "partial12",
+    "expand18",
+    "serial",
+    "fork"
+  ],
+  "fork": "concatenate_two_paths",
+  "labels": "actor_intent",
+  "select": false,
+  "teacher_contamination": "unknown",
+  "supervised_corpus": "NaturalVoices",
+  "repeat": "fd267572f28eaaac7912bf76b7af25a2626ada39c1a49a4f1c4283bd0e3e564a",
+  "selection": "6a7d755f377dd7321adb6dd6f877dbcb87ea0dd30ff1488b16d12a80daa3badd",
+  "shared": {
+    "v6_reference.py": "f96b3585fd98900c62b450f01d05bb81e159d1231742a038b8c82d81add3ae13",
+    "v6_paper.py": "3daf7eb64f38bebdf5465def8755938b4f30734f69d207a18cdb17f13982aa2d",
+    "v6_paper_track.py": "d629333f2bee2f729a077576e6cfe71ca1cf9e68dcfcd6dddde6bfdc308f93c9"
+  },
+  "readout": "RMSprop_CyclicLR",
+  "random_stream": "torch_cuda_batches_cpu_init",
+  "feature_precision": "float16",
+  "head_precision": "float32",
+  "identity": "85cf426cc66490ca004f2e4db08a030a52db69f59afc9ddc5b3fa8f22c26097e",
+  "metadata": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+  "acoustic": "ecc38020d53c6934be0dbac9e4dc1cf51aa957f9330033b7617e654c52e171fa",
+  "e2v": "48b5ebed29b425aa5a65e0c5586f1c77bfd5a6b6e71153fef5cc4bb177791395"
+}
