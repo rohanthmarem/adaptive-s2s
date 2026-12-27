@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "parent": "apple_plan.json",
+  "implementation": "e722a38",
+  "prior": {
+    "location": "out/encoder_v6/apple_inference",
+    "detected": "OMP_warning_96_first_torch_warm_up",
+    "requested_torch_threads": 2,
+    "external_omp_thread_limit": 1,
+    "action": "preserve_as_original_supervisor_conditions_report_separately"
+  },
+  "new": {
+    "mode": "sensitivity",
+    "torch_threads": 2,
+    "omp_thread_limit": 2,
+    "omp_num_threads": 2,
+    "veclib_maximum_threads": 2,
+    "measurement_change": false,
+    "placement": "fresh_subfolder_per_ordered_block",
+    "verify": "thread_pool_team_size_before_timing",
+    "stability": "repeat_backend_tokens_and_compare_cpu_reference",
+    "if_reference_mismatch": "report_mismatch_count_per_backend_and_all_timing_rows_without_parity_claim",
+    "gate": "only_review_if_both_supervisor_conditions_pass_same_registered_criteria",
+    "all_other_settings": "unchanged_no_new_training_or_test_access"
+  }
+}
