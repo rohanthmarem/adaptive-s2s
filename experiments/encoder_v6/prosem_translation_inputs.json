@@ -1,0 +1,548 @@
+{
+  "code": {
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/v6_prosem_slots.py": "38b849dba6a0d595b7472704e205e1ea32199fac454e0b5acd97af5487093176",
+    "scripts/v6_translate_corpus.py": "73cb6b12a9ef1f2a60fa040b83dd31916b2ab0f8b16b92ed4ce1450f7684cea9",
+    "scripts/v6_translate_data.py": "6383adcb67c0a67aafe2e44c95250482c636c919ed228bff0ab284ad4ebf64b8",
+    "src/adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "src/adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348"
+  },
+  "inputs": {
+    "bytes": {
+      "FEMALE": {
+        "dev": {
+          "shapes": {
+            "answer": [
+              441,
+              15
+            ],
+            "audio": [
+              441,
+              56
+            ],
+            "contour": [
+              441,
+              8,
+              10
+            ],
+            "group": [
+              441
+            ],
+            "pq": [
+              441,
+              8,
+              8
+            ],
+            "text": [
+              441,
+              46
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_FEMALE_dev_0.npz",
+              "sha": "d2e48c84469c6aadf34969ca2bffba56dee5d617f27f9de02fcd56a4ace7b181",
+              "size": 441
+            }
+          ]
+        },
+        "test": {
+          "shapes": {
+            "audio": [
+              1276,
+              56
+            ],
+            "candidates": [
+              1276,
+              4,
+              13
+            ],
+            "contour": [
+              1276,
+              8,
+              10
+            ],
+            "group": [
+              1276
+            ],
+            "pq": [
+              1276,
+              8,
+              8
+            ],
+            "text": [
+              1276,
+              46
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_FEMALE_test_0.npz",
+              "sha": "b9119f266aacde1083af5d9c5761aabe2cc7dee9d91dabdd53a8d3a469c8305b",
+              "size": 1276
+            }
+          ]
+        },
+        "train": {
+          "shapes": {
+            "answer": [
+              1835,
+              14
+            ],
+            "audio": [
+              1835,
+              57
+            ],
+            "contour": [
+              1835,
+              8,
+              10
+            ],
+            "group": [
+              1835
+            ],
+            "pq": [
+              1835,
+              8,
+              8
+            ],
+            "text": [
+              1835,
+              47
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_FEMALE_train_0.npz",
+              "sha": "c7a7f8cdb8c651437ff8d336d9ec1fe7fb1e54df971403a19806371a91514bb3",
+              "size": 1835
+            }
+          ]
+        }
+      },
+      "MALE": {
+        "dev": {
+          "shapes": {
+            "answer": [
+              441,
+              15
+            ],
+            "audio": [
+              441,
+              56
+            ],
+            "contour": [
+              441,
+              8,
+              10
+            ],
+            "group": [
+              441
+            ],
+            "pq": [
+              441,
+              8,
+              8
+            ],
+            "text": [
+              441,
+              46
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_MALE_dev_0.npz",
+              "sha": "123f9276f98dfc911b3fbbee42562eeb5ca4dd3e3d0be4bbb90fffdd87972582",
+              "size": 441
+            }
+          ]
+        },
+        "test": {
+          "shapes": {
+            "audio": [
+              1276,
+              56
+            ],
+            "candidates": [
+              1276,
+              4,
+              13
+            ],
+            "contour": [
+              1276,
+              8,
+              10
+            ],
+            "group": [
+              1276
+            ],
+            "pq": [
+              1276,
+              8,
+              8
+            ],
+            "text": [
+              1276,
+              46
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_MALE_test_0.npz",
+              "sha": "5d1dd8cd55e96aaf964ce7520b991356062ccef13599f0d6bd9b8786612e18ee",
+              "size": 1276
+            }
+          ]
+        },
+        "train": {
+          "shapes": {
+            "answer": [
+              1835,
+              14
+            ],
+            "audio": [
+              1835,
+              57
+            ],
+            "contour": [
+              1835,
+              8,
+              10
+            ],
+            "group": [
+              1835
+            ],
+            "pq": [
+              1835,
+              8,
+              8
+            ],
+            "text": [
+              1835,
+              47
+            ]
+          },
+          "shards": [
+            {
+              "name": "bytes_MALE_train_0.npz",
+              "sha": "ac58810941d80f5d9541b92e40255262516e907348424f3a5edf83d86a717c4c",
+              "size": 1835
+            }
+          ]
+        }
+      }
+    },
+    "capacity": {
+      "FEMALE": {
+        "dev": {
+          "shapes": {
+            "answer": [
+              441,
+              15
+            ],
+            "audio": [
+              441,
+              56
+            ],
+            "continued": [
+              441,
+              8,
+              384
+            ],
+            "group": [
+              441
+            ],
+            "small": [
+              441,
+              8,
+              320
+            ],
+            "text": [
+              441,
+              46
+            ],
+            "wide": [
+              441,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_FEMALE_dev_0.npz",
+              "sha": "9a8c44157400b90705349f4a2f678c0aba25827235c8736331297c00426ae837",
+              "size": 441
+            }
+          ]
+        },
+        "test": {
+          "shapes": {
+            "audio": [
+              1276,
+              56
+            ],
+            "candidates": [
+              1276,
+              4,
+              13
+            ],
+            "continued": [
+              1276,
+              8,
+              384
+            ],
+            "group": [
+              1276
+            ],
+            "small": [
+              1276,
+              8,
+              320
+            ],
+            "text": [
+              1276,
+              46
+            ],
+            "wide": [
+              1276,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_FEMALE_test_0.npz",
+              "sha": "b917ab9f6e69477306ad9246233c4799d4a06c5c8c6c7962c638aa8db30def09",
+              "size": 838
+            },
+            {
+              "name": "capacity_FEMALE_test_838.npz",
+              "sha": "d734e706c538950ef9241460f5b0fd5b3422b7a234892e50941042531772fd54",
+              "size": 438
+            }
+          ]
+        },
+        "train": {
+          "shapes": {
+            "answer": [
+              1835,
+              14
+            ],
+            "audio": [
+              1835,
+              57
+            ],
+            "continued": [
+              1835,
+              8,
+              384
+            ],
+            "group": [
+              1835
+            ],
+            "small": [
+              1835,
+              8,
+              320
+            ],
+            "text": [
+              1835,
+              47
+            ],
+            "wide": [
+              1835,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_FEMALE_train_0.npz",
+              "sha": "089decf5185a82240de68fb14ae9c5afe86bb433d3603b5c107fa82ce8997a44",
+              "size": 840
+            },
+            {
+              "name": "capacity_FEMALE_train_840.npz",
+              "sha": "6ac09ce00274d2e880c3efb242f67ad50f8775b9e227646b440a87b45e015591",
+              "size": 840
+            },
+            {
+              "name": "capacity_FEMALE_train_1680.npz",
+              "sha": "833dee37fd51189a145c55dd86a98522ace96bbdc9a0cf941c9398531e34d50e",
+              "size": 155
+            }
+          ]
+        }
+      },
+      "MALE": {
+        "dev": {
+          "shapes": {
+            "answer": [
+              441,
+              15
+            ],
+            "audio": [
+              441,
+              56
+            ],
+            "continued": [
+              441,
+              8,
+              384
+            ],
+            "group": [
+              441
+            ],
+            "small": [
+              441,
+              8,
+              320
+            ],
+            "text": [
+              441,
+              46
+            ],
+            "wide": [
+              441,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_MALE_dev_0.npz",
+              "sha": "ab52fcb770a72cabf382ed0ad755d0162734d43d37ddf46d5f726527934ba63b",
+              "size": 441
+            }
+          ]
+        },
+        "test": {
+          "shapes": {
+            "audio": [
+              1276,
+              56
+            ],
+            "candidates": [
+              1276,
+              4,
+              13
+            ],
+            "continued": [
+              1276,
+              8,
+              384
+            ],
+            "group": [
+              1276
+            ],
+            "small": [
+              1276,
+              8,
+              320
+            ],
+            "text": [
+              1276,
+              46
+            ],
+            "wide": [
+              1276,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_MALE_test_0.npz",
+              "sha": "9af047de75556198e89dbaf271711162bfa9ead4a3bb22c1689309b33ad99915",
+              "size": 838
+            },
+            {
+              "name": "capacity_MALE_test_838.npz",
+              "sha": "9f92a8dbe39314ef019f9a5b309bd6a9db3e0b3f273a5c7b0d6b05cd0effb0e4",
+              "size": 438
+            }
+          ]
+        },
+        "train": {
+          "shapes": {
+            "answer": [
+              1835,
+              14
+            ],
+            "audio": [
+              1835,
+              57
+            ],
+            "continued": [
+              1835,
+              8,
+              384
+            ],
+            "group": [
+              1835
+            ],
+            "small": [
+              1835,
+              8,
+              320
+            ],
+            "text": [
+              1835,
+              47
+            ],
+            "wide": [
+              1835,
+              8,
+              768
+            ]
+          },
+          "shards": [
+            {
+              "name": "capacity_MALE_train_0.npz",
+              "sha": "81cf48ade7e586f247c31a44287ab50f38455d7d28bfcb956c3f0ebb3ae29b71",
+              "size": 840
+            },
+            {
+              "name": "capacity_MALE_train_840.npz",
+              "sha": "0169890986b25ed394d8db4592cc8d3b18094fd269e42fa62b97f2fb2e307815",
+              "size": 840
+            },
+            {
+              "name": "capacity_MALE_train_1680.npz",
+              "sha": "bf9a46edb5d0c9b74daf8d8e0460c37b416ffb77e48bc3e844619f68c56fa88f",
+              "size": 155
+            }
+          ]
+        }
+      }
+    }
+  },
+  "parent_inputs": "7a9fe5cb9dc5e315d1de5c5833415354a7cb57f09f66b3afded43034a7d8c956",
+  "plan": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+  "slots": {
+    "continued": "344b7148b1f33f5d09205ca201d463ddad66ef484dff3d59f4a7e35b5bceae27",
+    "wide": "d082c10e947ec21901cc27c91e2d308846aa36ff5c2d38b0dcc76459d8f081d5"
+  },
+  "speakers": [
+    "FEMALE",
+    "MALE"
+  ],
+  "stops": [
+    248046,
+    248044
+  ],
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "vocabularies": {
+    "FEMALE": "88c0655e5cf356f282fa99e682998083feeb67cfb0c4df9663a05ef3f062dc56",
+    "MALE": "7749aaab7d04f247ae42ed6ddd68ce5d70e15ff39fdb95cd81c478b61d3147ce"
+  }
+}
