@@ -598,3 +598,17 @@ def test_live_labels_are_not_limited_to_the_four_annotated_classes(report):
     data["vs_previous"]["recent"]["ticks"] -= 1
     with pytest.raises(ValueError):
         report.packaged_shift(data)
+
+
+def test_attribute_panel_promotes_only_a_matched_development_winner(report):
+    source = report.read("paths_dev")
+    panel = report.path_panel(source, "all")
+    assert panel["unit"] == "spearman"
+    assert panel["baseline"] == "partial12"
+    assert panel["rows"][0]["id"] == source["selected"]
+    assert panel["rows"][0]["values"][0] == max(
+        x["score"] for x in source["all"]["arms"].values()
+    )
+    source["selected"] = "partial12" if source["selected"] != "partial12" else "fork"
+    with pytest.raises(ValueError):
+        report.path_panel(source, "all")

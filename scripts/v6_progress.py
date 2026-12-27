@@ -841,6 +841,63 @@ def natural_voice_sections(doc):
     return panels
 
 
+def path_panel(doc, group):
+    repeat = doc["phase"] == "repeat_hold"
+    selection = read("paths_dev") if repeat else doc
+    labels = {"partial12": "18M · initial", "joint": "18M · joint", "serial": "27M · serial", "fork": "27M · split"}
+    arms = selection["all"]["arms"]
+    if (
+        selection["phase"] != "dev"
+        or selection["primary"] != ["fork", "serial"]
+        or labels.keys() != arms.keys()
+        or doc["selected"] != selection["selected"]
+        or max(labels, key=lambda k: arms[k]["score"]) != doc["selected"]
+        or (
+            repeat
+            and (
+                not doc["exploratory"]
+                or doc["development"]
+                != hashlib.sha256((ROOT / "paths_dev.json").read_bytes()).hexdigest()
+            )
+        )
+    ):
+        raise ValueError("Unexpected encoder selection")
+    data = doc[group]
+    if (
+        data["arms"].keys() != arms.keys()
+        or data["clips"] <= 0
+        or doc["live_default"]
+        or doc["supervision"] != "auto_labels_NaturalVoices"
+    ):
+        raise ValueError("Incomplete training comparison")
+    rows = []
+    for key in sorted(labels, key=lambda k: k != doc["selected"]):
+        result = data["arms"][key]
+        if result["documents"] != data["documents"] or not math.isclose(
+            result["score"], sum(result["by_document"][:2]) / 2
+        ):
+            raise ValueError("Inconsistent recording weights")
+        rows.append(
+            row(
+                key,
+                [result["score"], *result["by_document"]],
+                signed=True,
+                label=labels[key],
+                detail=f"{data['documents']} recordings",
+            )
+        )
+    split = "Repeat" if repeat else "Dev"
+    subset = "unseen" if group == "unseen_utterances" else "all"
+    return {
+        "id": f"paths_{doc['phase']}_{subset}",
+        "label": f"Paths · {split} · {subset}",
+        "unit": "spearman",
+        "metrics": ["Mean V/A", "Valence", "Arousal", "Dominance"],
+        "rows": rows,
+        "baseline": "partial12",
+    }
+
+
 def packaged_shift(doc):
     if (doc["first"] != hashlib.sha256((ROOT / "zed_result.json").read_bytes()).hexdigest()
             or len(set(doc["order"])) != 8 or max(doc["closed"]["official_max_abs_error"].values()) > 1e-8):
@@ -1509,7 +1566,8 @@ SUITES = {
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
-    "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh"),
+    "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
+                       "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
@@ -1590,6 +1648,10 @@ def panels():
         result.append(packaged_shift(read("zed_int8")))
     if (ROOT / "nv_hold.json").exists():
         result.extend(natural_voice_sections(read("nv_hold")))
+    for report in ("paths_dev", "paths_repeat"):
+        if (ROOT / f"{report}.json").is_file():
+            doc = read(report)
+            result.extend(path_panel(doc, group) for group in ("all", "unseen_utterances"))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
