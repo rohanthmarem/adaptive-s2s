@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "source": "experiments/policy/spoken/protocol.json",
+  "excluded": "experiments/policy/spoken/panel.json",
+  "usage": "new_recordings_same_source_official_test_only",
+  "unseen_speakers": false,
+  "regions": [
+    "usa",
+    "kenya",
+    "ind_s"
+  ],
+  "selection": {
+    "quota": {
+      "who": 3,
+      "year": 8,
+      "count": 2,
+      "entity": 12
+    },
+    "salt": "2026-12-27/duplex-v6-live/1 ",
+    "omit_prior_exclusions": true,
+    "omit_prior_questions": true,
+    "aliases": {}
+  },
+  "order": {
+    "seed": 393175,
+    "balance": "each_arm_same_count_in_each_position_per_region",
+    "unit": "complete_recording"
+  },
+  "arms": {
+    "v5": [
+      "v5",
+      null
+    ],
+    "batch": [
+      "bundle",
+      null
+    ],
+    "stream": [
+      "bundle",
+      "gamma_text"
+    ],
+    "literal_batch": [
+      "separate",
+      null
+    ],
+    "literal_stream": [
+      "separate",
+      "gamma_text"
+    ]
+  },
+  "settings": {
+    "endpoint": "fixed608",
+    "append_prefill": true,
+    "join_unspoken": true,
+    "speculate": false,
+    "max_tokens": 56,
+    "temperature": 0,
+    "tail_s": 16,
+    "voice": "af_heart",
+    "speed": 1,
+    "warm_silence_samples": 16000
+  },
+  "primary": {
+    "measure": "played_first_hit",
+    "candidate": "literal_stream",
+    "baseline": "batch",
+    "draws": 10000,
+    "seed": 8153,
+    "cluster": "question",
+    "test": "two_sided_question_sign_flip",
+    "scope": "bounded_first_sentence_canonical_match_completed_phrases_once_only"
+  },
+  "secondary": {
+    "measure": [
+      "pcm_delay_last_vad_s",
+      "cpu_seconds",
+      "spoken_wer",
+      "input_wer",
+      "leak",
+      "multiple",
+      "abstention",
+      "speech",
+      "complete"
+    ],
+    "delay_fail_s": 6,
+    "wer_input": "concatenate_all_user_transcripts",
+    "spoken_wer": "played_phrases_as_reference_whisper_base_en_as_hypothesis",
+    "diagnostic": [
+      [
+        "literal_batch",
+        "batch"
+      ],
+      [
+        "literal_stream",
+        "stream"
+      ],
+      [
+        "stream",
+        "batch"
+      ],
+      [
+        "literal_stream",
+        "literal_batch"
+      ],
+      [
+        "literal_stream",
+        "v5"
+      ]
+    ],
+    "require_single_endpoint": true,
+    "require_valid_pcm": true,
+    "other_distractors": "all_selected_same_class",
+    "recognizer_output": "offline_diagnostic_only"
+  },
+  "incomplete": {
+    "runtime_error": "preserve_all_records_no_reroll",
+    "guard_stop": "archive_interruption_and_resume_next_unfinished_item",
+    "pacing": "wall_time",
+    "early_quantile": "paired_common_successes",
+    "all_clips": "capped_with_failures"
+  },
+  "rng": "python_random"
+}
