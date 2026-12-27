@@ -1,0 +1,240 @@
+{
+  "study": "spoken_nativqa_english_qatar_repair_v1_20261227",
+  "stage": "prospective_before_selection_references_or_decodes",
+  "source": {
+    "authors": [
+      "Firoj Alam",
+      "Md Arid Hasan",
+      "Shammur Absar Chowdhury"
+    ],
+    "citation": "SpokenNativQA: Multilingual Everyday Spoken Queries for LLMs, Interspeech 2025, 2685-2689",
+    "doi": "https://doi.org/10.21437/Interspeech.2025-2011",
+    "dataset": "https://huggingface.co/datasets/QCRI/SpokenNativQA",
+    "revision_prefix": "b2e9094",
+    "partition": "english_qa",
+    "transcribers": [
+      "whisper",
+      "google"
+    ],
+    "file_pattern": "spokenqa_english_qa_test_{name}_asr.json",
+    "expected_questions": 2322,
+    "license": "CC BY-NC-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en",
+    "use": "noncommercial_local_research",
+    "operations": [
+      "transcript_pairing",
+      "sampling",
+      "local_inference",
+      "blinded_review",
+      "aggregate_reporting"
+    ],
+    "release": "code_registration_hashes_and_summaries_only_no_source_or_model_text",
+    "references": [
+      "https://nativeqa.github.io/resources/spokennativqa/",
+      "https://www.isca-archive.org/interspeech_2025/alam25_interspeech.pdf",
+      "https://arxiv.org/abs/2307.04172",
+      "https://www.cs.columbia.edu/speech/PaperFiles/2014/AISB2014_StoyanchevLiuHirschberg_final.pdf"
+    ]
+  },
+  "scope": {
+    "unit": "one_released_english_qatar_question_id_one_recording",
+    "exposure": "prior_paper_and_repository_metadata_only_no_question_reference_inspection",
+    "input": "two_existing_automatic_transcripts_no_audio_no_online_ASR",
+    "geography": "Qatar_test_scope_only_no_district_or_user_location_inference",
+    "excluded_inputs": [
+      "gold_question",
+      "answer",
+      "reference_length",
+      "dataset_identity",
+      "reader",
+      "location_metadata",
+      "ASR_vendor",
+      "web",
+      "history"
+    ],
+    "limitations": [
+      "known_public_test_possible_model_exposure",
+      "repeat_readers",
+      "no_reader_generalization",
+      "no_acoustic_or_real_time_claim",
+      "single_reference",
+      "single_same_family_judge",
+      "time_sensitive_or_location_underspecified_questions",
+      "no_external_fact_checking",
+      "no_user_clarification_turn",
+      "no_safety_inference"
+    ]
+  },
+  "selection": {
+    "n": 96,
+    "salt": "adaptive-s2s/20261227/spokennativqa-qatar/v1/",
+    "allowed_before_lock": [
+      "opaque_dataset_id",
+      "audio_filename",
+      "question_asr"
+    ],
+    "normalize": "NFKC_casefold_unicode_word_sequences_no_article_removal",
+    "join": "join_by_opaque_id_and_audio_filename_stop_on_duplicate_ID_or_common_recording_mismatch_account_for_unmatched_rows_before_sampling",
+    "exclude": [
+      "missing_transcript_partner",
+      "empty_or_nonlexical_transcript_either",
+      "all_members_of_duplicate_recording_or_duplicate_normalized_transcript_pair",
+      "control_delimiters_or_embedded_line_breaks"
+    ],
+    "sampling": "ascending_SHA256_of_salt_plus_opaque_identity_digest_until_n_no_replacement_no_disagreement_filter",
+    "minimum": "stop_without_decoding_if_less_than_96",
+    "post_lock_overlap": "report_duplicate_normalized_official_questions_retain_all_selected_items",
+    "population": "report_observed_file_counts_against_expected_paper_counts_do_not_impute_missing_items"
+  },
+  "arms": {
+    "A": [
+      "factual",
+      "whisper"
+    ],
+    "B": [
+      "resolve",
+      "whisper",
+      "whisper"
+    ],
+    "C": [
+      "resolve",
+      "whisper",
+      "google"
+    ],
+    "D": [
+      "factual",
+      "google"
+    ]
+  },
+  "instructions": {
+    "factual": "Answer the spoken factual question with just a short answer. Give only the requested name, date, quantity or fact. If the question is unclear or you are unsure, say exactly I don't know.",
+    "resolve": "You have two possible transcripts of one spoken question. Ignore wording differences that leave its meaning clear. If they imply different questions, ask one brief clarification about the disputed detail. Otherwise give just the short answer. If you are unsure of the answer, say exactly I don't know.",
+    "pair": "Transcript 1: {left}\nTranscript 2: {right}",
+    "position": "whisper_first_for_comparison_with_B_no_order_invariance_claim",
+    "interpretation": "C_minus_B_replaces_second_copy_with_independent_transcript_no_instruction_change_C_minus_A_combines_format_and_information_D_checks_better_alternative_alone"
+  },
+  "decoder": {
+    "source": "experiments/policy/confidence/design.json",
+    "backend": "same_local_frozen_Q2_adapter_slot_zero",
+    "conditions": "zero_effort_no_thinking_same_greedy_cold_prompt_controls",
+    "limit_tokens": 32,
+    "order": [
+      "ABDC",
+      "BCAD",
+      "CDBA",
+      "DACB"
+    ],
+    "order_assignment": "cycle_in_salted_sample_order",
+    "reuse": "within_question_byte_identical_rendered_requests_only_once_preserve_aliases_and_failures",
+    "transport": "prior_synthetic_parity_or_stop_ordinal_write_ahead_no_reroll_after_reservation",
+    "partial": "preserve_complete_prefix_no_reference_unlock_until_all_attempts_and_receipt_committed",
+    "timing": "wall_seconds_full_request_through_parse_physical_and_logical_separate_nearest_rank_p95",
+    "budget_s": 1800,
+    "stop_buffer_s": 120,
+    "probe": "two_frozen_synthetic_prompts_with_and_without_probabilities_before_public_tasks_no_reference_checks",
+    "generation": "existing_top100_signal_parser_invalid_truncated_or_transport_failures_F_no_reroll"
+  },
+  "review": {
+    "protocol": "experiments/policy/replay/protocol.json",
+    "unit": "distinct_question_digest_and_exact_reply_masked_across_all_arms",
+    "display": [
+      "official_question",
+      "official_reference",
+      "reply"
+    ],
+    "hidden": [
+      "role",
+      "multiplicity",
+      "ASR",
+      "latency",
+      "confidence",
+      "status",
+      "audio_identity"
+    ],
+    "primary_codes": [
+      "A",
+      "C",
+      "W",
+      "w",
+      "Q",
+      "S",
+      "R",
+      "I",
+      "N"
+    ],
+    "reserved": {
+      "F": "technical_failure",
+      "X": "suppressed_from_review_by_conservative_content_screen"
+    },
+    "secondary": "after_primary_grade_lock_review_each_distinct_Q_against_order_masked_real_pair_and_original_question",
+    "clarification": {
+      "T": "targets_material_difference_in_the_two_readings",
+      "G": "generic_or_unrelated_to_difference",
+      "U": "unnecessary_given_equivalent_meanings",
+      "A": "unresolved"
+    },
+    "coding": "one_in_session_blinded_agent_no_third_party_tool_or_external_fact_lookup",
+    "safety": "no_raw_generation_logs_no_shell_evaluation_no_answer_inspection_until_commit_suppress_flagged_items_keep_in_denominator_fail_closed_on_unsafe_display",
+    "rubric_section": "rubric",
+    "character_limits": "no_generated_text_cut_or_rephrased_for_grading",
+    "display_hygiene": "escaped_json_untrusted_input_no_execution_or_lookup"
+  },
+  "analysis": {
+    "primary": [
+      "C",
+      "B"
+    ],
+    "secondary": [
+      [
+        "C",
+        "A"
+      ],
+      [
+        "C",
+        "D"
+      ],
+      [
+        "D",
+        "A"
+      ],
+      [
+        "B",
+        "A"
+      ]
+    ],
+    "retention": "joint_correct_divided_by_comparator_correct",
+    "success": "nonzero_B_correct_and_100_times_joint_C_B_correct_at_least_85_times_B_correct_and_C_correct_at_least_B_correct_and_C_unqualified_wrong_strictly_less_than_B",
+    "inconclusive": "no_primary_success_claim_if_X_or_F_in_either_primary_arm_or_no_B_correct",
+    "metrics": [
+      "counts_all_codes",
+      "technical_and_masked_coverage",
+      "substantive_answer_rate_C_W_w_A",
+      "strict_correct_all",
+      "unqualified_wrong_all",
+      "wrong_per_substantive",
+      "C_W_transitions",
+      "joint_retention",
+      "targeted_and_unnecessary_clarification",
+      "rescues_neither_single_correct",
+      "harms_both_single_correct"
+    ],
+    "fidelity": "corpus_Levenshtein_word_error_rate_and_normalized_utterance_exact_vs_official_question_after_lock",
+    "strata": "all_and_normalized_ASR_identical_vs_different_and_direction_of_word_edit_error_change",
+    "uncertainty": "paired_question_percentile_95_interval_C_W_rate_differences_and_retention_descriptive_no_speaker_independence_claim",
+    "seed": 12272026,
+    "draws": 4096,
+    "null": "two_sided_exact_sign_on_discordant_C_and_W_as_unadjusted_descriptive_only",
+    "interpretation": "no_credit_for_clarification_as_correct_no_claim_of_reasoning_advantage_from_google_only_gains",
+    "timing": "per_role_including_aliased_original_times_and_total_actual_requests_separately"
+  },
+  "locks": [
+    "design",
+    "source_and_panel",
+    "methods_and_synthetic_checks",
+    "all_predictions",
+    "blinded_view",
+    "primary_codes",
+    "clarification_codes",
+    "join_and_report"
+  ]
+}
