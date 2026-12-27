@@ -1,0 +1,2627 @@
+{
+  "source": {
+    "sha256": {
+      "experiments/encoder_v6/repair_forecast_plan.json": "adcfc99be30e3aec8eed44b754d40689dadd7334a4ed63cddc3a2cd34507f7fa",
+      "scripts/v6_repair_forecast.py": "57a96233284c249a79d6ce07d37d79a1982c4694d47c139df837d9995259c09d",
+      "scripts/v6_repair_forecast_run.py": "32afa0b391e2a6756241da94ff0d5a7731097fdbd26bde4c352c0bb099b0b77b",
+      "tests/test_v6_repair_forecast.py": "8e96dc91dbf40645b0a8d44a44d25fe4f243823a9251219e8a2d2f905077aa82"
+    },
+    "commit": "cae2ce9ac317169b3211761c9d3c3eb1d0093528"
+  },
+  "guard": {
+    "stage": "study",
+    "start_utc": "2026-12-27T05:42:00+00:00",
+    "initial": {
+      "available_gib": 12.426971435546875,
+      "free_mib": 1244.1875,
+      "pressure": 1,
+      "swapouts": 44930026
+    },
+    "max_pressure": 1,
+    "combined_peak_mib": 124.5,
+    "max_growth_mib": 0,
+    "end_utc": "2026-12-27T05:42:01+00:00",
+    "duration_s": 1.07755,
+    "exit": 0
+  },
+  "results": {
+    "source_status_counter_audit": {
+      "complete": {
+        "adjacent": 4281,
+        "accepted_matching": 4243,
+        "timeouts_matching": 4276,
+        "rejects_matching": 4281,
+        "combined_matching": 4276
+      },
+      "no match": {
+        "adjacent": 546,
+        "accepted_matching": 544,
+        "timeouts_matching": 545,
+        "rejects_matching": 544,
+        "combined_matching": 544
+      },
+      "no input": {
+        "adjacent": 770,
+        "accepted_matching": 764,
+        "timeouts_matching": 758,
+        "rejects_matching": 766,
+        "combined_matching": 758
+      }
+    },
+    "all_anchors": {
+      "no match": 429,
+      "complete": 3689,
+      "no input": 625,
+      "exchange_number_gap": 4,
+      "call_end": 1
+    },
+    "voice_calls": 299,
+    "feature_widths": {
+      "log": 47,
+      "words": 384,
+      "joint_past": 8,
+      "lag": 8,
+      "joint": 8
+    },
+    "expanding": {
+      "panels": {
+        "all": {
+          "scored": 3688,
+          "positives": 811,
+          "calls": 224,
+          "calls_with_both": 216,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.19360800195399008,
+              "call_log_loss": 0.5757616996121266,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.213226439698709,
+                "auroc": 0.48208247990889946,
+                "mean_risk": 0.26735848876687496,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 811,
+                "tn": 2877,
+                "precision": null,
+                "recall": 0.0
+              },
+              "call_mean_risk_minus_rate": 0.005328593428264727
+            },
+            "log": {
+              "call_brier": 0.1847570899293538,
+              "call_log_loss": 0.5532839906851821,
+              "call_net_value_per100": 3.4531759413076104,
+              "within_call_auroc": 0.6592580061264626,
+              "pooled": {
+                "average_precision": 0.3150281314873091,
+                "auroc": 0.6468877919911609,
+                "mean_risk": 0.2757611009254898,
+                "alerts": 922,
+                "tp": 335,
+                "fp": 587,
+                "fn": 476,
+                "tn": 2290,
+                "precision": 0.3633405639913232,
+                "recall": 0.4130702836004932
+              },
+              "call_mean_risk_minus_rate": -0.0030197143985905405
+            },
+            "base": {
+              "call_brier": 0.16885714236244737,
+              "call_log_loss": 0.5153266387841715,
+              "call_net_value_per100": 6.394150324621866,
+              "within_call_auroc": 0.7284248417246966,
+              "pooled": {
+                "average_precision": 0.45097085795390407,
+                "auroc": 0.7080116250015537,
+                "mean_risk": 0.2629807443439639,
+                "alerts": 990,
+                "tp": 417,
+                "fp": 573,
+                "fn": 394,
+                "tn": 2304,
+                "precision": 0.4212121212121212,
+                "recall": 0.5141800246609125
+              },
+              "call_mean_risk_minus_rate": -0.009725758956453303
+            },
+            "past": {
+              "call_brier": 0.16920528546195926,
+              "call_log_loss": 0.5174467825488321,
+              "call_net_value_per100": 6.163944766533816,
+              "within_call_auroc": 0.7339059319835897,
+              "pooled": {
+                "average_precision": 0.4504021582663659,
+                "auroc": 0.7084119255269588,
+                "mean_risk": 0.26496847725058414,
+                "alerts": 1020,
+                "tp": 420,
+                "fp": 600,
+                "fn": 391,
+                "tn": 2277,
+                "precision": 0.4117647058823529,
+                "recall": 0.5178791615289766
+              },
+              "call_mean_risk_minus_rate": -0.008362622692004332
+            },
+            "lag": {
+              "call_brier": 0.1690159133695696,
+              "call_log_loss": 0.5170916386431414,
+              "call_net_value_per100": 6.162331862918647,
+              "within_call_auroc": 0.7330523859698833,
+              "pooled": {
+                "average_precision": 0.44933352807428706,
+                "auroc": 0.7077223285833004,
+                "mean_risk": 0.2650122168677112,
+                "alerts": 1024,
+                "tp": 423,
+                "fp": 601,
+                "fn": 388,
+                "tn": 2276,
+                "precision": 0.4130859375,
+                "recall": 0.5215782983970407
+              },
+              "call_mean_risk_minus_rate": -0.008250181695650026
+            },
+            "joint": {
+              "call_brier": 0.16963204697999448,
+              "call_log_loss": 0.5186435970120373,
+              "call_net_value_per100": 6.509750521554355,
+              "within_call_auroc": 0.7393970313642321,
+              "pooled": {
+                "average_precision": 0.4536618241322104,
+                "auroc": 0.7112316012835332,
+                "mean_risk": 0.26415972447973995,
+                "alerts": 1018,
+                "tp": 425,
+                "fp": 593,
+                "fn": 386,
+                "tn": 2284,
+                "precision": 0.4174852652259332,
+                "recall": 0.5240443896424167
+              },
+              "call_mean_risk_minus_rate": -0.009146055468919246
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.023975954973995375,
+                "paired95": [
+                  0.01764571106897877,
+                  0.03028457463183659
+                ],
+                "wins": 178,
+                "ties": 0,
+                "losses": 46
+              },
+              "log_loss_reduction": {
+                "estimate": 0.05711810260008969,
+                "paired95": [
+                  0.03862807148212467,
+                  0.07444863820993998
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 6.509750521554355,
+                "paired95": [
+                  4.767934357019252,
+                  8.503800968140528
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.01512504294935914,
+                "paired95": [
+                  0.010216823154870477,
+                  0.020019895315308525
+                ],
+                "wins": 177,
+                "ties": 0,
+                "losses": 47
+              },
+              "log_loss_reduction": {
+                "estimate": 0.03464039367314485,
+                "paired95": [
+                  0.020187777565398263,
+                  0.04836071837290394
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.056574580246744,
+                "paired95": [
+                  1.7903159637255397,
+                  4.507688046912738
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": -0.0007749046175472711,
+                "paired95": [
+                  -0.0025271992458980957,
+                  0.0008214348564687851
+                ],
+                "wins": 119,
+                "ties": 0,
+                "losses": 105
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0033169582278661236,
+                "paired95": [
+                  -0.010095456236614942,
+                  0.0023882950034038925
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.11560019693248905,
+                "paired95": [
+                  -0.5629444072637884,
+                  0.8547722362106884
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": -0.00042676151803522675,
+                "paired95": [
+                  -0.0016169356585972558,
+                  0.0005724953464981154
+                ],
+                "wins": 122,
+                "ties": 0,
+                "losses": 102
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0011968144632047678,
+                "paired95": [
+                  -0.004843633321228879,
+                  0.001774556281027156
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.3458057550205384,
+                "paired95": [
+                  0.008766749772654656,
+                  0.7092987136122115
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": -0.0006161336104251538,
+                "paired95": [
+                  -0.0018602329366502203,
+                  0.0004466950367012957
+                ],
+                "wins": 118,
+                "ties": 0,
+                "losses": 106
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0015519583688956844,
+                "paired95": [
+                  -0.005310361053180288,
+                  0.0015521853092696127
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.34741865863571003,
+                "paired95": [
+                  -0.10418679167456828,
+                  0.8588302968975086
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 6.509750521554355,
+                "paired95": [
+                  4.767934357019252,
+                  8.503800968140528
+                ]
+              }
+            }
+          }
+        },
+        "current_complete": {
+          "scored": 3269,
+          "positives": 676,
+          "calls": 220,
+          "calls_with_both": 214,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.19046479849668532,
+              "call_log_loss": 0.5689484220888064,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.20389213988555177,
+                "auroc": 0.4911670473760717,
+                "mean_risk": 0.2674390922968759,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 676,
+                "tn": 2593,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.18193270904617145,
+              "call_log_loss": 0.5478811559559505,
+              "call_net_value_per100": 3.511052186287138,
+              "within_call_auroc": 0.6630019961430325,
+              "pooled": {
+                "average_precision": 0.3089500771279895,
+                "auroc": 0.6546197431865948,
+                "mean_risk": 0.27002166196551747,
+                "alerts": 778,
+                "tp": 284,
+                "fp": 494,
+                "fn": 392,
+                "tn": 2099,
+                "precision": 0.36503856041131105,
+                "recall": 0.42011834319526625
+              }
+            },
+            "base": {
+              "call_brier": 0.1632738350670094,
+              "call_log_loss": 0.5031316541277523,
+              "call_net_value_per100": 6.768351718002015,
+              "within_call_auroc": 0.734975246611849,
+              "pooled": {
+                "average_precision": 0.49692989780985486,
+                "auroc": 0.7289196904729849,
+                "mean_risk": 0.2561501925931062,
+                "alerts": 839,
+                "tp": 364,
+                "fp": 475,
+                "fn": 312,
+                "tn": 2118,
+                "precision": 0.433849821215733,
+                "recall": 0.5384615384615384
+              }
+            },
+            "past": {
+              "call_brier": 0.1635546397288204,
+              "call_log_loss": 0.5049222547796508,
+              "call_net_value_per100": 6.371489294759245,
+              "within_call_auroc": 0.7412957214165938,
+              "pooled": {
+                "average_precision": 0.4930673843175311,
+                "auroc": 0.7289824447705132,
+                "mean_risk": 0.25835955832665247,
+                "alerts": 868,
+                "tp": 365,
+                "fp": 503,
+                "fn": 311,
+                "tn": 2090,
+                "precision": 0.4205069124423963,
+                "recall": 0.5399408284023669
+              }
+            },
+            "lag": {
+              "call_brier": 0.1632957527825726,
+              "call_log_loss": 0.5043781469808399,
+              "call_net_value_per100": 6.383483422150108,
+              "within_call_auroc": 0.7431838999592846,
+              "pooled": {
+                "average_precision": 0.49138910656020923,
+                "auroc": 0.7282111374045279,
+                "mean_risk": 0.25844761391810367,
+                "alerts": 868,
+                "tp": 366,
+                "fp": 502,
+                "fn": 310,
+                "tn": 2091,
+                "precision": 0.4216589861751152,
+                "recall": 0.5414201183431953
+              }
+            },
+            "joint": {
+              "call_brier": 0.16394747225273845,
+              "call_log_loss": 0.5058893136401701,
+              "call_net_value_per100": 6.739812478837664,
+              "within_call_auroc": 0.7493852875597184,
+              "pooled": {
+                "average_precision": 0.4923996713576621,
+                "auroc": 0.7321001923704467,
+                "mean_risk": 0.25790966941990096,
+                "alerts": 875,
+                "tp": 370,
+                "fp": 505,
+                "fn": 306,
+                "tn": 2088,
+                "precision": 0.4228571428571429,
+                "recall": 0.5473372781065089
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.026517326243946752,
+                "paired95": [
+                  0.019776514810373593,
+                  0.03355630161453173
+                ],
+                "wins": 181,
+                "ties": 0,
+                "losses": 39
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0630591084486371,
+                "paired95": [
+                  0.04386666431384563,
+                  0.08166299789417823
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 6.73981247883767,
+                "paired95": [
+                  4.9369580416952195,
+                  8.844624509658649
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.01798523679343291,
+                "paired95": [
+                  0.013160993247363114,
+                  0.022849603587077758
+                ],
+                "wins": 178,
+                "ties": 0,
+                "losses": 42
+              },
+              "log_loss_reduction": {
+                "estimate": 0.04199184231578097,
+                "paired95": [
+                  0.02816957735086492,
+                  0.055429539662959416
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.228760292550532,
+                "paired95": [
+                  1.8088937921570782,
+                  4.839904224453985
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": -0.0006736371857289658,
+                "paired95": [
+                  -0.002351317580390147,
+                  0.0009623293627089413
+                ],
+                "wins": 119,
+                "ties": 0,
+                "losses": 101
+              },
+              "log_loss_reduction": {
+                "estimate": -0.002757659512417667,
+                "paired95": [
+                  -0.008831603056108661,
+                  0.0027386340683853024
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": -0.028539239164348792,
+                "paired95": [
+                  -0.8505463583091437,
+                  0.9019249785438441
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": -0.00039283252391803626,
+                "paired95": [
+                  -0.0017514860651556565,
+                  0.0007469416296528396
+                ],
+                "wins": 129,
+                "ties": 0,
+                "losses": 91
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0009670588605184637,
+                "paired95": [
+                  -0.005434039911968326,
+                  0.0026616539706457326
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.3683231840784236,
+                "paired95": [
+                  -0.09803166521538355,
+                  0.9814520230561911
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": -0.0006517194701658655,
+                "paired95": [
+                  -0.0020895104026333404,
+                  0.000550568716547924
+                ],
+                "wins": 116,
+                "ties": 0,
+                "losses": 104
+              },
+              "log_loss_reduction": {
+                "estimate": -0.001511166659329733,
+                "paired95": [
+                  -0.006055497256888051,
+                  0.00231213719498831
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.3563290566875586,
+                "paired95": [
+                  -0.2103613007435519,
+                  1.070726070753277
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 6.73981247883767,
+                "paired95": [
+                  4.9369580416952195,
+                  8.844624509658649
+                ]
+              }
+            }
+          }
+        },
+        "current_no_match": {
+          "scored": 419,
+          "positives": 135,
+          "calls": 139,
+          "calls_with_both": 62,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.20389101834108603,
+              "call_log_loss": 0.5982291593029926,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.29437059186232667,
+                "auroc": 0.44599634846113717,
+                "mean_risk": 0.2667296273359131,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 135,
+                "tn": 284,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.20835444685823779,
+              "call_log_loss": 0.6074521107341531,
+              "call_net_value_per100": -0.38332888328951675,
+              "within_call_auroc": 0.47991840149098214,
+              "pooled": {
+                "average_precision": 0.35108328108190023,
+                "auroc": 0.5360719874804382,
+                "mean_risk": 0.32053968316928344,
+                "alerts": 144,
+                "tp": 51,
+                "fp": 93,
+                "fn": 84,
+                "tn": 191,
+                "precision": 0.3541666666666667,
+                "recall": 0.37777777777777777
+              }
+            },
+            "base": {
+              "call_brier": 0.2205404421616731,
+              "call_log_loss": 0.6395458791225266,
+              "call_net_value_per100": -2.832426687498581,
+              "within_call_auroc": 0.4980201921734181,
+              "pooled": {
+                "average_precision": 0.3405927748983263,
+                "auroc": 0.5184402712571726,
+                "mean_risk": 0.31627208962690845,
+                "alerts": 151,
+                "tp": 53,
+                "fp": 98,
+                "fn": 82,
+                "tn": 186,
+                "precision": 0.3509933774834437,
+                "recall": 0.3925925925925926
+              }
+            },
+            "past": {
+              "call_brier": 0.2203103499759446,
+              "call_log_loss": 0.6417322447954439,
+              "call_net_value_per100": -1.5012327196533315,
+              "within_call_auroc": 0.48330050326018065,
+              "pooled": {
+                "average_precision": 0.3457112558346538,
+                "auroc": 0.5283515910276474,
+                "mean_risk": 0.31653066331820373,
+                "alerts": 152,
+                "tp": 55,
+                "fp": 97,
+                "fn": 80,
+                "tn": 187,
+                "precision": 0.3618421052631579,
+                "recall": 0.4074074074074074
+              }
+            },
+            "lag": {
+              "call_brier": 0.22001055171592682,
+              "call_log_loss": 0.6414166898270671,
+              "call_net_value_per100": -1.2562330969164999,
+              "within_call_auroc": 0.47300300505945675,
+              "pooled": {
+                "average_precision": 0.34809241370484034,
+                "auroc": 0.5307511737089202,
+                "mean_risk": 0.31622865372276404,
+                "alerts": 156,
+                "tp": 57,
+                "fp": 99,
+                "fn": 78,
+                "tn": 185,
+                "precision": 0.36538461538461536,
+                "recall": 0.4222222222222222
+              }
+            },
+            "joint": {
+              "call_brier": 0.21677098118216542,
+              "call_log_loss": 0.6346034110221211,
+              "call_net_value_per100": 0.6557858515362284,
+              "within_call_auroc": 0.5343861335796821,
+              "pooled": {
+                "average_precision": 0.35422019753649747,
+                "auroc": 0.5336463223787168,
+                "mean_risk": 0.3129220872258346,
+                "alerts": 143,
+                "tp": 55,
+                "fp": 88,
+                "fn": 80,
+                "tn": 196,
+                "precision": 0.38461538461538464,
+                "recall": 0.4074074074074074
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": -0.012879962841079442,
+                "paired95": [
+                  -0.02890789619738588,
+                  0.0028487205302500213
+                ],
+                "wins": 67,
+                "ties": 0,
+                "losses": 72
+              },
+              "log_loss_reduction": {
+                "estimate": -0.03637425171912772,
+                "paired95": [
+                  -0.0794212248522926,
+                  0.004105599022044061
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.6557858515362278,
+                "paired95": [
+                  -3.500391924455,
+                  4.783403705908724
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": -0.008416534323927796,
+                "paired95": [
+                  -0.01667261619110707,
+                  -0.0005357392114141851
+                ],
+                "wins": 70,
+                "ties": 0,
+                "losses": 69
+              },
+              "log_loss_reduction": {
+                "estimate": -0.027151300287967937,
+                "paired95": [
+                  -0.05296951095795151,
+                  -0.003722327149342204
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 1.0391147348257446,
+                "paired95": [
+                  -1.3536096522962862,
+                  3.524564686552675
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": 0.0037694609795076548,
+                "paired95": [
+                  -0.0002654310936907453,
+                  0.0077070778056373985
+                ],
+                "wins": 80,
+                "ties": 0,
+                "losses": 59
+              },
+              "log_loss_reduction": {
+                "estimate": 0.004942468100405632,
+                "paired95": [
+                  -0.009382934570508032,
+                  0.01779451210450977
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.4882125390348087,
+                "paired95": [
+                  1.3284541499992388,
+                  5.922072825510264
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": 0.003539368793779057,
+                "paired95": [
+                  0.0010939953333558928,
+                  0.006016844954620443
+                ],
+                "wins": 83,
+                "ties": 0,
+                "losses": 56
+              },
+              "log_loss_reduction": {
+                "estimate": 0.007128833773322896,
+                "paired95": [
+                  0.0005015473377974978,
+                  0.013758283538627764
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 2.15701857118956,
+                "paired95": [
+                  0.6449723941776817,
+                  3.955579722268698
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": 0.003239570533761313,
+                "paired95": [
+                  0.0008117107541465407,
+                  0.005682275360250816
+                ],
+                "wins": 83,
+                "ties": 0,
+                "losses": 56
+              },
+              "log_loss_reduction": {
+                "estimate": 0.006813278804946216,
+                "paired95": [
+                  0.00021633365800326223,
+                  0.013324933424416553
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 1.9120189484527288,
+                "paired95": [
+                  0.45582945408379066,
+                  3.5971223021582723
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 0.6557858515362278,
+                "paired95": [
+                  -3.500391924455,
+                  4.783403705908724
+                ]
+              }
+            }
+          }
+        },
+        "first_spoken": {
+          "scored": 223,
+          "positives": 44,
+          "calls": 223,
+          "calls_with_both": 0,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.16372597651740745,
+              "call_log_loss": 0.5111146867495411,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.17458134791513097,
+                "auroc": 0.43334179786693755,
+                "mean_risk": 0.26748783131916953,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 44,
+                "tn": 179,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.1569879978167834,
+              "call_log_loss": 0.48802917179368627,
+              "call_net_value_per100": -0.2242152466367713,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.36588220205140004,
+                "auroc": 0.7307008633824277,
+                "mean_risk": 0.26844871395898473,
+                "alerts": 19,
+                "tp": 6,
+                "fp": 13,
+                "fn": 38,
+                "tn": 166,
+                "precision": 0.3157894736842105,
+                "recall": 0.13636363636363635
+              }
+            },
+            "base": {
+              "call_brier": 0.12337927696846095,
+              "call_log_loss": 0.40874340225367617,
+              "call_net_value_per100": 7.3991031390134525,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.6386403995555241,
+                "auroc": 0.8425596749619096,
+                "mean_risk": 0.259051178860145,
+                "alerts": 45,
+                "tp": 26,
+                "fp": 19,
+                "fn": 18,
+                "tn": 160,
+                "precision": 0.5777777777777777,
+                "recall": 0.5909090909090909
+              }
+            },
+            "past": {
+              "call_brier": 0.12360256468109208,
+              "call_log_loss": 0.4095511963849798,
+              "call_net_value_per100": 7.623318385650224,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.6369018271510203,
+                "auroc": 0.8415439309294058,
+                "mean_risk": 0.2614649969401312,
+                "alerts": 47,
+                "tp": 27,
+                "fp": 20,
+                "fn": 17,
+                "tn": 159,
+                "precision": 0.574468085106383,
+                "recall": 0.6136363636363636
+              }
+            },
+            "lag": {
+              "call_brier": 0.12350737660155957,
+              "call_log_loss": 0.4093000824472934,
+              "call_net_value_per100": 7.623318385650224,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.6375345769294561,
+                "auroc": 0.8417978669375318,
+                "mean_risk": 0.2612104024115987,
+                "alerts": 47,
+                "tp": 27,
+                "fp": 20,
+                "fn": 17,
+                "tn": 159,
+                "precision": 0.574468085106383,
+                "recall": 0.6136363636363636
+              }
+            },
+            "joint": {
+              "call_brier": 0.12493825316097044,
+              "call_log_loss": 0.41221495413595033,
+              "call_net_value_per100": 7.8475336322869955,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.5958651655147226,
+                "auroc": 0.834687658710005,
+                "mean_risk": 0.2578536587752743,
+                "alerts": 46,
+                "tp": 27,
+                "fp": 19,
+                "fn": 17,
+                "tn": 160,
+                "precision": 0.5869565217391305,
+                "recall": 0.6136363636363636
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.03878772335643682,
+                "paired95": [
+                  0.024416708252320063,
+                  0.05381044451148194
+                ],
+                "wins": 168,
+                "ties": 0,
+                "losses": 55
+              },
+              "log_loss_reduction": {
+                "estimate": 0.09889973261359172,
+                "paired95": [
+                  0.0659300230572809,
+                  0.13259031573523145
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 7.8475336322869955,
+                "paired95": [
+                  3.139013452914798,
+                  13.004484304932737
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.03204974465581299,
+                "paired95": [
+                  0.021181786391839024,
+                  0.043647388905447136
+                ],
+                "wins": 155,
+                "ties": 0,
+                "losses": 68
+              },
+              "log_loss_reduction": {
+                "estimate": 0.07581421765773608,
+                "paired95": [
+                  0.05024141662352924,
+                  0.1022958860063053
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 8.071748878923767,
+                "paired95": [
+                  4.0358744394618835,
+                  12.331838565022426
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": -0.0015589761925094707,
+                "paired95": [
+                  -0.005506970636969769,
+                  0.0023033320457787427
+                ],
+                "wins": 101,
+                "ties": 0,
+                "losses": 122
+              },
+              "log_loss_reduction": {
+                "estimate": -0.003471551882273944,
+                "paired95": [
+                  -0.014621130571417031,
+                  0.006746415839071038
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.4484304932735426,
+                "paired95": [
+                  -1.5695067264573987,
+                  2.4663677130044857
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": -0.0013356884798783489,
+                "paired95": [
+                  -0.005307381888282896,
+                  0.002505838491679532
+                ],
+                "wins": 105,
+                "ties": 0,
+                "losses": 118
+              },
+              "log_loss_reduction": {
+                "estimate": -0.002663757750970469,
+                "paired95": [
+                  -0.013978101420127273,
+                  0.007619694437863363
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.2242152466367713,
+                "paired95": [
+                  -1.5695067264574005,
+                  2.0179372197309435
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": -0.0014308765594108752,
+                "paired95": [
+                  -0.005407624220505115,
+                  0.002419736939416021
+                ],
+                "wins": 102,
+                "ties": 0,
+                "losses": 121
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0029148716886569915,
+                "paired95": [
+                  -0.014220807451004106,
+                  0.007406444913095328
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.2242152466367713,
+                "paired95": [
+                  -1.5695067264574005,
+                  2.0179372197309435
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 7.8475336322869955,
+                "paired95": [
+                  3.139013452914798,
+                  13.004484304932737
+                ]
+              }
+            }
+          }
+        }
+      },
+      "components": {
+        "complete": {
+          "n": 2877,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 587,
+            "base": 573,
+            "past": 600,
+            "lag": 601,
+            "joint": 593
+          },
+          "contribution_to_primary_brier_gain": -2.27551739720369e-05
+        },
+        "no match": {
+          "n": 340,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 100,
+            "base": 95,
+            "past": 96,
+            "lag": 99,
+            "joint": 98
+          },
+          "contribution_to_primary_brier_gain": -0.00023552164724188935
+        },
+        "no input": {
+          "n": 471,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 235,
+            "base": 322,
+            "past": 324,
+            "lag": 324,
+            "joint": 327
+          },
+          "contribution_to_primary_brier_gain": -0.00016848469682129917
+        },
+        "call_end": {
+          "n": 1,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 1,
+            "base": 1,
+            "past": 1,
+            "lag": 1,
+            "joint": 1
+          },
+          "contribution_to_primary_brier_gain": null
+        },
+        "exchange_number_gap": {
+          "n": 3,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 1,
+            "base": 1,
+            "past": 1,
+            "lag": 1,
+            "joint": 1
+          },
+          "contribution_to_primary_brier_gain": null
+        }
+      },
+      "censoring": {
+        "opportunities": 3692,
+        "scored": 3688,
+        "excluded": {
+          "call_end": 1,
+          "exchange_number_gap": 3
+        },
+        "all_alerts": {
+          "base": 992,
+          "past": 1022,
+          "lag": 1026,
+          "joint": 1020
+        },
+        "unobserved_alerts": {
+          "base": 2,
+          "past": 2,
+          "lag": 2,
+          "joint": 2
+        },
+        "joint_over_past_all_opportunities_call_value_bounds_per100": [
+          0.34603076942145994,
+          0.34603076942145994
+        ],
+        "gained_alerts_on_known_positive": 11,
+        "lost_alerts_on_known_positive": 6,
+        "gained_alerts_on_known_negative": 38,
+        "lost_alerts_on_known_negative": 45
+      },
+      "date_checks": [
+        {
+          "held_day": {
+            "calls": 22,
+            "scored": 408,
+            "positives": 103,
+            "brier_reduction": -0.0032068440840737076
+          },
+          "other_days": {
+            "calls": 202,
+            "scored": 3280,
+            "positives": 708,
+            "brier_reduction": -0.00012398024846667805
+          }
+        },
+        {
+          "held_day": {
+            "calls": 73,
+            "scored": 1128,
+            "positives": 236,
+            "brier_reduction": -0.0016179980490547096
+          },
+          "other_days": {
+            "calls": 151,
+            "scored": 2560,
+            "positives": 575,
+            "brier_reduction": 0.00014913428835167743
+          }
+        },
+        {
+          "held_day": {
+            "calls": 55,
+            "scored": 943,
+            "positives": 206,
+            "brier_reduction": 0.0005114056170355612
+          },
+          "other_days": {
+            "calls": 169,
+            "scored": 2745,
+            "positives": 605,
+            "brier_reduction": -0.0007320821832949491
+          }
+        },
+        {
+          "held_day": {
+            "calls": 39,
+            "scored": 713,
+            "positives": 150,
+            "brier_reduction": 0.0011326537544558753
+          },
+          "other_days": {
+            "calls": 185,
+            "scored": 2975,
+            "positives": 661,
+            "brier_reduction": -0.0007555031160198359
+          }
+        },
+        {
+          "held_day": {
+            "calls": 35,
+            "scored": 496,
+            "positives": 116,
+            "brier_reduction": 0.000593401200856853
+          },
+          "other_days": {
+            "calls": 189,
+            "scored": 3192,
+            "positives": 695,
+            "brier_reduction": -0.0006156805400522771
+          }
+        }
+      ],
+      "fingerprints": {
+        "training_prevalence": "67492726f709d837f0f1b98783ef5e8fe2cd6781caea5e5abc09a656b97eb4a0",
+        "log": "65fa2ffed3f77e910e8baad87de9b1d2f763288875a2bd4c97323cb2b4755885",
+        "base": "60757a13f3bb227ca587c8bce8468af119b8423bbb8e7c24edcbb97e106ae6c4",
+        "past": "8f2795fcba538acc9b44aade092879efeedef2f695dce4e78ff1684b7d7a1aa3",
+        "lag": "41078cf79b6a6c0af2e0350a471cc27382616ea3a294fc6794b35a2034bcdb34",
+        "joint": "199c236558d35d8157b7426d4afe417fad7db2d8d54f8d09bd3a0cf07ba7e9a2"
+      },
+      "folds": [
+        {
+          "fit_calls": 75,
+          "fit_rows": 1055,
+          "held_calls": 22,
+          "all_opportunities": 408,
+          "steps": {
+            "log": 23,
+            "base": 30,
+            "past": 35,
+            "lag": 43,
+            "joint": 41
+          }
+        },
+        {
+          "fit_calls": 97,
+          "fit_rows": 1463,
+          "held_calls": 73,
+          "all_opportunities": 1128,
+          "steps": {
+            "log": 27,
+            "base": 30,
+            "past": 33,
+            "lag": 43,
+            "joint": 46
+          }
+        },
+        {
+          "fit_calls": 170,
+          "fit_rows": 2591,
+          "held_calls": 55,
+          "all_opportunities": 945,
+          "steps": {
+            "log": 29,
+            "base": 33,
+            "past": 41,
+            "lag": 44,
+            "joint": 47
+          }
+        },
+        {
+          "fit_calls": 225,
+          "fit_rows": 3534,
+          "held_calls": 39,
+          "all_opportunities": 714,
+          "steps": {
+            "log": 23,
+            "base": 32,
+            "past": 40,
+            "lag": 44,
+            "joint": 37
+          }
+        },
+        {
+          "fit_calls": 264,
+          "fit_rows": 4247,
+          "held_calls": 35,
+          "all_opportunities": 497,
+          "steps": {
+            "log": 26,
+            "base": 35,
+            "past": 33,
+            "lag": 39,
+            "joint": 41
+          }
+        }
+      ]
+    },
+    "transport": {
+      "panels": {
+        "all": {
+          "scored": 2152,
+          "positives": 472,
+          "calls": 129,
+          "calls_with_both": 126,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.1862210878829466,
+              "call_log_loss": 0.5597764136963287,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.21933085501858735,
+                "auroc": 0.5,
+                "mean_risk": 0.27218666625244675,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 472,
+                "tn": 1680,
+                "precision": null,
+                "recall": 0.0
+              },
+              "call_mean_risk_minus_rate": 0.02607397224835807
+            },
+            "log": {
+              "call_brier": 0.17726342841146797,
+              "call_log_loss": 0.5359651644226903,
+              "call_net_value_per100": 3.045220027908411,
+              "within_call_auroc": 0.6673464157837692,
+              "pooled": {
+                "average_precision": 0.3138562091526892,
+                "auroc": 0.6484942493946732,
+                "mean_risk": 0.2730888836092688,
+                "alerts": 521,
+                "tp": 186,
+                "fp": 335,
+                "fn": 286,
+                "tn": 1345,
+                "precision": 0.3570057581573896,
+                "recall": 0.3940677966101695
+              },
+              "call_mean_risk_minus_rate": 0.01921397653598525
+            },
+            "base": {
+              "call_brier": 0.15702262737180014,
+              "call_log_loss": 0.4889067604556521,
+              "call_net_value_per100": 7.2093546364168635,
+              "within_call_auroc": 0.7455638907749728,
+              "pooled": {
+                "average_precision": 0.47671733638021246,
+                "auroc": 0.7227489406779661,
+                "mean_risk": 0.265280935833048,
+                "alerts": 608,
+                "tp": 259,
+                "fp": 349,
+                "fn": 213,
+                "tn": 1331,
+                "precision": 0.42598684210526316,
+                "recall": 0.548728813559322
+              },
+              "call_mean_risk_minus_rate": 0.017437604514128874
+            },
+            "past": {
+              "call_brier": 0.15742095021510671,
+              "call_log_loss": 0.49078564047634726,
+              "call_net_value_per100": 6.4745988793575036,
+              "within_call_auroc": 0.7533219860576083,
+              "pooled": {
+                "average_precision": 0.48626027813961187,
+                "auroc": 0.7255889326069411,
+                "mean_risk": 0.26497977026038305,
+                "alerts": 607,
+                "tp": 253,
+                "fp": 354,
+                "fn": 219,
+                "tn": 1326,
+                "precision": 0.41680395387149916,
+                "recall": 0.5360169491525424
+              },
+              "call_mean_risk_minus_rate": 0.017974546437050633
+            },
+            "lag": {
+              "call_brier": 0.15758556742473642,
+              "call_log_loss": 0.4914608790247689,
+              "call_net_value_per100": 6.361337583299735,
+              "within_call_auroc": 0.7491301517038068,
+              "pooled": {
+                "average_precision": 0.4831751652566045,
+                "auroc": 0.7232861682808717,
+                "mean_risk": 0.26461665912241467,
+                "alerts": 603,
+                "tp": 253,
+                "fp": 350,
+                "fn": 219,
+                "tn": 1330,
+                "precision": 0.41956882255389716,
+                "recall": 0.5360169491525424
+              },
+              "call_mean_risk_minus_rate": 0.017577802418055413
+            },
+            "joint": {
+              "call_brier": 0.15692821661490494,
+              "call_log_loss": 0.4887863393840619,
+              "call_net_value_per100": 6.666762597759784,
+              "within_call_auroc": 0.7567165671411814,
+              "pooled": {
+                "average_precision": 0.488084591200529,
+                "auroc": 0.7275625504439064,
+                "mean_risk": 0.26334670401058796,
+                "alerts": 600,
+                "tp": 252,
+                "fp": 348,
+                "fn": 220,
+                "tn": 1332,
+                "precision": 0.42,
+                "recall": 0.5338983050847458
+              },
+              "call_mean_risk_minus_rate": 0.01607170127247392
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.029292871268041764,
+                "paired95": [
+                  0.022081329687919177,
+                  0.037233321625774064
+                ],
+                "wins": 107,
+                "ties": 0,
+                "losses": 22
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0709900743122669,
+                "paired95": [
+                  0.051865581098911206,
+                  0.09050745450924151
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 6.666762597759783,
+                "paired95": [
+                  4.3614440255940305,
+                  9.434296156382244
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.020335211796563096,
+                "paired95": [
+                  0.015051539385504652,
+                  0.02637954160709754
+                ],
+                "wins": 108,
+                "ties": 0,
+                "losses": 21
+              },
+              "log_loss_reduction": {
+                "estimate": 0.047178825038628115,
+                "paired95": [
+                  0.03310502622459916,
+                  0.061692369545642466
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.6215425698513717,
+                "paired95": [
+                  1.7947416593216128,
+                  5.831345671025345
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": 9.441075689517196e-05,
+                "paired95": [
+                  -0.0015394061795976181,
+                  0.001636251382822495
+                ],
+                "wins": 69,
+                "ties": 0,
+                "losses": 60
+              },
+              "log_loss_reduction": {
+                "estimate": 0.00012042107159018294,
+                "paired95": [
+                  -0.004449759577471857,
+                  0.0044203322163920864
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": -0.5425920386570805,
+                "paired95": [
+                  -1.2825853779565106,
+                  0.15953772396329136
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": 0.0004927336002018709,
+                "paired95": [
+                  -0.00038662839884076453,
+                  0.0013013046758242378
+                ],
+                "wins": 77,
+                "ties": 0,
+                "losses": 52
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0019993010922853237,
+                "paired95": [
+                  -0.0002732404598319609,
+                  0.004170226464211608
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.19216371840228272,
+                "paired95": [
+                  -0.21681145805457108,
+                  0.6137539924113398
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": 0.0006573508098315257,
+                "paired95": [
+                  -0.00027495705527737365,
+                  0.001576161637760956
+                ],
+                "wins": 72,
+                "ties": 0,
+                "losses": 57
+              },
+              "log_loss_reduction": {
+                "estimate": 0.002674539640706934,
+                "paired95": [
+                  0.00015981475795417705,
+                  0.005152848992620498
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.30542501446004866,
+                "paired95": [
+                  -0.3788369073606061,
+                  1.075783050846597
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 6.666762597759783,
+                "paired95": [
+                  4.3614440255940305,
+                  9.434296156382244
+                ]
+              }
+            }
+          }
+        },
+        "current_complete": {
+          "scored": 1927,
+          "positives": 394,
+          "calls": 128,
+          "calls_with_both": 126,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.1821708324190544,
+              "call_log_loss": 0.5510331697658079,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.20446289569278672,
+                "auroc": 0.5,
+                "mean_risk": 0.2721866662524467,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 394,
+                "tn": 1533,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.17414398031593864,
+              "call_log_loss": 0.5306696915842609,
+              "call_net_value_per100": 2.7189963423655246,
+              "within_call_auroc": 0.6743657495516443,
+              "pooled": {
+                "average_precision": 0.30442575516214265,
+                "auroc": 0.6508372488832819,
+                "mean_risk": 0.2668197749938702,
+                "alerts": 441,
+                "tp": 156,
+                "fp": 285,
+                "fn": 238,
+                "tn": 1248,
+                "precision": 0.35374149659863946,
+                "recall": 0.39593908629441626
+              }
+            },
+            "base": {
+              "call_brier": 0.15124178785569087,
+              "call_log_loss": 0.4772443315609127,
+              "call_net_value_per100": 6.734802111606044,
+              "within_call_auroc": 0.7550351723632125,
+              "pooled": {
+                "average_precision": 0.5216127872061215,
+                "auroc": 0.7378088152025987,
+                "mean_risk": 0.2587640018184738,
+                "alerts": 522,
+                "tp": 225,
+                "fp": 297,
+                "fn": 169,
+                "tn": 1236,
+                "precision": 0.43103448275862066,
+                "recall": 0.5710659898477157
+              }
+            },
+            "past": {
+              "call_brier": 0.15176469273042464,
+              "call_log_loss": 0.4796920271997583,
+              "call_net_value_per100": 5.828857807920388,
+              "within_call_auroc": 0.7643462086139202,
+              "pooled": {
+                "average_precision": 0.5307300123808816,
+                "auroc": 0.7390240429667452,
+                "mean_risk": 0.25847711755946545,
+                "alerts": 521,
+                "tp": 217,
+                "fp": 304,
+                "fn": 177,
+                "tn": 1229,
+                "precision": 0.4165067178502879,
+                "recall": 0.550761421319797
+              }
+            },
+            "lag": {
+              "call_brier": 0.15180539821540875,
+              "call_log_loss": 0.47999688988941924,
+              "call_net_value_per100": 5.903917185455639,
+              "within_call_auroc": 0.7612385716467408,
+              "pooled": {
+                "average_precision": 0.5269869052337974,
+                "auroc": 0.7370770295462598,
+                "mean_risk": 0.2581860955451379,
+                "alerts": 516,
+                "tp": 217,
+                "fp": 299,
+                "fn": 177,
+                "tn": 1234,
+                "precision": 0.42054263565891475,
+                "recall": 0.550761421319797
+              }
+            },
+            "joint": {
+              "call_brier": 0.15107418537530048,
+              "call_log_loss": 0.47687047221377254,
+              "call_net_value_per100": 6.018087931520647,
+              "within_call_auroc": 0.7656382958006457,
+              "pooled": {
+                "average_precision": 0.5290061006195084,
+                "auroc": 0.7421929066460045,
+                "mean_risk": 0.2571769689420214,
+                "alerts": 521,
+                "tp": 218,
+                "fp": 303,
+                "fn": 176,
+                "tn": 1230,
+                "precision": 0.418426103646833,
+                "recall": 0.5532994923857868
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.03109664704375397,
+                "paired95": [
+                  0.02319345715760497,
+                  0.03958371803233069
+                ],
+                "wins": 108,
+                "ties": 0,
+                "losses": 20
+              },
+              "log_loss_reduction": {
+                "estimate": 0.07416269755203567,
+                "paired95": [
+                  0.05278601848900674,
+                  0.09548764811227402
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 6.018087931520649,
+                "paired95": [
+                  4.059987666645553,
+                  8.2934693293094
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.023069794940638277,
+                "paired95": [
+                  0.01785672583823047,
+                  0.0291003682539269
+                ],
+                "wins": 107,
+                "ties": 0,
+                "losses": 21
+              },
+              "log_loss_reduction": {
+                "estimate": 0.05379921937048847,
+                "paired95": [
+                  0.03999002455428884,
+                  0.06841344592853806
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.299091589155122,
+                "paired95": [
+                  1.3874569770737764,
+                  5.613288051250261
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": 0.00016760248039043656,
+                "paired95": [
+                  -0.0012875880004716504,
+                  0.001654699095186899
+                ],
+                "wins": 70,
+                "ties": 0,
+                "losses": 58
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0003738593471403343,
+                "paired95": [
+                  -0.003657864348035984,
+                  0.004471878152556497
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": -0.7167141800853964,
+                "paired95": [
+                  -1.525246908341258,
+                  0.07813158052786626
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": 0.0006905073551242854,
+                "paired95": [
+                  -2.4637040987297145e-05,
+                  0.0013844900765546562
+                ],
+                "wins": 79,
+                "ties": 0,
+                "losses": 49
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0028215549859858377,
+                "paired95": [
+                  0.0008552567831460828,
+                  0.004831796467366564
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.18923012360026298,
+                "paired95": [
+                  -0.23479061412448174,
+                  0.6350980414121298
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": 0.0007312128401083041,
+                "paired95": [
+                  -0.00010043053164930925,
+                  0.0015611834488241326
+                ],
+                "wins": 71,
+                "ties": 0,
+                "losses": 57
+              },
+              "log_loss_reduction": {
+                "estimate": 0.003126417675646773,
+                "paired95": [
+                  0.0006579962789534891,
+                  0.005786147324185737
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.1141707460650123,
+                "paired95": [
+                  -0.5679703376813771,
+                  0.8876381347826483
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 6.018087931520649,
+                "paired95": [
+                  4.059987666645553,
+                  8.2934693293094
+                ]
+              }
+            }
+          }
+        },
+        "current_no_match": {
+          "scored": 225,
+          "positives": 78,
+          "calls": 80,
+          "calls_with_both": 38,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.20692183499035277,
+              "call_log_loss": 0.604462899059437,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": 0.5,
+              "pooled": {
+                "average_precision": 0.3466666666666667,
+                "auroc": 0.5,
+                "mean_risk": 0.2721866662524467,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 78,
+                "tn": 147,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.21863350393855924,
+              "call_log_loss": 0.6283267997669691,
+              "call_net_value_per100": -1.867018398268398,
+              "within_call_auroc": 0.5473057644110275,
+              "pooled": {
+                "average_precision": 0.36892943899258085,
+                "auroc": 0.5334031048316763,
+                "mean_risk": 0.32678031606203767,
+                "alerts": 80,
+                "tp": 30,
+                "fp": 50,
+                "fn": 48,
+                "tn": 97,
+                "precision": 0.375,
+                "recall": 0.38461538461538464
+              }
+            },
+            "base": {
+              "call_brier": 0.22881369215116437,
+              "call_log_loss": 0.652699793398104,
+              "call_net_value_per100": -0.585768398268398,
+              "within_call_auroc": 0.5481516290726818,
+              "pooled": {
+                "average_precision": 0.3688050688356161,
+                "auroc": 0.5368916797488226,
+                "mean_risk": 0.32109485514897945,
+                "alerts": 86,
+                "tp": 34,
+                "fp": 52,
+                "fn": 44,
+                "tn": 95,
+                "precision": 0.3953488372093023,
+                "recall": 0.4358974358974359
+              }
+            },
+            "past": {
+              "call_brier": 0.22617482074579284,
+              "call_log_loss": 0.6473217635565798,
+              "call_net_value_per100": 0.746617965367966,
+              "within_call_auroc": 0.524859022556391,
+              "pooled": {
+                "average_precision": 0.38250944462720876,
+                "auroc": 0.5613989185417757,
+                "mean_risk": 0.32067137805890794,
+                "alerts": 86,
+                "tp": 36,
+                "fp": 50,
+                "fn": 42,
+                "tn": 97,
+                "precision": 0.4186046511627907,
+                "recall": 0.46153846153846156
+              }
+            },
+            "lag": {
+              "call_brier": 0.22627400346471677,
+              "call_log_loss": 0.6485507758295981,
+              "call_net_value_per100": 0.8716179653679657,
+              "within_call_auroc": 0.5236372180451129,
+              "pooled": {
+                "average_precision": 0.3827678509059623,
+                "auroc": 0.5585208442351299,
+                "mean_risk": 0.31969086362646926,
+                "alerts": 87,
+                "tp": 36,
+                "fp": 51,
+                "fn": 42,
+                "tn": 96,
+                "precision": 0.41379310344827586,
+                "recall": 0.46153846153846156
+              }
+            },
+            "joint": {
+              "call_brier": 0.22288227161897858,
+              "call_log_loss": 0.6406952077087437,
+              "call_net_value_per100": 2.548701298701299,
+              "within_call_auroc": 0.5951127819548871,
+              "pooled": {
+                "average_precision": 0.3877511317056344,
+                "auroc": 0.561050061050061,
+                "mean_risk": 0.3161870572422672,
+                "alerts": 79,
+                "tp": 34,
+                "fp": 45,
+                "fn": 44,
+                "tn": 102,
+                "precision": 0.43037974683544306,
+                "recall": 0.4358974358974359
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": -0.015960436628625785,
+                "paired95": [
+                  -0.040880879030167155,
+                  0.006868403914062223
+                ],
+                "wins": 40,
+                "ties": 0,
+                "losses": 40
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0362323086493064,
+                "paired95": [
+                  -0.09293547721434012,
+                  0.016326294036948588
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 2.5487012987012996,
+                "paired95": [
+                  -4.062584550865801,
+                  9.479166666666666
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": -0.004248767680419311,
+                "paired95": [
+                  -0.01576329829126241,
+                  0.0061548415006726686
+                ],
+                "wins": 45,
+                "ties": 0,
+                "losses": 35
+              },
+              "log_loss_reduction": {
+                "estimate": -0.0123684079417743,
+                "paired95": [
+                  -0.04266382089913549,
+                  0.014647025087610822
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 4.415719696969697,
+                "paired95": [
+                  0.4050189393939393,
+                  8.873129734848487
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": 0.00593142053218578,
+                "paired95": [
+                  -0.00022886602907834492,
+                  0.011555898287921279
+                ],
+                "wins": 50,
+                "ties": 0,
+                "losses": 30
+              },
+              "log_loss_reduction": {
+                "estimate": 0.012004585689360437,
+                "paired95": [
+                  -0.004343761344689881,
+                  0.026692341079044696
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 3.1344696969696977,
+                "paired95": [
+                  1.041666666666667,
+                  5.601917613636356
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": 0.0032925491268142788,
+                "paired95": [
+                  0.00013303491895307333,
+                  0.006724791031672033
+                ],
+                "wins": 49,
+                "ties": 0,
+                "losses": 31
+              },
+              "log_loss_reduction": {
+                "estimate": 0.006626555847836071,
+                "paired95": [
+                  -0.0012042618385085268,
+                  0.014899024171868901
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 1.8020833333333335,
+                "paired95": [
+                  -0.08333333333333293,
+                  4.208333333333334
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": 0.0033917318457381716,
+                "paired95": [
+                  0.0001646615950140658,
+                  0.006957296518057015
+                ],
+                "wins": 49,
+                "ties": 0,
+                "losses": 31
+              },
+              "log_loss_reduction": {
+                "estimate": 0.007855568120854677,
+                "paired95": [
+                  -0.00013267708466759283,
+                  0.016429185663794442
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 1.6770833333333335,
+                "paired95": [
+                  -0.09401041666666642,
+                  3.8338541666666597
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 2.5487012987012996,
+                "paired95": [
+                  -4.062584550865801,
+                  9.479166666666666
+                ]
+              }
+            }
+          }
+        },
+        "first_spoken": {
+          "scored": 128,
+          "positives": 27,
+          "calls": 128,
+          "calls_with_both": 0,
+          "arms": {
+            "training_prevalence": {
+              "call_brier": 0.17019433146037002,
+              "call_log_loss": 0.5251796229341563,
+              "call_net_value_per100": 0.0,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.2109375,
+                "auroc": 0.5,
+                "mean_risk": 0.2721866662524467,
+                "alerts": 0,
+                "tp": 0,
+                "fp": 0,
+                "fn": 27,
+                "tn": 101,
+                "precision": null,
+                "recall": 0.0
+              }
+            },
+            "log": {
+              "call_brier": 0.16017156829966694,
+              "call_log_loss": 0.49365763828861214,
+              "call_net_value_per100": -0.390625,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.4071809190773881,
+                "auroc": 0.7869453612027869,
+                "mean_risk": 0.272353105175712,
+                "alerts": 13,
+                "tp": 4,
+                "fp": 9,
+                "fn": 23,
+                "tn": 92,
+                "precision": 0.3076923076923077,
+                "recall": 0.14814814814814814
+              }
+            },
+            "base": {
+              "call_brier": 0.11480241524247815,
+              "call_log_loss": 0.3892416684419982,
+              "call_net_value_per100": 11.71875,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.7720805773530741,
+                "auroc": 0.9211587825449211,
+                "mean_risk": 0.27847141410815635,
+                "alerts": 36,
+                "tp": 22,
+                "fp": 14,
+                "fn": 5,
+                "tn": 87,
+                "precision": 0.6111111111111112,
+                "recall": 0.8148148148148148
+              }
+            },
+            "past": {
+              "call_brier": 0.11492155806824934,
+              "call_log_loss": 0.38975015836039545,
+              "call_net_value_per100": 12.5,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.7628722974046269,
+                "auroc": 0.9193252658599194,
+                "mean_risk": 0.2808618967924208,
+                "alerts": 37,
+                "tp": 23,
+                "fp": 14,
+                "fn": 4,
+                "tn": 87,
+                "precision": 0.6216216216216216,
+                "recall": 0.8518518518518519
+              }
+            },
+            "lag": {
+              "call_brier": 0.11476671704121814,
+              "call_log_loss": 0.38928067528452287,
+              "call_net_value_per100": 11.71875,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.7677575093554236,
+                "auroc": 0.92005867253392,
+                "mean_risk": 0.2803907462336416,
+                "alerts": 36,
+                "tp": 22,
+                "fp": 14,
+                "fn": 5,
+                "tn": 87,
+                "precision": 0.6111111111111112,
+                "recall": 0.8148148148148148
+              }
+            },
+            "joint": {
+              "call_brier": 0.11338072142616153,
+              "call_log_loss": 0.382830236138719,
+              "call_net_value_per100": 12.109375,
+              "within_call_auroc": null,
+              "pooled": {
+                "average_precision": 0.7254732573906689,
+                "auroc": 0.9251925192519251,
+                "mean_risk": 0.2715042143346865,
+                "alerts": 35,
+                "tp": 22,
+                "fp": 13,
+                "fn": 5,
+                "tn": 88,
+                "precision": 0.6285714285714286,
+                "recall": 0.8148148148148148
+              }
+            }
+          },
+          "gains": {
+            "joint_over_training_prevalence": {
+              "brier_reduction": {
+                "estimate": 0.05681361003420828,
+                "paired95": [
+                  0.03766525698435553,
+                  0.07737952354818604
+                ],
+                "wins": 103,
+                "ties": 0,
+                "losses": 25
+              },
+              "log_loss_reduction": {
+                "estimate": 0.14234938679543713,
+                "paired95": [
+                  0.10046838084577317,
+                  0.18618370085597366
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 12.109375,
+                "paired95": [
+                  5.078125,
+                  19.53125
+                ]
+              }
+            },
+            "joint_over_log": {
+              "brier_reduction": {
+                "estimate": 0.04679084687350535,
+                "paired95": [
+                  0.032383651677012584,
+                  0.06268132324878671
+                ],
+                "wins": 94,
+                "ties": 0,
+                "losses": 34
+              },
+              "log_loss_reduction": {
+                "estimate": 0.11082740214989298,
+                "paired95": [
+                  0.07968078441948187,
+                  0.1443077941578746
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 12.5,
+                "paired95": [
+                  6.25,
+                  19.140625
+                ]
+              }
+            },
+            "joint_over_base": {
+              "brier_reduction": {
+                "estimate": 0.0014216938163165876,
+                "paired95": [
+                  -0.0037084511238239066,
+                  0.006572860807546269
+                ],
+                "wins": 70,
+                "ties": 0,
+                "losses": 58
+              },
+              "log_loss_reduction": {
+                "estimate": 0.006411432303278946,
+                "paired95": [
+                  -0.00528228628458048,
+                  0.0183858634346679
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.390625,
+                "paired95": [
+                  -2.34375,
+                  3.125
+                ]
+              }
+            },
+            "joint_over_past": {
+              "brier_reduction": {
+                "estimate": 0.0015408366420877262,
+                "paired95": [
+                  -0.003762644778242119,
+                  0.006835766357608558
+                ],
+                "wins": 73,
+                "ties": 0,
+                "losses": 55
+              },
+              "log_loss_reduction": {
+                "estimate": 0.0069199222216761,
+                "paired95": [
+                  -0.0051544657047605065,
+                  0.019147404850673976
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": -0.390625,
+                "paired95": [
+                  -2.734375,
+                  1.953125
+                ]
+              }
+            },
+            "joint_over_lag": {
+              "brier_reduction": {
+                "estimate": 0.0013859956150566145,
+                "paired95": [
+                  -0.0039281795247433976,
+                  0.006681099544153317
+                ],
+                "wins": 71,
+                "ties": 0,
+                "losses": 57
+              },
+              "log_loss_reduction": {
+                "estimate": 0.006450439145803521,
+                "paired95": [
+                  -0.0055949191898860854,
+                  0.018673350722450126
+                ]
+              },
+              "net_value_gain_per100": {
+                "estimate": 0.390625,
+                "paired95": [
+                  -2.34375,
+                  3.125
+                ]
+              }
+            },
+            "joint_over_silence": {
+              "net_value_gain_per100": {
+                "estimate": 12.109375,
+                "paired95": [
+                  5.078125,
+                  19.53125
+                ]
+              }
+            }
+          }
+        }
+      },
+      "components": {
+        "complete": {
+          "n": 1680,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 335,
+            "base": 349,
+            "past": 354,
+            "lag": 350,
+            "joint": 348
+          },
+          "contribution_to_primary_brier_gain": 0.0006679598956205969
+        },
+        "no match": {
+          "n": 184,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 47,
+            "base": 53,
+            "past": 50,
+            "lag": 51,
+            "joint": 49
+          },
+          "contribution_to_primary_brier_gain": -0.00027895572924157257
+        },
+        "no input": {
+          "n": 288,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 139,
+            "base": 206,
+            "past": 203,
+            "lag": 202,
+            "joint": 203
+          },
+          "contribution_to_primary_brier_gain": 0.00010372943382284952
+        },
+        "call_end": {
+          "n": 1,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 1,
+            "base": 1,
+            "past": 1,
+            "lag": 1,
+            "joint": 1
+          },
+          "contribution_to_primary_brier_gain": null
+        },
+        "exchange_number_gap": {
+          "n": 3,
+          "alerts": {
+            "training_prevalence": 0,
+            "log": 1,
+            "base": 1,
+            "past": 1,
+            "lag": 1,
+            "joint": 1
+          },
+          "contribution_to_primary_brier_gain": null
+        }
+      },
+      "censoring": {
+        "opportunities": 2156,
+        "scored": 2152,
+        "excluded": {
+          "call_end": 1,
+          "exchange_number_gap": 3
+        },
+        "all_alerts": {
+          "base": 610,
+          "past": 609,
+          "lag": 605,
+          "joint": 602
+        },
+        "unobserved_alerts": {
+          "base": 2,
+          "past": 2,
+          "lag": 2,
+          "joint": 2
+        },
+        "joint_over_past_all_opportunities_call_value_bounds_per100": [
+          0.1925544410829529,
+          0.1925544410829529
+        ],
+        "gained_alerts_on_known_positive": 6,
+        "lost_alerts_on_known_positive": 7,
+        "gained_alerts_on_known_negative": 19,
+        "lost_alerts_on_known_negative": 25
+      },
+      "date_checks": [
+        {
+          "held_day": {
+            "calls": 55,
+            "scored": 943,
+            "positives": 206,
+            "brier_reduction": 0.0005114056170355612
+          },
+          "other_days": {
+            "calls": 74,
+            "scored": 1209,
+            "positives": 266,
+            "brier_reduction": 0.0004788557498525116
+          }
+        },
+        {
+          "held_day": {
+            "calls": 39,
+            "scored": 713,
+            "positives": 150,
+            "brier_reduction": 0.0011270765060911797
+          },
+          "other_days": {
+            "calls": 90,
+            "scored": 1439,
+            "positives": 322,
+            "brier_reduction": 0.00021785167431650815
+          }
+        },
+        {
+          "held_day": {
+            "calls": 35,
+            "scored": 496,
+            "positives": 116,
+            "brier_reduction": -0.00024344737852771806
+          },
+          "other_days": {
+            "calls": 94,
+            "scored": 1656,
+            "positives": 356,
+            "brier_reduction": 0.0007668435390905517
+          }
+        }
+      ],
+      "fingerprints": {
+        "training_prevalence": "f06b93523330cab0ad6e220dd567398cf5186322563745556a6af61c99efa659",
+        "log": "64a91c0f8f999ecafb247d76c23d1aafd1697939b8ba980021a76aaa134a914e",
+        "base": "045e28965d882817cd1288924e2b7611d734ac6051fc6becb7cb152890958bea",
+        "past": "47bafb866df1a1e6333b9466920d4ffb69e659108c99b1790ddc38deedabb991",
+        "lag": "4295499e7c69639cbe1636d6ec23caef17d2c5c907b3977665603e81d4e184e2",
+        "joint": "0f51292090e6f2c37ab7156afdd0547d960346fab28e61778f99b19b15db2d7d"
+      },
+      "folds": [
+        {
+          "fit_calls": 170,
+          "fit_rows": 2591,
+          "held_calls": 129,
+          "all_opportunities": 2156,
+          "steps": {
+            "log": 29,
+            "base": 33,
+            "past": 41,
+            "lag": 44,
+            "joint": 47
+          }
+        }
+      ]
+    },
+    "decision": {
+      "primary": {
+        "estimate": -0.00042676151803522675,
+        "paired95": [
+          -0.0016169356585972558,
+          0.0005724953464981154
+        ],
+        "wins": 122,
+        "ties": 0,
+        "losses": 102
+      },
+      "criteria": {
+        "positive_primary_lower95": false,
+        "positive_lag_lower95": false,
+        "positive_vs_base": false,
+        "positive_fixed_transport": true,
+        "positive_after_current_complete": false
+      },
+      "all_passed": false,
+      "common_day_parity": 6,
+      "live": false
+    }
+  },
+  "timing": {
+    "expanding": {
+      "fit_predict_seconds": 0.455773,
+      "opportunities_per_arm": 3692,
+      "single_normalized_dot_sigmoid_us_p50_p95": {
+        "log": [
+          1.25,
+          1.334
+        ],
+        "base": [
+          1.375,
+          1.5
+        ],
+        "past": [
+          1.334,
+          1.542
+        ],
+        "lag": [
+          1.375,
+          1.5
+        ],
+        "joint": [
+          1.375,
+          1.541
+        ]
+      },
+      "batched_dot_sigmoid_us_per_opportunity": {
+        "log": 0.02776,
+        "base": 0.11271,
+        "past": 0.11759,
+        "lag": 0.11861,
+        "joint": 0.12192
+      }
+    },
+    "transport": {
+      "fit_predict_seconds": 0.109575,
+      "opportunities_per_arm": 2156,
+      "single_normalized_dot_sigmoid_us_p50_p95": {
+        "log": [
+          1.25,
+          1.375
+        ],
+        "base": [
+          1.375,
+          1.583
+        ],
+        "past": [
+          1.375,
+          1.5
+        ],
+        "lag": [
+          1.375,
+          1.666
+        ],
+        "joint": [
+          1.375,
+          1.5
+        ]
+      },
+      "batched_dot_sigmoid_us_per_opportunity": {
+        "log": 0.02023,
+        "base": 0.1192,
+        "past": 0.10875,
+        "lag": 0.10643,
+        "joint": 0.1125
+      }
+    }
+  }
+}
