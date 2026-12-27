@@ -133,3 +133,65 @@ def test_depth_order_batching_and_selection_match_the_protocol(monkeypatch):
     for bad in (grid[:-1], grid[::-1], [grid[0] | {"loss": np.nan}, *grid[1:]]):
         with pytest.raises(ValueError):
             trial.choose(bad)
+
+
+def test_majority_requires_over_half_even_when_abstentions_are_present(monkeypatch):
+    from pathlib import Path
+
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from scripts.v6_affect_depth_score import measure
+
+    scores = np.array([[4, 0], [0, 4], [4, 0], [4, 0]], dtype=float)
+    votes = np.array([[0.5, 0.5], [0.2, 0.8], [0.8, 0.2], [0, 0]])
+    metrics = measure(
+        scores, scores, votes, np.array([0, 1, 1, 0]), np.array([False, True, False, False])
+    )
+    assert np.isfinite(metrics["listener_ce"]).tolist() == [True, True, True, False]
+    np.testing.assert_array_equal(metrics["majority_accuracy"], [np.nan, 1, np.nan, np.nan])
+    assert metrics["expected_agreement"][0] == pytest.approx(0.5)
+    assert metrics["actor_accuracy"].tolist() == [1, 1, 0, 1]
+    with pytest.raises(ValueError):
+        measure(scores, scores, votes, np.array([0, 1, 1, 0]), np.array([False, True, True, True]))
+
+
+def test_cluster_interval_is_paired_and_clip_weighted(monkeypatch):
+    from pathlib import Path
+
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from scripts.v6_affect_depth_score import Resampling
+
+    actors = np.array(["a", "a", "a", "b"])
+    paired = Resampling(actors, np.random.default_rng(123))
+    values = np.array([0.1, 0.2, 0.3, 0.6])
+    est, dist = paired.draw(values)
+    assert est == pytest.approx(0.3)
+    assert np.unique(dist.round(6)).tolist() == [0.2, 0.3, 0.6]
+    np.testing.assert_array_equal(paired.draw(values - values)[1], np.zeros(len(dist)))
+    with pytest.raises(ValueError):
+        paired.draw(values[:2])
+
+
+def test_source_comparison_averages_domain_risks_before_italian_transfer(monkeypatch):
+    from pathlib import Path
+
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from scripts.v6_affect_depth_score import Population, comparisons
+
+    values = {"base": {}, "blend": {}}
+    cohorts = {}
+    for key, n, delta in [("cremad", 8, 0.2), ("ravdess", 4, -0.4), ("italian", 12, 0.9)]:
+        actors = np.arange(n) % 2
+        cohorts[key] = Population(actors, actors, np.eye(2)[actors], actors == 0, actors == 0)
+        values["base"][key] = {"listener_ce": np.ones(n)}
+        values["blend"][key] = {"listener_ce": np.full(n, 1 + delta)}
+    pair = comparisons([("blend", "base")], values, cohorts)["blend-base"]
+    assert pair["source_risk"]["value"] == pytest.approx(-0.1)
+    assert pair["source_risk"]["ci"] == pytest.approx([-0.1, -0.1])
+    assert pair["italian"]["listener_ce"]["value"] == pytest.approx(0.9)
+    assert pair["ravdess"]["listener_ce"]["actors_lower"] == 2
