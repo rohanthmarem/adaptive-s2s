@@ -531,3 +531,16 @@ def test_held_actors_and_listener_choices_have_separate_heads(report):
     raw["listener_controls"]["v5_calibrated"]["accuracy"]=0.0
     with pytest.raises(ValueError):
         report.held_affect(raw)
+
+
+def test_independent_voice_scores_retain_the_original_error(report):
+    raw=report.read("vocal_affect")
+    full, transfer=report.vocal_affect(raw)
+    assert len(full["rows"])==12
+    assert len(transfer["rows"])==6
+    assert transfer["rows"][0]["values"][0]==raw["local"][raw["primary"]]["accuracy"]
+    modified=raw["published"]["hume_prosody"]
+    assert modified["scored"]==279
+    modified["scored"]=280
+    with pytest.raises(ValueError):
+        report.vocal_affect(raw)

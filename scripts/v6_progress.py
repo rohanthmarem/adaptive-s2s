@@ -776,6 +776,44 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def vocal_affect(data):
+    primary = data["primary"]
+    external = {
+        "hopper_audio_perception_1": "Hopper", "oruk_resonance_2": "Oruk Resonance",
+        "gemini_3_8_flash": "Gemini 3.8 Flash", "gemini_3_5_flash": "Gemini 3.5 Flash",
+        "hume_prosody": "Hume Prosody", "tr_qwen3_5_omni_plus": "Qwen 3.5 Omni Plus",
+        "tr_voxtral_small": "Voxtral Small", "modal_inkling": "Modal Inkling",
+        "inworld_voice_profile": "Inworld", "openai_realtime": "OpenAI Realtime",
+    }
+    local = {"guided_medium232": "9.77M · selected", "v5": "v5", "labels_medium": "Labels only",
+             "resume_medium232": "Continued", "medium232": "Original", "rehearse157": "157 h"}
+    if (primary != "guided_medium232_live_full" or data["clips"] != 280
+            or external.keys() != data["published"].keys() or len(data["local"]) != 24):
+        raise ValueError("Changed benchmark scope")
+    entries = data["local"] | data["published"]
+    for k, r in entries.items():
+        n = 279 if k == "hume_prosody" else 280
+        if r["scored"] != n or r["correct"]/n != r["accuracy"]:
+            raise ValueError("Check external support")
+    classes = list(entries[primary]["recall"])
+    scores, controls = [], []
+    for key, label in {primary: "9.77M · selected", "v5_live_full": "v5 · live", **external}.items():
+        m = entries[key]
+        values = [m["accuracy"], *(m["recall"][k] for k in classes)]
+        detail = f'{m["correct"]}/{m["scored"]} · ' + ("Published" if key in external else "Local")
+        scores.append(row(key, values, [m["ci95"]] + [None]*len(classes), detail=detail, label=label))
+        scores[-1]["control"] = key != primary
+    for key, label in local.items():
+        predictions = [entries[f"{key}_{setting}"] for setting in ("live_full", "raw_full", "live_windows", "raw_windows")]
+        controls.append(row(key, [p["accuracy"] for p in predictions], [p["ci95"] for p in predictions], label=label))
+    return [
+        {"id": "vocal_affect", "label": "VocalAffectBench", "rows": scores, "baseline": "v5_live_full",
+         "metrics": ["Accuracy", *(k.title() for k in classes)]},
+        {"id": "vocal_windows", "label": "Window length", "rows": controls, "caption_key": "vocal_affect",
+         "metrics": ["Live head", "Actor head", "Live · 3.84 s", "Actor · 3.84 s"]},
+    ]
+
+
 def held_affect(doc):
     selected = doc["primary"]
     labels = {
@@ -1318,6 +1356,7 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
+    "External": ("vocal_affect", "vocal_windows"),
     "Natural affect": ("coraa", "coraa_delta"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
@@ -1387,6 +1426,8 @@ def panels():
         result.append(secondary_pitch(json.loads(waveform.read_bytes())))
     if (ROOT / "affect_test.json").exists():
         result.extend(held_affect(read("affect_test")))
+    if (ROOT / "vocal_affect.json").exists():
+        result.extend(vocal_affect(read("vocal_affect")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
