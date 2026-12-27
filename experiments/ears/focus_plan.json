@@ -1,0 +1,200 @@
+{
+  "alignment_variants": {
+    "gamma232_ami_ctc": [
+      "tick_primary",
+      "tick_matched_timing"
+    ]
+  },
+  "asr": "wav2vec2_base_960h_int8_greedy_16khz_unguided",
+  "assets": {
+    "asr": {
+      "models--Xenova--wav2vec2-base-960h/snapshots/a19f851b3d42865797e410752b4c570c871e4825/onnx/model_quantized.onnx": "cd5040c147381580ed73258143dd8e0c28e800a09e74ee42ee2b3e8cb4d760a3",
+      "models--Xenova--wav2vec2-base-960h/snapshots/a19f851b3d42865797e410752b4c570c871e4825/vocab.json": "4178db26b3c7570f6a47f14ac6a1c7b32950b8c2800fb097287e53776934f1c5"
+    },
+    "gamma": {
+      "out/encoder_v6/alignment/fit_gamma232/ami.npz": "e02abf7158a7eeff8a0e0a16bb27ecfdcf0d308a3f3679586faf16bf7aa0904b",
+      "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+      "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+      "out/encoder_v6/libri_prom/profiles/gamma232/focus.npz": "25c3ed69d38d5bbc61f2ab921cfd9e370af3e94342d4537778971fd26e7ffa91",
+      "out/encoder_v6/libri_prom/profiles/gamma232/timing.npz": "6213c443f77660d98543be91a4c6483d8bc6daaaf2894ced2b65207654339b65"
+    },
+    "text": {
+      "out/maptask/turn_text/model.onnx": "4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474",
+      "out/maptask/turn_text/tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+    }
+  },
+  "clock": "greedy_ctc_runs_20ms_midpoint_capped_60ms",
+  "code": {
+    "scripts/ears_focus.py": "25205337c635fe6e3179571322592b7e8ef95cc46095922f33efdf230a23047a",
+    "scripts/ears_focus_audio.py": "d7da901b05b7dc55e14f8a839b6a3d27c23978255c5a76b4724a5727936282a3",
+    "scripts/ears_focus_data.py": "131f0aae72c2c4a1248780fbcc3a37f3acfdf839b903035f0f3d9cb8d7859695",
+    "scripts/ears_focus_decode.py": "50145a5b464467c57dc93da8a3f26b1c4126a0c5e02bdc66de474745b6b769ca",
+    "scripts/ears_focus_guard.py": "f2314d8d59656563c9ae1cb1dcab07277ba5287386383eb371384f60ab11749d",
+    "scripts/ears_focus_language.py": "47b8552a4d83c987dc93b5fa7867c3a6851cd0a58913835768ca750512248e80",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "src/adaptive_s2s/acoustic.py": "38994489a735b85d36505a620f7082d19eea4f50bfa144c25b4883176d88aa4b",
+    "src/adaptive_s2s/acoustic_tokens.py": "3f41dfca7f53f91f20c2e3f2af661e04a4fd512d773b094ff8888cf2e6028e68",
+    "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/asr.py": "90c018e746527654e20e8c8d4976dd6298eb4877d3e0df96e8af32e4e06fb11d",
+    "src/adaptive_s2s/causal_frontend.py": "4af6fbad5e8d49a84e91eccdb2e561992a8fe5fbcc2730cb52df897f91514b5a",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/delivery_model.py": "380bdd84c96fc51eb01e431afd2e903cb4fb3cdb4844189f1dc0a7540d0542d2",
+    "src/adaptive_s2s/delivery_words.py": "9d86edfc803312d5b6fa38c1af625acb9cd4cc3f28cacc5855997553c79a68a2",
+    "src/adaptive_s2s/note_codec.py": "19a75654b2c39b803de87d18a869a22d4c7a7469c967b2a3c3c71649f28a20f9",
+    "src/adaptive_s2s/speaker_change.py": "b19c7fa8e8a11403dc176357b763c3e42950328fde63e292dd371b2ffb84fc78",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "src/adaptive_s2s/tick_alignment.py": "20c5edcc426117f280e59600da7cf64ca50527b1cd9ef3617ca620c74c597b5c",
+    "src/adaptive_s2s/types.py": "1c26db65aeaa7e9a4d99c3e6d8fcf9d00870def4bdc9413c5c2c7719d9aa5bab",
+    "src/adaptive_s2s/word_focus.py": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504"
+  },
+  "dataset": "https://huggingface.co/datasets/PolyAI/EARS-bench",
+  "fallback": "seeded_uniform_on_failure_or_uniform_among_equal_maxima",
+  "license": "CC-BY-NC-4.0",
+  "measurements": "wall_and_process_ms_by_component_serial_single_cpu_batch_one",
+  "python": "3.12.13",
+  "references": [
+    "https://www.homepages.ucl.ac.uk/~uclyyix/yispapers/Xu_Xu_JPhon2005.pdf",
+    "https://www.homepages.ucl.ac.uk/~uclyyix/yispapers/Liu_Xu_ICPhS2007.pdf",
+    "https://www.fon.hum.uva.nl/praat/manual/pitch_analysis_by_filtered_autocorrelation.html",
+    "https://compling.cis.cornell.edu/mr249/papers/rooth-2016-alternative.pdf",
+    "https://ocw.mit.edu/courses/mas-632-conversational-computer-systems-fall-2008/schmandt_txt_all.pdf",
+    "https://huggingface.co/facebook/wav2vec2-base-960h",
+    "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+  ],
+  "revision": "be9d8d4fc0606e92c3c0e6bd8cc21f3971e46817",
+  "roles": [
+    "primary",
+    "baseline",
+    "silent",
+    "shuffled",
+    "lexical",
+    "energy",
+    "acoustic",
+    "gamma",
+    "timing",
+    "matched_timing",
+    "tick_primary",
+    "tick_matched_timing",
+    "shifted"
+  ],
+  "scope": {
+    "audio_columns": {
+      "compare_delivery": [
+        "audio_1.bytes",
+        "audio_2.bytes"
+      ],
+      "prosody": [
+        "audio_1.bytes"
+      ]
+    },
+    "groups": {
+      "compare_delivery": [
+        0,
+        1
+      ],
+      "prosody": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "metadata": "6201d1d52012bcc75a281b5566875fea5ca5013fef458f18fe0cfc98ae026a8e",
+    "metadata_columns": [
+      "task_type",
+      "question",
+      "options",
+      "context.list.element.role",
+      "context.list.element.text",
+      "context.list.element.audio"
+    ],
+    "order": "08a240592436b0f5c6a33c2c3b6c117502680e41411090ddb8e12b164c2932bd",
+    "ordered_clips": 800,
+    "source_clips": 747,
+    "sources": {
+      "compare_delivery": [
+        53294686,
+        "d3c26f44e9cd212d7602c7a1ad617378f62a8a0be8341edc9d676119aae3d4f3"
+      ],
+      "prosody": [
+        18101520,
+        "53f15423d4cc09b63c473695750b47ef00202fbe254d6868231497ba1a0166fd"
+      ]
+    },
+    "tasks": {
+      "correction_slot": 67,
+      "emphasis_clip": 200,
+      "focus_fit": 67,
+      "focus_fit_context": 67,
+      "list_finished": 67,
+      "query_or_confirm": 66,
+      "stressed_word": 66
+    }
+  },
+  "seed": 12271035,
+  "semantics": "alternative_question_overlap_wh_roles_and_minilm_for_correction_only",
+  "shifted": "same_asr_nonzero_circular_word_cue_shift_or_shuffled_terminal",
+  "shuffled": "single_cycle_within_task_whole_audio_including_asr",
+  "silent": "seeded_uniform_option",
+  "terminal": {
+    "baseline": "final_voiced_median_minus_prior",
+    "energy": "final_active_level_minus_median",
+    "hold_primary_fixed": [
+      "gamma",
+      "timing",
+      "matched_timing",
+      "acoustic",
+      "tick_primary",
+      "tick_matched_timing"
+    ],
+    "primary": "final_register_rise_recoil_trend"
+  },
+  "test_training": false,
+  "versions": {
+    "av": "19.1.0",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "praat-parselmouth": "0.4.7",
+    "pyarrow": "26.0.1",
+    "soundfile": "0.14.0",
+    "soxr": "1.2.0",
+    "tokenizers": "0.23.3",
+    "torch": "2.16.0"
+  },
+  "word_evidence": {
+    "acoustic": [
+      "pitch",
+      "level",
+      "pitch_range",
+      "postfocus_drop",
+      "length_adjusted_duration"
+    ],
+    "baseline": [
+      "relative_pitch_q85",
+      "relative_level_q80",
+      "log_duration"
+    ],
+    "comparison": {
+      "matched_non_target_words": 0.32,
+      "relative_to_competitors": 0.68
+    },
+    "energy": "relative_level_q80",
+    "gamma": "gamma232_libri_prom_focus_lag2",
+    "lexical": "recognized_tokens_no_times_or_punctuation",
+    "lookahead_ms": 160,
+    "matched_timing": {
+      "acoustic": 0.45,
+      "timing": 0.55
+    },
+    "padding": "complete_last_80ms_tick_then_two_silent_ticks",
+    "primary": {
+      "acoustic": 0.45,
+      "gamma": 0.55
+    },
+    "timing": "gamma232_libri_prom_geometry_duration_only_lag2"
+  }
+}
