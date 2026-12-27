@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "checked_utc": "2026-12-27T05:53:31Z",
+  "decision": "no_verified_reusable_human_response_choice_panel_in_audited_material",
+  "evidence_boundary": "public_methods_release_descriptions_and_local_protocols_only",
+  "required": [
+    "original_user_recording_and_predecision_context",
+    "two_grounded_spoken_replies_for_that_context",
+    "independent_per_item_listener_judgment_or_randomized_action_with_observed_human_outcome",
+    "linkable_ids_and_acoustic_controls"
+  ],
+  "scope": {
+    "data_downloads": 0,
+    "model_runs": 0,
+    "participants_contacted": 0,
+    "labels_opened": 0
+  },
+  "local": {
+    "scripts/build_volunteer_eval.py": "delivery_axis_ratings_on_two_stimuli",
+    "scripts/human_alignment.py": "emotion_votes_on_input",
+    "scripts/reply_preference.py": "model_likelihood_of_generated_replies",
+    "experiments/reasoning/contrast_offer_protocol.json": "simulated_resolution",
+    "experiments/policy/policy_check_response_protocol.json": "one_realized_follow_on_act_only"
+  },
+  "sources": [
+    {
+      "source": "DAI-S2S-ST",
+      "urls": [
+        "https://research.withdavid.ai/blog/st-s2s-eval"
+      ],
+      "documented": [
+        "819_scripted_recorded_inputs",
+        "153k_human_comparative_ratings",
+        "leaderboard"
+      ],
+      "gap": "no_verified_public_item_level_audio_pair_to_vote_join"
+    },
+    {
+      "source": "USDM",
+      "urls": [
+        "https://sewplay.github.io/files/papers/2024/neurips_7916.pdf#page=22",
+        "https://github.com/naver-ai/usdm",
+        "https://unifiedsdm.github.io/"
+      ],
+      "documented": [
+        "spoken_context",
+        "two_spoken_responses",
+        "listener_appropriateness",
+        "DailyTalk_two_speakers"
+      ],
+      "gap": "no_verified_public_item_level_audio_pair_to_vote_join"
+    },
+    {
+      "source": "Talk Arena",
+      "urls": [
+        "https://huggingface.co/blog/WillHeld/talk-arena"
+      ],
+      "documented": [
+        "interactive_votes",
+        "authors_report_only_votes_retained_at_publication"
+      ],
+      "gap": "no_verified_linked_user_waveforms"
+    },
+    {
+      "source": "S2S-Arena",
+      "urls": [
+        "https://aclanthology.org/2026.acl-long.1615.pdf#page=6",
+        "https://github.com/FreedomIntelligence/S2S-Arena",
+        "https://huggingface.co/datasets/FreedomIntelligence/S2S-Arena/blob/main/README.md"
+      ],
+      "documented": [
+        "human_pairwise_judge_validation",
+        "seed_data"
+      ],
+      "gap": "no_verified_public_per_item_human_votes_with_both_recorded_outputs"
+    },
+    {
+      "source": "HumDial-EIBench",
+      "urls": [
+        "https://huggingface.co/datasets/ASLP-lab/HumDial-EIBench/blob/main/README.md"
+      ],
+      "documented": [
+        "human_multi_turn_inputs",
+        "open_generation",
+        "human_vocal_empathy_and_quality_rubrics"
+      ],
+      "gap": "no_verified_public_prejudged_pairs_of_spoken_replies"
+    },
+    {
+      "source": "Same Words, Different Judgments",
+      "urls": [
+        "https://arxiv.org/pdf/2602.22710#page=3"
+      ],
+      "documented": [
+        "100_selected_PRISM_interactions",
+        "human_ratings",
+        "two_responses_each"
+      ],
+      "gap": "synthesized_text_interactions_lack_original_user_delivery"
+    },
+    {
+      "source": "SpeechJudge-Data",
+      "urls": [
+        "https://huggingface.co/datasets/RMSnow/SpeechJudge-Data/blob/main/README.md"
+      ],
+      "documented": [
+        "99k_TTS_pairs",
+        "human_intelligibility_and_naturalness"
+      ],
+      "gap": "no_reply_choice_conditioned_on_user_input"
+    },
+    {
+      "source": "DuplexAct",
+      "urls": [
+        "https://arxiv.org/pdf/2610.17738#page=20"
+      ],
+      "documented": [
+        "human_recordings_and_synthetic_scenarios",
+        "timed_actions_and_follow_through"
+      ],
+      "gap": "automatic_success_or_model_judge"
+    },
+    {
+      "source": "Marty et al",
+      "urls": [
+        "https://www.isca-archive.org/speechprosody_2024/marty24_speechprosody.pdf#page=2"
+      ],
+      "documented": [
+        "read_prefaces",
+        "human_selection_of_affective_reaction"
+      ],
+      "gap": "fixed_text_feedback_options"
+    },
+    {
+      "source": "NJFun",
+      "urls": [
+        "https://www.cis.upenn.edu/~mkearns/papers/rlds-ai.pdf#page=4"
+      ],
+      "documented": [
+        "uniform_randomized_action_given_choice_state",
+        "311_training_dialogues",
+        "task_completion"
+      ],
+      "gap": "no_verified_public_linked_recordings_actions_and_outcomes"
+    }
+  ],
+  "prospective": {
+    "status": "proposal_only_no_collection_or_scoring",
+    "estimand": "incremental_probability_of_resolving_a_real_planning_blocker_in_one_exchange",
+    "population": "consenting_local_adult_dyads_planning_an_actual_low_stakes_meetup_by_voice_note",
+    "pilot": "20_unique_dyads_feasibility_only_no_efficacy_claim",
+    "unit": "first_eligible_turn_per_independent_dyad",
+    "eligibility": [
+      "natural_spoken_proposal_with_both_time_and_place_tentative",
+      "both_safe_to_clarify",
+      "no_explicit_instruction_about_which_to_ask",
+      "no_commitments_or_external_actions"
+    ],
+    "private_before_turn": "speaker_marks_current_blocking_detail_and_acceptable_values_before_recording_allow_either_or_neither",
+    "forbidden": [
+      "acted_tone",
+      "required_phrasing",
+      "repeated_takes",
+      "synthetic_replies",
+      "manufactured_errors",
+      "tone_as_authority",
+      "selection_by_tone_or_response",
+      "visibility_of_private_note_to_partner_or_policies"
+    ],
+    "actions": {
+      "A": "clarify_proposed_time_first",
+      "B": "clarify_proposed_place_first",
+      "source": "same_partner_records_both_once_in_own_words_from_identical_deidentified_history_and_literal_transcript_without_current_audio",
+      "checks": [
+        "same_live_proposal",
+        "faithful_values_conditions_and_negation",
+        "one_question",
+        "no_added_facts_or_assertions",
+        "blinded_grounding_check_before_randomization"
+      ],
+      "failed_check": "ordinary_conversation_and_zero_increment_for_all_policies"
+    },
+    "assignment": {
+      "method": "independent_fair_coin_after_recordings_and_policy_commitments",
+      "playback": "one_recording_only_to_original_speaker",
+      "propensity": 0.5,
+      "order": "independent_random_recording_order",
+      "policies_hidden": true
+    },
+    "endpoint": {
+      "success": "following_one_natural_spoken_reply_both_people_independently_record_matching_resolution_of_a_prelogged_blocker_with_acceptable_value",
+      "zero": [
+        "no_resolution",
+        "no_response",
+        "unresolved_contradiction",
+        "neither_blocking",
+        "next_exchange_required"
+      ],
+      "either": "either_blocker_resolved_counts",
+      "measurement": "separate_private_selections_before_partner_feedback_blind_to_policy_and_other_selection",
+      "forbid_proxy": [
+        "asked_about_the_blocker",
+        "dialogue_act_match",
+        "emotion_correct",
+        "predicted_satisfaction"
+      ],
+      "missing": "report_technical_loss_by_assignment_and_both_extreme_bounds_no_complete_case_promotion"
+    },
+    "controls": {
+      "shared": "history_task_state_actual_ASR_hypotheses_confidence_and_reply_contents",
+      "words": "trained_context_and_final_words_with_disfluencies_and_slot_order",
+      "transcript_ceiling": "also_compare_independently_verbatim_transcribed_words_before_playback",
+      "lag": "add_only_previous_voice_and_current_duration_level_pitch_summary",
+      "current": "same_capacity_plus_current_slot_aligned_voice",
+      "shuffled": "replace_only_current_voice_branch_from_past_bank_matched_on_speaker_slot_order_duration_and_confidence_preserve_words_and_options",
+      "unmatched": "common_fallback_zero_gain_log_reason",
+      "fixed": [
+        "always_A",
+        "always_B"
+      ],
+      "no_overlap": "disjoint_dyads_plans_and_recordings_across_train_development_and_test"
+    },
+    "lock_before_outcomes": [
+      "consent_and_local_deletion_schedule",
+      "fixed_recruitment_cap_from_separate_pilot_disagreement_rate_and_minimum_useful_gain",
+      "feature_cutoff_and_missingness",
+      "candidate_admissibility",
+      "donor_bank_and_mapping",
+      "model_hashes_thresholds_and_fallback",
+      "endpoint_collection_and_join_code",
+      "hidden_assignment_seed_commitment",
+      "per_turn_hash_of_context_options_and_all_policy_choices_before_draw"
+    ],
+    "analysis": {
+      "reference": "https://arxiv.org/abs/1003.5956",
+      "definition": "a_played_action_y_binary_outcome_p_and_q_frozen_policy_choices",
+      "contrast": "2 * (I[a=p] - I[a=q]) * (y - 0.5)",
+      "primary": "mean_over_all_offered_dyads_current_minus_words_including_agreements_and_common_fallback_as_zero",
+      "uncertainty": "paired_dyad_bootstrap_10000_fixed_seed_20261227",
+      "required": [
+        "strictly_positive_95pct_lower_bound_against_words_lag_and_shuffled",
+        "no_factual_or_authority_violation",
+        "all_offered_eligible_played_disagreement_loss_and_abstention_counts",
+        "native_ASR_and_transcript_controls",
+        "elapsed_decision_time_separate_from_reply_recording_time"
+      ],
+      "claim_limit": "reply_selection_given_two_existing_human_recordings_only"
+    }
+  }
+}
