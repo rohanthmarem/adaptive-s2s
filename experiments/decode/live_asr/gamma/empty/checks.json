@@ -1,0 +1,32 @@
+{
+  "command": "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m unittest -q decode_live_asr_gamma.empty.test_guard </dev/null",
+  "scope": "stdlib_synthetic_only_no_real_ASR",
+  "window": [
+    "2026-12-27T21:22:05Z",
+    "2026-12-27T21:23:00Z"
+  ],
+  "attempts": [
+    {
+      "tests": 27,
+      "elapsed_s": 0.021,
+      "errors": 1,
+      "status": 1,
+      "failed": "SourceTest.test_preparation_rejects_control_leaks",
+      "kind": "KeyError",
+      "cause": "negative_with_reference_checked_for_speaker_before_rejecting_label"
+    },
+    {
+      "tests": 27,
+      "elapsed_s": 0.014,
+      "errors": 0,
+      "status": 0,
+      "change": "validate_positive_or_negative_label_before_speaker_access"
+    }
+  ],
+  "registration_command": "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m decode_live_asr_gamma.empty.design </dev/null",
+  "registration_sha256": "c834d8f85ea09be2e50d2d16bc257ed00c3e5d351ba3fa36d213d02605c0c22a",
+  "registration_commit": "27ebc7c4c321b9c1fae81e05e9f600c2325422e7",
+  "launch": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 RAYON_NUM_THREADS=1 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TRANSFORMERS_OFFLINE=1 INKLING_SPEECH=onnx ONNX_PROVIDER=CPUExecutionProvider CUDA_VISIBLE_DEVICES=\"\" DECODE_LIVE_ASR_FROM=\"$FROM\" DECODE_LIVE_ASR_UNTIL=\"$UNTIL\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.empty.run \"$ACTION\" \"$COHORT\" </dev/null",
+  "slots": "UTC_from_protocol_slots_by_cohort_then_action",
+  "post_fallback_extra": "DECODE_LIVE_ASR_FALLBACK_AUTHORIZED=$COHORT_only_after_primary_qualification_and_separate_clearance"
+}
