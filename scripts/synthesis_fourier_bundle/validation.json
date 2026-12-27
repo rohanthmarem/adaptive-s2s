@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "scope": "local_offline_installation_and_playback_queue_integration",
+  "authorization": "separate_serial_slot_required",
+  "eligibility": "production_entrypoint_enabled_only_for_explicit_fourier_json",
+  "held_receipt_sha256": "ea41c70ec0518955859ceeca329ea1ba330be30765e839016415428215e97bc0",
+  "material": "new_authored_synthetic_replies_outside_previous_Fourier_panels_check_and_report_all_intersections",
+  "limits": "engineering_check_four_prompt_trios_shared_voices_no_humans_microphone_device_or_network",
+  "input": [
+    [
+      [
+        "af_heart",
+        1.15,
+        [
+          "Rinse."
+        ]
+      ],
+      [
+        "bf_emma",
+        0.94,
+        [
+          "Put the red thread under the needle before you lower the foot."
+        ]
+      ],
+      [
+        "bm_george",
+        1.06,
+        [
+          "Which suitcase?",
+          "The blue one has a paper tag."
+        ]
+      ]
+    ],
+    [
+      [
+        "am_michael",
+        0.85,
+        [
+          "Maple syrup."
+        ]
+      ],
+      [
+        "af_heart",
+        1.15,
+        [
+          "Lift the handle. A small green light means the filter is ready."
+        ]
+      ],
+      [
+        "bf_emma",
+        1,
+        [
+          "The soil looks dry.",
+          "Check under the leaves,",
+          "then water the roots."
+        ]
+      ]
+    ],
+    [
+      [
+        "bm_george",
+        1,
+        [
+          "Use mine!"
+        ]
+      ],
+      [
+        "am_michael",
+        1.06,
+        [
+          "If the top shelf is empty, the extra bowls should be in the cupboard beside the stove."
+        ]
+      ],
+      [
+        "af_heart",
+        0.85,
+        [
+          "I can hear the rain.",
+          "Should we close the skylight?"
+        ]
+      ]
+    ],
+    [
+      [
+        "bf_emma",
+        1.06,
+        [
+          "A gray scarf?"
+        ]
+      ],
+      [
+        "bm_george",
+        1,
+        [
+          "There are five clean towels in the basket. Leave two for the next guests."
+        ]
+      ],
+      [
+        "am_michael",
+        0.94,
+        [
+          "Start near the bridge.",
+          "Follow the stream north.",
+          "Turn left at the old mill."
+        ]
+      ]
+    ]
+  ],
+  "conditions": [
+    "accelerate",
+    "reference",
+    "candidate",
+    "prepared"
+  ],
+  "design": {
+    "setup": "recompile_pinned_sources_verify_all_bytes_move_bundle_in_private_scratch",
+    "standalone": "isolated_python_outside_checkout_explicit_manifest_relative_path_src_only_no_benchmark_imports",
+    "accelerate": "existing_production_accelerate_bundle_and_pinned_voice",
+    "reference": "previously_measured_uncropped_Fourier_ContextSession_same_bundle_graph_hashes",
+    "candidate": "versioned_manifest_via_cpu_bundle_on_first_real_turn_including_integrity_cost",
+    "prepared": "INKLING_KOKORO_CPU_plus_prepare_once_no_synthesis_before_first_real_turn",
+    "fallback": "one_extra_sweep_inject_native_session_creation_failure_at_vocoder_only_require_real_verified_Accelerate",
+    "repeats": 6,
+    "trios": 4,
+    "slots_per_block": 3,
+    "schedule": "rotate_groups_by_pair_four_arm_offsets_0132_reverse_in_pairs_rotate_three_positions_cold_group_plus_repeat_plus_one_mod_three",
+    "steady_per_arm": 72,
+    "cold_per_arm": 24,
+    "forced_fallback": 4,
+    "first": "dispatch_to_first_nonempty_publication",
+    "full": "dispatch_to_final_publication",
+    "cold": "process_launch_to_first_publication_including_verification_native_setup_and_prepare",
+    "interactive": "from_voice_construction_or_explicit_prepare_return_to_first_publication",
+    "cpu": "process_time_including_all_threads",
+    "audio_cache": false,
+    "pre_render": false,
+    "seal": "full_schedule_input_hashes_worker_requests_records_and_every_npz_before_scoring",
+    "exposure": "include_all_rows_no_post_outcome_retries_exclusions_or_retuning",
+    "statistics": "paired_resample_four_complete_trios_with_all_repeats_8192_draws_seed_137921_nearest_rank_p95"
+  },
+  "disruption": {
+    "delays_ms": [
+      5,
+      45,
+      115,
+      260
+    ],
+    "conditions": [
+      "accelerate",
+      "candidate",
+      "fallback"
+    ],
+    "modes": [
+      "direct_cancel",
+      "invalidate_running_and_queued",
+      "supersede_in_flight_preview"
+    ],
+    "text_by_delay": [
+      "Mint tea.",
+      "The blankets are in the top drawer.",
+      "The overnight train will arrive at the west station tomorrow morning.",
+      "Please check the key beneath the flowerpot before you shut the garden gate and walk around to the front of the building."
+    ],
+    "recovery": "Fresh paper is on the shelf.",
+    "trials": 36,
+    "required": "all_active_zero_stale_zero_queued_starts_exact_recoveries_each_mode_max_50ms_max_penalty_15ms_vs_Accelerate"
+  },
+  "readback": {
+    "route": "KokoroOnnxVoice_PhraseSynthesis_full_output_slices_Player_queue_float_WAV_disk_readback_exact_local_Whisper_base_en_int8",
+    "chunks": [
+      1,
+      255,
+      768,
+      1021
+    ],
+    "sample_rate": 24000,
+    "device": false,
+    "recognizer_cpu_threads": 1,
+    "asr": "all_distinct_replies_compare_normalized_word_and_sentence_edge_errors_against_Accelerate"
+  },
+  "gates": {
+    "controls": "candidate_and_prepared_exact_raw_and_returned_PCM_as_reference_fallback_exact_as_accelerate",
+    "counts": "all_replies_all_repeats_all_sizes_voice_tokens_style_speed_queue_text_and_WAV_integrity",
+    "waveform": "unchanged_registered_wave_and_reserved_ASR_limits_minimum_75dB_raw_and_joined",
+    "speed": "steady_candidate_mean_first_full_cpu_lower_than_accelerate_and_no_more_than_5_percent_above_reference",
+    "tail": "steady_first_full_cpu_p95_no_more_than_5_percent_above_Accelerate",
+    "readiness": "prepared_mean_post_ready_first_below_lazy_with_full_cold_wall_CPU_and_subgroup_regressions_reported_separately",
+    "no_live_promotion": true
+  },
+  "resources": "unchanged_scripts.synthesis_fourier.guard.Guard_900MiB_4_intra_op_1_inter_op_serial_BLAS1_no_spin_no_swap_growth_no_swapouts_pressure1"
+}
