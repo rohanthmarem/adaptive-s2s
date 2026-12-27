@@ -695,3 +695,16 @@ def test_stream_panels_keep_frozen_clocks_and_exclude_shifted_transfer(report):
     data[2]["transfer"]["delivered"]["examples"] -= 1
     with pytest.raises(ValueError, match="population"):
         report.continuous_sections(*data)
+
+
+def test_note_resources_use_verified_pairs_and_original_units(report):
+    study = json.loads((report.ROOT.parent / "decode/note/results.json").read_text())
+    memory, elapsed = report.note_resources(study)
+    assert memory["unit"] == "mib" and elapsed["unit"] == "seconds"
+    assert memory["rows"][0]["values"] == pytest.approx([2223.84375, 1438], abs=1)
+    assert memory["rows"][1]["values"] == pytest.approx([1055.515625, 954], abs=1)
+    assert elapsed["rows"][0]["values"] == pytest.approx([60.46677, 29.310095])
+    assert elapsed["rows"][1]["values"] == pytest.approx([60.308345, 29.19909])
+    study["launches"][0]["files"]["s2n"] = "changed"
+    with pytest.raises(ValueError):
+        report.note_resources(study)

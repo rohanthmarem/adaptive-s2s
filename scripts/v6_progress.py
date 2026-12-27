@@ -1655,6 +1655,43 @@ def confidence_section(doc):
             "metrics": ["Marked · hits", "Unmarked · alerts ↓", "Fit · hits", "Fit · precision"]}
 
 
+def note_resources(study):
+    from statistics import median
+
+    launches = study["launches"]
+    info = study["summary"]
+    if len(launches) != 12 or not info["passed"] or info["unique_recordings"] != 1:
+        raise ValueError("Expected six matched note comparisons on one recording")
+    for i in range(0, len(launches), 2):
+        a, b = launches[i:i + 2]
+        if a["duration"] != b["duration"] or {a["arm"], b["arm"]} != {"A", "B"}:
+            raise ValueError("Missing paired note run")
+    for run in launches:
+        expected = info["identities"][str(run["duration"])]
+        if any(run[key] != expected[key] for key in ("files", "mel", "transcript", "word_count")):
+            raise ValueError("Inconsistent note outputs")
+    rss, elapsed = [], []
+    for arm, name, label in (("A", "baseline", "Full spectrogram"), ("B", "bounded", "Chunked features")):
+        peaks, times = [], []
+        for duration, scope in ((0, "full"), (600, "prefix")):
+            group = [r for r in launches if r["arm"] == arm and r["duration"] == duration]
+            if len(group) != (4 if scope == "full" else 2):
+                raise ValueError("Missing one or more note trials")
+            peaks.append(median(r["stages"]["finish"][1] / 2**20 for r in group))
+            times.append(median(r["guard"]["elapsed_s"] for r in group))
+            record = info[scope][name + "_median"]
+            if any(abs(a - b) > 1e-6 for a, b in ((peaks[-1], record["peak_mib"]), (times[-1], record["wall_s"]))):
+                raise ValueError("Note measurements disagree with saved medians")
+        model = {"id": name, "label": label, "control": arm == "A", "intervals": [None, None], "detail": label}
+        rss.append(model | {"values": peaks})
+        elapsed.append(model | {"values": times})
+    common = {"metrics": ["19 min ↓", "First 10 min ↓"], "baseline": "baseline"}
+    return [
+        common | {"id": "note_rss", "label": "Peak memory", "unit": "mib", "rows": rss},
+        common | {"id": "note_wall", "label": "Elapsed time", "unit": "seconds", "rows": elapsed},
+    ]
+
+
 def long_sections(data):
     ids = {"turn": "Full history", "cap128": "Trim after 10.24 s",
            "rolling": "1.28 s stride", "stride32": "2.56 s stride"}
@@ -1869,7 +1906,7 @@ SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
-    "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
+    "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
@@ -1981,6 +2018,9 @@ def panels():
     transfer = ("fillers", "ivie", "involvement", "spanish")
     if all((ROOT / f"{name}.json").is_file() for name in transfer):
         result.extend(speech_transfer(*(read(name) for name in transfer)))
+    note_data = ROOT.parent / "decode/note/results.json"
+    if note_data.is_file():
+        result.extend(note_resources(json.loads(note_data.read_bytes())))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
