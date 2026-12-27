@@ -460,3 +460,38 @@ def test_french_emphasis_primary_includes_only_spontaneous_interactions(report):
     primary["recordings"] -= 1
     with pytest.raises(ValueError):
         report.french_prominence(source)
+
+
+def test_compact_development_shows_paired_seed_estimates(report):
+    data = report.read("capacity_distill")
+    packet = report.compact_section({"distill": data})
+    assert [round(r["values"][0], 4) for r in packet["rows"]] == [0.0062, 0.0048]
+    data["comparisons"]["primary"]["scores"]["mean"]["candidate"] = 0.7
+    with pytest.raises(ValueError):
+        report.compact_section({"distill": data})
+
+
+def test_yap_aggregate_cannot_be_combined_with_unequal_calls(report):
+    data = report.read("yap_scale")
+    absolute, pairs = report.yap_sections(data)
+    rows = {row["id"]: row for row in absolute["rows"]}
+    assert rows["scale232"]["values"][0] == pytest.approx(0.76007, abs=0.00001)
+    assert pairs["unit"] == "pp"
+    data["models"]["scale232"]["turn"]["vs_v5"]["teams"] -= 1
+    with pytest.raises(ValueError):
+        report.yap_sections(data)
+
+
+def test_keep_same_phrase_budget_and_held_width_across_readouts(report):
+    data = report.read("note_peaks")
+    packet = report.alert_section(data)
+    assert packet["rows"][0]["values"] == pytest.approx([4 / 7, 16 / 20])
+    data["results"]["expanded"]["phrase"]["calls"] = 21
+    with pytest.raises(ValueError):
+        report.alert_section(data)
+    judged = report.read("listener_synthesis")
+    native = report.rejudge_section(judged)
+    assert native["rows"][0]["values"][0] == pytest.approx(37 / 48)
+    judged["results"]["timing"]["level"]["strict_rate"]["n"] = 42
+    with pytest.raises(ValueError):
+        report.rejudge_section(judged)

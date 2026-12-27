@@ -476,6 +476,185 @@ def prune_section(data):
             "rows": entries, "metrics": ["Combined", "State", "80 ms change"]}
 
 
+def compact_section(reports):
+    rows = []
+    parts = ("mean", "cremad", "ravdess")
+    for kind, study in reports.items():
+        if (
+            study["split"] != "validation"
+            or study["seeds"] != [17, 29, 43]
+            or study["protocol"]
+            != hashlib.sha256(
+                (
+                    ROOT
+                    / (
+                        {
+                            "distill": "distill_protocol.json",
+                            "prune": "pruning_protocol.json",
+                        }[kind]
+                    )
+                ).read_bytes()
+            ).hexdigest()
+        ):
+            raise ValueError("Compact model protocol changed")
+        prefix = "Guided" if kind == "distill" else "Pruned"
+        matched = "extra training" if kind == "distill" else "first six"
+        for role, control in (("primary", matched), ("secondary", "original")):
+            comparison = study["comparisons"][role]
+            effects = [comparison["scores"][k] for k in parts]
+            if not {comparison["candidate"], comparison["reference"]} <= study[
+                "arms"
+            ].keys() or any(
+                not math.isclose(
+                    x["candidate"] - x["reference"], x["delta"], abs_tol=1e-10
+                )
+                for x in effects
+            ):
+                raise ValueError("Unmatched compact models")
+            rows.append(
+                row(
+                    kind + "_" + role,
+                    [x["delta"] for x in effects],
+                    [x["paired95"] for x in effects],
+                    label=prefix + " − " + control,
+                    signed=True,
+                )
+            )
+    return {
+        "id": "small",
+        "label": "Compact · dev",
+        "unit": "pp",
+        "metrics": ["Mean", "CREMA-D", "RAVDESS"],
+        "rows": rows,
+    }
+
+
+def yap_sections(report):
+    if (
+        report["conversations"] != 16
+        or report["pauses"] != 3556
+        or report["windows"] != 6266
+    ):
+        raise ValueError("Missing YAP audio")
+    summary = [row("smart", [report["reference_smart"]["auc"], None, None, None])]
+    effects = []
+    events = ("filled_pause", "overlap", "word_end")
+    counts = {}
+    for name, arm in report["models"].items():
+        turn = arm["turn"]
+        for key in events:
+            stats = arm["events"][key]
+            count = (stats["ticks"], stats["positives"])
+            if counts.setdefault(key, count) != count:
+                raise ValueError("Unequal YAP targets")
+        summary.append(
+            row(name, [turn["auc"], *[arm["events"][k]["ap"] for k in events]])
+        )
+        deltas = [turn[k] for k in ("vs_v5", "vs_smart")]
+        if any(p["teams"] != report["conversations"] for p in deltas):
+            raise ValueError("Missing calls in YAP comparison")
+        effects.append(
+            row(
+                name,
+                [x["delta_team"] for x in deltas],
+                [x["ci95"] for x in deltas],
+                signed=True,
+            )
+        )
+    return [
+        {
+            "id": "yap_scale",
+            "label": "YAP · pauses",
+            "metrics": [
+                "Next speaker · AUC",
+                "Filler · AP",
+                "Overlap · AP",
+                "Word end · AP",
+            ],
+            "rows": summary,
+        },
+        {
+            "id": "yap_delta",
+            "label": "YAP · calls",
+            "unit": "pp",
+            "metrics": ["vs v5", "vs Smart Turn"],
+            "rows": effects,
+        },
+    ]
+
+
+def alert_section(report):
+    entries = []
+    levels = ("conservative", "expanded")
+    data = [report["results"][k]["phrase"] for k in levels]
+    if any(d["recordings"] != 13 or d["calls"] <= 0 for d in data):
+        raise ValueError("Missing spontaneous clips")
+    for name, label in (
+        ("listeners", "Listener trained"),
+        ("timing", "Timing model"),
+        ("duration", "Longest word"),
+        ("expresso", "Acted speech"),
+        ("rotated", "Rotated scores"),
+    ):
+        scores = []
+        for d in data:
+            arm = d["models"][name]
+            if not math.isclose(arm["correct"] / d["calls"], arm["rate"], abs_tol=1e-9):
+                raise ValueError("Alert denominator changed")
+            scores.append(arm["rate"])
+        entries.append(row(name, scores, label=label))
+    return {
+        "id": "alerts",
+        "label": "Local alerts",
+        "metrics": [
+            f"{k.title()} · {d['calls']}" for k, d in zip(levels, data, strict=True)
+        ],
+        "rows": entries,
+    }
+
+
+def rejudge_section(report):
+    if (
+        report["pairs"],
+        report["renders"],
+        report["unique_pcm"],
+        report["verified_word_scores"],
+    ) != (48, 432, 275, 2039):
+        raise ValueError("Incomplete synthesis replay")
+    entries = []
+    for key, label in (
+        ("expresso", "Acted speech"),
+        ("listeners", "Listener trained"),
+        ("blend", "Combined"),
+        ("timing", "Timing model"),
+    ):
+        blocks = [
+            report["results"][key][arm] for arm in ("native", "level", "prior", "sham")
+        ]
+        scores = [b["strict_rate"] for b in blocks]
+        if any(
+            s["n"] != 48
+            or s["sentences"] != 24
+            or not math.isclose(s["rate"], b["counts"].get("win", 0) / 48)
+            for b, s in zip(blocks, scores, strict=True)
+        ):
+            raise ValueError("Invalid contrast count")
+        entries.append(
+            row(
+                key,
+                [s["rate"] for s in scores],
+                [s["ci95"] for s in scores],
+                label=label,
+            )
+        )
+    return {
+        "id": "rejudge",
+        "label": "Emphasis detectors",
+        "metrics": ["Native", "Level", "Prior", "Sham"],
+        "rows": entries,
+    }
+
+
 def capacity_section(reports):
     parts = ("mean", "cremad", "ravdess")
     entries = []
@@ -1042,17 +1221,17 @@ def packed_section(doc):
 
 
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "prune", "linear", "fine"),
-    "Conversation": ("turn", "rank", "event", "recency", "feedback", "transfer"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine"),
+    "Conversation": ("turn", "yap_scale", "yap_delta", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
-    "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap"),
+    "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "Natural affect": ("coraa", "coraa_delta"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
     "Map Task · test": ("map_test", "map_both_test", "qwen_test", "consume_test", "qwen_app_test"),
-    "Reply": ("decoder", "actions", "native_emphasis"),
+    "Reply": ("decoder", "actions", "native_emphasis", "rejudge"),
 }
 
 
@@ -1061,8 +1240,10 @@ def panels():
     result = [paper_section(paper, "clip"), paper_section(paper, "speaker"), frozen_section(),
               fine_section(), turn_section(), pair_section(), event_section(), discrete_section(),
               recency_section(), *token_sections(), *window_sections(), *decode_sections()]
-    if (ROOT / "paper_distill.json").exists() or (ROOT / "paper_scale.json").exists():
-        report = read("paper_distill") if (ROOT / "paper_distill.json").exists() else read("paper_scale")
+    latest = next((name for name in ("paper_depth", "paper_distill", "paper_scale")
+                   if (ROOT / f"{name}.json").exists()), None)
+    if latest:
+        report = read(latest)
         result[2:2] = [repeat_section(paper, report), scale_section(report)]
     elif (ROOT / "paper_repeated.json").exists():
         result.insert(2, repeat_section(paper, read("paper_repeated")))
@@ -1099,6 +1280,15 @@ def panels():
         result.extend(calibration_sections(read("listener_calibration"), read("listener_transfer")))
     if (ROOT / "rhapsodie.json").exists():
         result.append(french_prominence(read("rhapsodie")))
+    more = {k: read("capacity_" + k) for k in ("distill", "prune") if (ROOT / f"capacity_{k}.json").exists()}
+    if more:
+        result.append(compact_section(more))
+    if (ROOT / "yap_scale.json").exists():
+        result.extend(yap_sections(read("yap_scale")))
+    if (ROOT / "note_peaks.json").exists():
+        result.append(alert_section(read("note_peaks")))
+    if (ROOT / "listener_synthesis.json").exists():
+        result.append(rejudge_section(read("listener_synthesis")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
