@@ -33,7 +33,7 @@ class Token:
 
     @property
     def bucket(self):
-        return self.speaker, self.lexical
+        return self.speaker, self.lexical.casefold()
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +55,8 @@ class Events:
     def matches(self, mode, limit=1):
         by_word = defaultdict(list)
         used = set()
+        queues = {}
+        assigned = defaultdict(list)
         for key in self.clean:
             control = self.tokens[key]
             by_word[control.bucket].append(control)
@@ -77,11 +79,16 @@ class Events:
                 raise ValueError("Unknown matching method")
             if not choices:
                 continue
-            selected = sorted(
+            queues[item.focus] = sorted(
                 choices, key=lambda v: sha("neutral/" + item.focus + "/" + v.name)
-            )[:limit]
-            used.update(v.name for v in selected)
-            yield item.focus, [v.name for v in selected]
+            )
+        for _ in range(limit):
+            for key, options in queues.items():
+                chosen = next((v.name for v in options if v.name not in used), None)
+                if chosen is not None:
+                    used.add(chosen)
+                    assigned[key].append(chosen)
+        yield from assigned.items()
 
 
 def without_nearby_disfluency(words, blocked):
@@ -124,7 +131,7 @@ def collect(sessions):
                     events.tokens[key] = Token(
                         key,
                         speaker,
-                        word.text.casefold(),
+                        word.text,
                         meeting,
                         word.start,
                         word.width,
