@@ -8,15 +8,16 @@ from scripts import run_v6_attribute_transfer as transfer
 from scripts import v6_nv_extended as expanded
 from scripts import v6_study_job as remote
 from scripts.v6_cache import digest
+from scripts.v6_nv_precision import ACCELERATORS, resources
 
 DESIGN = expanded.DESIGN.with_name("nv_width.json")
 SPEC = json.loads(DESIGN.read_bytes())
 RUNS = expanded.OUTPUT / "width"
 PROGRAM = "v6_nv_width_gpu.py"
-ACCELERATORS = ("L4", "G4", "A100")
 
 
-def prepare(job):
+def prepare(job, gpu="L4"):
+    resources(gpu, DESIGN)
     previous = expanded.OUTPUT / "previous.npy"
     table = expanded.OUTPUT / "expanded.npy"
     if (
@@ -39,7 +40,12 @@ def prepare(job):
     files.update(
         {
             name: transfer.ROOT / "scripts" / name
-            for name in (PROGRAM, "v6_nv_storage.py", "v6_nv_archive.py")
+            for name in (
+                PROGRAM,
+                "v6_nv_storage.py",
+                "v6_nv_archive.py",
+                "v6_nv_precision.py",
+            )
         }
     )
     files.update(
@@ -52,7 +58,11 @@ def prepare(job):
             table.name: table,
         }
     )
+    if gpu == "T4":
+        recover = DESIGN.with_name("nv_width_fallback.json")
+        files[recover.name] = recover
     request = {
+        "accelerator": gpu,
         "job": job,
         "driver": digest(Path(__file__)),
         "files": {k: digest(p) for k, p in files.items()},
@@ -65,6 +75,7 @@ def verify(target, request):
     if (
         request != json.loads((target / "request.json").read_bytes())
         or request["job"] != receipt["job"]
+        or receipt["execution"] != resources(request["accelerator"], DESIGN)
         or receipt["request"] != digest(target / "request.json")
     ):
         raise ValueError("Wrong run")
@@ -92,7 +103,7 @@ def launch(folder, preview, gpu="L4"):
     if gpu not in ACCELERATORS:
         raise ValueError("Unsupported width accelerator")
     job = uuid.uuid4().hex
-    files, request = prepare(job)
+    files, request = prepare(job, gpu)
     path = folder / "check" if preview else RUNS / job
     cmd = remote.assemble(
         folder,

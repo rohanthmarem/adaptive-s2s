@@ -108,10 +108,11 @@ def dataset(folder):
     return table, reports
 
 
-def test_streamed_shards_preserve_indices_and_blind_membership(tmp_path):
+@pytest.mark.parametrize("cold", [False, True])
+def test_streamed_shards_preserve_indices_and_blind_membership(tmp_path, cold):
     table, reports = dataset(tmp_path)
     storage.validate(table, {"train": [2, 1], "dev": [2, 1], "hold": [2, 1]})
-    sets = storage.pack(tmp_path, reports, table, "cpu")
+    sets = storage.pack(tmp_path, reports, table, "cpu", cold_evaluation=cold)
     for k, part in enumerate(sets):
         assert set(part.rows) == {2 * k, 2 * k + 1}
         for i, row in enumerate(part.rows):

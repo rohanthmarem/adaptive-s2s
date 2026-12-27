@@ -17,6 +17,7 @@ if __package__:
     from scripts.v6_nv_gpu import estimate
     from scripts.v6_nv_metrics import metrics
     from scripts.v6_nv_model import objective, pair_batches
+    from scripts.v6_nv_precision import resources
     from scripts.v6_nv_storage import obtain, pack, validate
     from scripts.v6_paths_gpu import mask_interval
 else:
@@ -24,6 +25,7 @@ else:
     from v6_nv_gpu import estimate
     from v6_nv_metrics import metrics
     from v6_nv_model import objective, pair_batches
+    from v6_nv_precision import resources
     from v6_nv_storage import obtain, pack, validate
     from v6_paths_gpu import mask_interval
 
@@ -107,13 +109,48 @@ def store(out, name, epoch, plan, active):
     temp.replace(dest)
 
 
-def fit(name, model, plan, train, dev, center, scale, out):
+def optimize(model, opt, forward, limit, scaler, attempts):
+    if scaler is None:
+        opt.zero_grad(set_to_none=True)
+        loss, stats = forward()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(
+            model.parameters(), limit, error_if_nonfinite=True
+        )
+        opt.step()
+        return loss.detach(), stats.detach(), 0
+    device = next(model.parameters()).device
+    if device.type == "cuda":
+        generator = torch.cuda.default_generators[device.index]
+    else:
+        generator = torch.default_generator
+    state = generator.get_state()
+    for retry in range(attempts + 1):
+        if retry:
+            generator.set_state(state)
+        opt.zero_grad(set_to_none=True)
+        loss, stats = forward()
+        scaler.scale(loss).backward()
+        scaler.unscale_(opt)
+        norm = torch.nn.utils.clip_grad_norm_(model.parameters(), limit)
+        if torch.isfinite(norm) & torch.isfinite(loss):
+            scaler.step(opt)
+            scaler.update()
+            return loss.detach(), stats.detach(), retry
+        scaler.update(new_scale=scaler.get_scale() * 0.5)
+    raise FloatingPointError("Unrecoverable overflow, no training update skipped")
+
+
+def fit(name, model, plan, train, dev, center, scale, out, mode=None):
     cfg = plan["train"]
     device = train.y.device
     batch = cfg["batch"]
-    use_bf16 = device.type == "cuda"
-    if use_bf16 and (cfg["amp"] != "bf16" or not torch.cuda.is_bf16_supported()):
-        raise ValueError("Need BF16 support for this protocol")
+    mode = mode or cfg
+    cuda = device.type == "cuda"
+    dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}[mode["amp"]]
+    scaler = None
+    if cuda and dtype == torch.float16:
+        scaler = torch.amp.GradScaler("cuda", init_scale=float(mode["initial_scale"]))
     model = model.to(device)
     active = {n: p for n, p in model.named_parameters() if p.requires_grad}
     groups = [
@@ -123,7 +160,7 @@ def fit(name, model, plan, train, dev, center, scale, out):
         }
         for body, field in ((True, "lr"), (False, "pool_lr"))
     ]
-    opt = torch.optim.AdamW(groups, weight_decay=cfg["weight_decay"], fused=use_bf16)
+    opt = torch.optim.AdamW(groups, weight_decay=cfg["weight_decay"], fused=cuda)
     rng = np.random.default_rng(cfg["seed"])
     torch.manual_seed(cfg["seed"])
     noise = torch.Generator(device=device).manual_seed(cfg["seed"] + 1)
@@ -132,6 +169,8 @@ def fit(name, model, plan, train, dev, center, scale, out):
         "trainable": sum(p.numel() for p in active.values()),
         "weights": sum(p.numel() for p in model.parameters()),
         "curve": [],
+        "precision": mode["amp"] if cuda else "fp32",
+        "overflows": 0,
     }
     total = cfg["epochs"] * math.ceil(len(train.rows) / batch)
     updates = 0
@@ -155,20 +194,24 @@ def fit(name, model, plan, train, dev, center, scale, out):
             )
             for group in opt.param_groups:
                 group["lr"] = group["base"] * factor
-            opt.zero_grad(set_to_none=True)
-            with torch.autocast("cuda", enabled=use_bf16, dtype=torch.bfloat16):
-                prediction = training_step(
-                    model, x, valid, cfg["activation_recompute_ticks"]
-                )
-            loss, parts = objective(
-                prediction, (y - center) / scale, g, cfg["objective"]
+
+            def forward(x=x, valid=valid, y=y, g=g):
+                with torch.autocast("cuda", enabled=cuda, dtype=dtype):
+                    prediction = training_step(
+                        model, x, valid, mode["activation_recompute_ticks"]
+                    )
+                return objective(prediction, (y - center) / scale, g, cfg["objective"])
+
+            loss, parts, retried = optimize(
+                model,
+                opt,
+                forward,
+                cfg["grad_norm"],
+                scaler,
+                mode.get("replay_after_nonfinite_gradients", 0),
             )
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(
-                model.parameters(), cfg["grad_norm"], error_if_nonfinite=True
-            )
-            opt.step()
-            costs.append(parts.detach())
+            report["overflows"] += retried
+            costs.append(parts)
             updates += 1
             if updates in (1, 100) or updates % 500 == 0:
                 print(
@@ -221,18 +264,22 @@ def evaluate(name, model, plan, parts, center, scale, out):
 
 def run(root, out, job):
     manifest = json.loads((root / "request.json").read_bytes())
-    if (
-        manifest["job"] != job
-        or not torch.cuda.is_available()
-        or not torch.cuda.is_bf16_supported()
-    ):
+    if manifest["job"] != job or not torch.cuda.is_available():
         raise ValueError("Wrong job or accelerator")
-    if torch.cuda.get_device_properties(0).total_memory < 21 * 2**30:
-        raise ValueError("Paired trial requires 21 GiB or more")
     out.mkdir(exist_ok=True)
     torch.set_num_threads(1)
     for file, value in manifest["files"].items():
         materialize(root / file, value)
+    mode = resources(manifest["accelerator"], root / "nv_width.json")
+    if (
+        mode["amp"] == "bf16"
+        and not torch.cuda.is_bf16_supported()
+        or mode["gpu"] == "T4"
+        and "T4" not in torch.cuda.get_device_name()
+        or torch.cuda.get_device_properties(0).total_memory
+        < mode["minimum_gib"] * 2**30
+    ):
+        raise ValueError("Wrong accelerator for the paired trial")
     config = json.loads((root / "nv_extended.json").read_bytes())
     plan = json.loads((root / "nv_width.json").read_bytes())
     trial = json.loads((root / "nv_paths.json").read_bytes())
@@ -260,6 +307,7 @@ def run(root, out, job):
         "cuda",
         np.load(root / "previous.npy"),
         out / "ledger.npy",
+        cold_evaluation=mode["cold_evaluation"],
     )
     elapsed = time.monotonic() - start
     print("Assembled", [len(p.rows) for p in parts], round(elapsed, 1), flush=True)
@@ -271,7 +319,7 @@ def run(root, out, job):
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         model, drift = expand(parent, parts[0], name, plan)
-        report = fit(name, model, plan, *parts[:2], center, scale, out)
+        report = fit(name, model, plan, *parts[:2], center, scale, out, mode)
         del model
         selected = reconstruct(parent, name, plan, out)
         evaluate(name, selected, plan, parts, center, scale, out)
@@ -288,6 +336,7 @@ def run(root, out, job):
     receipt = {
         "job": job,
         "request": sha(root / "request.json"),
+        "execution": mode,
         "gpu": torch.cuda.get_device_name(),
         "conversion_time": elapsed,
         "elapsed": time.monotonic() - start,

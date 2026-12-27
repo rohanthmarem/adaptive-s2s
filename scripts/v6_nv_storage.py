@@ -173,7 +173,16 @@ def obtain(folder, config):
         return list(pool.map(process, paths))
 
 
-def pack(folder, manifests, table, device, previous=None, ledger=None):
+def pack(
+    folder,
+    manifests,
+    table,
+    device,
+    previous=None,
+    ledger=None,
+    *,
+    cold_evaluation=False,
+):
     import torch
 
     if __package__:
@@ -198,11 +207,18 @@ def pack(folder, manifests, table, device, previous=None, ledger=None):
             self.groups = table["show"][self.rows].astype(np.int64)
             self.values = table["targets"][self.rows].copy()
             self.offsets = np.cumsum(np.r_[0, self.ticks[:-1]])
-            self.y = torch.from_numpy(self.values).to(device)
-            self.labels = torch.from_numpy(self.groups).to(device)
+            location = "cpu" if cold_evaluation and group != 0 else device
+            self.y = torch.from_numpy(self.values).to(location)
+            self.labels = torch.from_numpy(self.groups).to(location)
             self.frames = torch.empty(
-                (int(self.ticks.sum()), 4, 42), device=device, dtype=torch.float16
+                (int(self.ticks.sum()), 4, 42), device=location, dtype=torch.float16
             )
+
+        def batch(self, ids):
+            tensors = super().batch(ids)
+            if tensors[0].device.type == torch.device(device).type:
+                return tensors
+            return tuple(t.to(device) for t in tensors)
 
     parts = [PackedClips(k) for k in range(3)]
     pos = 0

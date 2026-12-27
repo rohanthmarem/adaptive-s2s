@@ -6,8 +6,10 @@ from scripts import run_v6_nv_width as launch
 from scripts.v6_cache import digest
 
 
-@pytest.mark.parametrize("gpu", ["L4", "G4", "A100"])
-def test_width_accelerator_keeps_paired_payload_and_releases(tmp_path, monkeypatch, gpu):
+@pytest.mark.parametrize("gpu", ["L4", "G4", "A100", "T4"])
+def test_width_accelerator_keeps_paired_payload_and_releases(
+    tmp_path, monkeypatch, gpu
+):
     program = tmp_path / launch.PROGRAM
     program.write_text("pass\n")
     results = tmp_path / "runs"
@@ -16,9 +18,13 @@ def test_width_accelerator_keeps_paired_payload_and_releases(tmp_path, monkeypat
     monkeypatch.setattr(
         launch,
         "prepare",
-        lambda job: (
+        lambda job, requested: (
             {program.name: program},
-            {"job": job, "files": {program.name: digest(program)}},
+            {
+                "job": job,
+                "accelerator": requested,
+                "files": {program.name: digest(program)},
+            },
         ),
     )
     monkeypatch.setattr(launch.remote, "execute", commands.append)
@@ -29,9 +35,25 @@ def test_width_accelerator_keeps_paired_payload_and_releases(tmp_path, monkeypat
     assert cmd[cmd.index("--gpu") + 1] == gpu
     assert "--keep" not in cmd and "--download-on-fail" in cmd
     request = json.loads((results / cmd[-1] / "request.json").read_bytes())
+    assert request["accelerator"] == gpu
     assert request["files"] == {program.name: digest(program)}
 
 
-def test_width_disallows_gpu_without_native_bf16(tmp_path):
+def test_width_disallows_unspecified_gpu(tmp_path):
     with pytest.raises(ValueError, match="accelerator"):
-        launch.launch(tmp_path, True, "T4")
+        launch.launch(tmp_path, True, "other")
+
+
+def test_fallback_is_bound_to_original_trial_and_native_accelerator():
+    from scripts.v6_nv_precision import resources
+
+    t4 = resources("T4", launch.DESIGN)
+    assert t4["amp"] == "fp16" and t4["cold_evaluation"]
+    assert t4["activation_recompute_ticks"] == 3200
+    assert t4["minimum_gib"] == 14
+    l4 = resources("L4", launch.DESIGN)
+    assert l4["amp"] == "bf16" and not l4["cold_evaluation"]
+    assert l4["activation_recompute_ticks"] == 9600
+    assert l4["minimum_gib"] == 21
+    with pytest.raises(ValueError, match="bound"):
+        resources("T4", launch.DESIGN.with_name("nv_extended.json"))

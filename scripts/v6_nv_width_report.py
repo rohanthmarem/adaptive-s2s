@@ -111,8 +111,9 @@ def compare_split(target, groups, outputs):
 def development(job):
     if not re.fullmatch("[a-f0-9]{32}", job):
         raise ValueError("Invalid job")
-    _, request = launch.prepare(job)
     folder = launch.RUNS / job
+    gpu = json.loads((folder / "request.json").read_bytes())["accelerator"]
+    _, request = launch.prepare(job, gpu)
     receipt = launch.verify(folder, request)
     table = np.load(data.OUTPUT / "expanded.npy")
     validate(table, data.CONFIG["new"])
@@ -143,6 +144,13 @@ def development(job):
     fits = {
         k: json.loads((folder / f"{k}.json").read_bytes()) for k in PLAN["models"][1:]
     }
+    for fit in fits.values():
+        if fit.get("precision") != receipt["execution"]["amp"] or not 0 <= fit[
+            "overflows"
+        ] <= (
+            fit["updates"] * receipt["execution"]["replay_after_nonfinite_gradients"]
+        ):
+            raise ValueError("Incorrect training precision or replay count")
     check_fits(fits, len(members["train"]), metrics["arms"])
     stamp = {
         "plan": digest(launch.DESIGN),
