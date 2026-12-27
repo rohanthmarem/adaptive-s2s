@@ -1,3 +1,4 @@
+import base64
 import contextlib
 import io
 import json
@@ -12,6 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from reasoning_gap_external_clock import audit_clock, runs
 from reasoning_gap_external_data import ROOT, wave_data
 
 
@@ -24,6 +26,39 @@ def riff(channels=1, count=16):
 
 
 class InputChecks(unittest.TestCase):
+    def test_distinct_runs_require_seven_quiet_frames_and_adjacency_for_sustain(self):
+        activity = [0.4, 0.8, 0.4, 0, 0.4, 0.8] + [0] * 7 + [0.8] * 4 + [0] * 7
+        self.assertEqual(runs(activity), [(2, 6, 3, 7), (14, 17, 4, 7)])
+        self.assertEqual(runs([0] * 7), [])
+
+    def test_independent_clock_rejects_future_audio_and_missing_timeout(self):
+        clip = SimpleNamespace(samples=8 * 512, rate=16000)
+        track = [1] * 4 + [0] * 132
+        gate = {
+            "packets": 136,
+            "ticks": 54,
+            "stops": [4],
+            "limits": [132],
+            "vad": base64.b64encode(struct.pack("<136f", *track)).decode(),
+            "waits": {"short": [31], "fixed_608": [19]},
+            "releases_ms": {"short": [1120], "fixed_608": [736]},
+        }
+        smart = {
+            "first_checks": [11],
+            "matched_p": [0.1],
+            "smart_calls": [[4, i, 0, 0.1] for i in range(11, 100, 4)],
+            "waits": {"smart_once": [94]},
+            "releases_ms": {"smart": [3168], "smart_once": [3136]},
+        }
+        check = audit_clock(clip, gate, smart)
+        self.assertEqual(check["verified_smart_calls"], 23)
+        with self.assertRaises(ValueError):
+            audit_clock(clip, gate, smart | {"smart_calls": smart["smart_calls"][:-1]})
+        with self.assertRaises(ValueError):
+            audit_clock(clip, gate | {"ticks": 55}, smart)
+        with self.assertRaises(ValueError):
+            audit_clock(clip, gate | {"limits": [133]}, smart)
+
     def test_wav_has_a_single_unambiguous_complete_channel(self):
         rate, n, data = wave_data(riff())
         self.assertEqual((rate, n, bytes(data)), (16000, 8, bytes(16)))
