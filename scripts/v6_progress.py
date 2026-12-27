@@ -815,6 +815,34 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def span_sections(doc):
+    sbc = {"laugh": "Laugh", "filler": "Filler", "inhale": "Inhale", "lengthening": "Stretch",
+           "cutoff": "Cutoff", "appeal": "Appeal"}
+    ami = {"uncertain": "Uncertain", "partial_agree": "Partial agree", "disfluent_hesit": "Hesitation"}
+    groups = [11] * 6 + [5, 5, 2]
+    labels = {"gamma232_units_linear": "10M · linear", "v5_linear": "v5 · linear",
+              "v5_specialized": "v5 · specialist", "gamma232_units_both": "Both codes",
+              "gamma232_units_delivery": "Delivery", "gamma232_units_speech": "Speech", "duration": "Duration"}
+    cues = doc["cues"]
+    if (doc["split"] != "test" or doc["n_held"] != 11217 or doc["n_train"] != 23614
+            or set(cues) != set(sbc | ami) or [cues[k]["groups"] for k in sbc | ami] != groups):
+        raise ValueError("Changed annotated span set")
+    charts = []
+    for key, title, fields in [("span_cues", "Speech cues", {}), ("span_sbc", "Santa Barbara", sbc),
+                               ("span_ami", "AMI teams", ami)]:
+        rows = []
+        for model, label in labels.items():
+            metrics = [doc["macro"][model][m] for m in ("ap", "auc")]
+            averaged = [sum(c["methods"][model][m] for c in cues.values()) / len(cues) for m in ("ap", "auc")]
+            if any(not math.isclose(actual, recorded) for actual, recorded in zip(averaged, metrics, strict=True)):
+                raise ValueError("Averaging differs from unweighted cue mean")
+            values = [cues[k]["methods"][model]["ap"] for k in fields] or metrics
+            rows.append(row(model, values, label=label, detail="AP · given spans" if fields else "9 cues"))
+        charts.append({"id": key, "label": title, "baseline": "v5_linear", "rows": rows,
+                       "metrics": list(fields.values()) or ["Mean AP", "Mean AUC"]})
+    return charts
+
+
 def phone_forecast(doc):
     data = doc["results"]
     tests = [data["expanding"]["panels"]["all"], data["expanding"]["panels"]["new_onset"],
@@ -1745,7 +1773,7 @@ def packed_section(doc):
 
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
-    "Conversation": ("turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
+    "Conversation": ("span_cues", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -1850,6 +1878,8 @@ def panels():
         result.extend(phone_training(read("lego_crossfit")))
     if (ROOT / "turn_warning_results.json").is_file():
         result.extend(phone_forecast(read("turn_warning_results")))
+    if (ROOT / "conversation_test.json").is_file():
+        result.extend(span_sections(read("conversation_test")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

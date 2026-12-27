@@ -654,3 +654,15 @@ def test_risk_forecast_and_warning_value_keep_separate_units(report):
     data["results"]["expanding"]["panels"]["all"]["arms"]["joint"]["call_brier"] = 0
     with pytest.raises(ValueError):
         report.phone_forecast(data)
+
+
+def test_cue_probes_keep_common_spans_and_average_precision_separate(report):
+    doc = report.read("conversation_test")
+    macro, sbc, ami = report.span_sections(doc)
+    assert macro["metrics"] == ["Mean AP", "Mean AUC"]
+    assert macro["rows"][0]["values"][0] == doc["macro"]["gamma232_units_linear"]["ap"]
+    assert sbc["rows"][0]["values"][0] == doc["cues"]["laugh"]["methods"]["gamma232_units_linear"]["ap"]
+    assert ami["rows"][0]["values"][0] == doc["cues"]["uncertain"]["methods"]["gamma232_units_linear"]["ap"]
+    doc["macro"]["gamma232_units_both"]["ap"] += 0.01
+    with pytest.raises(ValueError):
+        report.span_sections(doc)
