@@ -39,7 +39,9 @@ from .speech import (
     to_rate,
     warm_recognizer,
 )
+from .streaming_asr import StreamingAdapter
 from .synthesis_head import trim_leading_quiet
+from .turn_capture import TurnCapture
 from .turns import TurnTaker
 
 FRAME_S = VAD_FRAME / INPUT_RATE
@@ -174,7 +176,9 @@ class SharedASR:
         result = self.recognition(start_s, end_s, audio16)
         return result.text, list(result.words)
 
-    def recognition(self, start_s: float, end_s: float, audio16: np.ndarray) -> RecognizedSpeech:
+    def recognition(
+        self, start_s: float, end_s: float, audio16: np.ndarray, *, capture: TurnCapture | None = None
+    ) -> RecognizedSpeech:
         key = (start_s, end_s)
         with self._lock:
             if self._recognized is not None and self._key == key and np.array_equal(self._audio, audio16):
@@ -189,9 +193,16 @@ class SharedASR:
                     self.prefetch_hits += 1
                 else:
                     future.cancel()
-            if ready is None and self._executor is not None:
-                ready = self._executor.submit(self._decode, audio16)
-            result = ready.result() if ready is not None else self._decode(audio16)
+            result = None
+            if ready is None and capture is not None:
+                started = time.perf_counter()
+                result = capture.resolve(start_s, end_s, audio16)
+                if self.on_timing is not None:
+                    self.on_timing("streaming_asr_wait", time.perf_counter() - started)
+            if result is None:
+                if ready is None and self._executor is not None:
+                    ready = self._executor.submit(self._decode, audio16)
+                result = ready.result() if ready is not None else self._decode(audio16)
             self._key = key
             self._audio = audio16.copy()
             self._recognized = result
@@ -276,7 +287,19 @@ def converse(
     components: LiveComponents | None = None,
     *,
     audio_handoff=None,
+    streaming_asr: StreamingAdapter | None = None,
 ) -> dict:
+    capture = TurnCapture(streaming_asr) if streaming_asr is not None else None
+    try:
+        if capture is not None and settings.asr_prefetch != "off":
+            raise ValueError("Streaming ASR and ASR prefetch cannot share a turn")
+        return _converse(source, settings, llm_url, log_path, components, audio_handoff, capture)
+    finally:
+        if capture is not None:
+            capture.close()
+
+
+def _converse(source, settings: Settings, llm_url, log_path, components, audio_handoff, capture: TurnCapture | None):
     if components is None:
         recognizer = Recognizer()
         vad = VoiceActivity()
@@ -465,7 +488,7 @@ def converse(
         last_voice_key: float,
     ) -> tuple[int, int, str, str, object | None]:
         nonlocal affect_start, affect_stream
-        recognition = shared_asr.recognition(start_s, end_s, turn_audio)
+        recognition = shared_asr.recognition(start_s, end_s, turn_audio, capture=capture)
         text, words = recognition.text, list(recognition.words)
         if not text:
             return 0, 0, "", "", None
@@ -573,8 +596,8 @@ def converse(
             history[-1] = Turn("assistant", (history[-1].text + " " + phrase).strip())
         print(f"[{written / INPUT_RATE:6.2f}s] agent: {phrase}", flush=True)
 
-    source.start(player, recorder)
     try:
+        source.start(player, recorder)
         while True:
             try:
                 frame = source.frames.get(timeout=0.05)
@@ -600,6 +623,8 @@ def converse(
                     player.duck(False)
 
                 events_now = taker.step(t, vad_p, FRAME_S, player.active, elapsed)
+                if capture is not None and taker.turn_open:
+                    capture.advance(taker.turn_start, t, span)
                 if affect is not None and taker.turn_open:
                     advance_affect(taker.turn_start)
                 held = state["held"]
@@ -662,6 +687,8 @@ def converse(
                         release(rid, text, cue_suffix, t, [], next_state)
                 if settings.check and not taker.turn_open:
                     affect_start = affect_stream = None
+                if capture is not None and not taker.turn_open:
+                    capture.reset()
 
             while not ready_audio.empty():
                 reply_id, revision, audio, phrase = ready_audio.get()
@@ -680,6 +707,8 @@ def converse(
                 if e["type"] in ("endpoint", "barge_in"):
                     print(f"[{e['t']:6.2f}s] {e['type']}: {e['heard']}", flush=True)
     finally:
+        if capture is not None:
+            capture.reset()
         invalidate("shutdown")
         reply_pool.shutdown(wait=False, cancel_futures=True)
         tts_pool.shutdown(wait=False, cancel_futures=True)
@@ -694,6 +723,7 @@ def converse(
     ]
     summary = {
         "events": events,
+        **({"streaming_turns": capture.turns} if capture is not None else {}),
         **({"check": settings.check.identity()} if settings.check else {}),
         "timings": timings,
         "history": [t.__dict__ for t in history],
@@ -706,6 +736,7 @@ def converse(
             "asr_cache_hits": shared_asr.cache_hits,
             "asr_prefetches": shared_asr.prefetches,
             "asr_prefetch_hits": shared_asr.prefetch_hits,
+            **({"streaming_asr": capture.counts} if capture is not None else {}),
         },
     }
     if log_path:

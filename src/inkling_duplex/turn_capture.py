@@ -12,15 +12,22 @@ class TurnCapture:
         self._turn: StreamingTurn | None = None
         self._start: float | None = None
         self._cursor = 0.0
+        self.turns: list[dict] = []
 
     @property
     def counts(self):
         return self._adapter.counts
 
-    def reset(self):
-        if self._turn is not None:
+    def _retire(self):
+        if self._turn is not None and self._start is not None:
             self._turn.cancel()
+            self.turns.append(
+                {"start_sample": int(self._start * INPUT_RATE), **self._turn.metrics()}
+            )
             self._turn = None
+
+    def reset(self):
+        self._retire()
         self._start = None
 
     def close(self):
@@ -40,8 +47,7 @@ class TurnCapture:
         n = int(end * INPUT_RATE) - first
         block = span(self._cursor, end)
         if n <= 0 or len(block) != n or not self._turn.push(first, block):
-            self._turn.cancel()
-            self._turn = None
+            self._retire()
             return
         self._cursor = end
 
@@ -50,16 +56,16 @@ class TurnCapture:
     ) -> RecognizedSpeech | None:
         if self._turn is None or start != self._start:
             return None
-        turn, self._turn = self._turn, None
         first, stop = int(self._cursor * INPUT_RATE), int(end * INPUT_RATE)
         remaining = stop - first
-        if (
-            len(audio) != stop - int(start * INPUT_RATE)
-            or not 0 <= remaining <= VAD_FRAME + 1
-        ):
-            turn.cancel()
-            return None
-        if remaining and not turn.push(first, audio[-remaining:]):
-            turn.cancel()
-            return None
-        return turn.stop(stop, audio)
+        try:
+            if (
+                len(audio) != stop - int(start * INPUT_RATE)
+                or not 0 <= remaining <= VAD_FRAME + 1
+            ):
+                return None
+            if remaining and not self._turn.push(first, audio[-remaining:]):
+                return None
+            return self._turn.stop(stop, audio)
+        finally:
+            self._retire()
