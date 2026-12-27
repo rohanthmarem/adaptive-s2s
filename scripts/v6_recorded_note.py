@@ -119,10 +119,30 @@ def transcribe(pcm, options):
     return WhisperASR(options.asr).transcribe(pcm)
 
 
-def record(options):
+def prepare_audio(path):
     import numpy as np
     import soundfile as sf
     import soxr
+
+    samples, rate = sf.read(path, dtype="float32")
+    pcm = samples if samples.ndim == 1 else samples.mean(axis=1)
+    if not pcm.size or not np.isfinite(pcm).all():
+        raise ValueError("Expected a nonempty finite recording")
+    if rate != 16000:
+        pcm = soxr.resample(pcm, rate, 16000)
+        if not pcm.size or not np.isfinite(pcm).all():
+            raise ValueError("Invalid recording after resampling")
+    return pcm
+
+
+def record(options):
+    pcm = prepare_audio(options.audio)
+    transcript = transcribe(pcm, options)
+    return encode(pcm, transcript, options)
+
+
+def encode(pcm, transcript, options):
+    import numpy as np
     import torch
 
     if __package__:
@@ -134,13 +154,6 @@ def record(options):
     from adaptive_s2s.word_focus import encoder_digest
 
     torch.set_num_threads(1)
-    samples, rate = sf.read(options.audio, dtype="float32", always_2d=True)
-    pcm = np.ascontiguousarray(samples.mean(1))
-    if rate != 16000:
-        pcm = soxr.resample(pcm, rate, 16000)
-    if not np.isfinite(pcm).all() or not len(pcm):
-        raise ValueError("Expected a nonempty finite recording")
-    transcript = transcribe(pcm, options)
     cue = FocusCue.load(options.profile, options.encoder)
     runtime = AffectRuntime.load(options.encoder)
     units = runtime.units or AcousticUnits.load(options.encoder)

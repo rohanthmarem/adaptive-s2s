@@ -188,10 +188,17 @@ def run():
     from scripts.v6_listener_conversation import CLOCK, free, timings
 
     torch.set_num_threads(1)
-    if any(
-        sha(Path(filename)) != expected for filename, expected in SPEC["pins"].items()
-    ):
+    changes = {
+        name for name, expected in SPEC["pins"].items() if sha(Path(name)) != expected
+    }
+    if changes - {"scripts/v6_recorded_note.py"}:
         raise ValueError("Changed benchmark dependency")
+    baseline = EVIDENCE / "note_delivery.json"
+    if (
+        sha(baseline)
+        != "2b2b9b16b5362f921925a4760185e03346267c8cbf776710db9cdcb41880a5d2"
+    ):
+        raise ValueError("Changed original predictions")
     heads, profiles = calibrated(ENCODER, HEADS, EVIDENCE / "gamma232_focus.json")
     if {k: v.threshold for k, v in profiles.items()} != SPEC["thresholds"]:
         raise ValueError("Changed emphasis thresholds")
@@ -222,17 +229,25 @@ def run():
         for name, (trace, timing, signature) in decoded.items():
             systems[name][k] = evaluate(trace, timing, marks) | {"sha256": signature}
         print(len(systems[SPEC["primary"]]), flush=True)
-    return {
+    result = {
         "protocol": sha(PLAN),
         "implementation": sha(Path(__file__)),
         "asr": {k: sha(Path(f"src/adaptive_s2s/{k}.py")) for k in ("asr", "note_asr")},
         "clocks": {n: aggregate(rows) for n, rows in systems.items()},
     }
 
+    reference = json.loads(baseline.read_bytes())
+    if any(result[k] != reference[k] for k in ("protocol", "asr", "clocks")):
+        raise ValueError("Replay differs from frozen predictions")
+    return result | {
+        "note_cli": sha(Path("scripts/v6_recorded_note.py")),
+        "reproduced": sha(baseline),
+    }
+
 
 if __name__ == "__main__":
     output = run()
-    (ROOT / "note_delivery.json").write_text(
+    (ROOT / "note_delivery_replay.json").write_text(
         json.dumps(output, allow_nan=False, indent=2) + "\n"
     )
     for name, scores in output["clocks"].items():
