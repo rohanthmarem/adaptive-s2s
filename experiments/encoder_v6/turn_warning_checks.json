@@ -1,0 +1,210 @@
+{
+  "registered_before_fit": {
+    "design": "99cd1a6c61ad4c68c17ee6a7cd93054dd25a3361",
+    "clarification": "caf8dc67e6dfb1290954a0f6af11118ec323912b",
+    "implementation": "2b5561d4ca5fd3304c1fc4e3fceaf5973ceab52f",
+    "synthetic_test_unit_norm_fix": "dd0679c92da87a9cec812fdce34f585ca5582d5f"
+  },
+  "references_after_registration": [
+    "https://arxiv.org/abs/2303.00146",
+    "https://aclanthology.org/2024.inlg-main.12/"
+  ],
+  "scope": {
+    "explicit_rated_expression": true,
+    "implicit_state_inference": false,
+    "caller_disjoint_guarantee": false,
+    "window": "current_completed_speech_and_parse_before_next_system_action",
+    "counterfactual_response_effect": false,
+    "raw_data_redistribution": false,
+    "network_processing": false
+  },
+  "guard": {
+    "kind": "external_parent_process",
+    "single_compute_thread": true,
+    "status_preflight": true,
+    "models_loaded": 0,
+    "sigalarms": false
+  },
+  "commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_turn_warning.py test",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_turn_warning.py audit",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_turn_warning.py study",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/v6_turn_warning.py verify"
+  ],
+  "original_result_sha256": "ed72dd8ae13910910555996b9135187ffcdd02277cdcca88b638fde96fa0aafa",
+  "earlier_attempts": {
+    "synthetic_held_out_word_norm_violation": true,
+    "first_fit_before_output": "guard_kill",
+    "runs": [
+      {
+        "start_utc": "2026-12-27T04:55:16+00:00",
+        "initial": {
+          "available_gib": 10.925445556640625,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "audit",
+        "combined_peak_mib": 114.140625,
+        "max_pressure": 1,
+        "min_available_gib": 10.617156982421875,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:55:17+00:00",
+        "duration_s": 0.98981,
+        "exit": 0
+      },
+      {
+        "start_utc": "2026-12-27T04:55:26+00:00",
+        "initial": {
+          "available_gib": 10.610397338867188,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "test",
+        "combined_peak_mib": 69.359375,
+        "max_pressure": 1,
+        "min_available_gib": 10.610397338867188,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:55:26+00:00",
+        "duration_s": 0.10925,
+        "exit": 0
+      },
+      {
+        "start_utc": "2026-12-27T04:55:32+00:00",
+        "initial": {
+          "available_gib": 10.77996826171875,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "study",
+        "combined_peak_mib": 197.328125,
+        "max_pressure": 1,
+        "min_available_gib": 10.747817993164062,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:55:33+00:00",
+        "duration_s": 1.21053,
+        "exit": -9
+      }
+    ]
+  },
+  "bounded_replay": {
+    "implementation": "678b26eaaac509ef15b6080c357fa48cf4ce024a",
+    "tests_passed": 16,
+    "buffer_reuse_transform_parity": true,
+    "exact_results_match": true,
+    "unchanged_arm_selection": true,
+    "runs": [
+      {
+        "start_utc": "2026-12-27T04:56:49+00:00",
+        "initial": {
+          "available_gib": 10.720535278320312,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "test",
+        "combined_peak_mib": 69.734375,
+        "worker_peak_mib": 44.859375,
+        "max_pressure": 1,
+        "min_available_gib": 10.720535278320312,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:56:49+00:00",
+        "duration_s": 0.15396,
+        "exit": 0
+      },
+      {
+        "start_utc": "2026-12-27T04:56:55+00:00",
+        "initial": {
+          "available_gib": 10.607177734375,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "study",
+        "combined_peak_mib": 137.984375,
+        "worker_peak_mib": 112.859375,
+        "max_pressure": 1,
+        "min_available_gib": 10.607177734375,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:56:57+00:00",
+        "duration_s": 2.28947,
+        "exit": 0
+      },
+      {
+        "start_utc": "2026-12-27T04:57:03+00:00",
+        "initial": {
+          "available_gib": 10.767288208007812,
+          "free_mib": 1358.4375,
+          "pressure": 1,
+          "swapouts": 44879683
+        },
+        "stage": "verify",
+        "combined_peak_mib": 138.40625,
+        "worker_peak_mib": 113.390625,
+        "max_pressure": 1,
+        "min_available_gib": 10.559188842773438,
+        "min_free_mib": 1358.4375,
+        "max_growth_mib": 0,
+        "end_utc": "2026-12-27T04:57:06+00:00",
+        "duration_s": 2.37972,
+        "exit": 0
+      }
+    ]
+  },
+  "aggregate_recount": {
+    "at_utc": "2026-12-27 05:00:35 UTC",
+    "passed": [
+      "original_hashes",
+      "12_common_day_forecasts",
+      "recording_day_mass",
+      "alert_confusion_sums",
+      "all_subgroup_partitions",
+      "all_arm_gain_signs",
+      "alert_switch_differences",
+      "scorable_plus_exclusions_equal_offered"
+    ]
+  },
+  "posthoc_sensitivity": {
+    "calculation": "all_ordered_D_power_D_draws_of_D_days_with_replacement_daily_paired_Brier_gains_weighted_by_scorable_call_counts_linear_quantile",
+    "limitations": [
+      "conditional_on_shared_fitted_forecasts",
+      "too_few_calendar_blocks_for_inference",
+      "no_reselection"
+    ],
+    "expanding": {
+      "n_days": 5,
+      "resamples": 3125,
+      "paired_primary": 0.0020460148103372865,
+      "positive_days": 4,
+      "descriptive_95": [
+        0.00009568350932264385,
+        0.0035664165642250796
+      ],
+      "nonpositive_resamples": 61,
+      "scorable_opportunities": 2864,
+      "all_opportunities": 3692,
+      "calls": 214
+    },
+    "transport": {
+      "n_days": 3,
+      "resamples": 27,
+      "paired_primary": 0.0013938515415220533,
+      "positive_days": 3,
+      "descriptive_95": [
+        0.000726226348729129,
+        0.0018936636066089999
+      ],
+      "nonpositive_resamples": 0,
+      "scorable_opportunities": 1667,
+      "all_opportunities": 2156,
+      "calls": 125
+    }
+  }
+}
