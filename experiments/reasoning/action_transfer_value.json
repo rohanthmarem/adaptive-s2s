@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T00:21:23+00:00",
+  "study": "SmoothConv speculative first-phrase preparation",
+  "scope": [
+    "offline",
+    "train and previously inspected development only",
+    "source-grouped, not speaker-disjoint",
+    "single participant track",
+    "no new decoding, ASR, audio, held files, live changes or release decisions"
+  ],
+  "source": "https://huggingface.co/datasets/qualialabsAI/SmoothConv",
+  "attribution": "Wang et al., DuoConv, 2026, CC BY-NC 4.0",
+  "research": [
+    {
+      "url": "https://arxiv.org/html/2606.13450v1",
+      "use": "realized anticipation, premature activity, fixed horizons"
+    },
+    {
+      "url": "https://arxiv.org/html/2609.20995v1",
+      "use": "causal opportunity sequence, cancellation barriers, private work only"
+    },
+    {
+      "url": "https://arxiv.org/html/2610.26233v1",
+      "use": "conditional reuse and separate completed from in-flight work"
+    },
+    {
+      "url": "https://arxiv.org/html/2610.07641v1",
+      "use": "revision invalidation and ordinary fallback"
+    },
+    {
+      "url": "https://proceedings.neurips.cc/paper/2000/file/19de10adbaa1b2ee13f77f679fa1483a-Paper.pdf",
+      "use": "Nyström low-rank kernel approximation"
+    }
+  ],
+  "pins": {
+    "action_transfer_draft_dev": "5a0d4bfc00d0787c7132cf9cd3c4e1fd126e96c36a4c1ac49ffc9939580b4224",
+    "action_transfer_support_dev": "9678ffe2255f2af6fb5aaa9cc309a449b6e064469fb546e73fd5f33571d4df57",
+    "action_transfer_replay_dev": "133368679070662768caf1bc6d586e478e04b418aa7cfe9f8217fb38b74e7775",
+    "decoder_rows": "8b6e6108f34c3a065e74f5050e555d417e32acd9c7e9f47b426ef66c609faf2d",
+    "decoder_protocol": "1c32ae9a24185be04d966964379012ab011805c7315deedc0359f56b5d0f57e8"
+  },
+  "clock": {
+    "frame_ms": 32,
+    "gate_quiet_ms": 224,
+    "confirm_quiet_ms": 640,
+    "checks_after_gate_ms": [
+      0,
+      96,
+      192,
+      288
+    ],
+    "max_overlap_ms": 416,
+    "actual_confirmation_measured": false,
+    "reference": "Identical 640 ms quiet check without precomputation. Timing counterfactual only.",
+    "order": [
+      "process the next completed 32 ms energy frame",
+      "on VAD reactivation cancel or skip",
+      "before recording end attempt first qualifying stage at most once",
+      "at confirmation require independent authority, exact input and generation-state identity or discard"
+    ],
+    "private_worker": "One preemptible private worker per isolated track, charged up to onsets or confirmation. Shared continuous front end excluded. No queue, output service or tool actions.",
+    "source": "experiments/decode/paired/rows.csv",
+    "selection": {
+      "experiment": "q2-residency",
+      "plan": "q2_resident",
+      "arm": "optimized",
+      "mode": "append"
+    },
+    "rows": 144,
+    "workload": "Uniform product of the 144 real cross-task M5 post-prefix token and phrase wall clocks and every gate. No timing observation from the Mandarin sessions.",
+    "prompt_assumptions": [
+      "prefix already committed",
+      "fixed turn snapshot available at launch",
+      "conditional on unchanged final request including words, history, tone, policy and backend",
+      "no lexical evidence in this cache"
+    ],
+    "excludes": [
+      "prefix priming",
+      "ASR and cue computation",
+      "encoder and policy scoring",
+      "TTS",
+      "audio playback",
+      "content quality",
+      "live latency"
+    ],
+    "service_ms": "E[min(first phrase wall ms, elapsed)] including in-flight reuse, measured from completion request. Additional token, completed phrase and non-preemptible first-token diagnostics.",
+    "ready_after_gate_ms": [
+      0,
+      160,
+      320,
+      416
+    ],
+    "retained_fraction": [
+      0,
+      0.5,
+      0.75,
+      1
+    ]
+  },
+  "target": {
+    "alignment": "unchanged unique endpoint +/-64 ms and complete without same actor returning within 640 ms AFTER the gate, evaluated retrospectively",
+    "denominator": "all human complete annotations on all participant tracks, including missed gates, alignment exclusions and early returns",
+    "categories": [
+      "mandatory acoustic cancellation for reactivation through confirmation even if unaligned",
+      "mandatory rejection for an aligned negative, with priority to observed acoustic aborts",
+      "conditional on unchanged prompt for aligned safe and quiet through confirmation",
+      "otherwise unassessed including right censoring"
+    ],
+    "handling": "No reuse credit for missing outcomes. Unassessed are never classified as known unsafe. No imagined post-file decisions, charge unresolved launches through planned confirmation.",
+    "no_verified_prompt_matches": true,
+    "continuous_shared_encoder_saved_ms": 0
+  },
+  "training": {
+    "folds": 5,
+    "seed": 271226,
+    "landmarks": 128,
+    "kernel": "per-block clipped standardized linear plus Gaussian kernels on training-only landmarks, additive Nyström ridge",
+    "ridge": [
+      0.0001,
+      0.001,
+      0.01
+    ],
+    "penalty_ms": [
+      104,
+      416,
+      1664
+    ],
+    "schedules": [
+      "staged",
+      "once"
+    ],
+    "targets": "four future activity bins ending at the next observation or confirmation, followed by quiet potential reuse, labeled rejection and unknown. Omit right-censored training cases. Lift the bins to 32 ms timing using within-bin training frequencies.",
+    "score": "predicted incremental phrase overlap divided by incremental worker time plus cancellation price, minimum against deferrals and skip. At later checks require actual continued silence.",
+    "arms": {
+      "duration": [
+        "duration"
+      ],
+      "envelope": [
+        "duration",
+        "envelope"
+      ],
+      "raw": [
+        "duration",
+        "envelope",
+        "raw"
+      ],
+      "last": [
+        "duration",
+        "envelope",
+        "raw",
+        "last"
+      ],
+      "unit": [
+        "duration",
+        "envelope",
+        "raw",
+        "unit"
+      ],
+      "shuffled": [
+        "duration",
+        "envelope",
+        "raw",
+        "shuffled"
+      ]
+    },
+    "history": "5 s pause history, recent burst context and raw pitch, energy and spectral dynamics. Single final unit tick vs all 30 pooled ticks with final-four and final-one contrasts. Matched shuffled arm changes only encoded tick order at train and replay.",
+    "selection": "per arm maximize documented overlap at a single deterministic out-of-fold threshold under all three ceilings, ties less work, fewer cancellations, grid order. Refit on training sessions. Lock training artifacts and code before development.",
+    "trigger_only_policy": "also compare the same ridge and penalty with only the 224 ms launch",
+    "resources": {
+      "known_unsafe_fraction": 0.1,
+      "cancel_per_gate": 0.04,
+      "worker_ms_per_gate": 55
+    }
+  },
+  "evaluation": {
+    "primary": "unit versus raw, frozen thresholds and separately same joint ceilings, per human complete annotation",
+    "controls": [
+      "duration",
+      "envelope",
+      "last",
+      "shuffled",
+      "once",
+      "previous frozen support policy",
+      "always",
+      "off"
+    ],
+    "comparisons": [
+      "frozen train-only decisions",
+      "same joint ceilings using development costs",
+      "equal aligned false starts",
+      "equal forced cancellations",
+      "equal expected speculative worker time",
+      "equal worker time AND forced cancellations"
+    ],
+    "matching": "Development diagnostics only. Walk nested threshold prefixes until cap, interpolate the boundary tie in expectation. To equalize both, mix each work-matched policy toward identical uninformed gate launches at that work until expected cancellations equal the largest among the compared arms, if feasible. Report mixture weights and keep undiluted comparisons.",
+    "draws": 1000,
+    "paired_unit": "source recording, repeat threshold interpolation within bootstrap draws, no refit",
+    "claims": "Development only. No generalization claim. Count no demonstrated learned advantage if matched joint interval includes zero, either simple comparison fails or the frozen arm exceeds the caps."
+  }
+}
