@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "purpose": "cross_task_check_of_English_reply_projectors",
+  "resources": {
+    "distribution": "local_only",
+    "send": false,
+    "train": false,
+    "probe_fitting": false,
+    "candidate_selection": false
+  },
+  "inputs": {
+    "source": "prior_32_recording_wiring_panel",
+    "labels": "requested_firm_and_tentative",
+    "certificate": "identical_words_history_and_setup_within_pair",
+    "groups": 16,
+    "scripts": 8,
+    "recording_slots": 2,
+    "distinct_people_verified": false,
+    "independent_test": false,
+    "prior_exposure": "wiring_demo_and_earlier_rank_diagnostics",
+    "training": "public_crema_d_only_no_private_pairs",
+    "prompt": "unchanged_english_system_history_shared_transcript",
+    "transcript": "provided_same_for_both_takes"
+  },
+  "views": {
+    "full": "complete_80ms_ticks",
+    "onset800": "prior_activity_rule_first_800ms_from_onset_matched_rms_0.05",
+    "prefix1600": "first_20_ticks",
+    "active800": "first_40_concatenated_active_frames_matched_rms_0.05"
+  },
+  "comparisons": {
+    "models": [
+      "text",
+      "paired",
+      "shuffled",
+      "timing",
+      "ce",
+      "fixed",
+      "continued",
+      "wide",
+      "wide_shuffled",
+      "constant"
+    ],
+    "calibration": "none",
+    "decoder": "same_frozen_qwen35_08b_torch_cpu_fp16",
+    "criterion": "mean_log_likelihood_including_im_end",
+    "primary": "strict_both_per_same_words_pair_full_paired_vs_shuffled",
+    "secondary": [
+      "both_wrong",
+      "individual",
+      "assignment",
+      "neutralized_text_prior",
+      "margin",
+      "equal_number_of_chunks",
+      "by_recording_slot",
+      "by_script",
+      "duration_assignment"
+    ],
+    "margin": 0.000001,
+    "controls": "fixed_eight_timing_only_unchanged_zero_projection_and_shuffled_training_assignment",
+    "generalization": "descriptive_only_two_slots_and_eight_scripts_reused_no_population_CI_or_credit_for_human_judgment"
+  }
+}
