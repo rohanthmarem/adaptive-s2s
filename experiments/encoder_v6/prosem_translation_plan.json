@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "parent": "76163fc953d141d0a5b928e478b4182d011cd1af04fc1084517d8ff6bd6965e3",
+  "scope": "independent_extension_same_public_held_split_as_prosem_plan_locked_before_predictions",
+  "references": [
+    "https://aclanthology.org/2024.findings-eacl.46/",
+    "https://arxiv.org/abs/2410.24019",
+    "https://aclanthology.org/W15-3049/"
+  ],
+  "data": {
+    "source": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "reference": "original_english_column_D_sheet3_trim_only",
+    "deduplicate": false,
+    "duplicates": "retain_equal_translation_ties_as_failures",
+    "input": "identical_korean_gold_transcript_per_phrase_plus_eight_fixed_prefix_slots",
+    "truth": "held_english_options_sorted_by_sha_without_row_mapping_before_score",
+    "speakers": "two_independent_models_fit_one_assess_other_both_directions",
+    "held_rows": 2552,
+    "held_pairs": 2528,
+    "held_predicates": 39,
+    "counts": "same_as_parent",
+    "private": false
+  },
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "prompt": "Translate the Korean speech into English. Preserve the speaker's intent and meaning. Reply with the translation only.",
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "studies": {
+    "bytes": [
+      "pq",
+      "randomized",
+      "contour"
+    ],
+    "capacity": [
+      "small",
+      "continued",
+      "wide"
+    ]
+  },
+  "controls": {
+    "bytes": [
+      "text",
+      "constant"
+    ],
+    "randomized": "same_training_examples_permuted_acoustic_inputs_within_identical_text_every_epoch_fixed_points_allowed",
+    "constant": "trained_pq_projector_at_zero_normalized_features",
+    "contour": "same_slots_hand_prosody_only",
+    "text": "same_instruction_no_audio_slots"
+  },
+  "training": {
+    "epochs": 3,
+    "seed": 1039,
+    "permutation": 78312,
+    "batch": 24,
+    "lr": 0.00025,
+    "weight_decay": 0.01,
+    "optimizer": "AdamW",
+    "criterion": "mean_of_per_utterance_gold_english_token_cross_entropy_with_im_end",
+    "clip_grad": 1,
+    "selection": "min_dev_gold_loss_then_earliest_epoch_without_test_generation",
+    "prompt_tokens_max": 128,
+    "target_tokens_max": 64,
+    "freeze": "all_but_utterance_bridge",
+    "vocab_chunk": 96
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 32,
+    "batch": 32,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "compare": "exact_token_buckets_no_other_translations_in_prompt",
+    "candidate": "mean_token_log_probability_of_reference_without_im_end",
+    "ties": "strict_failure",
+    "margin": 0.000001
+  },
+  "measure": {
+    "primary": "paired_strict_global_closer_own_reference_in_free_generation_pq_minus_randomized",
+    "quality": "chrF_beta2_order6_casefold_remove_whitespace_punctuation_retained_skip_n_above_shorter_text",
+    "negative": "same_both_sentences_but_exchanged_audio",
+    "controls": [
+      "exact",
+      "empty",
+      "limit",
+      "average_own_chrf",
+      "shared_content_retention",
+      "text_only",
+      "hand_contour",
+      "both_speakers_separately",
+      "identical_translations",
+      "word_only_no_punctuation",
+      "strict_all_options",
+      "teacher_forced_length_normalized",
+      "directional_ties_fail",
+      "wh_vs_yn_greedy_first_word"
+    ],
+    "secondary": "paired_strict_global_free_generation_wide_minus_continued",
+    "sampling": "both_speakers_joint_by_predicate",
+    "draws": 10000,
+    "seed": 71026,
+    "multiple": "pointwise_exploratory",
+    "scope": "two_acted_speakers_with_correct_transcript_and_in_domain_training_different_from_all_7104_direct_ST_not_human_judgment"
+  },
+  "locks": [
+    "inputs",
+    "bytes_predictions",
+    "capacity_predictions",
+    "test"
+  ],
+  "default": false
+}
