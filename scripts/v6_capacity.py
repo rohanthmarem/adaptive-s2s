@@ -78,6 +78,11 @@ def load_arm(work, family, source, frozen, rows):
     if (pretrain["config"]["width"], pretrain["config"]["layers"]) != expected:
         raise ValueError("Wrong model size")
     folder = work / (family + "_dev") if source == SPEC["reference"] else work / "capacity" / family
+    settings, stats, hits = tuned(work, family, folder, frozen, rows, expected, original)
+    return pretrain, settings, {**stats, "pretraining_seconds": pretrain["elapsed"]}, hits
+
+
+def tuned(work, family, folder, frozen, rows, expected, original):
     evals = json.loads((folder / "validation.json").read_text())
     names = [family + "_" + str(seed) for seed in SEEDS]
     if evals["split"] != "validation" or sorted(evals["runs"]) != names:
@@ -102,8 +107,8 @@ def load_arm(work, family, source, frozen, rows):
         raise ValueError("Settings changed between runs")
     scores = hit_rates(rows, np.stack(predictions))
     stats = {"params": rec["parameters"], "frozen": frozen, "initial": original, "hashes": hashes,
-                 "pretraining_seconds": pretrain["elapsed"], "fingerprint": evals["base_sha"]}
-    return pretrain, settings[0], stats, scores
+                 "fingerprint": evals["base_sha"]}
+    return settings[0], stats, scores
 
 
 def design(extended, extension=EXTRA):

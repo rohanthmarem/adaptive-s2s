@@ -1,0 +1,122 @@
+{
+  "split": "validation",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "protocol": "6d29be759481bd187858c438f6ecfa9061ac7052dc00dd566b19d32e025bd99d",
+  "aggregation": "mean_seed_correctness",
+  "resampling": "paired_speakers_within_corpus",
+  "arms": {
+    "medium232": {
+      "params": 9773265,
+      "frozen": 3,
+      "initial": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c",
+      "hashes": {
+        "medium232_17": "478e23b9fd17531fa7a0e155376c3ccf6c80d5b3a3a3cf6a018d87b21e6242e0",
+        "medium232_29": "4e359f30485045d1e1c616bbcf6331ced80feb9dff723ffefb0e8e400183306f",
+        "medium232_43": "a42771c777836aeebc297546e92b240c5125efa25cb2a020a43e7f13d8d14e09"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    },
+    "resume_medium232": {
+      "params": 9773265,
+      "frozen": 3,
+      "initial": "15f312eed2a847d3ea6c2534b8da6c3dd13bf8007a0719533ae11ea24139ee3a",
+      "hashes": {
+        "resume_medium232_17": "6dec9311c5585319148d4b8d02e6294517f1e590ac61be5672bfed667be6f54b",
+        "resume_medium232_29": "15bc08aa860fa12628588a18c682009c13372c51022aba2a73938510240bc81b",
+        "resume_medium232_43": "438763fac72b270f2dbc21f2f27af314e4db3ec5f3c0f6a2c86cdc9dc822da46"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    },
+    "guided_medium232": {
+      "params": 9773265,
+      "frozen": 3,
+      "initial": "de9b9354ded03199065246fa1ce76be12acff78a6dc398c396c83b92870a274e",
+      "hashes": {
+        "guided_medium232_17": "c4c277443458be2a7add6065a8ea80f58e55b1f2204f4543669476e03cd67a1b",
+        "guided_medium232_29": "fc90ef7af14936dcf088beb181c20cb8377d8f7368703aa6aeb073a7bc05eae4",
+        "guided_medium232_43": "8e66afc0ece6a2a5c302a4f2e8723245851f85f5b90d569b77f9ca89352a8f93"
+      },
+      "fingerprint": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    }
+  },
+  "comparisons": {
+    "primary": {
+      "reference": "resume_medium232",
+      "candidate": "guided_medium232",
+      "scores": {
+        "cremad": {
+          "n": 1148,
+          "speakers": 14,
+          "reference": 0.7154471544715446,
+          "candidate": 0.7203832752613241,
+          "delta": 0.004936120789779327,
+          "paired95": [
+            0.00029036004645760765,
+            0.009291521486643438
+          ]
+        },
+        "ravdess": {
+          "n": 180,
+          "speakers": 3,
+          "reference": 0.8018518518518519,
+          "candidate": 0.8092592592592592,
+          "delta": 0.007407407407407407,
+          "paired95": [
+            -9.251858538542971e-19,
+            0.016666666666666666
+          ]
+        },
+        "mean": {
+          "reference": 0.7586495031616982,
+          "candidate": 0.7648212672602916,
+          "delta": 0.006171764098593367,
+          "paired95": [
+            0.0018873403019744478,
+            0.01069170215511679
+          ]
+        }
+      }
+    },
+    "secondary": {
+      "reference": "medium232",
+      "candidate": "guided_medium232",
+      "scores": {
+        "cremad": {
+          "n": 1148,
+          "speakers": 14,
+          "reference": 0.710801393728223,
+          "candidate": 0.7203832752613241,
+          "delta": 0.009581881533101045,
+          "paired95": [
+            0.003193960511033682,
+            0.01596980255516841
+          ]
+        },
+        "ravdess": {
+          "n": 180,
+          "speakers": 3,
+          "reference": 0.8092592592592592,
+          "candidate": 0.8092592592592592,
+          "delta": 0.0,
+          "paired95": [
+            -0.005555555555555556,
+            0.005555555555555554
+          ]
+        },
+        "mean": {
+          "reference": 0.7600303264937411,
+          "candidate": 0.7648212672602916,
+          "delta": 0.004790940766550522,
+          "paired95": [
+            0.0008162343528197179,
+            0.009020518776616337
+          ]
+        }
+      }
+    }
+  }
+}
