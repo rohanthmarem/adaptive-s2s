@@ -10,9 +10,9 @@ from reasoning_direct_store import (
     ROOT, Study, committed, digest, file_hash, implementation, parse, read, require, save,
 )
 
-AUTHORIZATION = "dev_resume_1823"
-START = datetime(2026, 12, 27, 18, 23, 5, tzinfo=UTC)
-END = datetime(2026, 12, 27, 18, 32, 15, tzinfo=UTC)
+AUTHORIZATION = "dev_resume_1847"
+START = datetime(2026, 12, 27, 18, 47, tzinfo=UTC)
+END = datetime(2026, 12, 27, 18, 56, 45, tzinfo=UTC)
 INTERRUPTED = {"status": "interrupted", "wall_s": None, "result": None}
 
 
@@ -97,7 +97,7 @@ def seal_progress(study):
         "runs": [{k: v for k, v in run.items() if k != "children"} |
                  {"reaped": len(run["children"])} for run in runs],
     }
-    name = "dev_receipts" if complete else "dev_resume_stop"
+    name = "dev_receipts" if complete else AUTHORIZATION + "_stop"
     save(study.public(name), aggregate)
     print({k: v for k, v in aggregate.items() if k != "runs"})
 

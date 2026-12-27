@@ -86,7 +86,7 @@ class ResumeOnlyUnsent(unittest.TestCase):
     def test_partial_receipt_keeps_missing_result_and_never_seals_predictions(self):
         self.journal.start(1)
         self.record_run(False)
-        summary = read(self.study.public("dev_resume_stop"))
+        summary = read(self.study.public(AUTHORIZATION + "_stop"))
         self.assertEqual(summary["unsent"], 94)
         self.assertEqual(summary["status"], {"interrupted": 2})
         self.assertFalse(summary["activation_computed"])
