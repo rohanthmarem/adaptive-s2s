@@ -95,3 +95,27 @@ def test_outside_slot_never_builds_a_model(monkeypatch):
     monkeypatch.setenv("DECODE_LIVE_ASR_UNTIL", "2000-01-01T00:00:10+00:00")
     with pytest.raises(SystemExit, match="Outside approved CPU slot"):
         capture.supervised()
+
+
+def test_recovery_tightens_pressure_and_preserves_swap_memory_and_time_guards(monkeypatch):
+    from policy_reply_pilot.resume import MIB, ResumeGuard, stop
+
+    sample = SimpleNamespace(pressure=1, available=7.4, free=800, used=100)
+    assert stop(sample, 8, 2015 * MIB, 3) is None
+    assert stop(sample, 8.01, 1024, 60) == "swap_growth"
+    assert stop(sample, 7, 2016 * MIB, 55) == "memory_cap"
+    assert stop(sample, 0, 1024, 2.9) == "deadline"
+    for key, value, reason in (("pressure", 2, "pressure"), ("available", 7.399, "headroom"), ("free", 799, "headroom")):
+        assert stop(SimpleNamespace(**(vars(sample) | {key: value})), 0, 1024, 60) == reason
+    monkeypatch.setenv("DECODE_LIVE_ASR_FROM", "2000-01-01T00:00:00+00:00")
+    monkeypatch.setenv("DECODE_LIVE_ASR_UNTIL", "2099-01-01T00:00:00+00:00")
+    guard = ResumeGuard()
+    monkeypatch.setattr(guard.slot, "sample", lambda: sample)
+    assert guard.observe() == "headroom"
+    guard.active = True
+    assert guard.observe() is None
+    sample.used = 105
+    assert guard.observe() is None
+    sample.used = 109
+    assert guard.observe() == "swap_growth"
+    assert guard.growth == 9
