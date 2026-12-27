@@ -138,15 +138,23 @@ def verify_fdb():
 
 
 def rows(columns):
+    import pyarrow as arrow
     from pyarrow import parquet
 
+    arrow.set_cpu_count(1)
+    arrow.set_io_thread_count(1)
+    arrow.set_memory_pool(arrow.system_memory_pool())
     for path in shards():
-        reader = parquet.ParquetFile(path, memory_map=False, pre_buffer=False)
+        reader = parquet.ParquetFile(
+            path, memory_map=False, buffer_size=65536, pre_buffer=False
+        )
         try:
-            for batch in reader.iter_batches(
-                batch_size=4, columns=columns, use_threads=False
-            ):
-                yield from batch.to_pylist()
+            for group in range(reader.num_row_groups):
+                for batch in reader.iter_batches(
+                    batch_size=1, columns=columns, use_threads=False, row_groups=[group]
+                ):
+                    yield from batch.to_pylist()
+                arrow.default_memory_pool().release_unused()
         finally:
             reader.close()
 
@@ -174,7 +182,7 @@ def wave_data(data):
     audio = chunks[b"data"]
     require(
         channels == 1
-        and (code, bits, rate) in ((3, 32, 24000), (1, 16, 16000))
+        and (code, bits, rate) in ((3, 32, 24000), (3, 32, 16000), (1, 16, 16000))
         and width * 8 == bits
         and speed == rate * width
         and len(audio) > 0
