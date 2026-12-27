@@ -67,7 +67,9 @@ def guarded(stage):
         environment() | {"CUDA_VISIBLE_DEVICES": "", "PYTORCH_ENABLE_MPS_FALLBACK": "0"}
     )
     HOME.mkdir(exist_ok=True, parents=True)
-    minimum, floor = (6.5, 930) if stage == "fit" else (MIN_GIB, MIN_SWAP)
+    minimum, floor, live = (
+        (6.5, 930, 6.1) if stage in ("fit", "score") else (MIN_GIB, MIN_SWAP, MIN_GIB)
+    )
     with (HOME / "serial.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         earlier, before = preflight(minimum, floor)
@@ -80,6 +82,7 @@ def guarded(stage):
         report = {
             "stage": stage,
             "guard_gib": minimum,
+            "live_gib": live,
             "guard_free_mib": floor,
             "initial": start,
             "peak_mib": 0,
@@ -119,7 +122,7 @@ def guarded(stage):
                 report["minimum_gib"],
                 free,
                 level,
-                minimum,
+                live,
                 floor,
             )
             if reason or now - launched > 120:
