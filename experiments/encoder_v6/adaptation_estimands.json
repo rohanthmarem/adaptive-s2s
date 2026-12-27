@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "study": "adaptation_plan.json",
+  "phase": "after_smaller_model_listener_experiments_before_first_full_width_release",
+  "scope": "exploratory_reuse_no_default_promotion",
+  "frozen_primary": "legacy_ce",
+  "arms": [
+    "wide.all",
+    "continued.all"
+  ],
+  "direction": "candidate_minus_reference",
+  "metrics": {
+    "legacy_ce": [
+      "cremad_listener_distribution",
+      "ravdess_0.92_intended_plus_0.08_uniform"
+    ],
+    "listener_ce": [
+      "cremad_listener_distribution",
+      "ravdess_10_judgments_conditioned_on_named"
+    ],
+    "actor": [
+      "unrestricted_8way",
+      "live_calibrated"
+    ],
+    "actor_raw": [
+      "corpus_vocabulary",
+      "uncalibrated"
+    ],
+    "majority": [
+      "strictly_more_than_half",
+      "original_denominator_including_none"
+    ],
+    "neutral_fp": [
+      "majority_neutral",
+      "predicted_class_not_neutral"
+    ],
+    "confidence_bias": [
+      "max_probability_minus_fraction_supporting_prediction_named"
+    ],
+    "retest": [
+      "Time1",
+      "Time2"
+    ]
+  },
+  "report": {
+    "indices": "All 1476 CREMA-D and 300 RAVDESS held clips",
+    "model_selection": "unchanged_original_soft_targets",
+    "additional_reference": "rav_ratings_estimands.json",
+    "seeds": "mean_of_per_clip_metrics_not_logits",
+    "weight": "equal_domain_average_of_clip_means_for_nonempty_strata",
+    "resample": "paired_percentile_speaker_bootstrap_within_corpus_and_original_clip_weights_conditional_on_seed_pair",
+    "draws": 10000,
+    "seed": 67175,
+    "missing": "omit_unlabeled_clips_from_that_metric_and_count_empty_draws",
+    "secondary": "per_seed_per_corpus_no_multiplicity_correction",
+    "cost": "parameter_count_training_seconds_storage_bytes_inference_time_separate_from_live_latency"
+  }
+}
