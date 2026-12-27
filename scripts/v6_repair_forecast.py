@@ -251,7 +251,12 @@ def read():
     return data, events, counters
 
 
-def predict(blocks, train, held, labels, calls):
+def workspace(blocks):
+    size = max(sum(blocks[k].shape[1] for k in keys) for keys in SPECS.values())
+    return np.empty((len(blocks["log"]), size), float)
+
+
+def predict(blocks, train, held, labels, calls, buffer=None):
     ids = np.r_[train, held]
     w = weight(calls)
     n = len(train)
@@ -259,15 +264,29 @@ def predict(blocks, train, held, labels, calls):
         n == len(labels) == len(calls) and np.isin(labels, [0, 1]).all(),
         "Invalid training sample",
     )
-    norm = {k: v[ids] if k == "words" else scale(v, w, ids) for k, v in blocks.items()}
+    if buffer is None:
+        buffer = workspace(blocks)
     rows = {"training_prevalence": np.full(len(held), direct(w, labels))}
     steps = {}
     costs = {}
+    previous = []
     for name, keys in SPECS.items():
-        x = np.column_stack([norm[k] for k in keys])
+        start = 0
+        for j, key in enumerate(keys):
+            raw = blocks[key]
+            stop = start + raw.shape[1]
+            if keys[: j + 1] != previous[: j + 1]:
+                part = buffer[: len(ids), start:stop]
+                if key == "words":
+                    for a in range(0, len(ids), 128):
+                        part[a : a + 128] = raw[ids[a : a + 128]]
+                else:
+                    scale(raw, w, ids, part)
+            start = stop
+        x = buffer[: len(ids), :start]
         beta, steps[name] = fit(x[:n], labels, w)
         rows[name], costs[name] = timed_predictions(x[n:], beta)
-        del x
+        previous = keys
     require(
         list(rows) == ARMS and all(((v > 0) & (v < 1)).all() for v in rows.values()),
         "Incomplete forecast",
@@ -275,7 +294,7 @@ def predict(blocks, train, held, labels, calls):
     return rows, steps, costs
 
 
-def roll(data, fixed):
+def roll(data, fixed, buffer):
     tables = {k: np.full(len(data.day), np.nan) for k in ARMS}
     membership = np.zeros(len(data.day), int)
     audit = []
@@ -283,7 +302,7 @@ def roll(data, fixed):
     for train, held in days(data, fixed):
         start = time.monotonic()
         rows, steps, costs = predict(
-            data.blocks, train, held, data.target[train], data.call[train]
+            data.blocks, train, held, data.target[train], data.call[train], buffer
         )
         timing.add(costs, time.monotonic() - start, len(held))
         for key, row in rows.items():
@@ -381,8 +400,9 @@ def study(data, events, counters, draws=EVAL["draws"]):
     }
     timing = {}
     common = None
+    buffer = workspace(data.blocks)
     for mode in ("expanding", "transport"):
-        rows, folds, timing[mode] = roll(data, mode == "transport")
+        rows, folds, timing[mode] = roll(data, mode == "transport", buffer)
         same = np.stack([rows[k][data.day == 4] for k in ARMS])
         if common is None:
             common = same

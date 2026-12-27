@@ -6,6 +6,7 @@ import numpy as np
 
 from scripts.v6_repair_forecast import (
     ARMS,
+    SPECS,
     TARGET,
     corpus,
     evaluate,
@@ -13,9 +14,10 @@ from scripts.v6_repair_forecast import (
     join,
     predict,
     study,
+    workspace,
 )
 from scripts.v6_turn_warning_data import hash_word, recognized
-from scripts.v6_turn_warning_model import days
+from scripts.v6_turn_warning_model import days, fit, scale, timed_predictions, weight
 
 
 def example(call, turn, status, medium="voice", text="a stop"):
@@ -140,6 +142,28 @@ class HorizonTests(unittest.TestCase):
 
 
 class ModelTests(unittest.TestCase):
+    def test_shared_workspace_matches_independent_column_stacks(self):
+        data, _ = toy()
+        buffer = workspace(data.blocks)
+        buffer.fill(np.nan)
+        for train, held in days(data, False):
+            labels = data.target[train]
+            w = weight(data.call[train])
+            ids = np.r_[train, held]
+            rows, steps, _ = predict(
+                data.blocks, train, held, labels, data.call[train], buffer
+            )
+            norm = {
+                k: v[ids] if k == "words" else scale(v, w, ids)
+                for k, v in data.blocks.items()
+            }
+            for name, keys in SPECS.items():
+                x = np.column_stack([norm[k] for k in keys])
+                beta, n = fit(x[: len(train)], labels, w)
+                ref, _ = timed_predictions(x[len(train) :], beta)
+                self.assertEqual(n, steps[name])
+                np.testing.assert_array_equal(ref, rows[name])
+
     def test_controls_use_only_same_call_prefix(self):
         data, _ = toy()
         blocks = data.blocks
