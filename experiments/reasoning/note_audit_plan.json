@@ -1,0 +1,74 @@
+{
+  "registered": "2026-12-27T14:13:07Z",
+  "posthoc": true,
+  "source": "3bca1825252c4481b49e1f9c33efe088a109dfbf",
+  "ranking": "unchanged",
+  "selection": "none",
+  "analysis": {
+    "exact": "NFKC_casefold_lexical_sequence",
+    "near_question": {
+      "minimum_content_terms": 4,
+      "jaccard": 0.8
+    },
+    "near_evidence": {
+      "tokens": 12,
+      "min_distinct": 8,
+      "max_edits": 1,
+      "within": "single_source_sentence",
+      "anchors": [
+        6,
+        6
+      ]
+    },
+    "paired": "held_specific_CES_512_F1_unchanged_near_vs_bm25",
+    "asr": {
+      "meeting": "ES2003a",
+      "split": "train",
+      "role": "unknown",
+      "unit": "whole_punctuation_or_gap_group",
+      "alignment": "monotone_one_to_one_max_words_min_total_absolute_midpoint_error",
+      "gates_ms": [
+        250,
+        500,
+        1000
+      ],
+      "primary_ms": 500,
+      "overlap": "other_channel_simultaneous",
+      "denominator": "all_normalized_core_words_including_unmapped",
+      "controls": [
+        "latest",
+        "keyword",
+        "bm25",
+        "passage",
+        "near"
+      ],
+      "costs": [
+        512,
+        1536
+      ]
+    },
+    "parity": "all_distinct_rows_by_view_and_question_full_sequence_decode_plus_one_direct_TML_per_view_query",
+    "stub": [
+      "weak",
+      "chronology",
+      "negation",
+      "missing_speaker",
+      "literal_marker",
+      "over_budget"
+    ],
+    "memory": {
+      "limit_mib": 165,
+      "min_gib": 8.2,
+      "swap_free_mib": 720,
+      "pressure": 1,
+      "swapout_limit": 0,
+      "stability_s": 5
+    }
+  },
+  "null_claims": [
+    "speaker_diarization",
+    "answer_generation",
+    "held_ASR_performance",
+    "decoder_latency"
+  ]
+}
