@@ -363,7 +363,7 @@ def folds(tape):
 def crossfit(tape, service):
     assignment = folds(tape)
     n = len(tape.grade)
-    predictions = {(arm, reg): np.full((3, n, v.K), np.nan) for arm in ARMS for reg in RIDGE}
+    predictions = {(arm, reg): np.full((3, n, v.K), np.nan, dtype=np.float32) for arm in ARMS for reg in RIDGE}
     fit_options = {key: RIDGE for key in ARMS}
     for group in range(v.TRAIN["folds"]):
         inside = np.flatnonzero((assignment != group) & ~tape.censored)
@@ -375,7 +375,7 @@ def crossfit(tape, service):
         for arm, reg, weight, bias in coefficients(x, inside, tape.outcomes(), ARMS, fit_options):
             inputs = x[np.ix_(outside, design_columns(arm))]
             predictions[arm, reg][:, outside] = expectation(inputs, weight, bias, returns)
-        del x, layers
+        del x, layers, inputs
         print("fold", group + 1, len(outside), flush=True)
     if any(not np.isfinite(x).all() for x in predictions.values()):
         raise ValueError("Incomplete cross-fitting")
@@ -389,7 +389,7 @@ def choose(tape, service, predictions):
     for arm in ARMS:
         candidates = []
         for reg in RIDGE:
-            values = predictions[arm, reg]
+            values = predictions.pop((arm, reg)).astype(float)
             for price in v.TRAIN["penalty_ms"]:
                 for schedule in v.TRAIN["schedules"]:
                     scores = v.priorities(values, price, schedule == "staged")
