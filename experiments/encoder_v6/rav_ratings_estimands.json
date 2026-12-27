@@ -1,0 +1,24 @@
+{
+  "base": "rav_ratings_plan.json",
+  "effect": "mean candidate minus reference on same eligible held clips",
+  "raw": "all ten judgments including none in denominator",
+  "strict": "more_than_half_original_votes",
+  "conditional": "equal_clip_weight_among_utterances_with_named_vote",
+  "retest": "each_presentation_scored_alone",
+  "controls": {
+    "dtype": "float64",
+    "uniform": "all_equal",
+    "prior": "unweighted_mean_training_clip_distributions",
+    "confusion": "unweighted_mean_training_named_vote_mass_given_intended",
+    "zero_for_control": "clip_at_1e-12_then_renormalize_report_count",
+    "tie": "first_highest_index_order"
+  },
+  "inference": {
+    "sign": "two_sided_exact_cluster_sign_flip_on_actor_totals_including_equal",
+    "resamples": "percentile_95_cluster_bootstrap_same_draws_retain_original_per_clip_weight",
+    "crema": "18_speaker_cluster_bootstrap",
+    "multiplicity": "uncorrected_exploratory_except_primary"
+  },
+  "labels": "act_as_legacy_for_crema",
+  "time": "before_first_held_listener_access"
+}
