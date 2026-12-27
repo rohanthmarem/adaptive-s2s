@@ -53,6 +53,7 @@ def prepare(job, gpu="L4"):
             "adaptive_s2s/wider_affect.py": transfer.ROOT
             / "src/adaptive_s2s/wider_affect.py",
             DESIGN.name: DESIGN,
+            "nv_width_audio.json": DESIGN.with_name("nv_width_audio.json"),
             expanded.DESIGN.name: expanded.DESIGN,
             previous.name: previous,
             table.name: table,

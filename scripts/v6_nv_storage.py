@@ -106,6 +106,24 @@ def validate(table, sizes):
         raise ValueError("Shared recording")
 
 
+def audit_required(folder, cfg):
+    plan = folder / "nv_width.json"
+    if not plan.is_file():
+        return False
+    review = json.loads((folder / "nv_width_audio.json").read_bytes())
+    if (
+        review["base_sha256"] != archive.sha(plan)
+        or review["expected_index_records"] != sum(n for n, _ in cfg["new"].values())
+        or review["tolerance_s"] != archive.TOLERANCE
+        or tuple(review["ledger"]) != archive.AUDITED.names
+        or review["apply_to"] != json.loads(plan.read_bytes())["models"]
+        or review["duration_action"]
+        != "quarantine_full_show_before_duplicate_selection"
+    ):
+        raise ValueError("Changed duration audit protocol")
+    return True
+
+
 def convert_one(folder, name):
     from adaptive_s2s.causal_prosody import extract_causal_frames
 
@@ -119,11 +137,42 @@ def convert_one(folder, name):
     fetch(cfg["source"], part, expected)
     store = folder / "packs"
     report = archive.convert(
-        part, expected, table, store, extract_causal_frames, cfg["shard_clips"]
+        part,
+        expected,
+        table,
+        store,
+        extract_causal_frames,
+        cfg["shard_clips"],
+        audit_duration=audit_required(folder, cfg),
     )
     (store / (name + ".json")).write_text(json.dumps(report) + "\n")
     part.unlink()
     print(name, report["kept"], report["excluded"], flush=True)
+
+
+def concurrency(free, sizes, cpus):
+    reserve = 17 * 2**30
+    for n in range(min(len(sizes), cpus), 0, -1):
+        if free >= reserve + sum(sizes[:n]):
+            return n
+    raise ValueError("Not enough space to stage a single archive")
+
+
+def run_worker(cmd, env, name):
+    with subprocess.Popen(
+        cmd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    ) as worker:
+        for line in worker.stdout:
+            print(name, line.rstrip(), flush=True)
+        status = worker.wait()
+    if status:
+        raise subprocess.CalledProcessError(status, cmd)
 
 
 def obtain(folder, config):
@@ -134,10 +183,12 @@ def obtain(folder, config):
     )
     sizes = [config["archives"][key]["bytes"] for key in paths]
     free = shutil.disk_usage(folder).free
-    reserve = 17 * 2**30
-    if free < reserve + sizes[0]:
-        raise ValueError("Not enough space to stage a single archive")
-    parallel = 2 if free >= reserve + sum(sizes[:2]) else 1
+    cpus = (
+        len(os.sched_getaffinity(0))
+        if hasattr(os, "sched_getaffinity")
+        else os.cpu_count() or 1
+    )
+    parallel = concurrency(free, sizes, cpus)
     print("Temporary storage", free, parallel, flush=True)
     env = os.environ | {
         k: "1"
@@ -160,7 +211,7 @@ def obtain(folder, config):
             "--archive",
             name,
         ]
-        subprocess.run(cmd, env=env, check=True, stdin=subprocess.DEVNULL)
+        run_worker(cmd, env, name)
         result = json.loads((folder / "packs" / (name + ".json")).read_bytes())
         if (
             result["archive"] != name
@@ -170,7 +221,14 @@ def obtain(folder, config):
         return result
 
     with ThreadPoolExecutor(max_workers=parallel) as pool:
-        return list(pool.map(process, paths))
+        results = list(pool.map(process, paths))
+    if audit_required(folder, config) and any(
+        np.load(folder / "packs" / r["index"], mmap_mode="r", allow_pickle=False).dtype
+        != archive.AUDITED
+        for r in results
+    ):
+        raise ValueError("Missing checked sample counts")
+    return results
 
 
 def pack(

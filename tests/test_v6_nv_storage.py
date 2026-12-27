@@ -155,3 +155,39 @@ def test_exclude_whole_conflicting_recordings_before_deduplicating_independent_c
     assert audit["prior_shows"] == [3]
     assert audit["repeated"] == 1
     assert audit["dropped"] == 7
+
+
+def test_converter_concurrency_reserves_room_for_all_features_and_respects_cpu():
+    gib = 2**30
+    source = [i * gib for i in [16, 13, 12, 12, 10, 8, 6]]
+    assert storage.concurrency(89 * gib, source, 2) == 2
+    assert storage.concurrency(89 * gib, source, 8) == 6
+    assert storage.concurrency(36 * gib, source, 5) == 1
+    with pytest.raises(ValueError):
+        storage.concurrency(32 * gib, source, 8)
+
+
+def test_piped_conversion_flushes_worker_traceback_before_reporting_failure(capsys):
+    import subprocess
+    import sys
+
+    with pytest.raises(subprocess.CalledProcessError):
+        storage.run_worker(
+            [sys.executable, "-c", "raise ValueError('damaged wave')"], None, "chunk"
+        )
+    assert "chunk ValueError: damaged wave" in capsys.readouterr().out
+
+
+def test_width_review_matches_the_bound_plan(tmp_path):
+    import json
+    from pathlib import Path
+
+    plans = Path("experiments/encoder_v6")
+    nv = json.loads((plans / "nv_extended.json").read_bytes())
+    for file in ("nv_width_audio.json", "nv_width.json"):
+        (tmp_path / file).write_bytes((plans / file).read_bytes())
+    assert storage.audit_required(tmp_path, nv)
+    altered = tmp_path / "nv_width.json"
+    altered.write_bytes(altered.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="duration"):
+        storage.audit_required(tmp_path, nv)
