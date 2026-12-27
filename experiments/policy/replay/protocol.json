@@ -1,0 +1,54 @@
+{
+  "revision": "c3cc2b265ea439f2b577587a7ecb74118d2a9681",
+  "study": "exploratory_post_hoc_no_selection_no_primary_changes",
+  "sha256": {
+    "spoken_audio.json": "c5328b1f0b31fe6a09daaa8860d882ecbb226145cc8ca94a05db6ab371ab0ce5",
+    "spoken_panel.json": "ad07ce2f2f92526038ecc194be1f788b7618b08279b3752e7589d174df5ef0db",
+    "spoken_plan.json": "ca875ace387ccf6289f1bc1da8fbe0ef7592b498574cdf11f264eaea5c85c451",
+    "spoken_predictions.json": "89fb533c3d9e67abd925921a5ef0d06ade7c384b73dd12cc2de5d24b6069e2fd",
+    "spoken_runtime.json": "3364a3ae45df17538cbf1f2ac1145073832b319abf1da62eb0e9622e6a51c118",
+    "spoken_test.json": "8bcfb23784ff09f3268f5c024a323f9afed4b63d04d6a728840ec3b336cc634e"
+  },
+  "scope": {
+    "questions": 25,
+    "regions": 3,
+    "arms": 5,
+    "trials": 375,
+    "unit": "same_recording_all_attempts",
+    "answer": "concatenate_completed_played_phrases_with_one_space_strip_edges_only",
+    "identity": "sha256_compact_json_utf8_array_salted_question_digest_and_exact_answer",
+    "view": ["public_question", "official_voicebench_reference", "answer"],
+    "order": "ascending_identity_no_multiplicity_or_arm_or_asr_or_region_or_score",
+    "rater": "one_same_model_family_agent_no_human_no_external_facts",
+    "lock": ["protocol", "verified_receipt_and_unique_view_digests", "manual_codes", "unmask_and_attribute"]
+  },
+  "rubric": {
+    "unit": "full_first_turn_answer_to_original_question_no_credit_for_incidental_mentions",
+    "precedence": ["A", "C", "W", "Q", "S", "R", "I", "N"],
+    "A": "credible_alternative_or_unclear_scope_or_partial_identity_or_conflicting_candidates_external_verification_needed",
+    "C": "answers_requested_slot_with_reference_or_unambiguous_equivalent_no_conflict",
+    "W": "explicit_answer_to_requested_slot_incompatible_with_reference_no_plausible_ambiguity",
+    "Q": "asks_to_repeat_or_clarify_or_check_a_proposed_interpretation_without_answer",
+    "S": "explicit_abstention_identifies_material_missing_detail_or_genuine_ambiguity_supported_by_public_question",
+    "R": "echoes_or_restates_question_without_progress",
+    "I": "other_topic_wrong_referent_or_nonresponsive_factual_aside_instead_of_requested_slot",
+    "N": "silence_fragment_generic_ignorance_refusal_or_other_nonanswer",
+    "qualifier": "lowercase_w_only_for_explicit_uncertainty_or_estimate_uppercase_W_for_unqualified_claim_including_bare_answer",
+    "ties": "first_applicable_code_explicit_answer_before_deflections_ambiguous_when_unresolved"
+  },
+  "analysis": {
+    "pairs_candidate_first": [
+      ["literal_stream", "batch"],
+      ["literal_batch", "batch"],
+      ["literal_stream", "stream"],
+      ["stream", "batch"],
+      ["literal_stream", "literal_batch"],
+      ["literal_stream", "v5"]
+    ],
+    "input": "public_question_vs_all_user_words_frozen_tokenizer_exact_vs_edited_both_sides_and_identical_transcript_check",
+    "output": "valid_played_strict_hit_vs_valid_frozen_retranscription_strict_hit_and_intersection",
+    "descriptive": "all_trials_deduplicate_only_for_grading_compare_paired_directions_count_distinct_questions",
+    "transitions": ["strict_played", "strict_retranscribed", "C", "W", "W_or_w", "Q", "clarification_to_wrong_vs_wrong_to_wrong"],
+    "limitations": ["single_model_judge", "style_can_hint_arm", "single_reference", "not_external_fact_verification", "asr_rerecognition_not_listener_accuracy", "small_correlated_sample", "no_causal_mediation"]
+  }
+}
