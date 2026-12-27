@@ -1,0 +1,111 @@
+{
+  "registered_utc": "2026-12-27T11:20:32Z",
+  "scope": "exploratory_safety_and_liveness_reuse_of_earlier_AMI_and_external_cache_results",
+  "history": [
+    "AMI_live_watchdog_differences_already_observed_and_motivated_this_proposal",
+    "prior_full_and_screened_LiveKit_and_FDB_gate_benchmark_observed",
+    "no_validation_Gamma_watchdog_decision_cache",
+    "no_training_or_threshold_search",
+    "no_live_changes"
+  ],
+  "primary": "gamma18_fresh_vs_gamma18_live",
+  "reference_controller": "9d703014e474f84bfd36871315688a7ef4e40d99",
+  "calibration": "original_Gamma18_int8_chosen_on_development_for_harm_at_fixed_608_reference_delay",
+  "controls": [
+    "gamma18_live",
+    "gamma18_fresh",
+    "gamma18_bounded",
+    "gamma19_live",
+    "gamma19_fresh"
+  ],
+  "policy": {
+    "packet_us": 32000,
+    "first_quiet_packets": 7,
+    "qualified_voicing_packets": 4,
+    "max_silence_packets": 95,
+    "extension_packets": 50,
+    "live": "actual_TurnTaker_with_3040ms_cap_and_frozen_deadlines",
+    "fresh": "renewed_voicing_revokes_old_timer_authority_until_fresh_eligibility_even_when_controller_accumulates_fragments",
+    "bounded": "orphan_wait_gets_one_additional_existing_1600ms_horizon_then_release_if_still_quiet",
+    "fault": "eligible_callback_without_score_still_falls_back_at_3040ms_in_both_rules",
+    "unresolved": "one_nonspoken_review_notification_at_3040ms_with_last_voice_offset_retained_counted_as_no_release_no_automatic_reply",
+    "taker": "no_agent_activity_transcription_or_audio_synthesis_in_replay",
+    "action": "abstention_keeps_listening_never_drops_words_or_claims_a_user_finished"
+  },
+  "verification": [
+    "script_and_data_pins",
+    "ordinary_baseline_Gamma18_Gamma19_meeting_and_team_parity",
+    "exact_same_eligible_deadlines_or_cancellation",
+    "test_prefix_invariance",
+    "synthetic_worker_failure",
+    "timed_renewal_cannot_override_renewed_voice",
+    "same_voice_offset_and_first_future_release_separately",
+    "commit_predictions_before_reopening_annotations"
+  ],
+  "ami": {
+    "unit": "all_20_meetings_and_5_equal_weight_teams",
+    "replicates": "3125_enumerated_team_draws",
+    "risk": "old_one_count_per_harm_release_with_320ms_offset_support_and_1200ms_resumption",
+    "latency": "capped_1600ms_over_every_content_handover_including_no_trigger_and_misses",
+    "tails": [
+      "p50",
+      "p95",
+      "p99",
+      "max",
+      "no_response_in_gap",
+      "no_response_through_end_of_recording"
+    ],
+    "silence": [
+      "all_content_handovers",
+      "all_internal_gaps_at_least_1600ms",
+      "all_internal_gaps_at_least_3040ms",
+      "terminal_after_last_annotated_word_at_least_1600ms"
+    ],
+    "fate": "elapsed_time_to_next_endpoint_without_credit_for_unrelated_turns_and_right_censoring_at_end_of_recording"
+  },
+  "external": {
+    "fdb": "137_synthetic_inputs_with_prior_4096ms_padding_and_original_labels_end_and_hold_metrics",
+    "livekit": "2288_English_cache_rows_original_and_4096ms_padding_report_timing_losses_and_conservative_bound_without_Parquet_labels",
+    "unresolved_native": "no_new_losses_is_established_if_no_prior_release_removed_at_or_before_file_end",
+    "limitation": "LiveKit_544_hold_only_clips_must_not_be_treated_as_true_terminal_turns"
+  },
+  "admission": {
+    "safety": "fewer_speech_and_harm_events_overall_no_team_increase_in_harm_speech_or_same_act_holds",
+    "response": "no_lost_supported_handover_or_newly_lost_served_1600ms_idle_or_terminal_gap_no_team_capped_delay_regression_no_new_8s_unresolved_or_stream_end_censored_baseline_responses",
+    "external": "no_new_missed_FDB_end_no_end_delayed_over_one_tick_no_added_cuts_and_zero_unresolved_LiveKit_loss_bound_otherwise_do_not_promote",
+    "interpretation": "all_gates_required_for_candidate_further_testing_no_deployment_inference_from_reused_data"
+  },
+  "pins": {
+    "experiments/reasoning/gap_watchdog_results.json": "6a089c7b96e078352a0286239532080765a623ad2e8376fa413a299f360520a9",
+    "experiments/reasoning/gap_smart_ami_results.json": "47d20206455e1aa714ea43333db5537d4d566f91ab5ffecf06dd7c1e9675874f",
+    "experiments/reasoning/gap_predictions.json": "64cac6678b42958ab27ee022b1b6dc43591a3a788d42bd5c06fb347e5f1f12ee",
+    "experiments/reasoning/gap_vad_train_validation_test.json": "a94aea84c990e32c683d4629d85700d680c3713b28601a9eb162be87ceaa29da",
+    "experiments/reasoning/gap_external_gate.json": "1ba5fde8784ef5d4ea54eaeaa75f2f4538fb51c929efd96ce17bc7ba2187ced9",
+    "experiments/reasoning/gap_external_inputs.json": "7bc0236a7a10032851b6d3681507325c21f97368343b3064798e0c868ed86378",
+    "experiments/reasoning/gap_external_results.json": "e68a7a1a892a1bcee12f61cebf2307c3dcb5aaa1510d396a93f9f776970facc7",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10",
+    "scripts/reasoning_gap_trigger.py": "5b67df261deb0ce3906aeebae484230281ce8f2cb39cd38adf7bd51a45b1d37d",
+    "scripts/reasoning_gap_data.py": "c00ae02b315059dbc242bac8ad5de8f1761eb83c04950932f6b7729a9e61709b",
+    "scripts/reasoning_gap_external_score.py": "ff8909d8712fbbbb281a69dd68c9db60c796b62fac08baaa29fe106fafe94c07",
+    "scripts/reasoning_gap_external_data.py": "789cb61d54991e486171f94730bb2f4142ea219e89cced480968f021afbdb8de",
+    "scripts/reasoning_gap_external_store.py": "5130518fa74e2cfdc78cd8c9a1ca40fa9e5027f63a5223c9886e5e805ea0fb45",
+    "scripts/reasoning_gap_external_metric.py": "915d7a42f29ce00574b364b1424969b72b07b33128033af4649da52a62226436"
+  },
+  "files": [
+    "scripts/reasoning_gap_rearm.py",
+    "scripts/reasoning_gap_rearm_data.py",
+    "scripts/reasoning_gap_rearm_score.py",
+    "scripts/reasoning_gap_rearm_guard.py",
+    "tests/test_reasoning_gap_rearm.py"
+  ],
+  "guard": {
+    "threads": 1,
+    "minimum_available_gb": 8.2,
+    "minimum_swap_free_mib": 800,
+    "max_combined_mib": 155,
+    "stable_seconds": 5,
+    "max_swap_growth_mib": 8,
+    "pressure": 1,
+    "stdlib_only": true
+  }
+}
