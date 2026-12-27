@@ -148,5 +148,21 @@
   "seq_deltas": "95% intervals use 10,000 paired bootstrap draws of whole dialogues on the complete success rate. One comparison against v5 was planned, while all other comparisons are exploratory.",
   "seq_paper": "Published Table 2 gives prompted models detailed scenario instructions in the full setting. Our local run reads only acoustic traits. Differing protocols prevent ranking the methods.",
   "seq_direction": "This exploratory split sorts authored answers by lower or higher predicted arousal via the 18M model. Both groups count, and always choosing lower arousal fails every higher case.",
-  "ears_overlap": "Post hoc waveform checks on EARS Delivery exclude CREMA-D matches or affected question types. Matching can miss transformed clips, and other training sources and speakers may overlap."
+  "ears_overlap": "Post hoc waveform checks on EARS Delivery exclude CREMA-D matches or affected question types. Matching can miss transformed clips, and other training sources and speakers may overlap.",
+  "ita_zero": "Accuracy on 1,334 test clips from 88 unseen actors, breaking 142 five-vote ties by published label order. The 10M model gains 10.19 points over v5 (95% CI +7.49 to +12.91).",
+  "ita_loss": "Lower scores are better. At 2.452, the 18M log loss trails both uniform guessing (1.946) and v5 (2.069) even as Brier improves on v5, while 10M reaches 1.75.",
+  "ita_consensus": "Plurality accuracy across agreement subsets, comparing 361 unanimous five-vote clips, 1,192 tie-free clips, and 281 clips where listeners differed from the actor prompt.",
+  "ita_surprise": "Surprise is the plurality label on 216 of the 1,334 test clips, yet the 18M model never predicts it once and the 10M model identifies only 8 of those utterances.",
+  "ita_labels": "Per-emotion recall against listener plurality labels. Even with higher overall accuracy, 10M falls well behind v5 on disgust, catching 30 of 153 clips compared to 81.",
+  "ita_paper": "Supervised Italian probes from Giordano et al. Table IV shown for context. Their split differs and layers were picked by test mean, so these are separate benchmarks.",
+  "ita_archive": "Descriptive view of all 6,902 utterances from 431 actors repeating just 18 Italian sentences. This full archive includes clips reserved for future supervised training and validation.",
+  "map_asr_time": "HCRC Map Task train and dev only, with 96 main turns cut off 160 ms after the last annotated word. Time ends at the full aligned result as streaming sees audio at real speed.",
+  "map_asr_accuracy": "Across 1,773 words, streaming improved word error and boundaries on all five clusters, though forced trailing omissions totalled 14 words in 5 turns versus 3 words in 2.",
+  "map_asr_brief": "Evaluated on 48 separate brief turns containing 71 words, requiring an exact match on the normalized word sequence. No HCRC test data is used in this measurement.",
+  "map_asr_cost": "Across 144 clips totalling 510.8 s, CPU time sums across threads and active wall time is service that can overlap speech. Faster finish costs 4.12× the single thread CPU.",
+  "rav_heard_loss": "RAVDESS named-vote log loss on 300 clips with 10 ratings each, where lower is better. The 10M refit improves all 5 held actors, with an exact two-sided sign flip p = 0.0625.",
+  "rav_heard_top": "Clip labels require >5 votes across 208 clips. The new 10M refit scores 178 vs 167 overall, and 12 vs 4 on the 23 clips where the majority differed from acted emotion.",
+  "rav_heard_repeat": "An independent panel has one listener rate each clip twice. Repeats remain separate, each point omits unnamed responses, and lower log loss is better.",
+  "rav_heard_control": "The oracle has access to each actor's intended label. Smoothing places 93% on that label, while training confusion uses named ratings from other actors with the same prompt.",
+  "rav_heard_crema": "Separate CREMA-D guard across 18 held actors and 991 clips with a listener majority. The 10M difference is −0.61 points, with an actor bootstrap 95% interval of −2.06 to +0.73."
 }

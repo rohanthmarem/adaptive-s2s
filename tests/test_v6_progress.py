@@ -941,3 +941,39 @@ def test_overlap_panel_keeps_the_unrestricted_row_and_separate_cuts(report):
     docs[1]["without_detected"]["arms"]["baseline"]["correct"] -= 1
     with pytest.raises(ValueError):
         report.overlap_panel(*docs)
+
+
+def test_map_development_keeps_brief_turns_off_the_timing_axis(report):
+    panels = {item["id"]: item for item in report.panels()}
+    assert panels["map_asr_brief"]["rows"][-1]["values"] == pytest.approx([32/71,24/48])
+    assert panels["map_asr_accuracy"]["rows"][-1]["values"] == pytest.approx([308/1773,1281/1773,1/12,606/720])
+    assert panels["map_asr_time"]["rows"][-1]["values"] == pytest.approx([217.095,352.97,377.095,512.97], abs=.01)
+    assert panels["map_asr_cost"]["rows"][-1]["values"] == pytest.approx([478.774,111.763], abs=.001)
+
+
+def test_named_listener_charts_preserve_denominators_and_losses(report):
+    data = report.read("rav_ratings_initial_test")
+    charts = {item["id"]: item for item in report.ratings_panels(data)}
+    def lookup(name):
+        return {r["id"]:r["values"] for r in charts[name]["rows"]}
+    assert lookup("rav_heard_top")["guided_medium232.fixed"][:3] == pytest.approx([178/208,1769/3000,12/23])
+    assert lookup("rav_heard_loss")["guided_medium232.legacy"][0] == pytest.approx(1.4957, abs=.0001)
+    assert charts["rav_heard_loss"]["unit"] == "loss"
+    assert charts["rav_heard_control"]["unit"] == "loss"
+    assert all("oracle" not in key for key in lookup("rav_heard_top"))
+    data["ratings"]["validity"]["strict_majority"]-=1
+    with pytest.raises(ValueError):
+        report.ratings_panels(data)
+
+
+def test_italian_transfer_displays_paper_values_separately(report):
+    data = report.read("italian_initial")
+    plan = report.read("italian_plan")
+    charts = {item["id"]:item for item in report.italian_panels(data,plan)}
+    assert [r["values"][0] for r in charts["ita_paper"]["rows"]] == [.825, .746, .749]
+    assert charts["ita_zero"]["rows"][1]["values"][0] == pytest.approx(503/1334)
+    assert charts["ita_labels"]["rows"][-1]["values"][6] == 0
+    assert charts["ita_loss"]["rows"][-1]["values"][0] == pytest.approx(1.9459101490553132)
+    data["population"]["test"]["arms"]["joint"]["plurality_confusion"][0][0]+=1
+    with pytest.raises(ValueError):
+        report.italian_panels(data,plan)

@@ -8,8 +8,10 @@ from pathlib import Path
 
 if __package__:
     from .v6_paper_pairs import contrasts
+    from .v6_perception_charts import italian_panels, ratings_panels
 else:
     from v6_paper_pairs import contrasts
+    from v6_perception_charts import italian_panels, ratings_panels
 
 ROOT = Path("experiments/encoder_v6")
 PAPER_METRICS = ["WA", "UA", "WF1"]
@@ -2147,7 +2149,7 @@ def asr_panels(data, cohort):
         {"id": cohort + "_asr_accuracy", "label": dataset + " · words", "rows": quality,
          "metrics": ["Word error ↓", "Both ends ±80 ms", "Fillers", "Short words"]},
         {"id": cohort + "_asr_brief", "label": dataset + " · brief", "rows": short,
-         "metrics": ["Word error ↓", "Exact transcript"]},
+         "metrics": ["Word error ↓", "Normalized exact"]},
         {"id": cohort + "_asr_cost", "label": dataset + " · CPU", "rows": costs, "unit": "seconds",
          "metrics": ["CPU time ↓", "Active wall time ↓"]},
     ]
@@ -2384,7 +2386,9 @@ SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test", "release_transfer"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
-    "Recognition": ("ami_asr_time", "ami_asr_accuracy", "ami_asr_brief", "ami_asr_cost"),
+    "Recognition": ("ami_asr_time", "ami_asr_accuracy", "ami_asr_brief", "ami_asr_cost",
+                     "map_asr_time", "map_asr_accuracy", "map_asr_brief", "map_asr_cost"),
+    "Italian": ("ita_zero", "ita_loss", "ita_consensus", "ita_surprise", "ita_labels", "ita_paper", "ita_archive"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
     "Delivery": ("live_pause", "fragment_join", "revision_cache", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -2394,7 +2398,8 @@ SUITES = {
     "SpeechEQ": ("seq_primary", "seq_ablate", "seq_deltas", "seq_direction", "seq_paper"),
     "External": ("delivery_expresso", "delivery_pairs", "vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
     "Calls": ("vqa_first", "vqa_asr", "vqa_blind", "lego_voice", "lego_repeat", "lego_nearby", "lego_crossfit", "lego_crossfit_repeat", "phone_forecast", "phone_action"),
-    "RAVDESS": ("nv_paper_clip", "nv_paper_speaker"),
+    "RAVDESS": ("nv_paper_clip", "nv_paper_speaker",
+                "rav_heard_loss", "rav_heard_top", "rav_heard_repeat", "rav_heard_control", "rav_heard_crema"),
     "Interviews": ("slue_voice", "slue_fusion", "slue_hard", "slue_negative"),
     "Natural affect": ("coraa", "coraa_delta", "nv_all", "nv_fresh", "paths_dev_all", "paths_dev_unseen",
                        "paths_repeat_hold_all", "paths_repeat_hold_unseen"),
@@ -2543,6 +2548,17 @@ def panels():
     recovery = ROOT.parent / "decode/live_asr/gamma/recovery"
     if (recovery / "confirmation.json").is_file():
         result.extend(asr_panels(json.loads((recovery / "confirmation.json").read_bytes()), "ami"))
+    if (recovery / "external.json").is_file():
+        report = json.loads((recovery / "external.json").read_bytes())
+        if report["stage"] != "external" or report["paired_digests"]["controls"] != {
+            "clips": 144, "same_output": 144, "same_text": 144
+        }:
+            raise ValueError("Different Map Task controls")
+        result.extend(asr_panels(report, "map"))
+    if (ROOT / "italian_initial.json").is_file():
+        result.extend(italian_panels(read("italian_initial"), read("italian_plan")))
+    if (ROOT / "rav_ratings_initial_test.json").is_file():
+        result.extend(ratings_panels(read("rav_ratings_initial_test")))
     for tag in ("multilingual_expanded", "multilingual_parents"):
         if (ROOT / f"{tag}.json").is_file():
             result.extend(language_panels(read(tag)["corpora"], read("multilingual_plan")))
