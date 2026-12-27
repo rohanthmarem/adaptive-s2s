@@ -1,0 +1,165 @@
+{
+  "recorded_utc": "2026-12-27T11:16:06Z",
+  "commits": {
+    "plan": "912189f19a62cb27553b597202687d15c2b827eb",
+    "amended": "56d882a370d5b59c2f18b256b28ae31176a78eb5",
+    "watchdog": "110f09ac5c15e668810cb677e1af42eb02eadaac"
+  },
+  "seals": {
+    "predict": {
+      "path": "experiments/reasoning/gap_smart_ami_predictions.json",
+      "commit": "afc84419cf9e94e4ea599d217b8cb295d768623c",
+      "sha256": "a3155e54f289720fb441e5183021bd7a3fc66274ad59786b0550919d7e5847a1"
+    },
+    "score": {
+      "path": "experiments/reasoning/gap_smart_ami_results.json",
+      "commit": "a4558a414b76c364c2e46e115a0fcaa7ef106c07",
+      "sha256": "47d20206455e1aa714ea43333db5537d4d566f91ab5ffecf06dd7c1e9675874f"
+    },
+    "watchdog": {
+      "path": "experiments/reasoning/gap_watchdog_results.json",
+      "commit": "12e37266d3bdb171ea323f740a6345ec3d93f47d",
+      "sha256": "6a089c7b96e078352a0286239532080765a623ad2e8376fa413a299f360520a9"
+    }
+  },
+  "prediction_fingerprint": "7ecfe2d326d499f402741e47f62923bd2e175f0aa071af931090d043e56d6f58",
+  "platform": "local_CPU_native_macOS_single_thread_offline",
+  "trigger_policy": {
+    "training_source": "general_400_only",
+    "untuned_AMI_transfer": true,
+    "paired_team_units": 5,
+    "meetings": 20,
+    "packet_ms": 32,
+    "attempt_once_at_ms": 224,
+    "checkpoint_every": 64
+  },
+  "command_scope": "historical_UTC_window_requires_new_authorized_times_for_replay",
+  "guarded_invocations": [
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_smart_ami_guard.py predict --start 2026-12-27T11:09:50Z --until 2026-12-27T11:19:40Z",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_smart_ami_guard.py score --start 2026-12-27T11:09:50Z --until 2026-12-27T11:19:40Z",
+    "nice -n 19 .venv/bin/python -B scripts/reasoning_gap_smart_ami_guard.py watchdog --start 2026-12-27T11:09:50Z --until 2026-12-27T11:19:40Z"
+  ],
+  "command_order": [
+    "predict",
+    "commit_prediction_lock",
+    "score",
+    "commit_primary_result",
+    "watchdog",
+    "commit_controller_result"
+  ],
+  "post_score_verification": [
+    "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1 nice -n 19 .venv/bin/python -B -m unittest discover -s tests -p 'test_reasoning_gap_smart*.py'",
+    "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1 nice -n 19 .venv/bin/python -B -m unittest discover -s tests -p 'test_reasoning_gap_watchdog.py'",
+    "PYTHONPATH=scripts:src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 nice -n 19 .venv/bin/python -B -c 'import json\nfrom reasoning_gap_watchdog import OUTPUT,Watch,controller,CLOCK\nbook=json.loads(OUTPUT.read_bytes())\nverified=0\nfor arm,examples in book[\"examples\"].items():\n    for name,example in examples.items():\n        p=[v for v,n in example[\"local_voiced_runs\"] for _ in range(n)]\n        lookup={int(k):value for k,value in example[\"local_stop_to_ready_due\"].items()}\n        observed=controller(p,lookup,Watch(arm))\n        target=tuple((example[k]-example[\"start\"])*CLOCK for k in (\"voice_end\",\"release\"))\n        assert observed.endpoints==[target]\n        assert observed.cases[target][0]==example[\"reason\"]\n        assert example[\"release_at_same_voice_offset\"][arm]==example[\"release\"]\n        verified+=1\nprint(\"reproduced\",verified,\"additional controller releases from numeric VAD traces\")'"
+  ],
+  "audit_conditions": [
+    "prior_AMI_baseline_control_results_seen",
+    "AMI_pretraining_cannot_be_excluded",
+    "turn_controller_keeps_agent_inactive",
+    "no_ASR_response_quality_or_spoken_output_measurement",
+    "VAD_and_Gamma_timings_project_prior_per_packet_costs",
+    "one_worker_simulation_uses_measured_forward_and_calibration_elapsed_not_background_contention",
+    "AMI_recorded_meetings_not_an_official_TurnBench_score"
+  ],
+  "guard_policy": {
+    "pressure": 1,
+    "available_gb_decimal": 8.2,
+    "swap_free_mib": 800,
+    "swap_growth_stop_mib": 8,
+    "stable_seconds": 5,
+    "rss_limit_mib": 510,
+    "threads": 1
+  },
+  "guard_records": [
+    {
+      "stage": "predict",
+      "start_utc": "2026-12-27T11:10:05+00:00",
+      "initial": {
+        "available_gib": 12.215866088867188,
+        "free_mib": 1740.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "min_available_gib": 11.237945556640625,
+      "min_free_mib": 1740.1875,
+      "swap_growth_mib": 0,
+      "peak_combined_mib": 388,
+      "max_pressure": 1,
+      "cap_mib": 510,
+      "end_utc": "2026-12-27T11:14:32+00:00",
+      "elapsed_s": 266.51063,
+      "child_peak_mib": 364.109375,
+      "exit": 0
+    },
+    {
+      "stage": "score",
+      "start_utc": "2026-12-27T11:14:46+00:00",
+      "initial": {
+        "available_gib": 11.654205322265625,
+        "free_mib": 1740.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "min_available_gib": 11.615020751953125,
+      "min_free_mib": 1740.1875,
+      "swap_growth_mib": 0,
+      "peak_combined_mib": 93.21875,
+      "max_pressure": 1,
+      "cap_mib": 510,
+      "end_utc": "2026-12-27T11:14:51+00:00",
+      "elapsed_s": 4.421248,
+      "child_peak_mib": 72.65625,
+      "exit": 0
+    },
+    {
+      "stage": "watchdog",
+      "start_utc": "2026-12-27T11:15:02+00:00",
+      "initial": {
+        "available_gib": 11.520034790039062,
+        "free_mib": 1740.1875,
+        "pressure": 1,
+        "swapouts": 44930026
+      },
+      "min_available_gib": 11.49713134765625,
+      "min_free_mib": 1740.1875,
+      "swap_growth_mib": 0,
+      "peak_combined_mib": 134.1875,
+      "max_pressure": 1,
+      "cap_mib": 510,
+      "end_utc": "2026-12-27T11:15:05+00:00",
+      "elapsed_s": 2.495478,
+      "child_peak_mib": 108.65625,
+      "exit": 0
+    }
+  ],
+  "sources": {
+    "AMI": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "smart_training": "https://huggingface.co/datasets/pipecat-ai/smart-turn-data-v3.2-train",
+    "timing": "https://www.isca-archive.org/icslp_2002/ferrer02_icslp.html",
+    "external_comparability": "https://turnbench.sesame.com/"
+  },
+  "verification": {
+    "independent_paired_comparisons": 16,
+    "distinct_team_count_vectors": 126,
+    "resamples": 3125,
+    "lightweight_tests": 36,
+    "reproduced_controller_traces": 24,
+    "agentkit_verify": "unavailable_command_not_found",
+    "ruff": "passed_before_guarded_jobs_cached_binary_missing_at_postcheck"
+  },
+  "published_baseline_sha256": "17bd74d2b13e0b15a49324b8820f7ddc960851875228baf99968e2d1457babc3",
+  "guard_elapsed_s": 273.427356,
+  "amendment_details": [
+    "no_audio_before_busy_fallback_before_any_real_input",
+    "separate_watchdog_dispatch_before_any_real_input_did_not_change_primary_scores_or_policy"
+  ],
+  "replay_requirements": [
+    "existing_unchanged_local_AMI_audio_and_VAD_feature_stamps",
+    "cached_original_control_predictions",
+    "pinned_local_model_and_environment",
+    "commit_prediction_hashes_before_score",
+    "commit_primary_result_before_watchdog",
+    "timing_hashes_are_machine_and_run_specific",
+    "saved_block_integrity_and_order_checked_on_resume"
+  ]
+}
