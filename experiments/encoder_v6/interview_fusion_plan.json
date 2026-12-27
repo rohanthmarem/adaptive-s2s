@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27 04:20:46 UTC",
+  "stage": "post_original_aggregate_pre_fusion_fit",
+  "exploratory": true,
+  "scope": [
+    "offline",
+    "no_live_code",
+    "no_ensemble_shopping",
+    "no_leaderboard_claim",
+    "no_audio_decoding",
+    "no_ASR_text_or_audio_features",
+    "no_remote_inference",
+    "aggregate_outputs_only",
+    "no_human_preference_or_causal_tone_claim"
+  ],
+  "prior": {
+    "revision": "aaae1e9",
+    "plan": "aae8ce08840bdace918facb30516ee00d2423691d14997f75e993c07dc4bfb77",
+    "predictions": "032bbd5de0e2f0503b3cac9fdd0f5f501fb8f6f4b88d07fb95cb09b177345c97",
+    "evaluation": "b33fa7a076060ba5f6cecd21b90b90df6d6c544faaf96b0a9c76c6edcf805502",
+    "scorer": "df01d8bf7b594a35a3f7a2ce8efd007eae2ec0d1d527ccc54b1bc2c0ea6f2d8e",
+    "words": 0.8796427542941858,
+    "naive_plus_words": 0.8764247538798035,
+    "delta": -0.003218000414382194,
+    "paired95": [
+      -0.00817547388115239,
+      0.001711748269958705
+    ],
+    "selection": "joint_from_NaturalVoices_development",
+    "references": [
+      "https://arxiv.org/abs/2111.10367",
+      "https://asappresearch.github.io/slue-toolkit/slue-tasks.html",
+      "https://huggingface.co/datasets/mteb/voxceleb-sentiment",
+      "https://jmlr.org/papers/v11/cawley10a.html",
+      "https://aclanthology.org/2026.eacl-long.274/"
+    ]
+  },
+  "input": {
+    "raw_clips": 3553,
+    "normalized_labels": [
+      "negative",
+      "neutral",
+      "positive"
+    ],
+    "exclude": [
+      "mixed",
+      "disagreement"
+    ],
+    "scored_clips": 3426,
+    "speakers": 32,
+    "recordings": 502,
+    "words": "locked_Whisper_RoBERTa_positive_minus_negative_logit",
+    "audio": "locked_NaturalVoices_teacher_standardized_valence_arousal_dominance",
+    "duration": "locked_seconds_from_sample_count_metadata_only",
+    "allowed_predictors": [
+      "word_scalar",
+      "voice_scalars",
+      "seconds_in_duration_controls"
+    ],
+    "excluded_predictors": [
+      "speaker_id",
+      "order",
+      "recording",
+      "raw_text",
+      "raw_audio",
+      "labels",
+      "cohort_normalization",
+      "test_speaker_statistics"
+    ],
+    "pretraining_overlap": "unknown"
+  },
+  "partition": {
+    "outer": 8,
+    "method": "descending_unfiltered_speaker_counts_snake_across_eight_folds_sha256_tie_break",
+    "salt": "interview.fusion.1",
+    "inner": "each_of_seven_remaining_outer_buckets_once_for_validation",
+    "isolation": [
+      "speaker",
+      "source_video_without_speaker_prefix"
+    ],
+    "training_weights": "equal_speaker_then_equal_eligible_clips",
+    "predictions": "exactly_one_outer_prediction_for_each_eligible_clip",
+    "label_access": "fold_assignment_from_IDs_only_training_subset_labels_only_during_fit_and_tuning"
+  },
+  "model": {
+    "primary": [
+      "fusion",
+      "text"
+    ],
+    "technology": "three_class_softmax_neutral_reference_unpenalized_base_intercepts",
+    "baseline": "t_abs_t_positive_part_t_minus_2_positive_part_minus_t_minus_2",
+    "duration_baseline": "append_standardized_log_seconds_its_square_and_interaction_with_tanh_half_t",
+    "fusion": "frozen_fitted_baseline_logits_plus_ridge_class_specific_conditional_residuals",
+    "residual": "project_auxiliary_features_off_intercept_and_base_by_training_speaker_weighted_least_squares_then_standardize",
+    "joint_features": [
+      "three_standardized_voice_coordinates",
+      "each_times_tanh_half_t",
+      "six_upper_triangle_second_moments"
+    ],
+    "preprocessing": "fold_training_only_weighted_center_scale_clamp_5sd_native_voice_and_8sd_scaled_regressors",
+    "tune_text": [
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "tune_aux": [
+      null,
+      0.1,
+      0.01,
+      0.001
+    ],
+    "null": "unmodified_base_forecast",
+    "criterion": "lowest_inner_speaker_mean_multiclass_log_loss_then_first_listed",
+    "nested": "choose_text_penalty_first_reuse_identical_text_fit_in_all_matched_offsets_then_choose_each_auxiliary_penalty_only_on_inner_folds",
+    "class_decision": "fixed_probability_argmax",
+    "rank": "positive_probability_minus_negative_probability",
+    "forced_auxiliary": 0.01
+  },
+  "controls": {
+    "raw": [
+      "words",
+      "selected",
+      "misaligned",
+      "selected_plus_words",
+      "misaligned_plus_words",
+      "seconds"
+    ],
+    "same_offset": [
+      "fusion",
+      "valence",
+      "linear",
+      "v5",
+      "frames",
+      "bank",
+      "roll_fit",
+      "matched_fit",
+      "text_flexible"
+    ],
+    "roll": "original_locked_within_speaker_lexical_ID_pre_exclusion_shift",
+    "matched": "adjacent_sorted_word_margin_within_speaker_pre_exclusion_pair_swaps_final_three_cycle_if_odd",
+    "video": "within_recording_ID_shift_pre_exclusion_singletons_unchanged",
+    "refit": "separate_nested_fit_for_roll_and_matched_voice_with_all_three_coordinates_moved_together",
+    "held_perturbation": [
+      "roll_test",
+      "matched_test",
+      "video_test"
+    ],
+    "valence": "same_conditional_basis_single_joint_valence_only",
+    "linear": "joint_valence_arousal_dominance_without_interactions_or_quadratic_terms",
+    "text_flexible": "twelve_unit_width_Gaussian_bases_centered_minus_5point5_to_plus_5point5_same_residual_fit",
+    "bank": "joint_features_plus_all_other_eight_standardized_voice_triplets_linear",
+    "duration_pair": [
+      "duration_fusion",
+      "duration_text"
+    ],
+    "no_aux_selection": "forced_joint_lambda_0.01"
+  },
+  "rank_sensitivity": {
+    "status": "secondary_rank_only_no_class_decision",
+    "arms": [
+      "rank_text",
+      "rank_fusion",
+      "rank_roll"
+    ],
+    "step": "one_Fisher_scoring_step_on_pairwise_logistic_residuals_at_raw_t",
+    "pairs": "all_ordered_unequal_within_speaker_lower_then_higher_unit_total_mass_per_speaker",
+    "regressors": "same_text_basis_and_optional_joint_or_rolled_residual_block",
+    "penalty": [
+      null,
+      0.1,
+      0.01,
+      0.001
+    ],
+    "criterion": "highest_inner_mean_speaker_ordinal_concordance_then_first_listed"
+  },
+  "evaluation": {
+    "primary": "fusion_minus_text_speaker_mean_ordinal_concordance_on_all_unequal_pairs",
+    "direction": "positive",
+    "tie": 0.5,
+    "exclusions": "identical_to_prior",
+    "hard": "abs_raw_word_score_difference_le_0.25_original_fixed",
+    "controls": [
+      "same_recording",
+      "words_score_gap_at_most_025",
+      "same_recording_and_hard",
+      "negative_vs_neutral",
+      "positive_vs_neutral",
+      "opposite_labels",
+      "adjacent_labels"
+    ],
+    "skipped": "equal_ASR_words_needs_transcript_access_four_original_pairs",
+    "secondary": [
+      "trained_duration_conditioned_gap",
+      "rolled_retrained_gap",
+      "lexical_neighbor_retrained_gap",
+      "same_model_voice_substitutions",
+      "speaker_macro_NLL_and_Brier",
+      "pooled_accuracy_macro_F1_confusions_and_per_class_recall",
+      "rescues_harms",
+      "rank_sensitivity"
+    ],
+    "ci": "paired_percentile_speaker_bootstrap_of_fixed_out_of_fold_predictions_no_refit",
+    "bootstrap": 20000,
+    "seed": 7121,
+    "checks": [
+      "original_counts_and_scores",
+      "speaker_and_video_disjointness",
+      "all_inner_and_outer_scalers_and_offsets_fit_on_training_only",
+      "disjointness_in_synthetic_outcome_perturbation",
+      "independent_recount_of_primary_concordance_and_class_counts"
+    ],
+    "interpretation": "one_primary_exploratory_contrast_others_diagnostic_uncorrected",
+    "evidence_bar": [
+      "primary_paired95_lower_above_zero",
+      "positive_aligned_minus_retrained_roll",
+      "positive_aligned_minus_retrained_matched",
+      "positive_duration_conditioned_delta",
+      "no_claim_based_only_on_misalignment_cost"
+    ]
+  },
+  "runtime": {
+    "local": "Apple_M5_CPU",
+    "single_thread": true,
+    "minimum_available_gib": 6.5,
+    "minimum_swap_free_mib": 400,
+    "maximum_pressure": 2,
+    "stop_growth_mib": 16,
+    "stop_peak_mib": 192,
+    "preflight": "colab-pool status",
+    "gpu": false,
+    "remote": false
+  }
+}
