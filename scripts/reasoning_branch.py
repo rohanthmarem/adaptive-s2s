@@ -74,6 +74,25 @@ class Identity:
 
 
 @dataclass(frozen=True, slots=True)
+class Primer:
+    owner: Identity
+    text: str
+    tokens: Tokens
+
+    @classmethod
+    def prepare(cls, owner, system, history, encode, effort=0.0):
+        check_text(system)
+        previous = []
+        for prior in history:
+            if prior.role not in ("user", "assistant"):
+                raise ValueError("Unexpected role")
+            check_text(prior.rendered_text)
+            previous.append((USER if prior.role == "user" else MODEL) + TEXT + prior.rendered_text + END)
+        anchor = render_header(system, effort) + "".join(previous) + OPEN
+        return cls(owner, anchor, ids(encode, anchor))
+
+
+@dataclass(frozen=True, slots=True)
 class Request:
     owner: Identity
     transcript: str
@@ -96,6 +115,7 @@ class Request:
         retain_cues: bool,
         encode: Encode,
         effort: float = 0.0,
+        primer: Primer | None = None,
     ):
         check_text(system)
         if user.role != "user" or rendered.role != "user":
@@ -112,17 +132,12 @@ class Request:
             clean = " ".join(user.text.split())
             if rendered.text not in (user.text, clean) and not rendered.text.startswith(clean + " ["):
                 raise ValueError("Rendered words do not match the transcript")
-        previous = []
-        for prior in history:
-            if prior.role not in ("user", "assistant"):
-                raise ValueError("Unexpected role")
-            check_text(prior.rendered_text)
-            previous.append((USER if prior.role == "user" else MODEL) + TEXT + prior.rendered_text + END)
-        anchor = render_header(system, effort) + "".join(previous) + OPEN
+        primer = primer or Primer.prepare(owner, system, history, encode, effort)
+        anchor = primer.text
         prompt = render_prompt(system, [*history, rendered], effort)
-        if prompt != anchor + rendered.rendered_text + ANSWER:
+        if primer.owner != owner or prompt != anchor + rendered.rendered_text + ANSWER:
             raise ValueError("The final system or history differs from the prepared prefix")
-        base = ids(encode, anchor)
+        base = primer.tokens
         tail = ids(encode, rendered.rendered_text + ANSWER)
         if base[-2:] != (200000, 200004) or tail[-3:] != (200010, 200001, 200004):
             raise ValueError("Wrong Inkling prompt boundary")
@@ -139,7 +154,10 @@ class Request:
 
     def tail(self, spoken: str, encode: Encode):
         check_text(spoken)
-        return ids(encode, self.retained + ANSWER + spoken + NEXT)
+        result = ids(encode, self.retained + ANSWER + spoken + NEXT)
+        if result[-3:] != (200010, 200000, 200004):
+            raise ValueError("Wrong next user boundary")
+        return result
 
 
 @dataclass(frozen=True, slots=True)

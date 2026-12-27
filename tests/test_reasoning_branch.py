@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from reasoning_branch import Branch, Cursor, Identity, Receipt, Request, Ticket
+from reasoning_branch import Branch, Cursor, Identity, Primer, Receipt, Request, Ticket
 from reasoning_branch_replay import TokenTape, isolation, replay
 from reasoning_branch_state import LlamaSlot, bind
 
@@ -42,6 +42,23 @@ def request(*, text='I said “no,” not "go".', arm="policy", history=(), owne
 
 
 class IdentityTests(unittest.TestCase):
+    def test_no_second_tokenization_of_the_prepared_context(self):
+        key = request().owner
+        prior = [Turn("assistant", "Shall we continue?")]
+        primer = Primer.prepare(key, "Voice", prior, encode)
+        user = Turn("user", "Yes.")
+        encode_tail = Mock(side_effect=encode)
+        plan = Request.build(
+            key, "Voice", prior, user, user, retain_cues=True, encode=encode_tail, primer=primer
+        )
+        encode_tail.assert_called_once_with("Yes." + END + MODEL + TEXT)
+        self.assertEqual(plan.tokens, encode(render_prompt("Voice", prior + [user])))
+        for changed, previous in ((replace(key, session="another"), prior), (key, [])):
+            with self.assertRaises(ValueError):
+                Request.build(
+                    changed, "Voice", previous, user, user, retain_cues=True, encode=encode, primer=primer
+                )
+
     def test_incomplete_binding(self):
         for name, value in (
             ("session", ""),
@@ -176,6 +193,23 @@ class BranchTests(unittest.TestCase):
         receipt = replace(self.receipt, spoken="yes" + END)
         self.assertEqual(self.finish(receipt), "invalid_text")
         self.assertEqual(self.tape.tokens, self.full)
+
+    def test_reject_tokenizer_drift_before_mutating_the_sequence(self):
+        self.cache.encode = lambda text: encode(text)[:-1]
+        self.assertEqual(self.finish(), "invalid_text")
+        self.assertEqual(self.tape.tokens, self.full)
+
+    def test_a_new_owner_cannot_inherit_a_save_in_progress(self):
+        tape = TokenTape(self.req)
+        save = tape.slot.save
+
+        def transfer(data):
+            n = save(data)
+            tape.owner = replace(tape.owner, instance="new")
+            return n
+
+        tape.slot.save = transfer
+        self.assertEqual(Branch(tape.slot, encode).before_reply(self.req).status, "failed_capture")
 
     def test_fail_closed_after_invalid_load(self):
         self.tape.llama_state_seq_set_data = lambda *args: 0
