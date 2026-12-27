@@ -6,7 +6,6 @@ import queue
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache
-from pathlib import Path
 from threading import Event
 from time import perf_counter_ns
 from types import CodeType, FunctionType, SimpleNamespace
@@ -14,10 +13,12 @@ from unittest.mock import patch
 
 import numpy as np
 from decode_wake_queue import wake_on_audio
+from spoken_reasoning import git_file
 
 from inkling_duplex import live
 from inkling_duplex.engine import Settings
 
+REVISION = "08bdda1d895c1e8f2a19a619192aa4b1dd58e639"
 TARGET = "src/inkling_duplex/live.py"
 CHANGES = (
     (
@@ -40,8 +41,9 @@ CHANGES = (
 )
 
 
-def proposed(text):
-    for before, after in CHANGES:
+def proposed(text, *, inverse=False):
+    for old, new in CHANGES:
+        before, after = (new, old) if inverse else (old, new)
         if text.count(before) != 1:
             raise ValueError("Live conversation boundary changed")
         text = text.replace(before, after)
@@ -49,21 +51,20 @@ def proposed(text):
 
 
 @cache
-def candidate():
-    source = proposed(inspect.getsource(live.converse))
+def baseline():
+    source = proposed(inspect.getsource(live.converse), inverse=True)
     compiled = compile(source, "<offline audio handoff>", "exec")
     (code,) = (c for c in compiled.co_consts if isinstance(c, CodeType))
-    if code.co_name != "converse" or code.co_kwonlyargcount != 1:
+    if code.co_name != "converse" or code.co_kwonlyargcount:
         raise ValueError("Unexpected conversation function")
-    fn = FunctionType(code, vars(live), code.co_name, live.converse.__defaults__)
-    fn.__kwdefaults__ = {"audio_handoff": None}
-    return fn
+    return FunctionType(code, vars(live), code.co_name, live.converse.__defaults__)
 
 
 def diff():
-    original = Path(live.__file__).read_text()
+    original = git_file(REVISION, TARGET).decode()
     revised = proposed(original)
-    if proposed(inspect.getsource(live.converse)) not in revised:
+    installed = inspect.getsource(live.converse)
+    if proposed(installed, inverse=True) not in original or installed not in revised:
         raise ValueError("Proposed patch differs from replay")
     return "".join(
         difflib.unified_diff(original.splitlines(True), revised.splitlines(True), f"a/{TARGET}", f"b/{TARGET}")
@@ -175,7 +176,7 @@ class Session:
             self.delay = Delayed(self.ready)
             return self.delay
 
-        fn = candidate() if self.offline_candidate else live.converse
+        fn = live.converse if self.offline_candidate else baseline()
         context = vars(live) | {
             "queue": SimpleNamespace(Queue=lambda: self.delay, Empty=queue.Empty),
             "print": lambda *args, **kwargs: None,

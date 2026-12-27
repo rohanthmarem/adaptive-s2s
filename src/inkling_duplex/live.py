@@ -272,6 +272,8 @@ def converse(
     llm_url: str,
     log_path: Path | None = None,
     components: LiveComponents | None = None,
+    *,
+    audio_handoff=None,
 ) -> dict:
     if components is None:
         recognizer = Recognizer()
@@ -329,7 +331,7 @@ def converse(
     affect_start = None
     history: list[Turn] = []
     # Ready synthesized audio tuples: (reply_id, revision, audio, phrase)
-    ready_audio: queue.Queue = queue.Queue()
+    ready_audio = queue.Queue() if audio_handoff is None else audio_handoff(source)
     state_lock = threading.Lock()
     state: dict = {
         "reply": 0,
@@ -604,8 +606,10 @@ def converse(
                     now = clock()
                     events.append({"t": round(t, 3), "wall": round(now, 3), "type": event.kind, "heard": event.text})
                     if event.kind == "barge_in":
+                        spoken = player.cut() if audio_handoff is not None else None
                         invalidate("barge_in")
-                        spoken = player.cut()
+                        if spoken is None:
+                            spoken = player.cut()
                         if history and history[-1].role == "assistant":
                             history[-1] = Turn("assistant", (spoken + " —").strip() if spoken else "—")
                         schedule_prime()
@@ -707,9 +711,27 @@ def converse(
     return summary
 
 
+def wake_on_audio(source):
+    from .handoff import FrameInbox, Publications
+
+    if (
+        not isinstance(source, MicSource)
+        or hasattr(source, "streams")
+        or not isinstance(source.frames, queue.Queue)
+        or not source.frames.empty()
+    ):
+        raise ValueError("A fresh microphone source is required")
+    source.frames = FrameInbox()
+    return Publications(source.frames)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", type=Path)
+    parser.add_argument(
+        "--wake-on-audio", action=argparse.BooleanOptionalAction, default=False,
+        help="Let confirmed replies with at least 900 ms of opening audio wake the microphone loop.",
+    )
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
     parser.add_argument("--word-timing", help="Use a matching tick alignment head for emphasis scores only")
@@ -739,6 +761,8 @@ def main():
     parser.add_argument("--llm-url", default="http://127.0.0.1:8091")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
+    if args.wake_on_audio and args.file:
+        parser.error("--wake-on-audio requires microphone input")
     source = FileSource(args.file) if args.file else MicSource()
     options = json.loads(args.settings) if args.settings else {}
     if args.affect_encoder is not None:
@@ -751,7 +775,8 @@ def main():
         if (value := getattr(args, name)) is not None:
             options[name] = value
     settings = load_settings(json.dumps(options), use_prosody=True)
-    summary = converse(source, settings, args.llm_url, args.log)
+    handoff = {"audio_handoff": wake_on_audio} if args.wake_on_audio else {}
+    summary = converse(source, settings, args.llm_url, args.log, **handoff)
     print(json.dumps(summary["latency"], indent=2))
 
 
