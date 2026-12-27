@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "scope": "public_development_file_replay_only",
+  "baseline_commit": "e39d51b",
+  "encoder": "8e2e1a2c3edbdb8a0a3a69326cec470dfa954f18fe44094836fd92e4fd0172d3",
+  "clock": {
+    "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+    "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644"
+  },
+  "cohort": {
+    "source": "reply_plan",
+    "split": "val",
+    "clips": 50,
+    "speakers": 13,
+    "pairs": 30,
+    "scripts": 2,
+    "selection": "all",
+    "already_played": "1043_TSI_HAP_XX_text_only",
+    "new_test_claim": false
+  },
+  "fixed": {
+    "arm": "paired",
+    "history": "original_assistant_prompt",
+    "asr": "stream",
+    "backend": "mlx",
+    "voice": "af_heart",
+    "speed": 1,
+    "cache_key": "exact_float32_with_tail_and_recognized_words",
+    "tick": 1280,
+    "stride": 4,
+    "rate": 16000,
+    "output_rate": 24000,
+    "minimum_tick_count": 1,
+    "timeout_s": 12
+  },
+  "projection": {
+    "playback": [
+      "endpoint_float",
+      "stream_int8",
+      "replay_int8",
+      "zero",
+      "text"
+    ],
+    "primary": "stream_int8_minus_endpoint_float_mean_endpoint_to_enqueue_s",
+    "secondary": [
+      "exact_pcm",
+      "exact_transcript",
+      "no_textual_cues",
+      "utterance_slot_count",
+      "same_assistant_words",
+      "first_nonzero_audio",
+      "last_voice_to_audio",
+      "first_token",
+      "clipped_outputs",
+      "first_speech",
+      "endpoint_to_audio",
+      "asr_fallback",
+      "encoder_time",
+      "decoder_time",
+      "vocoder_time",
+      "peak_rss",
+      "bridge_cache_reuse",
+      "failures",
+      "stream_int8_minus_replay_int8",
+      "generated_token_sequence_equality"
+    ],
+    "slot_agreement": "all_50_at_same_pcm_audio_start_end_and_prompt",
+    "boot": {
+      "draws": 10000,
+      "seed": 215622,
+      "unit": "actor"
+    },
+    "blocks": [
+      [
+        "endpoint_float",
+        "stream_int8",
+        "replay_int8",
+        "zero",
+        "text"
+      ],
+      [
+        "text",
+        "zero",
+        "replay_int8",
+        "stream_int8",
+        "endpoint_float"
+      ]
+    ],
+    "group": "first_half_then_second_half_sha_ordered_by_actor",
+    "failed_capture": "keep_failure_in_mean_at_12s_never_retry_after_playback_begins",
+    "do_not_reroll": true,
+    "qualify": "one_endpoint_one_speech_no_truncation_or_barge_audible_before_end",
+    "replay_int8": "same_onnx_graph_same_tick_schedule_reencoded_on_endpoint",
+    "equality": "generated_ids_including_stop_over_all_clips_with_failures_as_mismatches",
+    "intervals": "two_sided_percentile_paired_actor_no_seed_screening",
+    "generation_timing": "no_language_response_warmup_include_first_in_block",
+    "failure_scope": "no_abstentions_removed"
+  },
+  "gate": [
+    "reuse_all_valid_streams",
+    "no_increase_in_limited_or_empty_turns",
+    "same_tokens_at_least_95pct",
+    "latency_delta_upper95_below_zero",
+    "stream_and_replay_int8_exact_tokens_every_identical_valid_input"
+  ],
+  "exposure": "development_only",
+  "live_default": false,
+  "performance_source": "paced_replay_no_microphone",
+  "study": "reply_shared_ticks"
+}
