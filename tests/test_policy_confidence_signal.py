@@ -22,7 +22,7 @@ def packet(text, weights=(0.6, 0.2, 0.1)):
 
 
 def finish(n=2):
-    return {"stop": True, "timings": {"predicted_n": n, "prompt_n": 24, "cache_n": 0}}
+    return {"stop": True, "id_slot": 0, "timings": {"predicted_n": n, "prompt_n": 24, "cache_n": 0}}
 
 
 def answer(parts, count=3):
@@ -129,7 +129,7 @@ class SignalTests(unittest.TestCase):
             self.assertNotIn("sentinel", str(failure.exception))
 
     def test_terminal_stop_sentinel_is_not_an_answer_token(self):
-        stop = {"tokens": [IDS[signal.END]], "content": ""}
+        stop = {"tokens": [IDS[signal.END]], "content": "", "id_slot": -1, "stop": False}
         result = answer([packet("one"), stop])
         self.assertEqual((result["answer"], result["content_tokens"]), ("one", 1))
         with self.assertRaises(signal.InvalidSignal):
@@ -139,7 +139,7 @@ class SignalTests(unittest.TestCase):
         part = packet("yes") | {"id_slot": -1}
         final = finish() | {"id_slot": 0}
         self.assertEqual(signal.parse([part, final], IDS, 3, 56)["answer"], "yes")
-        for slot in (-1, 1, False):
+        for slot in (-1, 1, False, None):
             with self.assertRaises(signal.InvalidSignal):
                 signal.parse([part, final | {"id_slot": slot}], IDS, 3, 56)
 

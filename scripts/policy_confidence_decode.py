@@ -3,10 +3,12 @@ import http.client
 import json
 import time
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 
 from scripts import policy_confidence_ledger as ledger
 from scripts import policy_confidence_panel as panel
+from scripts import policy_confidence_resume as recovery
 from scripts import policy_confidence_signal as signal
 
 MAX_LINE = 1 << 20
@@ -152,27 +154,16 @@ def probe(instructions, run):
     return checks
 
 
-def run(split, port):
-    requests = ledger.jobs(split)
-    if ledger.stream_path(split).exists() or ledger.RECEIPTS[split].exists():
-        raise ValueError("Refusing to replace a previous attempt")
-    design = panel.read(panel.DESIGN)
+def connect(journal, design, port, deadline):
     config = design["decoder"]
     old = panel.read(Path(design["inputs"]["anchor_source"]))["decoder"]
-    budget = config["estimated_wall_s"]
-    if split == "dev":
-        if ledger.SERVER.exists():
-            raise ValueError("Existing decoder slot")
-        start = time.time()
-    else:
-        from scripts.policy_confidence_score import calibration
-
-        calibration()
-        start = panel.read(ledger.SERVER)["started"]
-    deadline = start + budget["decoder_hard_max"]
+    warmup = not ledger.SERVER.exists()
+    start = time.time()
     client = LocalServer(port, deadline)
-    if split == "dev":
-        client.deadline = min(deadline, start + budget["decoder_warmup_included"])
+    if warmup:
+        if journal.split != "dev" or journal.rows:
+            raise ValueError("Missing decoder identity")
+        client.deadline = min(deadline, start + config["estimated_wall_s"]["decoder_warmup_included"])
     signature = handshake(client, old)
     markers = client.markers()
     if signature["markers"] != panel.digest(panel.packed(markers)):
@@ -181,7 +172,8 @@ def run(split, port):
     def generate(message, probabilities=True):
         return complete(client, message, config, markers, old["lora"], probabilities)
 
-    if split == "dev":
+    if warmup:
+        journal.reserve_probes()
         parity = probe(ledger.systems(), generate)
         client.timeout()
         panel.freeze(ledger.SERVER, {
@@ -189,10 +181,53 @@ def run(split, port):
         })
         client.deadline = deadline
     elif panel.read(ledger.SERVER)["identity"] != signature:
-        raise ValueError("Decoder configuration changed after calibration")
-    n = ledger.output(split, ledger.execute(requests, generate))
-    records = ledger.predictions(split)
-    print(split, n, "ok", sum(r["status"] == "ok" for r in records.values()), "wall_s", time.time() - start)
+        raise ValueError("Decoder configuration changed")
+
+    def ready():
+        if client.query("/health").get("status") != "ok":
+            raise recovery.Paused("Decoder unavailable before reservation")
+        client.timeout()
+
+    return ready, generate
+
+
+def run(split, port, slot_end, *, resume=False):
+    with recovery.exclusive():
+        design = panel.read(panel.DESIGN)
+        budget = design["decoder"]["estimated_wall_s"]["decoder_hard_max"]
+        if split == "test":
+            from scripts.policy_confidence_audit import verify_dev
+            from scripts.policy_confidence_score import calibration
+
+            verify_dev()
+            calibration()
+            budget -= panel.read(ledger.RECEIPTS["dev"])["active_s"]
+        elif ledger.SERVER.exists() and not resume:
+            raise ValueError("Existing decoder slot")
+        requests = ledger.jobs(split)
+        with recovery.checkpoint(split, requests, resume=resume) as journal:
+            issued = recovery.status(journal.db)["rows_reserved"]
+            if ledger.SERVER.exists():
+                journal.pin("implementation", ledger.files(split), required=bool(issued))
+            elif issued or split != "dev":
+                raise ValueError("Missing decoder identity")
+            journal.recover()
+            if len(journal.rows) < len(requests):
+                with journal.lease(slot_end, budget) as deadline:
+                    ready, generate = connect(journal, design, port, deadline)
+                    journal.pin("implementation", ledger.files(split))
+                    journal.dispatch(ready, generate)
+            receipt = journal.finish()
+        records = ledger.predictions(split)
+        print(split, receipt["n"], "ok", sum(r["status"] == "ok" for r in records.values()),
+              "active_s", receipt["active_s"], receipt["progress"])
+
+
+def cutoff(value):
+    end = datetime.fromisoformat(value)
+    if end.tzinfo is None:
+        raise ValueError("Decoder slot end must include timezone")
+    return end.timestamp()
 
 
 if __name__ == "__main__":
@@ -200,5 +235,7 @@ if __name__ == "__main__":
     parser.add_argument("split", choices=panel.SPLITS)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--released", action="store_true", required=True)
+    parser.add_argument("--slot-end", type=cutoff, required=True)
+    parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    run(args.split, args.port)
+    run(args.split, args.port, args.slot_end, resume=args.resume)

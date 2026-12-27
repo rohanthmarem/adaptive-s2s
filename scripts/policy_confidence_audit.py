@@ -10,7 +10,7 @@ from scripts import policy_confidence_ledger as ledger
 from scripts import policy_confidence_panel as panel
 
 
-DEV_CHECK = panel.ROOT / "dev_validation.json"
+DEV_CHECK = ledger.DEV_CHECK
 TIMINGS = panel.ROOT / "timing.json"
 
 
@@ -95,7 +95,8 @@ def validate_dev():
     clips = panel.manifest()
     dev = [r for r in clips if r["split"] == "dev"]
     selected = {r["row"]: r["key"] for r in dev}
-    if len(selected) != 60 or len(dev) != 60 or any(
+    expected = panel.read(panel.DESIGN)["selection"]["dev"]
+    if len(selected) != expected or len(dev) != expected or any(
         r["row"] in selected for r in clips if r["split"] == "test"
     ):
         raise ValueError("Calibration split mismatch")
@@ -128,13 +129,29 @@ def validate_dev():
     }
 
 
+def verify_dev():
+    check = panel.read(DEV_CHECK)
+    panel.checked(ledger.CALIBRATION, check["calibration"])
+    panel.checked(Path(__file__), check["script"])
+    panel.checked(ledger.RECEIPTS["dev"], check["dev"])
+    n = panel.read(panel.DESIGN)["selection"]["dev"]
+    if (
+        check["agreement"] is not True or check["questions"] != n or check["predictions"] != 2 * n
+        or panel.read(ledger.RECEIPTS["dev"])["n"] != 2 * n
+        or panel.read(ledger.CALIBRATION)["rule"]["n"] != n
+    ):
+        raise ValueError("Incomplete independent calibration check")
+
+
 def timings(rows):
     attempts = [r for r in rows if r["status"] != "asr_failure"]
-    samples = sorted(r["seconds"] for r in attempts)
+    samples = sorted(r["seconds"] for r in attempts if r["seconds"] is not None)
+    if any(r["seconds"] is None and r["status"] != "decoder_failure" for r in attempts):
+        raise ValueError("Missing wall timing")
     if any(not math.isfinite(t) or t < 0 for t in samples):
         raise ValueError("Invalid wall timing")
     return {
-        "n": len(rows), "attempted": len(samples),
+        "n": len(rows), "attempted": len(attempts), "untimed": len(attempts) - len(samples),
         "statuses": dict(Counter(r["status"] for r in rows)),
         "sum_s": math.fsum(samples),
         "median_s": statistics.median(samples) if samples else None,
@@ -174,15 +191,15 @@ def main():
     if args.stage == "capture":
         print(capture_counts())
     elif args.stage == "dev":
-        if not args.release_dev or ledger.stream_path("test").exists() or ledger.DECISIONS.exists():
+        if (
+            not args.release_dev or ledger.stream_path("test").exists()
+            or ledger.checkpoint_path("test").exists() or ledger.DECISIONS.exists()
+        ):
             raise ValueError("Expected a development-only release before held prediction")
         panel.freeze(DEV_CHECK, validate_dev())
         print("dev validation", panel.read(DEV_CHECK))
     else:
-        check = panel.read(DEV_CHECK)
-        panel.checked(ledger.CALIBRATION, check["calibration"])
-        panel.checked(Path(__file__), check["script"])
-        panel.checked(ledger.RECEIPTS["dev"], check["dev"])
+        verify_dev()
         panel.freeze(TIMINGS, latency())
         print("timing", panel.fingerprint(TIMINGS))
 

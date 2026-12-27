@@ -83,7 +83,7 @@ def dev_rule():
 
 
 def development():
-    if ledger.stream_path("test").exists():
+    if ledger.stream_path("test").exists() or ledger.checkpoint_path("test").exists():
         raise ValueError("Calibration closed")
     data = {
         "dev": panel.fingerprint(ledger.RECEIPTS["dev"]),

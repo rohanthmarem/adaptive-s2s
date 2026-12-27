@@ -150,7 +150,7 @@ def parse(chunks, markers, count, limit):
             or any(packet.get(k) for k in ("reasoning_content", "reasoning", "analysis", "truncated"))
         ):
             raise InvalidSignal("unsafe_stream")
-        slot = packet.get("id_slot", 0)
+        slot = packet.get("id_slot")
         if type(slot) is not int or (slot != 0 and not (slot == -1 and packet.get("stop") is False)):
             raise InvalidSignal("unexpected_slot")
         chunk = packet.get("content", "")

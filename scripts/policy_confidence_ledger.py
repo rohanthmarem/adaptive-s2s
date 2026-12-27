@@ -1,4 +1,5 @@
 import json
+import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,8 +8,10 @@ from scripts import policy_confidence_panel as panel
 from scripts.policy_confidence_signal import ARMS, HIDDEN, prompt
 
 CALIBRATION = panel.ROOT / "calibration.json"
+DEV_CHECK = panel.ROOT / "dev_validation.json"
 DECISIONS = panel.ROOT / "decisions.json"
 SERVER = panel.ROOT / "server.json"
+RESTART = panel.ROOT / "resumption.json"
 RECEIPTS = {
     "capture": panel.ROOT / "capture.json",
     "dev": panel.ROOT / "dev_predictions.json",
@@ -32,8 +35,12 @@ def files(stage):
     deps.extend(Path("scripts").glob("policy_confidence_*.py"))
     if stage != "capture":
         deps.extend((RECEIPTS["capture"], SERVER))
+        if RESTART.exists():
+            deps.append(RESTART)
     if stage == "test":
         deps.extend((RECEIPTS["dev"], CALIBRATION))
+        if DEV_CHECK.exists():
+            deps.append(DEV_CHECK)
     return lock(sorted(deps))
 
 
@@ -41,12 +48,24 @@ def stream_path(stage):
     return panel.LOCAL / f"{stage}.jsonl"
 
 
+def checkpoint_path(stage):
+    if stage not in panel.SPLITS:
+        raise ValueError("Unknown prediction stage")
+    return panel.LOCAL / f"{stage}.sqlite3"
+
+
 def read_rows(stage):
     receipt = panel.read(RECEIPTS[stage])
     path = stream_path(stage)
     panel.checked(path, receipt["sha256"])
-    if receipt["implementation"] != files(stage):
-        raise ValueError("Changed study implementation")
+    observed = files(stage)
+    if receipt["implementation"] != observed:
+        if stage != "capture" or not RESTART.exists():
+            raise ValueError("Changed study implementation")
+        update = panel.read(RESTART)
+        panel.checked(RECEIPTS["capture"], update["capture_receipt"])
+        if update["implementation"] != observed:
+            raise ValueError("Changed resumption implementation")
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     if len(rows) != receipt["n"]:
         raise ValueError("Missing study record")
@@ -132,14 +151,25 @@ def validate_outputs(requests, records):
         if set(item) != OUTPUT_FIELDS or any(item[k] != v for k, v in job.identity().items()):
             raise ValueError("Invalid or unpaired model output")
         ok = item["status"] == "ok"
+        duration = item["seconds"]
+        valid_signal = (
+            type(item["first"]) in (float, int) and 0 <= item["first"] <= 1
+            and type(item["minimum"]) in (float, int) and math.isfinite(item["minimum"]) and item["minimum"] <= 0
+        )
+        counts = (item["content_tokens"], item["output_tokens"], item["prompt_tokens"])
         if (
             item["status"] not in ("ok", "asr_failure", "invalid_signal", "decoder_failure")
             or (not job.body) != (item["status"] == "asr_failure")
             or not isinstance(item["answer"], str)
             or HIDDEN.search(item["answer"])
             or ok != bool(item["answer"].strip())
-            or (ok and not 0 < item["content_tokens"] <= item["output_tokens"])
-            or (ok and not item["prompt_tokens"])
+            or any(type(n) is not int or n < 0 for n in counts)
+            or (ok and (not valid_signal or not 0 < counts[0] <= counts[1] or not counts[2]))
+            or (not ok and (any(counts) or item["first"] is not None or item["minimum"] is not None))
+            or (duration is None and item["status"] != "decoder_failure")
+            or (duration is not None and (
+                type(duration) not in (int, float) or not math.isfinite(duration) or duration < 0
+            ))
         ):
             raise ValueError("Malformed completion")
         key = job.arm, job.key
@@ -153,21 +183,26 @@ def predictions(split):
     return validate_outputs(jobs(split), read_rows(split))
 
 
+def empty_result(request, status):
+    return request.identity() | dict(
+        answer="", first=None, minimum=None, content_tokens=0, prompt_tokens=0,
+        output_tokens=0, status=status, seconds=None,
+    )
+
+
 def execute(requests, complete):
     from scripts.policy_confidence_signal import InvalidSignal
 
     for request in requests:
         start = time.monotonic()
-        values = dict(answer="", first=None, minimum=None, content_tokens=0, prompt_tokens=0, output_tokens=0)
-        status = "asr_failure"
+        result = empty_result(request, "asr_failure")
         if request.body:
             try:
-                values = complete(request.body)
-                status = "ok"
+                result = request.identity() | complete(request.body) | {"status": "ok"}
             except InvalidSignal:
-                status = "invalid_signal"
+                result = empty_result(request, "invalid_signal")
             except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-                status = "decoder_failure"
-        result = request.identity() | values | {"status": status, "seconds": time.monotonic() - start}
+                result = empty_result(request, "decoder_failure")
+        result["seconds"] = time.monotonic() - start
         validate_outputs([request], [result])
         yield result
