@@ -120,8 +120,10 @@ function render(i, metric) {
   const format = x => duration || small ? x.toFixed(decimals) + suffix : (100*x).toFixed(2) + (unit === 'pp' ? ' pp' : '%')
   const change = x => small || duration ? format(x) : (100*x).toFixed(2)+' pp'
   const scale = visible.flatMap(r => [r.values[metric], ...(r.intervals[metric] || [])])
-  const min = Math.max(['pp','correlation','cosine'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
-  const max = Math.min(duration ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
+  const magnitude = Math.max(...scale.map(Math.abs))
+  const radius = unit === 'pp' ? [.01,.02,.04,.06,.10].find(bound => magnitude <= .96 * bound) : undefined
+  const min = radius ? -radius : Math.max(['pp','correlation','cosine'].includes(unit) ? -1 : 0, Math.floor((Math.min(...scale)-.02)*10)/10)
+  const max = radius ?? Math.min(duration ? Infinity : 1, Math.ceil((Math.max(...scale)+.02)*10)/10)
   const pos = x => 100 * (x-min)/(max-min)
   const chart = byId('chart')
   const referenceId = panels[i].baseline || (['clip','speaker','repeat'].includes(id) ? 'emotion2vec_base' : 'v5')
