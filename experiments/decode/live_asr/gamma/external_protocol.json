@@ -1,0 +1,45 @@
+{
+  "scope": "independent_transfer_only_after_AMI_confirmation_pass_no_selection_or_tuning_on_this_panel",
+  "corpus": {
+    "name": "HCRC Map Task v2.2",
+    "credit": ["Human Communication Research Centre","University of Edinburgh","University of Glasgow","Jean Carletta","Amy Isard","Colin Matheson"],
+    "source": "https://groups.inf.ed.ac.uk/maptask/maptasknxt.html",
+    "timed_units": "https://groups.inf.ed.ac.uk/maptask/file-structure.html",
+    "citation": "https://doi.org/10.1177/002383099103400404",
+    "annotations": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "signals": "https://creativecommons.org/licenses/by/4.0/",
+    "modifications": ["select_lexical_intervals","extract_speaker_channel","resample_HQ_soxr_to_16k","normalize_text","aggregate_metrics"],
+    "measurement": "published_XML_timed_units_not_a_claim_of_manually_verified_subphoneme_precision",
+    "unknown": "ASR_pretraining_exposure_unknown"
+  },
+  "data": {
+    "split_pin": "1c38ecc2005db064b4dddad768e50590ff6c216b0a9cff8e79751c1306432501",
+    "allowed": ["train","dev"],
+    "quads": [1,2,4,5,6,8],
+    "forbidden_quads": [3,7],
+    "inputs": ["public_corpus_and_participant_metadata_for_exclusion","allowed_timed_units_only","allowed_dialogue_mix_WAV","allowed_channel_integrity_receipts"],
+    "never_open": ["test_audio","test_transcripts","move_labels","Qwen_labels_or_predictions"],
+    "exclude": ["incomplete_WAV","opposite_speaker_lexical_overlap","invalid_word_timings","multiword_or_partial_units","channel_margin_below_6dB_or_agreement_below_0.80"],
+    "speaker_check": "all_ids_and_casefolded_name_age_gender_birthplace_tuples_separated_from_held_quads",
+    "leakage_check": "source_sha256_and_resampled_clip_pcm_float32_against_gamma20_and_gamma232_indices",
+    "grouping": "same_maximal_lexical_320ms_gap_and_160ms_padding_rule_as_AMI_ignore_silences_and_nonlexical_noises",
+    "grid": "nearest_0.25ms_at_native_and_input_rates",
+    "main": "16_per_quad_4_to_10s_at_least_4_words",
+    "priority": ["contains_primary_filler","contains_local_filler","6s_or_longer","fewer_prior_turns_same_speaker","fewer_prior_turns_same_dialogue","seeded_SHA256"],
+    "brief": "one_seeded_0.5_to_2.5s_1_to_3_word_response_per_speaker",
+    "primary_fillers": ["uh","um","er","erm"],
+    "local_fillers": ["eh","ehm","em"],
+    "uncertainty": "merge_quads_2_and_4_shared_demographic_tuple_N5_whole_clusters_exact_two_sided_sign_flip_minimum_0.0625",
+    "upper_limit": "not_an_independent_project_test_set"
+  },
+  "design": {
+    "parent": "protocol.json",
+    "controls": ["live","default"],
+    "candidate": "one_winner_locked_on_AMI_development_confirmed_on_AMI_before_this_stage",
+    "order": "same_two_reversed_blocks_as_AMI_confirmation",
+    "timing": "every_streamed_clip_real_wall_paced_charge_residual_penalty_latency_from_last_submitted_sample_and_from_last_lexical_end",
+    "target": "same_raw_quality_and_speed_comparisons_as_AMI_including_failures_actual_transcripts_no_filler_collapsing",
+    "coverage": "word_intervals_with_both_edges_within_80ms_among_all_references_and_among_unambiguously_matched_words",
+    "supplement": "exact_separate_local_filler_recall_not_in_selection"
+  }
+}
