@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "registered_utc": "2026-12-27T06:02:29Z",
+  "status": "fitting_support_only_before_fitting_calibration_or_held_response_access",
+  "research_question": "does_terminal_question_prosody_improve_choice_between_evaluation_and_information_given_words_and_timing",
+  "data": {
+    "corpus": "AMI Meeting Corpus public manual 1.6.2 scenario role play, English Mix-Headset, CC BY",
+    "sources": [
+      "https://groups.inf.ed.ac.uk/ami/corpus/overview.shtml",
+      "https://groups.inf.ed.ac.uk/ami/corpus/annotation.shtml",
+      "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+      "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf#page=18",
+      "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf#page=24",
+      "https://arxiv.org/abs/cs/0006024"
+    ],
+    "local_only": true,
+    "manual_sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d",
+    "manifest_sha256": "1549b88fbd7beeee0823697076b3a92aaa1f2bb9d10697569847ba3b0e6258c1",
+    "membership_sha256": "8e56df02a8b699bef079a22a34675af64e48eb4713dce7641ca06cb9a9415275",
+    "extraction": "scripts/prepare_ami_scenario.py",
+    "mirror": "ggfox00000/dia-AMICorpus-all@a249db53de253a3a0a864c93a51d613159dfec7c",
+    "frontend": "src/adaptive_s2s/causal_prosody.py",
+    "artifact_export": "aggregate_only"
+  },
+  "split": {
+    "membership": "experiments/reasoning/reasoning_floor_time_inventory.json",
+    "fit": "fit_9_teams_36_meetings_scenario_train",
+    "calibration": "calibrate_3_teams_12_meetings_scenario_train",
+    "held": "10_complete_teams_40_scenario_validation_and_test_meetings",
+    "purge_training": "all_prior_evaluation_groups_including_two_extra_train_teams_and_eleven_floor_time_scenario_teams",
+    "held_exposure": "reused_recordings_for_other_tasks_new_question_then_linked_assessment_vs_information_target",
+    "speaker_disjoint": true,
+    "old_target": "experiments/policy/policy_check_response_protocol.json",
+    "exclude_after_lock": "all_earlier_source_act_ids_and_all_response_targets_linked_from_those_sources_before_scoring_this_endpoint",
+    "ids_only": "out/policy/checks/frozen/scene_function.jsonl",
+    "ids_file_sha256": "876b4ec388b9500ff509fab281f3f098f90eca1f1a520a7f8ec5d58ee3153f7b",
+    "no_source_or_response_ids_in_features": true
+  },
+  "audit": {
+    "training_only": true,
+    "initial_entire_question_no_overlap": {
+      "questions": {
+        "admitted": 597,
+        "discontinuous": 147,
+        "duration": 232,
+        "empty": 2,
+        "offered": 2286,
+        "overlap": 1307,
+        "short_recording": 1
+      },
+      "observed": {
+        "assess": 81,
+        "backchannel": 6,
+        "elicit": 12,
+        "inform": 119,
+        "other": 14,
+        "proposal": 15,
+        "self": 279,
+        "silence": 19,
+        "stall_fragment": 47,
+        "tie": 4,
+        "unaligned": 1
+      },
+      "linked": {
+        "assess": 67,
+        "elicit": 2,
+        "inform": 92,
+        "other": 7,
+        "proposal": 8
+      }
+    },
+    "terminal_window_only": {
+      "eligible_by_team": {
+        "team_01": {
+          "assess": 7,
+          "inform": 10
+        },
+        "team_05": {
+          "assess": 9,
+          "inform": 13
+        },
+        "team_08": {
+          "assess": 10,
+          "inform": 15
+        },
+        "team_10": {
+          "assess": 7,
+          "inform": 9
+        },
+        "team_20": {
+          "assess": 13,
+          "inform": 8
+        },
+        "team_25": {
+          "assess": 6,
+          "inform": 6
+        },
+        "team_27": {
+          "assess": 13,
+          "inform": 11
+        },
+        "team_28": {
+          "assess": 14,
+          "inform": 37
+        },
+        "team_31": {
+          "assess": 14,
+          "inform": 13
+        }
+      },
+      "linked": {
+        "assess": 100,
+        "elicit": 3,
+        "inform": 135,
+        "other": 8,
+        "proposal": 14
+      },
+      "observed": {
+        "assess": 124,
+        "backchannel": 8,
+        "elicit": 18,
+        "inform": 167,
+        "other": 23,
+        "proposal": 24,
+        "self": 411,
+        "silence": 22,
+        "stall_fragment": 66,
+        "tie": 9,
+        "unaligned": 3
+      },
+      "questions": {
+        "admitted": 875,
+        "discontinuous": 147,
+        "duration": 232,
+        "empty": 2,
+        "offered": 2286,
+        "overlap": 1029,
+        "short_recording": 1
+      },
+      "source_auxiliary": {
+        "5": 333,
+        "11": 202
+      },
+      "under_100ms": {
+        "assess": 9,
+        "backchannel": 1,
+        "elicit": 2,
+        "inform": 17,
+        "other": 1,
+        "proposal": 1,
+        "stall_fragment": 4
+      }
+    },
+    "used": {
+      "inform": 122,
+      "assess": 93
+    },
+    "candidate_change": "avoid_excluding_discussions_with_earlier_overlap_outside_fixed_local_signal",
+    "rare_outcomes": "immediate_backchannels_and_elicitation_too_sparse_for_intended_contrast_and_backchannels_not_required_by_AMI_to_be_linked"
+  },
+  "unit": {
+    "candidate": "every_question_mark_in_a_participant_word_stream_after_previous_full_stop_question_mark_hyphen_or_exclamation",
+    "bounds": "valid_monotone_word_onsets_240_to_8000ms_max_1000ms_gap_at_least_4s_recording_remaining",
+    "decision_clock": "last_lexical_word_offset_by_manual_transcript_no_future_audio_or_diarized_gap",
+    "window": "last_at_most_800ms_of_question_no_other_annotated_word_or_vocal_overlap_complete_40ms_frames_striding_20ms_ending_at_least_80ms_before_offset",
+    "history": "preceding_12_seconds_of_completed_words",
+    "observed": "very_next_lexical_onset_in_meeting_including_same_speaker_restarts_and_stalls_no_skipping",
+    "link": "different_speaker_unique_channel_first_lexeme_of_exact_target_act_and_last_lexeme_of_exact_question_act_manually_linked",
+    "response_delay_ms_inclusive": [
+      100,
+      4000
+    ],
+    "routes": {
+      "0": "linked_ami_da_4_inform",
+      "1": "linked_ami_da_9_assess",
+      "other": "defer_including_no_link_and_self_continuation"
+    },
+    "forbidden_inputs": [
+      "current_or_future_act",
+      "punctuation_as_feature",
+      "link",
+      "speaker_id",
+      "team",
+      "site",
+      "future_time_or_lexeme",
+      "future_question",
+      "ground_truth_emotion"
+    ],
+    "assumptions": [
+      "manual_question_trigger_and_transcript",
+      "annotated_word_timing_and_diarization",
+      "mixed_channel",
+      "competing_speakers_outside_terminal_window_possible"
+    ]
+  },
+  "model": {
+    "two_binary_heads": [
+      "direct_linked_4_or_9_gate_all_questions",
+      "assess_given_linked_4_or_9_route"
+    ],
+    "learner": "L2_logistic_unpenalized_intercept",
+    "inverse_penalties": [
+      0.03,
+      0.3,
+      3
+    ],
+    "selection": "per_head_minimum_calibration_equal_team_Brier_smaller_C_on_ties_from_semantic_words_timing_only_shared_with_all_feature_arms",
+    "normalization": "fit_only_binary_vocabulary_min_document_frequency_2_top_1200_dense_numeric_standardized_clip_4",
+    "auxiliary": "one_half_weight_additional_conditional_training_observation_for_exact_source_5_inform_or_11_assess_never_a_feature_or_held_target",
+    "arms": {
+      "prior": "fit_empirical_route_and_gate",
+      "words": "question_surface_unigrams_bigrams_position_and_question_form",
+      "direct": "words_plus_history_repetition_speaker_turn_counts_duration_gaps_word_rate_last_word_duration",
+      "semantic": "direct_plus_source_supervision",
+      "cheap": "semantic_plus_current_energy_and_voicing",
+      "lag": "cheap_plus_preceding_nonoverlapping_same_meeting_same_speaker_question_prosody_mean_if_missing",
+      "current": "cheap_plus_terminal_pitch_slope_loudness_and_voice_quality_contours",
+      "no_aux": "current_features_with_direct_supervision_only",
+      "shuffle": "frozen_current_head_64_same_speaker_derangements_of_extra_contour_features_near_word_count_and_duration_no_labels_singletons_fixed_counterfactual_only"
+    },
+    "shuffle_seed": 71295,
+    "decision": "stage_higher_probability_branch_when_gate_times_route_confidence_meets_arm_calibration_80th_percentile_else_defer"
+  },
+  "analysis": {
+    "primary": "equal_team_mean_conditional_Brier_semantic_minus_current_only_novel_linked_4_or_9",
+    "minimum_support": "at_least_25_of_each_class_and_at_least_6_teams_with_both",
+    "secondary": [
+      "conditional_accuracy_and_log_loss",
+      "auxiliary_gain_over_direct",
+      "all_novel_questions_three_way_Brier_and_staged_correct_wrong_abstain",
+      "shuffled_mean_per_draw_loss_not_loss_of_mean",
+      "per_split_and_teams",
+      "later_200ms_or_more_linked_only",
+      "novel_literal_question_text_vs_fit_and_calibrate",
+      "warm_policy_latency_excludes_frontend_transcription_and_playback"
+    ],
+    "uncertainty": "paired_equal_team_means_enumerate_all_one_sided_sign_flips_under_exchangeability_and_10000_paired_team_bootstrap_percentiles_seed_8890",
+    "upgrade_requires": [
+      "minimum_support",
+      "positive_primary_with_sign_flip_p_at_most_0.05",
+      "positive_against_cheap_lag_and_mean_shuffle",
+      "positive_all_question_three_way_gain_against_semantic"
+    ],
+    "scope": [
+      "descriptive_secondary_comparisons",
+      "observed_human_response_class_only",
+      "no_preference_or_causal_claim",
+      "no_approval_or_emotion_inference",
+      "no_production_change",
+      "no_ASR_or_generation_or_latency_end_to_end_claim"
+    ]
+  },
+  "lock": {
+    "order": [
+      "commit_protocol",
+      "commit_code_and_tests",
+      "guarded_test",
+      "guarded_fit_calibrate_predict_all_held_without_dialogueActs",
+      "commit_hashes_of_inputs_models_and_predictions",
+      "guarded_join",
+      "verify_independent_join_and_frozen_replay"
+    ],
+    "runtime": {
+      "single_thread": true,
+      "local_CPU_only": true,
+      "max_mib": 320,
+      "supervisor_stop_mib": 290,
+      "min_available_gib": 7,
+      "min_swap_free_mib": 900,
+      "stable_s": 5,
+      "abort_swap_growth_mib": 8,
+      "max_kernel_pressure": 2
+    },
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python scripts/reasoning_uptake_run.py"
+  }
+}
