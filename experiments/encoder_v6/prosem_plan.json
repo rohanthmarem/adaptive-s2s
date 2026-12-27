@@ -1,0 +1,228 @@
+{
+  "dataset": {
+    "name": "ProSem",
+    "citation": "Cho, Cho, Kang & Kim (ICPhS 2019), Prosody-semantics interface in Seoul Korean",
+    "source": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "text": "https://drive.google.com/uc?export=download&id=1KQO4PiUuPztSgZiuAZKilawLPMMBpV32",
+    "text_sha": "c462eadb2d6a1002f8ce73db2eb3a40140105ad3352945461122928b9d5b232c",
+    "archive": "https://www.dropbox.com/s/3tm6ylu21jpmnj8/ProSem_KOR_speech.zip?dl=1",
+    "archive_bytes": 952353005,
+    "last_1048576_sha": "8ef1fe8dc1eb0a9d802b3936350856017c5a2664fc69875a4c494298551e80ed",
+    "reference": "https://aclanthology.org/2024.findings-eacl.46/",
+    "actors": 2,
+    "spoken_style": "scripted",
+    "target_source": "intended_act",
+    "total_audio": 7104,
+    "phrases": 1292,
+    "group_by": "Korean_predicate_remove_whitespace",
+    "split_order": "SHA256(v6-prosem:+predicate)",
+    "labels": [
+      "s",
+      "yn",
+      "wh",
+      "rq",
+      "c",
+      "r",
+      "rc"
+    ],
+    "speakers": [
+      "FEMALE",
+      "MALE"
+    ],
+    "selection": "independent_within_source_speaker",
+    "test": "other_speaker_disjoint_predicates",
+    "pairs": "every_unordered_pair_per_exact_text_per_speaker",
+    "splits": {
+      "train": {
+        "predicates": 90,
+        "phrases": 675,
+        "rows": 1835,
+        "pairs": 1717,
+        "wh_yn": 343,
+        "ids_sha": "522299ccdf95da017fe2cbfb6cf99d4347e4938548484770a6570437882a2619"
+      },
+      "dev": {
+        "predicates": 20,
+        "phrases": 161,
+        "rows": 441,
+        "pairs": 418,
+        "wh_yn": 91,
+        "ids_sha": "354de444486e37fc71e685568d06089a8ae0ac8ff5c9c7bff2775445b5525c2f"
+      },
+      "test": {
+        "predicates": 39,
+        "phrases": 456,
+        "rows": 1276,
+        "pairs": 1264,
+        "wh_yn": 241,
+        "ids_sha": "5917ed3d4d941f95db9d56270cbf4722eaf6d0fe8e6e34130c797f7d07768bec"
+      }
+    }
+  },
+  "audio": {
+    "rate": 16000,
+    "mono": true,
+    "sample_tail": "zero_pad_to_complete_80ms_tick",
+    "channels": 42,
+    "frame_ms": 20,
+    "slots": 8,
+    "pool": "equal_duration_fractional_overlap_at_end",
+    "time_normalized": true,
+    "features": "no_whole_target_speaker_statistics",
+    "models": [
+      "v5",
+      "small",
+      "large",
+      "joint",
+      "continued",
+      "wide"
+    ],
+    "mapping": "experiments/encoder_v6/detroit_plan.json",
+    "controls": [
+      "contour",
+      "frames",
+      "gain_silence"
+    ],
+    "other_controls": [
+      "selected",
+      "duration",
+      "no_pitch",
+      "initial",
+      "final",
+      "pitch"
+    ],
+    "hybrid": "small_contour"
+  },
+  "pq": {
+    "model": "small",
+    "blocks": 8,
+    "centers": 128,
+    "iterations": 25,
+    "seed": 839,
+    "train": "source_train_slots_only",
+    "unit": "one_uint8_per_block",
+    "method": "permuted_channel_groups_standardized_lloyd"
+  },
+  "probe": {
+    "architecture": "conv1d_128x2_mean_max_last_first",
+    "seeds": [
+      19,
+      31,
+      53
+    ],
+    "epochs": 30,
+    "lr": 0.001,
+    "batch": 64,
+    "weight_decay": 0.01,
+    "dropout": 0.2,
+    "criterion": "inverse_sqrt_frequency_cross_entropy",
+    "selection": "epoch_per_source_per_arm_by_ensemble_dev_macro_f1_then_order_then_earliest",
+    "decision": "argmax_ensemble_mean_logits",
+    "primary": [
+      "small",
+      "v5"
+    ],
+    "scaling": [
+      "wide",
+      "continued"
+    ]
+  },
+  "qwen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "choices": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38
+    ],
+    "prompt": "Classify the Korean utterance. A statement, B yes/no question, C wh-question, D rhetorical question, E command, F request, G rhetorical command. Answer with one letter.",
+    "transfer": [
+      "What does this Korean speaker want in reply? A a specific detail, B yes or no. Answer A or B.",
+      "What does this Korean speaker want in reply? A yes or no, B a specific detail. Answer A or B."
+    ],
+    "inputs": [
+      "same_Korean_text",
+      "eight_audio_slots"
+    ],
+    "arms": [
+      "small",
+      "pq",
+      "contour"
+    ],
+    "controls": [
+      "text",
+      "zero",
+      "untrained",
+      "same_text_exchange",
+      "reverse_slots"
+    ],
+    "freeze": "whole_language_model_and_encoder",
+    "projector_hidden": 256,
+    "epochs": 4,
+    "seed": 17,
+    "batch": 32,
+    "lr": 0.00025,
+    "weight_decay": 0.01,
+    "criterion": "inverse_sqrt_frequency_choice_cross_entropy",
+    "selection": "epoch_per_source_and_arm_by_dev_macro_f1_then_order_then_earliest",
+    "primary": "small",
+    "unseen_prompt": "both_orders_wh_yn_only",
+    "decision": "argmax_7_report_greedy_separately"
+  },
+  "metrics": {
+    "primary": "both_top1_correct_over_all_2528_same_text_pairs_no_forced_choice",
+    "primary_lm": "qwen_small_vs_identical_text_exchanged",
+    "scaling": "wide_vs_continued_probe",
+    "controls": "all_arms_same_input_order",
+    "interval": "paired_resample_39_predicates_together_both_speakers_percentile_95",
+    "comparisons": "pointwise_unadjusted",
+    "replicates": 10000,
+    "seed": 93101,
+    "secondary": [
+      "pair_logit_order_half_ties",
+      "pair_conditional_both_correct_strict",
+      "equal_phrase_order",
+      "all_readings_right",
+      "top1",
+      "macro_f1",
+      "wh_yn",
+      "speaker",
+      "duration_within_one_tick",
+      "native_first_token",
+      "reversed_choice_transfer"
+    ],
+    "conditional": "two_recorded_readers_only",
+    "caveats": [
+      "acted",
+      "intent_labels_not_human_reply_ratings",
+      "same_recording_protocol",
+      "held_distribution_known_from_metadata",
+      "pretrained_model_overlap_unknown",
+      "endpoint_pooling_only",
+      "not_translation"
+    ]
+  },
+  "seals": [
+    "prosem_plan",
+    "prosem_audio",
+    "prosem_dev",
+    "prosem_predictions",
+    "prosem_test",
+    "prosem_qwen_inputs",
+    "prosem_qwen_predictions",
+    "prosem_qwen_test"
+  ]
+}
