@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "source": {
+    "title": "Emozionalmente: A Crowdsourced Corpus of Simulated Emotional Speech in Italian",
+    "creator": "Fabio Catania et al.",
+    "url": "https://zenodo.org/records/12616095",
+    "license": "CC BY 4.0",
+    "hash": "6a1fed885668374e2802ae4cfd27c6cdf1db652b8856c6e91e74fe61add3d2b9",
+    "bytes": 558910248
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/2610.26446",
+    "paper_id": "Giordano et al. 2026",
+    "table": "IV",
+    "UAR": {
+      "expressed": [
+        "XLS-R Dense 13",
+        0.825,
+        0.009
+      ],
+      "plurality": [
+        "XLS-R Dense 15",
+        0.746,
+        0.006
+      ],
+      "distribution": [
+        "WavLM Dense 10",
+        0.749,
+        0.004
+      ]
+    },
+    "winner": "mean_test_uar_over_grid",
+    "matched_protocol": false,
+    "speaker_split": [
+      4142,
+      1380,
+      1380
+    ]
+  },
+  "partition": {
+    "scheme": "publisher_split",
+    "train": [
+      4366,
+      274
+    ],
+    "dev": [
+      1202,
+      69
+    ],
+    "test": [
+      1334,
+      88
+    ],
+    "actors": 431,
+    "templates": 18,
+    "sentences_overlap": true,
+    "recordings": 6902,
+    "judgements_per_clip": 5,
+    "raters": 829
+  },
+  "classes": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "neutrality",
+    "sadness",
+    "surprise"
+  ],
+  "tie": "first_max_in_class_order",
+  "policy": {
+    "exclude_clips": false,
+    "filter_by_quality": false,
+    "calm": "pool_probability_into_neutrality",
+    "surprise": "separate_class",
+    "expressed_logit_source": "actor",
+    "listener_logit_source": "development_calibrated",
+    "samplerate": 16000,
+    "discard_partial_ticks": false,
+    "last_tick": "zero_pad_pcm_to_multiple_of_1280",
+    "audio_only": true,
+    "v5": "causal_student_affect_single_head",
+    "gradient_on_test": false
+  },
+  "zero_shot": {
+    "test": "full_archive_then_publisher_holdout",
+    "receipt_before_labels": "per_stage_all_arms",
+    "stages": {
+      "initial": [
+        "v5",
+        "guided_medium232_29",
+        "guided_medium232",
+        "joint"
+      ],
+      "capacity": [
+        "continued",
+        "wide"
+      ],
+      "adaptation": [
+        "guided_medium232",
+        "joint",
+        "continued",
+        "wide"
+      ]
+    },
+    "contrasts": {
+      "initial": [
+        [
+          "guided_medium232_29",
+          "v5"
+        ],
+        [
+          "guided_medium232",
+          "guided_medium232_29"
+        ],
+        [
+          "joint",
+          "guided_medium232"
+        ]
+      ],
+      "capacity": [
+        [
+          "wide",
+          "continued"
+        ],
+        [
+          "wide",
+          "guided_medium232_29"
+        ],
+        [
+          "continued",
+          "joint"
+        ]
+      ],
+      "adaptation": [
+        "all_minus_readout_same_seed",
+        "all_minus_frozen",
+        "wide_all_minus_continued_all"
+      ]
+    },
+    "primary": "cross_entropy_listener_distribution",
+    "secondary": [
+      "accuracy_expressed",
+      "uar_expressed",
+      "plurality_accuracy",
+      "uar_plurality",
+      "tied_plurality_coverage",
+      "expected_agreement",
+      "Brier",
+      "consensus",
+      "intended_perceived_disagreement",
+      "confusion",
+      "uniform",
+      "quality_counts"
+    ]
+  },
+  "supervised": {
+    "test": "publisher_test",
+    "models": [
+      "rms_duration",
+      "causal42",
+      "v5",
+      "guided_medium232_29",
+      "joint",
+      "continued",
+      "wide"
+    ],
+    "readout": "dense_framewise_two_1x1x256_relu_then_masked_mean_then_7_logits",
+    "feature_norm": "training_frame_population",
+    "labels": [
+      "expressed",
+      "plurality",
+      "distribution"
+    ],
+    "seeds": [
+      426,
+      427,
+      428,
+      429,
+      430
+    ],
+    "batch_size": 64,
+    "adam_lr": 0.001,
+    "epochs": 30,
+    "select": "max_dev_accuracy_hard_min_dev_cross_entropy_soft_first",
+    "contrast": "wide_minus_continued",
+    "controls": [
+      "guided_medium232_29",
+      "v5"
+    ],
+    "primary": "uar_plurality_when_trained_on_distribution",
+    "secondary": [
+      "listener_distribution_cross_entropy",
+      "intended_uar",
+      "plurality_uar",
+      "brier",
+      "expected_agreement",
+      "disagreement",
+      "consensus"
+    ],
+    "training_split": "publisher_train_only",
+    "development_split": "publisher_dev_only",
+    "posthoc_test_choice": false
+  },
+  "inference": {
+    "mean_seed_scores": true,
+    "paired_clusters": "actor",
+    "resamples": 10000,
+    "seed": 319408,
+    "coverage": 0.95,
+    "multiple_tests": "descriptive_pointwise",
+    "all_votes": "retain_all_five",
+    "public_artifacts": "aggregates_and_hashes_only",
+    "promote": false
+  },
+  "hashes": {
+    "out/causal_prosody_v5_rank/student.pt": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "experiments/encoder_v6/adaptation_plan.json": "21b58e15e66d311afbbe3f36f484e7d7004b4be36ac8d45028401ab3eb5b3350"
+  }
+}
