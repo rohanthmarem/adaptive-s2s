@@ -153,7 +153,9 @@ def overlay():
     OVERLAY.mkdir(exist_ok=True, parents=True)
     update(OVERLAY / HEADER.name, HEADER.read_text())
     rules = ["function(decode_profile)", "get_target_property(files ctranslate2 SOURCES)"]
-    generated = {}
+    local = SOURCE / "src/ops/storage_view_overlap.h"
+    update(OVERLAY / local.name, local.read_text())
+    generated = {str(local.relative_to(SOURCE)): digest(local)}
     for kind, source in enumerate(OPERATIONS):
         rel = f"src/{source}.cc"
         target = OVERLAY / (source.replace("/", "_") + ".cc")
