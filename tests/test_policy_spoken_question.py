@@ -13,7 +13,9 @@ from inkling_duplex.llm import Turn
 from inkling_duplex.policy import ReplyPlan
 from inkling_duplex.policy_check_live import CheckDecision
 from policy_spoken_question import delivery_fields, route_question
+from policy_spoken_question.replay import match
 from policy_spoken_question.screen import CASES, DESIGN, control_settings, delivery, injection, request, screening
+from policy_spoken_data import digest
 
 
 class Capture:
@@ -131,3 +133,14 @@ def test_protected_development_panels_and_voice_moves_are_unchanged():
     facts = panels["facts"]
     assert len(facts["ordinary"]["changed_indices"]) >= 20
     assert not facts["urgent"]["changed_indices"] and not facts["check"]["changed_indices"]
+
+
+def test_no_reuse_when_prompt_source_or_exact_replay_disagree():
+    job = {"source": "model", "prompt": "unique", "direct": ""}
+    correct = {"request": digest(json.dumps(job, sort_keys=True)), "source": "model", "reply": "One"}
+    records = {"text": correct, "guarded": correct | {"request": "different"}}
+    assert match(job, records) == "text"
+    assert match(job | {"prompt": "Unique"}, records) == "unseen"
+    records["text"] = correct | {"source": "reasoning"}
+    assert match(job, records) == "unseen"
+    assert match(job, {"text": correct, "guarded": correct | {"reply": "Two"}}) == "ambiguous"
