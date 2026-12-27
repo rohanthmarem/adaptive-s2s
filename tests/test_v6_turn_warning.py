@@ -25,12 +25,14 @@ from scripts.v6_turn_warning_data import (
 from scripts.v6_turn_warning_model import (
     SPECS,
     days,
+    designs,
     fit,
     forecast,
     loss_grad,
     scale,
     sigmoid,
     weight,
+    workspace,
 )
 from scripts.v6_turn_warning_score import (
     FOCUS,
@@ -208,6 +210,31 @@ class HorizonTests(unittest.TestCase):
 
 
 class TrainingTests(unittest.TestCase):
+    def test_reused_buffer_matches_independent_training_transforms(self):
+        d = toy()
+        d.blocks["log"][0, 1] = np.nan
+        scratch = workspace(d.blocks)
+        scratch.fill(np.nan)
+        for train, test in days(d, False):
+            w = weight(d.call[train])
+            idx = np.r_[train, test]
+            for name, x in designs(d.blocks, idx, w, scratch):
+                expected = []
+                for block in SPECS[name]:
+                    raw = d.blocks[block][idx]
+                    if block == "words":
+                        expected.append(raw)
+                        continue
+                    sample = raw[: len(w)]
+                    norm = w[:, None] / np.sum(w[:, None] * np.isfinite(sample), axis=0)
+                    mu = np.nansum(norm * sample, axis=0)
+                    sd = np.sqrt(np.nansum(norm * (sample - mu) ** 2, axis=0))
+                    expected.append(
+                        np.nan_to_num(np.clip((raw - mu) / sd, -5, 5))
+                        / math.sqrt(raw.shape[1])
+                    )
+                np.testing.assert_allclose(x, np.column_stack(expected), atol=1e-12)
+
     def test_temporal_splits_do_not_overlap(self):
         d = toy()
         for fixed in (False, True):

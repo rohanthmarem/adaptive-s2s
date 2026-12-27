@@ -67,7 +67,7 @@ def worker(stage):
     import numpy as np
 
     from scripts.v6_turn_warning_data import read
-    from scripts.v6_turn_warning_model import rolling
+    from scripts.v6_turn_warning_model import rolling, workspace
     from scripts.v6_turn_warning_score import decision, evaluate
 
     data = read()
@@ -88,8 +88,9 @@ def worker(stage):
     timings = {}
     common_day = data.day == 4
     first_forecasts = {}
+    buffer = workspace(data.blocks)
     for mode in ("expanding", "transport"):
-        rows, folds, timing = rolling(data, mode == "transport")
+        rows, folds, timing = rolling(data, mode == "transport", buffer)
         if mode == "expanding":
             first_forecasts = {k: p[common_day].copy() for k, p in rows.items()}
         elif not all(
@@ -142,6 +143,7 @@ def guarded(stage):
         "initial": initial,
         "stage": stage,
         "combined_peak_mib": 0.0,
+        "worker_peak_mib": 0.0,
         "max_pressure": 0,
         "min_available_gib": initial["available_gib"],
         "min_free_mib": initial["free_mib"],
@@ -162,7 +164,8 @@ def guarded(stage):
     try:
         while child.poll() is None:
             try:
-                peak = resident(child.pid) + resident(os.getpid())
+                worker_peak = resident(child.pid)
+                peak = worker_peak + resident(os.getpid())
             except OSError:
                 if child.poll() is not None:
                     break
@@ -171,6 +174,7 @@ def guarded(stage):
             low = min(low, current)
             level = pressure()
             guard["combined_peak_mib"] = max(guard["combined_peak_mib"], peak)
+            guard["worker_peak_mib"] = max(guard["worker_peak_mib"], worker_peak)
             guard["max_growth_mib"] = max(guard["max_growth_mib"], current - low)
             guard["min_free_mib"] = min(guard["min_free_mib"], free)
             guard["max_pressure"] = max(guard["max_pressure"], level)
@@ -179,7 +183,7 @@ def guarded(stage):
                 level not in (1, 2)
                 or free < floor
                 or current - low >= LIMITS["swap_growth_mib"]
-                or peak >= cap
+                or peak >= cap - 10
                 or clock - start > timeout
             ):
                 raise SystemExit("External resource guard stopped worker")
@@ -189,7 +193,7 @@ def guarded(stage):
                     guard["min_available_gib"], state["available_gib"]
                 )
                 last = clock
-            if select.select([child.stdout], [], [], 0.02)[0]:
+            if select.select([child.stdout], [], [], 0.005)[0]:
                 chunks.append(os.read(child.stdout.fileno(), 65536))
         chunks.append(child.stdout.read())
     finally:

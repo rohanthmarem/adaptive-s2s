@@ -92,29 +92,51 @@ def fit(x, y, w):
     raise ValueError("Ridge fit did not converge")
 
 
-def scale(raw, w):
-    train = raw[: len(w)]
-    valid = np.isfinite(train)
-    mass = np.sum(w[:, None] * valid, axis=0)
-    wtd = w[:, None] / np.maximum(1e-15, mass)
-    mean = np.sum(wtd * np.where(valid, train, 0), axis=0)
-    centered = np.where(np.isfinite(raw), raw - mean, 0)
-    deviation = np.sqrt(np.sum(wtd * centered[: len(w)] ** 2, axis=0))
-    standardized = centered / np.maximum(deviation, CFG["features"]["scale_floor"])
-    standardized[:, deviation < CFG["features"]["scale_floor"]] = 0
-    return np.clip(standardized, -5.0, 5.0) / math.sqrt(raw.shape[1])
+def scale(raw, w, idx=None, out=None):
+    if idx is None:
+        idx = np.arange(len(raw))
+    if out is None:
+        out = np.empty((len(idx), raw.shape[1]))
+    for j in range(raw.shape[1]):
+        values = raw[idx, j]
+        seen = np.isfinite(values)
+        valid = seen[: len(w)]
+        wt = w / max(1e-15, float(w[valid].sum()))
+        values[~seen] = 0
+        mean = direct(values[: len(w)], wt)
+        centered = np.where(seen, values - mean, 0)
+        sd = math.sqrt(direct(wt, centered[: len(w)] ** 2))
+        out[:, j] = (
+            np.clip(centered / sd, -5.0, 5.0) / math.sqrt(raw.shape[1])
+            if sd >= CFG["features"]["scale_floor"]
+            else 0.0
+        )
+    return out
 
 
-def design(blocks, idx, w, spec):
-    width = sum(blocks[k].shape[1] for k in spec)
-    table = np.empty((len(idx), width))
-    start = 0
-    for name in spec:
-        raw = blocks[name][idx]
-        stop = start + raw.shape[1]
-        table[:, start:stop] = raw if name == "words" else scale(raw, w)
-        start = stop
-    return table
+def workspace(blocks):
+    width = max(sum(blocks[key].shape[1] for key in spec) for spec in SPECS.values())
+    return np.empty((len(blocks["log"]), width))
+
+
+def designs(blocks, idx, w, buffer):
+    last = ()
+    for name, spec in SPECS.items():
+        start = 0
+        for i, key in enumerate(spec):
+            values = blocks[key]
+            stop = start + values.shape[1]
+            if spec[: i + 1] != last[: i + 1]:
+                part = buffer[: len(idx), start:stop]
+                if key == "words":
+                    for begin in range(0, len(idx), 128):
+                        subset = idx[begin : begin + 128]
+                        part[begin : begin + len(subset)] = values[subset]
+                else:
+                    scale(values, w, idx, part)
+            start = stop
+        yield name, buffer[: len(idx), :start]
+        last = spec
 
 
 def timed_predictions(x, beta):
@@ -131,7 +153,7 @@ def timed_predictions(x, beta):
     return batched, (elapsed, separate)
 
 
-def forecast(blocks, train, test, training_labels, training_call):
+def forecast(blocks, train, test, training_labels, training_call, buffer=None):
     require(
         len(train) == len(training_labels) == len(training_call), "Bad training split"
     )
@@ -141,8 +163,9 @@ def forecast(blocks, train, test, training_labels, training_call):
     rows = {"training_prevalence": np.full(len(test), direct(w, training_labels))}
     iterations = {}
     cost = {}
-    for name, spec in SPECS.items():
-        x = design(blocks, idx, w, spec)
+    if buffer is None:
+        buffer = workspace(blocks)
+    for name, x in designs(blocks, idx, w, buffer):
         beta, iterations[name] = fit(x[:n], training_labels, w)
         rows[name], cost[name] = timed_predictions(x[n:], beta)
         del x
@@ -171,7 +194,7 @@ def days(data, fixed):
         yield fit_ids, held
 
 
-def rolling(data, fixed=False):
+def rolling(data, fixed, buffer):
     table = {name: np.full(len(data.call), np.nan) for name in MODEL["controls"]}
     audit = []
     coverage = np.zeros(len(data.call), int)
@@ -179,7 +202,7 @@ def rolling(data, fixed=False):
     for train, test in days(data, fixed):
         started = time.monotonic()
         rows, steps, ns = forecast(
-            data.blocks, train, test, data.target[train], data.call[train]
+            data.blocks, train, test, data.target[train], data.call[train], buffer
         )
         elapsed = time.monotonic() - started
         for name, scores in rows.items():
