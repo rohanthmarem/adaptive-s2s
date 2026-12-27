@@ -1,0 +1,403 @@
+{
+  "study": "sdqa_spoken_first_turn_v1",
+  "scope": "elicited_parallel_english_readings_no_passage_no_retrieval_no_history_no_endpoint_no_tts",
+  "public_sources": [
+    "https://arxiv.org/abs/2109.12072",
+    "https://github.com/ffaisal93/SD-QA",
+    "https://arxiv.org/abs/2410.17196",
+    "https://huggingface.co/datasets/hlt-lab/voicebench",
+    "https://arxiv.org/abs/2411.04368",
+    "https://arxiv.org/abs/1606.05250"
+  ],
+  "license": "Apache-2.0",
+  "files": {
+    "dev-english.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/dev/eng/english.dev.csv",
+      "bytes": 935201,
+      "sha256": "307ade5ff27f8b1809f7c3de5938f7b57078aeb8e322a4ef0ccc9c51adf2161d"
+    },
+    "dev-ind_s.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/dev/eng/ind_s/metadata.csv",
+      "bytes": 116749,
+      "sha256": "9a533d62e7f9a5e9f9ec98c8d0940589d4b480b037a007770f0f5b6a2c0cb671"
+    },
+    "dev-kenya.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/dev/eng/kenya/metadata.csv",
+      "bytes": 113213,
+      "sha256": "b9eaa36e978c7f2ef55fb08bc5b73f30a1e87626aa3bd0dfe2bbd7da9d741df8"
+    },
+    "dev-usa.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/dev/eng/usa/metadata.csv",
+      "bytes": 108699,
+      "sha256": "1e4ff9f070b928e015a6824beaa41ea1297a01b1d1d2996b31f1ba6804347b60"
+    },
+    "ind_s-00000-of-00001.parquet": {
+      "url": "https://huggingface.co/datasets/hlt-lab/voicebench/resolve/b02edcef1330480be3a11bd6f7434ac32f05ad08/sd-qa/ind_s-00000-of-00001.parquet",
+      "bytes": 76792728,
+      "sha256": "ebd81a2c88efee7071fd60010d7cb46a75a7d8678402904b6eda3dee80bdc7ca"
+    },
+    "kenya-00000-of-00001.parquet": {
+      "url": "https://huggingface.co/datasets/hlt-lab/voicebench/resolve/b02edcef1330480be3a11bd6f7434ac32f05ad08/sd-qa/kenya-00000-of-00001.parquet",
+      "bytes": 54015207,
+      "sha256": "de2cb18092956b463d77aa6b388cd1d5091915e8b22257f19b68e373d5a00b75"
+    },
+    "test-english.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/test/eng/english.test.csv",
+      "bytes": 956596,
+      "sha256": "018e05081bf092100609510463804afeabf5a7e3f10c7b570f02bd769a038dc6"
+    },
+    "test-ind_s.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/test/eng/ind_s/metadata.csv",
+      "bytes": 120380,
+      "sha256": "48938b0bf4ffb46c15d24dbbc0a8efdc8dc7a7b763f99d3c51fc0e46303c7693"
+    },
+    "test-kenya.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/test/eng/kenya/metadata.csv",
+      "bytes": 118360,
+      "sha256": "15df62bb6f3fbd4b94c300b76f682f937c384f4684b50f8cffdf8adb540ba186"
+    },
+    "test-usa.csv": {
+      "url": "https://raw.githubusercontent.com/ffaisal93/SD-QA/c49e9ebb5adb6a0afc560d31e2248fbcc7984a9d/test/eng/usa/metadata.csv",
+      "bytes": 115937,
+      "sha256": "64a83395a6cde8799d13d4576eebf57dd75e80e7c93ccee04f37419517c15ad3"
+    },
+    "usa-00000-of-00001.parquet": {
+      "url": "https://huggingface.co/datasets/hlt-lab/voicebench/resolve/b02edcef1330480be3a11bd6f7434ac32f05ad08/sd-qa/usa-00000-of-00001.parquet",
+      "bytes": 79393411,
+      "sha256": "47c75b901bbf7867f7bec64e9bae9fc974ae8ee04eb1a703b29c0b24bded6363"
+    }
+  },
+  "selection": {
+    "salt": "spoken-sdqa-v1/",
+    "order": "ascending_sha256_salt_plus_exact_prompt_within_source_split_and_group",
+    "source_join": "exact_prompt_one_unique_example_id_and_one_nonempty_reader_per_region_exclude_dev_readers_in_official_test",
+    "reader_key": "study_region_and_user_id_ordinal_in_all_source_metadata_unverified_waveform_identity",
+    "quota": {
+      "dev": {
+        "who": 3,
+        "year": 3,
+        "count": 2,
+        "entity": 4
+      },
+      "test": {
+        "who": 9,
+        "year": 9,
+        "count": 6,
+        "entity": 12
+      }
+    },
+    "exclude": {
+      "85": "open_ended_comparison",
+      "112": "discovery_excavation_vs_decipherment",
+      "120": "locale_and_era_unspecified",
+      "296": "construction_vs_opening",
+      "297": "ambiguous_range_and_instrument_taxonomy",
+      "318": "unspecified_time_and_referent",
+      "320": "contested_attribution",
+      "334": "multiple_defendants",
+      "337": "open_estimate",
+      "346": "undefined_popularity",
+      "355": "composition_over_multiple_years",
+      "361": "proposal_vs_recommendation",
+      "420": "state_name_vs_independence",
+      "456": "ambiguous_aircraft_definition",
+      "479": "continental_drift_vs_plate_tectonics",
+      "483": "franchise_vs_team_name",
+      "494": "ambiguous_end_of_regime",
+      "495": "construction_vs_opening",
+      "505": "open_estimate",
+      "508": "developed_vs_licensed",
+      "510": "contested_attribution",
+      "532": "definition_of_worksite_death"
+    },
+    "aliases": {
+      "1": [
+        "René François Armand Prudhomme"
+      ],
+      "15": [
+        "5"
+      ],
+      "23": [
+        "Hurricane Alberto"
+      ],
+      "82": [
+        "leu",
+        "RON"
+      ],
+      "199": [
+        "7"
+      ],
+      "295": [
+        "George VI",
+        "George the Sixth",
+        "George 6th"
+      ],
+      "345": [
+        "Bactrian"
+      ],
+      "353": [
+        "12"
+      ],
+      "360": [
+        "Michael VIII",
+        "Michael the Eighth",
+        "Michael 8th"
+      ],
+      "366": [
+        "Richard H Powell"
+      ],
+      "427": [
+        "Kim Jaegyu",
+        "Kim Jae Kyu",
+        "Kim Jaekyu"
+      ],
+      "437": [
+        "one pair",
+        "two",
+        "2",
+        "two wings",
+        "2 wings"
+      ],
+      "442": [
+        "Lord Kelvin",
+        "Baron Kelvin"
+      ],
+      "448": [
+        "nanometer",
+        "nanometre",
+        "nanometres",
+        "nm"
+      ],
+      "482": [
+        "seventy eight"
+      ],
+      "489": [
+        "ice giant"
+      ],
+      "507": [
+        "one hundred and twenty five",
+        "one hundred twenty five"
+      ],
+      "523": [
+        "Zhou"
+      ],
+      "526": [
+        "3"
+      ],
+      "527": [
+        "4"
+      ],
+      "541": [
+        "Alec Jeffreys"
+      ]
+    }
+  },
+  "runtime": {
+    "model_id": "inkling2-mini-b42841608ea3-lora725dde801874-b13718-loop8-c512-ctx1024-append",
+    "encoding": "out/encoder_v6/gamma232",
+    "append_prefill": true,
+    "endpoint": "smart",
+    "settings": {
+      "vad_on": 0.5,
+      "vad_off": 0.35,
+      "prefix_s": 0.3,
+      "min_voiced_s": 0.12,
+      "end_silence_s": 0.2,
+      "turn_threshold": 0.5,
+      "turn_check_every_s": 0.1,
+      "max_silence_s": 3.0,
+      "barge_in_s": 0.35,
+      "barge_recheck_s": 0.3,
+      "backchannel": false,
+      "backchannel_pause_s": 0.3,
+      "backchannel_max_turn_prob": 0.2,
+      "backchannel_every_s": 4.0,
+      "backchannel_min_voiced_s": 1.5,
+      "statement_silence_s": 0.0,
+      "question_silence_s": 0.0,
+      "speculate": true,
+      "barge_patience_s": -1.0,
+      "barge_min_agent_s": 1.5,
+      "partial_every_s": 0.0,
+      "floor": "rules",
+      "floor_recheck_s": 0.5,
+      "floor_min_silence_s": 0.0,
+      "system": "You are a friendly voice assistant talking with someone out loud. Reply the way a sharp, warm person would speak: short, natural sentences, no lists, no markdown, no emojis, no stage directions. Usually one to three sentences. If the user interrupts you, drop what you were saying and respond to what they just said. Treat trailing delivery tags as hints only when evidence=good. For urgency=high give the useful answer first and keep it brief. For hesitation=high leave room for uncertainty and ask one short question only if needed. Respect explicit instructions and never read the tags aloud.",
+      "effort": 0.0,
+      "cost_scale": 1.0,
+      "first_max_words": 0,
+      "floor_respond_threshold": 0.5,
+      "use_prosody": true,
+      "affect_encoder": "out/encoder_v6/gamma232",
+      "reply_policy": "guarded",
+      "planner_checkpoint": null,
+      "use_span_policy": false,
+      "preview_speech": false,
+      "asr_prefetch": "off",
+      "check_baseline": null,
+      "use_reasoning": true,
+      "use_grounding": false,
+      "local_affect": false,
+      "segmented_affect": false,
+      "asr_numeric_spacing": false,
+      "trim_leading_quiet": false,
+      "word_focus": "out/encoder_v6/libri_prom/profiles/gamma232/expanded.json",
+      "word_timing": "out/encoder_v6/alignment/fit_gamma232/ami.npz",
+      "recent_affect": true,
+      "event_head": "out/encoder_v6/continuous/heads/event_head.json"
+    },
+    "conditions": "pause_wall_bundle_asdict_complete_source_utterances",
+    "assets": {
+      "out/causal_prosody_v5_rank/student.pt": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+      "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+      "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+      "out/encoder_v6/libri_prom/profiles/gamma232/expanded.json": "076b8c2a9bf3d54483181837a00b8af4bc9e2688e2baa7608185f5a5db929954",
+      "out/encoder_v6/alignment/fit_gamma232/ami.npz": "e02abf7158a7eeff8a0e0a16bb27ecfdcf0d308a3f3679586faf16bf7aa0904b",
+      "out/encoder_v6/continuous/heads/event_head.json": "12212f02a6353e2cdfb59a2576148468992734b2b7a81f511164b57a2d02d64f",
+      "out/encoder_v6/libri_prom/profiles/gamma232/focus.npz": "25c3ed69d38d5bbc61f2ab921cfd9e370af3e94342d4537778971fd26e7ffa91",
+      "out/encoder_v6/continuous/heads/small_temporal.pt": "f77ef8e3ee3500ee107a90889b57fc537aaaf838617e57a46f8c5fa229259767"
+    },
+    "asr": {
+      "class": "WhisperWordRecognizer",
+      "model_name": "base.en",
+      "align_ctc": false,
+      "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+      "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+      "device": "cpu",
+      "compute_type": "int8",
+      "beam_size": 5,
+      "temperature": 0,
+      "condition_on_previous_text": false,
+      "language": "en",
+      "sample_rate": 16000
+    },
+    "python": "3.12.13",
+    "versions": {
+      "faster-whisper": "1.2.1",
+      "ctranslate2": "4.9.4",
+      "torch": "2.16.0",
+      "numpy": "2.5.5",
+      "soundfile": "0.14.0",
+      "soxr": "1.2.0",
+      "onnxruntime": "1.32.0",
+      "pyarrow": "26.0.1"
+    },
+    "decoder": {
+      "build": "b13718-5595b906d",
+      "gguf": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+      "sha256": "b42841608ea380ddde5a3f1125081357128a3c71b80d006246de4e31292fc6c1",
+      "adapter": {
+        "file": "out/phase4c_converged/tinker_mini/paired/inkling2-mini-phase4-paired-lora-f16.gguf",
+        "sha256": "725dde8018749f4e5764378519d1e84a9b4d0eafee17ef12b66a730f3508c1d4",
+        "scale": 1
+      },
+      "profile": "loop",
+      "loop_layers": 8,
+      "cache_mib": 512,
+      "n_ctx": 1024,
+      "slot": 0,
+      "total_slots": 1,
+      "temperature": 0.0,
+      "max_tokens": 56,
+      "cache_prompt": false,
+      "lora": [
+        {
+          "id": 0,
+          "scale": 1.0
+        }
+      ],
+      "prompt": "render_prompt_effort_zero",
+      "output": "ThinkingStripper_PhraseSplitter"
+    }
+  },
+  "arms": {
+    "text": "ASR_with_same_system_without_delivery",
+    "guarded": "actual_bundle_delivery",
+    "anchored": "guarded_plus_answer_type_instruction_for_direct_factual_ASR",
+    "compact": "same_answer_type_instruction_retain_only_good_urgency_or_hesitation_hints_keep_ASR_last"
+  },
+  "design": {
+    "development": [
+      "text",
+      "guarded",
+      "anchored",
+      "compact"
+    ],
+    "test": [
+      "text",
+      "guarded",
+      "development_winner"
+    ],
+    "order": "deterministic_question_hash_region_rotation_arm_permutations",
+    "candidate_selection": [
+      "more_first_answer_hits",
+      "fewer_unmatched_attempts",
+      "fewer_empty",
+      "prefer_anchored"
+    ],
+    "primary": "paired_first_answer_hit_versus_guarded_clustered_by_question_including_silence",
+    "sensitivity": [
+      "normalized_canonical_exact",
+      "normalized_alias_exact",
+      "anywhere_hit",
+      "within_group_other_reference_hit_rate"
+    ],
+    "errors": [
+      "nonresponse",
+      "abstention",
+      "cue_leak",
+      "ambiguous_or_conflicting",
+      "unmatched_attempt",
+      "token_cap"
+    ],
+    "audit": "arm_masked_deduplicated_question_heard_answer_manual_agent_codes_no_human_raters",
+    "subgroups": [
+      "region",
+      "question_group",
+      "normalized_ASR_match",
+      "reader_id"
+    ],
+    "uncertainty": {
+      "method": "question_cluster_paired_percentile_bootstrap",
+      "n": 10000,
+      "seed": 2507,
+      "p": "two_sided_exact_sign_flip_on_question_differences"
+    },
+    "limits": [
+      "single_reference",
+      "possible_pretraining_overlap",
+      "unverified_reader_metadata_link",
+      "few_readers",
+      "closed_book_knowledge",
+      "not_spontaneous_conversation",
+      "no_timing_or_speech_quality_claims"
+    ],
+    "primary_rule": "contiguous_normalized_reference_or_alias_in_first_sentence_no_ambiguity_decline_or_tag_leak",
+    "candidate_rule": "dev_candidates_only_keep_winner_even_if_both_worse_than_guarded_no_deployment",
+    "secondary_comparisons": [
+      "guarded_minus_text",
+      "winner_minus_text"
+    ],
+    "ambiguity_signals": [
+      "question",
+      "hedge",
+      "alternatives",
+      "negation",
+      "contradictory_year_or_count",
+      "multiple_same_group_targets"
+    ],
+    "counterfactual": "same_answer_against_each_other_distinct_same_group_reference_within_source_split",
+    "blind_codes": {
+      "C": "correct_on_original_question",
+      "W": "wrong_answer_on_topic",
+      "O": "unrelated_or_wrong_target",
+      "D": "decline_or_clarification",
+      "A": "ambiguous_or_conflicting",
+      "E": "empty"
+    },
+    "comparison_unit": "one_utterance_in_each_of_three_regions_per_question",
+    "normalization": "NFKC_casefold_word_boundaries_drop_indefinite_and_definite_articles_fixed_aliases",
+    "no_external_judge": true,
+    "max_new_public_bytes": 500000000
+  }
+}
