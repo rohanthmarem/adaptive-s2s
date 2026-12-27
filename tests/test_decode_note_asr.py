@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import runpy
+import sys
 import sysconfig
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -61,6 +63,17 @@ class MelParity(unittest.TestCase):
         audio[[0, 17, 199, 160 * 256 - 1, 160 * 256, 160 * 256 + 199, -161, -1]] = 0.75
         self.compare(audio)
 
+    def test_silence_and_normalization_floor(self):
+        silence = self.compare(np.zeros(757 * 160, dtype=np.float32))
+        self.assertTrue(np.all(silence == np.float32(-1.5)))
+        self.compare(signal(521 * 160 + 149) * np.float32(1e-8))
+
+    def test_frames_at_real_block_boundary(self):
+        audio = signal(2048 * 160 + 27)
+        reference = FeatureExtractor()(audio)
+        actual = BoundedMel(FeatureExtractor())(audio)
+        self.assertTrue(np.array_equal(actual.view("u4"), reference.view("u4")))
+
     def test_read_only_strided_waveform(self):
         audio = signal(160 * 641)[::-2]
         audio.flags.writeable = False
@@ -77,6 +90,43 @@ class MelParity(unittest.TestCase):
 
 
 class NoteIntegration(unittest.TestCase):
+    def test_cached_model_loading_and_original_transcript_contract(self):
+        one = SimpleNamespace(word=" heard ", start=0.13, end=0.32, probability=0.875)
+        segment = SimpleNamespace(text=" heard ", words=[one])
+        raw = FeatureExtractor()
+        model = SimpleNamespace(transcribe=Mock(return_value=([segment], None)), feature_extractor=raw)
+        factory = Mock(return_value=model)
+        modules = {
+            "faster_whisper": SimpleNamespace(WhisperModel=factory),
+            "faster_whisper.utils": SimpleNamespace(_MODELS={"base.en": "pinned"}),
+        }
+        with (
+            patch.dict(sys.modules, modules),
+            patch("adaptive_s2s.note_asr.cached_model_path", return_value="cache") as cached,
+        ):
+            asr = NoteASR()
+            expected = asr.transcribe(np.zeros(160))
+            self.assertEqual(expected, asr.transcribe(np.zeros(160)))
+        factory.assert_called_once_with("cache", device="cpu", compute_type="int8", local_files_only=True)
+        cached.assert_called_once_with("pinned")
+        self.assertEqual(expected.text, "heard")
+        self.assertEqual([w.prob for w in expected.words], [0.875])
+        self.assertEqual([(w.text, w.start, w.end) for w in expected.words], [("heard", 0.13, 0.32)])
+        self.assertIs(model.feature_extractor.extractor, raw)
+        self.assertEqual(model.feature_extractor.nb_max_frames, 3000)
+        self.assertEqual(model.transcribe.call_count, 2)
+        self.assertEqual(model.transcribe.call_args.args[0].dtype, np.float32)
+        self.assertEqual(
+            model.transcribe.call_args.kwargs,
+            {
+                "word_timestamps": True,
+                "beam_size": 5,
+                "temperature": 0.0,
+                "language": "en",
+                "condition_on_previous_text": False,
+            },
+        )
+
     def test_no_model_on_construction(self):
         self.assertIsNone(NoteASR()._model)
 
