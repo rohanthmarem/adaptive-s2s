@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "scope": "separate_native_codebook_from_audio_recognition_and_response_grounding",
+  "prior": "5e2be5d",
+  "corpus": "delivery_source.json",
+  "source_public": true,
+  "teacher": "Qwen3.5-2B",
+  "persona": "Ryan",
+  "license": "CC-BY-4.0",
+  "speech": "single_voice_Qwen_CustomVoice_synthetic",
+  "language": "en",
+  "studies": [
+    "requested",
+    "randomized"
+  ],
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "training": {
+    "seed": 47621,
+    "epochs": 3,
+    "lr": 0.013,
+    "clip_grad": 1,
+    "optimizer": "AdamW",
+    "weight_decay": 0.01,
+    "batch_pairs": 16,
+    "micro_pairs": 1,
+    "vocab_chunk": 48,
+    "beta": 4,
+    "nll_weight": 0.25,
+    "objective": "mean_softplus_negative_beta_own_minus_alternate_over_beta_plus_weight_mean_own_nll",
+    "selection": [
+      "min_dev_mean_paired_objective_all_arms",
+      "first_epoch_on_tie"
+    ],
+    "score": "mean_log_likelihood_including_im_end",
+    "wiring": {
+      "pairs": 8,
+      "steps": 8,
+      "require_reduced_training_objective": true
+    },
+    "max_prompt": 256,
+    "max_reply": 160,
+    "arms": [
+      "requested",
+      "randomized"
+    ],
+    "replicates": 1,
+    "randomization": "per_epoch_independent_bernoulli_half_exchange_two_target_assignments_using_303113_plus_seed_plus_epoch",
+    "restore_tolerance": 0.005,
+    "minimum_attestation": "all_dev_preference_directions_reproduced",
+    "identical_replies": "keep_equal_including_repeated_tokens_and_stop",
+    "max_training_pair_tokens": 512,
+    "overlength": "log_exclude_only_oversize_training_pairs_abort_on_dev_or_test_oversize",
+    "expected_train_pairs": 4550,
+    "expected_dev_pairs": 230,
+    "checks": "paired_and_shuffled_shared_initial_table_and_permutations_dev_without_swaps",
+    "exclude_test_from_training_vm": true
+  },
+  "table": {
+    "dimensions": [
+      5,
+      8,
+      1024
+    ],
+    "init": "independent_normal_sd_1",
+    "output": "posterior_weighted_sum_of_codes_unit_RMS_per_position_per_class_scaled_to_first_4096_vocabulary_rms",
+    "pad_side": "right",
+    "tokens": 8,
+    "anchor_position": "native_audio_start_at_current_user_message",
+    "posterior_order": [
+      "neutral",
+      "happy",
+      "sad",
+      "frustrated",
+      "sarcastic"
+    ],
+    "tokenizer_labels": false,
+    "natural_language_tags": false
+  },
+  "recognition": {
+    "models": [
+      "pitch_level_clock",
+      "listener_fixed",
+      "mixed.matched.32677",
+      "mixed.grown.32677",
+      "continued.all.32677",
+      "wide.all.32677"
+    ],
+    "input": "eight_calibrated_listener_logits_and_eight_actor_logits_or_dev_defined_9_pitch_level_clock",
+    "train": "selected_shards_all_complete_pairs_only",
+    "development": "all_230",
+    "selection": "minimum_multiclass_nll_then_lowest_regularization_then_lowest_temperature",
+    "preprocess": "train_only_means_std_floor_1e-5",
+    "logistic": "full_batch_mean_ce_plus_half_l2_weights_only_scipy_lbfgs",
+    "l2": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1
+    ],
+    "temperatures": [
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2
+    ],
+    "features": "no_words_no_audio_names_no_labels_on_held",
+    "seed": 32677,
+    "any_exclusions": "incomplete_training_shard_pair_only"
+  },
+  "system": "Give a short, natural spoken reply. Listen to how the words are said. Stay with what the person said and ask if a missing detail matters. Do not assume their feelings or invent facts.",
+  "decoding": {
+    "method": "mlx_float16_greedy",
+    "max_new_tokens": 40,
+    "batch": 1,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001,
+    "score": "mlx_score_answers_log_mean_including_im_end",
+    "rank_ties": "fail"
+  },
+  "primary": {
+    "comparison": [
+      "wide.all.32677",
+      "continued.all.32677"
+    ],
+    "main_condition": "posterior_interpolation_before_frozen_language_model",
+    "measure": "strict_both_references_preferred_per_pair",
+    "denominator": 220,
+    "cluster": "family_id",
+    "expected_clusters": 22,
+    "bootstrap": 10000,
+    "seed": 221781,
+    "interval": "paired_percentile_95",
+    "identical_responses": "retain_as_failures",
+    "pass": [
+      "primary_gain_at_least_.05_and_lower_ci_positive",
+      "lower_ci_positive_over_pitch_and_shuffled",
+      "free_generation_recheck_needed",
+      "not_a_promotion_gate"
+    ]
+  },
+  "secondary": {
+    "arm": [
+      "pitch_level_clock",
+      "listener_fixed",
+      "mixed.matched.32677",
+      "mixed.grown.32677",
+      "continued.all.32677",
+      "wide.all.32677",
+      "randomized_wide",
+      "text",
+      "uniform",
+      "oracle",
+      "hard_wide"
+    ],
+    "controls": [
+      "within_pair_exchange",
+      "language_only",
+      "requested_oracle_for_diagnosis_only",
+      "pitch_level_clock",
+      "uniform_weights",
+      "persistence_of_uninformative_choices",
+      "shuffled_training_predictions"
+    ],
+    "metrics": [
+      "speaker_fixed_requested_accuracy",
+      "macro_requested_accuracy",
+      "nll",
+      "brier",
+      "pair_both_and_reversed",
+      "joint_sign",
+      "strict_both_above_text_logp",
+      "chrF_closer_both",
+      "replies_differ",
+      "termination",
+      "unknown_content",
+      "failure_in_denominator",
+      "exact_training_reply_reuse"
+    ]
+  },
+  "integrity": {
+    "seal_order": [
+      "source_before_metadata_check",
+      "plan_before_features",
+      "train_and_dev_before_fit",
+      "development_selected_before_test",
+      "all_nonoracle_predictions_before_outcome_join",
+      "separate_oracle_after_lock"
+    ],
+    "test_references": "UTF8_sorted_two_prompt_independent_candidates_repeated_if_identical",
+    "no_upload": [
+      "raw_wav",
+      "private_material",
+      "held_inputs",
+      "held_targets"
+    ],
+    "proof": "sealed_digests_and_local_private_outputs",
+    "free_claim": "no_human_preference_claim_require_separate_masked_assessment",
+    "default": false
+  },
+  "prior_art": [
+    "https://www.isca-archive.org/interspeech_2025/kang25_interspeech.pdf",
+    "https://arxiv.org/abs/2604.18159",
+    "https://arxiv.org/abs/2610.06956"
+  ]
+}
