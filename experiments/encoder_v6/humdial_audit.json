@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "registered_commit": "ba09689",
+  "seal_commit": "2ed492e",
+  "scope": "post_prediction_metadata_integrity_audit_before_metric_computation",
+  "exposed": [
+    "public_answer_format",
+    "number_of_distinct_options",
+    "option_positions",
+    "source_group_membership",
+    "agreement_indicator",
+    "annotation_pair_consistency"
+  ],
+  "logits_inspected": false,
+  "decode_rules_unchanged": true,
+  "primary_as_registered": "four_position_top1_tie_first",
+  "ce4": "four_positions_including_duplicate_logits",
+  "issues": [
+    "agreement_exactly_equivalent_to_task1_source",
+    "all_agreement_questions_repeat_gold",
+    "first_gold_always_answer",
+    "neutral_distractor_never_target",
+    "no_verified_speaker_id"
+  ],
+  "deduplicated_cross_entropy": "exploratory_ce_over_unique_emotions_only",
+  "new_shortcuts": [
+    "choose_first_occurrence_of_duplicated_option_else_A",
+    "majority_choice_on_position",
+    "exclude_neutral_recompute_accuracy",
+    "uniform_over_distinct_non_neutral_choices"
+  ],
+  "primary_cannot_support": "same_text_tone_intervention_or_general_dialogue_quality",
+  "secondary_priority": [
+    "seven_unrestricted",
+    "four_in_conflict",
+    "within_source_shuffled_predictions"
+  ],
+  "apply_all_cases": true,
+  "additional_choice_rules_after_predictions": true
+}
