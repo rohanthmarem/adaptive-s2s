@@ -109,17 +109,20 @@ def test_silent_and_direct_not_dropped_and_no_warm_cache():
 
 
 def test_validate_launcher_and_assets(monkeypatch):
+    from inkling_decode import loop_placement
+
     spec = data.read(data.PROTOCOL)["runtime"]
     decoder = spec["decoder"]
     launch = [
-        "env", "python", "scripts/inkling_decode.py", "serve", "--port", "18094",
-        "--ctx", "1024", "--loop-layers", "8", "--cache-mib", "512", "--append-prefill",
+        "llama-server", "--host", "127.0.0.1", "--port", "18094", "-np", "1",
+        "-c", "1024", "-ot", loop_placement(8, None), "--moe-cache-mib", "512", "--ctx-checkpoints", "0",
     ]
-    processes = [{"cmd": launch, "alive": True, "cwd": str(data.ROOT)}]
-    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **k: json.dumps(processes))
+    monkeypatch.setattr(run.subprocess, "check_output", lambda cmd, **k: "3444" if cmd[0] == "lsof" else " ".join(launch))
     run.validate_launcher(decoder)
     with pytest.raises(ValueError, match="loop8"):
         run.validate_launcher(decoder | {"cache_mib": 1024})
+    with pytest.raises(ValueError, match="loop8"):
+        run.validate_launcher(decoder | {"loop_layers": 4})
     routes = {
         "/props": {
             "build_info": decoder["build"], "model_path": decoder["gguf"], "total_slots": 1,

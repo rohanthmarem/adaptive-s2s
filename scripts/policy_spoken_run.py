@@ -10,7 +10,7 @@ import httpx
 from inkling_duplex.llm import Inkling, StreamStats, ThinkingStripper
 from inkling_duplex.phrases import PhraseSplitter
 from policy_spoken_capture import BINDING, CHOICE, FREEZE, preflight, verify_inputs
-from policy_spoken_data import PANEL, REGIONS, ROOT, RUNS, SPLITS, digest, file_hash, read
+from policy_spoken_data import PANEL, REGIONS, RUNS, SPLITS, digest, file_hash, read
 
 URL = "http://127.0.0.1:18094"
 
@@ -60,22 +60,22 @@ def validated_rows(path, jobs, partial=False):
 
 
 def validate_launcher(decoder):
-    entries = json.loads(subprocess.check_output(["daemon-run", "list"], timeout=5))
+    from inkling_decode import loop_placement
+
+    port = URL.rsplit(":", 1)[-1]
+    pid = subprocess.check_output(
+        ["lsof", "-nP", "-a", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"], text=True, timeout=5
+    ).strip()
+    if not pid.isdigit():
+        raise ValueError("Expected one local decoder process")
+    command = subprocess.check_output(["ps", "-ww", "-p", pid, "-o", "command="], text=True, timeout=5).split()
     expected = {
-        "--port": URL.rsplit(":", 1)[-1], "--ctx": str(decoder["n_ctx"]),
-        "--loop-layers": str(decoder["loop_layers"]), "--cache-mib": str(decoder["cache_mib"]),
+        "--host": "127.0.0.1", "--port": port, "-c": str(decoder["n_ctx"]),
+        "-ot": loop_placement(decoder["loop_layers"], None), "--moe-cache-mib": str(decoder["cache_mib"]),
+        "--ctx-checkpoints": "0", "-np": str(decoder["total_slots"]),
     }
-    for item in entries:
-        command = item["cmd"]
-        if not item["alive"] or Path(item["cwd"]) != ROOT or "--append-prefill" not in command:
-            continue
-        if "--profile" in command and command[command.index("--profile") + 1] != decoder["profile"]:
-            continue
-        if not any(Path(x).name == "inkling_decode.py" for x in command):
-            continue
-        if all(k in command and command[command.index(k) + 1] == v for k, v in expected.items()):
-            return
-    raise ValueError("Expected a guarded loop8 c512 launcher on the local evaluation port")
+    if not all(command.count(k) == 1 and command[command.index(k) + 1] == v for k, v in expected.items()):
+        raise ValueError("Expected loop8 c512 with append prefill on the local evaluation port")
 
 
 def validate_server(client, decoder):
