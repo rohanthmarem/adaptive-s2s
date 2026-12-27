@@ -1,0 +1,243 @@
+{
+  "models": {
+    "guided_medium232.last": {
+      "fp32": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 1.237042,
+          "p95": 1.6546417999999994,
+          "p99": 2.3519663799999972,
+          "max": 3.285417
+        },
+        "readout_ms": {
+          "p50": 0.126333,
+          "p95": 0.1520474,
+          "p99": 0.16554846,
+          "max": 0.171542
+        },
+        "rtf": 0.016231207438271607,
+        "push_and_predict_s": 1.5776733630000002,
+        "with_actor_audit_s": 1.5818712919717655
+      },
+      "int8": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 0.482875,
+          "p95": 0.5311663,
+          "p99": 0.5837361199999999,
+          "max": 1.222583
+        },
+        "readout_ms": {
+          "p50": 0.1380205,
+          "p95": 0.1932208,
+          "p99": 0.19916154,
+          "max": 0.19983299999999998
+        },
+        "rtf": 0.006090048631687242,
+        "push_and_predict_s": 0.591952727,
+        "with_actor_audit_s": 0.5953366670291871
+      },
+      "model": "guided_medium232.last",
+      "files": {
+        "ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+        "readout.pt": "eccb9d7e5de33a5aefa2768a65e6eae8a035f40e2c7673799bc06f3f6a279a91"
+      },
+      "layers": 9,
+      "parameters": 9524497,
+      "bytes": 10092715,
+      "fp32_prefix_max_error": 0.0,
+      "actor": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.014074248338596607,
+        "mean_probability_error": 0.0006248531640313972
+      },
+      "listener": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.009366707250098472,
+        "mean_probability_error": 0.0007855443554087695
+      },
+      "inputs": {
+        "/Users/rohanth/projects/adaptive-s2s/scripts/v6_depth_runtime.py": "5bae894ac44c7d9de053bdf0f1e658ab3a0add885c8b3b84c3507d42e489c7a5",
+        "experiments/encoder_v6/depth_dev.json": "3e8b6f1683c72ed573cf813a3ff71a80fe526af7953892a5b58904e967b812b7",
+        "experiments/encoder_v6/depth_predictions.json": "674b43a3e785164f6bc7d1e794cd0df6033d18d6f85c4eceb559be2432e554a3",
+        "experiments/encoder_v6/runtime_wide.json": "baefec5636eec92784c58ad65e987740397da811258802af4d39861845cb3fd8",
+        "scripts/export_v6.py": "12ccf3992653b10bbb135b827622a6f23215a96f26660207842cf14eb5142b44",
+        "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+        "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+        "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+        "scripts/v6_transfer_runtime.py": "10c3b85827f1ca240cb8b06878fdf29ed002498f8fb9a2675620b3551abcbf03",
+        "scripts/v6_affect_depth_score.py": "619235925ae4e5007e349b9cca22eb16eeaed6431993912c94a0f46e47d33cf0"
+      }
+    },
+    "wide.last": {
+      "fp32": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 4.717667,
+          "p95": 5.573370799999999,
+          "p99": 6.668230879999995,
+          "max": 7.251625
+        },
+        "readout_ms": {
+          "p50": 0.189104,
+          "p95": 0.21527895,
+          "p99": 0.24095529000000002,
+          "max": 0.24995799999999999
+        },
+        "rtf": 0.06050801919753087,
+        "push_and_predict_s": 5.881379465999998,
+        "with_actor_audit_s": 5.887372582918033
+      },
+      "int8": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 1.7958749999999999,
+          "p95": 2.0804582999999996,
+          "p99": 2.350200239999999,
+          "max": 3.151167
+        },
+        "readout_ms": {
+          "p50": 0.2253755,
+          "p95": 0.2825,
+          "p99": 0.28457,
+          "max": 0.2855
+        },
+        "rtf": 0.022830834022633747,
+        "push_and_predict_s": 2.219157067,
+        "with_actor_audit_s": 2.224548332975246
+      },
+      "model": "wide.last",
+      "files": {
+        "ticks.onnx": "bb2ff302ff034398771539c5e5cf61026494aad88076832fc567651159d76750",
+        "readout.pt": "54bb693920583413339e9158bb2aefd0d5c7db5ec542d3554d7fe5139066d0a1"
+      },
+      "layers": 12,
+      "parameters": 72339473,
+      "bytes": 74019001,
+      "fp32_prefix_max_error": 0.0,
+      "actor": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.023725360246357352,
+        "mean_probability_error": 0.0016150135456758233
+      },
+      "listener": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.015240077098308435,
+        "mean_probability_error": 0.001308651670435834
+      },
+      "inputs": {
+        "/Users/rohanth/projects/adaptive-s2s/scripts/v6_depth_runtime.py": "5bae894ac44c7d9de053bdf0f1e658ab3a0add885c8b3b84c3507d42e489c7a5",
+        "experiments/encoder_v6/depth_dev.json": "3e8b6f1683c72ed573cf813a3ff71a80fe526af7953892a5b58904e967b812b7",
+        "experiments/encoder_v6/depth_predictions.json": "674b43a3e785164f6bc7d1e794cd0df6033d18d6f85c4eceb559be2432e554a3",
+        "experiments/encoder_v6/runtime_wide.json": "baefec5636eec92784c58ad65e987740397da811258802af4d39861845cb3fd8",
+        "scripts/export_v6.py": "12ccf3992653b10bbb135b827622a6f23215a96f26660207842cf14eb5142b44",
+        "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+        "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+        "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+        "scripts/v6_transfer_runtime.py": "10c3b85827f1ca240cb8b06878fdf29ed002498f8fb9a2675620b3551abcbf03",
+        "scripts/v6_affect_depth_score.py": "619235925ae4e5007e349b9cca22eb16eeaed6431993912c94a0f46e47d33cf0"
+      }
+    },
+    "wide.middle": {
+      "fp32": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 3.2352079999999996,
+          "p95": 3.8615169,
+          "p99": 4.272839119999998,
+          "max": 5.131125
+        },
+        "readout_ms": {
+          "p50": 0.180875,
+          "p95": 0.2193859,
+          "p99": 0.22560251999999997,
+          "max": 0.22566699999999998
+        },
+        "rtf": 0.04167704479423868,
+        "push_and_predict_s": 4.051008754,
+        "with_actor_audit_s": 4.056800541933626
+      },
+      "int8": {
+        "ticks": 1215,
+        "files": 32,
+        "misses_80ms": 0,
+        "tick_ms": {
+          "p50": 1.25675,
+          "p95": 1.3114793999999999,
+          "p99": 1.33882864,
+          "max": 1.381542
+        },
+        "readout_ms": {
+          "p50": 0.200146,
+          "p95": 0.23598735,
+          "p99": 0.24304675,
+          "max": 0.245333
+        },
+        "rtf": 0.015726624958847735,
+        "push_and_predict_s": 1.5286279459999998,
+        "with_actor_audit_s": 1.5336228749947622
+      },
+      "model": "wide.middle",
+      "files": {
+        "ticks.onnx": "47fff6af474906bb0ab4a9d8b64f7aa663a99ad1559204d4349fc0e4c112ef24",
+        "readout.pt": "f81cfc005b0ead9a637663cd6cede96190553b61f259b53ae9a4a9a125be86cd"
+      },
+      "layers": 8,
+      "parameters": 48685073,
+      "bytes": 49989677,
+      "fp32_prefix_max_error": 0.0,
+      "actor": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.013481052001489857,
+        "mean_probability_error": 0.001257644606719565
+      },
+      "listener": {
+        "changed": 0,
+        "argmax_agreement": 1.0,
+        "worst_probability_error": 0.010712466254841013,
+        "mean_probability_error": 0.0012160920774492697
+      },
+      "inputs": {
+        "/Users/rohanth/projects/adaptive-s2s/scripts/v6_depth_runtime.py": "5bae894ac44c7d9de053bdf0f1e658ab3a0add885c8b3b84c3507d42e489c7a5",
+        "experiments/encoder_v6/depth_dev.json": "3e8b6f1683c72ed573cf813a3ff71a80fe526af7953892a5b58904e967b812b7",
+        "experiments/encoder_v6/depth_predictions.json": "674b43a3e785164f6bc7d1e794cd0df6033d18d6f85c4eceb559be2432e554a3",
+        "experiments/encoder_v6/runtime_wide.json": "baefec5636eec92784c58ad65e987740397da811258802af4d39861845cb3fd8",
+        "scripts/export_v6.py": "12ccf3992653b10bbb135b827622a6f23215a96f26660207842cf14eb5142b44",
+        "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+        "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+        "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+        "scripts/v6_transfer_runtime.py": "10c3b85827f1ca240cb8b06878fdf29ed002498f8fb9a2675620b3551abcbf03",
+        "scripts/v6_affect_depth_score.py": "619235925ae4e5007e349b9cca22eb16eeaed6431993912c94a0f46e47d33cf0"
+      }
+    }
+  },
+  "seed": 716891,
+  "per_block": 8,
+  "inputs": {
+    "/Users/rohanth/projects/adaptive-s2s/scripts/v6_depth_runtime.py": "5bae894ac44c7d9de053bdf0f1e658ab3a0add885c8b3b84c3507d42e489c7a5",
+    "experiments/encoder_v6/depth_dev.json": "3e8b6f1683c72ed573cf813a3ff71a80fe526af7953892a5b58904e967b812b7",
+    "experiments/encoder_v6/depth_predictions.json": "674b43a3e785164f6bc7d1e794cd0df6033d18d6f85c4eceb559be2432e554a3",
+    "experiments/encoder_v6/runtime_wide.json": "baefec5636eec92784c58ad65e987740397da811258802af4d39861845cb3fd8",
+    "scripts/export_v6.py": "12ccf3992653b10bbb135b827622a6f23215a96f26660207842cf14eb5142b44",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/affect_onnx.py": "117d8528f1bbcc4f282254023c49cda5605de316290744d36e6dff7bc46cf479",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "scripts/v6_transfer_runtime.py": "10c3b85827f1ca240cb8b06878fdf29ed002498f8fb9a2675620b3551abcbf03",
+    "scripts/v6_affect_depth_score.py": "619235925ae4e5007e349b9cca22eb16eeaed6431993912c94a0f46e47d33cf0"
+  }
+}
