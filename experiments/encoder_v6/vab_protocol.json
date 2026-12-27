@@ -1,0 +1,58 @@
+{
+  "benchmark": "VocalAffectBench",
+  "url": "https://huggingface.co/datasets/besimple-ai/vocal-affect-bench",
+  "revision": "e26931dd335aa99932f1ba39bf1c00f6066b051e",
+  "use": "test_only_expressed_vocal_emotion",
+  "clips": 280,
+  "per_class": 40,
+  "classes": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "surprised"
+  ],
+  "input": "mono_float32_16000hz",
+  "primary": "affect_selection.json/primary",
+  "controls": [
+    "v5_live",
+    "v5_raw",
+    "labels_medium",
+    "medium232",
+    "resume_medium232",
+    "rehearse157"
+  ],
+  "scoring": "accuracy",
+  "primary_head": "streaming_calibrated",
+  "primary_pool": "one_full_utterance",
+  "feature_state": "continuous",
+  "padding": "zero_to_80_ms",
+  "map": "remove_calm_renormalize",
+  "primary_precision": "FP32",
+  "prompt": null,
+  "speech_recognition": false,
+  "adaptation": false,
+  "clip_order": "sorted_audio_paths",
+  "secondary": {
+    "actor_only": true,
+    "independent_windows_ticks": 48,
+    "independent_weight": "real_samples",
+    "per_class_recall": true,
+    "prediction_agreement": true
+  },
+  "published_controls": "data/predictions.csv",
+  "bootstrap": {
+    "unit": "clip_within_class",
+    "seed": 20261226,
+    "draws": 10000,
+    "speaker_ci": false
+  },
+  "source": {
+    "scripts/v6_final.py": "aa1c6a9786637ee32018f1b11a5927e987e710db18ed92182a5980f4456308a6",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a"
+  }
+}
