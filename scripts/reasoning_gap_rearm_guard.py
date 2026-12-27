@@ -128,7 +128,9 @@ def main():
     parser.add_argument("stage", choices=("check", "lock", "score"))
     parser.add_argument("--start", type=utc, required=True)
     parser.add_argument("--until", type=utc, required=True)
+    parser.add_argument("--swap-free", type=int, choices=(700, 800), default=800)
     args = parser.parse_args()
+    LIMIT["minimum_swap_free_mib"] = args.swap_free
     if (
         sys.platform != "darwin"
         or not sys.flags.no_site
