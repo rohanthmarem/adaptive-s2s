@@ -150,6 +150,23 @@ class SmartDeadlineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.deadline(0.128, 94 * 0.032)
 
+    def test_stale_worker_cannot_force_release_of_silent_audio(self):
+        gate, worker, _ = self.gate()
+        push(gate, *([1] * 4 + [0] * 7))
+        self.assertEqual(worker.count, 1)
+        gate.reset()
+        sequence = iter([1] * 4 + [0] * 20)
+        gate.vad.feed = lambda _: next(sequence)
+        push(gate, *([0] * 24))
+        self.assertEqual(worker.count, 1)
+        self.assertEqual(gate.report()["smart_requests"][0]["status"], "no_audio")
+        self.assertEqual(gate.report()["decisions"], [])
+        worker.complete()
+        gate.vad.feed = Voice().feed
+        push(gate, 0)
+        self.assertEqual(gate.report()["stale_jobs"], 1)
+        self.assertIsNone(gate.deadline(0.128, 0.8))
+
     def test_exact_first_window_survives_wrap_and_mutated_source(self):
         gate, worker, turn = self.gate()
         voice = frame(1)

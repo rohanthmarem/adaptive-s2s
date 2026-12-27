@@ -201,13 +201,13 @@ class SmartDeadline:
             "submitted": False,
         }
         self.requests.append(self.request)
-        if self.job is not None:
-            self._schedule(FALLBACK, "worker_busy")
-            return
         snapshot = self._audio(left, right)
         if not np.any(snapshot):
             self.request["status"] = "no_audio"
             self.request = None
+            return
+        if self.job is not None:
+            self._schedule(FALLBACK, "worker_busy")
             return
         started = self.timer()
         try:
