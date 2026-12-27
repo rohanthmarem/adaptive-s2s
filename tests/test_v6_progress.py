@@ -733,3 +733,14 @@ def test_isolated_memory_uses_simultaneous_rss_without_claiming_latency_win(repo
     data["launches"][1]["files"] = {}
     with pytest.raises(ValueError):
         report.isolated_memory(data)
+
+
+def test_transfer_panels_keep_vote_and_actor_denominators_separate(report):
+    result = report.read("release_parent_test")
+    section = report.release_transfer(result)
+    assert section["id"] == "release_transfer"
+    assert len(section["rows"]) == 4
+    assert section["rows"][1]["values"][0] > section["rows"][0]["values"][0]
+    result["models"]["guided_medium232"]["metrics"]["listener"]["n"] = 1776
+    with pytest.raises(ValueError):
+        report.release_transfer(result)

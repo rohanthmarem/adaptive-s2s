@@ -1969,8 +1969,29 @@ def packed_section(doc):
             "metrics": ["Balanced", "Distinct", "Tie", "Coverage"]}
 
 
+def release_transfer(data):
+    labels = {"guided_medium232_29": "10M · streamed", "guided_medium232": "10M · refit",
+              "scale232": "18M · refit", "joint": "18M · joint"}
+    if data["wide"]:
+        labels.update(continued="18M · continued", wide="72M · wide")
+    if set(labels) != set(data["models"]):
+        raise ValueError("Missing frozen actor controls")
+    rows = []
+    for key, name in labels.items():
+        m = data["models"][key]["metrics"]
+        scores = [m["actor_raw"]["acted"], m["acted"], m["listener"], m["neutral_fp"]]
+        if ([s["n"] for s in scores[:3]] != [1776, 1776, 991]
+                or [s["speakers"] for s in scores[:3]] != [23, 23, 18]):
+            raise ValueError("Mismatched actor or listener cohorts")
+        rows.append(row(key, [s["mean"] for s in scores],
+                        [[s["lo"], s["hi"]] for s in scores], label=name))
+        rows[-1]["control"] = key == "guided_medium232_29"
+    return {"id": "release_transfer", "label": "Affect readouts", "rows": rows,
+            "metrics": ["Actor · raw", "Actor · calibrated", "Listener", "Neutral false alarms ↓"]}
+
+
 SUITES = {
-    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
+    "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test", "release_transfer"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
@@ -2093,6 +2114,8 @@ def panels():
         result.extend(word_delivery(read("ivie_gamma232"), read("note_delivery")))
     if note_data.with_name("process_results.json").is_file():
         result.append(isolated_memory(read("../decode/note/process_results")))
+    if (ROOT / "release_parent_test.json").is_file():
+        result.append(release_transfer(read("release_parent_test")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
