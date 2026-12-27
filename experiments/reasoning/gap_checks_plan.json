@@ -1,0 +1,17 @@
+{
+  "phase": "supplementary_robustness_before_any_AMI_endpoint_labels_training_or_validation_after_one_unlabeled_VAD_pilot",
+  "utc": "2026-12-27T06:55:50Z",
+  "original_sha256": "3781f02f2aadec7b70c2a016a264525fb4346fdb356c08d8760065f4025883e2",
+  "primary_changes": false,
+  "policy_changes": false,
+  "additional_cost_curves": {
+    "sustained": "latency_redone_on_subset_of_handovers_with_at_least_400ms_new_speaker_lexical_activity_in_first_800ms_and_no_previous_speaker_lexical_activity_in_first_480ms_harm_unchanged",
+    "idle": "latency_redone_on_all_silences_at_least_1600ms_harm_unchanged_ordinary_gap_detection_only",
+    "interrupt": "harm_only_during_lexical_speech_or_short_same_speaker_resumption_one_count_each_release_ignore_support_and_edge_penalties",
+    "preoffset": "credit_only_when_state_cutoff_precedes_or_coincides_with_annotated_gap_start_no_changes_to_trigger_or_penalties"
+  },
+  "comparison": "same_locked_primary_vs_fixed_and_vad_achieved_operating_points_no_new_selection",
+  "alignment": "independent_20ms_RMS_change_reconstructed_from_4_PCM_hops_and_one_past_relative_energy_in_128_distributed_windows_per_meeting_skip_clipped_past_frames_abs_tolerance_0.004_shift_forward_one_hop_control",
+  "independent_check": "held_all_meetings_NXT_decimal_interval_sweep_recount_every_primary_metric_and_verify_all_cancellations_against_online_frame_replay",
+  "timing": "online_wall_cost_of_candidate_step_only_does_not_include_speech_generation_or_feature_encoders"
+}
