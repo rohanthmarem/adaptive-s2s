@@ -815,6 +815,34 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def tone_memory(dev, replay):
+    expected = hashlib.sha256((ROOT / "context_protocol.json").read_bytes()).hexdigest()
+    for doc, kind, n, groups in ((dev, "development", 108, 17), (replay, "replay", 280, 280)):
+        if ((doc["design"], doc["panel"], doc["n"], doc["clusters"]) != (expected, kind, n, groups)
+                or doc["source"] != dev["source"] or doc["model"] != dev["model"]):
+            raise ValueError("Unmatched memory studies")
+        rates = doc["heads"]["live"]["accuracy"]
+        if not math.isclose(rates["010"]["mean"] - rates["000"]["mean"], rates["reset_encoder_alone"]["mean"], abs_tol=1e-9):
+            raise ValueError("Unpaired memory effect")
+    labels = {"000": "Continuous", "010": "Memory", "100": "Features", "001": "Pooling",
+              "011": "Memory + pool", "110": "Memory + features", "101": "Features + pool", "111": "All three"}
+    display = []
+    for arm, label in labels.items():
+        values, intervals, counts = [], [], []
+        for doc in (replay, dev):
+            head = doc["heads"]["live"]
+            item = head["accuracy"][arm]
+            hits = head["correct"][arm]
+            if not 0 <= hits <= doc["n"] or (doc is replay and not math.isclose(item["mean"], hits / doc["n"])):
+                raise ValueError("Invalid replay count")
+            values.append(item["mean"])
+            intervals.append(item["ci95"])
+            counts.append(f'{hits}/{doc["n"]}')
+        display.append(row(arm, values, intervals, label=label, detail=label+" · "+" · ".join(counts)))
+    return {"id":"tone_memory", "label":"Periodic Tone Encoder Memory Reset", "unit":"percent", "rows":display, "baseline":"000",
+            "metrics":["VocalAffectBench replay", "Acted streams · actor mean"]}
+
+
 def vocal_affect(data):
     primary = data["primary"]
     external = {
@@ -1395,7 +1423,7 @@ SUITES = {
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
-    "External": ("vocal_affect", "vocal_windows"),
+    "External": ("vocal_affect", "vocal_windows", "tone_memory"),
     "Natural affect": ("coraa", "coraa_delta"),
     "Meaning": ("epd", "epd_both", "epd_delta"),
     "Map Task · dev": ("map", "map_both", "qwen", "consume", "qwen_app", "open_pair", "open_risk", "turn_actions", "turn_scope"),
@@ -1469,6 +1497,8 @@ def panels():
         result.extend(held_affect(read("affect_test")))
     if (ROOT / "vocal_affect.json").exists():
         result.extend(vocal_affect(read("vocal_affect")))
+    if (ROOT / "context_replay.json").exists():
+        result.append(tone_memory(read("context_development"), read("context_replay")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

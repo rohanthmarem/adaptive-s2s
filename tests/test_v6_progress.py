@@ -554,3 +554,16 @@ def test_french_word_probe_requires_identical_recordings_and_aligned_changes(rep
     data["controls"]["all"]["text_timing_plus_guided_medium232"]["text_timing"]["delta"] += .1
     with pytest.raises(ValueError):
         report.french_word_probe(data)
+
+
+def test_context_panel_is_paired_and_keeps_development_separate_from_replay(report):
+    dev, replay = report.read("context_development"), report.read("context_replay")
+    panel = report.tone_memory(dev, replay)
+    assert panel["baseline"] == "000"
+    assert len(panel["rows"]) == 8
+    assert {row["id"] for row in panel["rows"]} == {f"{v:03b}" for v in range(8)}
+    with pytest.raises(ValueError):
+        report.tone_memory(replay, dev)
+    replay["heads"]["live"]["accuracy"]["010"]["mean"] += .04
+    with pytest.raises(ValueError):
+        report.tone_memory(dev,replay)
