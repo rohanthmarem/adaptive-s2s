@@ -1,0 +1,158 @@
+{
+  "status": "prespecified_exploration_known_holdout_reuse",
+  "sources": [
+    "https://www.isca-archive.org/interspeech_2026/marchenko26_interspeech.pdf",
+    "https://arxiv.org/abs/2612.22057",
+    "https://arxiv.org/abs/2601.17085"
+  ],
+  "models": [
+    "guided_medium232",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "layers": {
+    "early": "ceil_third",
+    "middle": "ceil_two_thirds",
+    "last": "full_depth",
+    "blend": "mean_of_three_after_shared_terminal_norm"
+  },
+  "readout": {
+    "temporal": "uniform_masked_mean_and_population_sd_epsilon_0.00001_then_layer_norm",
+    "dimensions": "twice_layer_width_for_each_view",
+    "input": "as_archived_no_extra_signal_or_labels",
+    "fit": "release_plan.train",
+    "votes": "corrected_rav_ratings_validity_and_original_cremad",
+    "target": {
+      "listener": 0.7,
+      "actor": 0.3
+    },
+    "calibration": "nonnegative_logit_weights_and_eight_biases_on_source_validation_only",
+    "l2": [
+      0.001,
+      0.01,
+      0.1
+    ]
+  },
+  "rules": {
+    "per_view": "lowest_calibrated_equal_corpus_target_CE_on_validation_ties_by_grid_order",
+    "exit": "lowest_validation_loss_over_early_and_middle",
+    "select": "lowest_validation_loss_over_all_views",
+    "no_selection_by_holdout": true,
+    "checkpoint_order": [
+      "depth_plan",
+      "depth_dev",
+      "depth_predictions",
+      "depth_test"
+    ]
+  },
+  "source": {
+    "names": [
+      "cremad",
+      "ravdess"
+    ],
+    "training": 5778,
+    "validation": 1328,
+    "test": [
+      1476,
+      300
+    ],
+    "actor_count": [
+      18,
+      5
+    ],
+    "classes": 8,
+    "majority": "over_half_of_all_validity_ratings",
+    "listener_ce": "normalize_nonmissing_votes_exclude_clips_with_no_named_vote",
+    "risk": "mean_of_two_listener_cross_entropies",
+    "uncertainty": "paired_bootstrap_of_actors_per_domain_separate_with_replacement_clip_weighted_then_equal_domain"
+  },
+  "transfer": {
+    "name": "Emozionalmente",
+    "session": "official_test",
+    "classes": 7,
+    "neutral": "sum_calm_and_neutral_probabilities",
+    "clips": 1334,
+    "speakers": 88,
+    "alignment": "italian_plan",
+    "uncertainty": "paired_actor_bootstrap_with_replacement_clip_weighted",
+    "target_fitting": false
+  },
+  "primary": [
+    "wide.blend",
+    "wide.last",
+    "source.risk"
+  ],
+  "secondary": [
+    [
+      "wide.blend",
+      "wide.last"
+    ],
+    [
+      "wide.blend",
+      "continued.blend"
+    ],
+    [
+      "wide.blend",
+      "guided_medium232.last"
+    ],
+    [
+      "wide.select",
+      "guided_medium232.select"
+    ],
+    [
+      "continued.blend",
+      "continued.last"
+    ],
+    [
+      "joint.blend",
+      "joint.last"
+    ],
+    [
+      "guided_medium232.blend",
+      "guided_medium232.last"
+    ]
+  ],
+  "efficiency": "per_model_exit_vs_last_and_select_vs_last",
+  "metrics": [
+    "listener_ce",
+    "expected_agreement",
+    "majority_accuracy",
+    "actor_accuracy",
+    "brier"
+  ],
+  "bootstrap": {
+    "seed": 19265573,
+    "draws": 10000,
+    "percentiles": [
+      2.5,
+      97.5
+    ]
+  },
+  "limits": [
+    "known_panels",
+    "five_held_ravdess_actors",
+    "frozen_features_not_new_pretraining",
+    "same_recordings_across_compared_methods",
+    "zero_shot_for_external_italian_panel_only",
+    "deployment_off"
+  ],
+  "files": {
+    "experiments/encoder_v6/italian_plan.json": "5746f603eef72b91d6690670dbf668d03a05adbde948cc91c110fa17567c4be3",
+    "experiments/encoder_v6/rav_ratings_key.json": "838e674adbbfcb3c0543ac19e68b5266618d8a6b966d19d0f5dc9dcd8c8bcc32",
+    "experiments/encoder_v6/release_plan.json": "3eef161cba411c17b500504300ef64cd8f04ee8a98abbeed87dbca251a95438b",
+    "experiments/encoder_v6/release_guided_medium232_dev.json": "66b4076110576c790c5fb29d6d872952fcfb5cb26614c62a1a4de5ebf7ad294e",
+    "experiments/encoder_v6/release_joint_dev.json": "84cf9e06797812c4e9a1bca44f2e1cc7e1a28fdcc072b032eaf0b50affe0746a",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "scripts/v6_transfer_score.py": "c2f2dfff6abe98dffadf1e9e2d883f1cdd4fd10fd139ac2ba108d6ec53417852",
+    "scripts/v6_transfer_fit.py": "f9e7c93fea0613d48ef0b7c9e5a92598d49a1c0a92ae93ce057a0654016d8920",
+    "scripts/v6_transfer_data.py": "f3ec31bd590e643cf869830d0fbde4108c107c0d729beedfd17324e5b6a7e2b0",
+    "scripts/v6_italian_score.py": "dcfcd2d6ab8082e581a8d138e6f8684bd88decf9fac8460efedf2d1def1429a6",
+    "scripts/v6_italian_predict.py": "faae05110f5116ab193ee2a90dfe0cf3a80cd5f528b9348a19fc772e0becef8b",
+    "scripts/v6_rav_ratings_score.py": "e378cf7da69c33ab731dfafb3538a1120471d2a0fd7cfd37001dbb0ac4ed8e4f",
+    "scripts/v6_rav_ratings_fit.py": "c1472b5e05eeb6e73c930dda7eb776cb7931ae1a3a332e8153cc6b4fd358eab4",
+    "scripts/v6_evaluate.py": "2b9459dc04dac95cb9c9882845d0f48da524895d7f86242df9047ed8bacc5536",
+    "scripts/v6_italian_data.py": "ec78a58b736917a8893e90d618995043ddbc69f194ba0bf00297e349b3eb2566"
+  }
+}
