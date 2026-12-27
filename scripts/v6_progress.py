@@ -2035,6 +2035,54 @@ def spoken_qa_panels(result):
     ]
 
 
+def asr_panels(data, cohort):
+    n, words, brief_n, brief_words = {"ami": (99, 1612, 20, 32), "map": (96, 1773, 48, 71)}[cohort]
+    dataset = {"ami": "AMI", "map": "Map Task"}[cohort]
+    names = {"live": "Whisper · 1 thread", "default": "Whisper · default", "gamma_text": "Stream + 10M clock"}
+    clocks, quality, short, costs = [], [], [], []
+    for key, label in names.items():
+        system = data["systems"][key]
+        main = system["main"]
+        brief = system["brief"]["counts"]
+        combined = system["all"]
+        counts = main["counts"]
+        clock = main["ms"]
+        if (counts["n"], counts["ref"], brief["n"], brief["ref"]) != (n, words, brief_n, brief_words):
+            raise ValueError("Changed main or brief clip set")
+        if (combined["counts"]["n"] != n + brief_n or combined["counts"]["ref"] != words + brief_words
+                or combined["counts"]["edits"] != counts["edits"] + brief["edits"]):
+            raise ValueError("Missing, repeated or mismatched clips")
+        timing = [clock[which][q] for which in ("ready", "final_from_lexical_end") for q in ("median", "p95")]
+        if (not 0 <= timing[0] <= timing[1] or any(not math.isclose(v - u, 160, abs_tol=.001)
+                                                   for u, v in zip(timing[:2], timing[2:], strict=True))):
+            raise ValueError("Shifted clock origin")
+        aggregate = [combined["ms"][metric]["total"] / 1000 for metric in ("cpu", "service")]
+        if not all(math.isfinite(x) and x > 0 for x in aggregate):
+            raise ValueError("Invalid ASR resources")
+        base = {"id": key, "label": label, "control": key != "gamma_text"}
+        clocks.append(base | {"values": timing, "intervals": [None] * 4,
+                              "detail": f"{n} main excerpts · last word + 160 ms to cutoff"})
+        costs.append(base | {"values": aggregate, "intervals": [None] * 2,
+                             "detail": f'{n + brief_n} clips · {combined["audio_s"]:.1f} s of input'})
+        quality.append(row(key, [counts["edits"] / words, counts["both"] / words,
+                                counts["filler_hits"] / counts["fillers"] if counts["fillers"] else None,
+                                counts["short_hits"] / counts["short"] if counts["short"] else None],
+                           detail=f'{counts["edits"]} edits · {counts["both"]}/{words} words timed', label=label))
+        short.append(row(key, [brief["edits"] / brief_words, brief["exact"] / brief_n],
+                         detail=f'{brief["edits"]} edits · {brief["exact"]}/{brief_n} exact', label=label))
+        quality[-1]["control"] = short[-1]["control"] = base["control"]
+    return [
+        {"id": cohort + "_asr_time", "label": dataset + " · time", "rows": clocks, "unit": "ms",
+         "metrics": ["Cutoff p50 ↓", "Cutoff p95 ↓", "Last word p50 ↓", "Last word p95 ↓"]},
+        {"id": cohort + "_asr_accuracy", "label": dataset + " · words", "rows": quality,
+         "metrics": ["Word error ↓", "Both ends ±80 ms", "Fillers", "Short words"]},
+        {"id": cohort + "_asr_brief", "label": dataset + " · brief", "rows": short,
+         "metrics": ["Word error ↓", "Exact transcript"]},
+        {"id": cohort + "_asr_cost", "label": dataset + " · CPU", "rows": costs, "unit": "seconds",
+         "metrics": ["CPU time ↓", "Active wall time ↓"]},
+    ]
+
+
 def style_panels(report):
     if (len(report["actors"]) != 4 or sum(report["actors"].values()) != 1113
             or any(k % 7 for k in report["actors"].values())):
@@ -2198,6 +2246,7 @@ SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test", "release_transfer"),
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
+    "Recognition": ("ami_asr_time", "ami_asr_accuracy", "ami_asr_brief", "ami_asr_cost"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
     "Delivery": ("live_pause", "fragment_join", "revision_cache", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -2338,6 +2387,9 @@ def panels():
     style = ROOT.parent / "ears" / "voice_reference.json"
     if style.is_file():
         result.extend(style_panels(json.loads(style.read_bytes())))
+    recovery = ROOT.parent / "decode/live_asr/gamma/recovery"
+    if (recovery / "confirmation.json").is_file():
+        result.extend(asr_panels(json.loads((recovery / "confirmation.json").read_bytes()), "ami"))
     for tag in ("multilingual_expanded", "multilingual_parents"):
         if (ROOT / f"{tag}.json").is_file():
             result.extend(language_panels(read(tag)["corpora"], read("multilingual_plan")))

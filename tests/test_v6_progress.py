@@ -877,3 +877,16 @@ def test_language_chart_does_not_mix_cross_language_and_grouped_runs(report):
     corpora["urdu"]["clip"]["models"]["v5"]["repeats"] = []
     with pytest.raises(ValueError, match="support"):
         report.language_panels(corpora, spec)
+
+def test_paced_asr_plots_preserve_scheduled_and_lexical_clocks(report):
+    data = json.loads((report.ROOT.parent / "decode/live_asr/gamma/recovery/confirmation.json").read_bytes())
+    charts = {x["id"]: x for x in report.asr_panels(data, "ami")}
+    times = charts["ami_asr_time"]
+    assert times["unit"] == "ms"
+    assert times["rows"][-1]["values"] == pytest.approx([201.426,362.412,361.426,522.412], abs=.001)
+    assert charts["ami_asr_accuracy"]["rows"][1]["values"] == pytest.approx([400/1612,315/1612,1/88,438/514])
+    assert charts["ami_asr_brief"]["rows"][-1]["values"] == pytest.approx([11/32,13/20])
+    assert charts["ami_asr_cost"]["rows"][-1]["values"] == pytest.approx([578.903,135.463], abs=.001)
+    data["systems"]["gamma_text"]["main"]["ms"]["ready"]["median"]+=.01
+    with pytest.raises(ValueError):
+        report.asr_panels(data, "ami")
