@@ -35,8 +35,16 @@ class Clip(NamedTuple):
         return self.actor, self.sentence, self.emotion, self.repetition
 
 
+def canonical_emotion(label):
+    forms = {"angry": "anger", "happy": "happiness", "sad": "sadness"}
+    return forms.get(label.lower(), label.lower())
+
+
 def parse(name):
-    match = PATTERN.fullmatch(name.upper())
+    filename = name.upper()
+    if filename == "F_02_MONIKA_S_2_SURPRISE_3].WAV":
+        filename = filename.replace("]", "")
+    match = PATTERN.fullmatch(filename)
     if not match:
         raise ValueError(f"Unknown SUBESCO filename {name!r}")
     sex, number, actor, sentence, emotion, repetition = match.groups()
@@ -44,7 +52,7 @@ def parse(name):
         f"{sex}_{actor}",
         int(number),
         int(sentence),
-        SPEC["emotions"].index(emotion.lower()),
+        SPEC["emotions"].index(canonical_emotion(emotion)),
         int(repetition),
     )
     if not (
@@ -145,7 +153,10 @@ def features(value):
     from adaptive_s2s.causal_prosody import extract_causal_frames
     from scripts.v6_language_features import normalize
 
-    x = normalize(*sf.read(io.BytesIO(value), dtype="float32"))
+    signal, rate = sf.read(io.BytesIO(value), dtype="float32")
+    if signal.ndim == 2 and signal.shape[1] == 2:
+        signal = signal.mean(axis=1)
+    x = normalize(signal, rate)
     usable = len(x) // 1280 * 1280
     if usable < 1280 or len(x) > 30 * 16000:
         raise ValueError("Unexpected recording duration")
@@ -227,6 +238,7 @@ def extract(seconds):
         "inventory": digest(INDEX),
         "grid": grid,
         "distinct_wav_bytes": len(hashes),
+        "stereo": "mean_channels_before_resampling",
         "ticks": sum(bl["ticks"] for bl in blocks),
         "blocks": blocks,
         "code": dependencies,

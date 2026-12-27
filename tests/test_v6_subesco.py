@@ -109,3 +109,25 @@ def test_checksum_checked_before_publication(tmp_path):
     for size, sha in [(3, digest(p)), (4, "0" * 64)]:
         with pytest.raises(ValueError):
             bn.verify_archive(p, size, sha)
+
+
+def test_original_archive_spellings_and_isolated_typo():
+    for written, expected in [("ANGRY", "ANGER"), ("HAPPY", "HAPPINESS"), ("SAD", "SADNESS")]:
+        assert bn.parse(f"M_01_A_S_1_{written}_2.wav") == bn.parse(f"M_01_A_S_1_{expected}_2.wav")
+    assert bn.parse("F_02_MONIKA_S_2_SURPRISE_3].wav") == bn.parse("F_02_MONIKA_S_2_SURPRISE_3.wav")
+    with pytest.raises(ValueError):
+        bn.parse("F_02_MONIKA_S_2_SURPRISE_4].wav")
+
+
+def test_stereo_downmix_is_an_arithmetic_mean_before_resampling():
+    def wave(x):
+        f = io.BytesIO()
+        sf.write(f, x, 44100, format="WAV", subtype="FLOAT")
+        return f.getvalue()
+
+    channels = np.random.default_rng(321).normal(scale=0.01, size=(10980, 2)).astype(np.float32)
+    expected = bn.features(wave(channels.mean(axis=1)))
+    assert np.array_equal(bn.features(wave(channels)), expected)
+    assert np.array_equal(bn.features(wave(channels[:, ::-1])), expected)
+    with pytest.raises(ValueError):
+        bn.features(wave(np.ones((10980, 3), dtype=np.float32)))
