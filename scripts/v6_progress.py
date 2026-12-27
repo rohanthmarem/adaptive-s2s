@@ -10,12 +10,14 @@ if __package__:
     from .v6_adaptation_charts import adapted, depth as depth_charts
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
+    from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
 else:
     from v6_adaptation_charts import adapted, depth as depth_charts
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
+    from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
 
@@ -2419,6 +2421,8 @@ def live_pause(data):
 
 
 SUITES = {
+    "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
+                      "prosem_reader", "prosem_prompt"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
@@ -2574,6 +2578,14 @@ def panels():
         result.extend(runtime_panels(read(runtime)))
     if (ROOT / "gap_live.json").is_file():
         result.append(live_pause(read("gap_live")))
+    if (ROOT / "prosem_qwen_test.json").is_file():
+        probe, model = read("prosem_test"), read("prosem_qwen_test")
+        for part, document in (("", probe), ("qwen_", model)):
+            lock = ROOT / f"prosem_{part}predictions.json"
+            if (document["predictions"] != hashlib.sha256(lock.read_bytes()).hexdigest()
+                    or document["plan"] != hashlib.sha256((ROOT / "prosem_plan.json").read_bytes()).hexdigest()):
+                raise ValueError("Unverified Korean study receipt")
+        result.extend(korean(probe, model))
     actions = ROOT.parent / "policy/iud/score.json"
     if actions.is_file():
         result.extend(instruction_panels(json.loads(actions.read_bytes())))

@@ -200,5 +200,11 @@
   "adaptation_domain": "Lower listener loss is better on 1,476 CREMA-D (18 actors) and 300 RAVDESS clips (5 actors) over two seeds. Actor intent and listener votes can diverge.",
   "depth_risk": "Lower English listener loss is better on 1,776 clips (23 withheld speakers), equal corpus weights. Layer blending lowers 72M by 0.0174, above 10M end.",
   "depth_exit": "English risk vs unquantized retained parameters, equal corpus weights, no latency claim. Layer 8 exit improves 72M by 0.0132, while layer 6 worsens 10M.",
-  "depth_italian": "Lower log loss on 1,334 Italian clips from 88 unseen actors, zero Italian training. 72M blend trails 1.946 uniform chance with unclear gain, 10M hits 1.796."
+  "depth_italian": "Lower log loss on 1,334 Italian clips from 88 unseen actors, zero Italian training. 72M blend trails 1.946 uniform chance with unclear gain, 10M hits 1.796.",
+  "prosem_pair": "ProSem has 7 intent classes and 2,528 same-word Korean pairs across 2 readers. Both-correct requires independent top-1 accuracy on both, with the other reader and predicate held out.",
+  "prosem_rank": "Pairwise order gives half credit for ties on same-word pairs, and conditional scoring uses only the 2 true intents. All-7 both-correct is harder. Ranking differs from actual choice.",
+  "prosem_nuisance": "Only 774 same-word pairs stay within 80ms duration, 482 are wh vs yes/no, and 163 are within-tick wh vs yes/no. Results cover held-out predicates across only 2 actors.",
+  "prosem_qwen": "Frozen Qwen3.5-0.8B uses 8 trained audio vectors and same Korean text for independent A-G choice on 2,528 held pairs. Native first-token scoring counts invalid answers as misses.",
+  "prosem_reader": "Cross-reader directions are reported separately. Each direction trains on the opposite single actor and evaluates on 1,276 recordings and 1,264 pairs.",
+  "prosem_prompt": "482 held wh vs yes/no pairs test trained 7-way task and unseen answer-type prompts. Requiring both clips right in both A/B orders gives 0/482 for all 3. No conversation inference."
 }
