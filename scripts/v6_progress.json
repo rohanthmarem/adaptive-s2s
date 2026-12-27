@@ -231,5 +231,19 @@
   "english_free": "Free text from frozen 0.8B Qwen3.5. Both outputs must match their own written target closer by chrF than the opposite target. Word overlap is a proxy.",
   "english_reverse": "Both outputs prefer the opposite target by chrF, and lower is better. Identical replies and truncations are shown separately to track abstentions.",
   "english_prompts": "Ranking split by the three held scripts. A single script produced 17 of the 10M model's 20 pair wins. Transcript recognition was unnecessary.",
-  "english_pairs": "Ranking on 44 expressive pairs, 22 equal-slot neutral/expressive pairs, and 14 quieter-expressive pairs. Slices overlap, with no human ratings."
+  "english_pairs": "Ranking on 44 expressive pairs, 22 equal-slot neutral/expressive pairs, and 14 quieter-expressive pairs. Slices overlap, with no human ratings.",
+  "english_use": "One masked agent reviewed 844 unique outputs across 1,320 conditions without human evaluation. On 110 held recordings, the 10M paired condition produced 5 usable replies.",
+  "english_ground": "Unsupported facts or false premises occurred in 40 of 110 clips for paired 10M versus 20 for shuffled (95% actor bootstrap CI +6.1 to +29.5 pp). Error categories may overlap.",
+  "english_supported": "Across 71 same-words recording pairs evaluated with arm identity hidden, no condition achieved a strict paired hit with usable replies fitted to both deliveries.",
+  "english_usable_scripts": "Usable reply rates differed across the three test scripts (17/31, 1/36, and 0/43). For timing control, 17 of its 18 usable replies came from the jacket prompt.",
+  "binding_native": "Across 482 Korean ProSem pairs, all four means Qwen's top full-vocabulary token answers both recordings correctly in both option orders, while all reversed means four wrong.",
+  "binding_restricted": "Two-choice scoring limits choices to X or Y. Pair assignment compares two clips after averaging orders, counting ties half. Valid symbol is the share of greedy outputs emitting X or Y.",
+  "binding_reader": "Cross-reader accuracy on 241 matched ProSem Korean pairs per direction between two acted readers. Each trial trains on the other reader, and the correct hint control reveals the answer.",
+  "binding_format": "Strict four-answer greedy accuracy on the same 482 held pairs when changing wording, permitted symbols, or both. The seen wording and symbols condition still evaluates on held recordings.",
+  "binding_phrases": "Strict four-answer greedy accuracy across held prompts, a polarity question, and an earlier wording. The two polarity questions differ in length, which may act as a shortcut.",
+  "paced_clock": "Latency in milliseconds from endpoint detection to first queued speech audio across 50 English development clips replayed on a local Apple M5. Failed turns receive a 12-second penalty.",
+  "paced_voice": "Latency from last detected voice to first queued speech audio, including the end-of-turn wait, across 50 English file-replay inputs per arm. Each failed turn carries a 12-second penalty.",
+  "paced_valid": "Validity rates across 50 clips per arm. Played requires one untruncated spoken reply with measured output. Exact PCM checks agreement between recognizer input and reply audio features.",
+  "paced_same": "Fraction of 50 inputs where both replies played and matched exactly on that metric, including generated IDs with stop or nonsilent duration, without claiming audio similarity.",
+  "paced_endpoint": "Mean timings for valid replies, where encoder entry covers post-endpoint work, decoder total includes first token, voice sums all synthesis calls, and timings can overlap."
 }

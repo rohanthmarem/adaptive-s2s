@@ -69,3 +69,51 @@ def test_reject_missing_control_or_bad_contrast():
     record["comparisons"]["paired_vs_shuffled"]["primary"]["both"]["delta"] = 0
     with pytest.raises(ValueError):
         charts.english(record)
+
+
+def ratings():
+    return json.loads(Path("experiments/policy/reply/score.json").read_bytes())
+
+
+def test_wording_based_and_graded_measures_remain_distinct():
+    panels = charts.masked(ratings(), fixture())
+    assert [item["id"] for item in panels] == [
+        "english_use",
+        "english_ground",
+        "english_supported",
+        "english_usable_scripts",
+    ]
+    view = [{row["id"]: row["values"] for row in item["rows"]} for item in panels]
+    assert view[0]["paired"][0] == 5 / 110
+    assert view[0]["timing"][0] == 18 / 110
+    assert view[1]["paired"][0] == 40 / 110
+    assert view[1]["shuffled"][0] == 20 / 110
+    assert view[2]["paired"] == [2 / 71, 0, 0]
+    assert view[3]["timing"] == [17 / 31, 1 / 36, 0]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "unique_graded",
+        "logical_outputs",
+        "arms.timing.primary.eligible",
+        "arms.paired.unique.limited",
+        "arms.shuffled.unique.generic",
+        "arms.paired.unique_by_script.cremad_TIE.usable",
+        "arms.wide.primary.hard_hit",
+        "arms.text.primary.same_words",
+        "arms.fixed.unique.actors",
+        "comparisons.paired_vs_shuffled.unique.any_fact.higher",
+        "comparisons.paired_vs_timing.unique.usable.delta",
+    ],
+)
+def test_reject_misalignment_and_inconsistent_counts_in_masked_review(path):
+    doc = ratings()
+    row = doc
+    *parents, key = path.split(".")
+    for step in parents:
+        row = row[step]
+    row[key] += 1
+    with pytest.raises(ValueError):
+        charts.masked(doc, fixture())

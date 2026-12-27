@@ -12,7 +12,8 @@ if __package__:
     from .v6_perception_charts import italian_panels, ratings_panels
     from .v6_language_charts import apple_decode, intonation, italian_probes, translations
     from .v6_new_benchmarks import fourier, humdial
-    from .v6_reply_charts import english
+    from .v6_reply_charts import english, masked
+    from .v6_path_charts import binding, playback
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -22,7 +23,8 @@ else:
     from v6_perception_charts import italian_panels, ratings_panels
     from v6_language_charts import apple_decode, intonation, italian_probes, translations
     from v6_new_benchmarks import fourier, humdial
-    from v6_reply_charts import english
+    from v6_reply_charts import english, masked
+    from v6_path_charts import binding, playback
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2430,10 +2432,13 @@ SUITES = {
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
+    "Question orders": ("binding_native", "binding_restricted", "binding_reader", "binding_format", "binding_phrases"),
+    "Paced voice replay": ("paced_clock", "paced_voice", "paced_valid", "paced_same", "paced_endpoint"),
     "Growing the encoder": ("growth_votes", "growth_italy", "growth_transfer"),
     "HumDial": ("humdial_unrestricted", "humdial_choices", "humdial_leak"),
     "English replies": (
-        "english_rank", "english_free", "english_reverse", "english_prompts", "english_pairs"
+        "english_rank", "english_free", "english_reverse", "english_prompts", "english_pairs",
+        "english_use", "english_ground", "english_supported", "english_usable_scripts"
     ),
     "Fourier synthesis": ("fft_mean", "fft_p95"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
@@ -2631,6 +2636,21 @@ def panels():
             if doc[tag] != hashlib.sha256((ROOT / f"humdial_{tag}.json").read_bytes()).hexdigest():
                 raise ValueError("Unverified bilingual assessment")
         result.extend(humdial(doc))
+    if (ROOT / "binding_test.json").is_file():
+        study = read("binding_test")
+        design = hashlib.sha256((ROOT / "binding_plan.json").read_bytes()).hexdigest()
+        expected = {
+            f"{k}_predictions": hashlib.sha256((ROOT / f"binding_{k}_predictions.json").read_bytes()).hexdigest()
+            for k in ("mechanism", "capacity")
+        }
+        if study["plan"] != design or study["stage"] != "test" or study["result"]["stamps"] != expected:
+            raise ValueError("Question task predictions changed")
+        result.extend(binding(study["result"]))
+    if (ROOT / "audio_call_dev.json").is_file():
+        doc = read("audio_call_dev")
+        if hashlib.sha256((ROOT / "audio_call_predictions.json").read_bytes()).hexdigest() != doc["sealed"]:
+            raise ValueError("Paced replay inputs changed")
+        result.extend(playback(doc))
     if (ROOT / "reply_test.json").is_file():
         doc = read("reply_test")
         expected = {
@@ -2641,6 +2661,13 @@ def panels():
         if doc["locks"] != expected or doc["design"] != plan:
             raise ValueError("Changed reply experiment inputs")
         result.extend(english(doc))
+        review_path = ROOT.parent / "policy/reply/score.json"
+        if review_path.is_file():
+            review = json.loads(review_path.read_bytes())
+            locks = expected | {"test": hashlib.sha256((ROOT / "reply_test.json").read_bytes()).hexdigest()}
+            if review["binding"]["locks"] != locks:
+                raise ValueError("Masked grades refer to different replies")
+            result.extend(masked(review, doc))
     synth = ROOT.parent / "synthesis/fourier"
     if (synth / "primary.json").is_file():
         doc = json.loads((synth / "primary.json").read_bytes())

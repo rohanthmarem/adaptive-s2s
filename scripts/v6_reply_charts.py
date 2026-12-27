@@ -143,3 +143,110 @@ def english(doc):
         panel(key, title, data, metrics, reference="shuffled")
         for (key, title, metrics), data in zip(specs, rows, strict=True)
     ]
+
+
+CLIP_COUNTS = dict(zip(SCRIPTS, [31, 36, 43], strict=True))
+
+
+def crosscheck(counts, parts, sizes, fields):
+    if (
+        set(parts) != set(sizes)
+        or counts["n"] != sum(sizes.values())
+        or counts["actors"] != 18
+        or any(parts[key]["n"] != size for key, size in sizes.items())
+    ):
+        raise ValueError("Wrong masked review population")
+    for field in fields:
+        numbers = [(r[field], r["n"]) for r in [counts, *parts.values()]]
+        if any(type(k) is not int or not 0 <= k <= n for k, n in numbers) or counts[field] != sum(
+            r[field] for r in parts.values()
+        ):
+            raise ValueError("Masked script totals disagree")
+
+
+def masked(doc, english_results):
+    audit(english_results)
+    if (
+        doc["logical_outputs"] != len(MODELS) * 110
+        or doc["unique_graded"] != 844
+        or doc["draws"] != 10000
+        or set(doc["arms"]) != set(MODELS)
+    ):
+        raise ValueError("Masked reply review changed")
+    rows = [[] for _ in range(4)]
+    for key, label in MODELS.items():
+        source = english_results["arms"][key]
+        arm = doc["arms"][key]
+        clips = arm["unique"]
+        pairs = arm["primary"]
+        by_script = arm["unique_by_script"]
+        crosscheck(
+            clips,
+            by_script,
+            CLIP_COUNTS,
+            (
+                "limited",
+                "empty",
+                "usable",
+                "substantive",
+                "focused_question",
+                "any_fact",
+                "generic",
+                "irrelevant",
+                "echo",
+            ),
+        )
+        crosscheck(
+            pairs,
+            arm["by_script"],
+            SCRIPTS,
+            ("eligible", "same_words", "hard_hit", "supported", "reversed", "eligible_tie", "zero"),
+        )
+        if (
+            source["unique"]["at_limit"] != clips["limited"]
+            or source["unique"]["empty"] != clips["empty"]
+            or source["primary"]["same"] != pairs["same_words"]
+            or source["unique"]["distinct_words_sequences"] != arm["distinct_word_sequences"]
+            or pairs["eligible"] != pairs["supported"] + pairs["reversed"] + pairs["eligible_tie"]
+            or pairs["zero"] + pairs["supported"] + pairs["reversed"] != 71
+        ):
+            raise ValueError("Review is misaligned with the generated replies")
+        views = (
+            (
+                [clips[k] / 110 for k in ("usable", "substantive", "focused_question")],
+                "110 replies",
+            ),
+            (
+                [clips[k] / 110 for k in ("any_fact", "generic", "irrelevant", "echo")],
+                "110 replies",
+            ),
+            ([pairs[k] / 71 for k in ("eligible", "supported", "hard_hit")], "71 pairs"),
+            ([by_script[k]["usable"] / n for k, n in CLIP_COUNTS.items()], "31 · 36 · 43 replies"),
+        )
+        for group, (values, detail) in zip(rows, views, strict=True):
+            group.append(entry(key, label, values, detail, key in CONTROLS))
+    for control in ("shuffled", "timing"):
+        summary = doc["comparisons"]["paired_vs_" + control]["unique"]
+        for field in ("any_fact", "usable"):
+            delta = doc["arms"]["paired"]["unique"][field] - doc["arms"][control]["unique"][field]
+            item = summary[field]
+            if (
+                item["higher"] - item["lower"] != delta
+                or item["equal"] + item["higher"] + item["lower"] != 110
+                or not isclose(item["delta"], delta / 110, abs_tol=1e-9)
+            ):
+                raise ValueError("Review effect disagrees with masked grades")
+    specs = (
+        ("english_use", "Masked usefulness", ["Usable", "Substantive", "Focused question"]),
+        (
+            "english_ground",
+            "Grounding errors",
+            ["Fact or premise ↓", "Generic ↓", "Irrelevant ↓", "Echo ↓"],
+        ),
+        ("english_supported", "Delivery fit", ["Eligible", "Supported", "Strict hit"]),
+        ("english_usable_scripts", "Usable by script", ["Jacket", "Wonder", "Exactly"]),
+    )
+    return [
+        panel(key, label, values, metrics, reference="shuffled")
+        for (key, label, metrics), values in zip(specs, rows, strict=True)
+    ]
