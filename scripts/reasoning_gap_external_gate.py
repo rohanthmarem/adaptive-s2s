@@ -124,6 +124,7 @@ class Gate:
             for arm in ("vad", "raw")
             for price in PRICES
         }
+        controls["fixed_608"] = Endpoint("fixed", ACTIONS.index(19), {})
         packets = audio.reshape(-1, PACKET)
         ticks = len(audio) // TICK
         probabilities = np.empty(len(packets), "<f4")
@@ -199,7 +200,9 @@ class Gate:
                 releases[name] == schedule(stops, limits, choices),
                 f"Release drift {name}",
             )
-        waits.update(control_waits(events))
+        fixed = control_waits(events)
+        require(waits["fixed_608"] == fixed["fixed_608"], "Fixed endpoint drift")
+        waits.update(fixed)
         for name in waits.keys() - releases.keys():
             releases[name] = schedule(stops, limits, waits[name])
         check_choices(
