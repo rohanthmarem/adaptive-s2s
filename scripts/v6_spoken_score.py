@@ -242,17 +242,23 @@ def retranscribe(tasks):
 
 def audio_seal(tasks):
     receipts = []
+    prior = {}
     for job in tasks:
         path = HEARD / f"{job['ordinal']:04d}.json"
         record = source.read(ledger.Files(ledger.OUTPUT, job).record)
         checksum = record["files"].get("trace.wav") if "result" in record else None
         item = source.read(path)
         if (
-            item["job"] != job["ordinal"]
+            set(item) != {"job", "pcm", "text"}
+            or not isinstance(item["text"], str)
+            or item["job"] != job["ordinal"]
+            or ("result" in record and not checksum)
+            or (checksum in prior and prior[checksum] != item["text"])
             or item["pcm"] != checksum
             or (not checksum and item["text"])
         ):
             raise ValueError("Misaligned output transcription")
+        prior[checksum] = item["text"]
         receipts.append(source.file_hash(path))
     return {
         "trials": source.file_hash(ledger.SEALED),

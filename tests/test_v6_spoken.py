@@ -307,3 +307,46 @@ def test_full_report_round_trip_preserves_missing_recordings(tmp_path, monkeypat
     assert result["totals"]["batch"]["error"] == n * 3
     with pytest.raises(ValueError):
         s.report(rows[:-1])
+
+
+def test_heard_lock_rejects_reassigned_or_inconsistent_duplicate_transcripts(
+    tmp_path, monkeypatch
+):
+    import json
+
+    from scripts import v6_spoken_score as s
+
+    monkeypatch.setattr(s.ledger, "OUTPUT", tmp_path / "sessions")
+    monkeypatch.setattr(s.ledger, "SEALED", tmp_path / "seal.json")
+    monkeypatch.setattr(s, "HEARD", tmp_path / "heard")
+    s.ledger.SEALED.write_text("{}")
+    tasks = [{"ordinal": i} for i in range(3)]
+    for job in tasks:
+        i = job["ordinal"]
+        success = i < 2
+        record = (
+            {"result": {}, "files": {"trace.wav": "same"}}
+            if success
+            else {"error": "miss"}
+        )
+        s.freeze(s.ledger.Files(s.ledger.OUTPUT, job).record, record)
+        s.freeze(
+            s.HEARD / f"{i:04d}.json",
+            {
+                "text": "same" if success else "",
+                "pcm": "same" if success else None,
+                "job": i,
+            },
+        )
+    assert len(s.audio_seal(tasks)["files"]) == 3
+    for field, value in (
+        ("text", "different"),
+        ("text", ["same"]),
+        ("job", 2),
+        ("pcm", "other"),
+    ):
+        bad = {"text": "same", "pcm": "same", "job": 1}
+        bad[field] = value
+        (s.HEARD / "0001.json").write_text(json.dumps(bad))
+        with pytest.raises(ValueError):
+            s.audio_seal(tasks)
