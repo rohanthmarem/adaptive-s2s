@@ -10,8 +10,9 @@ from reasoning_direct_store import (
     ROOT, Study, committed, digest, file_hash, implementation, parse, read, require, save,
 )
 
-START = datetime(2026, 12, 27, 17, 13, tzinfo=UTC)
-END = datetime(2026, 12, 27, 17, 27, tzinfo=UTC)
+AUTHORIZATION = "dev_resume_1823"
+START = datetime(2026, 12, 27, 18, 23, 5, tzinfo=UTC)
+END = datetime(2026, 12, 27, 18, 32, 15, tzinfo=UTC)
 INTERRUPTED = {"status": "interrupted", "wall_s": None, "result": None}
 
 
@@ -33,7 +34,7 @@ def verify_start(journal, rules):
 
 
 def inputs(study, guard):
-    path = study.public("dev_resume")
+    path = study.public(AUTHORIZATION)
     previous = study.public("dev_interrupted")
     for target in (path, previous, ROOT / "scripts/reasoning_direct_resume.py",
                    ROOT / "tests/test_reasoning_direct_resume.py"):
@@ -58,7 +59,7 @@ def continuation(study, phase, until, guard):
     window(phase, datetime.now(UTC), until)
     journal, rules = inputs(study, guard)
     verify_start(journal, rules)
-    return file_hash(study.public("dev_resume"))
+    return file_hash(study.public(AUTHORIZATION))
 
 
 def projection(journal, history):
@@ -75,7 +76,7 @@ def seal_progress(study):
 
     journal, rules = inputs(study, verify_inputs(study))
     first_receipt(journal, rules)
-    authorization = file_hash(study.public("dev_resume"))
+    authorization = file_hash(study.public(AUTHORIZATION))
     with (study.root / "native_runs.jsonl").open() as stream:
         records = [parse(line) for line in stream]
     runs = [r for r in records if r.get("authorization_sha256") == authorization]

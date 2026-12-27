@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from reasoning_direct_records import Journal
-from reasoning_direct_resume import END, INTERRUPTED, START, projection, seal_progress, verify_start, window
+from reasoning_direct_resume import AUTHORIZATION, END, INTERRUPTED, START, projection, seal_progress, verify_start, window
 from reasoning_direct_store import Study, digest, file_hash, read, save
 
 
@@ -69,7 +69,7 @@ class ResumeOnlyUnsent(unittest.TestCase):
             projection(self.journal, [{"status": "ok"}])
 
     def record_run(self, complete):
-        path = self.study.public("dev_resume")
+        path = self.study.public(AUTHORIZATION)
         save(path, self.rules)
         run = {"authorization_sha256": file_hash(path), "phase": "dev", "context": "valid",
                "children": [], "ok": complete, "end": END.isoformat()}
