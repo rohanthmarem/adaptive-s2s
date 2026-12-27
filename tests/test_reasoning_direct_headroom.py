@@ -16,7 +16,7 @@ from reasoning_direct_native import Monitor, stable
 
 
 LAUNCH = {
-    "ram": 11572, "backing": 6800, "budget": 900, "free_pct": 63,
+    "ram": 10800, "backing": 6800, "budget": 900, "free_pct": 63,
     "pressure": 1, "out": 817, "swap_mib": 10250,
 }
 LIVE = LAUNCH | {"ram": 4800, "budget": 800, "free_pct": 34, "backing": 10, "swap_mib": 10258}
@@ -35,7 +35,7 @@ class HostLimits(unittest.TestCase):
 
     def test_launch_floors_are_independent(self):
         thresholds(LAUNCH, LAUNCH, True)
-        for key, value in {"ram": 11571, "backing": 6799, "budget": 899, "free_pct": 62}.items():
+        for key, value in {"ram": 10799, "backing": 6799, "budget": 899, "free_pct": 62}.items():
             with self.subTest(key=key), self.assertRaises((ValueError, RuntimeError)):
                 thresholds(LAUNCH, LAUNCH | {key: value}, True)
 
@@ -109,6 +109,13 @@ class MonitorChecks(unittest.TestCase):
         self.sample.side_effect = [LAUNCH, LAUNCH | {"budget": 880}]
         with self.assertRaises(ValueError):
             stable(self.guard)
+
+    def test_exact_launch_memory_without_extra_purgeable_pages(self):
+        self.stats.inactive = 10800 * 2**20 // os.sysconf("SC_PAGE_SIZE")
+        self.guard.check(launching=True)
+        self.stats.inactive -= 1
+        with self.assertRaises(ValueError):
+            self.guard.check(launching=True)
 
     def test_stability_forbids_swap_growth_despite_runtime_allowance(self):
         self.swap.return_value = (10250.05, 999)

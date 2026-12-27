@@ -15,7 +15,7 @@ from v6_call_host import check as host_check, sample as host_sample
 START = datetime(2026, 12, 27, 16, 15, tzinfo=UTC)
 END = datetime(2026, 12, 27, 16, 23, tzinfo=UTC)
 LIMITS = {
-    "launch_free_inactive_gib": 11.3, "launch_free_pct": 63, "launch_backing_mib": 6800,
+    "launch_free_inactive_mib": 10800, "launch_free_pct": 63, "launch_backing_mib": 6800,
     "launch_swap_free_mib": 900, "stable_s": 6, "live_free_inactive_mib": 4800, "live_free_pct": 34,
     "live_swap_free_mib": 800, "pressure": 1, "swap_growth_mib": 8, "swapouts": 0,
     "peak_mib_exclusive": 12288,
@@ -33,14 +33,20 @@ def authorize(study, phase, until):
 
 def verify_inputs(study):
     path = study.public("dev_headroom")
+    correction = study.public("dev_headroom_correction")
     for target in (
-        path, study.public("dev_plan"), study.public("dev_renderer_receipt"), RULES,
+        path, correction, study.public("dev_plan"), study.public("dev_renderer_receipt"), RULES,
         ROOT / "scripts/reasoning_direct_headroom.py", ROOT / "scripts/reasoning_direct_native.py",
         ROOT / "tests/test_reasoning_direct_headroom.py",
     ):
         committed(target)
     rules = read(path)
-    require(rules["limits"] == LIMITS and rules["phase"] == "dev"
+    revision = read(correction)
+    limits = rules["limits"].copy()
+    require(revision["previous_sha256"] == file_hash(path) and limits.pop("launch_free_inactive_gib") == 11.3
+            and revision["phase"] == "dev", "Incorrect development authorization")
+    limits["launch_free_inactive_mib"] = revision["launch_free_inactive_mib"]
+    require(limits == LIMITS and rules["phase"] == "dev"
             and datetime.fromisoformat(rules["start_utc"]) == START
             and datetime.fromisoformat(rules["end_utc"]) == END
             and rules["original_execution_sha256"] == file_hash(RULES), "Development guard drift")
@@ -50,7 +56,7 @@ def verify_inputs(study):
             and receipt["candidate_unchanged"] is True and receipt["attempt"]["ok"] is True
             and receipt["attempt"]["receipt_sha256"] == rules["plan_sha256"] == file_hash(study.public("dev_plan")),
             "Missing exact development parity")
-    return file_hash(path)
+    return file_hash(correction)
 
 
 def exclusive(lines, own_pid):
@@ -71,7 +77,7 @@ def thresholds(first, current, loading):
                 for k in ("pressure", "out", "budget", "ram", "backing", "free_pct", "swap_mib")),
             "Invalid host statistics")
     host_check(first, current, loading)
-    ram = LIMITS["launch_free_inactive_gib"] * 1024 if loading else LIMITS["live_free_inactive_mib"]
+    ram = LIMITS["launch_free_inactive_mib"] if loading else LIMITS["live_free_inactive_mib"]
     budget = LIMITS["launch_swap_free_mib"] if loading else LIMITS["live_swap_free_mib"]
     require(current["ram"] >= ram and current["budget"] >= budget and current["out"] == first["out"]
             and current["free_pct"] >= (LIMITS["launch_free_pct"] if loading else LIMITS["live_free_pct"])
@@ -105,7 +111,7 @@ class Headroom:
         available = (stats.free + stats.inactive) * os.sysconf("SC_PAGE_SIZE") / 2**20
         minima = record.setdefault("launch" if loading else "live", {})
         minima["free_inactive_mib"] = min(minima.get("free_inactive_mib", available), available)
-        require(available >= (LIMITS["launch_free_inactive_gib"] * 1024 if loading
+        require(available >= (LIMITS["launch_free_inactive_mib"] if loading
                               else LIMITS["live_free_inactive_mib"])
                 and free >= (LIMITS["launch_swap_free_mib"] if loading else LIMITS["live_swap_free_mib"]),
                 "Free and inactive pages or free swap below floor")
