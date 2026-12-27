@@ -94,3 +94,36 @@ def test_refuse_changed_source(fake):
     cfg["parent_ref"]["sha"] = "a" * 64
     with pytest.raises(ValueError):
         gpu.origin(folder, cfg)
+
+
+def test_blind_transfer_replays_all_fitted_topologies_without_labels(fake):
+    from scripts import run_v6_attribute_transfer as transfer
+    from scripts import v6_attribute_gpu as worker
+
+    root, cfg, data = fake
+    parent, center, scale = gpu.origin(root, cfg)
+    (root / "nv_paths.json").write_text(json.dumps(cfg))
+    for name in cfg["paths"]:
+        gpu.fit(parent, name, cfg, data, data, center, scale, root)
+        (root / (name + ".pt")).rename(root / ("fit_" + name + ".pt"))
+    item = {"clips": 32, "ticks": 128, "sha": gpu.sha(root / "tiny.npz")}
+    part = transfer.strip(root / "tiny.npz", item, root / "blind.npz")
+    arms = ["partial12", *cfg["paths"]]
+    plan = {
+        "job": "a" * 32,
+        "batch": 4,
+        "files": {f.name: gpu.sha(f) for f in root.glob("*.pt")},
+        "splits": {
+            "slue": {"arms": arms, "shards": [part]},
+            "nv": {"arms": ["partial12"], "shards": [part]},
+        },
+    }
+    (root / "request.json").write_text(json.dumps(plan))
+    worker.run(root, root, plan["job"], "cpu")
+    assert set(transfer.check(root, plan)) == {"slue.npz", "nv.npz"}
+    result = json.loads((root / "complete.json").read_bytes())
+    assert result["center"] == center.tolist() and result["scale"] == scale.tolist()
+    with np.load(root / "slue.npz") as values:
+        for name in cfg["paths"]:
+            with np.load(root / (name + "_dev.npz")) as ref:
+                np.testing.assert_allclose(values[name], ref["pred"], atol=1e-5)
