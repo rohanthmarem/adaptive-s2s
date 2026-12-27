@@ -113,7 +113,7 @@ function render(i, metric) {
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
   const unit = panels[i].unit
-  const small = ['ap','correlation','cosine'].includes(unit) || ['turn','event','discrete'].includes(id)
+  const small = ['ap','correlation','cosine'].includes(unit) || ['turn','event','discrete','yap_scale'].includes(id)
   const duration = ['seconds','ms'].includes(unit)
   const decimals = unit === 'ms' ? 2 : 3
   const suffix = unit === 'ms' ? ' ms' : duration ? ' s' : ''

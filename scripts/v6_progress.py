@@ -1284,7 +1284,7 @@ def panels():
     if more:
         result.append(compact_section(more))
     if (ROOT / "yap_scale.json").exists():
-        result.extend(yap_sections(read("yap_scale")))
+        result.extend(yap_sections(read("yap_distill" if (ROOT / "yap_distill.json").exists() else "yap_scale")))
     if (ROOT / "note_peaks.json").exists():
         result.append(alert_section(read("note_peaks")))
     if (ROOT / "listener_synthesis.json").exists():
