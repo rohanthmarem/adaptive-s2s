@@ -1,0 +1,471 @@
+{
+  "arms": {
+    "blocked_worker": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 250,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "callback": {
+      "cap": true,
+      "continuation": false,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": false,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "current": {
+      "cap": true,
+      "continuation": false,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": false,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 32
+    },
+    "exact": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "force_miss": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": true,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "forecast_16": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 16
+    },
+    "forecast_32": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 32
+    },
+    "head_only": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": true,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "long_cancel": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 96,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 12,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "pessimistic": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 32,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 12,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "quiet": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": true,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": true,
+      "tick_ms": 8
+    },
+    "quiet_without_forecast": {
+      "cap": true,
+      "continuation": false,
+      "drain_ms": 20,
+      "edges": true,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": false,
+      "speed_gate": true,
+      "tail": true,
+      "tick_ms": 8
+    },
+    "tail_only": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": true,
+      "tick_ms": 8
+    },
+    "uncapped": {
+      "cap": false,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    }
+  },
+  "bootstrap": {
+    "ci": [
+      0.025,
+      0.975
+    ],
+    "replicates": 3000,
+    "seed": 613721,
+    "unit": "scenario_group"
+  },
+  "clocks": {
+    "cadence": "observed_prefix_only_switch_output_at_first_release_preserve_input_block",
+    "conditional_added_time_ms_per_attempted_turn": [
+      16,
+      32,
+      64
+    ],
+    "fixed_phases_ms": [
+      0,
+      31,
+      1
+    ],
+    "observed": [
+      "token_arrivals",
+      "confirmed_text",
+      "serial_voice_service",
+      "software_anchor_offsets",
+      "PCM"
+    ],
+    "omitted": [
+      "ASR",
+      "endpoint",
+      "mic_queue",
+      "device_latency",
+      "contention"
+    ],
+    "on_match": "same_elapsed_render_and_notification_no_publication_before_observed_confirmation",
+    "on_miss": "one_worker_cancel_at_divergence_charge_drain_shift_all_later_blocks_for_residual_debt",
+    "replayed": [
+      "all_candidate_schedules",
+      "private_abort",
+      "output_callback",
+      "transport_gaps"
+    ],
+    "safety_limit_ms_by_duration_s": {
+      "long": 128,
+      "under_0.9": 32,
+      "under_1.12": 64
+    },
+    "slow_eligibility": "first_piece_ge_800ms_or_median_step_ge_90ms_or_stall_ge_240ms",
+    "slow_policy": "when_first_piece_ge_800ms_shift_prediction_to_body_only_after_confirmed_acknowledgment",
+    "start": "request_after_prime",
+    "work": "extra_worker_occupation_including_cancellation_not_CPU_time"
+  },
+  "design": "off_path_counterfactual_private_complete_phrase_forecast_on_public_tokens",
+  "metric": "paired_first_nongeneric_aligned_word_start_ms_control_minus_candidate",
+  "missing": "exclude_absent_or_out_of_content_block_word_anchors_keep_all_phrase_times",
+  "p95": "difference_in_marginal_p95_same_aligned_trials_linear_interpolation",
+  "panels": {
+    "development": 31,
+    "diagnostic": "24_scheduling",
+    "held": 89,
+    "reuse": "same_89_old_cold_cache_independent_recording",
+    "slow": "6_Q4_earlier_public_replies",
+    "token_only": "150_numeric_replies_no_acoustic_clock_no_audio_gain_estimate"
+  },
+  "phase_sweep": [
+    "callback",
+    "exact",
+    "forecast_32",
+    "long_cancel",
+    "pessimistic",
+    "quiet",
+    "quiet_without_forecast",
+    "uncapped"
+  ],
+  "primary": "exact",
+  "priors": "earlier_aggregate_and_release_results_known_no_new_panel",
+  "quality": "same_ordered_confirmed_blocks_required_no_new_ASR_or_voice_render",
+  "reference": "current",
+  "references": {
+    "abort": "https://onnxruntime.ai/docs/api/python/api_summary.html#onnxruntime.RunOptions.terminate",
+    "ambiguity": "https://pubmed.ncbi.nlm.nih.gov/15773705/",
+    "buffer": "https://portaudio.com/docs/latency.html",
+    "lookahead": "https://arxiv.org/abs/2009.02035",
+    "pause_naturalness": "https://www.isca-archive.org/speechprosody_2024/chan24_speechprosody.html",
+    "private_speculation": "https://arxiv.org/abs/2506.15556",
+    "reduction": "https://onnx.ai/onnx/operators/onnx__ReduceMean.html"
+  },
+  "scorecard": [
+    "mean_gain_cluster_interval_lower_gt_zero",
+    "marginal_p95_gain_gt_zero",
+    "marginal_p95_gain_cluster_interval_lower_gt_zero",
+    "no_new_gap_gt80_any_phase",
+    "no_word_delay_gt80_nominal",
+    "same_ordered_PCM"
+  ],
+  "secondary_only": {
+    "acoustic_or_word_quality_established": false,
+    "alignment": "translate_archived_anchor_clamp_to_playable_start_count_clamps_no_retranscription",
+    "edge_guard_ms": 12,
+    "join_delta_exclusive": 0.0001,
+    "max_head_ms": 64,
+    "max_quiet_peak_exclusive": 0.001,
+    "max_tail_ms": 80,
+    "min_remaining_combined_pause_ms": 120,
+    "quiet": "first_start_or_interphrase_at_complete_buffer_only_no_internal_lexical_cuts"
+  },
+  "slow_only": {
+    "forecast_and_hold_192": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 192,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "forecast_and_hold_64": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 64,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "ignore_cadence": {
+      "cap": true,
+      "continuation": true,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 0,
+      "launch_ms": 3,
+      "predict": true,
+      "speed_gate": false,
+      "tail": false,
+      "tick_ms": 8
+    },
+    "prior_hold_192": {
+      "cap": true,
+      "continuation": false,
+      "drain_ms": 20,
+      "edges": false,
+      "force_miss": false,
+      "hold_ms": 192,
+      "launch_ms": 3,
+      "predict": false,
+      "speed_gate": true,
+      "tail": false,
+      "tick_ms": 32
+    }
+  },
+  "source": {
+    "archive": {
+      "paceddev4/current": "d1401dcebea08bb2e5ecf90c75d5c114d48378a6051ce59929346567c89bfed7",
+      "paceddiagnostic4/current": "b5b5d211edf710ecddfc389920055e1c5901dcb8f072f102bec36854a9000b86",
+      "pacedheld4/current": "68750159c65383a3bfb1c8d87be0c527c9511eecc8498482f8b1c0ef474a5d5a",
+      "pacedheld4/reuse": "b6393ac33a5df65dacc71b796cc63e134515524d43435252a6f149efc5385592",
+      "pacedslow4/current": "3d0658509966ea67321ee08d2482bb5dbff71d5f6e3c867e81d7f67b2c3d1300"
+    },
+    "identities": {
+      "experiments/synthesis/m5.json": "4e5d26322114456a7dc1ee5ae99b39a9c76e1e902dcda1a8012f7510be264807",
+      "experiments/synthesis/replay.jsonl": "00e1026439a485430736e98412aeb13d8a4c6cdc41e1414705833079b68945a5",
+      "out/synthesis/op_profile.py": "d7fd8da22c012784f3d15147dd74a8c6f365d7ec239364490145baadaa775e9a",
+      "out/synthesis/runtime_2026-12-26_02-09-08_918.json": "896358be83b1f9d8148b5840cdd22fc37dcf983a2adaedb1223e1f447b4647ac",
+      "out/synthesis/streaming/pacedslow4/config.json": "0dcf7e46f1ce6e09dd2935948b69bf5e4ea0312ebac0db4249bfbfecc18ff61a",
+      "out/synthesis/streaming/pacedslow4/details-0-0-asr.json": "d6b1740ba84bf5eb055ec5318e77b7ba37761e4e5213ae32646eb0e9e7567f83",
+      "scripts/benchmark_synthesis_pacing.py": "728815b4baf6bdde3e0eb2db04236166ebc20cf8d57e04c6744d079fd7580339",
+      "scripts/benchmark_synthesis_stream.py": "2a6784f9ec1b9fb559fb831a55b53e28b49991d3029ffc6eee7b9f01240ffe40",
+      "scripts/build_synthesis_cpu.py": "c5f568a1ee2ce90ad0af3d3598924a4e50f6df15f2c1a9bc5783405d8ad56485",
+      "scripts/decode_opening_draft.py": "089e557f8c6d72678518bbf633c3186190f7f441df95cc09bcaa11fc2a33f184",
+      "scripts/decode_opening_freeze.py": "9059d962df8ea66a46e387e4741b35139ec76e2201d3e300a83b2ffdba1b984b",
+      "scripts/decode_opening_policy.py": "570823450d49239c641427414d4d6a32e38deded366e68efad84e0a806cd77d9",
+      "scripts/decode_opening_report.py": "f6c634ed84d24c6c77c2198990a83dd70f0d62e410bfb2825079fff11207e331",
+      "scripts/decode_word_audio.py": "c6075f2368f68fcf5190fcf7281c13c65142fe52694805e577100e7a5e9714e4",
+      "scripts/decode_word_clock.py": "4e6d9f41697b39cf3dc5813a63199a747d5ad4d4b1b2d37c397a59c1332d6844",
+      "scripts/decode_word_data.py": "4dd3cd29837116ffd70f119964379764e24684983b2ad9f9257517a16ae9d601",
+      "scripts/decode_word_study.py": "0d96019c30d069985d1859a841b5064b04c48bab97b247a2af339f7e606b3c85",
+      "scripts/evaluate_synthesis_stream.py": "cb51ad46a30b7ec87dfb0f1f55751be173772c0e01fe87650e75d9ff417c1a96",
+      "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+      "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+      "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+      "tests/test_decode_word.py": "474e936befbf5937ee7e32d4fd85f32d82cdc896a9bf29e6a3b7e11a750a50ad"
+    },
+    "long_clip_stress": {
+      "caller_max_ms": 0.145,
+      "worker_idle_ms": {
+        "maximum": 93.102,
+        "n": 20,
+        "p50": 21.98,
+        "p95": 81.09
+      }
+    },
+    "original_onnx_profile_not_accelerate": [
+      {
+        "generator_time_axis_reductions": 88,
+        "last": "/decoder/decoder/generator/resblocks.5/adain2.2/ReduceMean_2_kernel_time",
+        "length_counts": {
+          "1080": 44,
+          "6481": 44
+        },
+        "original_onnx_run_ms": 297.109,
+        "remaining_ms_in_this_operator_order": 9.669
+      },
+      {
+        "generator_time_axis_reductions": 88,
+        "last": "/decoder/decoder/generator/resblocks.5/adain2.2/ReduceMean_2_kernel_time",
+        "length_counts": {
+          "1400": 44,
+          "8401": 44
+        },
+        "original_onnx_run_ms": 410.371,
+        "remaining_ms_in_this_operator_order": 17.338
+      }
+    ],
+    "previous": {
+      "old_body_delay_ms_positive_is_later": {
+        "ignore_inverted_earlier_later_best_worst_keys_in": "panels.held.arms.lead.earliest_body_minus_original_word_ms",
+        "later": 7,
+        "maximum": 120.958,
+        "minimum": -560.0,
+        "not_later_lower_bound_only": 23
+      },
+      "release": {
+        "held.jsonl": "44433f9429c9f939e57adf2f88d1815c4d274bfc01688ee4c4e0c3755d65c1ac",
+        "protocol.json": "2247acdd520827f59840b85405acdb4f0880c3cf6947b58b309880219e7dbdac",
+        "results.json": "239397a247f7ed981af4b9bc2cfdba8f824a473e12bbce6580ba0a0818e93177"
+      },
+      "window_controls": {
+        "context": {
+          "max_duration_drift_ms": 64.0,
+          "wer_pct": 5.147
+        },
+        "current": {
+          "max_duration_drift_ms": 0.0,
+          "wer_pct": 4.412
+        },
+        "full": {
+          "max_duration_drift_ms": 0.0,
+          "wer_pct": 4.412
+        },
+        "quick": {
+          "max_duration_drift_ms": 64.0,
+          "wer_pct": 6.618
+        },
+        "restore": {
+          "max_duration_drift_ms": 85.33333333333333,
+          "wer_pct": 5.147
+        }
+      }
+    },
+    "recovery": {
+      "132096": {
+        "maximum_caller_ms": 0.113,
+        "n": 12,
+        "published_samples": 0,
+        "recovery_equal": true,
+        "worker_idle_ms": {
+          "maximum": 10.608,
+          "p50": 1.81,
+          "p95": 9.279
+        }
+      },
+      "333824": {
+        "maximum_caller_ms": 0.063,
+        "n": 12,
+        "published_samples": 0,
+        "recovery_equal": true,
+        "worker_idle_ms": {
+          "maximum": 17.105,
+          "p50": 2.55,
+          "p95": 12.613
+        }
+      }
+    }
+  }
+}
