@@ -1,0 +1,160 @@
+{
+  "schema": 2,
+  "intended_use": "compression_for_endpoint_or_archived_audio",
+  "context": "new_hypothesis_on_previously_explored_validation_and_test_recordings",
+  "references": [
+    "https://arxiv.org/abs/2507.07955",
+    "https://www.cartesia.ai/blog/from-tokens-to-bytes-part-2",
+    "https://arxiv.org/abs/2609.36951",
+    "https://arxiv.org/abs/2603.15685"
+  ],
+  "estimand": "preservation_of_human_annotated_fillers_and_laughter_in_frozen_hidden_states_after_temporal_pooling",
+  "limits": [
+    "not_language_model_performance",
+    "no_heard_or_listener_quality_measurement",
+    "dense_reconstruction_not_causal_until_each_chunk_has_closed",
+    "frozen_models_include_earlier_unlabeled_exposure",
+    "no_training_new_router_on_test_annotations"
+  ],
+  "source": "continuous_events_dev.json",
+  "teacher": "continuous_events_test.json",
+  "head": "temporal",
+  "backbones": [
+    "small",
+    "large"
+  ],
+  "proposal": "learned",
+  "baseline": "uniform4",
+  "primary_backbone": "small",
+  "data": "all_ami_scenario_mix_headset_untrimmed_known_labels_sbc_complete_segments",
+  "chunk": {
+    "tick_ms": 80,
+    "mean_pooling": "all_tick_states_arithmetic_mean_float32",
+    "reader": "repeat_mean_per_tick_restore_same_frozen_temporal_head",
+    "release": "zero_origin_exclusive_cut_i_emits_previous_packet_when_tick_i_arrives_even_if_forced_end_flush_at_tick_N_minus_1",
+    "exact_reference": "uniform4_flushes_at_last_included_tick",
+    "budget": "one_noninitial_start_per_complete_window_at_i_in_4k_minus_2_through_4k_plus_1_for_positive_k",
+    "partial": "use_observed_decisions_and_flush_nonempty_tail",
+    "max_length": 7,
+    "nominal_tokens_per_second": 3.125,
+    "drop_ticks": false,
+    "timing_control": "uniform4_waits_one_tick_only_in_uniform4_late",
+    "minimum_first_length": 2,
+    "delay_target": "label_t_scored_at_t_plus_2_plus_2_with_latest_decoded_state_no_later_than_t_plus_2_or_zero_probability_before_first_packet",
+    "end": "clamp_deadline_to_last_tick",
+    "timing_overhead": "one_unsigned_length_byte_per_packet_reported_for_all",
+    "layout": "FP16_mean_plus_uint8_count",
+    "quantize": "cast_to_fp16_then_back_to_float32_in_all_arms",
+    "deadlines": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "primary_extra_ticks": 2,
+    "payload_benchmark": "count_float16_bytes_plus_lengths_no_claims_of_language_model_or_transport_speedup"
+  },
+  "methods": {
+    "dense": "all_native_ticks",
+    "uniform4": "four_ticks_with_tail",
+    "uniform2": "two_ticks_with_tail",
+    "jitter": "random_single_position_in_each_block_including_terminal_partial_if_present",
+    "cosine": "one_minus_raw_neighbor_cosine",
+    "energy": "absolute_difference_mean_of_four_relative_db_features_index_BANDS",
+    "cue_change": "max_absolute_difference_of_live_learned_cue_posteriors",
+    "cue_mass": "max_live_learned_cue_posterior",
+    "offset": "fixed_last_possible_start_per_window",
+    "uniform4_late": "uniform4_boundaries_but_same_extra_tick_as_adaptive",
+    "lagged": "uniform4_packet_payload_from_eight_packets_ago_zero_before_available",
+    "learned": "learned_posterior_and_hidden_distortion",
+    "acoustic": "learned_hidden_distortion_only"
+  },
+  "tuning": {
+    "quantiles": [
+      0.5,
+      0.75,
+      0.9,
+      0.95,
+      0.975,
+      0.99
+    ],
+    "distribution": "every_eighth_adjacent_tick_per_ami_training_meeting_starting_at_second_tick",
+    "quantile_method": "linear",
+    "selection": "first_max_macro_team_event_ap_on_validation_per_method_and_encoder",
+    "frozen_labels": "none_added_to_cue_head",
+    "seed": 98241,
+    "threshold_methods": [
+      "cosine",
+      "energy",
+      "cue_change",
+      "cue_mass"
+    ],
+    "operator": "first_score_greater_equal_else_last",
+    "seed_rule": "numpy_default_rng_xor_first_8_recording_sha256_hex"
+  },
+  "reporting": {
+    "primary": "ami_mean_per_team_per_event_AP_learned_minus_uniform4_small_at_extra_160ms",
+    "secondary": [
+      "same_target_on_large",
+      "AP_delivery_extra_0ms_80ms_240ms_and_fully_decoded",
+      "sbc_11_recordings_full_segments_and_by_span_end",
+      "packet_hold_time_p50_p95_max",
+      "payload_rate_and_timing_overhead",
+      "latent_MSE",
+      "paired_against_controls"
+    ],
+    "inference": "paired_by_team_or_recording_using_original_seed_and_bootstrap_with_five_teams_not_conclusive",
+    "prior_score_tolerance": 0.00001,
+    "action": "no_default_or_live_change",
+    "qualify": "paired_team_bootstrap_lower_above_zero_positive_all_teams_within_0.1_percent_rate_in_aggregate",
+    "dense_sbc_match": "delivered_and_aligned",
+    "packet_timing": "physical_release_simulated_using_causal_tick_counts_excluding_computation",
+    "reuse": "recordings_scored_previously_by_dense_models_no_router_choices_based_on_held_performance"
+  },
+  "validation": [
+    "recording_state_reset",
+    "prefix_equivalence_until_flush",
+    "every_tick_in_one_chunk",
+    "zero_drops",
+    "no_nonfinite_values",
+    "write_and_seal_predictions_before_scoring",
+    "commit_locked_selection_and_hashes",
+    "reproduce_dense_reference"
+  ],
+  "gate": {
+    "rule": "uniform4_above_lagged_on_every_validation_team_and_at_least_0.40_macro_per_encoder",
+    "on_fail": "skip_router_training_for_that_encoder_no_replacement_primary",
+    "timing": "before_any_fitting",
+    "population": "83_training_and_20_validation_sessions_only"
+  },
+  "fit": {
+    "features": "frozen_temporal_head_input_normalized_by_original_training_moments",
+    "training": "all_adjacent_pairs_of_complete_four_tick_windows_whose_possible_cuts_are_inside_recording",
+    "logits": "bias_per_optional_position_plus_4_times_one_minus_cosine_of_16d_key_previous_query_current_minus_2",
+    "layers": "independent_linear_projection_with_bias_paired_seed_equal_initial_weights",
+    "init": "logit_hazards_for_uniform_distribution_on_four_positions_before_similarity_term",
+    "loss": "expected_within_packet_sum_squared_residuals_about_mean_exact_product_of_neighbor_cut_probabilities_divided_by_four",
+    "reduction": "featurewise_mean_of_training_variance_normalized_SSE",
+    "cue_target": "dense_frozen_temporal_probabilities_two_events_per_tick_without_new_labels",
+    "weight_cue": 0.5,
+    "weight_hidden": 0.5,
+    "acoustic_weight_cue": 0,
+    "acoustic_weight_hidden": 1,
+    "decoding": "first_conditional_hazard_at_least_half_else_forced_fourth",
+    "epochs": 4,
+    "seed": 54801,
+    "optimizer": "AdamW",
+    "lr": 0.002,
+    "batch": 1024,
+    "shuffle": "per_epoch_shuffle_recordings_then_within_each_recording",
+    "weight_decay": 0.01,
+    "clipping": 1,
+    "projection": 16,
+    "epsilon": 0.000001,
+    "selection": "first_max_validation_AP_at_deadline",
+    "controls": "identical_router_and_optimizer_with_no_posterior_term",
+    "sampling": "flatten_adjacent_windows_for_each_recording_in_order_of_permutation_with_tail_batch",
+    "reject_nonfinite": true,
+    "representation": "full_accuracy_float32_training_hidden_normalized_by_frozen_head_center_scale"
+  }
+}
