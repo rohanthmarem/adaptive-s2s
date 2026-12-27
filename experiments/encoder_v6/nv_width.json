@@ -1,0 +1,78 @@
+{
+  "corpus": "NaturalVoices_870h",
+  "source": "7f476b69545f6e27f4efb705fc35f554693384d1be210bd586af573d17237141",
+  "supervision": "automatic_WavLM",
+  "parent": "joint",
+  "parent_selection": "6a7d755f377dd7321adb6dd6f877dbcb87ea0dd30ff1488b16d12a80daa3badd",
+  "models": [
+    "parent",
+    "continued",
+    "wide"
+  ],
+  "previous": "209e2d5ca866856d433026e03124341d1992d12f906f4351ae9d4acf05e2283d",
+  "exclusions": [
+    "quarantine_all_documents_with_cross_phase_matching_pcm",
+    "quarantine_all_documents_matching_previous_pcm",
+    "retain_smallest_remaining_key_per_pcm"
+  ],
+  "initial_equivalence": {
+    "atol": 0.0001,
+    "batch": 16,
+    "seed": 138
+  },
+  "settings": {
+    "continued": {
+      "width": 384,
+      "heads": 4
+    },
+    "wide": {
+      "width": 768,
+      "heads": 8
+    }
+  },
+  "train": {
+    "seed": 113,
+    "epochs": 3,
+    "batch": 96,
+    "pair_stride": 2,
+    "sort_block_batches": 12,
+    "lr": 2.5e-05,
+    "pool_lr": 6e-05,
+    "weight_decay": 0.02,
+    "warmup": 0.08,
+    "grad_norm": 2,
+    "objective": {
+      "smooth_l1": 1,
+      "concordance": 0.25,
+      "within_recording": 0.35
+    },
+    "amp": "bf16",
+    "mask_probability": 0.45,
+    "mask_ticks": 5,
+    "activation_recompute_ticks": 9600
+  },
+  "selection": "highest_dev_mean_document_spearman_VA_first_max_per_arm",
+  "evaluation": {
+    "primary": [
+      "wide",
+      "continued"
+    ],
+    "also": [
+      "parent"
+    ],
+    "minimum": 8,
+    "bootstrap_unit": "recording",
+    "draws": 10000
+  },
+  "phases": [
+    "train",
+    "dev",
+    "hold"
+  ],
+  "live_default": false,
+  "references": [
+    "https://arxiv.org/abs/1511.05641",
+    "https://arxiv.org/abs/2308.06103",
+    "https://lab-msp.com/MSP/publications/Du_2025.pdf"
+  ]
+}
