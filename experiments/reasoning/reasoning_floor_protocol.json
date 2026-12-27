@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "registration": "after_unlabelled_windows_and_fit_label_inventory_before_calibration_or_evaluation",
+  "date_utc": "2026-12-27",
+  "scope": "offline_first_word_intent_rehearsal",
+  "evidence": {
+    "corpus": "AMI Meeting Corpus, scenario discussions, public manual 1.6.2, CC BY 4.0",
+    "license": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "manual": "https://groups.inf.ed.ac.uk/ami/corpus/Guidelines/dialogue_acts_manual_1.0.pdf",
+    "prior_ami_yeah": "https://ris.utwente.nl/ws/portalfiles/portal/5347290/IS100363.PDF",
+    "context_intonation": "https://www.cs.columbia.edu/speech/PaperFiles/2012/gravanoetalCL.pdf",
+    "dialogue_models": "https://arxiv.org/abs/cs/0006023",
+    "temperature": "https://proceedings.mlr.press/v70/guo17a.html",
+    "selective_risk": "https://proceedings.mlr.press/v97/geifman19a.html",
+    "paired_tests": "https://aclanthology.org/P18-1128/"
+  },
+  "inputs": {
+    "inventory_sha256": "355d638226b39ce3f40b0ebea29f427f255aec3db037add3d3e4706b5a7e3ca4",
+    "training_only_counts_sha256": "6ff305ad61efaa93e0325425465594395a0bc00c81e8fde889270af9f653846e",
+    "export_commit": "8b539093a39621573dc48ffb6702fe42e3e98a4e",
+    "guided_manifest_sha256": "470fe97200a589f2a9234dd53b631f478b4ed7a4ec8041f06144379fb894ed2e",
+    "encoder": "guided_medium232",
+    "windows_sha256": "854502adf41a8c28a9b959404bc431bf639ce3a39524ef88752532b030bec0cc",
+    "partition": "official_train_and_validation_only",
+    "held": "all_teams_disjoint_from_every_listed_ami_or_ami_scenario_ssl_speaker",
+    "held_rows": 5304,
+    "held_speakers": 28,
+    "held_teams": 7,
+    "held_subsets": [
+      "five_official_validation_teams",
+      "two_additional_original_train_teams"
+    ],
+    "remaining_teams": "sort_ascending_sha256_floor1_slash_team_first_five_for_temperature_remainder_fit",
+    "fit_rows": 17148,
+    "calibration_rows": 4142,
+    "limitations": [
+      "earlier_project_work_used_ami_for_other_tasks",
+      "not_official_test",
+      "real_group_speech_in_design_role_play",
+      "mix_headset",
+      "manual_words_and_activity_boundaries",
+      "semantic_roles_not_direct_human_response_preferences",
+      "no_automatic_speech_release"
+    ]
+  },
+  "admission": {
+    "current": "first_eligible_word_after_at_least_200ms_same_speaker_word_and_valid_vocal_gap",
+    "active_partner": "other_word_or_timed_vocal_within_previous_8000ms",
+    "vocabulary": "lowercase_ascii_alphanumeric_no_punctuation",
+    "feedback": [
+      "yeah",
+      "yea",
+      "yep",
+      "yup",
+      "yes",
+      "aye",
+      "mm",
+      "mhm",
+      "mmhm",
+      "mmhmm",
+      "uhhuh",
+      "hmm",
+      "hm",
+      "huh",
+      "ah",
+      "oh",
+      "ok",
+      "okay",
+      "kay",
+      "right",
+      "alright"
+    ],
+    "other_starters": [
+      "uh",
+      "um",
+      "so",
+      "well",
+      "but",
+      "like"
+    ],
+    "duration_ms_inclusive": [
+      120,
+      1280
+    ],
+    "cutoff": "annotated_first_word_offset",
+    "lookahead_ms": 0,
+    "controls": "160ms_delayed_same_speaker_activity_start_only",
+    "exclude_from_all_arm_inputs": [
+      "dialogue_act_or_position",
+      "punctuation",
+      "adjacency",
+      "future_word_identity",
+      "speaker_identity",
+      "meeting",
+      "group",
+      "speaker_split",
+      "pair_membership",
+      "outcome"
+    ]
+  },
+  "targets": {
+    "act_anchor": "unique_dialogue_act_covering_lexical_token_id",
+    "passive": [
+      1
+    ],
+    "wait": [
+      2,
+      3
+    ],
+    "acknowledge": [
+      9
+    ],
+    "defer": "all_other_acts_including_questions_ambiguous_or_unmatched",
+    "semantics": [
+      "passive_listener_feedback",
+      "hold_for_stall_or_fragment",
+      "recognize_reaction_without_inferring_affirmation_or_consent",
+      "ordinary_fallback"
+    ],
+    "release": "no_authority_to_speak_or_ignore_interruptions"
+  },
+  "features": {
+    "word": "one_hot",
+    "timing": "duration_and_local_tick_count_including_lexical_interactions",
+    "context": "timing_plus_clipped_self_and_partner_activity_and_prior_completed_word_hashes",
+    "acoustics": "only_complete_local_80ms_ticks_inside_word_including_40ms_frontend_support_lagging_end_by_less_than_20ms",
+    "frontend": "42_native_channels",
+    "guided": "320_cached_reset_window_features_projected_on_first_42_fit_only_covariance_components",
+    "pool": "mean_standard_deviation_linear_and_quadratic_moments",
+    "equal_dimensions": 168,
+    "arms": [
+      "word",
+      "duration",
+      "context",
+      "raw",
+      "guided",
+      "fused",
+      "context160",
+      "fused160"
+    ],
+    "controls": [
+      "same_speaker_word_tick_count_and_overlap_derangement_fused",
+      "matched_no_overlapping_annotations",
+      "same_speaker_word_tick_count_overlap_opposite_role_pairs",
+      "pure_abstention",
+      "word_majority",
+      "delayed_context",
+      "delayed_fused"
+    ],
+    "swap": "circular_shift_by_one_within_bucket_in_opaque_id_order_fixed_singletons_report_affected_only"
+  },
+  "model": {
+    "family": "four_class_linear_softmax",
+    "optimizer": "full_batch_preconditioned_accelerated_gradient",
+    "steps": 56,
+    "ridge": 0.005,
+    "regularize_intercept": false,
+    "clip_standardized": 5,
+    "calibration": "per_arm_scalar_temperature_lowest_calibration_nll_inclusive_grid",
+    "temperature": [
+      0.6,
+      1.8,
+      0.05
+    ],
+    "primary": "fused",
+    "comparator": "context",
+    "deployment_threshold": 0.75,
+    "sensitivity_thresholds": [
+      0.67,
+      0.9
+    ]
+  },
+  "scoring": {
+    "primary_population": "4220_held_feedback_triggers_including_all_non_target_acts",
+    "primary": "mean_over_teams_of_fused_minus_context_utility_per_100_triggers",
+    "utility": {
+      "correct_non_deferred": 1,
+      "incorrect_non_deferred": -3,
+      "deferred": 0
+    },
+    "uncertainty": "all_128_one_sided_sign_flips_of_paired_held_team_means_under_exchangeability_and_leave_one_team_out",
+    "benefit_standard": "positive_primary_and_one_sided_p_at_most_0.05",
+    "diagnostics": [
+      "retrospective_exact_top_20_percent_per_team_by_best_non_defer_probability",
+      "four_way_accuracy_and_log_loss",
+      "per_route_confusion_and_reactions_with_cross_participant_target_links",
+      "wrong_actions_on_questions",
+      "same_speaker_adds_nonstarter_nonfeedback_within_1200ms",
+      "same_word_passive_vs_ack_pair_order_and_both_correct",
+      "threshold_sensitivities",
+      "headline_vocabulary_vs_all_triggers",
+      "no_overlap_vs_overlap",
+      "yeah_only",
+      "official_validation_vs_extra_training_teams",
+      "misses_and_reversals",
+      "in_process_single_row_cpu_cost_excludes_encoder"
+    ],
+    "no_held_selection": true,
+    "no_automatic_deployment": true,
+    "precondition": "git_committed_lock_with_unlabelled_predictions_before_held_act_release"
+  }
+}
