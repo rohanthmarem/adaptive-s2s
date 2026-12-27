@@ -1,0 +1,161 @@
+{
+  "registered_utc": "2026-12-27T10:22:35Z",
+  "purpose": "prospective_frozen_smart_fit_transfer_to_continuous_AMI_test_not_a_fresh_benchmark_or_assistant_correctness_claim",
+  "prior_knowledge": [
+    "AMI_fixed_VAD_Gamma_arms_and_team_coverage_already_seen",
+    "Smart_only_exploratory_selected_from_public_English_benchmarks",
+    "no_new_price_fit_selection_prompt_or_model_update"
+  ],
+  "primary": "smart_fit",
+  "source": {
+    "corpus": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "transcripts": "https://groups.inf.ed.ac.uk/ami/corpus/transcription.shtml",
+    "dialogue_acts": "https://groups.inf.ed.ac.uk/ami/corpus/annotation.shtml",
+    "smart": "https://huggingface.co/pipecat-ai/smart-turn-v3/tree/f766f81d3cfdf7737ac64aad813d91bbfd56bf93",
+    "smart_training": "https://huggingface.co/datasets/pipecat-ai/smart-turn-data-v3.2-train",
+    "timing": "https://www.isca-archive.org/icslp_2002/ferrer02_icslp.html"
+  },
+  "pins": {
+    "experiments/reasoning/gap_plan.json": "3781f02f2aadec7b70c2a016a264525fb4346fdb356c08d8760065f4025883e2",
+    "experiments/reasoning/gap_vad_train_validation_test.json": "a94aea84c990e32c683d4629d85700d680c3713b28601a9eb162be87ceaa29da",
+    "experiments/reasoning/gap_features.json": "cae3e76403fe0fb098197d2143519eee11f349f3c9fcce275e49cb6173a80deb",
+    "experiments/reasoning/gap_development.json": "c57876cef3f15f4ef86c3f5dfe0a1e557050248b41a2cdd5b1f9ede0decae085",
+    "experiments/reasoning/gap_predictions.json": "64cac6678b42958ab27ee022b1b6dc43591a3a788d42bd5c06fb347e5f1f12ee",
+    "experiments/reasoning/gap_smart_calibration.json": "618291fe65a2ea8f953ee5667624aad95b60e8b39e9ce088307ed1b639764dad",
+    "experiments/reasoning/gap_external_plan.json": "32fff52b9000577df6fe8ebbde640ce885b7e8ca0831825219dd4f1936cf334d",
+    "experiments/reasoning/gap_fusion_predictions.json": "8c840271418bdfaa0edcc4c10a446e9e6aba5ddb29fde9146381ea266f36d9e2",
+    "scripts/reasoning_gap_smart_live.py": "15ae2c9a704fcff4962d4a0b96d55b7fe48c16d8d1b72ee2fe0d8f55cf5b5044",
+    "scripts/reasoning_gap_external_smart.py": "b6793b3caaf4ae18a6d3ae4ce7b9feeab3ad0bf8950a74b774166b4e49da3299",
+    "scripts/reasoning_gap_trigger.py": "5b67df261deb0ce3906aeebae484230281ce8f2cb39cd38adf7bd51a45b1d37d",
+    "src/inkling_duplex/speech.py": "83c9dfc9203f4e764f1b6256a086150f126df75ff7279c8d345578cf2b3da84b",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10"
+  },
+  "held_parent_result_sha256": "17bd74d2b13e0b15a49324b8820f7ddc960851875228baf99968e2d1457babc3",
+  "inputs": {
+    "split": "test",
+    "meetings": 20,
+    "teams": 5,
+    "speakers": 20,
+    "packets": 1305958,
+    "candidates": 12657,
+    "computed_once_per_nonempty_prefix": true,
+    "vad": "prior_cached_continuous_Silero_v6_verified_PCM_and_trigger_joins",
+    "audio": "16k_PCM16_headset_mixture_full_512_sample_packets_only_no_postroll",
+    "checkpoint_candidates": 64
+  },
+  "policy": {
+    "parameters": "exact_fold_5_smart_fit_general_400_only_price_0.5",
+    "action_frames": [
+      7,
+      11,
+      15,
+      19,
+      23,
+      27,
+      31,
+      35,
+      39
+    ],
+    "window": "same_burst_start_minus_300ms_to_last_voiced_offset_plus_seven_32ms_packets_bounded_to_last_8s",
+    "charges": "primary_nominal_audio_timestamps_measured_one_worker_replay_separate",
+    "timeout_ms": 128,
+    "fallback_ms": 608,
+    "no_audio": "abstain",
+    "body": "VAD_cancellation_through_deadline_rearm_on_new_voiced_burst_no_repeated_check"
+  },
+  "controls": {
+    "prior": [
+      "fixed_sweep",
+      "vad_sweep",
+      "gamma_int8_sweep",
+      "raw_sweep",
+      "fixed_608",
+      "gamma_18",
+      "gamma_19"
+    ],
+    "same_cached_smart": [
+      "cap_7_if_p_ge_half_else31",
+      "burst_rule_from_fusion_plan",
+      "search_frozen_general_thresholds"
+    ],
+    "burst_search": [
+      0.8,
+      11,
+      27,
+      35
+    ],
+    "short": "31_if_count_below32_else19",
+    "timing_null": "rotate_own_wait_vector_by_floor_n_over_two_per_meeting_noncausal_diagnostic_only",
+    "worker": "one_busy_slot_audio_packet_completion_quantized_from_measured_smart_cost_plus_scalar_decision_no_thread_queue_transport_or_contention_model"
+  },
+  "tests": [
+    "input_markers_and_VAD_hashes",
+    "full_frame_PCM_sha256",
+    "live_detector_vs_preexisting_stops_and_limits",
+    "exact_frozen_calibrator",
+    "per_prefix_hash_match_via_actual_live_ring_and_fake_worker",
+    "scalar_event_ledger_vs_vectorized_scorer",
+    "prior_control_curves_and_denominators_match",
+    "incomplete_and_stale_block_rejection"
+  ],
+  "evaluation": {
+    "seal": "commit_all_prefix_prediction_and_timing_hashes_before_reference_join",
+    "unchanged": "gap_plan_reference_harm_per_hour_and_capped_delay_all_clear_handovers_including_no_trigger",
+    "grouping": "per_team_first_then_equal_weight_five_teams_not_twenty_meetings",
+    "uncertainty": "all_5_power_5_team_bootstrap_resamples_and_leave_one_team_out_conditioned_on_fits",
+    "matched": "original_pairwise_convex_interpolation_against_frozen_fixed_vad_gamma_int8_raw_sweeps_in_both_directions_report_infeasible",
+    "rule": "primary_positive_only_if_matched_fixed_and_vad_gains_both_costs_positive_lower_paired_95_bound_no_infeasible_resamples_and_same_act_hold_alarms_not_above_fixed608",
+    "gamma": "secondary_same_matched_gains_directional_and_prior_development_18_19_points",
+    "diagnostics": [
+      "supported_vs_absent",
+      "emissions_during_speech",
+      "same_act_holds",
+      "backchannels",
+      "filler_holds",
+      "conditional_delay",
+      "capped_delay",
+      "idle",
+      "alternate_harm_definitions",
+      "per_meeting_and_per_team"
+    ]
+  },
+  "limitations": [
+    "headset_mixture_human_turn_transitions_only",
+    "forced_alignment_and_dialogue_act_labels_imperfect",
+    "AMI_pretraining_overlap_with_upstream_Smart_unknown",
+    "AMI_team_baselines_already_observed",
+    "five_team_inference",
+    "unlike_Gamma_Smart_sees_first_224ms_of_quiet",
+    "no_user_or_assistant_feedback_or_ASR_and_TTS_in_replay"
+  ],
+  "guard": {
+    "rss_mib": 510,
+    "available_gb": 8.2,
+    "free_swap_mib": 800,
+    "swap_growth_stop_mib": 8,
+    "pressure": 1,
+    "stable_seconds": 5,
+    "threads": 1,
+    "provider": "CPUExecutionProvider",
+    "offline": true
+  },
+  "next_independent_validation": {
+    "preferred": "new_consenting_recordings_actor_disjoint_spontaneous_duplex_real_time_confirmed_transcript_and_annotator_consensus_at_pauses",
+    "baseline": [
+      "fixed608",
+      "repeated_smart",
+      "smart_fit",
+      "gamma_18",
+      "gamma_19"
+    ],
+    "audio_metrics": [
+      "false_starts_in_emitted_audio",
+      "agent_onset_from_final_word",
+      "correct_user_content_and_response",
+      "paired_interruptions",
+      "timeout_and_invalidation"
+    ],
+    "alternative": "https://huggingface.co/datasets/mundo-ai/turn-benchmark-dev",
+    "access": "gated_no_access_requested_no_download"
+  }
+}
