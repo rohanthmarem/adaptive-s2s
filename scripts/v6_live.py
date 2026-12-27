@@ -13,7 +13,7 @@ from phase5_dataset import verify_ranking_clips
 
 from adaptive_s2s.causal_prosody import CausalProsodyAnalyzer
 from inkling_duplex.engine import Settings
-from inkling_duplex.live import FileSource, LiveComponents, converse
+from inkling_duplex.live import INPUT_RATE, FileSource, LiveComponents, converse
 from inkling_duplex.llm import Inkling, StreamStats
 from inkling_duplex.speech import (
     EnergyVoiceActivity,
@@ -87,15 +87,50 @@ def audio_latency(path, endpoint):
 def measure(summary, log, llm, voice):
     user = [t for t in summary["history"] if t["role"] == "user"]
     assistant = [t for t in summary["history"] if t["role"] == "assistant"]
-    endpoints = [event for event in summary["events"] if event["type"] == "endpoint" and event.get("heard")]
+    endpoints = [
+        event
+        for event in summary["events"]
+        if event["type"] == "endpoint" and event.get("heard")
+    ]
     ticks = [r["seconds"] for r in summary["timings"] if r["kind"] == "affect"]
-    first = audio_latency(log.with_suffix(".wav"), endpoints[0]["t"]) if endpoints else None
+    first = (
+        audio_latency(log.with_suffix(".wav"), endpoints[0]["t"]) if endpoints else None
+    )
     spoken = [a["text"] for a in assistant if a["text"].strip()]
     ok = first is not None and first >= 0 and len(user) > 0 and bool(spoken)
-    if any("<|" in text or re.search(r"\b(?:hesitation|urgency|tone|evidence)=", text) for text in spoken):
+    if any(
+        "<|" in text
+        or re.search(
+            r"\b(?:hesitation|urgency|tone|evidence|heard|emphasis)\s*=",
+            text,
+            re.IGNORECASE,
+        )
+        for text in spoken + [call.get("text", "") for call in voice.calls]
+    ):
         ok = False
+    event_suffixes = [
+        t["cue_suffix"]
+        for t in user
+        if re.search(
+            r"\bheard=(?:filled_pause|laugh)@(?:w\d+|\d+ms)\b",
+            t.get("cue_suffix", "").rsplit('"', 1)[-1],
+        )
+    ]
     checks = [e["check"]["action"] for e in endpoints if "check" in e]
-    tokens = [t for e in endpoints for t in e.get("acoustic_units", {}).get("tokens", [])]
+    tokens = [
+        t for e in endpoints for t in e.get("acoustic_units", {}).get("tokens", [])
+    ]
+    fired = [
+        (e, alert)
+        for e in endpoints
+        for alert in e.get("acoustic_units", {}).get("alerts", [])
+        if alert["event"] == "filled_pause"
+    ]
+    delivered = [
+        round(e["audio_start_sample"] * 1000 / INPUT_RATE)
+        + (a["start_ms"] + a["end_ms"]) // 2
+        for e, a in fired
+    ]
     stage_ms = {}
     for record in summary["timings"]:
         key = record["kind"]
@@ -116,10 +151,30 @@ def measure(summary, log, llm, voice):
         "checks": len(checks),
         "token_pairs": len(tokens),
         "event_bytes": sum("event_id" in t for t in tokens),
-        "word_scores": sum("focus_id" in w for e in endpoints for w in e.get("acoustic_units", {}).get("words", [])),
-        "word_timing": [e.get("acoustic_units", {}).get("focus", {}).get("timing") for e in endpoints],
+        "word_scores": sum(
+            "focus_id" in w
+            for e in endpoints
+            for w in e.get("acoustic_units", {}).get("words", [])
+        ),
+        "word_timing": [
+            e.get("acoustic_units", {}).get("focus", {}).get("timing")
+            for e in endpoints
+        ],
+        "alerts": sum(
+            len(e.get("acoustic_units", {}).get("alerts", [])) for e in endpoints
+        ),
+        "delivered_ms": delivered,
+        "event_cues": len(event_suffixes),
+        "event_prompts": sum(
+            any(suffix in stream.get("prompt", "") for stream in llm.streams)
+            for suffix in event_suffixes
+        ),
         "word_cues": sum(" emphasis=w" in t.get("cue_suffix", "") for t in user),
-        "word_affects": sum("affect" in w for e in endpoints for w in e.get("acoustic_units", {}).get("words", [])),
+        "word_affects": sum(
+            "affect" in w
+            for e in endpoints
+            for w in e.get("acoustic_units", {}).get("words", [])
+        ),
         "scored_pairs": sum("event_scores" in t for t in tokens),
         "word_aligned_pairs": sum(t["word_index"] is not None for t in tokens),
         "stage_ms": stage_ms,
@@ -128,10 +183,69 @@ def measure(summary, log, llm, voice):
         "affect_ms_total": sum(ticks) * 1000,
         "audio_after_endpoint_s": first,
         "queued_after_endpoint_s": summary["endpoint_to_audio_s"],
-        "first_token_s": [s["first_token_s"] for s in llm.streams if "first_token_s" in s],
+        "first_token_s": [
+            s["first_token_s"] for s in llm.streams if "first_token_s" in s
+        ],
         "finished_streams": sum(s["complete"] for s in llm.streams),
         "cue_suffixes": [t["cue_suffix"] for t in user],
         "status": "heard" if ok else "missing_or_invalid",
+    }
+
+
+REPLAY_POLICIES = {
+    "v5": "raw",
+    "v6": "raw",
+    "local": "raw",
+    "segmented": "raw",
+    "recent": "raw",
+    "focus": "raw",
+    "aligned-focus": "raw",
+    "events": "raw",
+    "recent-events": "raw",
+    "bundle": "guarded",
+    "guarded": "guarded",
+    "policy": "policy",
+    "planner": "planner",
+    "planner-text": "planner-text",
+    "preview": "policy",
+    "reasoning": "policy",
+    "grounding": "policy",
+    "check-hidden": "check-hidden",
+    "check-text": "check-text",
+    "check-contour": "check-contour",
+}
+
+
+def options_for(args, arm):
+    if arm not in REPLAY_POLICIES:
+        raise ValueError("Unrecognized live replay arm")
+    wants_events = arm in ("events", "recent-events", "bundle")
+    wants_focus = arm in ("focus", "aligned-focus", "bundle")
+    if wants_events and not args.event_head:
+        raise ValueError("An event profile is required")
+    if wants_focus and not args.word_focus:
+        raise ValueError("The focus arm needs the calibrated word gate")
+    if arm == "aligned-focus" and not args.word_timing:
+        raise ValueError("The aligned focus arm needs a timing projection")
+    if arm == "check-hidden" and not args.check_head:
+        raise ValueError("A bound planner is required for the hidden check")
+    return {
+        "use_prosody": True,
+        "affect_encoder": None if arm == "v5" else str(args.encoder),
+        "reply_policy": REPLAY_POLICIES[arm],
+        "preview_speech": arm == "preview",
+        "use_reasoning": arm in ("reasoning", "bundle"),
+        "use_grounding": arm == "grounding",
+        "local_affect": arm == "local",
+        "segmented_affect": arm == "segmented",
+        "recent_affect": arm in ("recent", "recent-events", "bundle"),
+        "event_head": str(args.event_head) if wants_events else None,
+        "word_focus": str(args.word_focus) if wants_focus else None,
+        "word_timing": str(args.word_timing)
+        if arm in ("aligned-focus", "bundle") and args.word_timing
+        else None,
+        "planner_checkpoint": str(args.check_head) if arm == "check-hidden" else None,
+        "end_silence_s": 0.2 if args.endpoint == "smart" else 0.55,
     }
 
 
@@ -139,13 +253,15 @@ def run(args):
     args.out.mkdir(exist_ok=True, parents=True)
     if len(set(args.arms)) != len(args.arms):
         raise ValueError("Duplicate arms would overwrite the matched audio")
-    if "aligned-focus" in args.arms and not args.word_timing:
-        raise ValueError("The aligned focus arm needs a timing projection")
-    if {"focus", "aligned-focus"}.intersection(args.arms) and not args.word_focus:
-        raise ValueError("The focus arm needs the calibrated word gate")
-    if "check-hidden" in args.arms and not args.check_head:
-        raise ValueError("A bound planner is required for the hidden check")
-    clips = verify_ranking_clips()[: args.limit]
+    profiles = {arm: options_for(args, arm) for arm in args.arms}
+    if args.panel == "pauses":
+        from v6_pause_pairs import materialize
+
+        if args.limit is not None:
+            raise ValueError("The pause panel needs each complete pair")
+        clips = materialize(args.out)
+    else:
+        clips = verify_ranking_clips()[: args.limit or 4]
     turn = PinnedTurnEnd() if args.endpoint == "smart" else StaticTurnEnd()
     voice = KokoroOnnxVoice(voice="af_heart", speed=1.0)
     recognizer = WhisperWordRecognizer(model_name="base.en", align_ctc=False)
@@ -160,43 +276,10 @@ def run(args):
     recognizer.words(np.zeros(16000, np.float32))
     voice.warm()
     results = []
-    profiles = {
-        "v5": (None, "raw", False),
-        "v6": (args.encoder, "raw", False),
-        "local": (args.encoder, "raw", False),
-        "segmented": (args.encoder, "raw", False),
-        "recent": (args.encoder, "raw", False),
-        "focus": (args.encoder, "raw", False),
-        "aligned-focus": (args.encoder, "raw", False),
-        "guarded": (args.encoder, "guarded", False),
-        "policy": (args.encoder, "policy", False),
-        "planner": (args.encoder, "planner", False),
-        "planner-text": (args.encoder, "planner-text", False),
-        "preview": (args.encoder, "policy", True),
-        "reasoning": (args.encoder, "policy", False),
-        "grounding": (args.encoder, "policy", False),
-        "check-hidden": (args.encoder, "check-hidden", False),
-        "check-text": (args.encoder, "check-text", False),
-        "check-contour": (args.encoder, "check-contour", False),
-    }
     for i, clip in enumerate(clips):
         for arm in args.arms if i % 2 == 0 else reversed(args.arms):
-            path, reply_policy, preview = profiles[arm]
-            settings = Settings(
-                use_prosody=True,
-                affect_encoder=str(path) if path else None,
-                reply_policy=reply_policy,
-                preview_speech=preview,
-                use_reasoning=arm == "reasoning",
-                use_grounding=arm == "grounding",
-                local_affect=arm == "local",
-                segmented_affect=arm == "segmented",
-                recent_affect=arm == "recent",
-                word_focus=str(args.word_focus) if arm in ("focus", "aligned-focus") else None,
-                word_timing=str(args.word_timing) if arm == "aligned-focus" else None,
-                planner_checkpoint=str(args.check_head) if arm == "check-hidden" else None,
-                end_silence_s=0.2 if args.endpoint == "smart" else 0.55,
-            )
+            settings = Settings(**profiles[arm])
+            path = settings.affect_encoder
             timed, styled = TimedInkling(llm), StyledVoice(voice)
             components = LiveComponents(
                 recognizer,
@@ -225,7 +308,8 @@ def run(args):
             }
             log.with_suffix(".trace.json").write_text(
                 json.dumps(
-                    metadata | {"streams": timed.streams, "synthesis_calls": styled.calls},
+                    metadata
+                    | {"streams": timed.streams, "synthesis_calls": styled.calls},
                     indent=2,
                     allow_nan=False,
                 )
@@ -240,7 +324,9 @@ def run(args):
                 append_prefill=args.append_prefill,
             )
             results.append(result)
-            (args.out / "replay.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
+            (args.out / "replay.json").write_text(
+                json.dumps(results, indent=2, allow_nan=False) + "\n"
+            )
             print(
                 arm,
                 result["id"],
@@ -250,8 +336,23 @@ def run(args):
                 flush=True,
             )
     llm.client.close()
-    if not all(r["valid"] and r["styles"] and (r["arm"] == "v5" or r["affect_calls"]) for r in results):
-        raise RuntimeError("Some live turns lacked styled speech, streamed encoding or valid PCM")
+    if args.panel == "pauses":
+        from v6_pause_pairs import tally
+
+        outcomes = {
+            arm: tally(clips, [r for r in results if r["arm"] == arm])
+            for arm in args.arms
+        }
+        (args.out / "delivery.json").write_text(
+            json.dumps(outcomes, indent=2, allow_nan=False) + "\n"
+        )
+    if not all(
+        r["valid"] and r["styles"] and (r["arm"] == "v5" or r["affect_calls"])
+        for r in results
+    ):
+        raise RuntimeError(
+            "Some live turns lacked styled speech, streamed encoding or valid PCM"
+        )
 
 
 if __name__ == "__main__":
@@ -261,35 +362,19 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model-id", required=True)
     parser.add_argument("--max-tokens", type=int, default=56)
-    parser.add_argument("--limit", type=int, choices=range(1, 5), default=4)
+    parser.add_argument("--panel", choices=["ranking", "pauses"], default="ranking")
+    parser.add_argument("--limit", type=int, choices=range(1, 5))
     parser.add_argument("--tail", type=float, default=17.0)
     parser.add_argument("--check-head", type=Path)
     parser.add_argument("--word-focus", type=Path)
     parser.add_argument("--word-timing", type=Path)
+    parser.add_argument("--event-head", type=Path)
     parser.add_argument("--endpoint", choices=["smart", "energy"], default="energy")
     parser.add_argument("--append-prefill", action="store_true")
     parser.add_argument(
         "--arms",
         nargs="+",
-        choices=[
-            "v5",
-            "v6",
-            "local",
-            "segmented",
-            "recent",
-            "focus",
-            "aligned-focus",
-            "guarded",
-            "policy",
-            "preview",
-            "reasoning",
-            "grounding",
-            "planner",
-            "planner-text",
-            "check-hidden",
-            "check-contour",
-            "check-text",
-        ],
+        choices=list(REPLAY_POLICIES),
         default=["v5", "v6", "policy"],
     )
     torch.set_num_threads(1)

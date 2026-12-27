@@ -5,7 +5,9 @@ import pytest
 import soundfile as sf
 
 
-def test_measured_onset_uses_output_samples_and_refuses_missing_audio(monkeypatch, tmp_path):
+def test_measured_onset_uses_output_samples_and_refuses_missing_audio(
+    monkeypatch, tmp_path
+):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
     from types import SimpleNamespace
 
@@ -32,6 +34,14 @@ def test_measured_onset_uses_output_samples_and_refuses_missing_audio(monkeypatc
     report = measure(summary, log, llm, voice)
     assert report["audio_after_endpoint_s"] == pytest.approx(0.25)
     assert report["valid"] and report["styles"] == 1
+    for cue in ("heard=filled_pause@640ms", "emphasis=w4", "HEARD = filled_pause@w2"):
+        voice.calls[0]["text"] = f"Hey {cue}"
+        assert not measure(summary, log, llm, voice)["valid"]
+        voice.calls[0].pop("text")
+    llm.streams[0]["prompt"] = "A word heard=filled_pause@320ms"
+    summary["history"][0]["cue_suffix"] = llm.streams[0]["prompt"]
+    report = measure(summary, log, llm, voice)
+    assert report["event_cues"] == report["event_prompts"] == 1
     summary["history"][-1]["text"] = "tone=angry"
     assert not measure(summary, log, llm, voice)["valid"]
 
@@ -70,7 +80,9 @@ def test_missing_optional_silero_package_keeps_streaming_vad(monkeypatch):
     assert p == vad.feed(x)
 
 
-def test_live_timing_links_each_utterance_to_the_same_encoder_and_planner(monkeypatch, tmp_path):
+def test_live_timing_links_each_utterance_to_the_same_encoder_and_planner(
+    monkeypatch, tmp_path
+):
     from types import SimpleNamespace
 
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -88,9 +100,15 @@ def test_live_timing_links_each_utterance_to_the_same_encoder_and_planner(monkey
             {
                 "type": "endpoint",
                 "t": 1.0,
+                "audio_start_sample": 2048,
                 "heard": "Okay",
                 "check": {"action": "hold"},
-                "acoustic_units": {"tokens": [token, {"word_index": 0}]},
+                "acoustic_units": {
+                    "tokens": [token, {"word_index": 0}],
+                    "alerts": [
+                        {"event": "filled_pause", "start_ms": 160, "end_ms": 320}
+                    ],
+                },
             }
         ],
         "timings": [
@@ -100,8 +118,84 @@ def test_live_timing_links_each_utterance_to_the_same_encoder_and_planner(monkey
         "endpoint_to_audio_s": [0.46],
         "last_voice_to_audio_s": [1.12],
     }
-    result = measure(summary, path, SimpleNamespace(streams=[]), SimpleNamespace(calls=[]))
-    assert result["valid"] and result["earliest_pcm_after_last_voice_s"] == pytest.approx(1.16)
+    result = measure(
+        summary, path, SimpleNamespace(streams=[]), SimpleNamespace(calls=[])
+    )
+    assert result["valid"] and result[
+        "earliest_pcm_after_last_voice_s"
+    ] == pytest.approx(1.16)
+    assert result["delivered_ms"] == [368]
+    assert result["alerts"] == 1 and result["event_cues"] == 0
     assert result["check_actions"] == ["hold"] and result["checks"] == 1
-    assert result["token_pairs"] == 2 and result["word_aligned_pairs"] == result["scored_pairs"] == 1
+    assert (
+        result["token_pairs"] == 2
+        and result["word_aligned_pairs"] == result["scored_pairs"] == 1
+    )
     assert result["stage_ms"]["turn"] == 10.0
+
+
+def test_events_require_bound_profile_before_loading_live_components(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_live import options_for
+
+    args = SimpleNamespace(
+        encoder=Path("v6"),
+        endpoint="smart",
+        word_focus=None,
+        word_timing=None,
+        check_head=None,
+        event_head=None,
+    )
+    for name in ("events", "recent-events", "bundle"):
+        with pytest.raises(ValueError, match="event"):
+            options_for(args, name)
+    args.event_head = Path("voice.json")
+    base = options_for(args, "v5")
+    assert base["affect_encoder"] is None and base["event_head"] is None
+    single = options_for(args, "events")
+    assert single["event_head"] == "voice.json" and not single["recent_affect"]
+    pair = options_for(args, "recent-events")
+    assert pair == dict(single, recent_affect=True)
+    with pytest.raises(ValueError, match="focus"):
+        options_for(args, "bundle")
+    args.word_focus = Path("emphasis.json")
+    args.word_timing = Path("timing.npz")
+    full = options_for(args, "bundle")
+    assert full == dict(
+        pair,
+        word_focus="emphasis.json",
+        word_timing="timing.npz",
+        reply_policy="guarded",
+        use_reasoning=True,
+    )
+    assert options_for(args, "reasoning")["event_head"] is None
+    assert options_for(args, "check-text")["reply_policy"] == "check-text"
+    with pytest.raises(ValueError):
+        options_for(args, "random")
+
+
+def test_combined_replay_keeps_events_in_generated_prompts_but_never_overrides_direct_answers(
+    monkeypatch,
+):
+    from inkling_duplex.engine import Settings, plan_turn
+    from inkling_duplex.llm import Turn, render_prompt
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from v6_live import REPLAY_POLICIES
+
+    mode = REPLAY_POLICIES["bundle"]
+    config = Settings(use_prosody=True, reply_policy=mode, use_reasoning=True)
+    text = "My sketches are in the top drawer"
+    suffix = f'"{text}" w1-w7 evidence=good heard=filled_pause@480ms'
+    transcript = Turn("user", text, suffix)
+    messages, direct = plan_turn(config, [transcript])
+    assert not direct
+    assert render_prompt(config.system, messages).count(suffix) == 1
+    question = "What is 3 plus 7?"
+    observation = Turn("user", question, suffix.replace(text, question))
+    decision = {}
+    _, answer = plan_turn(config, [observation], decision=decision)
+    assert decision["source"] == "reasoning"
+    assert answer and "heard=" not in answer
