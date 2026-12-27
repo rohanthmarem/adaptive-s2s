@@ -202,8 +202,13 @@ class AcousticUnits:
         return result
 
     @torch.inference_mode()
-    def timeline(self, hidden: torch.Tensor, words: list[Word]) -> dict:
+    def timeline(self, hidden: torch.Tensor, words: list[Word], *, cue_scores: torch.Tensor | None = None) -> dict:
         tokens = self.decode(hidden)
+        if cue_scores is not None and (
+            self.events is None or cue_scores.shape != (len(tokens), 2)
+            or not ((cue_scores >= 0) & (cue_scores <= 1)).all()
+        ):
+            raise ValueError("Expected laughter and filled pause probabilities for each completed token")
         positions = matching_words(tokens, words)
         rows = [asdict(t) | {"word_index": i} for t, i in zip(tokens, positions, strict=True)]
         transcript = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
@@ -215,6 +220,8 @@ class AcousticUnits:
         if self.events is not None:
             start = self.events.start
             scores = self.events.scores(hidden[start + self.lag:])
+            if cue_scores is not None:
+                scores[:, :2] = cue_scores[start:]
             if self.events.vocabulary is not None:
                 ids = self.events.vocabulary.encode(scores)
                 for row, code in zip(rows[start:], ids.tolist(), strict=True):

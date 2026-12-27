@@ -734,6 +734,7 @@ def main():
     )
     parser.add_argument("--settings")
     parser.add_argument("--affect-encoder", type=Path)
+    parser.add_argument("--event-head", help="Calibrated temporal cues for a matching int8 encoder")
     parser.add_argument("--word-timing", help="Use a matching tick alignment head for emphasis scores only")
     parser.add_argument("--word-focus", help="Optional word emphasis gate.json paired with the selected encoder")
     parser.add_argument("--recent-affect", action=argparse.BooleanOptionalAction,
@@ -770,7 +771,7 @@ def main():
     for name in (
         "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
         "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "segmented_affect", "recent_affect", "trim_leading_quiet",
-        "word_focus", "word_timing",
+        "word_focus", "word_timing", "event_head",
     ):
         if (value := getattr(args, name)) is not None:
             options[name] = value

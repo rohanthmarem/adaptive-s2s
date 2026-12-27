@@ -56,17 +56,28 @@ class Settings(TurnSettings):
     word_focus: str | None = None
     word_timing: str | None = None
     recent_affect: bool = False
+    event_head: str | None = None
 
     def delivery(self, observation, stream, samples):
-        if self.focus is None:
-            return observation.formatted
-        return self.focus.render(observation, stream, samples)
+        text = observation.formatted if self.focus is None else self.focus.render(observation, stream, samples)
+        if self.event_profile is not None:
+            from adaptive_s2s.event_stream import delivery_hint
+
+            hint = delivery_hint(observation)
+            if hint:
+                return f"{text} {hint}"
+        return text
 
     @property
     def needs_affect_stream(self) -> bool:
-        return bool(self.check or self.local_affect or self.segmented_affect or self.recent_affect or self.focus)
+        return bool(self.check or self.local_affect or self.segmented_affect or self.recent_affect
+                    or self.focus or self.event_profile)
 
     def affect_stream(self, runtime):
+        if self.event_profile is not None:
+            from adaptive_s2s.event_stream import EventStream
+
+            return EventStream(runtime, self.event_profile, recent=self.recent_affect)
         if self.recent_affect:
             from adaptive_s2s.segmented_tone import RecentToneStream
 
@@ -95,6 +106,13 @@ class Settings(TurnSettings):
         if self.asr_prefetch != "off" and self.floor == "model":
             raise ValueError("ASR prefetch requires a separate turn detector")
         self.focus = None
+        self.event_profile = None
+        if self.event_head is not None:
+            from adaptive_s2s.event_stream import EventProfile
+
+            if not self.affect_encoder or self.segmented_affect or self.local_affect:
+                raise ValueError("An event head requires an encoder in full or recent affect mode")
+            self.event_profile = EventProfile.load(self.event_head, self.affect_encoder)
         if self.word_timing is not None and self.word_focus is None:
             raise ValueError("A word timing head needs a word focus profile")
         if self.word_focus is not None:
