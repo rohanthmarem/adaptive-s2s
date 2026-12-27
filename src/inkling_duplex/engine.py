@@ -57,6 +57,7 @@ class Settings(TurnSettings):
     word_timing: str | None = None
     recent_affect: bool = False
     event_head: str | None = None
+    join_unspoken: bool = False
 
     def delivery(self, observation, stream, samples):
         text = observation.formatted if self.focus is None else self.focus.render(observation, stream, samples)
@@ -93,6 +94,8 @@ class Settings(TurnSettings):
         return runtime.stream()
 
     def __post_init__(self):
+        if not isinstance(self.join_unspoken, bool):
+            raise TypeError("Expected boolean join_unspoken")
         if not isinstance(self.use_grounding, bool):
             raise TypeError("Expected boolean use_grounding")
         if not isinstance(self.use_reasoning, bool):
@@ -223,6 +226,31 @@ def prior_turns(settings: Settings, history: list[Turn]) -> list[Turn]:
     return [Turn(turn.role, turn.text.replace("<|", "< |")) for turn in history]
 
 
+def _unfinished_user(turns: list[Turn]) -> bool:
+    return len(turns) >= 2 and turns[-2].role == "user" and turns[-1] == Turn("assistant", "")
+
+
+def join_user_fragments(turns: list[Turn]) -> list[Turn]:
+    messages = []
+    for turn in turns:
+        if turn.role == "user" and _unfinished_user(messages):
+            prefix = messages[-2].rendered_text + "\n"
+            del messages[-2:]
+            turn = Turn("user", prefix + turn.text, prefix + turn.cue_suffix if turn.cue_suffix else "")
+        messages.append(turn)
+    return messages
+
+
+def prime_reply(llm, settings: Settings, history: list[Turn], partial_user: str = ""):
+    turns = prior_turns(settings, history)
+    if settings.join_unspoken:
+        turns = join_user_fragments(turns)
+        if _unfinished_user(turns):
+            turns = turns[:-2]
+            partial_user = ""
+    return llm.prime(settings.system, settings.effort, turns, partial_user)
+
+
 def _policy_plan(settings, user, messages, span, check):
     if settings.reply_policy == "raw":
         return None
@@ -291,6 +319,8 @@ def generate_reply(llm, settings: Settings, history: list[Turn], on_phrase, *,
     if direct:
         on_phrase(direct, 0.0)
         return StreamStats()
+    if settings.join_unspoken:
+        history = join_user_fragments(history)
     # Effort=0 forces content_text and strips any leaked <|content_thinking|> span before TTS
     prompt = render_prompt(settings.system, history, effort=settings.effort, think=False)
     stats = StreamStats()
@@ -438,7 +468,7 @@ class DuplexEngine:
                 elif event.kind == "partial":
                     heard = taker.hear(event.start, event.end)
                     if heard and hasattr(self.llm, "prime"):
-                        self.llm.prime(self.settings.system, self.settings.effort, prior_turns(self.settings, result.history), heard)
+                        prime_reply(self.llm, self.settings, result.history, heard)
                 elif event.kind == "candidate":
                     speculation = (taker.last_voice, prepare(event, now))
                     if speculation[1] is not None:
@@ -476,7 +506,7 @@ class DuplexEngine:
 
     def _prime(self, history: list[Turn]):
         if hasattr(self.llm, "prime"):
-            self.llm.prime(self.settings.system, self.settings.effort, prior_turns(self.settings, history))
+            prime_reply(self.llm, self.settings, history)
         if self.floor is not None:
             self.floor.prime(history)
 

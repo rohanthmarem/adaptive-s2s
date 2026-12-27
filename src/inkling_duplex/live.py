@@ -18,7 +18,7 @@ from .engine import (
     Settings,
     generate_reply,
     preview_prosody,
-    prior_turns,
+    prime_reply,
     synthesize_with_style,
 )
 from .fdb import load_settings
@@ -451,7 +451,7 @@ def converse(
 
         def _do():
             if hasattr(llm, "prime"):
-                llm.prime(settings.system, settings.effort, prior_turns(settings, hist_snapshot), partial_user)
+                prime_reply(llm, settings, hist_snapshot, partial_user)
             if floor is not None and not partial_user:
                 floor.prime(hist_snapshot)
 
@@ -743,6 +743,7 @@ def main():
     parser.add_argument("--word-focus", help="Optional word emphasis gate.json paired with the selected encoder")
     parser.add_argument("--recent-affect", action=argparse.BooleanOptionalAction,
                         help="Pool the last 1.28 seconds of encoder states for tone.")
+    parser.add_argument("--join-unspoken", action=argparse.BooleanOptionalAction)
     parser.add_argument("--local-affect", action=argparse.BooleanOptionalAction)
     parser.add_argument("--segmented-affect", action=argparse.BooleanOptionalAction,
                         help="Reset the tone encoder every 3.84 seconds while retaining full-turn evidence.")
@@ -775,7 +776,7 @@ def main():
     for name in (
         "reply_policy", "planner_checkpoint", "check_baseline", "use_span_policy", "preview_speech",
         "asr_prefetch", "asr_numeric_spacing", "use_reasoning", "use_grounding", "local_affect", "segmented_affect", "recent_affect", "trim_leading_quiet",
-        "word_focus", "word_timing", "event_head",
+        "word_focus", "word_timing", "event_head", "join_unspoken",
     ):
         if (value := getattr(args, name)) is not None:
             options[name] = value

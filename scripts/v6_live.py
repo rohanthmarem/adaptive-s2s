@@ -256,6 +256,7 @@ def options_for(args, arm):
         "preview_speech": arm == "preview",
         "use_reasoning": arm in ("reasoning", "bundle"),
         "use_grounding": arm == "grounding",
+        "join_unspoken": getattr(args, "join_unspoken", False),
         "local_affect": arm == "local",
         "segmented_affect": arm == "segmented",
         "recent_affect": arm in ("recent", "recent-events", "bundle"),
@@ -401,6 +402,7 @@ if __name__ == "__main__":
     parser.add_argument("--event-head", type=Path)
     parser.add_argument("--endpoint", choices=tuple(ENDPOINTS), default="energy")
     parser.add_argument("--append-prefill", action="store_true")
+    parser.add_argument("--join-unspoken", action="store_true")
     parser.add_argument(
         "--arms",
         nargs="+",
