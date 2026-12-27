@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from reasoning_note_meter import measure
+from reasoning_note_parity import validate
 from reasoning_note_replay import BUDGETS, VIEWS, evaluate, methods, select
 from reasoning_note_retrieve import Corpus, NoteIndex, Utterance
 
@@ -23,6 +25,32 @@ def demo():
 
 
 class ReplayInvariants(unittest.TestCase):
+    def test_whole_pack_verification_and_tamper_detection(self):
+        class Bytes:
+            @staticmethod
+            def tokenize(s):
+                return list(s.encode())
+
+            ordinary = tokenize
+
+            @staticmethod
+            def decode(ids):
+                return bytes(ids).decode()
+
+        rows, queries = demo()
+        data = measure(str.encode, rows, queries)
+        views = {
+            v: evaluate(rows, queries, data, v, methods())[0] for v in VIEWS
+        }
+        predictions = json.loads(json.dumps(views))
+        args = predictions, rows, queries, data, Bytes.tokenize, str, Bytes, 0
+        result = validate(*args)
+        self.assertEqual(result["selected"], 12 * len(methods()))
+        self.assertEqual(result["full_tml_check"], len(queries) * len(VIEWS))
+        data["header"][0] += 1
+        with self.assertRaisesRegex(ValueError, "query costs"):
+            validate(*args)
+
     def test_public_api_matches_cached_replay(self):
         rows, queries = demo()
         counts = measure(str.encode, rows, queries)
