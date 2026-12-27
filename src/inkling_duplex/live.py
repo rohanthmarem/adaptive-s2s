@@ -12,6 +12,7 @@ from typing import Callable
 import numpy as np
 import soundfile as sf
 
+from .endpoint_audio import AudioReply, EndpointAudio, validate_audio_reply
 from .engine import (
     BACKCHANNEL_CLIPS,
     REPLY_POLICIES,
@@ -265,6 +266,7 @@ class LiveComponents:
     floor: object | None = None
     prosody: object | None = None
     deadline: Callable[[float, float], float | None] | None = None
+    audio_reply: AudioReply | None = None
 
 
 def _latency_summary(values: list[float]) -> dict:
@@ -300,6 +302,9 @@ def converse(
 
 
 def _converse(source, settings: Settings, llm_url, log_path, components, audio_handoff, capture: TurnCapture | None):
+    audio_reply = getattr(components, "audio_reply", None)
+    if audio_reply is not None:
+        validate_audio_reply(components, settings)
     if components is None:
         recognizer = Recognizer()
         vad = VoiceActivity()
@@ -452,6 +457,11 @@ def _converse(source, settings: Settings, llm_url, log_path, components, audio_h
     tts_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="inkling-tts")
     prime_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="inkling-prime")
     active_futures: list[concurrent.futures.Future] = []
+    audio_failures = queue.SimpleQueue()
+
+    def check_result(future):
+        if not future.cancelled() and (error := future.exception()) is not None:
+            audio_failures.put(error)
 
     def is_current(reply_id: int, revision: int) -> bool:
         with state_lock:
@@ -530,6 +540,7 @@ def _converse(source, settings: Settings, llm_url, log_path, components, audio_h
                 state["turn_check"] = (reply_id, check.trace())
 
         user_turn = Turn("user", text, cue_suffix=cue_suffix)
+        request = EndpointAudio.capture(turn_audio, text, prior) if audio_reply is not None else None
 
         def _run_llm():
             speech = PhraseSynthesis(
@@ -549,16 +560,22 @@ def _converse(source, settings: Settings, llm_url, log_path, components, audio_h
                 return speech.submit(phrase)
 
             try:
-                generate_reply(
-                    llm, settings, prior + [user_turn], _on_phrase, span=final_span, check=check, decision=decision,
-                    on_preview=speech.preview if settings.preview_speech and cancel_speech else None,
-                )
+                if request is not None:
+                    request.deliver(audio_reply, lambda: is_current(reply_id, revision), _on_phrase)
+                else:
+                    generate_reply(
+                        llm, settings, prior + [user_turn], _on_phrase, span=final_span, check=check, decision=decision,
+                        on_preview=speech.preview if settings.preview_speech and cancel_speech else None,
+                    )
             finally:
                 speech.finish()
             if is_current(reply_id, revision):
                 ready_audio.put((reply_id, revision, None, ""))
 
-        active_futures.append(reply_pool.submit(_run_llm))
+        future = reply_pool.submit(_run_llm)
+        if request is not None:
+            future.add_done_callback(check_result)
+        active_futures.append(future)
         return reply_id, revision, text, cue_suffix, next_state
 
     def release(reply_id: int, text: str, cue_suffix: str, t: float, audios: list[tuple[np.ndarray | None, str]], next_state):
@@ -599,6 +616,8 @@ def _converse(source, settings: Settings, llm_url, log_path, components, audio_h
     try:
         source.start(player, recorder)
         while True:
+            if not audio_failures.empty():
+                raise audio_failures.get()
             try:
                 frame = source.frames.get(timeout=0.05)
             except queue.Empty:
@@ -710,11 +729,13 @@ def _converse(source, settings: Settings, llm_url, log_path, components, audio_h
         if capture is not None:
             capture.reset()
         invalidate("shutdown")
-        reply_pool.shutdown(wait=False, cancel_futures=True)
-        tts_pool.shutdown(wait=False, cancel_futures=True)
+        reply_pool.shutdown(wait=audio_reply is not None, cancel_futures=True)
+        tts_pool.shutdown(wait=audio_reply is not None, cancel_futures=True)
         prime_pool.shutdown(wait=False, cancel_futures=True)
         shared_asr.close()
 
+    if not audio_failures.empty():
+        raise audio_failures.get()
     endpoint_to_audio = [state["first_audio"][k] - state["endpoint"][k] for k in state["first_audio"] if k in state["endpoint"]]
     last_voice_to_audio = [
         state["first_audio"][k] - state["last_voice_for_reply"][k]
