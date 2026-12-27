@@ -1,0 +1,91 @@
+{
+  "scope": "posthoc_current_turn_transfer",
+  "primary": [
+    "cue_plus_joint",
+    "cue"
+  ],
+  "base": "e0e17d67838e023d4f26cfcd9a478bf540804395536aded7abd6f85bbe94cdb6",
+  "design": "9c2937ce94d28756f1cc48c5ae6f4e4a3bacd0aff90bcf3d43c02231e28c1620",
+  "claims": "exploratory_known_aggregate_outcomes",
+  "split": "sorted_call_id_contiguous_blocks",
+  "folds": 6,
+  "unit": "call",
+  "speakers_verified": false,
+  "provenance": "individual_educational_research_only",
+  "loss": "macro_call_pairwise_logistic",
+  "penalty": 0.05,
+  "standardize": "training_only",
+  "clip": 6,
+  "min_scale": 1e-05,
+  "solver": {
+    "steps": 80,
+    "tol": 1e-07,
+    "gradient": "explicit_einsum",
+    "ridge": "sum_squared_over_two"
+  },
+  "features": {
+    "context": [
+      "log_duration",
+      "log_turn",
+      "barge",
+      "recognized",
+      "asr_confidence",
+      "repeat_asr",
+      "past_drop_fraction",
+      "log_past_repeat_count"
+    ],
+    "level": [
+      "log_rms",
+      "causal_rms_residual",
+      "causal_duration_residual"
+    ],
+    "prosody": [
+      "mean_10",
+      "sd_10",
+      "voiced_only_pitch_mean",
+      "voiced_only_pitch_std"
+    ],
+    "voice": [
+      "valence",
+      "activation",
+      "dominance",
+      "residual_valence",
+      "residual_activation",
+      "residual_dominance"
+    ],
+    "cue": [
+      "context",
+      "level",
+      "prosody"
+    ],
+    "controls": [
+      "rms",
+      "context",
+      "context_level",
+      "cue",
+      "cue_plus_shift",
+      "cue_plus_v5",
+      "cue_plus_partial9",
+      "cue_plus_partial12",
+      "cue_plus_expand18",
+      "cue_plus_acoustic_frames",
+      "joint_only",
+      "v5_only"
+    ]
+  },
+  "past": "mean_prior_exchanges_same_call_residual_zero_if_none",
+  "shift": "immediately_preceding_same_call_else_zero",
+  "auxiliary": [
+    "equal_asr",
+    "adjacent_turns",
+    "equal_asr_within_25pct_duration",
+    "nearby_length",
+    "non_friendly",
+    "anger_vs_nonanger"
+  ],
+  "intervals": "conditional_fixed_crossfit_forecasts_call_bootstrap",
+  "references": [
+    "https://aclanthology.org/W09-3918/",
+    "https://www.isca-archive.org/speechprosody_2010/schmitt10_speechprosody.html"
+  ]
+}
