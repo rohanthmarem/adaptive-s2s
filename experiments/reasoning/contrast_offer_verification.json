@@ -1,0 +1,259 @@
+{
+  "verified_utc": "2026-12-27 04:05:24 UTC",
+  "scope": [
+    "research_only",
+    "existing_local_SGD_official_train",
+    "public_listener_table_no_audio_download",
+    "no_held_prompt_reuse_from_prior_SGD_grounding",
+    "no_live_change",
+    "no_model_download",
+    "no_Colab_use",
+    "no_emotion_or_human_response_appropriateness_claims"
+  ],
+  "new_commits": {
+    "preregistration": "56f7af35f6a63def580819267aeadb1ac948d26f",
+    "input_hashes": "4c616ae8931d9e8e6fd1f2d350a250e131f30da5",
+    "outcome_hashes": "12a90b719ad348e0f26e4340744876004e3d5a34",
+    "consumer_and_auditor": "b9e4b83bbf47914e2bdc3f44b3ca6d816a7c5068",
+    "forecast_lock": "710ea25d7ad9e3a30b2540038840f46e6a928d8d",
+    "release": "924e69ebfc4fa639fc8e5ab71d37611a6a2c5505",
+    "recount": "fc3d012da60008daef1723fdcaa56ccbbc7fee6b",
+    "post_release_diagnostic": "a0cda5ed4f8ccf227d84e00e11f773bcf20e4705"
+  },
+  "inputs_required": {
+    "sgd": "out/policy/grounding/sgd/train/dialogues_{001..127}.json",
+    "ratings": "out/reasoning_contrast_offer/validation_data_EN.zip",
+    "version_and_fingerprints": "experiments/reasoning/contrast_offer_protocol.json"
+  },
+  "pipeline": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S scripts/reasoning_contrast_offer.py source",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S scripts/reasoning_contrast_offer.py freeze",
+    "colab-pool status",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S -c 'import time,sys;from reasoning_floor_guard import preflight;from reasoning_contrast_offer import run;a,x=preflight(6.5,750);time.sleep(5);b,y=preflight(6.5,750);print(\"preflight\",x,y,flush=True);sys.exit(\"swap unstable\") if b>a or x[\"swapouts\"]!=y[\"swapouts\"] else run(\"fit\")'",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S -c 'import time,sys;from reasoning_floor_guard import preflight;from reasoning_contrast_offer import run;a,x=preflight(6.5,750);time.sleep(5);b,y=preflight(6.5,750);print(\"preflight\",x,y,flush=True);sys.exit(\"swap unstable\") if b>a or x[\"swapouts\"]!=y[\"swapouts\"] else run(\"score\")'",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S scripts/reasoning_contrast_offer_recount.py",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S scripts/reasoning_contrast_offer_sensitivity.py"
+  ],
+  "deliberate_separation": [
+    "metadata_source_now_streams_64_kiB_chunks",
+    "separate_input_and_outcome_manifests_committed_before_model",
+    "train_and_development_labels_only_until_prediction_lock",
+    "only_prespecified_oracle_or_intervention_arms_receive_intervention_fields",
+    "separate_score_process_after_pushed_forecast_digest",
+    "independent_arithmetic_recount",
+    "post_release_scalar_budget_check_with_uniform_ties_no_fitting"
+  ],
+  "resource_decision": {
+    "colab_pool_status": "local_M5_high_swap_kernel_2_existing_cloud_session_untouched",
+    "workload": "single_CPU_Python_stdlib_nice19_no_concurrent_local_ML",
+    "model_stability_s": 10,
+    "model_guard_max_mib": 112,
+    "fit_extra_preflight": [
+      {
+        "available_gib": 7.7163238525390625,
+        "free_mib": 904.9375,
+        "pressure": 2,
+        "swapouts": 44834959
+      },
+      {
+        "available_gib": 7.9767913818359375,
+        "free_mib": 904.9375,
+        "pressure": 2,
+        "swapouts": 44834959
+      }
+    ],
+    "score_extra_preflight": [
+      {
+        "available_gib": 7.5296478271484375,
+        "free_mib": 904.9375,
+        "pressure": 2,
+        "swapouts": 44834959
+      },
+      {
+        "available_gib": 7.9907989501953125,
+        "free_mib": 904.9375,
+        "pressure": 2,
+        "swapouts": 44834959
+      }
+    ],
+    "earlier_aborted_source_readers": [
+      {
+        "stage": "source",
+        "start": {
+          "available_gib": 6.88726806640625,
+          "free_mib": 950.25,
+          "pressure": 2,
+          "swapouts": 44737339
+        },
+        "start_utc": "2026-12-27T03:39:14+00:00",
+        "ok": false,
+        "peak_mib": 118.21875,
+        "growth_mib": 0,
+        "cap_mib": 112,
+        "minimum_free_mib": 950.25,
+        "minimum_available_gib": 6.88726806640625,
+        "max_pressure": 2,
+        "wall_s": 0.4435,
+        "end_utc": "2026-12-27T03:39:15+00:00"
+      },
+      {
+        "stage": "source",
+        "start": {
+          "available_gib": 7.448638916015625,
+          "free_mib": 721.1875,
+          "pressure": 2,
+          "swapouts": 44756095
+        },
+        "start_utc": "2026-12-27T03:47:43+00:00",
+        "ok": false,
+        "peak_mib": 95.390625,
+        "growth_mib": 0,
+        "cap_mib": 90,
+        "minimum_free_mib": 721.1875,
+        "minimum_available_gib": 7.2073822021484375,
+        "max_pressure": 2,
+        "wall_s": 0.8562,
+        "end_utc": "2026-12-27T03:47:44+00:00"
+      }
+    ],
+    "successful_stages": [
+      {
+        "stage": "source",
+        "start": {
+          "available_gib": 6.27862548828125,
+          "free_mib": 721.1875,
+          "pressure": 2,
+          "swapouts": 44756095
+        },
+        "start_utc": "2026-12-27T03:48:51+00:00",
+        "ok": true,
+        "peak_mib": 24.546875,
+        "growth_mib": 0,
+        "cap_mib": 90,
+        "minimum_free_mib": 721.1875,
+        "minimum_available_gib": 6.23846435546875,
+        "max_pressure": 2,
+        "wall_s": 2.2743,
+        "end_utc": "2026-12-27T03:48:53+00:00"
+      },
+      {
+        "stage": "freeze",
+        "start": {
+          "available_gib": 6.3412322998046875,
+          "free_mib": 721.1875,
+          "pressure": 2,
+          "swapouts": 44756095
+        },
+        "start_utc": "2026-12-27T03:49:50+00:00",
+        "ok": true,
+        "peak_mib": 45.796875,
+        "growth_mib": 0,
+        "cap_mib": 90,
+        "minimum_free_mib": 721.1875,
+        "minimum_available_gib": 6.1673431396484375,
+        "max_pressure": 2,
+        "wall_s": 0.3232,
+        "end_utc": "2026-12-27T03:49:50+00:00"
+      },
+      {
+        "stage": "fit",
+        "start": {
+          "available_gib": 7.5341339111328125,
+          "free_mib": 904.9375,
+          "pressure": 2,
+          "swapouts": 44834959
+        },
+        "start_utc": "2026-12-27T03:57:40+00:00",
+        "ok": true,
+        "peak_mib": 29.53125,
+        "growth_mib": 0,
+        "cap_mib": 112,
+        "minimum_free_mib": 904.9375,
+        "minimum_available_gib": 7.310516357421875,
+        "max_pressure": 2,
+        "wall_s": 1.911,
+        "end_utc": "2026-12-27T03:57:41+00:00"
+      },
+      {
+        "stage": "score",
+        "start": {
+          "available_gib": 6.97625732421875,
+          "free_mib": 993.25,
+          "pressure": 2,
+          "swapouts": 44834959
+        },
+        "start_utc": "2026-12-27T03:58:05+00:00",
+        "ok": true,
+        "peak_mib": 51.8125,
+        "growth_mib": 0,
+        "cap_mib": 112,
+        "minimum_free_mib": 993.25,
+        "minimum_available_gib": 6.97625732421875,
+        "max_pressure": 2,
+        "wall_s": 0.5504,
+        "end_utc": "2026-12-27T03:58:05+00:00"
+      }
+    ]
+  },
+  "verification": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=scripts:. nice -n 19 .venv/bin/python -S -m unittest discover -s tests -p 'reasoning_contrast_offer*_test.py'",
+      "tests_passed": 20
+    },
+    {
+      "command": "RAYON_NUM_THREADS=1 nice -n 19 uvx --offline ruff check --no-cache scripts/reasoning_contrast_offer*.py tests/reasoning_contrast_offer*.py",
+      "passed_files": 13
+    },
+    {
+      "command": "RAYON_NUM_THREADS=1 nice -n 19 uvx --offline ruff format --no-cache --check scripts/reasoning_contrast_offer*.py tests/reasoning_contrast_offer*.py",
+      "passed_files": 13
+    },
+    {
+      "command": "agentkit verify",
+      "exit": 127,
+      "error": "command not found: agentkit",
+      "project_wide_verification": false
+    }
+  ],
+  "inference_contract": {
+    "module": "scripts/reasoning_contrast_offer_policy.py",
+    "function": "plan(body, certainty, weights, margin)",
+    "inputs": [
+      "prior",
+      "current",
+      "fields",
+      "reaction",
+      "read_only",
+      "reliable"
+    ],
+    "fields": "two_current_name_value_pairs_with_literal_spans",
+    "trusted_flags": [
+      "read_only",
+      "reliable"
+    ],
+    "certainty": "one_to_seven_higher_more_certain_missing_text_fallback",
+    "outputs": [
+      "defer_empty",
+      "neutral_recap",
+      "nonbinding_question_one_literal_value"
+    ],
+    "weights": "out/reasoning_contrast_offer/coefficients.json#adaptive",
+    "excludes_latency": [
+      "ASR",
+      "audio_encoding",
+      "certainty_estimation",
+      "speech_synthesis",
+      "model_loading"
+    ],
+    "integration": false
+  },
+  "caveats": [
+    "one_test_source_voice_12_word_gain_pairs_5_triplets",
+    "fixed_English_nonbinding_vocabulary",
+    "assembled_offers_no_listener_to_offer_connection",
+    "synthetic_disclosure_model_not_observed_resolution",
+    "two_neutral_recaps_despite_two_changed_fields_shorter_event_name_inside_prior_longer_name",
+    "identical_observations_when_an_ASR_prefix_containing_a_denial_is_silently_omitted",
+    "no_evidence_for_a_learned_advantage_over_the_same_question_budget"
+  ]
+}
