@@ -194,5 +194,11 @@
   "width_slue_words": "Change in within-speaker SLUE pairwise ordering when adding estimated vocal valence to a fixed text score. The Words close subset restricts evaluation to clip pairs with nearly tied text scores.",
   "live_heard": "All three readouts share one 10M int8 encoder. Of 300 RAVDESS clips, 208 have a strict majority, and transfer covers 18 CREMA-D actors.",
   "live_loss": "Lower cross entropy means closer agreement with human listener distributions. Covers RAVDESS validity, 2 repeat sessions from a separate group, and independent CREMA-D.",
-  "live_listener_speed": "CPU time on an M5 chip as the 10M int8 encoder replays the same 59,874 ticks with original and updated listener weights. Each tick covers 80 ms of speech, measuring encoder execution alone."
+  "live_listener_speed": "CPU time on an M5 chip as the 10M int8 encoder replays the same 59,874 ticks with original and updated listener weights. Each tick covers 80 ms of speech, measuring encoder execution alone.",
+  "adaptation_accuracy": "Majority vote on 1,199 clips and prompted labels on 1,776 held-out clips, equal corpus weights. Tuned 72M gains 3.78 points over frozen 72M, below 10M.",
+  "adaptation_loss": "Lower cross-entropy across 1,776 held-out clips is better, equal corpus weights over two seeds. Tuned 72M vs continued 18M differs by -0.0095, CI spans zero.",
+  "adaptation_domain": "Lower listener loss is better on 1,476 CREMA-D (18 actors) and 300 RAVDESS clips (5 actors) over two seeds. Actor intent and listener votes can diverge.",
+  "depth_risk": "Lower English listener loss is better on 1,776 clips (23 withheld speakers), equal corpus weights. Layer blending lowers 72M by 0.0174, above 10M end.",
+  "depth_exit": "English risk vs unquantized retained parameters, equal corpus weights, no latency claim. Layer 8 exit improves 72M by 0.0132, while layer 6 worsens 10M.",
+  "depth_italian": "Lower log loss on 1,334 Italian clips from 88 unseen actors, zero Italian training. 72M blend trails 1.946 uniform chance with unclear gain, 10M hits 1.796."
 }

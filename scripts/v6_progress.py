@@ -7,11 +7,13 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
+    from .v6_adaptation_charts import adapted, depth as depth_charts
     from .v6_paper_pairs import contrasts
     from .v6_perception_charts import italian_panels, ratings_panels
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
 else:
+    from v6_adaptation_charts import adapted, depth as depth_charts
     from v6_paper_pairs import contrasts
     from v6_perception_charts import italian_panels, ratings_panels
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
@@ -2417,6 +2419,8 @@ def live_pause(data):
 
 
 SUITES = {
+    "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
+                 "depth_risk", "depth_exit", "depth_italian"),
     "Width": ("width_dev", "width_time", "width_hold", "width_paper_speaker", "width_paper_clip",
               "width_lego", "width_lego_crossfit", "width_slue", "width_slue_words"),
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test", "release_transfer"),
@@ -2617,6 +2621,10 @@ def panels():
         if (ROOT / f"{tag}.json").is_file():
             result.extend(language_panels(read(tag)["corpora"], read("multilingual_plan")))
             break
+    if (ROOT / "adaptation_test.json").is_file():
+        result.extend(adapted(read("adaptation_test")))
+    if (ROOT / "depth_test.json").is_file():
+        result.extend(depth_charts(read("depth_test")))
     result.extend(width_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
