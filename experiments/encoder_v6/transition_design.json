@@ -1,0 +1,71 @@
+{
+  "sources": {
+    "out/causal_prosody_v4/cache/affect_meta.json": "336cd57cca30b56849ee7a6cf45c371f1df3940a7cb778b6c035dffc3dc7650d",
+    "experiments/encoder_v6/zed_protocol.json": "ad815cb6d6e81537bb83b6563c1a775fd4d4620bfb498e1bef0d048d9eb9d6ff",
+    "scripts/v6_zed.py": "cfcbc402c9fb5b5ba5bd97e4c1b8495951d6ee7fa2ef3b8951d158c493279b8d",
+    "scripts/v6_transition_data.py": "8cf19e22eb425d294bcb6f215664a748eafb714260ef288c870a7d84a3abcc10",
+    "scripts/v6_context.py": "072bff323a8febef93c565120d2b469a29b072a699f193b55e47ad095cae37b3",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a"
+  },
+  "seed": 20261226,
+  "repeats": 2,
+  "panels": {
+    "train": "045d7cee7c3a7c81f1e7ac58ea04340738959f6313573fe0cd065877b3cf60e9",
+    "validation": "4983d2a87942086bb7fc31e5d384ad8aece735445a4fad03fa9c9db34bd8db92"
+  },
+  "reference": "https://arxiv.org/abs/2306.12991",
+  "training_inventory": "same_actor_no_replacement_within_sequence",
+  "sequences": [
+    "ne",
+    "en",
+    "nen",
+    "e"
+  ],
+  "silence": {
+    "trim_db": -40,
+    "hop_ms": 20,
+    "margin_ms": 60
+  },
+  "clock": "fractional_interval_time",
+  "target": "requested_act",
+  "inputs": {
+    "v5": {
+      "path": "out/causal_prosody_v5_rank/student.pt",
+      "sha256": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1"
+    },
+    "guided_medium232": {
+      "path": "out/encoder_v6/guided_medium232_dev/guided_medium232_29.pt",
+      "sha256": "fc90ef7af14936dcf088beb181c20cb8377d8f7368703aa6aeb073a7bc05eae4"
+    },
+    "unit232": {
+      "path": "out/encoder_v6/unit232/pretrained.pt",
+      "sha256": "e61a17e8a7c1f7b562e76e3c380caa69c99070b0302879a264b1e22f61b8566c"
+    },
+    "scale232": {
+      "path": "out/encoder_v6/scale232/pretrained.pt",
+      "sha256": "7c4901610ec6a745a0a1b88492b3b15b57663b862434e2250f3370aad6773b0e"
+    },
+    "grow18": {
+      "path": "out/encoder_v6/grow18/pretrained.pt",
+      "sha256": "e97f6c0898d2724b5917691d1a00c4727797099d0d84e68e7b98f31903027743"
+    }
+  },
+  "controls": [
+    "v5",
+    "raw",
+    "elapsed"
+  ],
+  "selection": [
+    "guided_medium232",
+    "unit232",
+    "scale232",
+    "grow18"
+  ],
+  "criteria": [
+    "lowest_actor_balanced_EDER",
+    "smaller_width_times_depth",
+    "lexicographic"
+  ],
+  "test_unread": true
+}
