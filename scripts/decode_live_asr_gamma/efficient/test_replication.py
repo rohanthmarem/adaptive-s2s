@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from threading import Event, Thread
+from time import monotonic
 
 import pytest
 from decode_live_asr_gamma.efficient import design, replication
@@ -25,6 +26,9 @@ def test_counter_follows_a_worker_without_forking(monkeypatch):
     finally:
         finish.set()
         other.join()
+    deadline = monotonic() + 0.5
+    while threads() != start and monotonic() < deadline:
+        Event().wait(0.002)
     assert threads() == start
 
 

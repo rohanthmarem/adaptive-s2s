@@ -1,0 +1,34 @@
+{
+  "isolated_pthread_destructor": {
+    "after_native_exit": {
+      "proc_pidinfo": 1,
+      "task_threads": 1
+    },
+    "initial": {
+      "proc_pidinfo": 1,
+      "task_threads": 1
+    },
+    "python": "3.12.13",
+    "python_thread_alive_after_join": false,
+    "while_native_cleanup_held": {
+      "proc_pidinfo": 2,
+      "task_threads": 2
+    }
+  },
+  "original_test": {
+    "actual": 2,
+    "assertion": "threads() == start immediately after join",
+    "expected": 1,
+    "failed": 1,
+    "model_workers_started": 0,
+    "passed": 29,
+    "replication_started": false
+  },
+  "sources": [
+    "https://github.com/python/cpython/blob/v3.12.13/Lib/threading.py#L1054-L1067",
+    "https://github.com/python/cpython/blob/v3.12.13/Modules/_threadmodule.c#L1257-L1302",
+    "https://github.com/python/cpython/blob/v3.12.13/Python/pystate.c#L1433-L1440",
+    "https://github.com/apple-oss-distributions/libpthread/blob/main/src/pthread.c#L1591-L1611",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/task.c#L3694-L3779"
+  ]
+}
