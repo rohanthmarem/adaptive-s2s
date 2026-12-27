@@ -289,6 +289,45 @@ def french_events(doc):
     ]
 
 
+def french_word_probe(doc):
+    design = ROOT / "word_disfluency_protocol.json"
+    if doc["protocol"] != hashlib.sha256(design.read_bytes()).hexdigest() or doc["train"]["recordings"] != 36:
+        raise ValueError("Unexpected French training partition")
+    if [doc["eval"][k] for k in ("n", "h", "not_euh", "h_not_euh")] != [11911,1492,11434,1033]:
+        raise ValueError("Changed Rhapsodie labels")
+    audio = "guided_medium232"
+    combined = "text_timing_plus_" + audio
+    names = {
+        "timing": "Timing",
+        "timing_plus_raw": "Timing + raw",
+        "timing_plus_v5": "Timing + v5",
+        "timing_plus_" + audio: "Timing + 10M",
+        "text_timing": "Text + timing",
+        "text_timing_plus_v5": "Both + v5",
+        combined: "Both + 10M",
+    }
+    display = []
+    for arm, label in names.items():
+        values = []
+        for field in ("all", "exclude_euh"):
+            table = doc["by_recording_vs_timing"][field]
+            current = table[arm]
+            if current["recordings"] != 21:
+                raise ValueError("Missing dialogue")
+            if arm == combined:
+                for ref, pair in doc["controls"][field][arm].items():
+                    if not math.isclose(pair["delta"], current["mean"] - table[ref]["mean"], abs_tol=1e-9):
+                        raise ValueError("Mismatched lexical comparison")
+            values.append(current["mean"])
+        counts = doc["threshold"][arm]
+        if not 0 <= counts["correct"] <= counts["alerts"] <= doc["eval"]["n"]:
+            raise ValueError("Invalid threshold counts")
+        detail = f'{label} · {counts["correct"]}/{counts["alerts"]} @ 0.70' if counts["alerts"] else label
+        display.append(row(arm, values, label=label, detail=detail))
+    return {"id":"rhap_words", "label":"Word disfluency", "unit":"percent", "rows":display,
+            "baseline":"text_timing", "metrics":["Mean AP", "AP without euh"]}
+
+
 def secondary_pitch(doc):
     path = ROOT.parent / "synthesis" / "focus_waveform_protocol.json"
     if (doc["protocol"] != hashlib.sha256(path.read_bytes()).hexdigest() or not doc["opened_panel"]
@@ -1351,7 +1390,7 @@ def packed_section(doc):
 
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
-    "Conversation": ("turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rank", "event", "recency", "feedback", "transfer"),
+    "Conversation": ("turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -1421,6 +1460,8 @@ def panels():
         result.append(rejudge_section(read("listener_synthesis")))
     if (ROOT / "disfluency.json").exists():
         result.extend(french_events(read("disfluency")))
+    if (ROOT / "word_disfluency.json").exists():
+        result.append(french_word_probe(read("word_disfluency")))
     waveform = ROOT.parent / "synthesis" / "focus_waveform.json"
     if waveform.exists():
         result.append(secondary_pitch(json.loads(waveform.read_bytes())))

@@ -544,3 +544,13 @@ def test_independent_voice_scores_retain_the_original_error(report):
     modified["scored"]=280
     with pytest.raises(ValueError):
         report.vocal_affect(raw)
+
+
+def test_french_word_probe_requires_identical_recordings_and_aligned_changes(report):
+    data = report.read("word_disfluency")
+    chart = report.french_word_probe(data)
+    assert chart["baseline"]=="text_timing"
+    assert chart["rows"][-1]["values"]==pytest.approx([.7448, .543],abs=.001)
+    data["controls"]["all"]["text_timing_plus_guided_medium232"]["text_timing"]["delta"] += .1
+    with pytest.raises(ValueError):
+        report.french_word_probe(data)

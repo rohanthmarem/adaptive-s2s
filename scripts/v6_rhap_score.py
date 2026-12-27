@@ -132,7 +132,9 @@ def train_model(x, y):
     head = LogisticRegression(
         C=opts["C"], max_iter=opts["max_iter"], random_state=SPEC["seed"]
     )
-    model = make_pipeline(StandardScaler(), head).fit(x, y)
+    scaler = StandardScaler().fit(x)
+    head.fit(scaler.transform(x, copy=False), y)
+    model = make_pipeline(scaler, head)
     if max(head.n_iter_) >= opts["max_iter"]:
         raise ValueError("Unconverged word probe")
     return model
@@ -143,7 +145,17 @@ def predict(train, test, features, acoustic, name, predictions):
         return combine(features.get(key), acoustic.get(key), rotate)
 
     train_y = np.concatenate([target(words) for words in train.values()])
-    model = train_model(np.concatenate([matrix(k) for k in train]), train_y)
+    sample = matrix(next(iter(train)))
+    x = np.empty((len(train_y), sample.shape[1]), dtype=sample.dtype)
+    offset = 0
+    for key in train:
+        rows = matrix(key)
+        x[offset : offset + len(rows)] = rows
+        offset += len(rows)
+    if offset != len(x):
+        raise ValueError("Incomplete training matrix")
+    model = train_model(x, train_y)
+    del x
     for key in test:
         for rotate in [False, True] if acoustic else [False]:
             tag = name + ("_rotated" if rotate else "")
