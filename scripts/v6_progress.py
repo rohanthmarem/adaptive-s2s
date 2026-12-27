@@ -815,6 +815,51 @@ def frozen_section():
     return {"id": "linear", "label": "Frozen", "metrics": ["CREMA-D", "RAVDESS"], "rows": rows}
 
 
+def speech_transfer(fillers, ivie, involvement, spanish):
+    pairs = fillers["by_context"]["primary"]
+    tick = ivie["scores"]["0"]
+    meetings = [involvement["primary"], involvement["all_speakers_mixed_audio"],
+                involvement["individual_headsets"]["all_speakers"]]
+    trials = spanish["new_clips"]["zero_shot"]
+    if (fillers["n_pairs"] != 444 or any(m["all"]["episodes"] != 16 for m in pairs.values())
+            or any((v["n"], v["groups"]) != (13, 7) for v in tick.values())
+            or [(m["scored"], m["groups"]) for m in meetings] != [(114, 5), (485, 14), (485, 14)]
+            or spanish["new_clips"]["n"] != 3316 or any(v["sources"] != 14 for v in trials.values())):
+        raise ValueError("Changed evaluation population")
+    pair_labels = {"chosen": "10M · chosen", "v5": "v5", "frames": "Acoustics", "unit117": "117 h",
+                   "unit232": "232 h", "natural157": "157 h", "rehearse157": "157 h · replay"}
+    pair_metrics = ["all", "Words", "Repetitions", "Laughter", "Breath"]
+    pair_rows = []
+    for key, label in pair_labels.items():
+        values = [pairs[key][kind] for kind in pair_metrics]
+        if sum(v["n"] for v in values[1:]) != values[0]["n"] or values[0]["n"] != fillers["n_pairs"]:
+            raise ValueError("Unmatched podcast controls")
+        pair_rows.append(row(key, [v["macro"] for v in values], [v["ci95"] for v in values], label=label))
+    ivie_labels = {"alpha157": "alpha157", "chosen": "10M · chosen", "v5": "v5", "raw": "Acoustics",
+                   "unit232": "232 h", "natural157": "157 h", "codes": "Token codes", "prevalence": "Prevalence"}
+    ivie_metrics = ["syllable_prominence", "rhythmic_boundary", "hesitation_or_speech_error"]
+    tick_rows = [row(k, [tick[m]["models"][k]["macro"] for m in ivie_metrics], label=v)
+                 for k, v in ivie_labels.items()]
+    reactions = {"chosen": "10M · chosen", "live": "10M · int8", "v5": "v5", "previous": "alpha157",
+                 "resume": "10M · continued", "labels_only": "Labels only", "energy": "Energy", "duration": "Duration"}
+    meeting_rows = [row(k, [m["models"][k]["auc"] for m in meetings],
+                        [m["models"][k]["ci95"] for m in meetings], label=v) for k, v in reactions.items()]
+    models = {"guided_medium232_29": "10M · chosen", "v5": "v5", "labels_medium_29": "Labels only",
+              "resume_medium232_29": "10M · continued"}
+    spanish_rows = [row(k, [trials[m]["models"][k]["source_macro_rho"] for m in ("valence", "arousal")],
+                        label=v, signed=True) for k, v in models.items()]
+    return [
+        {"id": "filler_pairs", "label": "Podcast fillers", "metrics": ["All pairs", *pair_metrics[1:]],
+         "rows": pair_rows, "baseline": "v5"},
+        {"id": "ivie_cues", "label": "IViE cues", "metrics": ["Prominence", "Boundary", "Hesitation"],
+         "rows": tick_rows, "baseline": "v5"},
+        {"id": "meeting_amusement", "label": "Amusement", "metrics": ["5 · mix", "14 · mix", "14 · headset"],
+         "rows": meeting_rows, "baseline": "v5"},
+        {"id": "spanish_va", "label": "Spanish", "metrics": ["Valence", "Arousal"], "rows": spanish_rows,
+         "baseline": "v5", "unit": "spearman"},
+    ]
+
+
 def span_sections(doc):
     sbc = {"laugh": "Laugh", "filler": "Filler", "inhale": "Inhale", "lengthening": "Stretch",
            "cutoff": "Cutoff", "appeal": "Appeal"}
@@ -1773,7 +1818,7 @@ def packed_section(doc):
 
 SUITES = {
     "Encoder": ("clip", "speaker", "repeat", "scale", "capacity", "small", "prune", "linear", "fine", "affect_test", "affect_gains", "heard_test"),
-    "Conversation": ("span_cues", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
+    "Conversation": ("span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
@@ -1880,6 +1925,9 @@ def panels():
         result.extend(phone_forecast(read("turn_warning_results")))
     if (ROOT / "conversation_test.json").is_file():
         result.extend(span_sections(read("conversation_test")))
+    transfer = ("fillers", "ivie", "involvement", "spanish")
+    if all((ROOT / f"{name}.json").is_file() for name in transfer):
+        result.extend(speech_transfer(*(read(name) for name in transfer)))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

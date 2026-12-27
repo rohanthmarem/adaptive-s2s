@@ -666,3 +666,17 @@ def test_cue_probes_keep_common_spans_and_average_precision_separate(report):
     doc["macro"]["gamma232_units_both"]["ap"] += 0.01
     with pytest.raises(ValueError):
         report.span_sections(doc)
+
+
+def test_transfer_panels_retain_episode_weights_and_measurement_populations(report):
+    args = [report.read(k) for k in ("fillers", "ivie", "involvement", "spanish")]
+    pairs, ivie, amusement, spanish = report.speech_transfer(*args)
+    assert pairs["id"] == "filler_pairs"
+    winner = next(r for r in pairs["rows"] if r["id"] == "chosen")
+    assert winner["values"][0] == args[0]["by_context"]["primary"]["chosen"]["all"]["macro"]
+    assert winner["intervals"][0] == args[0]["by_context"]["primary"]["chosen"]["all"]["ci95"]
+    assert ivie["metrics"][0] == "Prominence" and ivie["baseline"] == "v5"
+    assert len(amusement["metrics"]) == 3 and spanish["unit"] == "spearman"
+    args[2]["individual_headsets"]["all_speakers"]["scored"] -= 1
+    with pytest.raises(ValueError, match="population"):
+        report.speech_transfer(*args)
