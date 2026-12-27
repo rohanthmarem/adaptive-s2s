@@ -1,0 +1,123 @@
+{
+  "device": "Tesla T4",
+  "inputs": "33e7938302df5f037d4cd9b52367876a81d933e160830e11216400a7fb26285f",
+  "job": "e0e5878e5577452892edcf48119b8b98",
+  "lm_parameters": 752393024,
+  "microbatch": 8,
+  "outputs": {
+    "FEMALE_constant.npz": "686066d424107946485cc0c8a8327c32ffd7b57104e6d8601af27ede4d9f2cda",
+    "FEMALE_contour.npz": "245d6ee2ea7b9d6ad40a5f5dc04adf131970b44d6a8b585e0329cae3416d3b5c",
+    "FEMALE_contour.pt": "8740bc6d00fbcb328ef6b27ed5e177fc89d7dce24ed4e2bbc72d7f44bee922e7",
+    "FEMALE_pq.npz": "1f5b6321377e45692c28e1458c3286c4b68987e20ac581248e4ac6f329f0dbdf",
+    "FEMALE_pq.pt": "23020238c4fdbdd754753bfcdd871a7e121822aa48a9c15897b7cab4cc50c0ec",
+    "FEMALE_randomized.npz": "a08e663f9b7cbc748575d4a0355f03746143f2ed7bf8a5eb9ea852122a36d444",
+    "FEMALE_randomized.pt": "ae65fbd20b421e59eec91ea5a820c2aba1461beabe642c32c9302c7b07cf0f19",
+    "FEMALE_text.npz": "9c20cc295114998d097a8886b48ec83faec7603892b28b21d81f9069da105c39",
+    "MALE_constant.npz": "3d5674de194d9d29d26b253970441afabbe0ed6b2761073b6d20b005852b693b",
+    "MALE_contour.npz": "c26bf9d174e2f853f89d60cfac6aa7e59dadcaeeae3f61951796055b292a2e44",
+    "MALE_contour.pt": "9fab64c034baebfca9f9c521aed3104badd42672f76a9d00607cac24e36f59cb",
+    "MALE_pq.npz": "7432aa5b5676deac540fc7544eb6fd852bfffa7f2ef80cbb1b20392101fd8dfe",
+    "MALE_pq.pt": "16b3eb3ce8b74983e0771a5de72f7a9e9d53789aa502f2d02f8ab9aa4dfffa3c",
+    "MALE_randomized.npz": "bfbdf36134006beb00a61d4ad31af8b78886ef049d5927371d2fbfd0de17a6b0",
+    "MALE_randomized.pt": "f507ac92f08eae95f1c693a9e0093a7f56e38158ffd2e096e899663e0c7fffc8",
+    "MALE_text.npz": "b41f6d5c52e1306a14979128f82a9982496aba1af1ba94c3c82e75d0448862d3"
+  },
+  "plan": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+  "seconds": 2129.267943304,
+  "source": "f531e82877d52322d590889e1d9e94111526087267040cee8f37a916ba3f2da4",
+  "studies": {
+    "FEMALE_contour": {
+      "arm": "contour",
+      "epoch": 2,
+      "loss": [
+        2.1497185709690854,
+        1.3197843084543213,
+        1.0906273140894294
+      ],
+      "parameters": 266496,
+      "peak_bytes": 4996539904,
+      "seconds": 319.52662104699994,
+      "source": "FEMALE",
+      "target": "MALE",
+      "validation": 1.6432005514701207
+    },
+    "FEMALE_pq": {
+      "arm": "pq",
+      "epoch": 3,
+      "loss": [
+        2.1371306149121527,
+        1.1697674989700317,
+        0.8057263977196301
+      ],
+      "parameters": 345856,
+      "peak_bytes": 4995038208,
+      "seconds": 385.118377672,
+      "source": "FEMALE",
+      "target": "MALE",
+      "validation": 1.6615724066555364
+    },
+    "FEMALE_randomized": {
+      "arm": "randomized",
+      "epoch": 3,
+      "loss": [
+        2.397421673273196,
+        1.348656543788858,
+        1.0344550844758993
+      ],
+      "parameters": 345856,
+      "peak_bytes": 4996591104,
+      "seconds": 320.88541207800006,
+      "source": "FEMALE",
+      "target": "MALE",
+      "validation": 1.6511312215979679
+    },
+    "MALE_contour": {
+      "arm": "contour",
+      "epoch": 2,
+      "loss": [
+        2.159827984776094,
+        1.367491600883754,
+        1.1569435739387284
+      ],
+      "parameters": 266496,
+      "peak_bytes": 4994022912,
+      "seconds": 343.0864942300002,
+      "source": "MALE",
+      "target": "FEMALE",
+      "validation": 1.629218531067139
+    },
+    "MALE_pq": {
+      "arm": "pq",
+      "epoch": 2,
+      "loss": [
+        2.0529507423291737,
+        1.13644436425669,
+        0.8270636747578509
+      ],
+      "parameters": 345856,
+      "peak_bytes": 4995141120,
+      "seconds": 393.732596543,
+      "source": "MALE",
+      "target": "FEMALE",
+      "validation": 1.5739115646907262
+    },
+    "MALE_randomized": {
+      "arm": "randomized",
+      "epoch": 2,
+      "loss": [
+        2.27060755526987,
+        1.3020893320400644,
+        0.9974461881926014
+      ],
+      "parameters": 345856,
+      "peak_bytes": 4994074112,
+      "seconds": 343.6052596459999,
+      "source": "MALE",
+      "target": "FEMALE",
+      "validation": 1.631230359512662
+    }
+  },
+  "study": "bytes",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.27.1"
+}
