@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "study": "humdial_task4_acoustic_transfer",
+  "source": {
+    "dataset": "ASLP-lab/HumDial-EIBench",
+    "revision": "0ed5b1b3881ce3d74d55798e89998cca514f79ad",
+    "paper": "https://arxiv.org/pdf/2604.11594#page=4",
+    "table": 5,
+    "directory": "no_concat",
+    "task": "task4",
+    "languages": [
+      "en",
+      "zh"
+    ],
+    "n_per_language": 100,
+    "fields": [
+      "relative_path",
+      "size",
+      "lfs_sha256"
+    ],
+    "hash_columns": [
+      "jsonl",
+      "sorted_tsv"
+    ],
+    "sha256": {
+      "en": [
+        "25be31c8bd36028632f7e4bbaf3b01155f8f04b3745b4b27a21bf1626061c1fe",
+        "34096c225eb0c8458c74265839db17da2420a34ab7b802217bebc3fac2b7bb23"
+      ],
+      "zh": [
+        "0847db1f47229ac827c3161f8c79587344d00b65c48880e2557d0c00497db4e2",
+        "56e3fd477eb2147a7e94b1e23ec05098ce32b07551aab583ebebb4ab0556f74e"
+      ]
+    },
+    "exposure": "prior_public_metadata_options_filenames_and_text_uniqueness_no_outcome_inspection",
+    "license_audio": "unspecified_local_evaluation_no_redistribution",
+    "text_pairs_verified": false,
+    "speaker_ids_verified": false,
+    "do_not_infer_speaker_identity": true
+  },
+  "labels": {
+    "en": [
+      "anger",
+      "disgust",
+      "fear",
+      "happy",
+      "neutral",
+      "sad",
+      "surprise"
+    ],
+    "zh": [
+      "生气",
+      "厌恶",
+      "害怕",
+      "开心",
+      "中性",
+      "伤心",
+      "惊讶"
+    ],
+    "original": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "calm",
+      "surprised"
+    ],
+    "calm_to": "neutral",
+    "merge": "logaddexp",
+    "top_ties": "first_option_or_first_class",
+    "choice_order": "as_released",
+    "check_answer": "validate_MC_option_against_emotion",
+    "disagreement": "acoustic_label_differs_from_text_emotion"
+  },
+  "evaluation": {
+    "mode": "zero_shot_no_text_no_retraining",
+    "audio": "full_mono_to_16000_soxr_complete_1280_sample_ticks_only",
+    "models": [
+      "v5",
+      "guided_medium232_29",
+      "guided_medium232",
+      "joint",
+      "continued",
+      "wide"
+    ],
+    "growth": [
+      "english.matched",
+      "english.grown",
+      "mixed.matched",
+      "mixed.grown"
+    ],
+    "seeds": [
+      32677,
+      51701,
+      92531
+    ],
+    "head": "listener",
+    "other": "actor",
+    "v5_head": "actor",
+    "preregistered_primary": "mixed.grown_minus_mixed.matched_all_four_choice_accuracy",
+    "primary_aggregation": "mean_utterance_accuracy_across_three_matched_seeds_then_all_200_clips",
+    "secondary": [
+      "seven_way_unrestricted",
+      "choice_cross_entropy",
+      "seven_way_cross_entropy",
+      "text_distractor_errors",
+      "macro_recall_on_present_labels",
+      "each_language",
+      "disagreement_and_agreement",
+      "source_prefix",
+      "majority_option_position",
+      "majority_available_label",
+      "leave_one_file_prefix_out",
+      "by_seed",
+      "per_class",
+      "all_choices_distinct",
+      "choice_prior_audit",
+      "shuffled_audio_within_language_source"
+    ],
+    "pairing": "same_recording_across_models",
+    "contrasts": [
+      [
+        "mixed.grown",
+        "mixed.matched"
+      ],
+      [
+        "english.grown",
+        "english.matched"
+      ],
+      [
+        "wide",
+        "continued"
+      ],
+      [
+        "wide",
+        "guided_medium232_29"
+      ],
+      [
+        "wide",
+        "v5"
+      ],
+      [
+        "mixed.grown",
+        "english.grown"
+      ],
+      [
+        "mixed.matched",
+        "english.matched"
+      ],
+      [
+        "guided_medium232_29",
+        "v5"
+      ]
+    ],
+    "resample": {
+      "seed": 107346,
+      "n": 10000,
+      "level": "file_prefix_before_final_item_number_within_language_and_source",
+      "secondary": "paired_utterance_stratified_by_language_and_source",
+      "stratum_weight": "observed_count",
+      "interval": [
+        0.025,
+        0.975
+      ],
+      "speaker_inference": false
+    },
+    "shuffle": {
+      "permutations": 1000,
+      "seed": 153003
+    },
+    "gate": [
+      "primary_delta_at_least_5pp",
+      "prefix_lower95_positive",
+      "unrestricted_seven_way_delta_nonnegative",
+      "both_languages_nonnegative",
+      "each_seed_nonnegative",
+      "each_held_prefix_omission_nonnegative"
+    ],
+    "paper_comparable": false,
+    "reason_generation": false,
+    "open_answer": false,
+    "no_default_change": true
+  },
+  "locks": [
+    "humdial_inputs",
+    "humdial_predictions",
+    "humdial_test"
+  ]
+}
