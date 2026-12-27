@@ -12,6 +12,7 @@ if __package__:
     from .v6_perception_charts import italian_panels, ratings_panels
     from .v6_language_charts import apple_decode, intonation, italian_probes, translations
     from .v6_new_benchmarks import fourier, humdial
+    from .v6_reply_charts import english
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_width_charts import charts as width_charts
@@ -21,6 +22,7 @@ else:
     from v6_perception_charts import italian_panels, ratings_panels
     from v6_language_charts import apple_decode, intonation, italian_probes, translations
     from v6_new_benchmarks import fourier, humdial
+    from v6_reply_charts import english
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_width_charts import charts as width_charts
@@ -2430,6 +2432,9 @@ SUITES = {
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
     "Growing the encoder": ("growth_votes", "growth_italy", "growth_transfer"),
     "HumDial": ("humdial_unrestricted", "humdial_choices", "humdial_leak"),
+    "English replies": (
+        "english_rank", "english_free", "english_reverse", "english_prompts", "english_pairs"
+    ),
     "Fourier synthesis": ("fft_mean", "fft_p95"),
     "Readouts": ("adaptation_accuracy", "adaptation_loss", "adaptation_domain",
                  "depth_risk", "depth_exit", "depth_italian", "depth_clock", "depth_deployed"),
@@ -2626,6 +2631,16 @@ def panels():
             if doc[tag] != hashlib.sha256((ROOT / f"humdial_{tag}.json").read_bytes()).hexdigest():
                 raise ValueError("Unverified bilingual assessment")
         result.extend(humdial(doc))
+    if (ROOT / "reply_test.json").is_file():
+        doc = read("reply_test")
+        expected = {
+            key: hashlib.sha256((ROOT / f"reply_{key}_predictions.json").read_bytes()).hexdigest()
+            for key in ("mechanism", "capacity")
+        }
+        plan = hashlib.sha256((ROOT / "reply_plan.json").read_bytes()).hexdigest()
+        if doc["locks"] != expected or doc["design"] != plan:
+            raise ValueError("Changed reply experiment inputs")
+        result.extend(english(doc))
     synth = ROOT.parent / "synthesis/fourier"
     if (synth / "primary.json").is_file():
         doc = json.loads((synth / "primary.json").read_bytes())

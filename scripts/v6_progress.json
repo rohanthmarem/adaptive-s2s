@@ -226,5 +226,10 @@
   "humdial_choices": "Original 4 positions with duplicate labels. All 100 agreement clips repeat the key. Conflict and agreement use separate files, no verified pairing.",
   "humdial_leak": "Post-hoc no-audio controls. All 100 agreement items key the first repeated emotion. Labels from row options, majority prior fitted on same split.",
   "fft_mean": "Dev CPU Fourier resynthesis (30 cold, 90 warm/arm, with prepacking). Warm first buffer 204.20 to 167.34 ms (-18.05% vs Accelerate), warm CPU -12.76%.",
-  "fft_p95": "Same dev-only CPU runs, p95 wall times in ms across all real Fourier layers above the direct-fallback cutoff, 22 waveform lengths unchanged."
+  "fft_p95": "Same dev-only CPU runs, p95 wall times in ms across all real Fourier layers above the direct-fallback cutoff, 22 waveform lengths unchanged.",
+  "english_rank": "71 pairs from 18 actors on three held scripts. Both neutral and expressive clips must prefer their own reply. Timing also carries loudness and quality.",
+  "english_free": "Free text from frozen 0.8B Qwen3.5. Both outputs must match their own written target closer by chrF than the opposite target. Word overlap is a proxy.",
+  "english_reverse": "Both outputs prefer the opposite target by chrF, and lower is better. Identical replies and truncations are shown separately to track abstentions.",
+  "english_prompts": "Ranking split by the three held scripts. A single script produced 17 of the 10M model's 20 pair wins. Transcript recognition was unnecessary.",
+  "english_pairs": "Ranking on 44 expressive pairs, 22 equal-slot neutral/expressive pairs, and 14 quieter-expressive pairs. Slices overlap, with no human ratings."
 }
