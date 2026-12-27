@@ -1990,6 +1990,53 @@ def release_transfer(data):
             "metrics": ["Actor · raw", "Actor · calibrated", "Listener", "Neutral false alarms ↓"]}
 
 
+def fragment_panel(data):
+    labels = {"control": "Keep empty turn", "omit": "Delete empty turn", "join": "Join user fragments"}
+    rows = []
+    for name, title in labels.items():
+        item = data["aggregate"][name]
+        final = item["final"]
+        if (item["count"], final["count"]) != (26, 13):
+            raise ValueError("Different replay prompts")
+        counts = [group[k] / group["count"] for k in ("empty", "leaks") for group in (item, final)]
+        rows.append(row(name, counts, label=title))
+        rows[-1]["control"] = name != "join"
+    return {"id": "fragment_join", "label": "Silent turns", "rows": rows,
+            "metrics": ["Empty ↓", "Final empty ↓", "Leaks ↓", "Final leaks ↓"]}
+
+
+def runtime_panels(data):
+    models = data["models"]
+    labels = {"guided_medium232": "10M · guided", "scale232": "18M · scale", "joint": "18M · joint"}
+    if "wide" in models:
+        labels.update(continued="18M · continued", wide="72M · wide")
+    if set(models) != set(labels) or len({item["rows"] for item in models.values()}) != 1:
+        raise ValueError("Different replay cohorts")
+    speeds, scores = [], []
+    for name, title in labels.items():
+        item = models[name]
+        clock, metrics = item["runtime"], item["absolute"]
+        parts = [metrics["actor_raw"]["acted"], metrics["acted"], metrics["listener"]]
+        if ((clock["ticks"], clock["files"]) != (59874, 1776)
+                or [(p["n"], p["speakers"]) for p in parts] != [(1776, 23), (1776, 23), (991, 18)]):
+            raise ValueError("Mismatched frames or voters")
+        times = [clock["tick_ms"][q] for q in ("p50", "p95", "p99")] + [clock["readout_ms"]["p50"]]
+        if not 0 < times[0] <= times[1] <= times[2] < math.inf or not 0 < times[3] < math.inf:
+            raise ValueError("Invalid packet latency")
+        detail = f'{item["bytes"] / 1e6:.2f} MB · {clock["misses_80ms"]} updates over 80 ms'
+        speeds.append({"id": name, "label": title, "values": times, "intervals": [None] * 4,
+                       "control": name == "guided_medium232", "detail": detail})
+        scores.append(row(name, [p["mean"] for p in parts] + [item["drift"]["listener"]["argmax_agreement"]],
+                          [[p["lo"], p["hi"]] for p in parts] + [None], detail=detail, label=title))
+        scores[-1]["control"] = speeds[-1]["control"]
+    return [
+        {"id": "stream_tick", "label": "Update time", "rows": speeds, "unit": "ms",
+         "metrics": ["p50 ↓", "p95 ↓", "p99 ↓", "Readout p50 ↓"]},
+        {"id": "stream_wave", "label": "Stream accuracy", "rows": scores,
+         "metrics": ["Raw actor", "Calibrated actor", "Listener", "Live vs float agreement"]},
+    ]
+
+
 def live_pause(data):
     modes = data["modes"]
     labels = {"smart": "Smart Turn", "fixed608": "Silence · 608 ms", "confirm": "Smart + 608 ms",
@@ -2020,7 +2067,7 @@ SUITES = {
     "Conversation": ("stream_ami", "stream_filler", "stream_sbc", "stream_bounds", "span_cues", "filler_pairs", "ivie_cues", "meeting_amusement", "spanish_va", "span_sbc", "span_ami", "turn", "yap_scale", "yap_delta", "french_h", "french_pairs", "rhap_words", "rank", "event", "recency", "feedback", "transfer"),
     "Tokens": ("discrete", "word", "tone", "ablation", "window", "later", "portable", "balanced"),
     "Words": ("focus", "confidence", "packed", "clock", "clock_speed", "long", "note_speed", "note_bytes", "note_rss", "note_wall", "new_memory"),
-    "Delivery": ("live_pause", "word_compare", "word_packet", "word_highlight"),
+    "Delivery": ("live_pause", "fragment_join", "stream_tick", "stream_wave", "word_compare", "word_packet", "word_highlight"),
     "Listeners": ("prag", "prag_human", "prag_pair", "prag_transfer", "prag_adjust", "prag_swap", "libri", "libri_top", "libri_gate"),
     "Emphasis": ("listener_head", "listener_budget", "listener_transfer", "timing_ivie", "listener_cal", "rhap", "alerts"),
     "External": ("vocal_affect", "vocal_windows", "tone_memory", "zed_primary", "zed_local", "zed_lag", "zed_quantized"),
@@ -2141,6 +2188,11 @@ def panels():
         result.append(isolated_memory(read("../decode/note/process_results")))
     if (ROOT / "release_parent_test.json").is_file():
         result.append(release_transfer(read("release_parent_test")))
+    if (ROOT / "fragment_proof.json").is_file():
+        result.append(fragment_panel(read("fragment_proof")))
+    runtime = "runtime_wide" if (ROOT / "runtime_wide.json").is_file() else "runtime_parent"
+    if (ROOT / f"{runtime}.json").is_file():
+        result.extend(runtime_panels(read(runtime)))
     if (ROOT / "gap_live.json").is_file():
         result.append(live_pause(read("gap_live")))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())

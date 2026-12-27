@@ -756,3 +756,31 @@ def test_require_same_real_audio_for_every_endpoint_policy(report):
     modes["confirm"]["files"][2] = dict(rows[4])
     with pytest.raises(ValueError):
         report.live_pause({"modes": modes})
+
+
+def test_fragment_summary_checks_exact_prompt_count_and_separates_final(report):
+    item = {"empty": 8, "leaks": 2, "count": 26, "final": {"empty": 5, "leaks": 1, "count": 13}}
+    data = {"aggregate": {k: dict(item) for k in ("control","omit","join")}}
+    assert report.fragment_panel(data)["rows"][0]["values"] == [8/26,5/13,2/26,1/13]
+    data["aggregate"]["join"]["count"] -= 1
+    with pytest.raises(ValueError):
+        report.fragment_panel(data)
+
+
+def test_runtime_chart_requires_identical_packets_and_labels(report):
+    import copy
+    score = {"n": 1776,"speakers": 23,"mean": .75,"lo":.68,"hi":.78}
+    item = {
+        "absolute": {"actor_raw":{"acted":score}, "acted":score, "listener":dict(score,n=991,speakers=18)},
+        "rows":"clips", "bytes":11002000,
+        "drift": {"listener": {"argmax_agreement":.99}},
+        "runtime":{"ticks":59874,"files":1776,"misses_80ms":0,"tick_ms":{"p50":.8,"p95":1.3,"p99":1.59},"readout_ms":{"p50":.5}},
+    }
+    data={"models":{k:copy.deepcopy(item) for k in ("guided_medium232","scale232","joint")}}
+    speed,accuracy=report.runtime_panels(data)
+    assert speed["unit"] == "ms"
+    assert speed["rows"][0]["values"] == [.8,1.3,1.59,.5]
+    assert accuracy["rows"][0]["values"] == [.75,.75,.75,.99]
+    data["models"]["scale232"]["runtime"]["ticks"] -= 1
+    with pytest.raises(ValueError):
+        report.runtime_panels(data)

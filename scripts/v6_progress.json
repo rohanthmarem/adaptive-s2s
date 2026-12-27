@@ -116,5 +116,8 @@
   "word_highlight": "With Whisper, 11 highlights in 12 selected phrases overlapped a human emphasis mark across 737 total marks. Timing-only and longest-word baselines tie on these same phrases.",
   "new_memory": "In 2 paired runs at 10 and 19 minutes on one Mac, isolated chunked matches in-process outputs exactly, while 19-minute runs lag by 35 ms median and miss the strict timing bar.",
   "release_transfer": "Exploratory comparison reusing the held 23 actor set. Shows raw and calibrated predictions across 1776 recordings, with listener majority labels on 991 CREMA D clips only.",
-  "live_pause": "10 AMI clips from five development meetings (5 annotated filled pauses, 5 controls). Success needs a single endpoint and spoken reply without barge in. No human quality ratings."
+  "live_pause": "10 AMI clips from five development meetings (5 annotated filled pauses, 5 controls). Success needs a single endpoint and spoken reply without barge in. No human quality ratings.",
+  "stream_wave": "Streamed INT8 encoders evaluated on the same 1,776 held-out recordings across 23 actors. Listener majority defines 991 labels, and actor panels are reused across runs.",
+  "stream_tick": "Measured on a single Mac M5 CPU thread. Time for one 80 ms update includes acoustic features, and final readout is timed separately. Excludes ASR and synthesis.",
+  "fragment_join": "26 prompts after a silent assistant turn, 13 final, using greedy replay. Leaks are control tokens or cue tags in model output before synthesis. Does not measure answer quality."
 }
