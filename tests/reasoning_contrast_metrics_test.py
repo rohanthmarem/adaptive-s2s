@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from scripts.reasoning_contrast_clock import activity, alignment
 from scripts.reasoning_contrast_events import Change, Events, Token
 from scripts.reasoning_contrast_metrics import (
     ARMS,
@@ -18,6 +19,12 @@ from scripts.reasoning_contrast_source import FRAME, Word
 
 
 class ContrastEvaluation(TestCase):
+    def test_unlabelled_alignment_recovers_injected_lag(self):
+        mask = activity([(200000, 420000), (400000, 550000), (900000, 1320000)], 100)
+        self.assertEqual(mask.sum(), 39)
+        self.assertEqual(alignment(mask, np.roll(mask, 4))["best_audio_lag_ms"], 80)
+        self.assertEqual(alignment(mask, np.roll(mask, -2))["best_audio_lag_ms"], -40)
+
     def test_held_teams_fail_before_annotation_access(self):
         with patch("scripts.reasoning_contrast_score.collect") as read:
             with self.assertRaises(ValueError):

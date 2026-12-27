@@ -147,7 +147,7 @@ def current_words(archive, session):
         for word in words:
             if word is None:
                 continue
-            if word.ready and not collides(word, other):
+            if word.ready and word.recorded(session) and not collides(word, other):
                 gap = max(0, min(1000, (word.start - previous) / 1000))
                 yield word, gap
             if word.end >= 0:
@@ -331,6 +331,11 @@ def seal():
             if sessions[0]["part"] == "test"
         },
     }
+    for path, expected in json.loads(SPEC.read_text())["clock_amendment"][
+        "unchanged"
+    ].items():
+        if digest(ROOT / path) != expected:
+            raise ValueError(f"Pre-amendment output changed {path}")
     save(LOCK, lock)
     benchmark = speed(context, ami, design)
     timing = CACHE / "speed.json"

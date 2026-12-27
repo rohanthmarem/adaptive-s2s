@@ -93,6 +93,12 @@ class ContrastSources(TestCase):
         self.assertFalse(collides(Word("k", "yes", 200, 300, True), other))
         self.assertTrue(collides(Word("k", "yes", 199, 300, True), other))
 
+    def test_clock_excludes_tokens_beyond_recording_without_clipping(self):
+        word = Word("w", "cup", 800000, 1000000, True)
+        self.assertTrue(word.recorded({"ticks": 13, "samples": 16000}))
+        self.assertFalse(word.recorded({"ticks": 12, "samples": 16000}))
+        self.assertFalse(word.recorded({"ticks": 13, "samples": 15999}))
+
     def test_revision_requires_one_new_word_and_an_old_value(self):
         terms = ["the", "green", "cup", "the", "blue", "cup", "green", "green", "lid"]
         words = [Word(str(i), t, 0, 10, True) for i, t in enumerate(terms)]

@@ -125,6 +125,9 @@ def collect(sessions):
                     if collides(word, others):
                         counts["mixed_voice"] += 1
                         continue
+                    if not word.recorded(session):
+                        counts["outside_recording"] += 1
+                        continue
                     key = word.key
                     if key in events.tokens:
                         raise ValueError("Word reused")

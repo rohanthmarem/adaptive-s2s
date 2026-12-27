@@ -208,6 +208,11 @@ class Word:
             raise ValueError("Frame support crosses a lexical boundary")
         return slice(start, start + TICK)
 
+    def recorded(self, meeting):
+        return self.end <= min(
+            meeting["ticks"] * TICK * FRAME, meeting["samples"] * CLOCK // 16000
+        )
+
 
 def stream_name(meeting, role):
     return meeting["meeting"] + "." + role

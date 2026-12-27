@@ -204,6 +204,7 @@
     "nice -n 19 .venv/bin/python -S -m scripts.reasoning_contrast_events",
     "colab-pool status",
     "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study test",
+    "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study clock",
     "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study lock",
     "PYTHONPATH=scripts nice -n 19 .venv/bin/python -m scripts.reasoning_contrast_study score"
   ],
@@ -211,18 +212,37 @@
     "experiments/reasoning/contrast_inventory.json": "6c24a5dc442f8905e2c6fd6d753a02340a6880862c7f5d1b50173c64a41a8b8e",
     "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
     "scripts/prepare_ami_scenario.py": "077d4999d672165a35b751b6cab897519038361fd6ee20b19d92c0306788d4c7",
-    "scripts/reasoning_contrast_events.py": "d620c82729aba21cb17866f63b3dbc197cb10cd6c821e03c36315e69f6244274",
+    "scripts/reasoning_contrast_clock.py": "5d25ff9a5fe54258f2358e1a1a3bbe4e3c630563358888b4aa19f79ebbdbfb79",
+    "scripts/reasoning_contrast_events.py": "6948e1a3572b5261d2e8271cd42cb0f8167d44869d3410d0db4b36ad7ecaafaf",
     "scripts/reasoning_contrast_metrics.py": "04ae372b337b73099d48d752dba82064898297f427cd921a0c9dc078a9e30be6",
     "scripts/reasoning_contrast_policy.py": "6d9194fc8412c9c559e55a3bf36537474851da8123ce0809c873e8c1e8694890",
-    "scripts/reasoning_contrast_score.py": "af07bfb619610f573ecdca7786f957518b2c6ce4cac59d7978c25f779c52f43c",
-    "scripts/reasoning_contrast_source.py": "a467ec9a500c845e713c34bc8dcec699539c8fa42fbdea1cf483e814708f9b24",
-    "scripts/reasoning_contrast_study.py": "4f5fe9f367954a3f32ee6ef825925f5b661c6c5c453057c5d4006b65e19e367a",
+    "scripts/reasoning_contrast_score.py": "fd808905d6a510d5ed5a7369468a44a2ef49e49c8951e17fe5de3ffc6dfb86d8",
+    "scripts/reasoning_contrast_source.py": "f3870708c9d76e24b373e788bea984f94ec37efa20c2edbf1cb2d44e3ea97f1a",
+    "scripts/reasoning_contrast_study.py": "16b9bc732be1839c7a0de632674ce60816fca0cdc27e94b815884d6d49dbdc9e",
     "scripts/reasoning_floor_data.py": "ca6b2d2874fb83ca819614d1a36b9ae19adefcd895285530e0e1ec6080377e48",
     "scripts/reasoning_floor_guard.py": "178f8f36d0c23c381591f09f9376b1985b1a1469a0b533250771e3fa0aae7c9d",
     "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
     "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
-    "tests/reasoning_contrast_metrics_test.py": "89bfb7f8917e9abe4eb4efcfe8375c2ac3022b8842180d4d3ee40115684bca2d",
+    "tests/reasoning_contrast_metrics_test.py": "3df5b0cbeac6976341860b3f258736b2af0d25a91f05b975b5986c4bf13e54fa",
     "tests/reasoning_contrast_policy_test.py": "4c26b9e55181e6640e892735c692f5b00b69b7fc59675461e2fe4ed1032b0362",
-    "tests/reasoning_contrast_source_test.py": "4ca16a91c3db457dc88501e619acd3c0187ab71273b5fe201c6a05ac66923a1f"
+    "tests/reasoning_contrast_source_test.py": "7a4e52b75d2723b49939d6de90d6763fe06ee53d232244897fc004bcf96f7803"
+  },
+  "clock_amendment": {
+    "amendment_utc": "2026-12-27T03:20:39Z",
+    "prior_protocol": "c033073d40000df0e3bafb06fb6b9d53c4d1d7d127b51d85c24bd8151944285b",
+    "prior_commit": "6c7184a0757955a15328488942c9ad7ba17b3c77",
+    "phase": "fit_and_two_of_three_prediction_shards_complete_no_held_label_join",
+    "interruption": "TS3007c_reference_extends_past_last_available_audio_tick",
+    "action": "exclude_all_such_tokens_before_feature_or_label_join_without_clipping_six_otherwise_admitted",
+    "diagnostics": "unlabelled_speech_mask_versus_energy_and_voicing_center_time_cross_correlation_plus_three_equal_subwindows",
+    "warning": "energy_lag_over_100ms_or_zero_lag_correlation_below_0.15_in_any_third",
+    "exclusions_from_audit": 0,
+    "threshold_or_feature_changes": 0,
+    "unchanged": {
+      "out/reasoning_contrast/heads.json": "208453cf9aa993583a614facbf64062ff5534fe63b567356aa8fc41dd3d2bf34",
+      "out/reasoning_contrast/context_scores.json": "17611205c6ceb95a5e262ceeaa5fc14e9715fa30e01569e694e0413a8c979bd1",
+      "out/reasoning_contrast/team_20.npz": "8c2c356cf1855079bbc39c31a19eed5f42c685d3a25455ef31c42605d50cbf42",
+      "out/reasoning_contrast/team_28.npz": "3227de03470a3cb5c03c98e4d83dbf8fb0cbe8c81783e840ba7ad0affccdf3c8"
+    }
   }
 }

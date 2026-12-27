@@ -26,6 +26,10 @@ def dispatch(stage):
             or not unittest.TextTestRunner().run(cases).wasSuccessful()
         ):
             raise SystemExit("Contrast checks failed")
+    elif stage == "clock":
+        from scripts.reasoning_contrast_clock import audit
+
+        audit()
     elif stage == "lock":
         from scripts.reasoning_contrast_score import seal
 
@@ -35,7 +39,7 @@ def dispatch(stage):
 
         evaluate()
     else:
-        raise ValueError("Use test, lock or score")
+        raise ValueError("Use test, clock, lock or score")
 
 
 def run(stage):
