@@ -15,17 +15,18 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 from scripts import reasoning_echo as echo
 from scripts.reasoning_requests_guard import Guard, THREAD_LIMITS, supervise
 
-WINDOW = ["2026-12-28T11:42:30Z", "2026-12-28T11:45:30Z"]
+WINDOW = ["2026-12-28T11:46:15Z", "2026-12-28T11:49:15Z"]
 LIMITS = {
     "window_utc": WINDOW, "minimum_gib": {"launch": 9, "live": 9}, "pressure": 1,
     "combined_mib": 250, "swap_growth_mib": 0, "swapouts": 0, "stable_seconds": 5,
     "wall_seconds": 120, "threads": 1,
 }
-FOLDER = echo.WORK / "acquisition_v1"
+PRIOR = echo.WORK / "acquisition_v1"
+FOLDER = echo.WORK / "listings_v1"
 
 
 def validate_plan(pin):
-    raw = echo.PLAN.read_bytes()
+    raw = echo.PLAN.with_name("recovery.json").read_bytes()
     echo.check(echo.git_blob(raw) == pin, "protocol")
     plan = echo.parse(raw)
     echo.check(plan["repo"] == echo.REPO and plan["revision"] == echo.REV, "repository")
@@ -59,7 +60,7 @@ def worker(pin):
     echo.check(all(os.environ.get(key) == "1" for key in THREAD_LIMITS), "threads")
     echo.check(sys.flags.no_site and FOLDER.resolve(strict=True) == FOLDER, "isolation")
     echo.check((FOLDER / "begin.json").is_file(), "start")
-    validate_plan(pin)
+    plan = validate_plan(pin)
     sys.path.insert(0, str(ROOT / "tests"))
     suite = unittest.defaultTestLoader.loadTestsFromName("test_reasoning_echo")
     result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
@@ -71,7 +72,7 @@ def worker(pin):
         return {"ok": False, "reason": "tests", "tests": tests, "failed_tests": failed}
     progress = {}
     try:
-        report = echo.acquire(FOLDER, echo.fetch, progress)
+        report = echo.recover(FOLDER, echo.fetch, progress, PRIOR, plan["preserve"])
     except Exception as exc:
         return {"ok": False, "reason": reason(exc), "tests": tests, "at": progress}
     return {"ok": True, "tests": tests, "sources": report}

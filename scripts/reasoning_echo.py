@@ -89,15 +89,26 @@ def tree_path(source, audio):
 
 
 def validate_link(url, path, audio):
+    check(not any(ord(c) < 33 or ord(c) == 127 for c in url), "link_char")
     parts = urlsplit(url)
     check(parts.scheme == "https" and parts.netloc == "huggingface.co" and not parts.fragment, "link_host")
-    check(parts.path == path, "link_path")
+    check(re.sub("%2[fF]", "/", parts.path) == path, "link_path")
     query = parse_qs(parts.query, keep_blank_values=True, strict_parsing=True)
     check(set(query) <= {"recursive", "cursor", "limit", "expand"}, "link_key")
     check(all(len(values) == 1 for values in query.values()), "link_duplicate")
     check(query.get("recursive", ["false"])[0].lower() == str(audio).lower(), "recursion")
     check(query.get("expand", ["false"])[0].lower() == "false", "expand")
-    return url
+    return parts._replace(path=path).geturl()
+
+
+def next_page(url, value):
+    check(value and not value.startswith("//") and "\\" not in value, "link_origin")
+    check(not any(ord(c) < 33 or ord(c) == 127 for c in value), "link_char")
+    target = urlsplit(value)
+    check(value.startswith((ORIGIN + "/", "/", "?")), "link_origin")
+    check(not target.fragment and "//" not in target.path
+          and not any(p in {".", ".."} for p in target.path.split("/")), "link_dot")
+    return urljoin(url, value)
 
 
 class PinnedRedirect(HTTPRedirectHandler):
@@ -137,7 +148,7 @@ def fetch(url, expected=None):
         link = response.headers.get("Link", "")
         matches = re.findall(r'<([^>]+)>\s*;\s*rel="?next"?', link, flags=re.IGNORECASE)
         check(len(matches) <= 1 and (matches or "next" not in link.lower()), "pagination")
-        return raw, urljoin(url, matches[0]) if matches else None
+        return raw, next_page(url, matches[0]) if matches else None
 
 
 def file_info(item):
@@ -246,6 +257,10 @@ def acquire(folder, read, progress=None):
         result[source] = info | {"sha256": digest, "count": len(rows)} | read_schema(rows)
         del rows, raw
     save(folder / "schema.json", result)
+    return inventories(folder, read, progress, result)
+
+
+def inventories(folder, read, progress, result):
     for source in COUNTS:
         progress.update(step="inventory", source=source)
         inventory = listing(source, True, read)
@@ -253,3 +268,21 @@ def acquire(folder, read, progress=None):
         result[source]["inventory"] = {"files": len(inventory), "sha256": digest}
         del inventory
     return result
+
+
+def recover(folder, read, progress, prior, expected):
+    check(prior.resolve(strict=True) == prior, "prior")
+    check(parse((prior / "guard.json").read_bytes()) == expected["guard"], "prior_guard")
+    result = parse((prior / "schema.json").read_bytes())
+    for source in COUNTS:
+        progress.update(step="verified_cache", source=source)
+        info = expected["files"][source]
+        path = prior / f"{source}.json"
+        check(path.resolve(strict=True) == path and path.stat().st_size == info["size"], "cache_path")
+        raw = path.read_bytes()
+        verify_source(raw, info)
+        check(sha(raw) == info["sha256"], "cache_sha")
+        rows = parse(raw)
+        check(len(rows) == COUNTS[source] and result[source] == info | read_schema(rows), "cache_schema")
+        del raw, rows
+    return inventories(folder, read, progress, result)

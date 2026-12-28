@@ -125,6 +125,37 @@ class Acquisition(unittest.TestCase):
             with self.assertRaises(echo.Stop):
                 echo.PinnedRedirect().redirect_request(req, None, 302, "", {}, url)
 
+    def test_literal_percent_slash_equivalence_only(self):
+        path = echo.tree_path("human", True)
+        url = echo.ORIGIN + path + "?recursive=true&cursor=abc%2B123"
+        for separator in ("/", "%2F", "%2f"):
+            link = url.replace("data_human/audio", "data_human" + separator + "audio")
+            self.assertEqual(echo.validate_link(echo.next_page(url, link), path, True), url)
+        for separator in ("//", "/./", "/../", "%252F", "%2F%2f", "%2F..%2F", "/%2e/", "\\", "%5C", "/x/../"):
+            with self.assertRaises(echo.Stop):
+                link = url.replace("data_human/audio", "data_human" + separator + "audio")
+                echo.validate_link(echo.next_page(url, link), path, True)
+        for authority in ("//huggingface.co", "https://huggingface.co@other.invalid",
+                          "https://user@huggingface.co", "https://huggingface.co:443", "http://huggingface.co"):
+            with self.assertRaises(echo.Stop):
+                echo.validate_link(echo.next_page(url, url.replace(echo.ORIGIN, authority)), path, True)
+
+    def test_recovery_reads_only_tree_metadata(self):
+        first = echo.acquire(self.folder, self.repo.read)
+        echo.save(self.folder / "guard.json", {"reason": "link_path"})
+        retry = self.folder / "retry"
+        retry.mkdir()
+        expected = {"guard": {"reason": "link_path"}, "files": {
+            k: {f: v[f] for f in ("size", "git_blob", "sha256", "count")} for k, v in first.items()}}
+        self.repo.requests.clear()
+        result = echo.recover(retry, self.repo.read, {}, self.folder.resolve(), expected)
+        self.assertEqual(first, result)
+        self.assertEqual(len(self.repo.requests), 4)
+        self.assertTrue(all("/tree/" in url and "/audio?" in url for url in self.repo.requests))
+        expected["files"]["human"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(echo.Stop, "cache_sha"):
+            echo.recover(retry, self.repo.read, {}, self.folder.resolve(), expected)
+
     def test_git_blob_and_lfs(self):
         self.assertEqual(echo.git_blob(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
         raw = b"abc"
