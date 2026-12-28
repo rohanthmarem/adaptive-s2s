@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "scope": "prospective_merge_reused_speakers_after_exit_training_began_before_holdout_outputs",
+  "paper": "https://arxiv.org/abs/2203.05482",
+  "method": "uniform_weight_mean_per_common_parent",
+  "source": "exits_plan.json",
+  "parents": [
+    "continued",
+    "wide"
+  ],
+  "modes": [
+    "final",
+    "shared"
+  ],
+  "seeds": [
+    32677,
+    51701,
+    92531
+  ],
+  "depths": [
+    4,
+    8,
+    12
+  ],
+  "checkpoint": "each_run_dev_minimum_full_depth_unchanged",
+  "variants": {
+    "both": [
+      "final",
+      "shared"
+    ],
+    "final": [
+      "final"
+    ],
+    "shared": [
+      "shared"
+    ]
+  },
+  "order": "seed_then_mode",
+  "precision": "online_mean_float32_cpu",
+  "constants": [
+    "center",
+    "scale"
+  ],
+  "calibration": "refit_development_only_per_merge_and_depth_existing_grid",
+  "held": "identical_features_and_actors_from_listener_inputs",
+  "ensemble": "uniform_arithmetic_mean_probabilities_per_head_after_individual_calibration_all_six",
+  "heads": [
+    "actor",
+    "listener"
+  ],
+  "passes": {
+    "merge": 1,
+    "ensemble": 6
+  },
+  "deployment_seed": 32677,
+  "bootstraps": 10000,
+  "bootstrap_seed": 3921007,
+  "primary": [
+    "wide.both.12",
+    "wide.final.12.mean"
+  ],
+  "metric": "listener_ce",
+  "equal_domains": [
+    "cremad",
+    "ravdess",
+    "italian"
+  ],
+  "resampling": "paired_speaker_within_domain",
+  "additional": [
+    "emodb_binary_ce",
+    "majority_accuracy",
+    "actor_accuracy",
+    "neutral_false_alarm"
+  ],
+  "contrasts": [
+    "same_width_same_depth_condition_mean_metrics",
+    "same_width_same_depth_both_against_each_condition_first_seed_and_mean_metrics",
+    "both_against_same_depth_probability_ensemble",
+    "both_against_mixed_matched_and_mixed_grown",
+    "width_matched_variant_depth",
+    "both_shallower_against_own_full_depth"
+  ],
+  "gate": {
+    "primary_at_most": -0.01,
+    "primary_ci_high_below": 0,
+    "all_primary_domains_negative": true,
+    "maximum_majority_drop_each": 0.01,
+    "required_other_width_gain": 0.005,
+    "required_mixed_matched_gain": 0.005,
+    "against_ensemble_ce_max": 0.015
+  },
+  "default_change": false,
+  "pins": {
+    "experiments/encoder_v6/exits_plan.json": "f6f0350cfe2de013b0c722a73f5d42535d69a54d6146cb73f36b384cfba89479",
+    "experiments/encoder_v6/listener_growth_plan.json": "cc7801ce51d1e3c370aa6f06f8a3ee2de9e364292d4ba7906904197c7bf4833e",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0",
+    "scripts/v6_exits_report.py": "65566cae43fccae76920222c3deb71050a2cd0fbca3fd9dfc2bf2168de26b97c",
+    "scripts/v6_exits_score.py": "1c14604bcf88ecf3c625dd873e66b2274bac2b29a55dd274e504b28bd78a17fa",
+    "scripts/v6_listener_score.py": "83ccebe3cc8911df2908e70e26c378cd832ff3c825ce895b5de01981daa14715",
+    "scripts/v6_listener_predict.py": "5897148276fb5d889ad10add19e9a879fece04251fd89888257410679bede1e1",
+    "scripts/v6_evaluate.py": "2b9459dc04dac95cb9c9882845d0f48da524895d7f86242df9047ed8bacc5536",
+    "scripts/v6_listener_inputs.py": "a2edee3d480e7a8a21f9743aaf4baeb345be8fde3a06923841ded4e09c90487b",
+    "scripts/v6_italian_predict.py": "faae05110f5116ab193ee2a90dfe0cf3a80cd5f528b9348a19fc772e0becef8b",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_affect_depth_score.py": "619235925ae4e5007e349b9cca22eb16eeaed6431993912c94a0f46e47d33cf0"
+  }
+}
