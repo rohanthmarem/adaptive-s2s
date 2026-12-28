@@ -1,0 +1,54 @@
+{
+  "study": "P26_MultiCAT_observed_response_routing",
+  "disposition": "stop_training_support",
+  "evidence": "training.json",
+  "registration": "protocol.json",
+  "protocol_sha256": "6c1487c84f8a3eb7e1892d49ed5dfd2220c2d93f32720df687ac1dc50ae665d1",
+  "freeze": "beab7d822582760b3de3e3ee04ef587610089a56",
+  "prior_attempt": "attempt_01.json",
+  "binding": "schema.json",
+  "required": {
+    "nonreused_pairs": 100,
+    "distinct_paired_phrases": 15
+  },
+  "upper_bound_independent_of_AP_number_alignment_and_timing": {
+    "distinct_paired_phrases": 3,
+    "nonreused_pairs": 3,
+    "source_actors_with_pairs": 3,
+    "trials_with_pairs": 3
+  },
+  "upper_bound_with_possible_AP_responders_and_all_unknown_times_allowed": {
+    "distinct_paired_phrases": 1,
+    "nonreused_pairs": 1,
+    "source_actors_with_pairs": 1,
+    "trials_with_pairs": 1
+  },
+  "clock": {
+    "valid_times": 0,
+    "mode": "all_invalid_times_relaxed_in_upper_bounds",
+    "timely_edges": null,
+    "observed_reversals": null,
+    "nominal_counts_usable": false
+  },
+  "channel_checks": {
+    "metadata_only": true,
+    "matched_training_trials": 26,
+    "unverified_trials": 2,
+    "explicit_role_column": false
+  },
+  "training_census_only": true,
+  "archive_gets": 1,
+  "manifest_gets_this_phase": 2,
+  "manifest_response_bytes_this_phase": 6782500,
+  "audio_requests": 0,
+  "post_census_queries": 0,
+  "parameter_changes_after_census": 0,
+  "verification": {
+    "synthetic_tests": 18,
+    "agentkit_verify": "outside_authorized_stdlib_only_scope"
+  },
+  "commands": [
+    "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_multicat_stage.py census --freeze b1710f53a171175de7603a5bb94f5cd8cad18e28 </dev/null",
+    "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_multicat_stage.py resume --freeze beab7d822582760b3de3e3ee04ef587610089a56 </dev/null"
+  ]
+}
