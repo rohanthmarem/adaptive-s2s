@@ -37,7 +37,8 @@
     "text",
     "constant",
     "disabled",
-    "plain_tuned_shuffle"
+    "plain_tuned_shuffle",
+    "plain_tuned_timing"
   ],
   "backbone": "same_frozen_weights_prompt_tokenizer_and_audio_arrays_as_base",
   "features": "small_320ms_native_248076_pad_D_plus_four_clock_and_quality",
@@ -81,7 +82,8 @@
     "text": "paired_tuned_model_no_audio_input_or_slots",
     "constant": "paired_tuned_constant_slot_features_keep_count",
     "disabled": "trained_paired_bridge_replayed_with_adapters_disabled",
-    "plain_tuned_shuffle": "shuffled_tuned_model_no_audio_input_or_slots"
+    "plain_tuned_shuffle": "shuffled_tuned_model_no_audio_input_or_slots",
+    "plain_tuned_timing": "timing_tuned_model_no_audio_input_or_slots"
   },
   "evaluation": {
     "primary": "strict_both_candidate_logprob_preferred",
@@ -116,11 +118,23 @@
       "slot_control_constant_paired_model",
       "both_preferred_all_scripts",
       "keep_reversals_and_timeouts"
-    ]
+    ],
+    "residual_reference": {
+      "paired": "text",
+      "shuffled": "plain_tuned_shuffle",
+      "timing": "plain_tuned_timing",
+      "text": "text",
+      "constant": "text",
+      "disabled": "untuned_text",
+      "plain_tuned_shuffle": "plain_tuned_shuffle",
+      "plain_tuned_timing": "plain_tuned_timing",
+      "base_paired": "untuned_text"
+    }
   },
   "references": [
     "https://arxiv.org/abs/2106.09685",
     "https://arxiv.org/abs/2305.14314",
     "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py"
-  ]
+  ],
+  "precision_addendum": "match_each_residual_to_its_own_text_model_before_first_fit"
 }
