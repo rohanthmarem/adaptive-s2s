@@ -1,0 +1,4414 @@
+{
+  "forecasts": "d890ac5086978768e9e27c106f4568d0aae9b7b1ffa1477a997cc9594925f577",
+  "references": "f02a67a9037c922cc4abe5ee6fdaa9cd61d93514b1521284ddfc30218a6d18a5",
+  "code": {
+    "/Users/rohanth/projects/adaptive-s2s/scripts/v6_paired_depth_score.py": "219a4e42e4dafc93b2e7e1765cc0851153131693bc34207f76232a79a7e66560",
+    "/Users/rohanth/projects/adaptive-s2s/scripts/v6_listener_score.py": "83ccebe3cc8911df2908e70e26c378cd832ff3c825ce895b5de01981daa14715",
+    "/Users/rohanth/projects/adaptive-s2s/scripts/v6_paired_depth_data.py": "9426e5580aec22b1f6f719ceb4e4550aa670679d061dd77295ee33128e9b96cf"
+  },
+  "counts": {
+    "cremad": {
+      "actors": 18,
+      "clips": 1476,
+      "pairs": 2816
+    },
+    "ravdess": {
+      "actors": 5,
+      "clips": 300,
+      "pairs": 3281
+    },
+    "italian": {
+      "actors": 88,
+      "clips": 1334,
+      "pairs": 1025
+    },
+    "emodb": {
+      "actors": 10,
+      "clips": 281,
+      "pairs": null
+    }
+  },
+  "means": {
+    "flat.plain": {
+      "cremad": {
+        "listener_ce": 1.1862343620752884,
+        "expected_agreement": 0.41355446351420055,
+        "majority_accuracy": 0.8045745038681466,
+        "actor_accuracy": 0.7369015356820235,
+        "brier": 0.11771046769245146,
+        "top1_agreement": 0.5494974749671732,
+        "neutral_false_alarm": 0.11274509803921567,
+        "actor_six": 0.7369015356820235,
+        "pair_direction": 0.9685132575757577
+      },
+      "ravdess": {
+        "listener_ce": 1.0856732555488515,
+        "expected_agreement": 0.4517817179672456,
+        "majority_accuracy": 0.8669871794871794,
+        "actor_accuracy": 0.8355555555555556,
+        "brier": 0.10382760961230941,
+        "top1_agreement": 0.6244603174603175,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.9905516610789393
+      },
+      "italian": {
+        "listener_ce": 1.1833898999806278,
+        "expected_agreement": 0.4489508057805456,
+        "majority_accuracy": 0.7353028946583109,
+        "actor_accuracy": 0.7011494252873562,
+        "brier": 0.2101116523566493,
+        "top1_agreement": 0.5912043978010995,
+        "neutral_false_alarm": 0.11255411255411256,
+        "plurality": 0.6741629185407296,
+        "pair_direction": 0.9902439024390244
+      },
+      "emodb": {
+        "actor_accuracy": 0.42823250296559906,
+        "binary_ce": 1.1359811088868719,
+        "absolute_error": 0.3986620447081776,
+        "intended_probability": 0.3166108997943624
+      },
+      "equal_domain": {
+        "listener_ce": 1.1517658392015893,
+        "expected_agreement": 0.43809566242066394,
+        "majority_accuracy": 0.8022881926712122,
+        "actor_accuracy": 0.7578688388416452,
+        "brier": 0.14388324322047005,
+        "top1_agreement": 0.5883873967428633,
+        "neutral_false_alarm": 0.08792024968495556,
+        "pair_direction": 0.9831029403645738
+      }
+    },
+    "flat.paired": {
+      "cremad": {
+        "listener_ce": 1.1862343620752884,
+        "expected_agreement": 0.41355446351420055,
+        "majority_accuracy": 0.8045745038681466,
+        "actor_accuracy": 0.7369015356820235,
+        "brier": 0.11771046769245146,
+        "top1_agreement": 0.5494974749671732,
+        "neutral_false_alarm": 0.11274509803921567,
+        "actor_six": 0.7369015356820235,
+        "pair_direction": 0.9685132575757577
+      },
+      "ravdess": {
+        "listener_ce": 1.0856732555488515,
+        "expected_agreement": 0.4517817179672456,
+        "majority_accuracy": 0.8669871794871794,
+        "actor_accuracy": 0.8355555555555556,
+        "brier": 0.10382760961230941,
+        "top1_agreement": 0.6244603174603175,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.9905516610789393
+      },
+      "italian": {
+        "listener_ce": 1.1833898999806278,
+        "expected_agreement": 0.4489508057805456,
+        "majority_accuracy": 0.7353028946583109,
+        "actor_accuracy": 0.7011494252873562,
+        "brier": 0.2101116523566493,
+        "top1_agreement": 0.5912043978010995,
+        "neutral_false_alarm": 0.11255411255411256,
+        "plurality": 0.6741629185407296,
+        "pair_direction": 0.9902439024390244
+      },
+      "emodb": {
+        "actor_accuracy": 0.42823250296559906,
+        "binary_ce": 1.1359811088868719,
+        "absolute_error": 0.3986620447081776,
+        "intended_probability": 0.3166108997943624
+      },
+      "equal_domain": {
+        "listener_ce": 1.1517658392015893,
+        "expected_agreement": 0.43809566242066394,
+        "majority_accuracy": 0.8022881926712122,
+        "actor_accuracy": 0.7578688388416452,
+        "brier": 0.14388324322047005,
+        "top1_agreement": 0.5883873967428633,
+        "neutral_false_alarm": 0.08792024968495556,
+        "pair_direction": 0.9831029403645738
+      }
+    },
+    "deep.plain": {
+      "cremad": {
+        "listener_ce": 1.1862343620752884,
+        "expected_agreement": 0.41355446351420055,
+        "majority_accuracy": 0.8045745038681466,
+        "actor_accuracy": 0.7369015356820235,
+        "brier": 0.11771046769245146,
+        "top1_agreement": 0.5494974749671732,
+        "neutral_false_alarm": 0.11274509803921567,
+        "actor_six": 0.7369015356820235,
+        "pair_direction": 0.9685132575757577
+      },
+      "ravdess": {
+        "listener_ce": 1.0856732555488515,
+        "expected_agreement": 0.4517817179672456,
+        "majority_accuracy": 0.8669871794871794,
+        "actor_accuracy": 0.8355555555555556,
+        "brier": 0.10382760961230941,
+        "top1_agreement": 0.6244603174603175,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.9905516610789393
+      },
+      "italian": {
+        "listener_ce": 1.1833898999806278,
+        "expected_agreement": 0.4489508057805456,
+        "majority_accuracy": 0.7353028946583109,
+        "actor_accuracy": 0.7011494252873562,
+        "brier": 0.2101116523566493,
+        "top1_agreement": 0.5912043978010995,
+        "neutral_false_alarm": 0.11255411255411256,
+        "plurality": 0.6741629185407296,
+        "pair_direction": 0.9902439024390244
+      },
+      "emodb": {
+        "actor_accuracy": 0.42823250296559906,
+        "binary_ce": 1.1359811088868719,
+        "absolute_error": 0.3986620447081776,
+        "intended_probability": 0.3166108997943624
+      },
+      "equal_domain": {
+        "listener_ce": 1.1517658392015893,
+        "expected_agreement": 0.43809566242066394,
+        "majority_accuracy": 0.8022881926712122,
+        "actor_accuracy": 0.7578688388416452,
+        "brier": 0.14388324322047005,
+        "top1_agreement": 0.5883873967428633,
+        "neutral_false_alarm": 0.08792024968495556,
+        "pair_direction": 0.9831029403645738
+      }
+    },
+    "deep.paired": {
+      "cremad": {
+        "listener_ce": 1.1862343620752884,
+        "expected_agreement": 0.41355446351420055,
+        "majority_accuracy": 0.8045745038681466,
+        "actor_accuracy": 0.7369015356820235,
+        "brier": 0.11771046769245146,
+        "top1_agreement": 0.5494974749671732,
+        "neutral_false_alarm": 0.11274509803921567,
+        "actor_six": 0.7369015356820235,
+        "pair_direction": 0.9685132575757577
+      },
+      "ravdess": {
+        "listener_ce": 1.0856732555488515,
+        "expected_agreement": 0.4517817179672456,
+        "majority_accuracy": 0.8669871794871794,
+        "actor_accuracy": 0.8355555555555556,
+        "brier": 0.10382760961230941,
+        "top1_agreement": 0.6244603174603175,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.9905516610789393
+      },
+      "italian": {
+        "listener_ce": 1.1833898999806278,
+        "expected_agreement": 0.4489508057805456,
+        "majority_accuracy": 0.7353028946583109,
+        "actor_accuracy": 0.7011494252873562,
+        "brier": 0.2101116523566493,
+        "top1_agreement": 0.5912043978010995,
+        "neutral_false_alarm": 0.11255411255411256,
+        "plurality": 0.6741629185407296,
+        "pair_direction": 0.9902439024390244
+      },
+      "emodb": {
+        "actor_accuracy": 0.42823250296559906,
+        "binary_ce": 1.1359811088868719,
+        "absolute_error": 0.3986620447081776,
+        "intended_probability": 0.3166108997943624
+      },
+      "equal_domain": {
+        "listener_ce": 1.1517658392015893,
+        "expected_agreement": 0.43809566242066394,
+        "majority_accuracy": 0.8022881926712122,
+        "actor_accuracy": 0.7578688388416452,
+        "brier": 0.14388324322047005,
+        "top1_agreement": 0.5883873967428633,
+        "neutral_false_alarm": 0.08792024968495556,
+        "pair_direction": 0.9831029403645738
+      }
+    },
+    "mixed.matched": {
+      "cremad": {
+        "listener_ce": 1.1880213344622377,
+        "expected_agreement": 0.4190786681254069,
+        "majority_accuracy": 0.806929027917928,
+        "actor_accuracy": 0.733739837398374,
+        "brier": 0.11749562920516417,
+        "top1_agreement": 0.5507775847574261,
+        "neutral_false_alarm": 0.10600490196078431,
+        "actor_six": 0.733739837398374,
+        "pair_direction": 0.9678030303030304
+      },
+      "ravdess": {
+        "listener_ce": 1.0817484048138246,
+        "expected_agreement": 0.460093429505449,
+        "majority_accuracy": 0.8637820512820512,
+        "actor_accuracy": 0.841111111111111,
+        "brier": 0.10134260182054372,
+        "top1_agreement": 0.6236053791887125,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.990958041247587
+      },
+      "italian": {
+        "listener_ce": 1.2097303618358215,
+        "expected_agreement": 0.4266492271778554,
+        "majority_accuracy": 0.7081468218442256,
+        "actor_accuracy": 0.6859070464767616,
+        "brier": 0.22363223896128068,
+        "top1_agreement": 0.5729635182408795,
+        "neutral_false_alarm": 0.13852813852813853,
+        "plurality": 0.6506746626686657,
+        "pair_direction": 0.9892682926829268
+      },
+      "emodb": {
+        "actor_accuracy": 0.4483985765124555,
+        "binary_ce": 1.1225158863308702,
+        "absolute_error": 0.39831842184104793,
+        "intended_probability": 0.3185178219621174
+      },
+      "equal_domain": {
+        "listener_ce": 1.1598333670372947,
+        "expected_agreement": 0.43527377493623715,
+        "majority_accuracy": 0.7929526336814017,
+        "actor_accuracy": 0.7535859983287488,
+        "brier": 0.14749015666232954,
+        "top1_agreement": 0.5824488273956727,
+        "neutral_false_alarm": 0.09433152631682044,
+        "pair_direction": 0.9826764547445147
+      }
+    },
+    "mixed.grown": {
+      "cremad": {
+        "listener_ce": 1.1862343620752884,
+        "expected_agreement": 0.41355446351420055,
+        "majority_accuracy": 0.8045745038681466,
+        "actor_accuracy": 0.7369015356820235,
+        "brier": 0.11771046769245146,
+        "top1_agreement": 0.5494974749671732,
+        "neutral_false_alarm": 0.11274509803921567,
+        "actor_six": 0.7369015356820235,
+        "pair_direction": 0.9685132575757577
+      },
+      "ravdess": {
+        "listener_ce": 1.0856732555488515,
+        "expected_agreement": 0.4517817179672456,
+        "majority_accuracy": 0.8669871794871794,
+        "actor_accuracy": 0.8355555555555556,
+        "brier": 0.10382760961230941,
+        "top1_agreement": 0.6244603174603175,
+        "neutral_false_alarm": 0.038461538461538464,
+        "pair_direction": 0.9905516610789393
+      },
+      "italian": {
+        "listener_ce": 1.1833898999806278,
+        "expected_agreement": 0.4489508057805456,
+        "majority_accuracy": 0.7353028946583109,
+        "actor_accuracy": 0.7011494252873562,
+        "brier": 0.2101116523566493,
+        "top1_agreement": 0.5912043978010995,
+        "neutral_false_alarm": 0.11255411255411256,
+        "plurality": 0.6741629185407296,
+        "pair_direction": 0.9902439024390244
+      },
+      "emodb": {
+        "actor_accuracy": 0.42823250296559906,
+        "binary_ce": 1.1359811088868719,
+        "absolute_error": 0.3986620447081776,
+        "intended_probability": 0.3166108997943624
+      },
+      "equal_domain": {
+        "listener_ce": 1.1517658392015893,
+        "expected_agreement": 0.43809566242066394,
+        "majority_accuracy": 0.8022881926712122,
+        "actor_accuracy": 0.7578688388416452,
+        "brier": 0.14388324322047005,
+        "top1_agreement": 0.5883873967428633,
+        "neutral_false_alarm": 0.08792024968495556,
+        "pair_direction": 0.9831029403645738
+      }
+    }
+  },
+  "runs": {
+    "flat.plain.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186154137777699,
+          "expected_agreement": 0.4119364424954011,
+          "majority_accuracy": 0.8012108980827447,
+          "actor_accuracy": 0.7378048780487805,
+          "brier": 0.11802661736505986,
+          "top1_agreement": 0.5484823798096462,
+          "neutral_false_alarm": 0.1213235294117647,
+          "actor_six": 0.7378048780487805,
+          "pair_direction": 0.9694602272727273
+        },
+        "ravdess": {
+          "listener_ce": 1.0870360835358555,
+          "expected_agreement": 0.45218488676643687,
+          "majority_accuracy": 0.8798076923076923,
+          "actor_accuracy": 0.84,
+          "brier": 0.1043122784328339,
+          "top1_agreement": 0.6308399470899471,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1835383720739694,
+          "expected_agreement": 0.4503675803192551,
+          "majority_accuracy": 0.7341092211280215,
+          "actor_accuracy": 0.7023988005997002,
+          "brier": 0.20968844058698916,
+          "top1_agreement": 0.5899550224887556,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9912195121951219
+        },
+        "emodb": {
+          "actor_accuracy": 0.42704626334519574,
+          "binary_ce": 1.130596186203497,
+          "absolute_error": 0.3947987436469491,
+          "intended_probability": 0.32123016321828823
+        },
+        "equal_domain": {
+          "listener_ce": 1.152242864462508,
+          "expected_agreement": 0.43816296986036435,
+          "majority_accuracy": 0.8050426038394861,
+          "actor_accuracy": 0.760067892882827,
+          "brier": 0.1440091121282943,
+          "top1_agreement": 0.5897591164627829,
+          "neutral_false_alarm": 0.09222272825214001,
+          "pair_direction": 0.9835406100979389
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.01568704968438658
+        },
+        "ravdess": {
+          "top_label_ece": 0.058950996249347416
+        },
+        "italian": {
+          "top_label_ece": 0.017389071961192576
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.39182029730261514,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18101198516562383
+        }
+      }
+    },
+    "flat.paired.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186154137777699,
+          "expected_agreement": 0.4119364424954011,
+          "majority_accuracy": 0.8012108980827447,
+          "actor_accuracy": 0.7378048780487805,
+          "brier": 0.11802661736505986,
+          "top1_agreement": 0.5484823798096462,
+          "neutral_false_alarm": 0.1213235294117647,
+          "actor_six": 0.7378048780487805,
+          "pair_direction": 0.9694602272727273
+        },
+        "ravdess": {
+          "listener_ce": 1.0870360835358555,
+          "expected_agreement": 0.45218488676643687,
+          "majority_accuracy": 0.8798076923076923,
+          "actor_accuracy": 0.84,
+          "brier": 0.1043122784328339,
+          "top1_agreement": 0.6308399470899471,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1835383720739694,
+          "expected_agreement": 0.4503675803192551,
+          "majority_accuracy": 0.7341092211280215,
+          "actor_accuracy": 0.7023988005997002,
+          "brier": 0.20968844058698916,
+          "top1_agreement": 0.5899550224887556,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9912195121951219
+        },
+        "emodb": {
+          "actor_accuracy": 0.42704626334519574,
+          "binary_ce": 1.130596186203497,
+          "absolute_error": 0.3947987436469491,
+          "intended_probability": 0.32123016321828823
+        },
+        "equal_domain": {
+          "listener_ce": 1.152242864462508,
+          "expected_agreement": 0.43816296986036435,
+          "majority_accuracy": 0.8050426038394861,
+          "actor_accuracy": 0.760067892882827,
+          "brier": 0.1440091121282943,
+          "top1_agreement": 0.5897591164627829,
+          "neutral_false_alarm": 0.09222272825214001,
+          "pair_direction": 0.9835406100979389
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.01568704968438658
+        },
+        "ravdess": {
+          "top_label_ece": 0.058950996249347416
+        },
+        "italian": {
+          "top_label_ece": 0.017389071961192576
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.39182029730261514,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18101198516562383
+        }
+      }
+    },
+    "flat.plain.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.185681428310665,
+          "expected_agreement": 0.4123569712934647,
+          "majority_accuracy": 0.805247225025227,
+          "actor_accuracy": 0.7357723577235772,
+          "brier": 0.11764080789612755,
+          "top1_agreement": 0.5493527511865206,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7357723577235772,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0888338801334698,
+          "expected_agreement": 0.45135569751465054,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1053134886064371,
+          "top1_agreement": 0.6195436507936508,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1830503977961853,
+          "expected_agreement": 0.4501099761476532,
+          "majority_accuracy": 0.7323187108325873,
+          "actor_accuracy": 0.6964017991004497,
+          "brier": 0.2095720307085711,
+          "top1_agreement": 0.5907046476761619,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4128113879003559,
+          "binary_ce": 1.1480543020860268,
+          "absolute_error": 0.40521460458666103,
+          "intended_probability": 0.30884761213393747
+        },
+        "equal_domain": {
+          "listener_ce": 1.1525219020801067,
+          "expected_agreement": 0.4379408816519228,
+          "majority_accuracy": 0.7977783888756816,
+          "actor_accuracy": 0.7562802744968978,
+          "brier": 0.1441754424037119,
+          "top1_agreement": 0.5865336832187779,
+          "neutral_false_alarm": 0.08793351256586551,
+          "pair_direction": 0.9826235507853004
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.014048867471719925
+        },
+        "ravdess": {
+          "top_label_ece": 0.04890989412684414
+        },
+        "italian": {
+          "top_label_ece": 0.020497973021187405
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.4025154383016166,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17976959871697618
+        }
+      }
+    },
+    "flat.paired.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.185681428310665,
+          "expected_agreement": 0.4123569712934647,
+          "majority_accuracy": 0.805247225025227,
+          "actor_accuracy": 0.7357723577235772,
+          "brier": 0.11764080789612755,
+          "top1_agreement": 0.5493527511865206,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7357723577235772,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0888338801334698,
+          "expected_agreement": 0.45135569751465054,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1053134886064371,
+          "top1_agreement": 0.6195436507936508,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1830503977961853,
+          "expected_agreement": 0.4501099761476532,
+          "majority_accuracy": 0.7323187108325873,
+          "actor_accuracy": 0.6964017991004497,
+          "brier": 0.2095720307085711,
+          "top1_agreement": 0.5907046476761619,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4128113879003559,
+          "binary_ce": 1.1480543020860268,
+          "absolute_error": 0.40521460458666103,
+          "intended_probability": 0.30884761213393747
+        },
+        "equal_domain": {
+          "listener_ce": 1.1525219020801067,
+          "expected_agreement": 0.4379408816519228,
+          "majority_accuracy": 0.7977783888756816,
+          "actor_accuracy": 0.7562802744968978,
+          "brier": 0.1441754424037119,
+          "top1_agreement": 0.5865336832187779,
+          "neutral_false_alarm": 0.08793351256586551,
+          "pair_direction": 0.9826235507853004
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.014048867471719925
+        },
+        "ravdess": {
+          "top_label_ece": 0.04890989412684414
+        },
+        "italian": {
+          "top_label_ece": 0.020497973021187405
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.4025154383016166,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17976959871697618
+        }
+      }
+    },
+    "flat.plain.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186867520137501,
+          "expected_agreement": 0.4163699767537356,
+          "majority_accuracy": 0.8072653884964682,
+          "actor_accuracy": 0.7371273712737128,
+          "brier": 0.11746397781616695,
+          "top1_agreement": 0.5506572939053527,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7371273712737128,
+          "pair_direction": 0.9683948863636364
+        },
+        "ravdess": {
+          "listener_ce": 1.0811498029772288,
+          "expected_agreement": 0.45180456962064947,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.83,
+          "brier": 0.10185706179765715,
+          "top1_agreement": 0.6229973544973545,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.183580930071729,
+          "expected_agreement": 0.4463748608747284,
+          "majority_accuracy": 0.7394807520143241,
+          "actor_accuracy": 0.704647676161919,
+          "brier": 0.21107448577438762,
+          "top1_agreement": 0.5929535232383808,
+          "neutral_false_alarm": 0.1038961038961039,
+          "plurality": 0.6776611694152923,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.44483985765124556,
+          "binary_ce": 1.129292838371092,
+          "absolute_error": 0.3959727858909229,
+          "intended_probability": 0.3197549240308615
+        },
+        "equal_domain": {
+          "listener_ce": 1.150532751062153,
+          "expected_agreement": 0.4381831357497045,
+          "majority_accuracy": 0.8040435852984693,
+          "actor_accuracy": 0.7572583491452106,
+          "brier": 0.1434651751294039,
+          "top1_agreement": 0.5888693905470292,
+          "neutral_false_alarm": 0.08360450823686118,
+          "pair_direction": 0.983144660210482
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.021656973060081196
+        },
+        "ravdess": {
+          "top_label_ece": 0.05476983374171376
+        },
+        "italian": {
+          "top_label_ece": 0.017695199143192262
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3920391768051538,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18927372313848378
+        }
+      }
+    },
+    "flat.paired.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186867520137501,
+          "expected_agreement": 0.4163699767537356,
+          "majority_accuracy": 0.8072653884964682,
+          "actor_accuracy": 0.7371273712737128,
+          "brier": 0.11746397781616695,
+          "top1_agreement": 0.5506572939053527,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7371273712737128,
+          "pair_direction": 0.9683948863636364
+        },
+        "ravdess": {
+          "listener_ce": 1.0811498029772288,
+          "expected_agreement": 0.45180456962064947,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.83,
+          "brier": 0.10185706179765715,
+          "top1_agreement": 0.6229973544973545,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.183580930071729,
+          "expected_agreement": 0.4463748608747284,
+          "majority_accuracy": 0.7394807520143241,
+          "actor_accuracy": 0.704647676161919,
+          "brier": 0.21107448577438762,
+          "top1_agreement": 0.5929535232383808,
+          "neutral_false_alarm": 0.1038961038961039,
+          "plurality": 0.6776611694152923,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.44483985765124556,
+          "binary_ce": 1.129292838371092,
+          "absolute_error": 0.3959727858909229,
+          "intended_probability": 0.3197549240308615
+        },
+        "equal_domain": {
+          "listener_ce": 1.150532751062153,
+          "expected_agreement": 0.4381831357497045,
+          "majority_accuracy": 0.8040435852984693,
+          "actor_accuracy": 0.7572583491452106,
+          "brier": 0.1434651751294039,
+          "top1_agreement": 0.5888693905470292,
+          "neutral_false_alarm": 0.08360450823686118,
+          "pair_direction": 0.983144660210482
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.021656973060081196
+        },
+        "ravdess": {
+          "top_label_ece": 0.05476983374171376
+        },
+        "italian": {
+          "top_label_ece": 0.017695199143192262
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3920391768051538,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18927372313848378
+        }
+      }
+    },
+    "deep.plain.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186154137777699,
+          "expected_agreement": 0.4119364424954011,
+          "majority_accuracy": 0.8012108980827447,
+          "actor_accuracy": 0.7378048780487805,
+          "brier": 0.11802661736505986,
+          "top1_agreement": 0.5484823798096462,
+          "neutral_false_alarm": 0.1213235294117647,
+          "actor_six": 0.7378048780487805,
+          "pair_direction": 0.9694602272727273
+        },
+        "ravdess": {
+          "listener_ce": 1.0870360835358555,
+          "expected_agreement": 0.45218488676643687,
+          "majority_accuracy": 0.8798076923076923,
+          "actor_accuracy": 0.84,
+          "brier": 0.1043122784328339,
+          "top1_agreement": 0.6308399470899471,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1835383720739694,
+          "expected_agreement": 0.4503675803192551,
+          "majority_accuracy": 0.7341092211280215,
+          "actor_accuracy": 0.7023988005997002,
+          "brier": 0.20968844058698916,
+          "top1_agreement": 0.5899550224887556,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9912195121951219
+        },
+        "emodb": {
+          "actor_accuracy": 0.42704626334519574,
+          "binary_ce": 1.130596186203497,
+          "absolute_error": 0.3947987436469491,
+          "intended_probability": 0.32123016321828823
+        },
+        "equal_domain": {
+          "listener_ce": 1.152242864462508,
+          "expected_agreement": 0.43816296986036435,
+          "majority_accuracy": 0.8050426038394861,
+          "actor_accuracy": 0.760067892882827,
+          "brier": 0.1440091121282943,
+          "top1_agreement": 0.5897591164627829,
+          "neutral_false_alarm": 0.09222272825214001,
+          "pair_direction": 0.9835406100979389
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.01568704968438658
+        },
+        "ravdess": {
+          "top_label_ece": 0.058950996249347416
+        },
+        "italian": {
+          "top_label_ece": 0.017389071961192576
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.39182029730261514,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18101198516562383
+        }
+      }
+    },
+    "deep.paired.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186154137777699,
+          "expected_agreement": 0.4119364424954011,
+          "majority_accuracy": 0.8012108980827447,
+          "actor_accuracy": 0.7378048780487805,
+          "brier": 0.11802661736505986,
+          "top1_agreement": 0.5484823798096462,
+          "neutral_false_alarm": 0.1213235294117647,
+          "actor_six": 0.7378048780487805,
+          "pair_direction": 0.9694602272727273
+        },
+        "ravdess": {
+          "listener_ce": 1.0870360835358555,
+          "expected_agreement": 0.45218488676643687,
+          "majority_accuracy": 0.8798076923076923,
+          "actor_accuracy": 0.84,
+          "brier": 0.1043122784328339,
+          "top1_agreement": 0.6308399470899471,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1835383720739694,
+          "expected_agreement": 0.4503675803192551,
+          "majority_accuracy": 0.7341092211280215,
+          "actor_accuracy": 0.7023988005997002,
+          "brier": 0.20968844058698916,
+          "top1_agreement": 0.5899550224887556,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9912195121951219
+        },
+        "emodb": {
+          "actor_accuracy": 0.42704626334519574,
+          "binary_ce": 1.130596186203497,
+          "absolute_error": 0.3947987436469491,
+          "intended_probability": 0.32123016321828823
+        },
+        "equal_domain": {
+          "listener_ce": 1.152242864462508,
+          "expected_agreement": 0.43816296986036435,
+          "majority_accuracy": 0.8050426038394861,
+          "actor_accuracy": 0.760067892882827,
+          "brier": 0.1440091121282943,
+          "top1_agreement": 0.5897591164627829,
+          "neutral_false_alarm": 0.09222272825214001,
+          "pair_direction": 0.9835406100979389
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.01568704968438658
+        },
+        "ravdess": {
+          "top_label_ece": 0.058950996249347416
+        },
+        "italian": {
+          "top_label_ece": 0.017389071961192576
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.39182029730261514,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18101198516562383
+        }
+      }
+    },
+    "deep.plain.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.185681428310665,
+          "expected_agreement": 0.4123569712934647,
+          "majority_accuracy": 0.805247225025227,
+          "actor_accuracy": 0.7357723577235772,
+          "brier": 0.11764080789612755,
+          "top1_agreement": 0.5493527511865206,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7357723577235772,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0888338801334698,
+          "expected_agreement": 0.45135569751465054,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1053134886064371,
+          "top1_agreement": 0.6195436507936508,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1830503977961853,
+          "expected_agreement": 0.4501099761476532,
+          "majority_accuracy": 0.7323187108325873,
+          "actor_accuracy": 0.6964017991004497,
+          "brier": 0.2095720307085711,
+          "top1_agreement": 0.5907046476761619,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4128113879003559,
+          "binary_ce": 1.1480543020860268,
+          "absolute_error": 0.40521460458666103,
+          "intended_probability": 0.30884761213393747
+        },
+        "equal_domain": {
+          "listener_ce": 1.1525219020801067,
+          "expected_agreement": 0.4379408816519228,
+          "majority_accuracy": 0.7977783888756816,
+          "actor_accuracy": 0.7562802744968978,
+          "brier": 0.1441754424037119,
+          "top1_agreement": 0.5865336832187779,
+          "neutral_false_alarm": 0.08793351256586551,
+          "pair_direction": 0.9826235507853004
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.014048867471719925
+        },
+        "ravdess": {
+          "top_label_ece": 0.04890989412684414
+        },
+        "italian": {
+          "top_label_ece": 0.020497973021187405
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.4025154383016166,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17976959871697618
+        }
+      }
+    },
+    "deep.paired.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.185681428310665,
+          "expected_agreement": 0.4123569712934647,
+          "majority_accuracy": 0.805247225025227,
+          "actor_accuracy": 0.7357723577235772,
+          "brier": 0.11764080789612755,
+          "top1_agreement": 0.5493527511865206,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7357723577235772,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0888338801334698,
+          "expected_agreement": 0.45135569751465054,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1053134886064371,
+          "top1_agreement": 0.6195436507936508,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1830503977961853,
+          "expected_agreement": 0.4501099761476532,
+          "majority_accuracy": 0.7323187108325873,
+          "actor_accuracy": 0.6964017991004497,
+          "brier": 0.2095720307085711,
+          "top1_agreement": 0.5907046476761619,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4128113879003559,
+          "binary_ce": 1.1480543020860268,
+          "absolute_error": 0.40521460458666103,
+          "intended_probability": 0.30884761213393747
+        },
+        "equal_domain": {
+          "listener_ce": 1.1525219020801067,
+          "expected_agreement": 0.4379408816519228,
+          "majority_accuracy": 0.7977783888756816,
+          "actor_accuracy": 0.7562802744968978,
+          "brier": 0.1441754424037119,
+          "top1_agreement": 0.5865336832187779,
+          "neutral_false_alarm": 0.08793351256586551,
+          "pair_direction": 0.9826235507853004
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.014048867471719925
+        },
+        "ravdess": {
+          "top_label_ece": 0.04890989412684414
+        },
+        "italian": {
+          "top_label_ece": 0.020497973021187405
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.4025154383016166,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17976959871697618
+        }
+      }
+    },
+    "deep.plain.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186867520137501,
+          "expected_agreement": 0.4163699767537356,
+          "majority_accuracy": 0.8072653884964682,
+          "actor_accuracy": 0.7371273712737128,
+          "brier": 0.11746397781616695,
+          "top1_agreement": 0.5506572939053527,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7371273712737128,
+          "pair_direction": 0.9683948863636364
+        },
+        "ravdess": {
+          "listener_ce": 1.0811498029772288,
+          "expected_agreement": 0.45180456962064947,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.83,
+          "brier": 0.10185706179765715,
+          "top1_agreement": 0.6229973544973545,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.183580930071729,
+          "expected_agreement": 0.4463748608747284,
+          "majority_accuracy": 0.7394807520143241,
+          "actor_accuracy": 0.704647676161919,
+          "brier": 0.21107448577438762,
+          "top1_agreement": 0.5929535232383808,
+          "neutral_false_alarm": 0.1038961038961039,
+          "plurality": 0.6776611694152923,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.44483985765124556,
+          "binary_ce": 1.129292838371092,
+          "absolute_error": 0.3959727858909229,
+          "intended_probability": 0.3197549240308615
+        },
+        "equal_domain": {
+          "listener_ce": 1.150532751062153,
+          "expected_agreement": 0.4381831357497045,
+          "majority_accuracy": 0.8040435852984693,
+          "actor_accuracy": 0.7572583491452106,
+          "brier": 0.1434651751294039,
+          "top1_agreement": 0.5888693905470292,
+          "neutral_false_alarm": 0.08360450823686118,
+          "pair_direction": 0.983144660210482
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.021656973060081196
+        },
+        "ravdess": {
+          "top_label_ece": 0.05476983374171376
+        },
+        "italian": {
+          "top_label_ece": 0.017695199143192262
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3920391768051538,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18927372313848378
+        }
+      }
+    },
+    "deep.paired.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186867520137501,
+          "expected_agreement": 0.4163699767537356,
+          "majority_accuracy": 0.8072653884964682,
+          "actor_accuracy": 0.7371273712737128,
+          "brier": 0.11746397781616695,
+          "top1_agreement": 0.5506572939053527,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7371273712737128,
+          "pair_direction": 0.9683948863636364
+        },
+        "ravdess": {
+          "listener_ce": 1.0811498029772288,
+          "expected_agreement": 0.45180456962064947,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.83,
+          "brier": 0.10185706179765715,
+          "top1_agreement": 0.6229973544973545,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.183580930071729,
+          "expected_agreement": 0.4463748608747284,
+          "majority_accuracy": 0.7394807520143241,
+          "actor_accuracy": 0.704647676161919,
+          "brier": 0.21107448577438762,
+          "top1_agreement": 0.5929535232383808,
+          "neutral_false_alarm": 0.1038961038961039,
+          "plurality": 0.6776611694152923,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.44483985765124556,
+          "binary_ce": 1.129292838371092,
+          "absolute_error": 0.3959727858909229,
+          "intended_probability": 0.3197549240308615
+        },
+        "equal_domain": {
+          "listener_ce": 1.150532751062153,
+          "expected_agreement": 0.4381831357497045,
+          "majority_accuracy": 0.8040435852984693,
+          "actor_accuracy": 0.7572583491452106,
+          "brier": 0.1434651751294039,
+          "top1_agreement": 0.5888693905470292,
+          "neutral_false_alarm": 0.08360450823686118,
+          "pair_direction": 0.983144660210482
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.021656973060081196
+        },
+        "ravdess": {
+          "top_label_ece": 0.05476983374171376
+        },
+        "italian": {
+          "top_label_ece": 0.017695199143192262
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3920391768051538,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18927372313848378
+        }
+      }
+    },
+    "mixed.matched.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.1877708623809553,
+          "expected_agreement": 0.4195550333183353,
+          "majority_accuracy": 0.8123107971745711,
+          "actor_accuracy": 0.7350948509485095,
+          "brier": 0.11746519867836842,
+          "top1_agreement": 0.5529539734348778,
+          "neutral_false_alarm": 0.10477941176470588,
+          "actor_six": 0.7350948509485095,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0820908833006482,
+          "expected_agreement": 0.46013641625824203,
+          "majority_accuracy": 0.8701923076923077,
+          "actor_accuracy": 0.8433333333333334,
+          "brier": 0.10163345647182066,
+          "top1_agreement": 0.6262103174603175,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9908564462054251
+        },
+        "italian": {
+          "listener_ce": 1.2102053695627557,
+          "expected_agreement": 0.42687107695440185,
+          "majority_accuracy": 0.7090420769919427,
+          "actor_accuracy": 0.6836581709145427,
+          "brier": 0.22367197646790474,
+          "top1_agreement": 0.5734632683658171,
+          "neutral_false_alarm": 0.1341991341991342,
+          "plurality": 0.6521739130434783,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4555160142348754,
+          "binary_ce": 1.1166501766381574,
+          "absolute_error": 0.39653129989068253,
+          "intended_probability": 0.3209729907202352
+        },
+        "equal_domain": {
+          "listener_ce": 1.1600223717481197,
+          "expected_agreement": 0.4355208421769931,
+          "majority_accuracy": 0.7971817272862739,
+          "actor_accuracy": 0.7540287850654619,
+          "brier": 0.1475902105393646,
+          "top1_agreement": 0.5842091864203375,
+          "neutral_false_alarm": 0.09248002814179285,
+          "pair_direction": 0.9829283359117862
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.023118700928807776
+        },
+        "ravdess": {
+          "top_label_ece": 0.04492322354459844
+        },
+        "italian": {
+          "top_label_ece": 0.025513346709163845
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3927607527415793,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.1703181604949134
+        }
+      }
+    },
+    "mixed.matched.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.1870201733486099,
+          "expected_agreement": 0.41914602014706814,
+          "majority_accuracy": 0.8022199798183652,
+          "actor_accuracy": 0.733739837398374,
+          "brier": 0.11711609825599609,
+          "top1_agreement": 0.5489158179450253,
+          "neutral_false_alarm": 0.11029411764705882,
+          "actor_six": 0.733739837398374,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0811148961278896,
+          "expected_agreement": 0.46062596696052804,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.8433333333333334,
+          "brier": 0.10058126792244089,
+          "top1_agreement": 0.6212843915343915,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.2099367223665494,
+          "expected_agreement": 0.425691999789435,
+          "majority_accuracy": 0.7081468218442256,
+          "actor_accuracy": 0.6866566716641679,
+          "brier": 0.22398469359741818,
+          "top1_agreement": 0.5728635682158921,
+          "neutral_false_alarm": 0.13852813852813853,
+          "plurality": 0.6499250374812594,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.4377224199288256,
+          "binary_ce": 1.1255531586953424,
+          "absolute_error": 0.40036717943705286,
+          "intended_probability": 0.3152771199481804
+        },
+        "equal_domain": {
+          "listener_ce": 1.159357263947683,
+          "expected_agreement": 0.4351546622990104,
+          "majority_accuracy": 0.7919171390157355,
+          "actor_accuracy": 0.7545766141319584,
+          "brier": 0.14722735325861838,
+          "top1_agreement": 0.5810212592317696,
+          "neutral_false_alarm": 0.09576126487891194,
+          "pair_direction": 0.9829079177862395
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.022708057410747502
+        },
+        "ravdess": {
+          "top_label_ece": 0.055182825271076735
+        },
+        "italian": {
+          "top_label_ece": 0.02812371978673672
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3970187812782063,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17451200247900997
+        }
+      }
+    },
+    "mixed.matched.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.1892729676571476,
+          "expected_agreement": 0.4185349509108172,
+          "majority_accuracy": 0.8062563067608476,
+          "actor_accuracy": 0.7323848238482384,
+          "brier": 0.117905590681128,
+          "top1_agreement": 0.5504629628923751,
+          "neutral_false_alarm": 0.10294117647058823,
+          "actor_six": 0.7323848238482384,
+          "pair_direction": 0.9680397727272727
+        },
+        "ravdess": {
+          "listener_ce": 1.0820394350129356,
+          "expected_agreement": 0.4595179052975768,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1018130810673696,
+          "top1_agreement": 0.6233214285714286,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9902468759524535
+        },
+        "italian": {
+          "listener_ce": 1.2090489935781596,
+          "expected_agreement": 0.42738460478972945,
+          "majority_accuracy": 0.7072515666965085,
+          "actor_accuracy": 0.6874062968515742,
+          "brier": 0.2232400468185191,
+          "top1_agreement": 0.5725637181409295,
+          "neutral_false_alarm": 0.14285714285714285,
+          "plurality": 0.6499250374812594,
+          "pair_direction": 0.9882926829268293
+        },
+        "emodb": {
+          "actor_accuracy": 0.45195729537366547,
+          "binary_ce": 1.1253443236591105,
+          "absolute_error": 0.39805678619540846,
+          "intended_probability": 0.3193033552179367
+        },
+        "equal_domain": {
+          "listener_ce": 1.1601204654160808,
+          "expected_agreement": 0.4351458203327078,
+          "majority_accuracy": 0.7897590347421956,
+          "actor_accuracy": 0.7521525957888264,
+          "brier": 0.1476529061890056,
+          "top1_agreement": 0.5821160365349111,
+          "neutral_false_alarm": 0.09475328592975651,
+          "pair_direction": 0.9821931105355185
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.020997976921295406
+        },
+        "ravdess": {
+          "top_label_ece": 0.04222168280885565
+        },
+        "italian": {
+          "top_label_ece": 0.027818317141064013
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3949080875310894,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.16795839475451504
+        }
+      }
+    },
+    "mixed.grown.32677": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186154137777699,
+          "expected_agreement": 0.4119364424954011,
+          "majority_accuracy": 0.8012108980827447,
+          "actor_accuracy": 0.7378048780487805,
+          "brier": 0.11802661736505986,
+          "top1_agreement": 0.5484823798096462,
+          "neutral_false_alarm": 0.1213235294117647,
+          "actor_six": 0.7378048780487805,
+          "pair_direction": 0.9694602272727273
+        },
+        "ravdess": {
+          "listener_ce": 1.0870360835358555,
+          "expected_agreement": 0.45218488676643687,
+          "majority_accuracy": 0.8798076923076923,
+          "actor_accuracy": 0.84,
+          "brier": 0.1043122784328339,
+          "top1_agreement": 0.6308399470899471,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1835383720739694,
+          "expected_agreement": 0.4503675803192551,
+          "majority_accuracy": 0.7341092211280215,
+          "actor_accuracy": 0.7023988005997002,
+          "brier": 0.20968844058698916,
+          "top1_agreement": 0.5899550224887556,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9912195121951219
+        },
+        "emodb": {
+          "actor_accuracy": 0.42704626334519574,
+          "binary_ce": 1.130596186203497,
+          "absolute_error": 0.3947987436469491,
+          "intended_probability": 0.32123016321828823
+        },
+        "equal_domain": {
+          "listener_ce": 1.152242864462508,
+          "expected_agreement": 0.43816296986036435,
+          "majority_accuracy": 0.8050426038394861,
+          "actor_accuracy": 0.760067892882827,
+          "brier": 0.1440091121282943,
+          "top1_agreement": 0.5897591164627829,
+          "neutral_false_alarm": 0.09222272825214001,
+          "pair_direction": 0.9835406100979389
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.01568704968438658
+        },
+        "ravdess": {
+          "top_label_ece": 0.058950996249347416
+        },
+        "italian": {
+          "top_label_ece": 0.017389071961192576
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.39182029730261514,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18101198516562383
+        }
+      }
+    },
+    "mixed.grown.51701": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.185681428310665,
+          "expected_agreement": 0.4123569712934647,
+          "majority_accuracy": 0.805247225025227,
+          "actor_accuracy": 0.7357723577235772,
+          "brier": 0.11764080789612755,
+          "top1_agreement": 0.5493527511865206,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7357723577235772,
+          "pair_direction": 0.9676846590909091
+        },
+        "ravdess": {
+          "listener_ce": 1.0888338801334698,
+          "expected_agreement": 0.45135569751465054,
+          "majority_accuracy": 0.8557692307692307,
+          "actor_accuracy": 0.8366666666666667,
+          "brier": 0.1053134886064371,
+          "top1_agreement": 0.6195436507936508,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9899420908259677
+        },
+        "italian": {
+          "listener_ce": 1.1830503977961853,
+          "expected_agreement": 0.4501099761476532,
+          "majority_accuracy": 0.7323187108325873,
+          "actor_accuracy": 0.6964017991004497,
+          "brier": 0.2095720307085711,
+          "top1_agreement": 0.5907046476761619,
+          "neutral_false_alarm": 0.11688311688311688,
+          "plurality": 0.6724137931034483,
+          "pair_direction": 0.9902439024390244
+        },
+        "emodb": {
+          "actor_accuracy": 0.4128113879003559,
+          "binary_ce": 1.1480543020860268,
+          "absolute_error": 0.40521460458666103,
+          "intended_probability": 0.30884761213393747
+        },
+        "equal_domain": {
+          "listener_ce": 1.1525219020801067,
+          "expected_agreement": 0.4379408816519228,
+          "majority_accuracy": 0.7977783888756816,
+          "actor_accuracy": 0.7562802744968978,
+          "brier": 0.1441754424037119,
+          "top1_agreement": 0.5865336832187779,
+          "neutral_false_alarm": 0.08793351256586551,
+          "pair_direction": 0.9826235507853004
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.014048867471719925
+        },
+        "ravdess": {
+          "top_label_ece": 0.04890989412684414
+        },
+        "italian": {
+          "top_label_ece": 0.020497973021187405
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.4025154383016166,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.17976959871697618
+        }
+      }
+    },
+    "mixed.grown.92531": {
+      "metrics": {
+        "cremad": {
+          "listener_ce": 1.186867520137501,
+          "expected_agreement": 0.4163699767537356,
+          "majority_accuracy": 0.8072653884964682,
+          "actor_accuracy": 0.7371273712737128,
+          "brier": 0.11746397781616695,
+          "top1_agreement": 0.5506572939053527,
+          "neutral_false_alarm": 0.10845588235294118,
+          "actor_six": 0.7371273712737128,
+          "pair_direction": 0.9683948863636364
+        },
+        "ravdess": {
+          "listener_ce": 1.0811498029772288,
+          "expected_agreement": 0.45180456962064947,
+          "majority_accuracy": 0.8653846153846154,
+          "actor_accuracy": 0.83,
+          "brier": 0.10185706179765715,
+          "top1_agreement": 0.6229973544973545,
+          "neutral_false_alarm": 0.038461538461538464,
+          "pair_direction": 0.9917708015848826
+        },
+        "italian": {
+          "listener_ce": 1.183580930071729,
+          "expected_agreement": 0.4463748608747284,
+          "majority_accuracy": 0.7394807520143241,
+          "actor_accuracy": 0.704647676161919,
+          "brier": 0.21107448577438762,
+          "top1_agreement": 0.5929535232383808,
+          "neutral_false_alarm": 0.1038961038961039,
+          "plurality": 0.6776611694152923,
+          "pair_direction": 0.9892682926829268
+        },
+        "emodb": {
+          "actor_accuracy": 0.44483985765124556,
+          "binary_ce": 1.129292838371092,
+          "absolute_error": 0.3959727858909229,
+          "intended_probability": 0.3197549240308615
+        },
+        "equal_domain": {
+          "listener_ce": 1.150532751062153,
+          "expected_agreement": 0.4381831357497045,
+          "majority_accuracy": 0.8040435852984693,
+          "actor_accuracy": 0.7572583491452106,
+          "brier": 0.1434651751294039,
+          "top1_agreement": 0.5888693905470292,
+          "neutral_false_alarm": 0.08360450823686118,
+          "pair_direction": 0.983144660210482
+        }
+      },
+      "extras": {
+        "cremad": {
+          "top_label_ece": 0.021656973060081196
+        },
+        "ravdess": {
+          "top_label_ece": 0.05476983374171376
+        },
+        "italian": {
+          "top_label_ece": 0.017695199143192262
+        },
+        "emodb": {
+          "speaker_macro_mae": 0.3920391768051538,
+          "speakers_with_rank": 10,
+          "speaker_spearman": 0.18927372313848378
+        }
+      }
+    }
+  },
+  "effects": {
+    "deep.paired-flat.paired": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "deep.paired-deep.plain": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "flat.paired-flat.plain": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "deep.plain-flat.plain": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "deep.paired-mixed.grown": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "deep.paired-mixed.matched": {
+      "cremad": {
+        "listener_ce": {
+          "delta": -0.0017869723869493276,
+          "ci": [
+            -0.005734548478242821,
+            0.0018121258597106336
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": -0.0055242046112063785,
+          "ci": [
+            -0.006857801736589727,
+            -0.004283714005572124
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": -0.002354524049781366,
+          "ci": [
+            -0.010929522783631244,
+            0.006887408814286278
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.003161698283649502,
+          "ci": [
+            -0.006097560975609756,
+            0.012195121951219513
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.00021483848728727554,
+          "ci": [
+            -0.0016901762769095496,
+            0.0019919754590627596
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": -0.0012801097902529004,
+          "ci": [
+            -0.004689965924641126,
+            0.002338154166800334
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.006740196078431371,
+          "ci": [
+            -0.004090069242636245,
+            0.01657834806128991
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.003161698283649502,
+          "ci": [
+            -0.006097560975609756,
+            0.012195121951219513
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0007102272727272725,
+          "ci": [
+            -0.0013684687728822576,
+            0.002948892927444277
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.003924850735026822,
+          "ci": [
+            -0.0030174420441908874,
+            0.011467244643616533
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": -0.008311711538203375,
+          "ci": [
+            -0.012240894620958509,
+            -0.005918653987154522
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0032051282051282024,
+          "ci": [
+            -0.016103059581320453,
+            0.022336677970300742
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": -0.005555555555555558,
+          "ci": [
+            -0.01888888888888889,
+            0.006666666666666667
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0024850077917656682,
+          "ci": [
+            -0.0015690051049091565,
+            0.006441329994031394
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0008549382716049359,
+          "ci": [
+            -0.007429012345679015,
+            0.0064814814814814796
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": -0.0004063801686477699,
+          "ci": [
+            -0.0019157088122605363,
+            0.0010313531353135315
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": -0.026340461855193797,
+          "ci": [
+            -0.035444794937787266,
+            -0.017753537567071525
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.02230157860269011,
+          "ci": [
+            0.019752264877142076,
+            0.02504739417694856
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.027156072814085344,
+          "ci": [
+            0.015262754622827331,
+            0.041627564591713115
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.015242378810594702,
+          "ci": [
+            0.001423386516269328,
+            0.029637058344548675
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": -0.013520586604631386,
+          "ci": [
+            -0.017980274785231606,
+            -0.009394364047253918
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.01824087956021989,
+          "ci": [
+            0.011340383396610025,
+            0.02667814488743365
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": -0.025974025974025976,
+          "ci": [
+            -0.05426465464680777,
+            -1.8887570782408613e-18
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.023488255872063966,
+          "ci": [
+            0.011306413541267376,
+            0.03799992369590123
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0009756097560975608,
+          "ci": [
+            -0.002957470778763555,
+            0.006549827232461168
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": -0.020166073546856463,
+          "ci": [
+            -0.03792571552052589,
+            -0.0013070618872549034
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.013465222556001643,
+          "ci": [
+            -0.005191811793720946,
+            0.031532005783475016
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0003436228671297119,
+          "ci": [
+            -0.006904730466918193,
+            0.007103066210749005
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": -0.0019069221677550131,
+          "ci": [
+            -0.008298123897531845,
+            0.004159431519041707
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": -0.008067527835705435,
+          "ci": [
+            -0.012177481363241443,
+            -0.004213884087444135
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.002821887484426785,
+          "ci": [
+            0.0012619982757775755,
+            0.004231128537368976
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.009335558989810727,
+          "ci": [
+            0.0011397865469239793,
+            0.01775996632114686
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0042828405128962155,
+          "ci": [
+            -0.0026496540999522682,
+            0.011352918781014089
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": -0.0036069134418594806,
+          "ci": [
+            -0.005739797590766501,
+            -0.0016778256512853093
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.005938569347190642,
+          "ci": [
+            0.00223439671387033,
+            0.009626427419697176
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": -0.006411276631864869,
+          "ci": [
+            -0.016361860669058877,
+            0.0027689648728421003
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0004264856200590211,
+          "ci": [
+            -0.0011451786136221472,
+            0.0024751658601072086
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "flat.paired-mixed.grown": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "deep.plain-mixed.grown": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    },
+    "flat.plain-mixed.grown": {
+      "cremad": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_six": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "ravdess": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "italian": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "plurality": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "emodb": {
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "binary_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "absolute_error": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "intended_probability": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      },
+      "equal_domain": {
+        "listener_ce": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "expected_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "majority_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "actor_accuracy": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "brier": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "top1_agreement": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "neutral_false_alarm": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        },
+        "pair_direction": {
+          "delta": 0.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "valid": 10000
+        }
+      }
+    }
+  },
+  "criteria": {
+    "depth": false,
+    "interval": false,
+    "over_reference": false,
+    "ranking_direction": false,
+    "majority": true
+  },
+  "passed": false,
+  "deployment": false
+}
