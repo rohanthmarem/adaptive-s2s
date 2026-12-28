@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "registered": "after_9b_wiring_before_either_lora_launch_or_projection_holdout",
+  "applies": "large_only_if_9b_secondary_reference_present",
+  "inputs": {
+    "experiments/encoder_v6/reply_lora_plan.json": "aa0c499cbd7e564005ba489843244b6a421eedcd106ffc3a42f060d02ec21dc9",
+    "experiments/encoder_v6/decoder_late_plan.json": "1b2cdcb1230afc9a156dee0263f4aa26c7c24971953d4bb4da8d5fc1fc9fcd42",
+    "scripts/v6_decoder_late.py": "f1b1ea4b3f3b85599cbad37d19829181c41867fdc930aea00200196fab0f195d",
+    "scripts/v6_reply_lora_gpu.py": "70206f82dcebf37609c4c8e0964346ff76cd44bc109c080863734b63e5817322"
+  },
+  "primary": {
+    "small_seconds": 6900,
+    "large_seconds": 12240,
+    "unchanged": true
+  },
+  "secondary": {
+    "reference": "decoder_late_predictions.json",
+    "score": "decoder_late_test.json",
+    "require_job": "eeb4163c14d24f60a5f9ec9cc572561c",
+    "require_device": "T4",
+    "require_verified_outcomes": true,
+    "trigger": "decoder_late_freeze_valid_no_primary",
+    "seconds": 37800,
+    "quality_comparison": "exact_original_evaluation_recount_reference",
+    "holdout": "same_reused_71_pairs_110_clips",
+    "timing": "show_original_limit_result_and_never_promote",
+    "can_pass_primary": false,
+    "init_swap_optimizer_rank_microbatch": "unchanged",
+    "upload_baseline": false,
+    "spend": "existing_Colab_units_only",
+    "guard": "stop_if_reference_or_inputs_changed_or_restore_failed",
+    "new_attempt": false
+  },
+  "rationale": {
+    "smoke_seconds": 810,
+    "updates": 256,
+    "train_pair_visits": 4860,
+    "evaluation_arms": 8
+  },
+  "never": "conflate_completed_runtime_with_quality_gate"
+}
