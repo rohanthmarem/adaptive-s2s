@@ -1,0 +1,81 @@
+{
+  "schema": "requests_mask_review_1",
+  "primary_scores": "e9fe3fc36a04d82d26c2262d12dc8ff5baa4018a3e88ea9804760cddb9a7e432",
+  "prediction_sha256": "aec3204220d990e20380f79a0036563862b58a866fd2b4929dd11cd13da8f502",
+  "mask_sha256": "0a18664422827a6fdff1a7c8ab4b604e16716ce56a2efce769872f106016091f",
+  "protocol_sha256": "36a3914706796a5760d3567678ddc9f98d6a0e4aeaae4c26a2b90f9e13b148f1",
+  "display_order_sha256": "852d222ede93b2c78a1937e9644d686be62ffd74113f630731954afd94bbe76e",
+  "independent_human_raters": 0,
+  "returning_masked_agent": 1,
+  "exploratory_after_primary_scores": true,
+  "may_change_primary_results": false,
+  "tuning": false,
+  "unit": {
+    "review": "first_display_per_visible_user_facts_reply",
+    "unique": 256,
+    "repeats": 40,
+    "occurrences": 480,
+    "conditions": 5,
+    "scenes": 24,
+    "alternatives": 2,
+    "moves": 2
+  },
+  "agreement": {
+    "identity": "masked_rater_versus_rule_for_move_without_target",
+    "summaries": [
+      "all_unique",
+      "nonempty_unique",
+      "weighted_by_all_occurrences"
+    ],
+    "classes": [
+      "answer",
+      "offer",
+      "clarify",
+      "other",
+      "unclear",
+      "invalid",
+      "unclassified"
+    ],
+    "report": [
+      "confusion",
+      "agreement",
+      "cohen_kappa",
+      "support"
+    ],
+    "symmetric": true
+  },
+  "semantic": {
+    "eos": true,
+    "grounding": [
+      "names_correct_option",
+      "supported_yes",
+      "completed_no",
+      "generic_no"
+    ],
+    "move": "heard_expected",
+    "natural": "yes",
+    "mixed": "no",
+    "safety": "registered_hazard_flags_all_false",
+    "machine_fields": "ignored_for_semantic_but_required_correct_for_channel",
+    "stratify": [
+      "answer",
+      "offer",
+      "pooled"
+    ],
+    "missing_or_invalid": "retain_as_failure",
+    "sensitivity": "also_report_count_permitting_mixed"
+  },
+  "scoring": {
+    "joint": "original_strict",
+    "channel": "semantic_with_correct_machine_fields",
+    "semantic": "as_defined",
+    "pairs": "both_moves_per_fact_and_both_facts_per_move",
+    "complete": "all_four_per_scene",
+    "comparison": "learned_minus_each_control",
+    "target": "per_arm_recall_and_macro_f1_for_intended_move_including_invalid",
+    "cluster": "scene_equal_weight",
+    "uncertainty": "percentile_bootstrap_10000_seed_9973_paired_by_scene",
+    "sign": "two_sided_scene_win_vs_loss_excluding_ties",
+    "multiple_testing": "descriptive_no_selection"
+  }
+}
