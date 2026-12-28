@@ -15,13 +15,15 @@ from time import monotonic, perf_counter_ns
 
 from scripts.synthesis_fast.guard import Darwin, ROOT, THREAD_LIMITS
 
-HERE = ROOT / "experiments/synthesis/first_audio_v6"
+HERE = ROOT / "experiments/synthesis/first_audio_v6/continuation"
 MODULE = "scripts.synthesis_first_audio_v6"
 WINDOWS = {
     "red": ("06:41:00", "06:41:45", 200),
     "green": ("06:59:30", "07:00:15", 200),
-    "measure": ("07:28:00", "07:33:00", 1024),
+    "measure": ("07:36:30", "07:41:00", 1024),
 }
+PRIOR_LOCK = "0b16dc37ac772968ec996ee38c88b4512a77da1018ba3d89e1c2c184a1cc2d77"
+PRIOR_STOP = "7d1a28d5924d7e359bb35f9668eb45643fcb3a2f1626956b0ec4ca4bfc38de5c"
 
 
 def utc():
@@ -36,6 +38,54 @@ def write(path, data):
     with path.open("x") as stream:
         json.dump(data, stream, sort_keys=True, indent=2, allow_nan=False)
         stream.write("\n")
+
+
+def independent_status():
+    from .study import LOCK, OUTPUT, RESULT, ROWS, fingerprint
+
+    start, end, _ = WINDOWS["measure"]
+    now = utc()
+    receipt = HERE / "accounts.json"
+    previous = HERE.parent
+    if not moment(start) <= now < moment(end):
+        raise SystemExit("Outside the approved continuation")
+    if (fingerprint(previous / "measure.json") != PRIOR_STOP or fingerprint(previous / "lock.json") != PRIOR_LOCK
+            or any(path.exists() for path in (LOCK, ROWS, RESULT, OUTPUT, receipt, HERE / "measure.json",
+                                              previous / ROWS.name, previous / RESULT.name))):
+        raise SystemExit("Changed prior evidence or attempted second run")
+    entry = dict(start=now.isoformat(), prior_failure=PRIOR_STOP, prior_lock=PRIOR_LOCK,
+                 independent=True, status=None, complete=False)
+    try:
+        with subprocess.Popen(["colab-pool", "status"], cwd=ROOT, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, text=True, start_new_session=True) as process:
+            try:
+                raw, _ = process.communicate(timeout=min(15, (moment(end) - now).total_seconds()))
+            finally:
+                if process.poll() is None:
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+                entry["status"] = process.returncode
+        if process.returncode or not all(any(line.startswith(prefix) for line in raw.splitlines())
+                                         for prefix in ("  mac ", "  vm ", "  Memory")):
+            raise SystemExit("Independent status failed")
+        entry["complete"] = True
+        return raw
+    finally:
+        write(receipt, entry | {"finish": utc().isoformat()})
+
+
+def verify_continuation():
+    from .study import check_lock, fingerprint
+
+    original = HERE.parent / "lock.json"
+    if fingerprint(original) != PRIOR_LOCK or fingerprint(HERE.parent / "measure.json") != PRIOR_STOP:
+        raise SystemExit("Halted preflight changed")
+    sealed = json.loads(original.read_bytes())
+    runtime = "scripts/synthesis_first_audio_v6/guard.py"
+    expected = sealed | {"sources": sealed["sources"] | {runtime: fingerprint(ROOT / runtime)}}
+    if expected != check_lock():
+        raise SystemExit("Only the runtime guard may differ from the halted preflight")
 
 
 class Thermal:
@@ -81,7 +131,7 @@ class Window:
         self.peak = self.growth = self.rss = 0.0
         self.checks = 0
         self.work = []
-        self.status_exits = []
+        self.status = None
         self.env = os.environ | dict.fromkeys(THREAD_LIMITS, "1") | dict(
             PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{ROOT / 'src'}:{ROOT}",
             HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", TRANSFORMERS_OFFLINE="1",
@@ -91,7 +141,7 @@ class Window:
         )
         self.env.pop("INKLING_KOKORO_CPU", None)
 
-    def check(self, child=None, *, launch=False, accounts=False):
+    def check(self, child=None, *, launch=False):
         self.checks += 1
         self.last = s = self.device.sample()
         self.available = min(self.available, s.available_gib)
@@ -103,18 +153,9 @@ class Window:
         ) / 2**20
         self.rss = max(self.rss, rss)
         if child is not None and child.poll() is None:
-            try:
-                if accounts:
-                    from scripts.synthesis_first_audio_v3.secondary import status_memory
-
-                    rss, physical = status_memory(self.device, child, self.status_exits)
-                else:
-                    rss, physical = self.device.memory(child.pid)
-                self.rss = max(self.rss, rss)
-                self.peak = max(self.peak, physical)
-            except OSError:
-                if child.poll() is None:
-                    raise
+            rss, physical = self.device.memory(child.pid)
+            self.rss = max(self.rss, rss)
+            self.peak = max(self.peak, physical)
         if monotonic() >= self.deadline or utc() >= self.end:
             raise SystemExit("Deadline")
         if self.hottest not in (0, 1):
@@ -138,17 +179,21 @@ class Window:
 
     def command(self, tag, args, *, capture=False):
         self.check(launch=True)
+        if capture:
+            if tag != "accounts" or args != ["colab-pool", "status"] or self.status is None:
+                raise SystemExit("Missing independent preflight")
+            verify_continuation()
+            status, self.status = self.status, None
+            return status
         begin = perf_counter_ns()
         env = self.env | {"SYNTHESIS_V6_START_NS": str(begin)}
         child = subprocess.Popen(
             args, cwd=ROOT, env=env, start_new_session=True, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE if capture else None, text=True,
+            text=True,
         )
         try:
             while child.poll() is None:
-                self.check(child, accounts=capture)
-                if capture and perf_counter_ns() - begin >= 15e9:
-                    raise SystemExit("Status probe timeout")
+                self.check(child)
                 with suppress(subprocess.TimeoutExpired):
                     child.wait(timeout=0.025)
         finally:
@@ -160,8 +205,6 @@ class Window:
         self.check()
         if child.returncode:
             raise SystemExit(f"Failed {tag} ({child.returncode})")
-        if capture:
-            return child.stdout.read()
 
     def python(self, tag, *args):
         self.command(tag, [sys.executable, "-B", "-m", *map(str, args)])
@@ -174,23 +217,24 @@ class Window:
             maximum_thermal_state=self.hottest, peak_rss_mib=self.rss, peak_physical_mib=self.peak,
             combined_cap_mib=self.cap, minimum_available_gib=self.available,
             swap_growth_mib=self.growth, swapouts=self.last.swapouts - self.first.swapouts,
-            status_helper_exits=self.status_exits,
+            independent_preflight="accounts.json",
         )
         write(self.path, record)
         print("V6 release", json.dumps(record), flush=True)
 
 
 def run(stage):
+    if stage != "measure":
+        raise SystemExit("Only the registered measurement can continue")
+    status = independent_status()
     guard = Window(stage)
+    guard.status = status
     failure = None
     try:
         guard.preflight()
-        if stage == "measure":
-            from .study import measure
+        from .study import measure
 
-            measure(guard)
-        else:
-            guard.python(stage, "unittest", "discover", "-s", "tests", "-p", "test_synthesis_first_audio_v6.py", "-v")
+        measure(guard)
     except BaseException as exc:
         failure = f"{type(exc).__name__}: {exc}"
         raise
