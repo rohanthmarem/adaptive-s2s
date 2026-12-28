@@ -1,0 +1,209 @@
+{
+  "study": "first_audio_v7",
+  "scope": "validated_reply_to_blocking_speaker_transfer",
+  "changes_live": false,
+  "promotion": false,
+  "reference": {
+    "commit": "0952291",
+    "path": "experiments/synthesis/first_audio_v6/continuation",
+    "spec_sha256": "a01651a45b6e59cf887e7de8c59b8cb1f2af3d979a953834cb1c7aa1a5bc7ac7",
+    "rows_sha256": "175a75e63e785fd06b154cc242d5102c31683bd8b4a31195983385ec68986bc8",
+    "first_worker_requests": 8,
+    "first_worker_missed_ticks": 20,
+    "other_missed_ticks": 0
+  },
+  "windows_utc": {
+    "date": "2026-12-28",
+    "red": [
+      "07:51:00",
+      "07:51:45",
+      200
+    ],
+    "green": [
+      "08:09:15",
+      "08:10:00",
+      200
+    ],
+    "measure": [
+      "08:11:00",
+      "08:19:55",
+      1024
+    ]
+  },
+  "limits": {
+    "available_gib": [
+      9,
+      8
+    ],
+    "pressure": 1,
+    "max_thermal": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "blas": 1,
+    "ort": 4,
+    "model_workers": 1,
+    "hardware_audio": false,
+    "external_assets": false,
+    "model": "cached_kokoro",
+    "account_status": "one_independent_prior_to_guard",
+    "preflight_s": 6,
+    "all_attempts": 1
+  },
+  "arms": {
+    "L": "main_warm_lazy_synthesis_pool",
+    "P": "main_warm_prestarted_idle_synthesis_pool",
+    "W": "one_warm_on_persistent_synthesis_pool"
+  },
+  "warm": {
+    "calls": 1,
+    "text": "Ready.",
+    "voice": "af_heart",
+    "speed": 1,
+    "target_text_before_validation": false,
+    "prestart": "one_thread_identity_without_voice_access",
+    "same_voice_object_per_worker": true
+  },
+  "schedule": {
+    "backends": {
+      "A": "accelerate_blocking",
+      "C": "fourier_blocking"
+    },
+    "workers": 72,
+    "first": 72,
+    "steady": 216,
+    "total": 288,
+    "group_count": 12,
+    "first_index": "5*group%12",
+    "case_offsets": [
+      0,
+      4,
+      8,
+      0
+    ],
+    "fixtures": "all_v6_unmodified_text_speed_voice_and_calibration",
+    "backend_order": [
+      "AC",
+      "CA",
+      "CA",
+      "AC"
+    ],
+    "arm_order": [
+      "LPW",
+      "PWL",
+      "WLP",
+      "WPL",
+      "LWP",
+      "PLW"
+    ],
+    "reverse_second_backend": true,
+    "worker_lifetime": "one_fresh_process_per_group_backend_arm_with_four_requests",
+    "pre_gap_ticks": [
+      16,
+      10,
+      14,
+      20
+    ],
+    "phase_ms": [
+      0,
+      8,
+      16,
+      24
+    ],
+    "phase_index": "(group+position)%4",
+    "phase": "milliseconds_to_next_planned_callback",
+    "rate": 24000,
+    "block": 768,
+    "nonquiet_dbfs": -45,
+    "clock": "real_persistent_32ms_loop_through_idle_and_first_nonquiet_or_full_render_whichever_later_then_offline_drain",
+    "reply": "preexisting_reply_thread_waiting_at_complete_text_boundary",
+    "handoff": "EndpointAudio_PhraseSynthesis_synthesize_with_style_Publications_FrameInbox_Player",
+    "trim": false
+  },
+  "measures": {
+    "all_starts": true,
+    "setup": "process_launch_to_ready_including_imports_integrity_warm_and_loop_setup",
+    "cold": "process_launch_to_first_nonquiet_including_setup_and_scheduled_user_wait",
+    "first": "first_validated_reply_to_nonquiet_callback",
+    "steady": "positions_1_2_3_including_revisit_of_first_prompt",
+    "miss": "each_whole_32ms_callback_period_late_active_and_idle_separate",
+    "render": "validation_to_full_synthesis_and_publication_return",
+    "cpu": "process_cpu_to_full_render_from_validation",
+    "interrupted": "excluded_from_normal_timing_and_always_reported",
+    "tail": "nearest_rank_p95",
+    "no_retries": true
+  },
+  "contrasts": {
+    "primary": [
+      "W",
+      "L"
+    ],
+    "thread_control": [
+      "W",
+      "P"
+    ],
+    "prestart_only": [
+      "P",
+      "L"
+    ],
+    "grouping": [
+      "A",
+      "C",
+      "pooled"
+    ],
+    "bootstrap": "paired_whole_start_clusters_same_12_case_ids_across_backends_stratified_by_first_reply_class",
+    "draws": 5000,
+    "seed": 77132,
+    "interval": [
+      2.5,
+      97.5
+    ],
+    "effect": "trial_minus_reference_ms_and_sum_ratio",
+    "exclusions": []
+  },
+  "criteria": {
+    "per_backend": true,
+    "first_mean_saving_ms_min": 32,
+    "first_mean_delta_ci_upper_below_ms": 0,
+    "first_p95_ratio_max": 1,
+    "missed_first_ticks_max": 0,
+    "missed_steady_ticks_max": 0,
+    "steady_ratio_max": 1,
+    "steady": [
+      "first_nonquiet_mean",
+      "first_nonquiet_p95",
+      "render_mean",
+      "cpu_mean"
+    ],
+    "both_W_contrasts": true,
+    "setup_and_total_cold": "report_separately_no_cost_reclassification",
+    "quality": "all_same_backend_float32_hashes_and_speeds_equal_v6_reference_zero_queue_stalls_same_worker_all_turns",
+    "equivalence_claim": false
+  },
+  "cancellation": {
+    "group": 0,
+    "after_positions": 4,
+    "scope": "dedicated_v6_native_ORT_probes_per_arm_and_backend",
+    "modes": [
+      "during_first",
+      "suffix_before_transfer",
+      "suffix_after_transfer"
+    ],
+    "count": 18,
+    "required": [
+      "verified",
+      "in_c_run",
+      "muted",
+      "stale_zero",
+      "recovered_exact"
+    ],
+    "separate_from_timed_blocking_path": true
+  },
+  "excludes": [
+    "mic",
+    "ASR",
+    "decoder",
+    "listener",
+    "private_audio",
+    "physical_device_latency"
+  ]
+}
