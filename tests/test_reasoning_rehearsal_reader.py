@@ -90,6 +90,12 @@ class ReadBack(unittest.TestCase):
             with self.assertRaises(r.wire.Rejected):
                 reader.verbatim(answer, bad)
 
+    def test_checkpoint_requires_consent_and_source_pin_before_loading(self):
+        with self.assertRaises(r.wire.Rejected):
+            reader.Reader.from_checkpoint(None, None, {}, "0" * 64, PLAN, session="a", authorized=True)
+        with self.assertRaises(r.wire.Rejected):
+            reader.Reader.from_checkpoint(None, None, {}, r.wire.pin({}), PLAN, session="a", authorized=False)
+
     def test_reset_only_after_explicit_consent(self):
         with self.assertRaises(r.wire.Rejected):
             reader.Reader(None, None, None, PLAN, None, session="a", authorized=False)

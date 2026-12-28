@@ -158,6 +158,16 @@ class Reader:
         self.enabled = True
         self.state = State()
 
+    @classmethod
+    def from_checkpoint(cls, backbone, tokenizer, snapshot, digest, plan, *, session, authorized=False):
+        check(authorized is True and r.wire.pin(snapshot) == digest, "consent_and_checkpoint")
+        check(not backbone.training and not any(p.requires_grad for p in backbone.parameters()), "frozen_backbone")
+        from scripts import reasoning_rehearsal_model as model
+
+        device = next(backbone.parameters()).device
+        heads, cuts = model.restore(snapshot, plan, device, primary=True)
+        return cls(backbone, tokenizer, heads, plan, cuts["edits"]["cut"], session=session, authorized=authorized)
+
     def revoke(self):
         self.enabled = False
         self.state = State()
