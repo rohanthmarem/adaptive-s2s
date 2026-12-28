@@ -1,0 +1,117 @@
+{
+  "id": "fixed608-20261228-metadata-capacity-1",
+  "scope": "single_metadata_census_before_new_design",
+  "synthetic_checks": "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m unittest -q decode_live_asr_gamma.cadence_feasibility.test_census </dev/null",
+  "terminal_trials": [
+    "d8a0265",
+    "c323f06"
+  ],
+  "registration_sha256": "1326fac464a5be9923e4cea9eab9cfdc745e47d8cb6f7f158178e176c3b23355",
+  "failure_sha256": "e6aa73edc25a20165ccc91d5f7b7c141c3309ee6397726fe223d95485413f21c",
+  "slot": [
+    "2026-12-28T04:18:00+00:00",
+    "2026-12-28T04:21:30+00:00"
+  ],
+  "command": "export PYTHONPATH=src:scripts:. && exec nice -n 19 .venv/bin/python -B -S -u -m decode_live_asr_gamma.cadence_feasibility.census </dev/null",
+  "guard": {
+    "launch_gib": 9,
+    "live_gib": 5.5,
+    "cap_mib": 380,
+    "pressure": 1,
+    "period_s": 0.04,
+    "stability_s": 10,
+    "threads": 1,
+    "processes": 1,
+    "max_swap_growth_mib": 0,
+    "max_new_swapouts": 0,
+    "on_abort": "retain_first_attempt_no_retry"
+  },
+  "forbid": [
+    "audio_reads_including_headers",
+    "waveform_hashing",
+    "ASR",
+    "model_or_native_inference_import",
+    "network",
+    "spawn",
+    "HCRC_including_metadata",
+    "scoring_prior_predictions",
+    "replacing_or_reopening_prior_trials"
+  ],
+  "ami": {
+    "attribution": "AMI Meeting Corpus, AMI Consortium",
+    "license": "CC-BY-4.0",
+    "license_url": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+    "terms": "https://creativecommons.org/licenses/by/4.0/",
+    "timing_source": "https://groups.inf.ed.ac.uk/ami/corpus/overview.shtml",
+    "timing": "manual_transcripts_forced_aligned_words",
+    "manual": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+    "annotation_sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d",
+    "meeting_split": "scripts/prepare_conversation.py",
+    "eligible": "nonscenario_train_EN_IN_pool_only",
+    "prior_exclusions": [
+      "all_scenario_meeting_ids_and_known_file_digests",
+      "prior_live_ASR_panel_people",
+      "nontrain_scenario_and_ES2003a_people",
+      "legacy_full_longform_verbatim_filename_matches_and_their_people"
+    ],
+    "changes": "aggregate_filtered_intervals_words_and_exposure_counts_only"
+  },
+  "timing": {
+    "rate_hz": 16000,
+    "packet_samples": 512,
+    "candidate_source": "scripts/decode_live_asr_gamma/cadence/cohort.py",
+    "unchanged_cuts": "experiments/decode/live_asr/gamma/cadence/proposal.json",
+    "length_limits": "proposal.each_partition",
+    "lead_ms": 384,
+    "trail_ms": 1024,
+    "extra_trail_ms_exclusive": 32,
+    "internal_gap_ms_exclusive": 512,
+    "internal_pause_ms_min": 256,
+    "short_word_ms_max": 160,
+    "sensitivity_preceding_annotated_gap_ms": {
+      "original": 384,
+      "gap512": 512,
+      "gap608": 608
+    },
+    "preceding_gap_scope": "look_back_to_latest_prior_annotation_end_without_changing_clip_start"
+  },
+  "target_per_length": 12,
+  "counts": {
+    "unit": "file_sha256_and_half_open_sample_interval",
+    "input_s": "sum_of_window_durations_including_any_repeated_margins_in_raw_only",
+    "overlap": "all_original_margins_included",
+    "independent_maxima": "one_length_at_a_time",
+    "maximum_total": "all_lengths_no_priority",
+    "long_first": "joint_lexicographic_maximum_long_regular_brief_per_recording",
+    "witness": "unique_speaker_maximum_on_long_first_intervals_then_limit_repeated_people_texts_and_recordings_then_favor_608ms_preceding_quiet",
+    "evidence": "capacity_lower_bound_for_speaker_diverse_joint_allocation",
+    "limitations": [
+      "PCM_aliases_unverified",
+      "no_acoustic_silence_measure",
+      "no_endpoint_or_actual_pause_claim",
+      "pretraining_exposure_reported_separately",
+      "no_model_results"
+    ]
+  },
+  "contingency": {
+    "condition": "no_gap608_witness_or_fewer_than_min_actors_or_min_long_actors",
+    "min_actors": 12,
+    "min_long_actors": 6,
+    "attribution": "ICSI Meeting Corpus, International Computer Science Institute",
+    "license": "CC-BY-4.0",
+    "license_url": "https://groups.inf.ed.ac.uk/ami/icsi/license.shtml",
+    "terms": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://groups.inf.ed.ac.uk/ami/icsi/download/",
+    "changes": "NXT_core_timed_words_and_segments_to_aggregate_counts",
+    "annotations_sha256": "e4ab79a8b638bdd29121d744c452c680fe23791e406ffe5125e2f5b118923439",
+    "split_archive_sha256": "7a457d4f4171a5b08e1f75456e406db66d962ad2a7f592fa722e064ae661b530",
+    "train_directory": "ExplainMeetSum-d8459311a6578cd438a785bf19dd2fa757ade1c5/data/ExplainMeetSum/train/",
+    "split_use": "train_filenames_only_intersect_pinned_mixes_exclude_all_project_test_identifiers_and_file_aliases",
+    "with_ami": "conditional_combined_capacity_after_excluding_legacy_cache_and_all_known_AMI_recording_digests_people_counted_by_corpus_and_speaker_id",
+    "audio_manifest": "experiments/encoder_v6/icsi_involvement_protocol.json",
+    "exclude": "scripts/icsi_headsets.json",
+    "eligibility": "same_cuts_mask_ambiguous_segments_limit_to_last_annotation_end",
+    "exposure": "prior_encoder_work_possible_no_unseen_claim"
+  },
+  "publication": "aggregate_JSON_and_hashes_only_private_pseudonymous_inventory"
+}
