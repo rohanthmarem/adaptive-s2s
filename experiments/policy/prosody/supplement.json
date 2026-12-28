@@ -1,0 +1,63 @@
+{
+  "study": "P13",
+  "phase": "post_schema_supplement",
+  "predecessor": {
+    "registration": "5d2038b44fd31c1c6809e61fbe6e09b87daff130",
+    "code": "2453c7975ec3eba4d9c04a7cabcf349a8da79c6b",
+    "census": "3fa23c492df19e0dacda06c9f89db2ba403a9edb",
+    "sha256": "9b4ae4d438db21c76826ba6495ab5dd2d021d0b13339025e39b91e88e4ccbfd3",
+    "freeze": "reproduce_unmodified_initial_census_including_its_provisional_status",
+    "trigger": "emoji1_and_emoji2_columns_not_tested_against_source_takes_in_original_census",
+    "exposure": "schema_and_initial_aggregate_seen_before_supplement_no_examples_or_individual_rows"
+  },
+  "source_scope": "identical_eight_files_exact_digests_local_only",
+  "privacy": "inherits_original_aggregate_only",
+  "eligibility": {
+    "threshold": "unchanged",
+    "population": "only_original_unique_contrast_links_can_survive",
+    "vetoes": [
+      "unresolved_original_assignment",
+      "incomplete_listener_sets",
+      "missing_inconsistent_or_indistinguishable_alternatives",
+      "any_listener_or_table_cue_pair_not_equal_to_independent_metadata_pair",
+      "conflicting_or_unresolved_audibility_attribution_for_an_affirmative_vote"
+    ],
+    "cue_key": [
+      "reader_id",
+      "utterance_id",
+      "two_emojis",
+      "unordered_emoji1_and_emoji2_after_same_emoji_normalization_as_metadata"
+    ],
+    "explicit_unmarked": "only_verified_two_emojis_false_with_one_marked_and_one_empty_or_unmarked",
+    "affirmative": "same_listener_RQ1_different_sounding_yes_and_RQ2_similar_sounding_no_correct_yes_pass_no",
+    "eligibility_rule": "three_or_more_identified_listeners_and_three_times_joint_positives_at_least_twice_all_unique_listeners",
+    "skip_or_tie": "all_nondiscriminating_flags_preserved_and_never_positive",
+    "contradictory_audibility": "quarantine_pair_if_direct_answers_disagree",
+    "unknown_audibility": "nonaffirmative_never_removed",
+    "interpretation": "metadata_consistency_screen_only_no_listener_reliability_claim_from_an_undocumented_mapping",
+    "direct_flag": "literal_yes_no_true_false_one_zero_or_different_similar_as_named_never_target_or_percentage",
+    "disagreement": "RQ1_different_same_boolean_as_RQ2_similar"
+  },
+  "diagnostic": {
+    "hypothesis": "only_if_both_emoji_fields_are_stimulus_alternatives_can_they_disambiguate_extra_takes",
+    "sensitivity": "require_exact_unique_per_cue_takes_and_all_original_requirements_never_promote_extra_links",
+    "unsupported": "unverified_field_provenance_no_selection_or_held_claim",
+    "check": [
+      "same_emoji_field_frequency_by_pass_flag",
+      "invariant_agreement_on_originally_unique_pairs",
+      "RQ1_and_RQ2_direct_audibility_consistency",
+      "RQ1_and_RQ2_all_assignment_overlap_by_extended_key",
+      "unresolved_listener_or_cue_prevents_denominator_recovery",
+      "full_row_and_pair_partition",
+      "conservation_of_initial_nine_candidates"
+    ],
+    "incomplete_blocks": "missing_or_malformed_cue_key_can_hide_voters_so_invalidate_conditional_reader_utterance_contrast_block",
+    "join": "match_only_same_exact_nonduplicate_take_per_cue_across_the_entire_reader_utterance_block_including_all_wording_variants_and_quarantine_unknown_source_cues"
+  },
+  "release": {
+    "verified_held_pairs": null,
+    "total_reliable_population": null,
+    "changed_thresholds": false,
+    "alternative_study": false
+  }
+}
