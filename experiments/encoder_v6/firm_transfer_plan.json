@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "stage": "prior_to_first_render",
+  "scope": "zero_fit_on_local_reused_development_panel",
+  "source_sha256": "23fdc08f9b7c3ccef7c7eeebbba76381c96f3dfcee31b599986998b5060b1213",
+  "inputs_sha256": "9bfbb847a22f5f13b6e95b548fc04550057b44281bf5415f9cc66ea5db14f1a7",
+  "reply_plan_sha256": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+  "design": {
+    "train": 24,
+    "development": 2,
+    "override": 6,
+    "local": 16,
+    "labels": "requested_only",
+    "wording": "no_normalized_exact_overlap_between_public_and_local",
+    "transfer": "reused_recordings_two_slots_eight_scripts_no_speaker_claim",
+    "never_publish": [
+      "waveform",
+      "words",
+      "actions_per_row",
+      "embeddings",
+      "row_keys",
+      "speaker_identifiers",
+      "file_names",
+      "voice_slots_with_script_names",
+      "utterance_digests"
+    ],
+    "cloud": "public_synthetic_or_prior_public_crema_only",
+    "local_fit": false,
+    "live_default": false
+  },
+  "asr": {
+    "model": "base.en",
+    "class": "WhisperWordRecognizer",
+    "align_ctc": false,
+    "sample_rate": 16000,
+    "resample": "scipy_resample_poly_2_3_no_loudness_normalization",
+    "trim": "only_features_to_complete_80ms",
+    "normalize": "casefold_ascii_letters_digits_remove_apostrophes_collapse_other_punctuation",
+    "metric": [
+      "word_error_micro",
+      "exact_match",
+      "pair_both_exact",
+      "same_recognized_words",
+      "per_requested_style",
+      "matched_pair_only_sensitivity"
+    ],
+    "rows": 58,
+    "max_wer": 0.2,
+    "min_pairs_both_exact": 16,
+    "drop_or_reroll": false,
+    "train_anyway_diagnostic_only_if_fail": true
+  },
+  "features": {
+    "ticks_ms": 80,
+    "arms": {
+      "v5": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+      "guided_medium232": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "joint": "6b66f9c872419dc4273af6222589df5c5533d67b55ad69e5f6d220ff69b69081",
+      "continued": "b68b24e86aaf7fb4617aa7e605e0b5fc7e71d1d453f36165a6cd23db6f1ac832",
+      "wide": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938"
+    },
+    "pooling": [
+      "mean",
+      "std",
+      "first_four_mean",
+      "last_four_mean"
+    ],
+    "hand": "duration_level_pitch_nine_plus_voiced_fraction_active_fraction_last_minus_first_and_last_minus_body_pitch_and_level_and_log_duration",
+    "tail": "ceil_one_quarter_per_side_voiced_pitch_and_active_log_level_separately_floor_one_empty_zero",
+    "activity": "20ms_rms_above_zero_and_at_least_8pct_of_clip_max",
+    "ablations": [
+      "constant",
+      "duration",
+      "pitch_level_clock",
+      "contour",
+      "causal42",
+      "v5",
+      "guided_medium232",
+      "joint",
+      "continued",
+      "wide",
+      "wide_contour",
+      "continued_contour",
+      "guided_medium232_contour",
+      "wide_randomized"
+    ],
+    "primary": "wide",
+    "comparators": [
+      "continued",
+      "guided_medium232",
+      "v5",
+      "contour",
+      "wide_randomized"
+    ],
+    "secondary": "wide_contour"
+  },
+  "rank": {
+    "order": [
+      "tentative",
+      "firm"
+    ],
+    "normalization": "train48_column_zscore_floor_1e-5_then_divide_each_feature_block_by_sqrt_width",
+    "fusion": "concatenate_blocks_divide_sqrt_blocks",
+    "objective": "mean_squared_error_paired_difference_to_2_plus_l2",
+    "l2": 0.01,
+    "intercept": 0,
+    "swap": "12_of_24_random_unique_pairs_numpy_default_rng",
+    "seed": 373210,
+    "posterior": "sigmoid_two_times_raw_score",
+    "prediction": "one_clip_at_a_time_without_pair_normalization",
+    "test": [
+      "public_val_unfitted_Vivian",
+      "local_full",
+      "local_onset800",
+      "local_active800"
+    ],
+    "partial": "same_training_weights_no_adaptation",
+    "eps": 0.000001,
+    "metrics": [
+      "direction",
+      "both",
+      "reversed",
+      "individual",
+      "tie",
+      "brier",
+      "margin"
+    ],
+    "interval": "all_256_paired_script_sign_flips_one_sided_reused_development_descriptive",
+    "gate": {
+      "view": "local_full",
+      "min_direction": 13,
+      "min_both": 8,
+      "min_direction_gain_over_every_comparator": 2,
+      "required_both_val_directions": 2,
+      "requires_asr": true
+    }
+  },
+  "reply": {
+    "system": "same_as_crema_reply_plan_using_prior_and_exact_script",
+    "model": "Qwen3.5-0.8B_frozen",
+    "weights": "public_only",
+    "order": [
+      "tentative",
+      "firm"
+    ],
+    "token_id": 248076,
+    "core": [
+      "small",
+      "small_shuffled",
+      "small_clock",
+      "wide",
+      "wide_shuffled"
+    ],
+    "init": [
+      "paired",
+      "paired",
+      "paired",
+      "wide",
+      "wide"
+    ],
+    "acoustic": "320ms_uniform_with_final_partial",
+    "codebook": {
+      "entries": 2,
+      "slots": 8,
+      "width": 1024,
+      "normalize": "per_slot_embedding_RMS_like_first4096",
+      "fit": "two_requested_distributions_one_hot_and_randomized",
+      "test": [
+        "wide",
+        "continued",
+        "guided_medium232",
+        "contour",
+        "wide_contour",
+        "wide_randomized",
+        "requested",
+        "constant_half"
+      ],
+      "soft": "convex_mixture_tentative_probability",
+      "hard": "highest_posterior",
+      "initialization": "normal_standard_deviation_point_02",
+      "lr": 0.003
+    },
+    "train": {
+      "seed": 373211,
+      "epochs": 8,
+      "selection": "last",
+      "optimizer": "AdamW",
+      "weight_decay": 0.01,
+      "clip": 1,
+      "lr": 0.00025,
+      "beta": 4,
+      "nll_weight": 0.25,
+      "loss": "mean_pair_response_objective_plus_0.25_mean_plain_override_nll",
+      "updates_per_epoch": 4,
+      "examples_per_update": 6,
+      "shuffle": "half_swapped_at_random_each_epoch_for_shuffled",
+      "clock": "zero_all_except_last_four_columns",
+      "overrides": "cycle_all_six_in_four_updates_groups_2_1_2_1",
+      "body_trainable": false
+    },
+    "reference": [
+      "text",
+      "unmodified_small_crema",
+      "unmodified_wide_crema"
+    ],
+    "primary": "wide",
+    "comparators": [
+      "small",
+      "small_clock",
+      "wide_shuffled",
+      "unmodified_wide_crema",
+      "text"
+    ],
+    "secondary": "codebook_wide_soft",
+    "metrics": [
+      "true_minus_foil_per_token_including_stop",
+      "both",
+      "reversed",
+      "direction",
+      "individual",
+      "ties",
+      "text_centered_both",
+      "override_plain_nll"
+    ],
+    "overrides": "in_sample_training_check_only",
+    "gate": {
+      "max_reversed": 1,
+      "min_both": 8,
+      "min_both_gain_over_every_comparator": 3,
+      "requires_asr": true,
+      "requires_both_val_directions": true
+    },
+    "generation": "no_free_generation_quality_claim_from_ranking",
+    "promotion": false
+  },
+  "sequence": [
+    "commit_transfer_design",
+    "render_public_media",
+    "commit_render_receipt",
+    "validate_all_58_texts",
+    "fit_public_only",
+    "freeze_all_probe_and_bridge_states_before_local_comparisons",
+    "blind_local_and_val_replay",
+    "commit_aggregate_checks",
+    "summarize_all_including_failures"
+  ],
+  "background": [
+    "https://neuro-team-femto.github.io/articles/2021/Goupil_Nature_Communications_2021.pdf",
+    "https://www.eecs.harvard.edu/~shieber/Biblio/Papers/Pon-Barry_NAACL2009.pdf"
+  ]
+}
