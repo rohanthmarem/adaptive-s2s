@@ -50,6 +50,23 @@ def safe_error(exc):
     return type(exc).__name__
 
 
+def failure(exc):
+    result = {"error": safe_error(exc), "utc": timestamp()}
+    frame = exc.__traceback__
+    while frame:
+        source = frame.tb_frame
+        if source.f_code.co_name in ("readings", "public_speech", "expresso", "libri", "iud", "alignment"):
+            result["source"] = source.f_code.co_name
+        if source.f_code.co_name == "audio" and result["error"] == "wave_length":
+            raw = source.f_locals["raw"]
+            result["riff_declared_delta"] = int.from_bytes(raw[4:8], "little") + 8 - len(raw)
+            offset = raw.find(b"data")
+            result["data_declared_delta"] = int.from_bytes(raw[offset + 4:offset + 8], "little") + offset + 8 - len(raw)
+            result["data_offset"] = offset
+        frame = frame.tb_next
+    return result
+
+
 def worker(step, folder, pin):
     require(os.environ.get("ADEPT_PARENT") == str(os.getppid()), "supervisor")
     require(START <= time.time() < STOP, "window")
@@ -66,7 +83,7 @@ def worker(step, folder, pin):
         save(folder / (step + ".json"), record)
         return 0
     except Exception as exc:
-        save(folder / (step + "_failure.json"), {"error": safe_error(exc), "utc": timestamp()})
+        save(folder / (step + "_failure.json"), failure(exc))
         return 1
 
 
