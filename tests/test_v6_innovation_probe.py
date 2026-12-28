@@ -100,3 +100,52 @@ def test_finite_shape_and_fold_join():
     ):
         with pytest.raises(ValueError):
             probe.check(bad, rows, 3)
+
+
+def cohort():
+    return np.array(
+        [
+            (a, i, y)
+            for a, counts in enumerate(probe.panel.registered()["counts"])
+            for y, n in enumerate(counts)
+            for i in range(n)
+        ],
+        dtype=np.int32,
+    )
+
+
+def test_retained_all_actors_and_full_output_classes():
+    rows = cohort()
+    estimated = probe.crossfit(np.zeros((len(rows), 3)), rows)
+    assert estimated.shape == (4481, 6)
+    absent = rows[:, 0] == 4
+    assert not np.any(rows[absent, 2] == 5)
+    prior = np.bincount(rows[~absent, 2], minlength=6) / np.sum(~absent)
+    np.testing.assert_allclose(estimated[absent], np.tile(prior, (450, 1)))
+    assert np.all(estimated[absent, 5] > 0)
+    matrix = probe.panel.coverage(rows, 9, 6)
+    np.testing.assert_array_equal(matrix, probe.panel.registered()["counts"])
+    assert np.flatnonzero(matrix == 0).tolist() == [29]
+
+
+def test_no_other_missing_or_redistributed_cell(monkeypatch):
+    rows = cohort()
+    a, b = (
+        np.where((rows[:, 0] == 0) & (rows[:, 2] == 0))[0][0],
+        np.where((rows[:, 0] == 7) & (rows[:, 2] == 4))[0][0],
+    )
+    rows[[a, b], 2] = rows[[b, a], 2]
+    monkeypatch.setattr(probe, "fit", lambda *args: pytest.fail("Fit with changed release counts"))
+    with pytest.raises(ValueError, match="coverage"):
+        probe.crossfit(np.ones((len(rows), 1)), rows)
+
+
+def test_training_class_missing_even_if_exact_matrix(monkeypatch):
+    rows = cohort()
+    keep = (rows[:, 0] == 0) | (rows[:, 2] != 1)
+    rules = probe.panel.registered()
+    for row in rules["counts"][1:]:
+        row[1] = 0
+    monkeypatch.setattr(probe.panel, "registered", lambda: rules)
+    with pytest.raises(ValueError, match="training"):
+        probe.crossfit(np.zeros((sum(keep), 2)), rows[keep])

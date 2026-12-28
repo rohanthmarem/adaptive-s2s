@@ -84,3 +84,13 @@ def test_gate_requires_effect_size_and_evidence_for_each_comparison():
         )
     with pytest.raises(ValueError):
         score.passes({})
+
+
+def test_report_complete_speakers_alongside_unchanged_overall():
+    x = np.arange(1, 10) / 10
+    check = score.sensitivity(x)
+    assert check["all_labels"]["n"] == 8 and check["dense"]["n"] == 7
+    assert check["all_labels"]["actor_macro_WA"] == pytest.approx(np.delete(x, 4).mean())
+    assert check["dense"]["actor_macro_WA"] == pytest.approx(np.delete(x, [4, 5]).mean())
+    with pytest.raises(ValueError):
+        score.sensitivity(x[1:])

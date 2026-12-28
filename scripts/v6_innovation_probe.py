@@ -48,13 +48,12 @@ def crossfit(features, rows, speakers=N, classes=K):
         or not np.array_equal(np.unique(rows[:, 2]), np.arange(classes))
     ):
         raise ValueError("Incomplete out-of-speaker cohort")
+    panel.coverage(rows, speakers, classes)
     x = np.asarray(features, dtype=np.float64)
     labels = np.eye(classes)[rows[:, 2]]
     logits = np.full((len(rows), classes), np.nan)
     for i in range(speakers):
         held = rows[:, 0] == i
-        if not np.all(labels[held].sum(0)) or not np.all(labels[~held].sum(0)):
-            raise ValueError("Empty speaker by delivery cell")
         logits[held] = fit(x, labels, held)
     if not np.isfinite(logits).all():
         raise ValueError("Incomplete predictions")

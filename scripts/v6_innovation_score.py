@@ -108,6 +108,17 @@ def passes(rows):
     )
 
 
+def sensitivity(values):
+    counts = np.asarray(panel.registered()["counts"])
+    if values.shape != (len(counts),) or not np.isfinite(values).all():
+        raise ValueError("Incomplete speaker diagnostics")
+    result = {}
+    for name, minimum in (("all_labels", 1), ("dense", 89)):
+        use = counts.min(1) >= minimum
+        result[name] = {"n": int(use.sum()), "actor_macro_WA": float(values[use].mean())}
+    return result
+
+
 def score():
     receipt = probe.sealed()
     rows = panel.checked()
@@ -143,6 +154,8 @@ def score():
         "arms": results,
         "primary": primary,
         "comparisons": comparisons,
+        "sensitivity": {arm: sensitivity(values) for arm, values in units.items()},
+        "coverage": digest(panel.COVERAGE),
         "passed": passes(comparisons),
     }
 

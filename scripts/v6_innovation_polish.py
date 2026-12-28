@@ -19,6 +19,7 @@ from scripts.v6_rav_ratings_data import committed
 
 RULES = job.PLAN.with_name("innovation_probe.json")
 PANEL = job.PLAN.with_name("innovation_polish.json")
+COVERAGE = job.PLAN.with_name("innovation_coverage.json")
 HOME = job.ROOT / "nemo"
 ORDER = HOME / "order.npz"
 FIELDS = ("file_id", "speaker_id", "normalized_text", "emotion", "audio")
@@ -106,6 +107,35 @@ def pair_count(rows):
     return count
 
 
+def registered():
+    record = committed(COVERAGE)
+    spec = job.design()["evaluation"]
+    if (
+        record["plan"] != digest(job.PLAN)
+        or record["probe"] != digest(RULES)
+        or record["training"] != digest(job.LOCK)
+        or record["columns"] != list(spec["labels"])
+        or record["corpus"] != spec["corpus"]
+        or record["revision"] != spec["revision"]
+    ):
+        raise ValueError("Polish coverage no longer matches the sealed experiment")
+    return record
+
+
+def coverage(rows, speakers, classes):
+    counts = np.zeros((speakers, classes), dtype=np.int64)
+    np.add.at(counts, (rows[:, 0], rows[:, 2]), 1)
+    spec = json.loads(job.PLAN.read_bytes())["evaluation"]
+    if (speakers, classes) == (spec["speakers"], len(spec["labels"])):
+        if counts.tolist() != registered()["counts"]:
+            raise ValueError("Different speaker by emotion coverage")
+    elif not counts.all():
+        raise ValueError("Incomplete speaker by emotion coverage")
+    if np.any(counts.sum(0) <= counts):
+        raise ValueError("A training fold lacks a delivery class")
+    return counts
+
+
 def collect(stream, spec):
     labels = list(spec["labels"])
     ids = set()
@@ -141,11 +171,14 @@ def collect(stream, spec):
     speaker = {a: i for i, a in enumerate(sorted(actors))}
     line = {t: i for i, t in enumerate(sorted(lines))}
     rows = np.asarray([(speaker[a], line[t], labels.index(y)) for _, a, t, y in keys], dtype="<i4")
-    numbers = np.zeros((len(actors), len(labels)), dtype=int)
-    np.add.at(numbers, (rows[:, 0], rows[:, 2]), 1)
-    pairs = pair_count(rows.tolist())
-    if not numbers.all() or not pairs:
-        raise ValueError("Incomplete speaker by emotion coverage")
+    numbers = coverage(rows, len(actors), len(labels))
+    paired = [pair_count(rows[rows[:, 0] == i].tolist()) for i in range(len(actors))]
+    if not all(paired):
+        raise ValueError("Missing paired readings")
+    if spec.get("corpus") is not None:
+        expected = registered()
+        if expected["texts"] != len(lines) or expected["pairs"] != paired:
+            raise ValueError("Polish sentence coverage changed")
     return (
         waves,
         rows,
@@ -156,7 +189,8 @@ def collect(stream, spec):
             "ticks": sum(len(x) // 1280 for x in waves),
             "distinct_texts": len(lines),
             "speakers": len(actors),
-            "pairs": pairs,
+            "pairs": sum(paired),
+            "pairs_by_speaker": paired,
             "by_speaker_label": numbers.tolist(),
             "codes": identity(rows.tolist()),
             "duplicate_pcm": 0,
@@ -169,6 +203,7 @@ def dependencies():
         "plan": digest(job.PLAN),
         "weights": digest(job.LOCK),
         "probe": digest(RULES),
+        "coverage": digest(COVERAGE),
         "loader": digest(Path(__file__)),
         "resampling": digest(Path(language.__file__)),
     }
