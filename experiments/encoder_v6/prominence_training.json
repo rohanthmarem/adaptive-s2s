@@ -1,0 +1,96 @@
+{
+  "id": "v6_prominence_readout_1",
+  "base": "experiments/encoder_v6/prominence_plan.json",
+  "regimes": [
+    "reader0",
+    "reader1",
+    "reader2",
+    "reader3",
+    "reader4",
+    "authors"
+  ],
+  "split": {
+    "strategy": "descending_turn_count_greedy_lowest_count_ties_by_index",
+    "reader_tie": "ascending_lexical",
+    "test": "i",
+    "valid": "(i+1)%5",
+    "train": "other_three",
+    "authors": "original_train_valid_test",
+    "fresh": false,
+    "reader_counts": "per_reader_number_of_utterances"
+  },
+  "arms": [
+    "clock",
+    "raw",
+    "guided_medium232_fused",
+    "joint_fused",
+    "continued_fused",
+    "wide_fused",
+    "wide_final",
+    "wide_now"
+  ],
+  "input": {
+    "clock": "no_acoustic_features",
+    "post_turn": true,
+    "reference_times": true,
+    "lexical_content": false,
+    "signal": [
+      "mean",
+      "sd",
+      "max",
+      "min",
+      "last_minus_first"
+    ],
+    "ticks": "zero_and_two_tick_lags",
+    "tap_projection": "seeded_fixed_gaussian_std_1_over_sqrt_input",
+    "projection_width": 96,
+    "projection_seed": 127931,
+    "zero_pad_ablations": true,
+    "normalization": "fit_population_train_words_sd_floor_1e-4_clip_5",
+    "wide_now": "drop_delayed_hidden_and_delayed_coverage",
+    "wide_final": "last_tap_both_lags",
+    "fused": "raw_and_both_lags_and_three_taps",
+    "raw": "signal_and_clock",
+    "predictions": "mean_probabilities_three_independent_seeds",
+    "clock_fields": [
+      "log_duration",
+      "log1p_gap_divided_by_0.02s",
+      "direct_coverage",
+      "delayed_coverage"
+    ],
+    "tap_projection_seed_scope": "one_matrix_per_model_width_reused_across_taps_folds_seeds"
+  },
+  "head": {
+    "hidden": 64,
+    "context_radius": 2,
+    "relative": "subtract_within_utterance_mean_after_projection",
+    "activation": "gelu",
+    "dropout": 0.25,
+    "optimizer": "AdamW",
+    "lr": 0.0015,
+    "epochs": 14,
+    "weight_decay": 0.01,
+    "batch_turns": 64,
+    "order": "shuffle_whole_turns_each_epoch",
+    "loss": "word_mean_fractional_listener_bce",
+    "dev": "highest_valid_pooled_word_pearson_earliest_tie",
+    "input_noise": 0,
+    "encoder": "individual_layer_means_768_or_less_to_96_separate_slots",
+    "context": "center_projection_plus_five_neighbor_projections_minus_within_turn_mean_zero_padding",
+    "gradient_clip_norm": 2
+  },
+  "control": {
+    "rotation": "last_word_to_first_same_utterance_before_model",
+    "retain": "all_4_clock_columns",
+    "paired_aggregation": "equal_reader_mean_pearson_same_ensemble",
+    "coverage": "include_all_words_including_zero_evidence_tails",
+    "reader_ci": "paired_ordered_gains_bootstrap_resampling_readers_with_replacement",
+    "report_single_seed": true,
+    "report_bce": true,
+    "report_by_listener_count": true,
+    "uses_spelling_as_feature": false
+  },
+  "status": "exploratory_due_to_prior_visibility_of_all_labels",
+  "base_sha": "ace0cb0a24527e3e1344547eaed362f00d417de9cdcc761c9ddc67ea02677137",
+  "cache_sha": "aca209332809e5fca3f90c41e0dbcaab8d89792c8bfe9ad4247cd3c8717e7ffc"
+}
