@@ -205,6 +205,17 @@ def batches(frames, size):
             yield items[start:start + size]
 
 
+def collision_audit(keys, frames):
+    lexical = defaultdict(list)
+    for (facts, user, history), frame in zip(keys, frames, strict=True):
+        words = tuple(sorted(normalize(history).split()))
+        tokens = tuple(sorted(frame.prompt[frame.start:frame.stop]))
+        lexical[facts, user, words].append(tokens)
+    matches = [v for v in lexical.values() if len(v) == 2]
+    return {"same_words": len(matches), "same_token_bag": sum(a == b for a, b in matches),
+            "same_words_more_than_two": sum(len(v) > 2 for v in lexical.values())}
+
+
 def encode(tokenizer, template, splits, plan):
     indexes, counts = public_audit(splits, plan)
     packet = {}
@@ -222,7 +233,7 @@ def encode(tokenizer, template, splits, plan):
             check(current.setdefault((facts, user), ids) == ids, "current_leak")
         packet[split] = (frames, [(indexes[split][key][-1], indexes[split][key][1]) for key in keys])
         report["tokens"][split] = {
-            "prefixes": len(prefixes), "foregrounds": len(current),
+            "prefixes": len(prefixes), "foregrounds": len(current), "collisions": collision_audit(keys, frames),
             "max_tokens": max(len(f.prompt) for f in frames),
             "max_history": max(f.stop - f.start for f in frames),
             "batches": sum(1 for _ in batches(frames, plan["runtime"]["batch"])),

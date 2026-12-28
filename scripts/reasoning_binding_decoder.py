@@ -22,6 +22,8 @@ def decide(lm, tokenizer, heads, temperatures, plan, template, *, facts, user, h
     import torch
     from scripts import reasoning_binding_model as model
 
+    wire.check(not lm.training and not heads.training, "model_mode")
+    wire.check(cue is None or type(cue) is int and cue in (-1, 1), "invalid_pace")
     words = (facts, user, history)
     wire.public_words(words)
     frame = wire.render(tokenizer, template, words)

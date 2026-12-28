@@ -37,6 +37,8 @@ def inversions(cells, counts):
             counts["fixed_cue_trials"] += 1
             counts["fixed_cue_unchanged"] += a[0][0] == b[0][0]
             counts["fixed_cue_both_correct"] += a[1] and b[1]
+            counts["fixed_cue_both_accepted"] += "abstain" not in (a[0][0], b[0][0])
+            counts["fixed_cue_both_reversed"] += a[0] == b[2] and b[0] == a[2]
         for rule in (0, 1):
             a, b = [cells[rule, variant, c] for c in (-1, 1)]
             counts["pace_trials"] += 1
@@ -106,6 +108,7 @@ def totals(groups, index, arm):
                 passed.add(group)
     n, wrong, accepted = counts["rows"], counts["wrong_accepted"], counts["accepted"]
     rates = dict(coverage=ratio(accepted, n), correct=ratio(counts["correct"], n),
+                 error_per_row=ratio(n - counts["correct"], n),
                  supported_coverage=ratio(accepted - counts["unsupported_accepted"], counts["supported"]),
                  error_per_accepted=ratio(wrong, accepted), accepted_error_per_row=ratio(wrong, n),
                  false_preference_override=ratio(counts["override_via_preference"], counts["overrides"]),
