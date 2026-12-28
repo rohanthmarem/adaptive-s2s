@@ -1,0 +1,101 @@
+{
+  "schema": "v6_decoder_scale_1",
+  "base": {
+    "reply_plan": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "reply_inputs": "36713dfc129695d9aeadee49f7260d3124debf79b4b7b278bcfd3773318560ce",
+    "reply_mechanism_predictions": "f1a6e6cb6a3fef07887293ac44c09640a6ef8f8bc557f6c3ed672e43749a446f",
+    "reply_test": "6a1ea8ae5f1abd0049312bcb64832b476345acf28306063469dec839c5f8b66a"
+  },
+  "backbone": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "model_files": {
+      "model.safetensors-00001-of-00004.safetensors": "db6f444b43d318c92f360a13a25561a6a65b10c0631b8ed305a426dbaa6c380e",
+      "model.safetensors-00002-of-00004.safetensors": "31c7d7e2dd5d207840b31cc59083c8f4c4718959149e0358c0364052bb9a0330",
+      "model.safetensors-00003-of-00004.safetensors": "7ec36ba3a4176a44c3c0876ad80c56a2f70c84bf008d82e9501df642f17dadec",
+      "model.safetensors-00004-of-00004.safetensors": "b62b0c4cd7e44edee103ee8f4fe225f246d5e768e07bfd5f25b63a8aa1fdd0c6"
+    },
+    "embedding_dimension": 4096,
+    "vocabulary": 248320,
+    "blocks": 32,
+    "weights": "nf4_double",
+    "compute": "bfloat16",
+    "device": "L4",
+    "attention": "sdpa",
+    "libraries": {
+      "transformers": "5.27.1",
+      "accelerate": "1.13.0",
+      "bitsandbytes": "0.49.2"
+    }
+  },
+  "encoding": {
+    "method": "exact_token_id_replay_0.8B_reply_inputs",
+    "require": "identical_tokenizer_json_and_every_used_id_same_piece_independent_of_chat_template",
+    "no_extra_inputs": "no_modified_prompts_no_bad_clip_exclusions_no_raw_audio_no_personal_recordings",
+    "tokenizer_templates": "compare_both_native_renderings_offline_and_report_differences_before_launch"
+  },
+  "training": {
+    "inherit": "reply_plan_unchanged_except_model_quantization_and_microbatch_one",
+    "micro_pairs": 1,
+    "vocab_chunk": 32,
+    "batch": 4,
+    "trainable": "one_projector_324_256_4096_per_arm_only",
+    "freeze": "encoder_and_entire_language_model",
+    "unit": "405_training_pairs_four_epochs_randomize_two_target_assignments_only_in_shuffled",
+    "seed": 25104,
+    "selection": [
+      "min_dev_mean_paired_objective_all_arms",
+      "first_epoch_on_tie"
+    ],
+    "stopping": "first_numeric_failure_preserve_receipts_no_seed_search"
+  },
+  "study": "language",
+  "arms": [
+    "paired",
+    "shuffled",
+    "timing"
+  ],
+  "controls": [
+    "text",
+    "constant",
+    "init"
+  ],
+  "outcomes": {
+    "panel": "same_110_test_clips_18_speakers_three_unseen_scripts_71_pairs_44_expressive_reused",
+    "primary": "both_targets_preferred_paired_minus_shuffled_at_9B",
+    "secondary": "9B_paired_minus_0.8B_paired_two_correct_and_free_overlaps",
+    "required": [
+      "primary_at_least_five_points",
+      "primary_lower_95_above_zero",
+      "timing_lower_95_above_zero",
+      "no_script_worse_than_shuffle",
+      "both_correct_and_free_generation_higher_than_0.8B"
+    ],
+    "comparison": [
+      "shuffled",
+      "timing",
+      "text",
+      "constant",
+      "init",
+      "paired_08"
+    ],
+    "unblinding": "lock_all_predictions_after_independent_validation_cost_recount_before_reply_join",
+    "uncertainty": "same_10000_actors_resamples_seed_2684_pointwise_percentile",
+    "followup": "separate_masked_review_of_generated_replies_required_for_quality"
+  },
+  "caveats": [
+    "architecture_and_parameter_count_and_precision_all_change",
+    "single_training_seed",
+    "test_reused",
+    "acted_English",
+    "no_human_reply_assessments",
+    "no_claim_of_live_or_default_readiness"
+  ],
+  "deadline_seconds": 10500,
+  "outputs": [
+    "decoder_scale_tokens",
+    "decoder_scale_predictions",
+    "decoder_scale_test"
+  ]
+}
