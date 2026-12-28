@@ -1,0 +1,103 @@
+{
+  "scope": "predeclared_innovation_secondary_listener_diagnostic_reused_labels",
+  "parent": {
+    "source": "listener_reference_plan.json",
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "reference": "listener_reference_test.json",
+    "precommitted": "new_heads_match_prior_relative_and_current_only_recipe_freeze_before_reused_held",
+    "primary": "wide_delta.self",
+    "controls": [
+      "guided_medium232.self",
+      "continued_delta.self",
+      "wide_level.self",
+      "wide.self",
+      "ordered.self",
+      "wide_delta.baseline",
+      "wide_delta.foreign",
+      "wide_delta.empty"
+    ],
+    "metric": "equal_corpus_soft_visible_CE",
+    "minimum_improvement_small": 0.02,
+    "lower_all_width_positive": true,
+    "exploratory": true
+  },
+  "files": {
+    "experiments/encoder_v6/innovation_plan.json": "28be6ba96c8745c24e5f352ddd65c5542e6e9054703c8a3edc86ec256bde7a4a",
+    "experiments/encoder_v6/innovation_inputs.json": "6d017f2d742dc6087398dc03261f8316d62e8d4ce0f2e8173c64bdd3fa84ecf5",
+    "scripts/v6_innovation_seal.py": "a4fa6fd0ea99bbba975d556949358058ef89b74c52cc24f9c4741bc383127e4e",
+    "src/adaptive_s2s/innovation.py": "438d00850681a40c331f8a9b9181f7bbcde90cb8069eb75d412119799cab9604",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "experiments/encoder_v6/listener_reference_plan.json": "0f39f67e0f6593e2487f5d03e598fabd625e9284a11df4e8c337be64e325df12",
+    "scripts/v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+    "scripts/v6_reference_fit.py": "44a0c4e06700b8d1e651d710f72953670f6da9e56293479a1d037cb5ea869160",
+    "scripts/v6_reference_score.py": "a2e5ab3f29a33b18e1bdf2dec17bdf7b76c3e4806c4eb5a7ca0e05f1d99a2923",
+    "experiments/encoder_v6/listener_reference_inputs.json": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+    "experiments/encoder_v6/listener_reference_dev.json": "360eb0d01aa2441f482cfa603c56a9bbacebd4fe8e3ad27fbab009953dcf09d7",
+    "experiments/encoder_v6/listener_reference_predictions.json": "d37c08659b8ea2cf129dfc3e894a9622a451e95fe791dc24ce32e8e6f812e49a",
+    "experiments/encoder_v6/listener_reference_test.json": "11df2c652b5ebc5ef4e4c3155430d89e8419dadae67c899ca21d41682fe342d8",
+    "scripts/v6_listener_score.py": "83ccebe3cc8911df2908e70e26c378cd832ff3c825ce895b5de01981daa14715",
+    "scripts/v6_innovation_bank.py": "92985888861744156308af7f5e3d80a0fbfcfa071983ef08e52124df951e04c1"
+  },
+  "after": "innovation_test.json",
+  "arms": [
+    "wide_delta",
+    "wide_level",
+    "continued_delta",
+    "continued_level"
+  ],
+  "stored_controls": [
+    "guided_medium232",
+    "wide",
+    "ordered"
+  ],
+  "inputs": "same_order_same_frozen_frames_recompute_anchor_require_exact_before_training_or_score",
+  "features": {
+    "channels": 640,
+    "anchor_channels": 320,
+    "width": 1280,
+    "operation": "mean_then_population_standard_deviation_no_padding",
+    "type": "float32"
+  },
+  "fit": "reuse_listener_reference_plan_and_training_code_unchanged_current_only_relative_3_starts_every_arm",
+  "replay": "identical_dev_selection_and_all_held_logits_per_seed_before_scoring",
+  "cases": [
+    "baseline",
+    "self",
+    "foreign",
+    "empty",
+    "repeated_current"
+  ],
+  "conditions": "simulated_speaker_reset_same_prior_cardinality_and_salts",
+  "aggregation": "mean_three_training_seeds_four_permutations_per_turn_and_equal_corpus",
+  "checks": {
+    "smaller": "guided_medium232.self",
+    "width_controls": [
+      "continued_delta.self",
+      "wide_level.self",
+      "wide.self",
+      "ordered.self"
+    ],
+    "minimum_ce_gain": 0.02,
+    "paired_upper_below_zero": true,
+    "confidence": 0.95,
+    "resample": "speakers_within_each_corpus_same_random_stream_as_prior",
+    "stress": [
+      "wide_delta.baseline",
+      "wide_delta.foreign",
+      "wide_delta.empty",
+      "wide_delta.repeated_current"
+    ],
+    "stress_promotion": false
+  },
+  "classification": "diagnostic_only",
+  "prohibited": [
+    "upload_audio_or_votes",
+    "selection_on_held",
+    "change_deployment",
+    "claim_of_real_caller_preferences"
+  ]
+}
