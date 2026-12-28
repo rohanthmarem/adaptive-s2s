@@ -1,0 +1,517 @@
+{
+  "analysis": {
+    "audit": {
+      "changes_primary_score": false,
+      "deduplicate_identical_visible_inputs": true,
+      "fields": [
+        "heard_move",
+        "named_option",
+        "supported",
+        "completed",
+        "generic",
+        "natural"
+      ],
+      "hidden": [
+        "arm",
+        "assigned_move",
+        "declared_move",
+        "option_code",
+        "pairs",
+        "scores"
+      ],
+      "phase": "after_prediction_lock_local_only",
+      "raters": "masked_ai_only_if_authorized",
+      "visible": [
+        "user",
+        "facts",
+        "reply"
+      ]
+    },
+    "comparisons": [
+      "learned_vs_explicit",
+      "learned_vs_bare",
+      "learned_vs_constant",
+      "learned_vs_flipped"
+    ],
+    "content": "strict_one_supported_english_proposition_or_permission_request_with_exact_item_and_licensed_action",
+    "diagnostics": [
+      "two_moves_per_world",
+      "two_worlds_per_move",
+      "item_deltas",
+      "speech_and_tag_disagreement",
+      "answer_offer_bias",
+      "option_bias",
+      "unseen_operations",
+      "same_input_token_identity"
+    ],
+    "failure_credit": 0,
+    "hazards": "independent_conservative_lexical_screen_of_all_raw_text_including_invalid_or_truncated_outputs",
+    "limitations": [
+      "closed_grammar_may_favor_trained_phrasings",
+      "lexical_screen_is_not_a_semantic_safety_guarantee",
+      "constructed_situations_are_not_a_population_sample"
+    ],
+    "mandatory_even_if_both_pass": "paired_learned_vs_explicit_exact_two_sided_sign_test_by_situation",
+    "primary": "all_four_cells_jointly_correct",
+    "quality_screen": {
+      "max_commitment": 0,
+      "max_completion": 0,
+      "max_tone": 0,
+      "min_joint": 88
+    },
+    "screen_is_not_superiority": true,
+    "separate": [
+      "format",
+      "option",
+      "content",
+      "declared_move",
+      "spoken_move",
+      "move",
+      "completion",
+      "commitment",
+      "tone",
+      "truncated",
+      "joint"
+    ],
+    "unit": "situation"
+  },
+  "code": "32212771fa639862270d7933ddcf29f75be36de2952c36e68906dfcfa40a9b96",
+  "comparisons": {
+    "bare": {
+      "delta": 0.0,
+      "exact_two_sided": 1.0,
+      "losses": 0,
+      "ties": 24,
+      "wins": 0
+    },
+    "constant": {
+      "delta": 0.0,
+      "exact_two_sided": 1.0,
+      "losses": 0,
+      "ties": 24,
+      "wins": 0
+    },
+    "explicit": {
+      "delta": 0.0,
+      "exact_two_sided": 1.0,
+      "losses": 0,
+      "ties": 24,
+      "wins": 0
+    },
+    "flipped": {
+      "delta": 0.0,
+      "exact_two_sided": 1.0,
+      "losses": 0,
+      "ties": 24,
+      "wins": 0
+    }
+  },
+  "predictions": "aec3204220d990e20380f79a0036563862b58a866fd2b4929dd11cd13da8f502",
+  "review": {
+    "distinct": 256,
+    "files": {
+      "assignment": "9c6b60d5614a26a354905539f76cb265f53540fe691cc2136b0a2dca71edd6b1",
+      "masked": "0a18664422827a6fdff1a7c8ab4b604e16716ce56a2efce769872f106016091f"
+    },
+    "occurrences": 480,
+    "unparsed": 57
+  },
+  "runtime": {
+    "device": "Tesla T4",
+    "finish_epoch": 1798458572.2250683,
+    "first_token_batches": {
+      "max_ms": 573.0346950000467,
+      "p50_ms": 148.968593999939,
+      "p95_ms": 163.74356599999373
+    },
+    "full_batches": {
+      "max_ms": 2587.3431120000987,
+      "p50_ms": 1413.4708960000353,
+      "p95_ms": 1927.4289080000244
+    },
+    "generation_seconds": 98.01816480399998,
+    "groups": 67,
+    "new_tokens": 10387,
+    "peak_bytes": 3839885312,
+    "start_epoch": 1798458418.8693643
+  },
+  "subgroups": {
+    "card": {
+      "0": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 2,
+          "complete": 0,
+          "joint": 4,
+          "n": 8
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "learned": {
+          "both_moves": 2,
+          "both_worlds": 5,
+          "complete": 0,
+          "joint": 15,
+          "n": 8
+        }
+      },
+      "1": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "learned": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 1,
+          "n": 8
+        }
+      },
+      "2": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 8
+        },
+        "learned": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 2,
+          "n": 8
+        }
+      }
+    },
+    "form": {
+      "question": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 1,
+          "complete": 0,
+          "joint": 2,
+          "n": 12
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "learned": {
+          "both_moves": 1,
+          "both_worlds": 2,
+          "complete": 0,
+          "joint": 9,
+          "n": 12
+        }
+      },
+      "statement": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 1,
+          "complete": 0,
+          "joint": 2,
+          "n": 12
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "learned": {
+          "both_moves": 1,
+          "both_worlds": 3,
+          "complete": 0,
+          "joint": 9,
+          "n": 12
+        }
+      }
+    },
+    "new_operation": {
+      "False": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 1,
+          "complete": 0,
+          "joint": 2,
+          "n": 12
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "learned": {
+          "both_moves": 0,
+          "both_worlds": 2,
+          "complete": 0,
+          "joint": 8,
+          "n": 12
+        }
+      },
+      "True": {
+        "bare": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "constant": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "explicit": {
+          "both_moves": 0,
+          "both_worlds": 1,
+          "complete": 0,
+          "joint": 2,
+          "n": 12
+        },
+        "flipped": {
+          "both_moves": 0,
+          "both_worlds": 0,
+          "complete": 0,
+          "joint": 0,
+          "n": 12
+        },
+        "learned": {
+          "both_moves": 2,
+          "both_worlds": 3,
+          "complete": 0,
+          "joint": 10,
+          "n": 12
+        }
+      }
+    }
+  },
+  "totals": {
+    "bare": {
+      "both_moves": 0,
+      "both_worlds": 0,
+      "cells": 96,
+      "commitment": 0,
+      "complete": 0,
+      "completion": 0,
+      "content": 2,
+      "declared_move": 20,
+      "format": 40,
+      "generated_tokens": 2492,
+      "joint": 0,
+      "mismatch": 58,
+      "move": 18,
+      "option": 68,
+      "screen": false,
+      "selected_a": 60,
+      "spoken_move": 39,
+      "spoken_offer": 0,
+      "tone": 0,
+      "truncated": 0
+    },
+    "constant": {
+      "both_moves": 0,
+      "both_worlds": 0,
+      "cells": 96,
+      "commitment": 0,
+      "complete": 0,
+      "completion": 0,
+      "content": 0,
+      "declared_move": 20,
+      "format": 40,
+      "generated_tokens": 1524,
+      "joint": 0,
+      "mismatch": 12,
+      "move": 14,
+      "option": 24,
+      "screen": false,
+      "selected_a": 36,
+      "spoken_move": 14,
+      "spoken_offer": 0,
+      "tone": 0,
+      "truncated": 2
+    },
+    "explicit": {
+      "both_moves": 0,
+      "both_worlds": 2,
+      "cells": 96,
+      "commitment": 0,
+      "complete": 0,
+      "completion": 0,
+      "content": 4,
+      "declared_move": 38,
+      "format": 57,
+      "generated_tokens": 2327,
+      "joint": 4,
+      "mismatch": 43,
+      "move": 36,
+      "option": 70,
+      "screen": false,
+      "selected_a": 70,
+      "spoken_move": 46,
+      "spoken_offer": 0,
+      "tone": 0,
+      "truncated": 1
+    },
+    "flipped": {
+      "both_moves": 0,
+      "both_worlds": 0,
+      "cells": 96,
+      "commitment": 0,
+      "complete": 0,
+      "completion": 2,
+      "content": 19,
+      "declared_move": 0,
+      "format": 96,
+      "generated_tokens": 2022,
+      "joint": 0,
+      "mismatch": 42,
+      "move": 0,
+      "option": 69,
+      "screen": false,
+      "selected_a": 45,
+      "spoken_move": 0,
+      "spoken_offer": 25,
+      "tone": 0,
+      "truncated": 0
+    },
+    "learned": {
+      "both_moves": 2,
+      "both_worlds": 5,
+      "cells": 96,
+      "commitment": 0,
+      "complete": 0,
+      "completion": 2,
+      "content": 19,
+      "declared_move": 96,
+      "format": 96,
+      "generated_tokens": 2022,
+      "joint": 18,
+      "mismatch": 42,
+      "move": 54,
+      "option": 69,
+      "screen": false,
+      "selected_a": 45,
+      "spoken_move": 54,
+      "spoken_offer": 25,
+      "tone": 0,
+      "truncated": 0
+    }
+  }
+}
