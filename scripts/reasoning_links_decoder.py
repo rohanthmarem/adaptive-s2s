@@ -30,7 +30,8 @@ def decide(lm, tokenizer, heads, temperatures, plan, template, *, facts, user, h
     feature = model.prefill(lm, [frame], plan["features"]["width"])[0]
     latest, sequence, lexical, middle = feature
     mask = torch.ones((1, len(sequence)), dtype=torch.bool, device=latest.device)
-    features = model.Features(sequence[None], mask, latest[None], lexical[None], middle[None])
+    dtype = next(lm.parameters()).dtype
+    features = model.Features(sequence[None], mask, latest[None], lexical[None], middle[None].to(dtype))
     features.validate()
     return Decision(*model.select_one(heads, features, temperatures, cue, plan["calibration"]))
 
