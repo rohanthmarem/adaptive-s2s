@@ -17,20 +17,21 @@ from pathlib import Path
 from decode_release_guard import competing
 from guard_spoken_reasoning import preflight
 from local_gpu import local_server
+from reasoning_direct_digest import verified_paths
 from reasoning_direct_fifo import FramedLink, frame
 from reasoning_direct_forward import AUDIT_SHA256, PREFIX, verified_suffix, verify_prefix
 from reasoning_direct_headroom import Headroom
 from reasoning_direct_native import BINARY_SHA, MIN_RESERVE, Monitor, execute_one, isolated, packet, stable
 from reasoning_direct_records import Journal, context, predictions
 from reasoning_direct_resume import AUTHORIZATION as PREVIOUS, projection
-from reasoning_direct_runtime import MIN_START_SECONDS, verified_paths
+from reasoning_direct_runtime import MIN_START_SECONDS
 from reasoning_direct_store import (
     ROOT, Study, committed, digest, file_hash, parse, read, require, save, timestamp,
 )
 
-AUTHORIZATION = "dev_framed_2240"
-START = datetime(2026, 12, 27, 22, 40, 0, tzinfo=UTC)
-END = datetime(2026, 12, 27, 22, 52, 25, tzinfo=UTC)
+AUTHORIZATION = "dev_framed_0028"
+START = datetime(2026, 12, 28, 0, 28, tzinfo=UTC)
+END = datetime(2026, 12, 28, 0, 42, tzinfo=UTC)
 RESULT = "e3e24ae8ca2e1d3a22e7fb02dcd76eddbaf16b475d9824175bcc186d343a07d3"
 TEARDOWN_S = 12
 
@@ -79,19 +80,22 @@ def registration(study):
     path = study.public(AUTHORIZATION)
     result = study.public("fifo_result")
     probe = study.public("fifo_probe")
+    design = study.public("dev_digest_design")
     audit = study.public(PREVIOUS + "_audit")
-    for target in (path, result, probe, audit, study.public("dev_runtime")):
+    for target in (path, result, probe, audit, design, study.public("dev_runtime")):
         committed(target)
     rules = read(path)
     require(rules["phase"] == "dev" and datetime.fromisoformat(rules["start_utc"]) == START
             and datetime.fromisoformat(rules["end_utc"]) == END and rules["indices"] == [2, 96]
             and rules["teardown_s"] == TEARDOWN_S and file_hash(audit) == rules["audit_sha256"] == AUDIT_SHA256
             and file_hash(result) == rules["result_sha256"] == RESULT
+            and file_hash(design) == rules["digest_design_sha256"]
             and file_hash(probe) == read(result)["registration_sha256"]
             and file_hash(study.public("dev_runtime")) == rules["runtime_sha256"] == read(audit)["runtime_sha256"],
             "Invalid framed development registration")
     sources = read(probe)["sources"]
     for name in ("scripts/reasoning_direct_fifo.py", "scripts/reasoning_direct_forward.py",
+                 "scripts/reasoning_direct_digest.py", "tests/test_reasoning_direct_digest.py",
                  "scripts/reasoning_direct_framed.py", "tests/test_reasoning_direct_framed.py"):
         source = ROOT / name
         committed(source)
