@@ -186,6 +186,13 @@ class LockTests(unittest.TestCase):
 
 
 class TransferTests(unittest.TestCase):
+    def test_indexed_replay_must_keep_both_prior_forecast_digests_and_manifest(self):
+        original = {"pair": {"continued": "a", "wide": "b"}, "manifest_sha256": "c"}
+        runner.same_forecasts(original | {"guard": {}}, original)
+        for changed in ({"pair": {"continued": "a", "wide": "z"}}, {"manifest_sha256": "d"}):
+            with self.assertRaisesRegex(ValueError, "Forecasts changed"):
+                runner.same_forecasts(original | changed, original)
+
     def test_voice_filter_matches_index_not_log_order(self):
         def row(t, status, medium):
             return {0: "7", 3: status, 25: medium, 47: str(t)}
@@ -199,6 +206,8 @@ class TransferTests(unittest.TestCase):
             row(0, "complete", "voice"),
         ]
         np.testing.assert_array_equal(voice_indices(meta, rows), [0, 3])
+        outside = row(4, "complete", "voice") | {0: "8"}
+        np.testing.assert_array_equal(voice_indices(meta, [outside, *rows]), [0, 3])
         for broken in (rows + rows[:1], rows + [row(5, "complete", "voice")]):
             with self.assertRaisesRegex(ValueError, "Incomplete voice join"):
                 voice_indices(meta, broken)

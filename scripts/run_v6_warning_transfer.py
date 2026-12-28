@@ -23,14 +23,23 @@ from scripts.v6_turn_warning import (
 )
 
 BASE = Path("experiments/encoder_v6")
-LOCK = BASE / "warning_transfer_lock.json"
+ORIGINAL = BASE / "warning_transfer_lock.json"
+ORIGINAL_SHA = "7a8996758881a2740a711e97025d6cc00c203296eee295df009135f1c668b9b1"
+LOCK = BASE / "warning_transfer_indexed_lock.json"
 OUT = BASE / "warning_transfer_results.json"
 FILES = [
+    ORIGINAL,
     BASE / "warning_transfer_plan.json",
     Path("scripts/v6_warning_transfer.py"),
     Path("scripts/run_v6_warning_transfer.py"),
     Path("tests/test_v6_warning_transfer.py"),
 ]
+
+
+def same_forecasts(result, original):
+    keys = ("pair", "manifest_sha256")
+    if any(result[key] != original[key] for key in keys):
+        raise ValueError("Forecasts changed after restricting to indexed calls")
 
 
 def provenance():
@@ -102,7 +111,11 @@ def guarded(args):
             stdout=stream,
             stdin=subprocess.DEVNULL,
             env=environment()
-            | {"WARNING_PARENT": str(os.getpid()), "CUDA_VISIBLE_DEVICES": ""},
+            | {
+                "WARNING_PARENT": str(os.getpid()),
+                "CUDA_VISIBLE_DEVICES": "",
+                "PYTHONPATH": str(ROOT) + os.pathsep + os.environ.get("PYTHONPATH", str(ROOT / "src")),
+            },
         )
         try:
             while job.poll() is None:
@@ -162,7 +175,14 @@ def main(args):
     if stage in ("lock", "study") and output.exists():
         raise SystemExit("Write-once artifact already exists")
     os.setpriority(os.PRIO_PROCESS, 0, 19)
+    if stage != "test":
+        if hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() != ORIGINAL_SHA:
+            raise ValueError("Original forecast lock changed")
+        if stage != "lock":
+            same_forecasts(json.loads(LOCK.read_bytes()), json.loads(ORIGINAL.read_bytes()))
     result, guard = guarded(args)
+    if stage == "lock":
+        same_forecasts(result, json.loads(ORIGINAL.read_bytes()))
     if stage == "test":
         print(json.dumps(result))
     elif stage == "verify":

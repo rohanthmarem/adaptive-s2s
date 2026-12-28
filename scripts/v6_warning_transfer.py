@@ -79,10 +79,11 @@ def forecasts(folder, manifest):
 
 
 def voice_indices(index, rows):
+    sessions = {entry["call"] for entry in index}
     voice = [
         (int(r[0]), int(r[47]))
         for r in rows
-        if r[3] in ("complete", "no match") and r[25] == "voice"
+        if int(r[0]) in sessions and r[3] in ("complete", "no match") and r[25] == "voice"
     ]
     lookup = {(m["call"], m["turn"]): i for i, m in enumerate(index)}
     require(
