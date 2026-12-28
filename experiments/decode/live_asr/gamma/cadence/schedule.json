@@ -1,0 +1,39 @@
+{
+  "synthetic": [
+    "2026-12-28T01:35:00+00:00",
+    "2026-12-28T01:36:00+00:00"
+  ],
+  "prepare": [
+    "2026-12-28T01:36:10+00:00",
+    "2026-12-28T01:38:10+00:00"
+  ],
+  "paired": [
+    "2026-12-28T01:38:30+00:00",
+    "2026-12-28T01:51:30+00:00"
+  ],
+  "approved_utc": [
+    "2026-12-28T01:35:00+00:00",
+    "2026-12-28T01:53:40+00:00"
+  ],
+  "base": "548396a",
+  "runner": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.cadence.run",
+  "steps": [
+    "register",
+    "prepare",
+    "paired"
+  ],
+  "freeze": "register_runs_synthetic_and_prior_before_allowing_preparation",
+  "scoring": {
+    "reference": "all_36_windows_pooled_utterance_edit_distance_reference_positions_via_decode_word_note_align",
+    "service": "32_ms_overruns_exclude_synchronous_endpoint_blocking_report_full_endpoint_blocking_and_backlog_separately",
+    "word_times": "actual_offset_in_real_recording_window_monotone_nonempty_and_bounded_per_endpoint",
+    "cpu": "exit_inclusive_children_user_plus_system_for_process_gate_and_process_time_ns_over_paced_spans_including_drain_for_work_gate",
+    "pause_opportunity": "executed_pause_updates_on_endpoint_turns_only_abandoned_updates_count_toward_total_work",
+    "identity": "all_optimal_edit_paths_for_reference_matches_80ms_both_edges_and_160ms_short_words",
+    "prior": "compare_previous_aggregates_at_original_precision_before_dataset_preparation",
+    "guard": "preflight_each_phase_preserve_every_attempt_no_retries",
+    "exposure": "hash_all_selected_mono_PCM_files_and_compare_previously_pinned_scenario_and_ami_source_reuse",
+    "sampling": "full_gap_context_under_512ms_margins_on_lexical_boundaries_sort_brief_regular_long_per_partition_minimize_prior_meeting_then_speaker_count_seeded_hash_no_replacement",
+    "outcome": "development_only_no_promotion"
+  }
+}
