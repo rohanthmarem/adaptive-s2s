@@ -1,4 +1,5 @@
-from collections import Counter
+from collections import Counter, defaultdict
+from statistics import fmean
 
 from scripts import policy_reply_lora_metrics as comparisons
 from scripts import policy_reply_scale as history
@@ -6,9 +7,113 @@ from scripts import policy_reply_scale_metrics as checks
 from scripts import policy_reply_score as frozen
 from scripts import policy_reply_small_metrics as previous
 from scripts.policy_reply_bound import ANALYSIS, ARMS
-from scripts.policy_reply_mask import PHASES, PLAN, fingerprint, require, validate_codes, validate_panel
+from scripts.policy_reply_mask import (
+    LABELS,
+    PHASES,
+    PLAN,
+    display_key,
+    fingerprint,
+    require,
+    screened,
+    validate_codes,
+    validate_panel,
+)
 
 SOURCES = ("original", "scale", "large", "small", "novel", "screened")
+CLIP_FIELDS = (
+    *previous.CLIP_FIELDS, "clean_action", "clean_question", "generic", "attuned",
+    "usable_attuned", "repeated_context_words", "usable_without_repeats",
+)
+PAIR_FIELDS = (
+    *previous.PAIR_FIELDS, "both_usable_distinct", "signed_both_substantive",
+    "both_usable_without_repeats", "signed_without_repeats",
+)
+FIELDS = previous.FIELDS | {"unique": CLIP_FIELDS, **dict.fromkeys(checks.PANELS, PAIR_FIELDS)}
+
+
+def clip_measures(clips, texts, grades, groups, recount):
+    clusters = defaultdict(list)
+    keys = []
+    for clip, text, row in zip(clips, texts, groups["unique"], strict=True):
+        clusters[row.script, frozen.words(text)].append(row.counts)
+        keys.append((*display_key(clip, text)[:2], comparisons.tokens(text)))
+    frequencies = Counter(keys)
+    require(len(clusters) == len(frequencies), "Context or normalization mismatch")
+    for clip, text, row, key, check in zip(
+        clips, texts, groups["unique"], keys, recount["unique"], strict=True,
+    ):
+        counts = row.counts
+        repeated = len(clusters[row.script, frozen.words(text)]) > 1
+        counts.update(
+            clean_action=counts["substantive"] and counts["useful_move"],
+            clean_question=counts["substantive"] and counts["focused_question"],
+            usable_attuned=counts["usable"] and counts["attuned"],
+            repeated_context_words=repeated,
+            usable_without_repeats=counts["usable"] and not repeated,
+        )
+        code, fits = ("N?", "?????") if screened(text) else grades[display_key(clip, text)]
+        fit = fits[LABELS.index(clip["delivery"])]
+        check.update(
+            clean_action=code == "U0" and not check["limited"],
+            clean_question=code == "Q0" and not check["limited"],
+            generic=code[0] == "G",
+            attuned=fit == "T",
+            usable_attuned=fit == "T" and check["substantive"],
+            repeated_context_words=frequencies[key] > 1,
+            usable_without_repeats=frequencies[key] == 1 and check["usable"],
+        )
+        require(
+            int(counts["clean_action"]) + int(counts["clean_question"]) == counts["substantive"],
+            "Clean actions and questions did not partition progress",
+        )
+    return {
+        "n": len(clusters),
+        "largest_cluster": max(map(len, clusters.values())),
+        **{
+            field: fmean(fmean(row[field] for row in cluster) for cluster in clusters.values())
+            for field in CLIP_FIELDS
+        },
+    }
+
+
+def pair_measures(panel, groups, recount):
+    for group, field in checks.PANELS.items():
+        for (i, j), row, check in zip(panel[field], groups[group], recount[group], strict=True):
+            left, right = (groups["unique"][idx].counts for idx in (i, j))
+            repeated = left["repeated_context_words"] or right["repeated_context_words"]
+            progress = left["substantive"] and right["substantive"]
+            case = row.counts
+            case.update(
+                both_usable_distinct=case["both_usable"] and not case["same_words"],
+                signed_both_substantive=case["signed"] if progress else 0,
+                both_usable_without_repeats=case["both_usable"] and not repeated,
+                signed_without_repeats=0 if repeated else case["signed"],
+            )
+            clips = [recount["unique"][idx] for idx in (i, j)]
+            unique = all(not clip["repeated_context_words"] for clip in clips)
+            check.update(
+                both_usable_distinct=not check["same_words"] and all(c["usable"] for c in clips),
+                signed_both_substantive=check["signed"] * all(c["substantive"] for c in clips),
+                both_usable_without_repeats=all(c["usable_without_repeats"] for c in clips),
+                signed_without_repeats=check["signed"] * unique,
+            )
+
+
+def measurements(panel, output, grades, training, train, spans, units):
+    rows, recount, totals, _ = previous.arm_rows(panel, output, grades, training, train, spans)
+    totals["equal_context_words"] = clip_measures(
+        panel["clips"], output["texts"], grades, rows, recount,
+    )
+    pair_measures(panel, rows, recount)
+    totals.update({name: frozen.totals(group) for name, group in rows.items()})
+    totals["by_delivery"] = frozen.by(rows["unique"], "delivery")
+    totals["strata"] = previous.stratified(rows, units)
+    verified = checks.verify_rows(recount, rows, totals)
+    require(
+        all(totals[name]["n"] == count for name, count in ANALYSIS["panels"].items()),
+        "Incomplete repeated-response analysis",
+    )
+    return rows, recount, totals, verified
 
 
 def exposure(panel, replies, carried, origins):
@@ -51,12 +156,44 @@ def overlap(left, right, panel):
         "same_words": sum(same),
     }
     for group, field in checks.PANELS.items():
-        result[group] = [
-            sum(2 - int(same[i]) - int(same[j]) == count for i, j in panel[field])
-            for count in range(3)
-        ]
-        require(sum(result[group]) == len(panel[field]), "Incomplete pair overlap")
+        changes = Counter(2 - int(same[i]) - int(same[j]) for i, j in panel[field])
+        result[group] = {
+            "same_words_both": changes[0],
+            "changed_words_one": changes[1],
+            "changed_words_both": changes[2],
+        }
+        require(sum(result[group].values()) == len(panel[field]), "Incomplete pair overlap")
     return result
+
+
+def reuse_breakdown(rows, keys, identities):
+    fields = ("substantive", "usable", "usable_attuned", "any_fact", "overread", "limited")
+    result = {}
+    for origin in ("prior", "screened", "novel"):
+        subset = [
+            row.counts for row, key in zip(rows, keys, strict=True)
+            if identities[key]["origin"] == origin
+        ]
+        result[origin] = {"n": len(subset), **{k: sum(d[k] for d in subset) for k in fields}}
+    require(
+        sum(item["n"] for item in result.values()) == len(rows)
+        and all(sum(item[k] for item in result.values()) == sum(r.counts[k] for r in rows)
+                for k in fields),
+        "Grade-source contributions changed",
+    )
+    return result
+
+
+def fidelity(panel, output, archived, current, earlier):
+    agreement = overlap(output, archived, panel)
+    protected = ("substantive", "usable", "any_fact", "overread", "unknown_content", "unknown_fit")
+    matched = 0
+    for i, (row, old) in enumerate(zip(current["unique"], earlier["unique"], strict=True)):
+        if all(output[k][i] == archived[k][i] for k in ("texts", "limited")):
+            require(all(row[k] == old[k] for k in protected), "Exact prior grade replay changed")
+            matched += 1
+    require(matched == agreement["exact_and_limit"], "Inconsistent exact replay count")
+    return agreement | {"identical_semantic_replays": matched}
 
 
 def contrasts(panel, replies, groups, independent, identities, cases, units, draws):
@@ -69,7 +206,7 @@ def contrasts(panel, replies, groups, independent, identities, cases, units, dra
                 group: comparisons.compare_rows(
                     left[group], right[group], a[group], b[group], keys, draws,
                 )
-                for group, keys in previous.FIELDS.items()
+                for group, keys in FIELDS.items()
             }
             for group in checks.PANELS:
                 matrix = previous.transitions(a[group], b[group])
@@ -120,10 +257,10 @@ def score(evidence, fresh):
     spans = {span for row in train for span in frozen.runs(row)}
     groups, independent, summaries, verified = {}, {}, {}, {}
     for arm in ARMS:
-        rows, recount, totals, confirmed = previous.arm_rows(
-            panel, replies[arm], grades, training, train, spans,
+        rows, recount, totals, confirmed = measurements(
+            panel, replies[arm], grades, training, train, spans, units,
         )
-        totals["strata"] = previous.stratified(rows, units)
+        totals["by_exposure"] = reuse_breakdown(rows["unique"], cases[arm], identities)
         groups[arm], independent[arm] = rows, recount
         summaries[arm], verified[arm] = totals, confirmed
     effects = contrasts(
@@ -131,11 +268,11 @@ def score(evidence, fresh):
     )
     replay = {}
     for arm, before in ANALYSIS["replay"].items():
-        reference = evidence.reference[before]
+        reference = evidence.historical_outputs[before]
         original, repeated, _, _ = previous.arm_rows(
             panel, reference, evidence.past, training, train, spans,
         )
-        replay[arm] = overlap(replies[arm], reference, panel) | {
+        replay[arm] = fidelity(panel, replies[arm], reference, independent[arm], repeated) | {
             "vs_p18": {
                 group: comparisons.compare_rows(
                     groups[arm][group], original[group], independent[arm][group], repeated[group],

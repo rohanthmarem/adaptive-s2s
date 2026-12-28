@@ -33,7 +33,7 @@ RELEASE = review.RULES["release"]
 @dataclass(frozen=True)
 class Evidence:
     data: dict
-    reference: dict
+    historical_outputs: dict
     past: dict
     origins: dict
     locks: dict
