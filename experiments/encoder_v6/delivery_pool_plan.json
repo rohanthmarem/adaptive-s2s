@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "design": "delivery_plan.json",
+  "comparison": "exploratory_same_synthetic_Ryan_pairs_reused_after_delivery_test",
+  "prior": "3f155f1",
+  "data": "unchanged_locked_frames_1125_training_pairs_230_development_pairs_220_test_pairs_from_22_families",
+  "frozen": [
+    "encoder_weights",
+    "speech_codebook",
+    "language_model",
+    "prompt",
+    "stop_ids",
+    "score_function",
+    "training_data",
+    "voice",
+    "held_references",
+    "development_selection"
+  ],
+  "sources": [
+    "listener_fixed",
+    "mixed.matched.32677",
+    "mixed.grown.32677",
+    "continued.all.32677",
+    "wide.all.32677"
+  ],
+  "focus": "wide.all.32677",
+  "models": [
+    "pooled",
+    "label_head",
+    "reassigned"
+  ],
+  "pooled": "existing_utterance_attention_weighted_hidden_mean_and_std_after_final_layernorm",
+  "label_head": "original_16_actor_and_calibrated_listener_logits_with_same_new_regularization_rule",
+  "reassigned": "numpy_default_rng_116091_permute_indices_within_lex_sorted_unordered_train_tone_pairs_and_flip_first_floor_half",
+  "prior_controls": "hard_argmax_on_all_original_frozen_probe_posteriors_including_pitch_level_clock",
+  "random_seed": 116091,
+  "classifier": {
+    "name": "multinomial_logistic",
+    "training": "train_only_mean_and_scale_std_floor_1e-5",
+    "penalty": "0.5*l2*dimension*sum_squared_weights_with_unregularized_bias_after_column_standardization",
+    "l2": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1
+    ],
+    "temperatures": [
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2
+    ],
+    "select": "least_development_nll_then_smaller_penalty_then_lower_temperature",
+    "input": "frames_and_per_utterance_ticks_only",
+    "no_pair_access": true,
+    "solver": "same_probe_fit_L_BFGS_B"
+  },
+  "reply": "same_full_8_learned_embeddings_for_argmax_tone_from_requested_training_run",
+  "counterfactuals": "calculate_all_five_discrete_tone_conditions_for_every_fixed_script_separately_no_label_input",
+  "deduplication": "reuse_same_prompt_scoring_pair_and_discrete_condition_earliest_frozen_identical_request_including_interrupted_reservations_from_delivery_then_requested",
+  "checks": [
+    "frozen_hard_72M_identical",
+    "label_permutations_preserve_pair_assignments_up_to_swap",
+    "disjoint_families",
+    "same_scoring_ids_and_duplicate_members_strict_failure",
+    "posterior_rows_sum_one",
+    "failure_journal_no_retries"
+  ],
+  "stages": [
+    "development_vectors",
+    "chosen_heads",
+    "test_vectors_only_after_heads_commit",
+    "posterior_seal",
+    "five_way_cross_product_freeze",
+    "evaluation"
+  ],
+  "primary": {
+    "arm": "wide.all.32677.pooled",
+    "control": "wide.all.32677.original",
+    "metric": "both",
+    "min_gain": 0.05,
+    "interval_low": 0,
+    "denominator": 220,
+    "screen": [
+      "gain_at_least_five_points",
+      "lower_bound_positive",
+      "better_than_reassigned_and_pitch_level_clock_by_lower_bound",
+      "joint_reversal_count_not_increased",
+      "free_both_rechecked",
+      "no_release"
+    ],
+    "clusters": "family_id",
+    "seed": 221781,
+    "bootstrap": 10000
+  },
+  "secondary": [
+    "same_experiment_five_widths",
+    "both_references",
+    "both_recognition",
+    "free_both",
+    "free_reverse",
+    "family_balanced",
+    "by_tone",
+    "width_comparison_matched_training",
+    "different_wordings_out_of_training_same_test_as_original",
+    "original_hard_vs_new_normalization_at_16_logits"
+  ],
+  "deployment": false,
+  "batch": 12,
+  "head_replay_max_abs": 0.00001,
+  "design_sha256": "8f260a83e1ec3ac56a730fcd85d5fa15e4ea3a8c2dd6e3d5628c1e03bf7d9a7a",
+  "width_control": "continued.all.32677.pooled"
+}
