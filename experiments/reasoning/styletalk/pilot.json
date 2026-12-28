@@ -1,0 +1,159 @@
+{
+  "study": "styletalk_train_encoder_pilot",
+  "scope": "training_only",
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_pilot_stage.py --pin 87a269ef887bd7ab7492dccf8d42494e89ae61e7c9c4a27834dbf00a6294db42 --freeze 3d8db40abc4c2b4e73f2ce3a09b6937d00647d5c --status-utc 1798440787",
+  "guard": {
+    "end": "2026-12-28T06:53:29.332+00:00",
+    "freeze": "3d8db40abc4c2b4e73f2ce3a09b6937d00647d5c",
+    "growth_mib": 0,
+    "max_pressure": 1,
+    "min_gib": 10.899398803710938,
+    "new_swapouts": 0,
+    "ok": true,
+    "peak_mib": 1005.71875,
+    "pin": "87a269ef887bd7ab7492dccf8d42494e89ae61e7c9c4a27834dbf00a6294db42",
+    "samples": 384,
+    "seconds": 17.7227,
+    "start": "2026-12-28T06:53:11.609+00:00",
+    "tasks": {
+      "checks": {
+        "peak_mib": 51.140625,
+        "seconds": 5.064818207989447,
+        "sha256": "f9cec27618babb0d6f9a8e5c63756a03af4353e6288bca66edacd57e7c3ef5ad"
+      },
+      "small": {
+        "peak_mib": 463.671875,
+        "seconds": 6.139637042069808,
+        "sha256": "88690722207ac280528d1941e9f11ce94af6a6e9ec556fb109fb4aeb82ea4e05"
+      },
+      "wide": {
+        "peak_mib": 1005.71875,
+        "seconds": 6.518191167037003,
+        "sha256": "619523514718972efaf80460f432163ab069c8c2119aada4fcc6c7d8edf24242"
+      }
+    }
+  },
+  "work": "out/reasoning/styletalk/encoder_pilot/20261228T065311604566Z",
+  "artifact_sha256": {
+    "guard.json": "1ee4aa5218bc283b9638ba75631f52b5a9c7cd28c778f103083807109cfc42d6",
+    "checks.json": "f9cec27618babb0d6f9a8e5c63756a03af4353e6288bca66edacd57e7c3ef5ad",
+    "small.json": "88690722207ac280528d1941e9f11ce94af6a6e9ec556fb109fb4aeb82ea4e05",
+    "wide.json": "619523514718972efaf80460f432163ab069c8c2119aada4fcc6c7d8edf24242"
+  },
+  "checks_passed": 3,
+  "status": {
+    "command": "colab-pool status",
+    "epoch": 1798440787,
+    "accounts": [
+      "BUSY",
+      "BUSY"
+    ],
+    "allocation": false
+  },
+  "arms": {
+    "small": {
+      "arm": "small",
+      "clips": 32,
+      "discarded_samples": 20480,
+      "front_ms_batch4": {
+        "count": 8,
+        "median": 7.033000001683831,
+        "p95": 252.2674580104649,
+        "total": 304.11766504403204
+      },
+      "keys": "b7bb542e8ebd8f292db4377fd1cf8e306120206b4e769e3d05a9ece0c8818239",
+      "largest_tail": 1216,
+      "load_ms": 37.26174996700138,
+      "model_pool_ms_batch4": {
+        "count": 8,
+        "median": 7.335833972319961,
+        "p95": 11.276917066425085,
+        "total": 64.45254292339087
+      },
+      "numpy": "2.5.5",
+      "passes": true,
+      "pooled_errors": [
+        0.0,
+        3.21120023727417e-06,
+        0.0,
+        0.0
+      ],
+      "solo_front_model_pool_ms": {
+        "count": 4,
+        "median": 4.540750058367848,
+        "p95": 6.90145802218467,
+        "total": 20.29841602779925
+      },
+      "state_errors": [
+        0.0,
+        0.0001220703125,
+        0.0,
+        0.0
+      ],
+      "ticks": 1451,
+      "torch": "2.16.0"
+    },
+    "wide": {
+      "arm": "wide",
+      "clips": 32,
+      "discarded_samples": 20480,
+      "front_ms_batch4": {
+        "count": 8,
+        "median": 6.8584580440074205,
+        "p95": 241.4096250431612,
+        "total": 292.3004571348429
+      },
+      "keys": "b7bb542e8ebd8f292db4377fd1cf8e306120206b4e769e3d05a9ece0c8818239",
+      "largest_tail": 1216,
+      "load_ms": 141.06458297464997,
+      "model_pool_ms_batch4": {
+        "count": 8,
+        "median": 33.19758304860443,
+        "p95": 53.9722079411149,
+        "total": 287.9525839816779
+      },
+      "numpy": "2.5.5",
+      "passes": true,
+      "pooled_errors": [
+        0.0,
+        3.55839729309082e-05,
+        0.0,
+        0.0
+      ],
+      "solo_front_model_pool_ms": {
+        "count": 4,
+        "median": 14.872708008624613,
+        "p95": 21.247333963401616,
+        "total": 63.652958953753114
+      },
+      "state_errors": [
+        0.0,
+        0.0009765625,
+        0.0,
+        0.0
+      ],
+      "ticks": 1451,
+      "torch": "2.16.0"
+    }
+  },
+  "matched": true,
+  "timing": {
+    "median": "lower order statistic",
+    "p95": "nearest rank, equal to max here",
+    "model_pool": "eight batches of four, excludes CPU feature preparation",
+    "frontend": "includes first lazy imports and handcrafted controls",
+    "solo": "four repeated waveforms, causal frontend through pooling without handcrafted controls",
+    "device": "local CPU serial",
+    "peak": "cumulative high water including supervisor"
+  },
+  "validations": [
+    "all 32 sources pinned and unique",
+    "four length ranks per arm rechecked independently after tail substitution",
+    "exact input frames",
+    "compact state count",
+    "max state error <=0.01",
+    "max pooled error <=0.001"
+  ],
+  "training_predictions": false,
+  "held_access": false
+}
