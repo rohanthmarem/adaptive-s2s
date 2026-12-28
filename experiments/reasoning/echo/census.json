@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "stage": "offline_metadata_only",
+  "owner": "hlt-cuhksz",
+  "authors": "Li Zhou, Lutong Yu, You Lyu, Yihang Lin, Zefeng Zhao, Junyi Ao, Yuhao Zhang, Benyou Wang and Haizhou Li",
+  "repo": "hlt-cuhksz/EchoMind",
+  "revision": "921075291e5cf4d4cab4d30180d7b1a5e673168d",
+  "dataset_card": "https://huggingface.co/datasets/hlt-cuhksz/EchoMind/blob/921075291e5cf4d4cab4d30180d7b1a5e673168d/README.md",
+  "license_id": "CC-BY-NC-SA-4.0",
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "license_limits": {
+    "use": "noncommercial",
+    "release": [
+      "independent code",
+      "source identities",
+      "aggregate counts"
+    ],
+    "data_release": false,
+    "distribution_of_adapted_material": "attribution, link, changes, ShareAlike, rights review"
+  },
+  "citation": "https://arxiv.org/html/2510.22758v2",
+  "code_reference": "https://github.com/hlt-cuhksz/EchoMind/blob/1fb145d0d69b327fb37b36aae35ca8163e440e04/src/eval-slm/eval_response_main.py",
+  "taxonomy_reference": "https://github.com/hlt-cuhksz/EchoMind/blob/1fb145d0d69b327fb37b36aae35ca8163e440e04/src/eval-slm/utils.py#L53-L75",
+  "protocol_git_blob": "f546b104d2327724dfe4f406700f96d4610a7893",
+  "acquisition_pin": "152a685f59e8614b44039cc5e0c3f479d58cd294",
+  "receipt_git_blob": "392f730e53885d666836f9506a510b32d3aeacd5",
+  "output": "aggregate_only",
+  "tests": 39,
+  "registered_utc": "2026-12-28T11:57:36Z",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T12:35:40Z",
+      "2026-12-28T12:37:30Z"
+    ],
+    "minimum_gib": {
+      "launch": 9,
+      "live": 9
+    },
+    "pressure": 1,
+    "combined_mib": 250,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "stable_seconds": 5,
+    "wall_seconds": 60,
+    "threads": 1
+  },
+  "expected": {
+    "human": 491,
+    "synthesis": 1137
+  },
+  "published": {
+    "human": {
+      "inputs": 1453,
+      "emotion": 120
+    },
+    "synthesis": {
+      "inputs": 3356,
+      "emotion": 298
+    }
+  },
+  "inputs": {
+    "scope": "offline only after read-only status and synthetic tests",
+    "identity_chain": [
+      "original guard",
+      "listing recovery guard",
+      "two Git blobs and SHA256 from acquisition receipt",
+      "two inventory SHA256 from acquisition receipt",
+      "recomputed schema and populations"
+    ],
+    "access": [
+      "cached script indexes",
+      "cached directory listings",
+      "aggregate guards"
+    ],
+    "excluded": [
+      "audio",
+      "model inputs",
+      "training",
+      "GPU",
+      "external services for data",
+      "MCQ",
+      "releases of individual fields, paths, text, labels, identities or item hashes"
+    ]
+  },
+  "controls": {
+    "split": "all_human_and_transitive_matches_protected",
+    "allow_training": "only_synthesis_groups_not_touching_human",
+    "keys": [
+      "case_id",
+      "nfc_casefold_words",
+      "number_scrubbed",
+      "near_copy",
+      "path"
+    ],
+    "speakers": "must_be_verified_same_reader_before_any_causal_claim",
+    "request_fields": [
+      "opaque_index",
+      "transcript",
+      "mono_pcm"
+    ],
+    "offlimits": [
+      "identifier",
+      "path",
+      "label",
+      "spoken_info",
+      "topic",
+      "role",
+      "reference",
+      "question",
+      "case_id",
+      "voice_id",
+      "emotion",
+      "enhanced_prompt"
+    ],
+    "permitted_now": [],
+    "request_fields_scope": "possible future inference only",
+    "primary": "human matched language and reader, target emotion versus neutral, separately versus a distinct alternative",
+    "report": [
+      "source population",
+      "absent roles",
+      "role collisions",
+      "per-take cue availability",
+      "metadata script identity",
+      "independent transcript evidence",
+      "named reader evidence",
+      "unresolved role mapping",
+      "unique file hashes",
+      "transitive exclusions",
+      "eligible synthesis families",
+      "eligibility shortfall"
+    ],
+    "quarantine": [
+      "unknown or conflicting case links",
+      "missing or conflicting transcripts",
+      "duplicate inputs",
+      "ambiguous role labels",
+      "recurring scenario or character identifiers",
+      "any component containing human material"
+    ],
+    "evidence": [
+      "same declared script does not establish waveform content",
+      "gender does not identify an actor",
+      "metadata identity does not establish actual speech delivery",
+      "reference replies are generated",
+      "every linked task stays with the script"
+    ],
+    "later_offline": "separate prespecified redacted pass after schema and authorization",
+    "scope": "No training, assignments, model-facing requests, causality or actor-qualified comparison in this pass."
+  },
+  "role_evidence": {
+    "arms": [
+      "target_neutral",
+      "target_alternative",
+      "triple"
+    ],
+    "units": [
+      "all scripts",
+      "target emotion pattern subset",
+      "unique groups"
+    ],
+    "published_evaluator": "strict path relative to source audio directory from role-specific input field",
+    "listing": "Every positive-size listed role counts as a slot. Distinct paths and content IDs are separate counts. Report absent, malformed, unlisted and zero bytes.",
+    "object": "LFS SHA256 or Git blob. Count distinct within script. Require single global input use and no listed response collision for candidate status.",
+    "script_candidate": "All required objects pass, named case, nonempty shared speak_A, target annotation, no contradictory per-role transcript. Does not verify audio.",
+    "requested_tone": "Published toned expressive voice suffix in spoken_info. Validate against study counts and retain mismatch if any. Request text is never evidence of delivery.",
+    "alternative": "Distinct requests are lexical. The stricter tone count requires a single explicit family marker in each request, matching target annotation and a different alternative marker. Neutral is a role name only.",
+    "references": "An auditable bundle has five distinct normalized nonempty strings per role and no identical normalized replies across requested roles. Scalar or malformed shapes are unresolved. No correctness or behavioral claim.",
+    "reader": "Only role-local speaker_id, reader_id, actor_id, voice_id, talker_id, performer_id or role-prefixed variants count as declared IDs. Root fields, character roles, filenames and gender cannot identify a common reader. Keys suggesting other identities are tallied without exposing them. IDs are case-sensitive. Positive integer and text IDs remain distinct. Numeric metadata alone cannot establish a reader.",
+    "verification": "No physical reader roster, waveform or independent transcript available in this pass. Verified counts are zero by design. Actual number of valid deliveries is unknown. No speaker holdout is established.",
+    "explicit_transcripts": "Every supplied nonempty normalized role transcript must agree with the script, including aliases."
+  },
+  "exclusion": {
+    "order": "join all rows and sources before filters. Report cumulative components and nonexclusive direct overlaps.",
+    "script_or_input": [
+      "case ID",
+      "NFC casefold words with apostrophes removed",
+      "digit and spelled number masking, including ordinals",
+      "masked word edit distance <= max(1, floor(longer / 5)) with longer >= 3",
+      "normalized relative input path",
+      "content identifier"
+    ],
+    "scenario_or_role_pair": [
+      "scenario, scene, conversation ID or explicit context",
+      "same unordered pair of normalized character fields"
+    ],
+    "any_recurring_role": [
+      "single exact normalized character field regardless of side, including potentially generic roles"
+    ],
+    "response_isolated": [
+      "any shared normalized full response text, including matches to scripts",
+      "quarantine unresolved reference shapes in connected components"
+    ],
+    "topic_sensitivity": "also exclude shared topic as a separate extreme upper bound on linkage",
+    "all_levels": "protect every component touching a human row. Also quarantine any component with missing case, script or character fields, conflicting case transcripts or repeated within-source case IDs.",
+    "upper_bound": "All unlinked counts are exploratory upper bounds. No proof of semantic independence or assignment to training. Lexical overlap can miss paraphrases, broad terms may overmerge."
+  },
+  "source_git_blobs": {
+    "scripts/reasoning_echo.py": "b1c1c4aef4a66b99509dab4d9b62ee79cb15aecd",
+    "scripts/reasoning_echo_guard.py": "921f7c538269135641f35ffd95f06e3b3b72c7c9",
+    "tests/test_reasoning_echo.py": "d9042fc441c5471e1f04d219c2ee909ade83f7c7",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "experiments/reasoning/echo/protocol.json": "f546b104d2327724dfe4f406700f96d4610a7893",
+    "experiments/reasoning/echo/recovery.json": "152a685f59e8614b44039cc5e0c3f479d58cd294",
+    "experiments/reasoning/echo/acquisition.json": "392f730e53885d666836f9506a510b32d3aeacd5",
+    "scripts/reasoning_echo_census.py": "e53c09176b0c8236db01d16f5c6149c0da3f6186",
+    "scripts/reasoning_echo_offline.py": "e50e46bad14bd7b62cab298dd1938c2469b04e74",
+    "tests/test_reasoning_echo_census.py": "ea963c60ae3d552dac7cf5234b2cf1f071a71b99"
+  },
+  "tests_include": [
+    "full matrix edit distance vs bounded DP",
+    "all-pairs coverage vs candidate index",
+    "multihop before role exclusions",
+    "swapped and repeated characters",
+    "reused inputs or references",
+    "script, reader and cue conflicts",
+    "filenames, malformed references and count-only release",
+    "resource guard, digest chain, audit gate"
+  ],
+  "command_template": ".venv/bin/python -B -S scripts/reasoning_echo_offline.py --pin {census_git_blob} --freeze {commit}"
+}
