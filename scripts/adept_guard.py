@@ -117,10 +117,16 @@ class Monitor:
         value = max(stats.resident_bytes, stats.physical_bytes, stats.peak_physical_bytes)
         if pid != os.getpid():
             for child in children(pid):
-                try:
-                    sub = self.usage(child)
-                    value += max(sub.resident_bytes, sub.physical_bytes, sub.peak_physical_bytes)
-                except OSError:
+                for attempt in range(4):
+                    try:
+                        sub = self.usage(child)
+                        value += max(sub.resident_bytes, sub.physical_bytes, sub.peak_physical_bytes)
+                        break
+                    except OSError:
+                        if child not in children(pid):
+                            break
+                        time.sleep(0.002)
+                else:
                     require(child not in children(pid), "child_memory")
         return value
 
