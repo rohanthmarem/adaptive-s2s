@@ -47,9 +47,18 @@ class Speaker:
             count = min(len(output), turn.queued - turn.handed)
             if count < len(output) and not turn.final_packet and (turn.handed or count):
                 turn.stalls += 1
-            output[:] = turn.player.pull(len(output))
-            turn.handed += count
-            return count
+            try:
+                output[:] = turn.player.pull(len(output))
+            except BaseException as exc:
+                turn.allowed = False
+                turn.failed = True
+                failure = exc
+            else:
+                turn.handed += count
+                turn.completed = len(turn.player.played)
+                return count
+        turn.cancel()
+        raise failure
 
 
 class Turn:
@@ -64,11 +73,11 @@ class Turn:
         self.epoch = 0
         self.allowed = self.submitted = self.revoked = False
         self.done = self.failed = self.early = self.final_packet = False
-        self.queued = self.handed = self.stalls = self.sequence = 0
+        self.queued = self.handed = self.stalls = self.sequence = self.completed = 0
         self.first_ready_ns = self.final_ready_ns = None
 
     def _owned(self):
-        return self.speaker._turn is self and not self.revoked
+        return self.speaker._turn is self and not self.revoked and not self.failed
 
     def active(self, key):
         with self.speaker._output:
@@ -124,13 +133,13 @@ class Turn:
 
     def _retire(self, *, failed=False):
         with self.speaker._output:
-            if not self._owned():
+            if self.speaker._turn is not self or self.revoked:
                 return None
             self.revoked = True
             self.allowed = False
-            self.failed = failed
+            self.failed = self.failed or failed
             stop = self.submitted and not self.done and not failed
-            spoken = " ".join(text for text, _, _ in self.player.played if text)
+            spoken = " ".join(text for text, _, _ in self.player.played[:self.completed] if text)
             self.player.cut()
         if stop:
             self.speaker.voice.cancel()

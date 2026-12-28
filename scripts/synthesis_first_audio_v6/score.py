@@ -113,15 +113,18 @@ def audit(index):
     return comparisons
 
 
-def readout(rows, evidence):
+def verified_index(rows):
     reserved = list(schedule())
     if len(rows) != len(reserved) or any(any(row[k] != v for k, v in job.items())
                                          for job, row in zip(reserved, rows, strict=True)):
         raise ValueError("Missing, repeated or reordered reservation")
-    index = {(r["case"], r["repeat"], r["arm"]): r for r in rows}
+    return {(r["case"], r["repeat"], r["arm"]): r for r in rows}
+
+
+def readout(index, evidence, waves):
     summaries = {}
     for arm in PLAN["arms"]:
-        group = [r for r in rows if r["arm"] == arm]
+        group = [r for r in index.values() if r["arm"] == arm]
         baseline = "A" if arm in "AB" else "C"
         summaries[arm] = dict(
             n=len(group), early=sum(r["early"] for r in group),
@@ -135,21 +138,23 @@ def readout(rows, evidence):
                             for r in group),
         )
     contrasts = {k: contrast(index, *arms) for k, arms in PLAN["contrasts"].items() if isinstance(arms, list) and k != "interval"}
-    waves = audit(index)
-    events = [e for job in evidence for e in job["interruptions"]]
+    events = {(job["id"], e["mode"]): e["verified"] for job in evidence for e in job["interruptions"]}
+    blocks = {(arm, i) for i, arms in enumerate(PLAN["order"]["backend"]) for arm in arms}
+    probes = {(arm, mode) for mode in PLAN["cancellation"]["probes"] for arm in "AC"}
     backend = dict(
-        complete=len(evidence) == 8,
+        complete=len(evidence) == len(blocks) and {(job["id"], job["repeat"]) for job in evidence} == blocks,
         resolved=all(not job["fallback"] and job["backend"] == ("accelerate" if job["id"] == "A" else "fourier")
                      for job in evidence),
-        waves=all(w["pass"] for w in waves),
+        waves=[w["case"] for w in waves] == list(range(len(PLAN["fixtures"]))) and all(w["pass"] for w in waves),
         controls=all(not any(summaries[arm][k] for k in ("unexpected", "stalls", "unequal", "input_drift", "bad_order"))
                      for arm in "AC"),
-        first_cancel=sum(e["mode"] == "during_first" and e["verified"] for e in events) == 2,
+        first_cancel=all(events.get((arm, "during_first")) for arm in "AC"),
     )
     incremental = dict(
         controls=all(not any(summaries[arm][k] for k in ("unexpected", "stalls", "unequal", "input_drift", "bad_order"))
                      for arm in "BD"),
-        interruptions=len(events) == 6 and all(e["verified"] for e in events),
+        interruptions=(set(events) == probes and all(events.values())
+                       and sum(len(job["interruptions"]) for job in evidence) == len(probes)),
         multi_gain=contrasts["within_fourier"]["strata"]["multi"][PRIMARY]["difference_ms"]["mean"] <= -64,
     )
     backend_passed = all(backend.values()) and all(contrasts["backend_only"]["gates"].values())
@@ -170,7 +175,8 @@ def run():
         json.loads((OUTPUT / f"{repeat}-{arm}.json").read_bytes()) | dict(id=arm, repeat=repeat)
         for repeat, backends in enumerate(PLAN["order"]["backend"]) for arm in backends
     ]
-    report = readout(rows, evidence)
+    index = verified_index(rows)
+    report = readout(index, evidence, audit(index))
     write(RESULT, report | dict(lock=fingerprint(LOCK), rows=fingerprint(ROWS)))
     print(json.dumps(dict(
         arms=report["arms"], checks=report["checks"], backend=report["backend_passed"],
