@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "phase": "private_training_support_check",
+  "decision": "stop_unresolved_action_encoding",
+  "frozen_receipt": {
+    "archive": {
+      "bytes": 588614,
+      "sha256": "5e2b3879b9dc2349e20fcae3cc79b37e410f6a6f1acaa0325fee408be29fa016",
+      "status": 200
+    },
+    "column_count": 25,
+    "counts": {
+      "rows": 449,
+      "tcu": 1
+    },
+    "ended": "2026-12-28T20:46:15.740+00:00",
+    "failure": "ambiguous_action",
+    "freeze": "65e5960e068bd408fd6177a457004bd4f0180cfc",
+    "guard": {
+      "max_pressure": 1,
+      "min_free_inactive_gib": 10.654266357421875,
+      "nice": 15,
+      "peak_rss_mib": 36.84375,
+      "samples": 223,
+      "swap_growth_mib": 0,
+      "swapouts": 0
+    },
+    "header_sha256": "7d31f589e28ad04e714cf97925d3f9b298fce8bd968ececefef6e15d719cc0c4",
+    "md5_verified": true,
+    "ok": false,
+    "other_floor_like": 0,
+    "participant_columns": {
+      "backchannel": 4,
+      "fta": 4,
+      "parallel": 0,
+      "repair": 4,
+      "tcu": 4,
+      "words": 0
+    },
+    "passed": 11,
+    "protocol_sha256": "7e10ebe926c0620cfbc8e7b526cad7e5615e8d4154eaf8387f2e742e2feedbbe",
+    "separable_training_files": 12,
+    "stable_seconds": 10.001,
+    "stage": "census",
+    "started": "2026-12-28T20:46:04.634+00:00",
+    "study": "P27_GaMMA_backchannel_or_floor_bid",
+    "training_files_scanned": 0,
+    "training_headers": 1,
+    "unknown_columns": 7,
+    "wall_seconds": 11.111
+  },
+  "execution": {
+    "command": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_gamma.py --protocol 7e10ebe926c0620cfbc8e7b526cad7e5615e8d4154eaf8387f2e742e2feedbbe --freeze 65e5960e068bd408fd6177a457004bd4f0180cfc </dev/null",
+    "exit": 1,
+    "anonymous_archive_requests": 1,
+    "retries": 0,
+    "complete_files": 0,
+    "support_estimate": null,
+    "held_rows": 0,
+    "raw_archive_retained": false,
+    "raw_archive_on_disk": false,
+    "raw_annotations_opened": false,
+    "audio_requests": 0,
+    "ml": false,
+    "scope_of_tests": "stdlib_synthetic_only",
+    "agentkit_verify": "excluded_by_single_process_no_model_scope"
+  },
+  "trigger_any_of": [
+    "marked_fta_outside_exact_0_or_1",
+    "simultaneous_nonempty_fta_and_backchannel"
+  ],
+  "diagnostic_available": false,
+  "observations": [
+    "first_training_header_only",
+    "fta_columns_present",
+    "no_recognized_transcript_tiers",
+    "partial_rows_not_event_totals"
+  ],
+  "references": {
+    "taxonomy": "https://aclanthology.org/2025.sigdial-1.19.pdf#page=2",
+    "workflow": "https://aclanthology.org/2025.sigdial-1.19.pdf#page=3",
+    "annotation_record": "https://zenodo.org/records/18345979"
+  }
+}
