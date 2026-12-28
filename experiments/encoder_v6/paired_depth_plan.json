@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "name": "paired_depth",
+  "pins": {
+    "experiments/encoder_v6/listener_growth_plan.json": "cc7801ce51d1e3c370aa6f06f8a3ee2de9e364292d4ba7906904197c7bf4833e",
+    "experiments/encoder_v6/listener_growth_dev.json": "e92bc9682eff655a58f9e96cf0be5db976bb5b349154a7b2f7999887ea35bb5a",
+    "experiments/encoder_v6/listener_growth_predictions.json": "f02a67a9037c922cc4abe5ee6fdaa9cd61d93514b1521284ddfc30218a6d18a5",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0"
+  },
+  "basis": {
+    "source": "listener_growth_dev.mixed.grown",
+    "choice": "same_seed_epoch_by_lowest_aggregate_validation_loss",
+    "width": 640,
+    "heads": 8,
+    "layers": 9,
+    "expand": "insert_copy_after_every_layer_then_zero_depthwise_output_and_final_attention_and_feedforward_projections_with_bias",
+    "verify": "dropout_off_compare_hidden_and_all_logits_before_training",
+    "max_error": 0.00001,
+    "train_existing": true,
+    "adapters": false
+  },
+  "sets": {
+    "english": {
+      "train": 5778,
+      "dev": 1328,
+      "held": [
+        1476,
+        300
+      ],
+      "labels": "crema_fraction_rav_named_votes_conditional_uniform_if_missing",
+      "split": "existing_actor_disjoint"
+    },
+    "italian": {
+      "archive": "https://zenodo.org/records/12616095",
+      "train": 4366,
+      "dev": 1202,
+      "held": 1334,
+      "split": "publisher_disjoint",
+      "include": "mixed_only",
+      "labels": "all_5_categorical_votes",
+      "mapping": "neutral_probability_sum_neutral_calm",
+      "utterances_overlap": true
+    },
+    "scale": 31.75,
+    "exclude_test_from_training": true,
+    "export": [
+      "ticks",
+      "frames",
+      "classes",
+      "train",
+      "votes",
+      "y"
+    ],
+    "classes": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "calm",
+      "surprised"
+    ]
+  },
+  "train": {
+    "source": "development.npz",
+    "partition": "train",
+    "validation": "validation",
+    "seeds": [
+      32677,
+      51701,
+      92531
+    ],
+    "epochs": 5,
+    "batch_size": 48,
+    "sampling": "permute_train_within_speaker_sentence_pair_adjacent_and_mix_remaining_unpaired_unscored_rows_then_permute_pairs",
+    "corpus": "uniform_domain_mass",
+    "actor_target": "one_hot",
+    "listener_target": "empirical_development_votes",
+    "label_weights": [
+      0.2,
+      0.8
+    ],
+    "loss": "actor_and_listener_nll_under_observed_category_partition",
+    "groups": {
+      "all": [
+        "head",
+        "listener",
+        "pool",
+        "norm",
+        "layers",
+        "down",
+        "frame"
+      ]
+    },
+    "optimizer": "AdamW",
+    "head_rate": 0.000075,
+    "body_rate": 0.0000175,
+    "layer_decay": 0.85,
+    "weight_decay": 0.01,
+    "clip_norm": 1,
+    "precision": "float32",
+    "warmup_fraction": 0.08,
+    "final_rate_fraction": 0.08,
+    "anneal": "cosine",
+    "time_mask": {
+      "probability": 0.5,
+      "fill": "train_center",
+      "width_ticks": 3,
+      "max_fraction": 0.125
+    },
+    "dropout": 0.1,
+    "frame_alignment_italian": "causal42_int8_round_clip_127",
+    "epoch_reproducibility": "paired_shuffle_once_per_epoch_identical_order_and_time_masks_for_all_arms_each_seed_different_dropout_by_depth",
+    "decay_scope": "pairs_of_original_and_inserted_layers_keep_each_original_rate_constant"
+  },
+  "tuning": {
+    "candidate": "initial_and_each_complete_epoch",
+    "objective": "listener_equal_corpus_mean_cross_entropy",
+    "tie": "earliest_exact_minimum",
+    "parameters": "shared_nonnegative_head_coefficients_and_eight_logit_biases",
+    "optimizer": "L-BFGS-B",
+    "bounds": [
+      10,
+      4
+    ],
+    "bias_penalty": 0.001,
+    "english": "no_italian_validation",
+    "mixed": "shared_calibration_all_three_corpora",
+    "deploy_seed": 32677,
+    "collapse_after_calibration": true
+  },
+  "rank": {
+    "pairing": "same_dataset_and_actor_and_sentence",
+    "different_target_required": false,
+    "timing": "no_extra_rows",
+    "head": "listener",
+    "labels": "independent_pair_of_empirical_ratings_including_ties",
+    "loss": "E_i_j_softplus_minus_difference_in_log_p_i_minus_log_p_j_between_recordings",
+    "neutral": "sum_calm_and_neutral_before_ratio_in_italian",
+    "scale": 0.5,
+    "balancing": "matched_rows_equal_domain_adjusted_for_count_among_all_train_examples",
+    "singletons": "ce_only_preserve_every_sample"
+  },
+  "arms": {
+    "flat": [
+      "plain",
+      "paired"
+    ],
+    "deep": [
+      "plain",
+      "paired"
+    ]
+  },
+  "analysis": {
+    "regime": "exploratory_repeat_previous_speaker_holdouts",
+    "metric": "listener_ce",
+    "primary": [
+      "deep.paired",
+      "flat.paired"
+    ],
+    "reference": "mixed.grown",
+    "other": [
+      [
+        "deep.paired",
+        "deep.plain"
+      ],
+      [
+        "flat.paired",
+        "flat.plain"
+      ],
+      [
+        "deep.plain",
+        "flat.plain"
+      ],
+      [
+        "deep.paired",
+        "mixed.grown"
+      ],
+      [
+        "deep.paired",
+        "mixed.matched"
+      ],
+      [
+        "flat.paired",
+        "mixed.grown"
+      ],
+      [
+        "deep.plain",
+        "mixed.grown"
+      ],
+      [
+        "flat.plain",
+        "mixed.grown"
+      ]
+    ],
+    "pair_direction": "all_same_speaker_sentence_unordered_pairs_with_two_unique_different_plurality_votes_positive_sum_of_correct_minus_swapped_loglikelihood_no_tie_credit",
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "average": "metric_then_seed_then_domain",
+    "resampling": "speaker_within_domain_same_resample_for_each_arm_and_seed_preserve_all_recordings",
+    "bootstrap": 10000,
+    "seed": 120385,
+    "extra": "emodb_held_files_only",
+    "gate": {
+      "depth": -0.01,
+      "upper": 0,
+      "over_reference": -0.015,
+      "rank_pair_min_gain": 0.01,
+      "majority_floor_each_domain": -0.01
+    },
+    "defaults": false
+  },
+  "sources": [
+    "https://arxiv.org/abs/2401.02415",
+    "https://proceedings.mlr.press/v97/gong19a.html",
+    "https://www.isca-archive.org/interspeech_2019/jin19_interspeech.html"
+  ]
+}
