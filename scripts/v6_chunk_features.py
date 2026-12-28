@@ -25,7 +25,8 @@ DEV = "development"
 FIT = job.PLAN.with_name("chunk_listener_fit.json")
 PRED = job.PLAN.with_name("chunk_listener_predictions.json")
 OUT = job.PLAN.with_name("chunk_listener_test.json")
-ROOT = job.ROOT / "listener"
+ROOT = job.ROOT / "listener_slices"
+STEM_TICKS = 64
 BLOCK = 128
 BATCH = 8
 
@@ -87,6 +88,19 @@ def ordered(ticks, batch):
         start = stop
 
 
+def stem_features(stem, x):
+    limit = 1280 * (STEM_TICKS // len(x))
+    chunks = x.split(limit, dim=1)
+    output, state = stem.features(chunks[0])
+    if len(chunks) == 1:
+        return output
+    pieces = [output]
+    for chunk in chunks[1:]:
+        output, state = stem.features(chunk, state)
+        pieces.append(output)
+    return torch.cat(pieces, dim=1)
+
+
 @torch.inference_mode()
 def convolve(waves, ticks, stem, device, batch=BATCH):
     if len(waves) != len(ticks) or any(
@@ -97,7 +111,7 @@ def convolve(waves, ticks, stem, device, batch=BATCH):
     pieces = [None] * len(ticks)
     for ids in ordered(ticks, batch):
         x = pad_sequence([torch.from_numpy(waves[i]) for i in ids], batch_first=True).to(device)
-        features, _ = stem.features(x)
+        features = stem_features(stem, x)
         if features.shape != (len(ids), x.size(1) // 320, 512):
             raise ValueError("Speech stem frame count changed")
         arr = features.cpu().float().numpy()
@@ -262,6 +276,7 @@ def signature(split):
         "reference": sha(src.LOCK if split == DEV else src.inputs.LOCK),
         "selected": None if split == DEV else sha(FIT),
         "batch": BATCH,
+        "max_stem_ticks": STEM_TICKS,
         "block": BLOCK,
         "library": str(torch.__version__),
     }
@@ -448,7 +463,7 @@ def benchmark(branch, device):
         lengths = n.to(device) * 4
         pcm = x.to(device)
         raw = inputs.to(device)
-        stem = model.stem.features(pcm)[0].cpu()
+        stem = stem_features(model.stem, pcm).cpu()
         full = model.context(raw, lengths)[-1].cpu()
         independent = model.context(raw[1:2, :8])[-1].cpu()
         alone = model.context(raw[:1])[-1].cpu()

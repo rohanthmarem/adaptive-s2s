@@ -111,3 +111,26 @@ def test_interrupted_partition_fails_closed_if_metadata_or_data_changes(tmp_path
         bank.block(part, metadata, True)
     with pytest.raises(ValueError):
         bank.block(tmp_path / "other.npz", metadata, False)
+
+
+@pytest.mark.parametrize("counts", [[21, 22, 24, 20, 18, 17, 18, 25], [101], [2, 28, 32, 5]])
+def test_limit_stem_working_set_and_keep_preceding_audio_at_every_boundary(counts):
+    class Check:
+        def __init__(self):
+            self.sizes = []
+
+        def features(self, pcm, past=None):
+            self.sizes.append(pcm.numel() // 1280)
+            prefix = pcm.new_zeros(pcm.size(0), 80) if past is None else past
+            joined = torch.cat((prefix, pcm), dim=1)
+            out = joined[:, :-80:320] + pcm[:, ::320]
+            return out.unsqueeze(2).expand(-1, -1, 512), pcm[:, -80:].clone()
+
+    clock = Check()
+    ticks = np.asarray(counts)
+    rng = np.random.default_rng(59021)
+    waves = [rng.uniform(-1, 1, n * 1280).astype(np.float32) for n in counts]
+    expected = np.concatenate([np.pad(w, (80, 0))[:-80:320] + w[::320] for w in waves])
+    actual = bank.convolve(waves, ticks, clock, "cpu")
+    np.testing.assert_array_equal(actual[:, 0], expected.astype(np.float16))
+    assert max(clock.sizes) <= 64
