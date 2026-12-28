@@ -1,0 +1,255 @@
+{
+  "study": "P26_MultiCAT_observed_response_routing",
+  "phase": "train_only_feasibility",
+  "registered_utc": "2026-12-28T20:10:16Z",
+  "label_release": {
+    "name": "MultiCAT",
+    "version": "0.1.0",
+    "authors": [
+      "Adarsh Pyarelal",
+      "John Culnan",
+      "Ayesha Qamar",
+      "Meghavarshini Krishnaswamy",
+      "Yuwei Wang",
+      "Cheonkam Jeong",
+      "Chen Chen",
+      "Md Messal Monem Miah",
+      "Shahriar Hormozi",
+      "Jonathan Tong",
+      "Ruihong Huang"
+    ],
+    "date": "2025-02-07",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "doi": "https://doi.org/10.5281/zenodo.14834836",
+    "release": "https://zenodo.org/records/14834836/files/multicat.db.zip?download=1",
+    "md5": "e92f488e5302ee4fb10dda82c1d95189",
+    "zip_max_bytes": 3145728,
+    "db_max_bytes": 33554432,
+    "schema": "https://github.com/adarshp/MultiCAT/blob/main/datasette_interface/metadata.yml",
+    "derivative": "aggregate_training_counts"
+  },
+  "manifest": {
+    "name": "Artificial Social Intelligence for Successful Teams (ASIST) Study 3",
+    "doi": "https://doi.org/10.48349/ASU/QDQ4MH",
+    "version": "3.4",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "release": "https://dataverse.asu.edu/api/datasets/:persistentId/versions/3.4/files?persistentId=doi:10.48349/ASU/QDQ4MH",
+    "max_bytes": 10485760,
+    "join": [
+      "same_trial",
+      "same_team",
+      "same_participant",
+      "one_unrestricted_WAV_per_member",
+      "nonempty_file_and_checksum",
+      "three_distinct_members_and_digests",
+      "no_duplicate_track_in_train"
+    ],
+    "censored": [
+      "unverified_or_ambiguous_track",
+      "missing_transcript_or_time",
+      "invalid_link_or_initiator",
+      "role_unverified",
+      "inaudible_source",
+      "missing_responder",
+      "unverified_clock_or_isolation"
+    ]
+  },
+  "split": {
+    "reference": "https://aclanthology.org/2025.findings-naacl.61.pdf",
+    "tables": [
+      18,
+      27
+    ],
+    "train_trial_team": {
+      "T000603": "TM000202",
+      "T000604": "TM000202",
+      "T000611": "TM000206",
+      "T000612": "TM000206",
+      "T000620": "TM000210",
+      "T000622": "TM000211",
+      "T000623": "TM000212",
+      "T000624": "TM000212",
+      "T000627": "TM000214",
+      "T000628": "TM000214",
+      "T000631": "TM000216",
+      "T000632": "TM000216",
+      "T000635": "TM000218",
+      "T000636": "TM000218",
+      "T000637": "TM000219",
+      "T000638": "TM000219",
+      "T000703": "TM000252",
+      "T000704": "TM000252",
+      "T000713": "TM000257",
+      "T000714": "TM000257",
+      "T000715": "TM000258",
+      "T000716": "TM000258",
+      "T000719": "TM000260",
+      "T000720": "TM000260",
+      "T000723": "TM000262",
+      "T000724": "TM000262",
+      "T000729": "TM000265",
+      "T000730": "TM000265"
+    },
+    "published_trial_counts": [
+      28,
+      5,
+      12
+    ],
+    "published_team_counts": [
+      15,
+      3,
+      6
+    ],
+    "authorized_partitions": [
+      "train"
+    ],
+    "future_identity_gate": [
+      "team_participant_connected_components_disjoint",
+      "no_shared_PCM"
+    ]
+  },
+  "outcome": {
+    "source": "incoming_utterance_end",
+    "target": "annotated_response_onset_per_teammate",
+    "horizon_ms": 1500,
+    "interval": "(0,1500]",
+    "groups": [
+      "trial",
+      "AP_number"
+    ],
+    "direction": "a_to_b",
+    "start": "first_b_per_respondent",
+    "continuation": "last_a_per_unique_initiator",
+    "distinct_edge": [
+      "trial",
+      "AP_number",
+      "respondent"
+    ],
+    "statuses": [
+      "neither",
+      "one",
+      "both",
+      "already_started",
+      "late",
+      "unknown"
+    ],
+    "source_ambiguity": "exclude_multipart_initiator_conflicts_and_incomplete_chains",
+    "syntax": "number_a_or_b_optional_dash_speaker_then_pluses_dot_or_pipe_separators",
+    "time": "ISO8601_or_epoch_seconds_or_epoch_milliseconds",
+    "future_ap_in_model": false,
+    "alignment_p95_max_ms": 80,
+    "usable_fraction_min": 0.9
+  },
+  "pairing": {
+    "source_text": "nonblank_corrected_else_ASR",
+    "normalization": [
+      "casefold",
+      "collapse_whitespace",
+      "rstrip_terminal_punctuation_only"
+    ],
+    "punctuation": ".!?,:;…",
+    "same": [
+      "trial",
+      "source_actor",
+      "two_teammate_identities",
+      "role",
+      "normalized_phrase"
+    ],
+    "unique_responder": "opposite_single_timely_respondents_without_overlap",
+    "matching": "within_group_chronological_first_unmatched_other_responder",
+    "reuse": false,
+    "upper_bounds": [
+      "all_same_actor_trial_text_floor_half",
+      "same_plus_any_possible_AP_initiation",
+      "same_plus_possible_timed_respondent_sets_with_malformed_labels_or_clock_as_wildcards"
+    ],
+    "upper_relaxations": [
+      "assume_roles_match",
+      "all_tracks_usable",
+      "all_unverified_nonblank_AP_fragments_may_be_both_parts",
+      "ignore_nonunique_or_simultaneous_responses",
+      "ignore_continuation_constraints"
+    ],
+    "role_and_acoustic_quality_unmeasured": "nominal_counts_only"
+  },
+  "minima": {
+    "columns": [
+      "teams",
+      "source_actors",
+      "timely_edges",
+      "nonreused_pairs",
+      "distinct_paired_phrases"
+    ],
+    "train": [
+      12,
+      30,
+      800,
+      100,
+      15
+    ],
+    "dev": [
+      3,
+      6,
+      150,
+      15,
+      5
+    ],
+    "test": [
+      6,
+      12,
+      400,
+      60,
+      10
+    ],
+    "held_max_phrase_or_team_weight": 0.25,
+    "if_train_ceiling_below_minimum": "stop_without_audio_or_tuning"
+  },
+  "frozen_future_comparison": {
+    "eligibility": "requires_separate_clearance",
+    "input": [
+      "streaming_text",
+      "six_previous_completed_turns",
+      "candidate_role",
+      "last_active_actor",
+      "durations",
+      "gaps"
+    ],
+    "baseline": "shared_candidate_logistic_hazard",
+    "additional_voice": "rank16_state_interaction",
+    "causal_complete_tick_ms": 80,
+    "lookback_ms": 2000,
+    "encoders_millions": [
+      10,
+      72,
+      86
+    ],
+    "primary": "86M_vs_full_text_and_timing",
+    "controls": [
+      "current_text_only",
+      "history_only",
+      "voice_only",
+      "pitch_energy_duration",
+      "same_actor_same_words_shuffled_voice",
+      "displaced_history",
+      "teammate_slot_swap"
+    ],
+    "outcomes": [
+      "macro_team_Brier_reduction",
+      "both_correct_raw_and_phrase_balanced",
+      "coverage",
+      "observed_overlap_errors",
+      "response_lead_after_endpoint_ASR_head",
+      "per_team_changes",
+      "paired_team_sign_permutation"
+    ]
+  },
+  "limits": {
+    "cpu_threads": 1,
+    "peak_mib_exclusive": 180,
+    "launch_free_inactive_gib": 8,
+    "live_free_inactive_gib": 6,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "stop_before_utc": "2026-12-28T20:30:00Z"
+  }
+}
