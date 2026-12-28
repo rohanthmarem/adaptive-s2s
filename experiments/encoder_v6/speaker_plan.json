@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "comparison": "within_corpus_speaker_entropy_on_live_features",
+  "references": [
+    "https://www.isca-archive.org/interspeech_2026/choi26e_interspeech.pdf",
+    "https://arxiv.org/abs/2202.01252"
+  ],
+  "basis": "wide",
+  "training": "listener_growth_plan.json",
+  "control": "wide.shared.12",
+  "regimes": [
+    "speaker",
+    "permuted"
+  ],
+  "notes": "speaker_intervention_no_reverse_grad",
+  "probe": {
+    "representation": "attention_mean_and_standard_deviation",
+    "normalization": "layer_norm",
+    "hidden": 256,
+    "activation": "gelu",
+    "rate": 0.0005,
+    "decay": 0.01,
+    "optimizer": "AdamW",
+    "split": "corpus",
+    "target": "speaker_id_training_only",
+    "adversary": "cross_entropy_classification_on_detached_features_then_fixed_head_kl_to_uniform",
+    "weight": 0.1,
+    "max_norm": 1,
+    "seed": 46055,
+    "permute": "among_training_rows_of_the_same_corpus_preserving_id_frequencies",
+    "random_state_separate": true,
+    "classes": "dense_range_per_domain_in_training_appearance_order",
+    "style": "same_all_examples_batch_mask_missing_columns_before_loss",
+    "permute_seed": 6284,
+    "permute_by_seed": true,
+    "permute_each_epoch": false,
+    "scope": "training_speakers_only_throw_away_at_release",
+    "measure": [
+      "preupdate_cross_entropy",
+      "postupdate_kl",
+      "preupdate_top1"
+    ],
+    "width": "same_as_final_classification_head_input"
+  },
+  "report": [
+    "held_equal_corpus_listener_ce",
+    "majority",
+    "held_corpus_changes",
+    "within_corpus_speaker_matching_diagnostic",
+    "three_seeds"
+  ],
+  "gate": {
+    "primary": "equal_domain.listener_ce",
+    "observed_gain_gte": 0.015,
+    "upper_below": 0,
+    "comparators": [
+      "wide.shared.12",
+      "permuted"
+    ],
+    "measured_no_worse_than": "mixed.matched",
+    "largest_allowed_classification_drop": 0.02,
+    "majority_on": [
+      "cremad",
+      "ravdess"
+    ],
+    "strong_conclusion": false,
+    "exploratory_reused_holdout": true,
+    "majority_relative_to": "wide.shared.12"
+  },
+  "use_held_training_labels": false,
+  "deployed": false,
+  "base": {
+    "parent": "wide",
+    "exits": "shared",
+    "loss": [
+      0.25,
+      0.25,
+      0.5
+    ],
+    "seeds": [
+      32677,
+      51701,
+      92531
+    ],
+    "reference": "exits_wide_dev.json",
+    "order": "seed_then_regime",
+    "reference_initial_abs": 0.002,
+    "reference_initial_rtol": 0.0002,
+    "stage": "freeze_and_replay_all_dev_before_held",
+    "schedule": {
+      "source": "development.npz",
+      "partition": "train",
+      "validation": "validation",
+      "seeds": [
+        32677,
+        51701,
+        92531
+      ],
+      "epochs": 9,
+      "batch_size": 48,
+      "sampling": "permuted_without_replacement",
+      "corpus": "uniform_domain_mass",
+      "actor_target": "one_hot",
+      "listener_target": "empirical_development_votes",
+      "label_weights": [
+        0.2,
+        0.8
+      ],
+      "loss": "actor_and_listener_nll_under_observed_category_partition",
+      "groups": {
+        "all": [
+          "head",
+          "listener",
+          "pool",
+          "norm",
+          "layers",
+          "down",
+          "frame"
+        ]
+      },
+      "optimizer": "AdamW",
+      "head_rate": 0.00015,
+      "body_rate": 0.000035,
+      "layer_decay": 0.85,
+      "weight_decay": 0.01,
+      "clip_norm": 1,
+      "precision": "float32",
+      "warmup_fraction": 0.08,
+      "final_rate_fraction": 0.08,
+      "anneal": "cosine",
+      "time_mask": {
+        "probability": 0.5,
+        "fill": "train_center",
+        "width_ticks": 3,
+        "max_fraction": 0.125
+      },
+      "dropout": 0.1,
+      "frame_alignment_italian": "causal42_int8_round_clip_127",
+      "epoch_reproducibility": "same_train_permutation_and_masks_by_seed_and_regime_different_dropout_draws_by_width"
+    },
+    "balanced": "mass_per_corpus_same_in_primary_and_both_probe_terms"
+  },
+  "analysis": {
+    "seed": 426117,
+    "repeats": 5000,
+    "resample": "paired_speaker_stratified_by_corpus",
+    "primary": [
+      "speaker",
+      "wide.shared.12"
+    ],
+    "compare": [
+      [
+        "speaker",
+        "wide.shared.12"
+      ],
+      [
+        "speaker",
+        "permuted"
+      ],
+      [
+        "speaker",
+        "mixed.matched"
+      ],
+      [
+        "speaker",
+        "mixed.grown"
+      ],
+      [
+        "permuted",
+        "wide.shared.12"
+      ],
+      [
+        "speaker",
+        "continued.shared.12"
+      ]
+    ]
+  },
+  "verification": {
+    "vectors": "attentive_pool_dev_only",
+    "function": "cosine_nearest_neighbor_among_development_recordings_same_corpus_same_requested_label_and_different_prompt",
+    "choice": "sort_by_original_index_for_ties",
+    "actor_class": "requested_label",
+    "metrics": [
+      "top1",
+      "eligible",
+      "balanced_by_speaker"
+    ],
+    "eligibility": "at_least_1_same_speaker_and_1_other_speaker",
+    "caveat": "nearest_neighbor_is_a_diagnostic_not_privacy",
+    "never_send_dev_identities": true,
+    "seen": "validation_only"
+  },
+  "pins": {
+    "experiments/encoder_v6/listener_growth_plan.json": "cc7801ce51d1e3c370aa6f06f8a3ee2de9e364292d4ba7906904197c7bf4833e",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0",
+    "experiments/encoder_v6/listener_growth_dev.json": "e92bc9682eff655a58f9e96cf0be5db976bb5b349154a7b2f7999887ea35bb5a",
+    "experiments/encoder_v6/listener_growth_predictions.json": "f02a67a9037c922cc4abe5ee6fdaa9cd61d93514b1521284ddfc30218a6d18a5",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "experiments/encoder_v6/exits_plan.json": "f6f0350cfe2de013b0c722a73f5d42535d69a54d6146cb73f36b384cfba89479",
+    "experiments/encoder_v6/exits_continued_dev.json": "6c9c26dd6c0297e490ffa33e6b4c3ad4dd4c58b0c18f575cfb802ccf4a751911",
+    "experiments/encoder_v6/exits_wide_dev.json": "4c6d573f2cb5b70a486519c512ad59b4b2af9d149b1b2c7a6078259608952c01",
+    "experiments/encoder_v6/exits_wide_predictions.json": "0c5f4d3404f8c3cbb7e1e30b1e23c0d4088a13cf77184631746644024360261f",
+    "experiments/encoder_v6/exits_continued_predictions.json": "6344e5fcc1555f95925a43a9feb18f75e03a3b95f852895ce6393234882f0706",
+    "scripts/run_v6_exits.py": "0630ff7804e1210c1fb362501c56ce9d9601d056c9d074a28216adb299ecd4c2",
+    "scripts/v6_exits_gpu.py": "fedad18bef9a6aa07fa65eb6309a55b4b3df3a774219633d5e75ced217974989",
+    "scripts/v6_paired_depth_data.py": "9426e5580aec22b1f6f719ceb4e4550aa670679d061dd77295ee33128e9b96cf",
+    "scripts/v6_listener_score.py": "83ccebe3cc8911df2908e70e26c378cd832ff3c825ce895b5de01981daa14715",
+    "scripts/v6_exits_report.py": "65566cae43fccae76920222c3deb71050a2cd0fbca3fd9dfc2bf2168de26b97c",
+    "src/adaptive_s2s/affect_exits.py": "41016153068202c9e10c002f762ed7a55d92e04465de7c889a8102903216459c"
+  }
+}
