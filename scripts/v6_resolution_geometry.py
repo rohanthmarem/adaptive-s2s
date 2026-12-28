@@ -1,6 +1,6 @@
 import argparse
 import json
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 
 import numpy as np
@@ -125,10 +125,18 @@ def pooled(name, rows):
     with np.load(prior.bank.verified(name), allow_pickle=False) as reference:
         lengths = reference["lengths"]
         frames = reference["states"]
-    if len(lengths) != len(rows) or np.any(lengths < 1) or lengths.sum() != len(frames):
+    if len(lengths) != len(rows):
         raise ValueError("Missing utterance")
-    offsets = np.r_[0, np.cumsum(lengths)[:-1]]
-    return np.add.reduceat(frames, offsets, axis=0, dtype=np.float64) / lengths[:, None]
+    return reduce_ticks(frames, lengths)
+
+
+def reduce_ticks(frames, lengths):
+    if lengths.ndim != 1 or np.any(lengths < 1) or lengths.sum() != len(frames):
+        raise ValueError("Invalid recording lengths")
+    offsets = np.r_[0, np.cumsum(lengths)]
+    return np.stack(
+        [frames[start:end].mean(axis=0, dtype=np.float64) for start, end in pairwise(offsets)]
+    )
 
 
 def calculate():

@@ -7,6 +7,14 @@ from scripts import v6_resolution_geometry as diagnostic
 
 
 class Geometry(unittest.TestCase):
+    def test_pooling_takes_only_unpadded_ticks(self):
+        frames = np.random.default_rng(26).normal(size=(64, 19)).astype(np.float16)
+        lengths = np.array([3, 27, 34])
+        expected = np.add.reduceat(frames, [0, 3, 30], axis=0, dtype=np.float64) / lengths[:, None]
+        np.testing.assert_array_equal(diagnostic.reduce_ticks(frames, lengths), expected)
+        with self.assertRaises(ValueError):
+            diagnostic.reduce_ticks(frames, np.array([1, 63, 0]))
+
     def test_additive_and_interaction_energy(self):
         s, t, y = np.indices((2, 4, 2))
         a, b, c = s * 2.0 - 1, ((t % 2) * 2.0 - 1), y * 2.0 - 1
