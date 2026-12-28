@@ -94,7 +94,14 @@ def resume(work, start, until):
     panel = work / "panel"
     if {p.name for p in panel.iterdir()} != {name for name, _ in tasks[:PREFIX]}:
         raise ValueError("The existing panel is not the exact scheduled prefix")
-    checkpoint = work / "continuation"
+    failed = work / "continuation"
+    failed_guard = json.loads((failed / "guard.json").read_text())
+    if failed_guard != first | dict(halted=False) or (failed / "prefix.json").exists():
+        raise ValueError("Unexpected preflight state")
+    preflight = dict(start="2026-12-28T00:05:17.814051+00:00", step="colab-pool status",
+                     error="PermissionError: [Errno 1] Cannot measure synthesis process",
+                     reservations_started=0, guard=failed_guard, source_commit="cb2598c")
+    checkpoint = work / "continuation2"
     checkpoint.mkdir(mode=0o700)
     signal.signal(signal.SIGTERM, terminate)
     os.setpriority(os.PRIO_PROCESS, 0, max(10, os.getpriority(os.PRIO_PROCESS, 0)))
@@ -113,7 +120,7 @@ def resume(work, start, until):
         raise ValueError("Package changed after relocation")
     slot.command("integrity", [sys.executable, "-B", "-m", "scripts.synthesis_fourier_continue",
                               "--verify-assets", "--work", str(work)], env=slot.env)
-    split = dict(initial=FIRST, original_guard=first, original_guard_sha256=HALT, prefix_sha256=prefix,
+    split = dict(initial=FIRST, failed_preflight=preflight, original_guard=first, original_guard_sha256=HALT, prefix_sha256=prefix,
                  before=PREFIX, remaining=len(tasks) - PREFIX, last_before=tasks[PREFIX - 1][0], first_after=tasks[PREFIX][0],
                  source_sha256=driver, source_commit=driver_commit, all_pairs_retained=True)
     persist(checkpoint / "prefix.json", split)
