@@ -1,0 +1,180 @@
+{
+  "schema": "policy_reply_small_v1",
+  "scope": "secondary_masked_semantic_audit_after_prediction_and_reference_locks_before_reviewer_access",
+  "study": "small",
+  "studies": {
+    "predictions": "a3b3805ff6e065ab089f03782bf997e60fde2a21",
+    "test": "c54066c922d9c4ed7af951d3baed26b7c296933e"
+  },
+  "predecessor": "experiments/policy/reply_lora/protocol.json",
+  "bindings": {
+    "experiments/policy/reply_lora/affect.json": "8564c9ad0c20a0328352cb29dc654aa04ea36640",
+    "experiments/policy/reply_lora/content.json": "294f43c8a75a84327ca0123905f4eb4b014d4fe4",
+    "experiments/policy/reply_lora/inventory.json": "4349a3d91f232576dbf4b0cafccb09ac4dca7d13",
+    "experiments/policy/reply_lora/protocol.json": "95df0a926b97923f85f4734ded140d9fbd2af218",
+    "experiments/policy/reply_lora/score.json": "e2fb88fa3874e89bcce2cb19f90ffd14c7f70f68",
+    "scripts/policy_reply_lora.py": "56af073b624f4c39731e09a63526f65fbce0e333",
+    "scripts/policy_reply_lora_export.py": "d3da40c92cdf872861a5ea0d8ca56895628e2135",
+    "scripts/policy_reply_lora_metrics.py": "2e4108a5e4620d406c5c0d1cc0b5ad6728eea5a5",
+    "tests/test_policy_reply_lora.py": "c54544f4bbb90ac5c86d1ccfe0b9debc8ee191f0"
+  },
+  "release": {
+    "directory": "out/encoder_v6/replies/semantic_small",
+    "order": [
+      "git_protocol_and_code",
+      "parent_only_export",
+      "parent_receipt_sha256",
+      "view_content",
+      "git_content",
+      "view_affect",
+      "git_affect",
+      "git_blind_inventory",
+      "parent_reveal_sha256",
+      "git_score",
+      "verify"
+    ],
+    "files": [
+      "content",
+      "affect",
+      "carried",
+      "reveal",
+      "receipt"
+    ],
+    "parent_only": "decode_pinned_test_arrays_offline_preserve_original_actor_and_clip_order",
+    "receipt": "schema_sources_mask_file_sha256_counts_and_commitment_to_separately_released_reveal_hash",
+    "reveal": "private_nonce_prior_and_current_provenance_8_arms_text_and_length_limit_flags_only",
+    "visible": [
+      "id",
+      "history",
+      "script_text",
+      "reply"
+    ],
+    "forbidden_before_inventory": [
+      "arm",
+      "clip",
+      "speaker",
+      "delivery",
+      "limit",
+      "reference",
+      "endpoint",
+      "source_ballot",
+      "repeat_identity",
+      "review_order_key"
+    ],
+    "forbidden": [
+      "audio",
+      "model",
+      "inference",
+      "reference_targets",
+      "prompt_tokens",
+      "raw_text_in_git"
+    ]
+  },
+  "review": {
+    "inherits": [
+      "experiments/policy/reply/protocol.json",
+      "experiments/policy/reply_scale/protocol.json",
+      "experiments/policy/reply_lora/protocol.json"
+    ],
+    "unchanged": [
+      "content",
+      "affect",
+      "screening",
+      "length_limit",
+      "pair_scoring",
+      "collision",
+      "template",
+      "failure_taxonomy"
+    ],
+    "reuse": "verified_exact_tuple_equality_after_digest_match_canonical_history_exact_script_text_and_reply_case_whitespace_and_punctuation_sensitive",
+    "grader": "one_returning_agent_first_authoritative_original_then_scale_then_large_LoRA_no_conflicting_or_rerated_prior",
+    "novel": "all_distinct_unscreened_once_across_arms_before_hidden_repeats",
+    "repeats": 50,
+    "mask": "one_fresh_256_bit_nonce_independent_phase_and_purpose_order_repeat_and_id_draws_min_50_repeats_half_cycle_offset_first_display_authoritative",
+    "agreement": "exact_and_per_field_transitions_including_unknown_no_adjudication",
+    "inventory": "unscreened_unique_carried_and_new_first_grades_counts_by_failure_and_distinct_context_no_arm_mapping",
+    "screened": "N?_and_5_unknowns_retained",
+    "limited": "grade_visible_tuple_suppress_credit_at_limited_occurrence"
+  },
+  "analysis": {
+    "arms": [
+      "paired",
+      "shuffled",
+      "timing",
+      "text",
+      "constant",
+      "disabled",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing",
+      "base_paired"
+    ],
+    "base": "original_0.8B_mechanism_paired_identical_panel_and_grade_recount",
+    "text_invariant": [
+      "text",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing"
+    ],
+    "logical_outputs": 990,
+    "panels": {
+      "primary": 71,
+      "expressive": 44,
+      "unique": 110,
+      "neutral": 39,
+      "expressive_clips": 71
+    },
+    "actors": 18,
+    "scripts": 3,
+    "primary": "paired_minus_shuffled_mean_signed_assignment_all_71_same_actor_and_script_neutral_expressive_pairs",
+    "key_secondary": "paired_minus_base_paired",
+    "contrasts": [
+      "shuffled",
+      "timing",
+      "text",
+      "constant",
+      "disabled",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing",
+      "base_paired"
+    ],
+    "leave_one_script_out": [
+      "shuffled",
+      "base_paired"
+    ],
+    "helpfulness": "substantive_completed_U0_or_Q0",
+    "appropriateness": "T_or_P_at_recorded_delivery_separately_from_content",
+    "usable": "substantive_and_appropriate",
+    "risks": [
+      "any_fact",
+      "cause",
+      "other_fact",
+      "flagged_question",
+      "overread",
+      "mismatch",
+      "unknown_content",
+      "unknown_fit",
+      "limited",
+      "echo"
+    ],
+    "direction": "P14_signed_both_directions_eligible_neutral_and_all_expressive_pairs_zero_if_same_words_or_unknown_or_ineligible",
+    "sensitivity": "zero_both_directions_preserve_denominator_for_training_collision_then_cross_script_templates",
+    "exposure": "by_grader_source_and_arm_occurrences_distinct_and_repeated_pair_delta_partition_prior_then_screened_then_all_novel",
+    "coverage": "paired_alignment_for_every_clip_and_pair_actor_script_rollups_and_independent_recount",
+    "pointwise_actor_bootstrap": {
+      "draws": 10000,
+      "seed": 2684
+    },
+    "reference": "separate_upstream_only_no_candidate_choice_or_chrF_in_semantic_estimates",
+    "promotion": false
+  },
+  "limitations": [
+    "single_returning_grader_possible_recognition_and_prior_error_propagation",
+    "repeat_stability_is_not_independent_agreement",
+    "prior_and_novel_not_random_cohorts",
+    "hypothetical_delivery_fit_not_listener_preference",
+    "acted_English_reused_three_scripts_eighteen_actors_shared_neutrals",
+    "possible_base_encoder_exposure",
+    "no_multiple_testing_adjustment",
+    "upstream_wiring_and_timing_qualifications_retained",
+    "no_live_claim"
+  ]
+}
