@@ -1,0 +1,42 @@
+{
+  "study": "styletalk_release_training_only_v1",
+  "phase": "single_recovery_after_iteration_ceiling",
+  "registered_utc": "2026-12-28T08:20:20Z",
+  "original_lock": "ad04f655e798473daadcb8a666e2a0b1f57547fc33d4aff2d1438ba066692933",
+  "original_commit": "49da1ba401ba66506aa1ea9f4f273dcc8f32fb81",
+  "plan_sha256": "590cd09b97cae62c8646cb1b9f85cb7a918dc7a9636ec510e679c240a07859c7",
+  "plan_commit": "ee1d3c9b225b8b674545e945e3bae36dd49ab6a7",
+  "script": "97ee384198f2682ace32b5f65bc5bdee0d37ba95",
+  "prior_receipts": {
+    "fit_failure.json": "2e7a3a685e0c479b231164e3a5ccbab8e9c62ea4ada5763d710cbc663c3eecd0",
+    "solver_diagnostic.json": "34c1c9849d2e3baf58fd47fe65d3c4c50cc9d092e91171d0cf4edadee0e9b2ff"
+  },
+  "test_count": 21,
+  "effective_change": {
+    "maxiter": [
+      300,
+      2400
+    ],
+    "scope": "uniform across all test, grouped validation, baseline, shuffled-label and final solves",
+    "other_changes": "only authorized run window. Original plan registration timestamp retained in plan copy, effective recovery registered at this lock timestamp."
+  },
+  "stops": [
+    "original guard and all unchanged protocol checks",
+    "first nonconvergence",
+    "no alternative fit, reuse or partial scores"
+  ],
+  "training_verification": {
+    "folds": 5,
+    "final_refits": 1,
+    "heads_per_stage": 10,
+    "axes_per_head": 3,
+    "total": 180,
+    "required": [
+      "all optimizer successes and finite coefficients and losses",
+      "every reported iteration count equals the observed return",
+      "per-head statuses and complete trace SHA256",
+      "unmodified decision rules and custodian contract from original lock"
+    ]
+  },
+  "held_access": false
+}
