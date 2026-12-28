@@ -1,0 +1,51 @@
+{
+  "study": "P23_directive_records",
+  "stage": "red",
+  "registered_utc": "2026-12-28T17:29:17Z",
+  "source_revision": "825493e431c97f49caf09a071a48556a2850e86b",
+  "source_git_blobs": {
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_binding_wire.py": "04dad606e58740033c4bce5f8b9c7218a85e84b8",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_links_wire.py": "1b6a67abee275a47c3ed0d8e7cf78bd0a83b0330",
+    "scripts/reasoning_records_guard.py": "5329b4ee7cae266c3c49e78617befc9372b75a31",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "tests/test_reasoning_records_study.py": "ea4cdf162eb360af0c1ac033a4bca2cd42319487"
+  },
+  "slots": {
+    "red": [
+      "2026-12-28T17:58:00Z",
+      "2026-12-28T17:59:00Z"
+    ]
+  },
+  "tests": 1,
+  "test": "test_reasoning_records_study.Counterfactual.test_reject_extra_word_in_same_word_reversal",
+  "baseline": "scripts.reasoning_links_wire.split_key",
+  "expect": "AssertionError: Rejected not raised",
+  "limits": {
+    "launch_gib": 9,
+    "live_gib": 7,
+    "pressure": 1,
+    "stable_seconds": 5,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "combined_mib": 155,
+    "threads": 1,
+    "attempts": 1,
+    "allocation": false,
+    "pool_read_only": true,
+    "study_inputs": false,
+    "model": false
+  },
+  "command": ".venv/bin/python -B -S scripts/reasoning_records_guard.py red --pin PIN --freeze FREEZE"
+}
