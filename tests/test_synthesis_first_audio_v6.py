@@ -357,6 +357,23 @@ class SpeakerTests(TestCase):
         self.assertEqual(measured["samples"], len(WHOLE))
         self.assertEqual(measured["stalls"], 0)
 
+    def test_failed_callback_copy_stops_suffix_and_cannot_claim_a_completed_packet(self):
+        class BrokenBuffer(np.ndarray):
+            def __setitem__(self, key, value):
+                raise OSError("Speaker disconnected")
+
+        turn, task = self.begin_blocked(SECOND)
+        buffer = np.empty_like(HEAD).view(BrokenBuffer)
+        with self.assertRaisesRegex(OSError, "Speaker disconnected"):
+            self.speaker.transfer(buffer)
+        task.result(timeout=2)
+        self.assertTrue(turn.failed)
+        self.assertEqual(self.voice.cancels, 1)
+        self.assertEqual(turn.handed, 0)
+        self.assertFalse(turn.authorize())
+        self.assertIsNone(turn.cancel())
+        self.assertEqual(self.pull()[1], 0)
+
 
 class ReadoutTests(TestCase):
     def test_shortening_or_substituting_silence_fails_even_with_matching_onset(self):
@@ -388,6 +405,37 @@ class ReadoutTests(TestCase):
 
 
 class ReportingTests(TestCase):
+    def test_a_missing_row_or_missed_prefix_cannot_pass_the_combined_comparison(self):
+        from scripts.synthesis_first_audio_v6.score import readout, verified_index
+        from scripts.synthesis_first_audio_v6.study import PLAN, schedule
+
+        rows = []
+        for job in schedule():
+            arm, i = job["arm"], job["case"]
+            kind, voice, speed, _ = PLAN["fixtures"][i]
+            early = kind == "multi" and arm in "BD"
+            latency = (400 if arm in "AB" else 300) - 100 * early
+            rows.append(job | dict(
+                kind=kind, voice=voice, style_speed=speed, engine_speed=speed, early=early, sha256=str(i),
+                first_ready_ms=latency - 40, first_transfer_ms=latency - 32, first_nonquiet_ms=latency,
+                render_ms=450, cpu_ms=700, max_late_ms=1, stalls=0, missed_ticks=0,
+            ))
+        evidence = [
+            dict(backend=backend, id=arm, repeat=repeat, fallback=None, cold_ms=100,
+                 interruptions=[] if repeat else [dict(mode=m, verified=True) for m in PLAN["cancellation"]["probes"]])
+            for repeat in range(4) for arm, backend in (("A", "accelerate"), ("C", "fourier"))
+        ]
+        waves = [{"case": i, "pass": True} for i in range(len(PLAN["fixtures"]))]
+        with self.assertRaises(ValueError):
+            verified_index(rows[:-1])
+        index = verified_index(rows)
+        self.assertTrue(readout(index, evidence, waves)["combined_passed"])
+        index[4, 1, "D"]["early"] = False
+        result = readout(index, evidence, waves)
+        self.assertFalse(result["combined_passed"])
+        self.assertTrue(result["backend_passed"])
+        self.assertEqual(result["arms"]["D"]["unexpected"], 1)
+
     def test_first_block_uncertainty_keeps_whole_utterances_and_constant_ratio(self):
         from scripts.synthesis_first_audio_v6.score import PRIMARY, TIMES, contrast
         from scripts.synthesis_first_audio_v6.study import PLAN, schedule
