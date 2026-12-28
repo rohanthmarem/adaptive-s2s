@@ -1,0 +1,383 @@
+{
+  "study": "fixed608_observed_admission_shadow",
+  "stage": "one_native_census_only",
+  "authority": {
+    "state_at_freeze": "unassigned",
+    "preconditions": [
+      "explicit_test_authorization_for_synthetic_tests",
+      "prior_synthetic_tests_pass_for_census",
+      "separate_exclusive_utc_grant_and_explicit_host_clear_for_census"
+    ],
+    "slot": "census.slot.json",
+    "slot_fields": [
+      "stage",
+      "protocol",
+      "approved_utc",
+      "host_clear"
+    ],
+    "slot_max_s": 420,
+    "automatic_retry": false,
+    "network": false,
+    "account_access": false,
+    "uploads": false,
+    "held": false,
+    "build": false,
+    "graph_changes": false,
+    "production_edits": false
+  },
+  "scope": {
+    "material": "exposed_AMI_non_scenario_training_development_only",
+    "ordered_blocks": [
+      "A",
+      "B"
+    ],
+    "workers": 1,
+    "arm": "zero",
+    "fresh_worker": true,
+    "baseline_update_request_samples": 16000,
+    "baseline_full_push_samples": 512,
+    "expected": {
+      "windows": 36,
+      "meetings": 18,
+      "speakers": 29,
+      "words": 300,
+      "callbacks": 4879,
+      "rate": 16000,
+      "endpoints": 46,
+      "windows_with_endpoint": 34,
+      "abandoned": 2,
+      "partials": 110,
+      "abandoned_partials": 4,
+      "stops": 46,
+      "substitutions": 25,
+      "deletions": 22,
+      "insertions": 10,
+      "trailing_missing": 12
+    },
+    "graphs": {
+      "frontend": [
+        1378,
+        234
+      ],
+      "encoder": [
+        110,
+        43
+      ],
+      "adapter": [
+        110,
+        43
+      ],
+      "cross_kv": [
+        110,
+        43
+      ],
+      "decoder_kv": [
+        690,
+        146
+      ]
+    },
+    "interpretation": "native_unmodified_scheduling_no_treatment_or_known_acknowledgments_no_speed_or_quality_claim",
+    "samples": 2498048,
+    "input_s": 156.128,
+    "frames_per_full_update": 32,
+    "prior_exposure": {
+      "windows_seen_in_gamma_ssl": 36,
+      "windows_replayed": 36,
+      "alignment_fit_speakers": 5,
+      "known_acknowledgment_interruption_count": null,
+      "held": 0
+    },
+    "calls_by_phase": [
+      "partial",
+      "stop"
+    ],
+    "expected_stops_with_work": {
+      "frontend": 42,
+      "encoder": 43
+    },
+    "clean": {
+      "stop_status": "ok",
+      "abandoned_status": "cancelled",
+      "abandoned_final_updates": 0,
+      "draining": 0,
+      "corruption": 0,
+      "errors": 0,
+      "invalid_intervals": 0,
+      "timeouts": 0,
+      "unretired": 0,
+      "duplicate_windows": 0,
+      "fallback_calls": 0,
+      "fallback_repeats": 0,
+      "updates": 156,
+      "edits": 57
+    }
+  },
+  "clock": {
+    "source": "perf_counter_ns",
+    "visible": "after_VAD_and_taker_step_before_capture_advance_or_resolve",
+    "ingress": "512_samples_per_32ms_observed_PCM_including_prefix",
+    "update": "snapshot_visible_observations_at_measured_native_partial_entry",
+    "ordered": "single_active_worker_one_pending_preserve_every_sample_gamma_tick_and_original_cut_no_inflight_preemption",
+    "admitting": "fixed608_open_only_voiced_at_least_four_quiet_17_or_18_or_true_close_already_latched",
+    "deadline": "inclusive_64000000ns_from_native_entry_no_cadence_shift",
+    "release": [
+      "voice_or_countdown_break",
+      "explicit_demand",
+      "timeout",
+      "19th_quiet_frame_without_close"
+    ],
+    "invalidation": "cancel_or_ignore_discards_pending_and_invalidates_owner",
+    "merge": "confirmed_natural_close_with_another_complete_native_frontend_chunk",
+    "corroboration": "final_update_has_frontend_and_encoder_work",
+    "endpoint": "checked_transcript_return_minus_scheduled_endpoint_frame_end_includes_queue_and_alignment",
+    "backlog": "flush_start_minus_recognition_entry",
+    "raw_scope": "inactive_agent_no_explicit_partial_consumer_no_labeled_interruption_claim",
+    "availability": "bracket_native_partial_return_between_last_graph_end_and_wrapper_return",
+    "preclose_veto": "would_discard_or_block_until_close_when_last_graph_finished_by_published_close_including_ambiguous_and_empty",
+    "race": "visible_only_after_complete_publication_bracket_ambiguous_update_start_means_immediate_native_no_credit",
+    "native_chunks": "floor(floor(accepted_samples/512)*512/1280)_observed_versus_cumulative_frontend_calls",
+    "demand": "no_external_partial_demand_present_fixed_harness",
+    "earliest_frames": "no_minimum_voiced_filter_on_actual_endpoints",
+    "quantiles": "linear_p_times_n_minus_one_unpooled",
+    "scenario_only": "remove_only_measured_overlap_during_recognition_for_credited_updates_unchanged_service_no_gain_claim"
+  },
+  "feasibility": {
+    "all_conditions_required": true,
+    "minimum_distinct_superseded_endpoint_count": 5,
+    "minimum_fraction_total_worker_cpu": 0.02,
+    "pass": "permits_only_separately_authorized_comparison",
+    "failure": "retain_attempt_and_reason_no_retry_no_selection",
+    "minimum_worker_cpu_exact": "50_times_non_frontend_cpu_ns_at_least_worker_cpu_ns",
+    "unit": "one_eligible_partial_maximum_per_natural_endpoint",
+    "required": [
+      "scope_exact_counts_and_calls",
+      "all_observed_frames_PCM_cuts_and_native_clocks_valid",
+      "preclose_veto_count_zero",
+      "runtime_and_guard_checks_pass"
+    ],
+    "no_posthoc_thresholds": true,
+    "promotion": false
+  },
+  "comparison_only_if_separately_authorized": {
+    "counterbalanced": [
+      [
+        "wheel",
+        "zero",
+        "grace64",
+        "observed"
+      ],
+      [
+        "observed",
+        "grace64",
+        "zero",
+        "wheel"
+      ]
+    ],
+    "matched": "same_original_cut_one_64ms_grace_every_cut_no_VAD_unchanged_nonrolling_phase",
+    "coverage": "same_nominal_cut_and_actual_preclose_partial_by_cut_including_first_no_final_or_cached_text_credit",
+    "mandatory": [
+      "exact_checked_text_and_word_times",
+      "no_more_revisions",
+      "no_first_or_stable_word_delay_above_32ms",
+      "unchanged_final_edits_and_trailing_omissions",
+      "exact_endpoint_ignore_cancel_and_cut",
+      "no_stale_audio_or_publication",
+      "no_additional_delivery_failures_or_overruns"
+    ],
+    "against_both_native_each_mirror": {
+      "max_total_cpu_ratio": 0.98,
+      "max_active_cpu_ratio": 0.98,
+      "min_p95_backlog_gain_ms": 32,
+      "max_endpoint_p50_delta_ms": 5,
+      "max_endpoint_p95_delta_ms": 5,
+      "max_paired_endpoint_regression_ms": 32
+    },
+    "against_fixed_each_mirror": {
+      "max_cpu_ratio": 1.01,
+      "max_endpoint_p95_delta_ms": 0,
+      "strict_advantage": "on_time_partial_coverage_or_freshness",
+      "max_p95_backlog_delta_ms": 0
+    },
+    "separate_panels_if_authorized": [
+      "SLURP_train_brief_32_regular_32_if_authorized",
+      "natural_listener_acknowledgment_with_same_speaker_resumption",
+      "matched_uninterrupted",
+      "ignored_overlap_and_accepted_barge_in"
+    ],
+    "aggregate_only": [
+      "scheduled_and_emitted_cuts",
+      "offered_and_delivered_PCM",
+      "first_and_stable_word",
+      "callbacks_and_overruns",
+      "queue_backlog_and_endpoint_p50_p95_max",
+      "whole_and_active_worker_cpu",
+      "paced_wall",
+      "startup",
+      "peak_RSS_and_threads",
+      "errors_fallback_cancellations",
+      "per_stratum_tail_and_coverage"
+    ],
+    "insufficient_support": "no_advancement",
+    "control_modes": {
+      "wheel": "stock_wheel",
+      "zero": "verified_native_default",
+      "grace64": "same_native_and_arrival_clocks_no_VAD_hold_every_due_cut",
+      "observed": "same_native_with_conditional_hold"
+    },
+    "scope": "conditional_fixed608_only_in_fresh_serial_workers_reverse_AB_order_on_second_pass_no_pooled_repeats",
+    "panel_preconditions": "separate_authorized_preregistration_for_new_training_or_development_panels_only",
+    "subgroups": "predeclared_short_regular_long_and_interrupted_report_each_and_reject_any_tail_failure"
+  },
+  "runtime": {
+    "native": "verified_width_recovery_instrumented_default_zero",
+    "library_sha256": "72f2f14c5d0347cb4f5755603793ebba00bc8d2b86af8ec776869ffb178e0c17",
+    "verified_build_receipt": "485cf226653c62aacaa8c161c7e5532791496cb83d38bb3e964e6268f7bb1daa",
+    "prior_reference_commits": [
+      "570f643",
+      "5a8d5cc",
+      "89193ad"
+    ],
+    "source_custody": "width_replication.code_and_prefix.runtime_immutable_preparation_and_upstream_checks",
+    "assets": "pinned_cpu_only_Moonshine_medium_streaming_int8_vad0_gamma232_native_times_off",
+    "warmup": "inherited_one_second_digital_zero_excluded_from_paced_rows",
+    "endpoint": "fixed608_static_no_speculation_no_agent_activity",
+    "guard": "width_replication",
+    "max_combined_mib_exclusive": 2016,
+    "required_kernel_pressure": 1,
+    "available_gib_launch_live": [
+      9.9,
+      8.9
+    ],
+    "file_backed_gib_launch_live": [
+      4.9,
+      4
+    ],
+    "free_swap_mib_min": 800,
+    "max_swap_growth_mib_from_rolling_low": 0,
+    "max_new_swapouts": 0,
+    "stability_s": 10,
+    "worker_poll_ms": 40,
+    "supervisor_timeout_margin_s": 3,
+    "worker_budget_s": 301.128,
+    "reserve_after_worker_s": 20,
+    "min_remaining_before_worker_s": 321.128,
+    "status": "guarded_colab_pool_status_isolated_HOME_empty_account_map_local_host_only",
+    "status_group": "native_proc_pid_rusage_then_only_on_EPERM_or_EACCES_use_checked_ps_for_status_group_with_32MiB_or_larger_child_peak_reserve",
+    "inference_group": "unchanged_strict_native_group_only",
+    "status_scope": "no_live_Colab_account_claim",
+    "threads": "one_software_worker_stock_private_ORT_pools_four_workers_per_target_process_counts_diagnostic"
+  },
+  "cpu": {
+    "denominator": "full_reaped_worker_os_times_children_user_plus_system_in_nanoseconds",
+    "included": [
+      "startup",
+      "imports",
+      "pinned_asset_checks_and_load",
+      "warmup",
+      "all_paced_windows_including_abandoned",
+      "VAD_and_gamma",
+      "native_partials",
+      "stop_and_alignment",
+      "scoring",
+      "journal_and_result_io",
+      "shutdown"
+    ],
+    "excluded": [
+      "supervisor",
+      "preflight_and_status_ps",
+      "post_reap_audit"
+    ],
+    "active": "sum_per_window_process_time_ns_from_pacing_origin_through_ASR_close_excludes_scoring_and_journaling",
+    "numerator": "sum_nonoverlapping_process_CPU_clock_deltas_only_on_superseded_partial_ORT_calls",
+    "included_graphs": [
+      "encoder",
+      "adapter",
+      "cross_kv",
+      "decoder_kv"
+    ],
+    "no_credit": [
+      "frontend",
+      "stop",
+      "abandoned",
+      "uncertain_availability",
+      "returned_before_close",
+      "noncrossing",
+      "expired",
+      "resume",
+      "other_Python_work"
+    ],
+    "qualifier": "process_wide_includes_concurrent_threads_at_event_time_no_attribution_or_net_savings_claim",
+    "unmeasured_costs": [
+      "delayed_frontend",
+      "lost_draft_verification",
+      "final_recomputation",
+      "hold_and_cancel_overheads"
+    ]
+  },
+  "privacy": {
+    "private_only": [
+      "audio",
+      "text",
+      "per_turn_scores",
+      "reference_and_text_hashes",
+      "per_update_and_frame_traces",
+      "speaker_meeting_mapping",
+      "journal"
+    ],
+    "public": [
+      "aggregate_counts",
+      "clocks_and_cpu_distributions",
+      "file_checksums",
+      "resource_and_failure_receipts"
+    ],
+    "forbidden": [
+      "previous_private_worker_journals",
+      "other_recordings",
+      "held_data",
+      "HCRC",
+      "MapTask",
+      "ICSI",
+      "microphone",
+      "speaker_output"
+    ]
+  },
+  "methods": [
+    "https://arxiv.org/abs/2602.12241",
+    "https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/calculators/core/flow_limiter_calculator.cc#L34-L43",
+    "https://github.com/ufal/whisper_streaming/blob/main/whisper_online.py#L607-L660",
+    "https://arxiv.org/abs/2006.01416",
+    "https://arxiv.org/abs/2505.17070"
+  ],
+  "commands": {
+    "tests": "PYTHONPATH=src:scripts:. nice -n 19 .venv/bin/python -B -S -m unittest -q decode_live_asr_gamma.admission.test_gate decode_live_asr_gamma.admission.test_census decode_live_asr_gamma.admission.test_status </dev/null",
+    "census": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.admission.run census </dev/null"
+  },
+  "local_status_sha256": "0c81cdcce45ac137f74a87eb8e4c94e2a9e7722e770b6ca3ade4332c3b3d779e",
+  "source_sha256": {
+    "scripts/decode_live_asr_gamma/admission/audit.py": "c1242323f390122dbea76d039a8e86df235dcccc9fc17c9ac5eac98c8d959ebc",
+    "scripts/decode_live_asr_gamma/admission/gate.py": "c2d09c5499437169add880cfe74a3cec35e88b29389cf772e4ac7e50573a2068",
+    "scripts/decode_live_asr_gamma/admission/instrument.py": "181488bd52eb6cb6c61ddf0e8ffeb828b805cae76153f2a2e6c8cdfc863a2840",
+    "scripts/decode_live_asr_gamma/admission/report.py": "0acb9d38436875b5472e17465f2a1b5bccee61b4b1789b35ebcc538c000faff1",
+    "scripts/decode_live_asr_gamma/admission/run.py": "c2a285fafe00fa14426e133b4c4da4b78f147c972f021b24408b43767b8317ec",
+    "scripts/decode_live_asr_gamma/admission/status.py": "a920df1aa7c1e532831f8e1a5e42990dc3d77872f60cdd22ca1049cea6834041",
+    "scripts/decode_live_asr_gamma/admission/test_census.py": "9d27f59ec8270ac1ed73bbb5ec8c7489fb13dbb5916834a08528366939f15592",
+    "scripts/decode_live_asr_gamma/admission/test_gate.py": "b201332856fd8cfbde50c8590a608a2575b5c2c6ee441fc924234a7a3b15f275",
+    "scripts/decode_live_asr_gamma/admission/test_status.py": "595f272f06c558236791c8daea83de068ce6ea4206981b6cb811215a2ece8883",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_gamma/width_replication.py": "fdd2724dbcd6370968bc62ec4080d286fd94d6efe005571539d6f8b8c8f9c538",
+    "scripts/decode_live_asr_gamma/width_recovery.py": "9070ba9fe0ec7cf1f3ee291b6d07a0a5da703043ef323cbe3962a64752251c21",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/decode_live_asr_study.py": "6c079f95c37cc1f68ff477da1a5eb2c3428eecdaf8a365e2de4dfb05c3c9afdb",
+    "scripts/decode_note_process_study.py": "c412a58a73c1a463bc70bcd2984a34a67b71f9fbfa08ead9d6b6b501eb868d2a",
+    "experiments/decode/live_asr/gamma/width_replication/protocol.json": "cebcacebd4b16380371f757a3d3d93c90805ddf742147a9239c1e2578e772c8b",
+    "experiments/decode/live_asr/gamma/width_recovery/protocol.json": "1c737a36b13d623ea1c28dfe8d5fde4ae560649be3315edf64e6a01f6a4fd53f",
+    "experiments/decode/live_asr/gamma/width/protocol.json": "e683c31eb3383bd6ca4da5343d70cd1946c37a5eaa5ec45fcd460eb26f9f83c5"
+  }
+}
