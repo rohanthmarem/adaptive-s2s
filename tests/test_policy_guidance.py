@@ -67,7 +67,7 @@ def captured():
         (0, "direct", 0, [1, 98]), (0, "direct", 1, [1, 1, 1, 99]),
         (0, "direct", 2, [100, 99]), (0, "direct", 3, [1, 99]),
         (2, "direct", 3, [99]), (3, "direct", 4, [22] * 40),
-        (3, "direct", 2, [35, 99]),
+        (3, "direct", 2, [35, 35, 99]),
     ):
         records[schedule[i][mode][k]] = {"tokens": tokens}
     for i, mode, k in ((1, "steered", 4), (2, "direct", 2)):
