@@ -321,5 +321,18 @@
   "native_whole": "Latency measures full text decoding across 50 audio-conditioned clips per mode, excluding speech output, with folding merging adapter weights beforehand.",
   "native_exact": "Full token-sequence parity against CPU across 50 clips shows 10M matches 49 under MLX and 48 when folded.",
   "cut_count": "Simulated replay tests 12 interruptions, 12 acknowledgements for false cuts, and a text-only echo control without acoustic echo.",
-  "cut_speed": "Median and 95th percentile yield times in milliseconds cover cut trials only, combining annotated speech onset with measured ASR latency."
+  "cut_speed": "Median and 95th percentile yield times in milliseconds cover cut trials only, combining annotated speech onset with measured ASR latency.",
+  "savee_shared": "Across 84 clips from 4 held-out male actors using few shared scripts outside training, the 72M+ model gets 96/252 vs 88/252 for 10M (paired p=0.375).",
+  "savee_actors": "emotion2vec reaches 82.78% across all 480 held-actor SAVEE clips, dropping to 27.38% on the subset of 84 clips with shared words.",
+  "savee_clips": "On random SAVEE folds (480 clips, 4 actors), frozen emotion2vec Base gets 83.47% WA vs 84.38% in Table 3. Compare cautiously due to different splits.",
+  "polish_width": "On Polish nEMO leave-one-actor-out probes (4,481 clips, 9 actors), 72M+ averages 55.8% vs 57.05% for 10M. The paired difference interval spans zero.",
+  "hearing_loss": "On 3,110 reused clips across 3 equally weighted corpora, adapting 92M cuts listener loss from 1.555 to 1.305. Adding 10M hits 1.202 and 72M+ hits 1.195.",
+  "hearing_controls": "For 72M+, up to 8 earlier same-speaker clips cut mean listener loss by 0.013 over current alone. Prior clips only simulate history outside dialogue.",
+  "hearing_agreement": "On 3,110 reused clips across 3 corpora, majority accuracy, top-vote share, and random-vote agreement sit on different scales due to listener disagreement.",
+  "hearing_cost": "On one M5 CPU thread (80 ms ticks), the 101M real-audio path hits 23.05 ms p95 with 0 misses. Workloads differ, and generation and playback are excluded.",
+  "korean_joint": "Across 2,528 Korean pairs and 3 seeds, likelihood success rises 2.36 percentage points while free generation slips from 2335/7584 to 2323/7584 on chrF by pair.",
+  "stress_calibration": "On 474 out-of-fold speaker examples, 72M predicts stress on 444 words vs 440 for 10M. This tracks word-level stress, separate from sentence reasoning.",
+  "cpu_speech": "On one M5 CPU thread (n=8 speech prompts, p95=max), the convolution change cuts decoder wall time with identical token IDs. Speech encoding is excluded.",
+  "cpu_text": "On one M5 CPU thread (n=8 text prompts, p95=max), worst full generation drops from ~7.0 s to 3.5 s with identical greedy token IDs across both passes.",
+  "cpu_first": "On one M5 CPU thread (n=8 per workload, p95=max), the convolution change speeds later tokens. First-token latency rose slightly in both speech runs."
 }

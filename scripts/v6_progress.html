@@ -93,6 +93,11 @@ a { color:var(--base); text-underline-offset:3px }
 <script>
 const panels = %%REPORT%%
 const citations = [
+  [['English transfer'], 'SAVEE · Surrey', 'https://cvssp.org/savee/Database.html'],
+  [['English transfer','Listener scaling'], 'emotion2vec · Findings 2024', 'https://aclanthology.org/2024.findings-acl.931/'],
+  [['Polish transfer'], 'nEMO · LREC 2024', 'https://aclanthology.org/2024.lrec-main.1059/'],
+  [['Translation loss'], 'ProSem · EACL 2024', 'https://aclanthology.org/2024.findings-eacl.46/'],
+  [['CPU decoding'], 'Qwen3.5-0.8B', 'https://huggingface.co/Qwen/Qwen3.5-0.8B'],
   [['Greek transfer'], 'AESDD · Source', 'https://huggingface.co/datasets/mteb/AESDD-fixed'],
   [['Korean contrast'], 'ProSem · EACL 2024', 'https://aclanthology.org/2024.findings-eacl.46/'],
   [['On-device reply','0.8B adaptation'], 'Qwen3.5-0.8B', 'https://huggingface.co/Qwen/Qwen3.5-0.8B'],
@@ -150,6 +155,8 @@ const primary = [
   ['scale_answers', '9B replies'],
   ['reply_decision', 'Reply quality'],
   ['fork_words', 'Translation'],
+  ['hearing_loss', 'Larger encoders'],
+  ['cpu_speech', 'CPU decoding'],
   ['ami_asr_time', 'ASR']
 ].filter(([key]) => panels.some(p => p.id === key))
 const group = byId('groups')

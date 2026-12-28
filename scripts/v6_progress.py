@@ -19,6 +19,7 @@ if __package__:
     from .v6_followup_charts import panels as followups
     from .v6_evidence_charts import panels as evidence_charts
     from .v6_dialogue_evidence import panels as dialogue_charts
+    from .v6_scaling_charts import panels as scaling_charts
     from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
@@ -35,6 +36,7 @@ else:
     from v6_followup_charts import panels as followups
     from v6_evidence_charts import panels as evidence_charts
     from v6_dialogue_evidence import panels as dialogue_charts
+    from v6_scaling_charts import panels as scaling_charts
     from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
@@ -2439,6 +2441,12 @@ def live_pause(data):
 
 
 SUITES = {
+    "English transfer": ("savee_shared", "savee_actors", "savee_clips"),
+    "Polish transfer": ("polish_width",),
+    "Listener scaling": ("hearing_loss", "hearing_controls", "hearing_agreement", "hearing_cost"),
+    "Translation loss": ("korean_joint",),
+    "Stress training": ("stress_calibration",),
+    "CPU decoding": ("cpu_speech", "cpu_text", "cpu_first"),
     "Greek transfer": ("greek_held", "greek_design", "greek_identity", "greek_center"),
     "Listening history": ("ref_history", "ref_loss", "ref_majority"),
     "Korean contrast": ("fork_words", "fork_quality", "fork_readers"),
@@ -2778,6 +2786,7 @@ def panels():
     result.extend(listening_charts(ROOT))
     result.extend(evidence_charts(ROOT))
     result.extend(dialogue_charts(ROOT))
+    result.extend(scaling_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
