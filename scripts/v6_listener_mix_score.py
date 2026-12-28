@@ -1,3 +1,4 @@
+import argparse
 from collections import defaultdict
 from itertools import combinations, product
 from pathlib import Path
@@ -130,7 +131,35 @@ def effect(first, second, actors, cross, pair_cross, recall):
     return output
 
 
-def analysis(language, rows, votes, record, rng):
+def sensitivity(arrays, speakers, omitted):
+    mask = ~np.isin(speakers, sorted(omitted))
+    actors = speakers[mask]
+    if not len(actors) or set(np.unique(speakers)) - set(actors) != set(omitted):
+        raise ValueError("Unknown rating subgroup")
+    bootstrap = original.Resample(actors, np.random.default_rng(STATS["seed"]), STATS["draws"])
+    means = {}
+    effects = {}
+    for name, values in arrays.items():
+        sample = {key: values[key][mask] for key in ("listener_ce", "majority_accuracy")}
+        if any(not np.isfinite(x).any() for x in sample.values()):
+            raise ValueError("Unscorable rating subset")
+        means[name] = paired.summary(sample)
+        if name != PRIMARY:
+            effects[name] = {
+                key: original.difference(*bootstrap.draw(arrays[PRIMARY][key][mask] - x))
+                for key, x in sample.items()
+            }
+    return {
+        "post_hoc": True,
+        "rows": int(mask.sum()),
+        "actors": len(np.unique(actors)),
+        "strict": int(np.isfinite(arrays[PRIMARY]["majority_accuracy"][mask]).sum()),
+        "means": means,
+        "effects": effects,
+    }
+
+
+def analysis(language, rows, votes, record, rng, omitted=()):
     speakers = np.array([r.actor for r in rows])
     requested = np.array([r.emotion for r in rows])
     draws = STATS["draws"]
@@ -179,6 +208,8 @@ def analysis(language, rows, votes, record, rng):
         for k, v in arrays.items()
         if k != PRIMARY
     }
+    if omitted:
+        base["excluding_discrepancies"] = sensitivity(arrays, speakers, omitted)
     return base | {
         "rows": len(rows),
         "actors": len(np.unique(speakers)),
@@ -268,7 +299,7 @@ def gates(albanian, radio, retention):
     }
 
 
-def score():
+def score(verify=False):
     from scripts import v6_listener_mix_ratings as ratings
 
     record = engine.verified()
@@ -277,37 +308,39 @@ def score():
     if audit != committed(engine.held.AUDIT):
         raise ValueError("Changed listener labels")
     rng = np.random.default_rng(STATS["seed"])
-    albanian = analysis("albemo", rows, p, record, rng)
+    albanian = analysis("albemo", rows, p, record, rng, ratings.AFFECTED)
     radio = analysis("shemo", engine.held.indices("shemo"), None, record, rng)
     keep = maintenance(record)
     checks = gates(albanian, radio, keep)
-    write_once(
-        engine.held.RESULT,
-        {
-            "status": engine.held.DESIGN["status"],
-            "primary_passed": False,
-            "prediction_hash": digest(engine.held.PREDICTIONS),
-            "rating_hash": digest(engine.held.AUDIT),
-            "scoring": {
-                p.name: digest(p)
-                for p in map(
-                    Path,
-                    (
-                        __file__,
-                        ratings.__file__,
-                        original.__file__,
-                        paired.__file__,
-                        original.depth.__file__,
-                    ),
-                )
-            },
-            "primary": PRIMARY,
-            "albemo": albanian,
-            "shemo": radio,
-            "maintenance": keep,
-            "checks": checks,
+    result = {
+        "status": engine.held.DESIGN["status"],
+        "primary_passed": False,
+        "prediction_hash": digest(engine.held.PREDICTIONS),
+        "rating_hash": digest(engine.held.AUDIT),
+        "scoring": {
+            p.name: digest(p)
+            for p in map(
+                Path,
+                (
+                    __file__,
+                    ratings.__file__,
+                    original.__file__,
+                    paired.__file__,
+                    original.depth.__file__,
+                ),
+            )
         },
-    )
+        "primary": PRIMARY,
+        "albemo": albanian,
+        "shemo": radio,
+        "maintenance": keep,
+        "checks": checks,
+    }
+    if verify:
+        if committed(engine.held.RESULT) != result:
+            raise ValueError("Listener results changed")
+    else:
+        write_once(engine.held.RESULT, result)
     print(
         albanian["means"][PRIMARY]["listener_ce"],
         radio["means"][PRIMARY]["balanced_recall"],
@@ -316,4 +349,6 @@ def score():
 
 
 if __name__ == "__main__":
-    score()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--verify", action="store_true")
+    score(parser.parse_args().verify)
