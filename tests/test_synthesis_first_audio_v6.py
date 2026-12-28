@@ -339,6 +339,24 @@ class SpeakerTests(TestCase):
         self.assertEqual(turn.handed, 2048)
         self.assertEqual(self.pull()[1], 0)
 
+    def test_paced_measurement_waits_for_nonquiet_audio_and_drains_exactly(self):
+        from scripts.synthesis_first_audio_v6.render import exercise, wave_hash
+        from scripts.synthesis_first_audio_v6.study import PLAN, schedule
+
+        row = next(r for r in schedule() if r["case"] == 4 and r["arm"] == "D" and r["repeat"] == 1)
+        _, _, _, text = PLAN["fixtures"][row["case"]]
+        first, second = text.split(". ")
+        self.voice.signals = {first + ".": HEAD, second: TAIL}
+        self.voice.tts = SimpleNamespace(engine_speed=lambda speed, name: speed)
+        request = EndpointAudio.capture(HEAD, "How?", ())
+        measured = exercise(self.voice, self.tts, self.reply, request, row)
+        self.assertTrue(measured["early"])
+        self.assertLessEqual(measured["first_ready_ms"], measured["first_transfer_ms"])
+        self.assertLess(measured["first_transfer_ms"], measured["first_nonquiet_ms"])
+        self.assertEqual(measured["sha256"], wave_hash(WHOLE))
+        self.assertEqual(measured["samples"], len(WHOLE))
+        self.assertEqual(measured["stalls"], 0)
+
 
 class ReadoutTests(TestCase):
     def test_shortening_or_substituting_silence_fails_even_with_matching_onset(self):
