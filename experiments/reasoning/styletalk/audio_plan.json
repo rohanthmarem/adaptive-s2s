@@ -1,0 +1,145 @@
+{
+  "study": "styletalk_public_release_79daed3",
+  "phase": "train_current_only_pcm",
+  "release_commit": "ed07886755fbf88116fbf02ab133b1955153b12a",
+  "seal_commit": "2094dee79bd5ff55056b30783907399d064c8d58",
+  "census_commit": "23cb430",
+  "pins": {
+    "census.json": "0cdbfe5389883e7c3e867edb9be927a93fc393c50cbf7facde8cc0a27601dd7b",
+    "census_guard.json": "4ed54ea29f7f15b287f87ea2fa8ee4d2fb7b9a84fd7f973537f8062208c65a37",
+    "train_release.json": "100839a40f9830992b2a32895edbc55e203a7a94045a0588696c13dc2d1829d2",
+    "release.json": "8f64c85a9368d697aa7a4aa193468595d87ee3f7c58cd1c7b4b54cbfdb24f075"
+  },
+  "metadata_census": {
+    "rows": 858,
+    "groups": 480,
+    "dyad_denominator": 342,
+    "quarantined_prior_current": 18,
+    "clean_effective": 324,
+    "min_effective": 307,
+    "triples": 18,
+    "singletons": 120,
+    "retain_all": true
+  },
+  "schema": {
+    "window_utc": [
+      "2026-12-28T06:30:00Z",
+      "2026-12-28T06:31:30Z"
+    ],
+    "cleanup_seconds": 3,
+    "threads": 1,
+    "combined_mib": 250,
+    "minimum_gib": {
+      "launch": 8,
+      "live": 7
+    },
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stable_preflight_seconds": 5,
+    "remaining_min_seconds": 30,
+    "monitor_interval_ms": 25,
+    "require_guard_receipt": true
+  },
+  "archive": {
+    "name": "audio.tar.gz",
+    "id": "12mlGaZkkBebk4gf0qY684W_bwvmCsu_t",
+    "bytes": 549142834,
+    "sha256": "cebf3490ef88d6c225725398fc4fcf8be139a28767728c8353018415f29e76f1"
+  },
+  "limits": {
+    "expanded_bytes": 4294967296,
+    "member_bytes": 8388608,
+    "train_bytes": 1073741824,
+    "headers": 50000,
+    "seconds": 60,
+    "disk_reserve": 1073741824,
+    "roots": [
+      "train",
+      "training",
+      "train_set",
+      "trains",
+      "trainset",
+      "train_data",
+      "train_audio",
+      "audio_train",
+      "audio",
+      "audios",
+      "wav",
+      "wavs",
+      "wav_files",
+      "speech",
+      "speech_data",
+      "styletalk",
+      "style_talk",
+      "dataset",
+      "data",
+      "current",
+      "current_audio",
+      "curr",
+      "curr_audio",
+      "currents",
+      "input",
+      "input_audio"
+    ]
+  },
+  "interface": {
+    "inputs": [
+      "frozen train.csv current file column only",
+      "LICENSE",
+      "train receipt",
+      "coordinator census and guard",
+      "pinned archive"
+    ],
+    "outputs": [
+      "private opaque current PCM and metadata",
+      "aggregate geometry and digest",
+      "test and resource receipts"
+    ],
+    "prohibited": [
+      "response member access",
+      "held member access",
+      "held annotations",
+      "names from skipped members",
+      "archive paths as output",
+      "models",
+      "network",
+      "servers",
+      "label and option reads"
+    ]
+  },
+  "reader": {
+    "algorithm": [
+      "guard synthetic suite",
+      "verify release and exact train-current allowlist",
+      "verify archive length and SHA-256",
+      "bounded header-only index of exact unique allowed members",
+      "stream approved members to private staging",
+      "confirm archive SHA-256 and stat invariance",
+      "seal PCM manifest",
+      "publish receipt only with successful guard"
+    ],
+    "compression": "sequential gzip traversal requires decompression of intervening bytes, no skipped payload exposed as a member",
+    "n_train": 1838,
+    "identity": "SHA256 of training-current namespace plus exact normalized relative filename, never a predictor input",
+    "pcm": "RIFF integer PCM channels 1-2, 8-48 kHz, 1-4 bytes per channel, retain original sample rate and PCM, no resampling",
+    "overlap": "record every duplicate, quarantine at ancestor level in subsequent training and held overlap passes",
+    "no_autoretry": true,
+    "release_failure": "preserve failed attempt and prohibit use of any incomplete output"
+  },
+  "next_stages_conditional": [
+    "coordinator permission",
+    "train-only duplicate quarantine, prior-usage audit and 32-clip feature pilot",
+    "verify standalone and batched feature equivalence",
+    "serial frozen small and wide train-only encodings",
+    "train-only 5-fold ancestor-grouped heads",
+    "commit model and replay contracts",
+    "separate coordinated blind current-only census, recompute overlap and effective floor",
+    "freeze predictions before independent truth join"
+  ],
+  "git_blobs": {
+    "scripts/reasoning_styletalk_audio.py": "559f2211cabf3f033b51613cbce353b25b8d2dff",
+    "scripts/reasoning_styletalk_audio_stage.py": "26d979a392cc3670fffdb53ec16bff4df7fd8290",
+    "tests/test_reasoning_styletalk_audio.py": "d025780d7a8a367d7bce770baaa77102452b123b"
+  }
+}
