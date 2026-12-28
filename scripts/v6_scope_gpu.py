@@ -149,12 +149,54 @@ def restore(model, path, plan, arm):
     return adapter.eval(), bridge.eval()
 
 
+class ProjectionActivity:
+    def __init__(self, adapter):
+        self.adapter = adapter
+        self.counts = np.zeros(len(adapter.names), dtype=np.int64)
+        self.last = 0
+
+    def record(self):
+        branches = self.adapter.branches
+        if any(branch.a.grad is None or branch.b.grad is None for branch in branches):
+            raise ValueError("Disconnected projection")
+        checks = (
+            torch.stack(
+                [
+                    torch.stack(
+                        (
+                            torch.isfinite(branch.a.grad).all(),
+                            torch.isfinite(branch.b.grad).all(),
+                            branch.b.grad.ne(0).any(),
+                        )
+                    )
+                    for branch in branches
+                ]
+            )
+            .cpu()
+            .numpy()
+        )
+        if not checks[:, :2].all():
+            raise ValueError("Invalid projection gradient")
+        hits = checks[:, 2]
+        self.counts += hits
+        self.last = int(hits.sum())
+
+    def result(self):
+        if not self.counts.all():
+            silent = [
+                name for name, n in zip(self.adapter.names, self.counts, strict=True) if not n
+            ]
+            raise ValueError(f"Silent projections throughout epoch {silent}")
+        return {"minimum": int(self.counts.min()), "last": self.last}
+
+
 def train_epoch(model, train, arm, plan, adapter, project, opt, epoch):
     cfg = plan["train"]
     device = next(project.parameters()).device
     choice = torch.tensor(plan["frozen"]["choices"], device=device)
     order = np.random.default_rng(cfg["seed"] + epoch).permutation(len(train["ids"]))
     project.train()
+    activity = ProjectionActivity(adapter)
     total = 0.0
     for start in range(0, len(order), cfg["batch_groups"]):
         groups = order[start : start + cfg["batch_groups"]]
@@ -165,13 +207,12 @@ def train_epoch(model, train, arm, plan, adapter, project, opt, epoch):
             value = loss(full, y, choice, cfg["assignment_weight"])
             (value / len(groups)).backward()
             total += float(value.detach())
+        activity.record()
         torch.nn.utils.clip_grad_norm_(
             [*adapter.parameters(), *project.parameters()], cfg["clip"], error_if_nonfinite=True
         )
         opt.step()
-    if not all(adapter.coverage()):
-        raise ValueError("Incomplete projection gradient coverage")
-    return total / len(order)
+    return total / len(order), activity.result()
 
 
 def fit(model, train, dev, plan, arm, path):
@@ -189,11 +230,13 @@ def fit(model, train, dev, plan, arm, path):
         weight_decay=cfg["weight_decay"],
     )
     training = []
+    participation = []
     dev_losses = []
     best = None
     with projectors.connected(model):
         for epoch in range(cfg["epochs"]):
-            risk = train_epoch(model, train, arm, plan, projectors, bridge, opt, epoch)
+            risk, activity = train_epoch(model, train, arm, plan, projectors, bridge, opt, epoch)
+            participation.append(activity)
             validation = evaluate(model, bridge, dev, plan, arm)
             ce = float(validation["loss"].mean(dtype=np.float64))
             if not np.isfinite([ce, risk]).all():
@@ -209,7 +252,7 @@ def fit(model, train, dev, plan, arm, path):
                 }
             training.append(risk)
             dev_losses.append(ce)
-            print(arm, epoch + 1, round(risk, 6), round(ce, 6), flush=True)
+            print(arm, epoch + 1, round(risk, 6), round(ce, 6), activity, flush=True)
     with path.open("xb") as stream:
         torch.save(state, stream)
     replica, reader = restore(model, path, plan, arm)
@@ -231,6 +274,7 @@ def fit(model, train, dev, plan, arm, path):
         "dev_loss": dev_losses,
         "steps": cfg["epochs"] * len(train["ids"]) // cfg["batch_groups"],
         "coverage": len(projectors.names),
+        "activity": participation,
         "reload_error": error,
         "greedy_correct": int(np.count_nonzero(selected["greedy"] == tokens[y])),
         "choice_correct": int(np.count_nonzero(selected["choices"].argmax(1) == y)),

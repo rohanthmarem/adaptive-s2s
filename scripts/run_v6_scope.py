@@ -154,6 +154,8 @@ def check_fit(row, arm, plan):
     n = plan["synthesis"]["dev"] * plan["synthesis"]["queries_per_group"]
     curves = np.asarray([row["dev_loss"], row["train_loss"]], np.float64)
     counts = [row[k] for k in ("greedy_correct", "choice_correct", "invalid")]
+    activity = row.get("activity", [])
+    batches = plan["synthesis"]["train"] // cfg["batch_groups"]
     if (
         arm not in cfg["arms"]
         or curves.shape != (2, cfg["epochs"])
@@ -161,6 +163,16 @@ def check_fit(row, arm, plan):
         or (curves < 0).any()
         or row["epoch"] != 1 + int(curves[0].argmin())
         or row["coverage"] != 96
+        or len(activity) != cfg["epochs"]
+        or any(
+            type(entry.get("minimum")) is not int
+            or type(entry.get("last")) is not int
+            or not 1 <= entry["minimum"] <= batches
+            or not 0 <= entry["last"] <= row["coverage"]
+            or entry["minimum"] == batches
+            and entry["last"] != row["coverage"]
+            for entry in activity
+        )
         or row["steps"] != cfg["epochs"] * plan["synthesis"]["train"] // cfg["batch_groups"]
         or not 0 <= row["reload_error"] <= 0.0001
         or any(type(x) is not int or not 0 <= x <= n for x in counts)

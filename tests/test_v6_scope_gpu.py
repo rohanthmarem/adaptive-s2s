@@ -164,3 +164,34 @@ def test_t4_child_preserves_registered_backend_and_does_not_emit_environment(cap
     script = "import os\nprint(os.environ['CUBLAS_WORKSPACE_CONFIG'])\nprint(os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'])"
     v6_scope_gpu.execute_worker([sys.executable, "-u", "-c", script])
     assert capsys.readouterr().out.splitlines() == [":4096:8", "1"]
+
+
+def test_every_projection_can_participate_without_last_batch_activity():
+    adapters, _ = job.create(mini(), design())
+    activity = job.ProjectionActivity(adapters)
+    for step in range(2):
+        for idx, b in enumerate(adapters.branches):
+            b.a.grad = torch.zeros_like(b.a)
+            b.b.grad = torch.full_like(b.b, float(idx % 2 == step))
+        activity.record()
+    assert not all(adapters.coverage())
+    assert activity.result() == {"minimum": 1, "last": 2}
+
+
+@pytest.mark.parametrize("missing", ["none", "nonfinite", "zero"])
+def test_disconnected_invalid_or_silent_projections_cannot_pass(missing):
+    adapters, _ = job.create(mini(), design())
+    activity = job.ProjectionActivity(adapters)
+    for b in adapters.branches:
+        b.a.grad = torch.zeros_like(b.a)
+        b.b.grad = torch.ones_like(b.b)
+    first = adapters.branches[0]
+    if missing == "none":
+        first.a.grad = None
+    elif missing == "nonfinite":
+        first.b.grad.fill_(torch.nan)
+    else:
+        first.b.grad.zero_()
+    with pytest.raises(ValueError):
+        activity.record()
+        activity.result()
