@@ -32,12 +32,17 @@ class Responder:
 
         stamp = stream.verified()
         self.render, self.vocab, self.stops = stream.language(stamp)
-        self.weights = stream.checkpoint(args.encoder)
         self.backend = args.backend
         self.control = args.control
-        self.source = (
-            None if args.control == "text" else TurnEncoder(stream.encoder(args.encoder, stamp))
-        )
+        audio = args.control != "text"
+        if args.encoder == "listener":
+            from scripts import v6_listener_reply_live
+
+            self.weights, runtime = v6_listener_reply_live.load(stamp, audio)
+        else:
+            self.weights = stream.checkpoint(args.encoder)
+            runtime = stream.encoder(args.encoder, stamp) if audio else None
+        self.source = TurnEncoder(runtime) if audio else None
         stack.enter_context(stream.lease(args.backend))
         self.model = reply.load_decoder(stream.engine(args.backend))
         if args.control != "disabled":
@@ -109,7 +114,7 @@ def arguments(argv=None):
     inputs.add_argument("--file", type=Path)
     inputs.add_argument("--mic", action="store_true")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--encoder", choices=tuple(stream.PLAN["models"]), required=True)
+    parser.add_argument("--encoder", choices=(*stream.PLAN["models"], "listener"), required=True)
     parser.add_argument("--backend", choices=("mlx", "folded"), default="mlx")
     parser.add_argument("--control", choices=("audio", "text", "disabled"), default="audio")
     parser.add_argument("--replay", action="store_true")
