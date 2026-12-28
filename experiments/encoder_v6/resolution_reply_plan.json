@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "scope": "same_transcript_counterfactual_reply_diagnostic",
+  "held_status": "reused_71_acted_pairs_18_speakers_three_scripts",
+  "primary": "ordered",
+  "training": [
+    "ordered",
+    "mean",
+    "shuffled",
+    "wide",
+    "continued",
+    "small",
+    "random",
+    "timing"
+  ],
+  "controls": [
+    "reversed",
+    "constant",
+    "disabled"
+  ],
+  "texts": "plain_text_through_each_trained_adapter",
+  "timing": "same_768d_width_only_clock_energy_quality_nonzero",
+  "random": "same_768d_ordered_swap_preference_each_epoch",
+  "shuffled": "fixed_permutation_eval_randomized_training_within_four_frames",
+  "backbone": "resolution_weights.json",
+  "interval": "four_80ms_ticks_to_one_320ms_continuous_slot_including_short_last_group",
+  "same_seed_as": "reply_lora_plan.json",
+  "training_policy": "fixed_small_every_arm_reinitialized_from_unchanged_0_8B",
+  "evaluation": {
+    "metrics": [
+      "candidate_both",
+      "free_chrf_both",
+      "reversal",
+      "two_way_assignment"
+    ],
+    "subsets": [
+      "primary",
+      "expressive"
+    ],
+    "direct_controls": [
+      "wide",
+      "continued",
+      "small",
+      "mean",
+      "shuffled",
+      "random",
+      "timing"
+    ],
+    "threshold": {
+      "both_delta": 0.05,
+      "free_delta": 0.05,
+      "cluster_interval_lower_positive": true,
+      "improved_scripts": 2,
+      "limits_vs_small": "no_increase"
+    },
+    "confirmatory": false
+  },
+  "device": "T4",
+  "timeout": 10380,
+  "all_rows": "slots_derived_from_frozen_pcm_identical_to_reply_inputs_no_audio_or_emotion_labels_uploaded",
+  "unchanged": "original_source_aggregate_hashes",
+  "residual_reference": "scoring_residual_from_same_tuned_model_text_only_except_disabled_untuned_text",
+  "control_mean": "within_tick_20ms_mean_repeated_four_times_then_independently_pretrained",
+  "small_reference": "ed683b6d7e754c918270d3bfc5653155",
+  "clips": 807,
+  "slots_per_second": 3.125,
+  "rollout": "no_default_change_without_independent_spoken_audit",
+  "eval_widths": {
+    "ordered": 768,
+    "mean": 768,
+    "shuffled": 768,
+    "wide": 768,
+    "continued": 384,
+    "small": 320,
+    "random": 768,
+    "timing": 768
+  }
+}
