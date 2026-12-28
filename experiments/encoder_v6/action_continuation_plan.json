@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "scope": "exploratory_continuation_after_failed_isolation_check_primary_remains_failed",
+  "failed_job": "653eb631c6974a87853be27ae6b0a25d",
+  "frozen_plan": "b0936e408a52b30e9b4c2a00be81765fb19563baee9a21ae31ae38f5c56ce06f",
+  "reason": "development_bitwise_mismatch_after_first_fit_unknown_source_no_original_diff_available",
+  "evidence": "https://docs.pytorch.org/docs/2.16/generated/torch.use_deterministic_algorithms.html",
+  "hypothesis": "CUDA_index_add_rounding_not_established",
+  "action": "require_deterministic_algorithms_and_CUBLAS_WORKSPACE_CONFIG_4096_8_on_new_process",
+  "guards": {
+    "preconditions": [
+      "identical_prior_worker_and_all_model_data_code_and_input_hashes",
+      "original_stress_prompts_exclude_references",
+      "same_gpu_family_and_dtype",
+      "fresh_isolation_smoke_exact_zero_and_disconnection",
+      "exact_repeated_development_forward",
+      "all_named_frozen_parameter_digests_match_on_every_transition"
+    ],
+    "cross_process_base": {
+      "shape": [
+        72,
+        3
+      ],
+      "max_abs_per_sequence": 0.00001,
+      "exact_first_logit_gap": true,
+      "preserve_own_vs_foil_rank": true
+    },
+    "cross_process_ce": {
+      "comparisons": "last_epoch_original_log_metrics_only",
+      "max_ce_objective_abs": 0.00001,
+      "exact_gap_and_rate": true
+    },
+    "same_process": "same_bitwise_output_after_each_reset_and_final_generation",
+    "stress": "same_prompts_and_registered_order_read_after_all_fit_and_replay_checks_and_committed_seal_before_references"
+  },
+  "restore": "reuse_only_exact_original_ce_pt_no_retraining_hash_must_match_no_replacement_dev_history",
+  "fits": [
+    "whole",
+    "token",
+    "shuffled"
+  ],
+  "training": "same_seed_and_schedule_and_worker_functions_determinism_on_everywhere_no_sampling",
+  "diagnostics": "legacy_evaluation_only_before_training_two_additional_forwards_record_drift_and_check_rank_guard",
+  "selection": "last",
+  "attempts": 1,
+  "scoring": "unchanged_action_plan_primary_and_comparisons",
+  "promotion": false
+}
