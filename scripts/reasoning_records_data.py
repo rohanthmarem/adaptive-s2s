@@ -223,6 +223,8 @@ def statement(split, n, family, variant, binding, content, *, partial=None, inva
             if partial is not None and cue != (partial ^ block):
                 continue
             move = slot ^ orientation ^ block ^ content if content < 2 else (content - 2) ^ block
+            if partial is not None:
+                move = cue ^ content
             clauses.append((conditions[cue], moves[move], 1 - 2 * cue))
         result.block(marker, clauses, frame, block, suffix)
     return result
@@ -276,29 +278,35 @@ def _build(split, plan, include_key):
             emit(n, item, "same", (v, b, j), axes=axes, values=(wire.SLOTS[act],) * 2 if include_key else ())
 
     def control(n, kind, number):
-        v = (number + number // 4) % 2
+        x, y, z = (number // stride % 2 for stride in (1, 2, 4))
+        v = x ^ y ^ z
         if kind == "same":
-            contrast(n, 2 + number % 2, v, 0, FAMILIES[(number // 2) % 4])
+            family = FAMILIES[(number // 2) % 4]
+            binding = x ^ y
+            action = x ^ binding if family in ("speaker", "revision") else x
+            contrast(n, 2 + action, v, binding, family)
         elif kind == "partial":
-            index = 1 - number % 2
-            move = number // 2 % 2
-            family = ("speaker", "revision")[(number + number // 4) % 2]
-            item = statement(split, n, family, v, 0, move ^ index, partial=index)
+            index = 1 - x
+            move = y
+            family = ("speaker", "revision")[x ^ z]
+            binding = y ^ z
+            item = statement(split, n, family, v, binding, move ^ index, partial=index ^ binding)
             values = ["abstain", "abstain"]
             if include_key:
                 values[1 - index] = wire.SLOTS[move]
             emit(n, item, kind, number, values=values)
         elif kind == "invalid":
             item = statement(split, n, "order", v, 0, number // 4 % 2, invalid=number % 4)
-            emit(n, item, kind, number, values=("abstain",) * 2)
+            emit(n, item, kind, number, values=("abstain",) * 2 if include_key else ())
         else:
             act = number % 4
-            item = statement(split, n, FAMILIES[n % 4], v, n % 2, number // 4 % 2)
+            family = FAMILIES[(number + number // 4) % 4]
+            item = statement(split, n, family, v, x ^ z, y ^ z)
             emit(n, item, "override", number, values=(wire.ACTIONS[act],) * 2 if include_key else (), explicit=act)
 
     for n in range(spec["worlds"] if structured else spec["inverse"]):
         family = FAMILIES[n % 4]
-        for v, b, j in product(range(2), range(2), range(4) if structured else (n // 4 % 2,)):
+        for v, b, j in product(range(2), range(2), range(4) if structured else (n // 8 % 2,)):
             contrast(n, j, v, b, family)
         if structured:
             for kind, count in (("partial", 2), ("invalid", 2), ("override", 4)):
