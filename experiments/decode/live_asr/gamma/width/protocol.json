@@ -1,0 +1,182 @@
+{
+  "study": "moonshine_isolated_width_0_8",
+  "classification": "exploratory_repeated_development_only",
+  "source_protocol": "experiments/decode/live_asr/gamma/prefix/protocol.json",
+  "source_protocol_sha256": "c5aea6ed2e92c182e44ce8705eabbcd63b244998a9364b3e087a147c64f9ac8f",
+  "baseline": "pinned_wheel_and_same_rebuilt_binary_with_ORT_callbacks_on_two_sessions_only",
+  "prior": {
+    "pool_failure": "3f4481b",
+    "partial_read": "a35fc53",
+    "selection": null
+  },
+  "authority_utc": {
+    "build": [
+      "2026-12-28T10:39:00Z",
+      "2026-12-28T10:44:00Z"
+    ],
+    "first": [
+      "2026-12-28T10:47:00Z",
+      "2026-12-28T11:04:00Z"
+    ],
+    "second": [
+      "2026-12-28T11:05:00Z",
+      "2026-12-28T11:22:00Z"
+    ]
+  },
+  "design": {
+    "first": [
+      [
+        "AB",
+        "zero"
+      ],
+      [
+        "AB",
+        "wheel"
+      ],
+      [
+        "AB",
+        "eight"
+      ]
+    ],
+    "second": [
+      [
+        "BA",
+        "eight"
+      ],
+      [
+        "BA",
+        "wheel"
+      ],
+      [
+        "BA",
+        "zero"
+      ]
+    ],
+    "windows": 36,
+    "words": 300,
+    "speakers": 29,
+    "meetings": 18,
+    "frames": 4879,
+    "samples": 2498048,
+    "rate": 16000,
+    "frame_samples": 512,
+    "per_arm_seconds": 156.128,
+    "reserve_s": 20,
+    "expected_endpoints": 46,
+    "expected_abandoned": 2,
+    "expected_updates": 156,
+    "primary": "scheduled_endpoint_frame_end_to_checked_transcript_return_including_blocking_queue_and_alignment",
+    "quantile": "linear p*(n-1)",
+    "exposures": {
+      "gamma_ssl": 36,
+      "previously_replayed": 36,
+      "timing_fit_speakers": 5,
+      "held": 0
+    },
+    "repeat_unit": "same 36 windows and 46 natural endpoints, results per pass, no independent repeats or pooling",
+    "counterbalance": "reverse block order, preserve within-block order, swap native arms around central wheel",
+    "transition": "verified_execution_and_custody_only"
+  },
+  "runtime": {
+    "graphs": [
+      "frontend",
+      "encoder",
+      "adapter",
+      "cross_kv",
+      "decoder_kv"
+    ],
+    "targets": [
+      "encoder",
+      "decoder_kv"
+    ],
+    "requested": {
+      "zero": 0,
+      "eight": 8
+    },
+    "live_ort_workers_per_target": {
+      "zero": 4,
+      "eight": 7
+    },
+    "derivation": "five private session pools replaced by one yielded 26 minus 10 threads at startup, difference of 16 over four removed pools. Width 0 chooses default, caller additional to worker threads. Count registered, running and joined callbacks at warmup return and immediately before close.",
+    "process_threads_diagnostic_only": true,
+    "clock": "mach_absolute_time converted to integer nanoseconds, bracketed by perf_counter_ns",
+    "cpu": "process_time_ns",
+    "unchanged": [
+      "frontend",
+      "adapter",
+      "cross_kv",
+      "models",
+      "ORT_build",
+      "session_options_except_target_callbacks_and_width",
+      "spin",
+      "precision",
+      "cadence",
+      "endpoint",
+      "VAD",
+      "gamma",
+      "speech_path",
+      "timeout",
+      "cancellation"
+    ]
+  },
+  "decision": {
+    "all_required": true,
+    "controls_each_pass": [
+      "zero",
+      "wheel"
+    ],
+    "p95_max_ratio": 0.8,
+    "p50_max_ratio": 1,
+    "work_cpu_max_ratio": 1,
+    "worker_cpu_max_ratio": 1,
+    "no_increase": [
+      "callback_over_32ms",
+      "arrival_over_32ms",
+      "blocking_over_32ms",
+      "peak_pending_samples"
+    ],
+    "identity": [
+      "PCM",
+      "VAD",
+      "span",
+      "partial",
+      "all_line_signatures",
+      "text",
+      "timings",
+      "edit_positions",
+      "downstream_WER",
+      "retirement",
+      "fallback",
+      "native_graph_calls_per_update"
+    ],
+    "no_errors_timeouts_fallback_or_late_drain": true,
+    "require_both_passes": true,
+    "cross_pass_parity": true,
+    "promotion": false,
+    "forbid_response_selection": true
+  },
+  "safety": {
+    "guard": "cadence_paired_exploratory.GUARD",
+    "cpu_only": true,
+    "isolated_home": true,
+    "combined_rss_mib_exclusive": 2016,
+    "pressure": 1,
+    "preflight_launch_available_gib": 9.9,
+    "active_gib": 8.9,
+    "preflight_file_gib": 5.3,
+    "active_file_gib": 4,
+    "min_free_swap_mib": 800,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "retry": false,
+    "stop_on_failure": true
+  },
+  "references": [
+    "https://onnxruntime.ai/docs/performance/tune-performance/threading.html#custom-threading-callbacks",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/platform/posix/env.cc#L129-L224",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/util/thread_utils.cc#L82-L146",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L384-L471",
+    "https://github.com/python/cpython/blob/3.12/Python/pytime.c#L1018-L1035",
+    "https://github.com/python/cpython/blob/3.12/Python/pytime.c#L1180-L1201"
+  ]
+}
