@@ -1,0 +1,155 @@
+{
+  "phase": "dev",
+  "registration_commit": "d81c9a7041349bb356376dbee0f3ff239e3ff37d",
+  "registration_sha256": "b8fbac0c20f29512dc0d719325aa872cb3b0c5054d70639d6c4a131b6753ad01",
+  "prior_stop_sha256": "2708e15748977b044dabf103deb8534ba00d24fa58509eb397a534a6b97aafcc",
+  "receipt_commit": "0721cdbcc5b8e8ee3feea4fe5ed851433c20ab33",
+  "receipt_sha256": "8cd974efd5c000c5dc26f6861dcf609fd377b8b83377b6d07712a5b3978592b2",
+  "activation_commit": "68547b8d6b967f1b7f3aa1627ccd9fd3c3d99f09",
+  "activation_report_sha256": "d569c4b8fd1c150d9b080918888293a1dad3a4a2428c6d1e254c6649ac953df9",
+  "locked_output_sha256": "5da3135707c2d611a0d33a6cf3d70fe79d3f2c9c5f3b748f86cc151bd22d0256",
+  "test_command": ".venv/bin/python -B -S -m unittest tests.test_reasoning_direct_digest tests.test_reasoning_direct_framed tests.test_reasoning_direct_forward tests.test_reasoning_direct_fifo tests.test_reasoning_direct_runtime tests.test_reasoning_direct_resume",
+  "tests_passed": 51,
+  "pool_status": {
+    "mac": "BUSY",
+    "vm": "FREE",
+    "offloaded": false
+  },
+  "launch_command": ".venv/bin/python -B -S scripts/reasoning_direct_eligibility.py",
+  "exit_code": 0,
+  "prelaunch_minima": {
+    "free_inactive_mib": 12245.53125,
+    "ram": 12160,
+    "backing": 10716,
+    "budget": 1600.75,
+    "free_pct": 66
+  },
+  "prelaunch_checks": 25,
+  "qualification_passed": true,
+  "start_utc": "2026-12-28T00:55:36.055+00:00",
+  "end_utc": "2026-12-28T00:58:53.473+00:00",
+  "verification_through_process_release_s": 197.418,
+  "verification": {
+    "digest_revision": "bf1096a566ec5321b9053050a83dbb7d69d672d4",
+    "assets": 10,
+    "asset_bytes_read": 9162215112,
+    "model_bytes_read": 9138716608,
+    "samples": 29,
+    "elapsed_s": 9.075763375032693,
+    "peak_verifier_rss_mib": 28.78125,
+    "free_inactive_mib": {
+      "entry": 12267.703125,
+      "before_model": 12267.046875,
+      "minimum": 12222.359375,
+      "after_model": 12223.9375
+    },
+    "external_load_controlled": false,
+    "causal_attribution": false
+  },
+  "model_children": 1,
+  "model_startup_s": 2.45616220892407,
+  "reaped": 1,
+  "locks_reacquired": 2,
+  "swap_growth_mib": 0,
+  "swapouts": 0,
+  "peak_pressure": 1,
+  "wire_proof": {
+    "rows": 96,
+    "comparisons": 192,
+    "sha256": "b13e48b09b73b700dde54326c578e4a30188bca3496e620ff53ecfbb58561dda"
+  },
+  "receipt_command": ".venv/bin/python -B -S scripts/reasoning_direct_framed.py receipt --phase dev --until 2026-12-28T01:10:45Z --dev-headroom",
+  "receipt_exit_code": 0,
+  "new_requests": 94,
+  "attempts": 96,
+  "previous_permanent_failures": 2,
+  "status": {
+    "interrupted": 1,
+    "ok": 94,
+    "timeout": 1
+  },
+  "unsent": 0,
+  "timing": {
+    "scope": "94_completed_FIFO_exchanges_indices_2_through_95_pooled_over_every_arm_and_view",
+    "wall_s": "request_dispatch_through_complete_FIFO_row_including_cold_KV_prime_prefill_and_sampling_before_python_parsing",
+    "generated": "generated_tokens_including_markers",
+    "total_s": "native_decoder_clock",
+    "excludes": [
+      "original_interrupted_unknown_time",
+      "original_timeout_16s",
+      "startup",
+      "asset_verification",
+      "ASR",
+      "speech_synthesis"
+    ],
+    "metrics": {
+      "generated": {
+        "maximum": 106,
+        "median": 12,
+        "minimum": 4,
+        "n": 94,
+        "p95_nearest_rank": 42,
+        "total": 1605
+      },
+      "prefill_s": {
+        "maximum": 2.67665246,
+        "median": 0.48326297949999997,
+        "minimum": 0.31036,
+        "n": 94,
+        "p95_nearest_rank": 0.761969,
+        "total": 49.821525668
+      },
+      "prime_s": {
+        "maximum": 0.629088833,
+        "median": 0.4922889375,
+        "minimum": 0.456804625,
+        "n": 94,
+        "p95_nearest_rank": 0.605176542,
+        "total": 47.527181168
+      },
+      "total_s": {
+        "maximum": 6.38434833,
+        "median": 1.5711259800000001,
+        "minimum": 1.10062958,
+        "n": 94,
+        "p95_nearest_rank": 3.28177883,
+        "total": 177.4886674
+      },
+      "wall_s": {
+        "maximum": 6.384440792025998,
+        "median": 1.5714066879590973,
+        "minimum": 1.1007114999229088,
+        "n": 94,
+        "p95_nearest_rank": 3.2818472920916975,
+        "total": 177.6545195786748
+      }
+    },
+    "interrupted_wall_s": null,
+    "timeout_wall_s": 16,
+    "known_wall_s_including_timeout": 193.6545195786748,
+    "all_attempts_wall_s": null,
+    "metadata_command": [
+      ".venv/bin/python",
+      "-B",
+      "-S",
+      "-c",
+      "import json, math, re, statistics\nfrom pathlib import Path\nbase = Path(\"out/reasoning/direct/dev/rows\")\ndef numbers(index):\n    return {k.decode(): float(v) for k, v in re.findall(rb'^\\s*\"(wall_s|total_s|prime_s|prefill_s|generated)\": ([0-9.eE+-]+),?$', (base / f\"{index:04d}.json\").read_bytes(), re.M)}\ndef metrics(seq):\n    x = sorted(seq)\n    return dict(n=len(x), minimum=x[0], median=statistics.median(x), p95_nearest_rank=x[math.ceil(.95*len(x))-1], maximum=x[-1], total=sum(x))\nassert numbers(0) == {} and numbers(1) == {\"wall_s\": 16}\nfresh = [numbers(i) for i in range(2,96)]\nassert all(len(row)==5 and 0 < row[\"total_s\"] <= row[\"wall_s\"] + .002 <= 16.002 for row in fresh)\nprint(json.dumps({name:metrics(r[name] for r in fresh) for name in sorted(fresh[0])}, sort_keys=True))"
+    ]
+  },
+  "activation_command": ".venv/bin/python -B -S scripts/reasoning_direct_framed.py activate --phase dev --until 2026-12-28T01:10:45Z --dev-headroom",
+  "activation_exit_code": 0,
+  "activation": {
+    "complete_private": 0,
+    "failures": 0,
+    "passed": false,
+    "scheduled": 8
+  },
+  "minimum_raw_native_with_private_tokens": 2,
+  "decision": "stop_before_blind",
+  "effort_sweep": false,
+  "answer_correctness_evaluated": false,
+  "reference_access": false,
+  "blind_access": false,
+  "reserve_access": false,
+  "repeat_authorized": false
+}
