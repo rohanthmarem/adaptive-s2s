@@ -1,0 +1,79 @@
+{
+  "study": "interruption_accounting_v4",
+  "version": 1,
+  "scope": "metadata_only",
+  "parent_commit": "fbd1313",
+  "source": {
+    "records.jsonl": "d3e0dc16dc0887c803ac8b19e4271ba726622bdeca732ee06d3ee5e4e63da070",
+    "result.json": "58cd2307e34a54b2f175a7f63e1470d30c93aba4270f52709ddd0c43501bf682",
+    "design.json": "6fd8f245f46f57d304e939433d09db98a33fa6205010156360d09d187282e9fa"
+  },
+  "baseline": "completed_words + round(active_words * pulled_samples / active_samples)",
+  "bounds": {
+    "lower": "sum(word_count where end <= pulled)",
+    "upper": "sum(word_count where start < pulled)",
+    "estimate": "min(upper,max(lower,baseline))",
+    "coordinates": "post_trim_half_open_original_queue_item",
+    "scope": "call_level",
+    "word_accuracy": null
+  },
+  "verified": {
+    "count": "bisect_right(exclusive_word_ends,pulled)",
+    "allowed": ["independent_alignment", "synthetic_markers"],
+    "reject": ["model_durations", "syllable_peak", "rms", "unknown", "mismatched_identity"],
+    "retained_real_renders_with_verified_ends": 0
+  },
+  "replay": {
+    "renders": 80,
+    "cold": 16,
+    "warm": 64,
+    "cases": 8,
+    "arms": ["A", "B"],
+    "packets": "as_published",
+    "all_call_and_gap_edges_delta_samples": [-1, 0, 1],
+    "grid_samples": [192, 768],
+    "grid_start": 0,
+    "grid_merge": "unique_positions_per_render",
+    "endpoint_inclusive": true,
+    "retention": "all_repetitions",
+    "group_by": ["arm", "queue_layout", "fixture"],
+    "exact_label": "lower_equals_upper_only",
+    "metrics": ["outside_interval", "over_upper", "under_lower", "changed", "known", "unknown", "monotonic"],
+    "actual_listener_word_ends": null
+  },
+  "markers": {
+    "arms": ["A", "B"],
+    "cases_per_arm": 13,
+    "retain_duplicate_positions": true,
+    "word_samples": 4800,
+    "pause_samples": 4320,
+    "terms": ["legacy", "bounds_only", "verified"],
+    "metrics": ["overcredit", "undercredit", "exact"]
+  },
+  "independent": {
+    "words": ["Wait.", "Wait.", "Stop."],
+    "durations": [[3840, 22080, 6720], [6720, 22080, 3840]],
+    "leading": 1440,
+    "tail": 2160,
+    "gap_after_index": 1,
+    "pause": 4320,
+    "sweep": "all_integer_positions",
+    "controls": ["repeated_words", "vowel_before_coda", "end_minus_one", "leading_trim", "invalid_spans", "stale_revision", "ambiguous_mapping", "expired_preview", "backchannel", "duck", "queue_seams", "same_text_new_revision", "echo_floor", "prime", "continuation", "interrupt_before_first", "recovery", "Move_6144_6912"]
+  },
+  "required": {
+    "outside_bounds_after": 0,
+    "known_boundary_errors": 0,
+    "verified_marker_errors": 0,
+    "verified_independent_errors": 0,
+    "bounds_absolute_count_error_increases": 0,
+    "unverified_durations_accepted_as_verified": 0,
+    "stale_samples": 0,
+    "default_changes": 0,
+    "playback_or_normal_history_changes": 0,
+    "promotion": false
+  },
+  "window_utc": ["2026-12-28T05:42:20+00:00", "2026-12-28T05:52:00+00:00"],
+  "guard": {"combined_mib": 690, "available_gib": 9, "pressure": 1, "swap_growth_mib": 0, "swapouts": 0},
+  "external_io": false,
+  "inference": false
+}
