@@ -1,0 +1,139 @@
+{
+  "study": "styletalk_public_release_79daed3",
+  "phase": "train_only_aggregate",
+  "plan_sha256": "8f64c85a9368d697aa7a4aa193468595d87ee3f7c58cd1c7b4b54cbfdb24f075",
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_release_stage.py --pin 8f64c85a9368d697aa7a4aa193468595d87ee3f7c58cd1c7b4b54cbfdb24f075 --freeze ed07886755fbf88116fbf02ab133b1955153b12a",
+  "guard": {
+    "end": "2026-12-28T06:10:41.561+00:00",
+    "freeze": "ed07886755fbf88116fbf02ab133b1955153b12a",
+    "growth_mib": 0,
+    "max_pressure": 1,
+    "min_gib": 11.390762329101562,
+    "new_swapouts": 0,
+    "ok": true,
+    "peak_mib": 68.75,
+    "pin": "8f64c85a9368d697aa7a4aa193468595d87ee3f7c58cd1c7b4b54cbfdb24f075",
+    "samples": 101,
+    "schema": "eb5b97a9f05f9df353f310152a2b2044f8633a6926500b190df94cf32ba4cccc",
+    "seconds": 5.1791,
+    "start": "2026-12-28T06:10:36.382+00:00",
+    "tests": "4aa3d570b6cb3f723a85a175dea1a2c45e4c71409acdc76e5d60e41a7cb54054"
+  },
+  "artifacts_sha256": {
+    "guard.json": "d6b437e091ca3ae7341fdcd5ebf108cdbc4748498a78c09eaabe21fcb530dec7",
+    "schema.json": "eb5b97a9f05f9df353f310152a2b2044f8633a6926500b190df94cf32ba4cccc",
+    "tests.json": "4aa3d570b6cb3f723a85a175dea1a2c45e4c71409acdc76e5d60e41a7cb54054",
+    "tests.log": "f70474bb9d3d4b78369d133e47904bb1ef43bd0a69dec6649003a49c7b092484"
+  },
+  "synthetic_tests_passed": 16,
+  "training": {
+    "census": {
+      "arity": {
+        "1": {
+          "clean_components": 1614,
+          "clean_effective_n": 1516.0433839479392,
+          "clean_groups": 1672,
+          "components": 1614,
+          "direct_reasons_nonexclusive": {},
+          "groups": 1672,
+          "inherited_only": 0,
+          "quarantined": 0,
+          "rows": 1672
+        },
+        "2": {
+          "clean_components": 83,
+          "clean_effective_n": 83.0,
+          "clean_groups": 83,
+          "components": 83,
+          "direct_reasons_nonexclusive": {},
+          "groups": 83,
+          "inherited_only": 0,
+          "quarantined": 0,
+          "rows": 166
+        },
+        "3": {
+          "clean_components": 0,
+          "clean_effective_n": 0.0,
+          "clean_groups": 0,
+          "components": 0,
+          "direct_reasons_nonexclusive": {},
+          "groups": 0,
+          "inherited_only": 0,
+          "quarantined": 0,
+          "rows": 0
+        }
+      },
+      "components": 1693,
+      "groups": 1755,
+      "rows": 1838
+    },
+    "checks": {
+      "current_labels": true,
+      "has_input_words": true,
+      "has_train_pairs": true,
+      "train_rows": true,
+      "train_shape": true
+    },
+    "groups_repeating_current_style": 0,
+    "training_literals": {
+      "curr_emotion": {
+        "cheerful": 64,
+        "friendly": 615,
+        "neutral": 974,
+        "sad": 50,
+        "unfriendly": 135
+      },
+      "curr_speed": {
+        "fast": 230,
+        "normal": 948,
+        "slow": 660
+      },
+      "curr_volume": {
+        "loud": 200,
+        "normal": 1081,
+        "quiet": 557
+      },
+      "res_emotion": {
+        "cheerful": 582,
+        "excited": 2,
+        "friendly": 564,
+        "neutral": 492,
+        "sad": 56,
+        "unfriendly": 142
+      },
+      "res_speed": {
+        "fast": 163,
+        "normal": 1445,
+        "slow": 230
+      },
+      "res_volume": {
+        "loud": 96,
+        "normal": 1580,
+        "quiet": 162
+      }
+    },
+    "usable": true
+  },
+  "author_prompt": "https://aclanthology.org/2024.acl-long.358.pdf#page=14",
+  "read_inputs": [
+    "train.csv",
+    "LICENSE"
+  ],
+  "blocked": [
+    "archive",
+    "media",
+    "eval.csv",
+    "ML",
+    "network"
+  ],
+  "speaker_metadata": "absent",
+  "pending": [
+    "coordinator census",
+    "archive membership and overlap",
+    "model checkpoints and inference",
+    "blind response selection"
+  ],
+  "ancestry_unit": "transitive train components",
+  "response_labels_as_features": false,
+  "prior_attempt": "2e3b6cb82524c7e163a22bc84432c3e0e365aa23"
+}
