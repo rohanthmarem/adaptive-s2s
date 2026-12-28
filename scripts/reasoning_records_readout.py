@@ -244,7 +244,7 @@ def cost(heads, rules, plan, device, guard):
 def cold_cost(heads, rules, plan, lm, tok, rows, guard):
     device = next(lm.parameters()).device
     weights = constants(rules, device)
-    values = {k: [] for k in ("index_tokens", "history", "store", "query_tokens", "latest", "read", "complete")}
+    values = {k: [] for k in records.cold_fields(plan)}
     contexts = sorted({wire.context(row) for row in rows}, key=lambda k: wire.pin(["cold", k]))
     for i in range(plan["runtime"]["prefill_pairs"]):
         guard()
@@ -266,10 +266,30 @@ def cold_cost(heads, rules, plan, lm, tok, rows, guard):
         latest = model.current_batch(lm, [query])
         base.synchronize(device)
         times.append(time.perf_counter_ns())
-        select(heads, cache, latest, rules, weights, 1 if i % 2 else -1, plan)
+        cue = 1 if i % 2 else -1
+        observed = select(heads, cache, latest, rules, weights, cue, plan)
         base.synchronize(device)
         times.append(time.perf_counter_ns())
         durations = [(b - a) / 1e6 for a, b in zip(times, times[1:])]
-        for name, value in zip(values, [*durations, sum(durations)], strict=True):
+        for name, value in zip(records.COLD, [*durations, sum(durations)], strict=True):
             values[name].append(value)
+        names = plan["comparisons"]
+        pivot = i % len(names)
+        for arm in names[pivot:] + names[:pivot]:
+            guard()
+            base.synchronize(device)
+            begin = time.perf_counter_ns()
+            memory = heads.write(x, arm)
+            base.synchronize(device)
+            stored = time.perf_counter_ns()
+            selected = select(heads, memory, latest, rules, weights, cue, plan, arm)
+            base.synchronize(device)
+            end = time.perf_counter_ns()
+            uncached = select(heads, heads.write(x, arm), latest, rules, weights, cue, plan, arm)
+            base.synchronize(device)
+            finish = time.perf_counter_ns()
+            check(uncached == selected and (arm != "records" or observed == selected), "cold_replay")
+            values[arm + "_store"].append((stored - begin) / 1e6)
+            values[arm + "_read"].append((end - stored) / 1e6)
+            values[arm + "_recompute"].append((finish - end) / 1e6)
     return values

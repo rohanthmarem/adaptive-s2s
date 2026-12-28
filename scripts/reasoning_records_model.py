@@ -205,10 +205,12 @@ class Records(nn.Module):
         role, sign, neg, end, status = self.tag(x).split((5, 2, 1, 1, 1), -1)
         types = role.log_softmax(-1)
         candidate = end.squeeze(-1) + types[..., 2]
-        inside = role.argmax(-1) == 2
+        predicted = role.argmax(-1) if spans is None else spans
+        predicted = predicted.masked_fill(~mask, 0)
+        valid = mask if self.training and spans is None else anchor_mask(predicted)
         if spans is not None:
-            inside = spans == 2
-            candidate = torch.zeros_like(candidate).masked_fill(~anchor_mask(spans), -1e4)
+            candidate = torch.zeros_like(candidate)
+        candidate = candidate.masked_fill(~valid, -1e4)
         q, k = self.edges(x).reshape(*x.shape[:2], 2, 3, -1).permute(2, 0, 3, 1, 4)
         scores = q @ k.transpose(-2, -1) / math.sqrt(q.size(-1)) + self.distance[bins].permute(2, 0, 1)
         if mode == "nearest":
@@ -227,8 +229,8 @@ class Records(nn.Module):
         evidence = candidate[:, None] + weights[0] * cue.transpose(1, 2).clamp_min(1e-20).log()
         evidence = evidence + (weights[1:, None] * authority.clamp_min(1e-20).log()).sum(1, keepdim=True)
         key = self.key(edges[:, 0, :, :-1] @ x)
-        value = self.values(features.words, inside & mask, delta)
-        result = Record(key, value, evidence, mask)
+        value = self.values(features.words, predicted == 2, delta)
+        result = Record(key, value, evidence, valid)
         return result, (role, sign, neg.squeeze(-1), end.squeeze(-1), status.squeeze(-1), scores)
 
     def read(self, memory, latest, mode="records"):
@@ -499,7 +501,7 @@ def audit(heads, bank, truth, plan, guard):
             live = target != 2
             true_pointer = truth.pointer[idx]
             true_span = truth.tags[idx, :, 0]
-            memory, output = head.write(x, arm)
+            memory, _ = head.write(x, arm)
             raw = head.read(memory, x.latest, arm)
             boundaries, _ = head.write(x, arm, spans=true_span)
             anchored = head.read(boundaries, x.latest, arm)
@@ -507,7 +509,7 @@ def audit(heads, bank, truth, plan, guard):
             correct = raw.logits.argmax(-1) == target
             hit = pointer == true_pointer
             hard = F.one_hot(true_pointer, num_classes=raw.pointer.shape[-1]).float()
-            collect("candidate_recall", output[3] > 0, anchor_mask(true_span))
+            collect("candidate_recall", memory.valid, anchor_mask(true_span))
             collect("authorized_pointer", hit, live)
             collect("act_given_correct_pointer", correct, live & hit)
             collect("null_recall", hit, ~live)
@@ -532,9 +534,14 @@ def audit(heads, bank, truth, plan, guard):
             collect("route_stability", (active == positions[:, key]) & (active == actual[:, dest]))
             collect("rerouting", (active != positions[:, value]) & (active == actual[:, dest])
                     & (positions[:, value] == actual[:, value]))
-            matching = y[:, dest] == y[:, value]
-            edited = raw.logits.argmax(-1).view(*worlds.shape, 2)
-            collect("inactive_edit_consistency", edited[:, dest] == edited[:, value], matching)
+            blocks = truth.tags[idx, :, 4]
+            inactive = truth.tags[idx, :, 5] == 0
+            rejected = ((blocks[:, :, None] == blocks[:, None, :]) & inactive[:, None]).any(-1)
+            decoys = rejected & (true_span == 2)
+            altered = torch.where(decoys[..., None], raw.value.flip(-1), raw.value)
+            edited = vote(raw.pointer, altered).argmax(-1)
+            collect("inactive_edit_consistency", edited == raw.logits.argmax(-1),
+                    decoys.any(-1, keepdim=True).expand_as(edited))
         counts = {name: pair.tolist() for name, pair in totals.items()}
         result[arm] = {name: a / b if b else None for name, (a, b) in counts.items()} | {"counts": counts}
     return result

@@ -13,6 +13,11 @@ SUPERVISED = (*STRUCTURED, "risk", "calibration")
 PARTITIONS = (*SUPERVISED, "dev")
 MATCHED = ("records", "replay", "opposite", "placebo")
 BLANK = (0, -1, 0, 0, -1, -1)
+COLD = ("index_tokens", "history", "store", "query_tokens", "latest", "read", "complete")
+
+
+def cold_fields(plan):
+    return (*COLD, *(f"{arm}_{step}" for arm in plan["comparisons"] for step in ("store", "read", "recompute")))
 
 
 def words(text):
