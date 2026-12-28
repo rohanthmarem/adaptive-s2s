@@ -99,7 +99,7 @@ def training_turns(db, train, terminal):
         conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 2**20)
         cols = {r[1] for r in conn.execute("PRAGMA table_info(utterance)")}
         required = {"trial", "participant", "corrected_text", "asr_text", "start_timestamp",
-                    "stop_timestamp", "adjacency_pairs"}
+                    "end_timestamp", "adjacency_pairs"}
         require(required <= cols, "utterance_schema")
         roles = {r[1] for r in conn.execute("PRAGMA table_info(participant)")}
         role = next((
@@ -108,7 +108,7 @@ def training_turns(db, train, terminal):
         ), "NULL")
         sql = f"""
             SELECT u.trial, t.team, u.participant, p.team, u.corrected_text, u.asr_text,
-                   u.start_timestamp, u.stop_timestamp, u.adjacency_pairs, NULLIF(trim({role}), '') IS NOT NULL
+                   u.start_timestamp, u.end_timestamp, u.adjacency_pairs, NULLIF(trim({role}), '') IS NOT NULL
             FROM utterance AS u
             LEFT JOIN trial AS t ON t.id = u.trial
             LEFT JOIN participant AS p ON p.id = u.participant

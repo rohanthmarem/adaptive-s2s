@@ -10,8 +10,8 @@ from contextlib import closing
 from pathlib import Path
 
 from scripts import reasoning_multicat as mc
-from scripts.reasoning_direct_store import read
-from scripts.reasoning_multicat_stage import PROTOCOL, database_bytes
+from scripts.reasoning_direct_store import digest, read
+from scripts.reasoning_multicat_stage import PROTOCOL, database_bytes, schema_digest
 
 PLAN = read(PROTOCOL)
 TRAIN = {"T001": "TM001"}
@@ -88,7 +88,7 @@ class Registration(unittest.TestCase):
                     CREATE TABLE trial (id TEXT PRIMARY KEY, team TEXT);
                     CREATE TABLE participant (id TEXT PRIMARY KEY, team TEXT);
                     CREATE TABLE utterance (trial, participant, corrected_text, asr_text,
-                                            start_timestamp, stop_timestamp, adjacency_pairs);
+                                            start_timestamp, end_timestamp, adjacency_pairs);
                     INSERT INTO participant VALUES ('a', 'TM001');
                     INSERT INTO trial VALUES ('T001', 'TM001');
                     INSERT INTO utterance VALUES ('T001', 'a', ' Yes! ', 'no', 1700000000, 1700000001, '1a');
@@ -96,6 +96,13 @@ class Registration(unittest.TestCase):
                     INSERT INTO utterance VALUES ('other', 'unknown', 44, NULL, NULL, NULL, 'never');
                 """)
             before = name.read_bytes()
+            fields = ("trial", "participant", "corrected_text", "asr_text",
+                      "start_timestamp", "end_timestamp", "adjacency_pairs")
+            self.assertEqual(schema_digest(name), digest({
+                "trial": [("id", "TEXT", 0, 1), ("team", "TEXT", 0, 0)],
+                "participant": [("id", "TEXT", 0, 1), ("team", "TEXT", 0, 0)],
+                "utterance": [(field, "", 0, 0) for field in fields],
+            }))
             rows, bad, counts = mc.training_turns(name, TRAIN, ".!?")
             self.assertFalse(bad)
             self.assertEqual([row.words for row in rows], ["yes", "no"])

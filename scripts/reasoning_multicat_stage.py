@@ -16,6 +16,7 @@ import tempfile
 import time
 import unittest
 import zipfile
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -24,12 +25,14 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from scripts.reasoning_direct_store import ROOT, file_hash, parse, read, require, save, save_bytes, sha, timestamp
+from scripts.reasoning_direct_store import ROOT, digest, file_hash, parse, read, require, save, save_bytes, sha, timestamp
 from scripts.reasoning_multicat import audit, training_turns
 
 REGISTRY = ROOT / "experiments/reasoning/multicat"
 PROTOCOL = REGISTRY / "protocol.json"
 PIN = "6c1487c84f8a3eb7e1892d49ed5dfd2220c2d93f32720df687ac1dc50ae665d1"
+RELEASED_SCHEMA = "1bf31309b32cbb5480bdaa0381ef15f67a8c51a9ae4927591b552ff36326861d"
+ARCHIVE = "5ea4c8a6cae95acede91ae9ab1097d64e7cdfabfe4e7f965fea2555d8b87b422"
 WORK = ROOT / "out/reasoning/multicat"
 FILES = (
     "scripts/reasoning_multicat.py",
@@ -154,6 +157,21 @@ def source_hashes():
     return {name: file_hash(ROOT / name) for name in FILES}
 
 
+def schema_digest(db):
+    uri = db.resolve().as_uri() + "?mode=ro&immutable=1"
+    schema = {}
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        conn.execute("PRAGMA query_only = ON")
+        conn.execute("PRAGMA trusted_schema = OFF")
+        for database, name, kind, *_ in conn.execute("PRAGMA table_list"):
+            if database != "main" or kind != "table" or name.startswith("sqlite_"):
+                continue
+            require(re.fullmatch("[a-zA-Z0-9_]+", name), "table")
+            columns = conn.execute(f'PRAGMA table_info("{name}")')
+            schema[name] = [(c[1], c[2], c[3], c[5]) for c in columns]
+    return digest(schema)
+
+
 def checks():
     sys.path.insert(0, str(ROOT / "tests"))
     suite = unittest.defaultTestLoader.loadTestsFromName("test_reasoning_multicat")
@@ -162,17 +180,32 @@ def checks():
     return result.testsRun
 
 
-def census(config, guard, report):
+def census(config, guard, report, resume):
     require(WORK.resolve() == WORK, "work_path")
-    WORK.mkdir(mode=0o700, exist_ok=False, parents=True)
-    save(WORK / "started.json", report)
     manifest, source = config["manifest"], config["label_release"]
+    budget = manifest["max_bytes"]
+    if resume:
+        first = read(WORK / "receipt.json")
+        require(first == read(REGISTRY / "attempt_01.json") and first["protocol_sha256"] == PIN
+                and first["failure"] == "utterance_schema", "prior_attempt")
+        require(not (WORK / "resume_started.json").exists(), "already_attempted")
+        report.update(previous=digest(first), cached_zip=True)
+        save(WORK / "resume_started.json", report)
+        archive = (WORK / "multicat.db.zip").read_bytes()
+        require(sha(archive) == first["labels"]["sha256"] == ARCHIVE, "cached_archive")
+        budget -= 2 * first["manifest"]["bytes"]
+    else:
+        WORK.mkdir(mode=0o700, exist_ok=False, parents=True)
+        save(WORK / "started.json", report)
     report.update(stage="manifest", manifest={}, labels={})
-    data = parse(get(manifest["release"], manifest["max_bytes"], guard, report["manifest"]))
+    data = parse(get(manifest["release"], budget, guard, report["manifest"]))
     require(data["status"] == "OK" and data["totalCount"] == len(data["data"]), "partial_metadata")
     guard.check()
     report["stage"] = "archive"
-    archive = get(source["release"], source["zip_max_bytes"], guard, report["labels"])
+    if resume:
+        report["labels"].update(bytes=len(archive), sha256=sha(archive), downloaded_bytes=0)
+    else:
+        archive = get(source["release"], source["zip_max_bytes"], guard, report["labels"])
     payload = database_bytes(archive, source)
     report["labels"].update(md5=source["md5"], db_bytes=len(payload), db_sha256=sha(payload))
     save_bytes(WORK / "multicat.db.zip", archive)
@@ -184,6 +217,8 @@ def census(config, guard, report):
         db = Path(folder) / "train_query.db"
         db.write_bytes(payload)
         db.chmod(0o400)
+        report["schema_sha256"] = schema_digest(db)
+        require(report["schema_sha256"] == RELEASED_SCHEMA, "released_schema")
         rows, bad, schema = training_turns(db, train, config["pairing"]["punctuation"])
     guard.check()
     report.update(schema=schema, result=audit(rows, train, data["data"], bad, config))
@@ -193,7 +228,7 @@ def census(config, guard, report):
 def main():
     os.umask(0o077)
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=("check", "census"))
+    ap.add_argument("action", choices=("check", "census", "resume"))
     ap.add_argument("--freeze")
     args = ap.parse_args()
     require(file_hash(PROTOCOL) == PIN, "protocol")
@@ -205,11 +240,11 @@ def main():
         with guard:
             report.update(stage="checks", code_sha256=source_hashes())
             report["synthetic_passed"] = checks()
-            if args.action == "census":
+            if args.action in ("census", "resume"):
                 require(re.fullmatch(r"[0-9a-f]{40}", args.freeze or ""), "freeze")
                 report["freeze"] = args.freeze
                 guard.check(launch=True)
-                census(config, guard, report)
+                census(config, guard, report, args.action == "resume")
         report.update(stage="released", ok=True)
     except (Exception, Stop) as exc:
         if type(exc) in (ValueError, Stop) and re.fullmatch("[a-z_]{1,54}", str(exc)):
@@ -220,8 +255,8 @@ def main():
             report["sqlite_error"] = getattr(exc, "sqlite_errorname", "unknown")
     finally:
         report.update(ended=timestamp(), wall_seconds=round(time.monotonic() - start, 4))
-        if args.action == "census" and WORK.is_dir():
-            save(WORK / "receipt.json", report)
+        if args.action in ("census", "resume") and WORK.is_dir():
+            save(WORK / ("resume_receipt.json" if args.action == "resume" else "receipt.json"), report)
         print(json.dumps(report, sort_keys=True))
     return 0 if report["ok"] else 1
 
