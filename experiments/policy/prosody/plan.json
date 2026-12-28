@@ -1,0 +1,168 @@
+{
+  "study": "P13",
+  "phase": "metadata_linkage_census",
+  "release": {
+    "repository": "GiulioZh/ProsodyEmoji",
+    "revision": "4d077cb5e395b3d8b9041b2f1fba92c414c0708a",
+    "authors": [
+      "Giulio Zhou",
+      "Tsz Kin Lam",
+      "Alexandra Birch",
+      "Barry Haddow"
+    ],
+    "paper": "https://aclanthology.org/2026.acl-long.1459.pdf",
+    "license_tag": "cc-by-4.0",
+    "public_files": [
+      "README.md",
+      "metadata.csv",
+      "speakers_metadata.csv",
+      "listeners_metadata.csv",
+      "analysis/data/RQ1_data.csv",
+      "analysis/data/RQ2_data.csv",
+      "analysis/scripts/rq1.R",
+      "analysis/scripts/rq2.R"
+    ],
+    "paper_counts": {
+      "base_utterances": 230,
+      "utterance_variants": 1595,
+      "recordings": 3153,
+      "readers": 129,
+      "experiment_3_within_reader_pairs": 645,
+      "experiment_3_listeners": 107,
+      "experiment_4_across_reader_pairs": 49,
+      "experiment_4_listeners": 10
+    },
+    "card_counts": {
+      "readers": 124,
+      "combined_listeners": 112
+    }
+  },
+  "scope": {
+    "target_experiment": 3,
+    "all_source_rows": true,
+    "include_emoji_vs_unmarked": true,
+    "include_emoji_vs_emoji": true,
+    "raw_root": "out/policy/prosody",
+    "raw_ignored_only": true,
+    "publish": [
+      "protocol",
+      "code",
+      "tests",
+      "file_sha256",
+      "file_size",
+      "column_names",
+      "aggregate_counts",
+      "status"
+    ],
+    "disallow": [
+      "audio",
+      "models",
+      "inference",
+      "examples",
+      "raw_rows",
+      "participant_values",
+      "transcripts",
+      "intent_values",
+      "individual_votes",
+      "derived_row_ids",
+      "exposed_test_content"
+    ]
+  },
+  "linkage": {
+    "entity_keys": [
+      "explicit_recording_refs",
+      "explicit_pair_id",
+      "reader_plus_utterance_plus_contrast"
+    ],
+    "require_unique_lexically_matched_pair": true,
+    "require_distinct_recording_refs": true,
+    "require_exact_reader_identity": true,
+    "require_source_supported_mapping_to_metadata": true,
+    "forbid": [
+      "row_order",
+      "utterance_id_alone",
+      "similar_demographics",
+      "response_based_matching",
+      "expressivity",
+      "inferred_crosswalk",
+      "unresolved_many_to_many",
+      "inferred_vote_direction"
+    ],
+    "filename_identity": "only_documented_key_or_exact_unique_full_recording_reference",
+    "normalization": [
+      "NFKC",
+      "casefold",
+      "collapse_whitespace",
+      "remove_exact_eliciting_emoji_only"
+    ],
+    "variants": [
+      "two_distinct_emoji",
+      "one_emoji_and_one_explicitly_unmarked"
+    ],
+    "neither_unmarked_nor_unclear_counts_as_neutral": true,
+    "ex1_intent": "writer_intent",
+    "ex2_interpretation": "disputed_provenance_never_listener_evidence",
+    "independent_evidence": "experiment_3_only",
+    "unknown_or_ambiguous_key": "unlinked",
+    "raw_or_spoken_equivalence": "unverified",
+    "unverified_diagnostics": [
+      "exact_filename_component_overlap_with_declared_ids",
+      "same_canonical_words_without_reader_key",
+      "candidate_blocks_without_unique_file_join"
+    ],
+    "identifiers": "explicit_metadata_key_values_only",
+    "ambiguous_extra_takes": "require_unique_pair_after_explicit_two_emojis_constraint",
+    "missing_emoji": "unmarked_only_if_emoji_column_present_and_verified_two_emojis_false_and_exactly_one_marked_recording"
+  },
+  "votes": {
+    "source": "analysis/data/RQ2_data.csv",
+    "crosscheck": "analysis/data/RQ1_data.csv",
+    "unit": "one_distinct_listener_per_uniquely_identified_pair",
+    "require_confirmed_both_assignments_correct_semantics": true,
+    "audible_difference": "similar_sounding_no",
+    "correct_assignment": "is_correct_positive_without_is_pass",
+    "joint_requirement": "same_listener_both_correct_and_audibly_different",
+    "denominator": "all_unique_assigned_listeners_including_uncertain_ties_and_skips",
+    "min_listeners": 3,
+    "threshold_numerator": 2,
+    "threshold_denominator": 3,
+    "skip_and_tie": "retain_flagged_nonaffirmative_and_never_guess_subtype",
+    "duplicates": "deduplicate_identical_votes_quarantine_conflicting_listener_votes",
+    "absent_recording_key": "report_row_marginals_only",
+    "unknown_vote_definition": "no_confirmed_listener_evidence",
+    "unknown_skip_or_tie_definition": "report_raw_flag_counts_never_infer_specific_cause",
+    "unaccounted_missing_votes": "no_confirmed_listener_evidence",
+    "missing_listener_denominator_check": "match_all_RQ1_and_RQ2_listener_assignments_on_verified_pairs",
+    "ambiguous_flags": "unknown_or_malformed_flags_not_positive",
+    "vote_counts": "include_all_original_rows_before_author_distinct_sounding_filter",
+    "nondirectional_flags": [
+      "target",
+      "is_pass"
+    ],
+    "reference": "paper_section_4_2_joint_assignment_and_rq2_R_is_correct",
+    "row_only_ceiling": "min_floor_votes_over_3_floor_joint_positive_over_2_before_linkage"
+  },
+  "accounting": [
+    "source_rows_shapes_hashes",
+    "schema",
+    "distinct_files_scripts_and_readers_where_identifiable",
+    "exact_duplicates",
+    "reported_population_differences",
+    "recording_quality_exclusions",
+    "resolution_or_rejection_reasons_all_votes",
+    "identity_overlap_when_supported",
+    "candidate_blocks_are_not_pairs",
+    "vote_marginals_including_missing_ambiguous_and_conflicting",
+    "verified_pair_counts",
+    "strong_candidate_counts",
+    "unknown_separate_from_zero",
+    "unlinked_assignment_diagnostics_not_ground_truth"
+  ],
+  "selection": {
+    "sampling": false,
+    "grade": false,
+    "held_status": "unverified",
+    "prior_corpus_overlap": "outside_metadata_only_scope",
+    "any_followup": "separate_decision"
+  }
+}
