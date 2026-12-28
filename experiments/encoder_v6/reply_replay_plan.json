@@ -1,0 +1,65 @@
+{
+  "scope": "numerical_training_replay_only",
+  "study": "reply_replay",
+  "prior": [
+    "ed683b6d7e754c918270d3bfc5653155",
+    "37b34e9c00e6422cb666f3f30bf7d695"
+  ],
+  "references": [
+    "https://docs.pytorch.org/docs/stable/notes/randomness.html",
+    "https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html",
+    "https://github.com/pytorch/docs/blob/site/main/notes/randomness.md"
+  ],
+  "software": {
+    "device": "T4",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.27.1"
+  },
+  "arm": "paired",
+  "partition": "train",
+  "recipes": [
+    "native",
+    "sum",
+    "strict",
+    "math"
+  ],
+  "replicates": 2,
+  "order": "forward_reverse_fresh_process",
+  "body": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+  "bridge": "dffc53239da02514f6f330fa1aeaa3943cf1615a2560b3fffbf4f794297c3428",
+  "seed": 25104,
+  "epochs": [
+    1
+  ],
+  "pairs": 405,
+  "steps": 6,
+  "batch_pairs": 12,
+  "micro_pairs": 2,
+  "scope_of_fit": "first_six_full_steps_discard_weights_no_validation_or_evaluation",
+  "initialization": "original_seeded_10M_features_same_qwen_body_bridge_low_rank_and_first_epoch_permutation_without_smoke",
+  "sum": "replace_only_score_values_with_rounded_fsum_preserve_native_jacobian",
+  "strict": "native_scores_torch_deterministic_algorithms_and_cublas_workspace_4096_8_no_fallback",
+  "math": "strict_with_math_sdpa",
+  "native": "native_score_native_jacobian",
+  "compare": [
+    "logits",
+    "tokens",
+    "raw",
+    "canonical",
+    "used",
+    "objective",
+    "grad",
+    "state"
+  ],
+  "failure": "retain_first_blocked_operation_for_each_recipe_without_fallback",
+  "criterion": "within_recipe_both_replicas_exact_all_used_scores_objectives_gradients_and_parameters_at_each_update",
+  "limits": [
+    "diagnostic_only",
+    "no_claim_original_divergence_explained",
+    "canonical_value_forward_surrogate",
+    "same_runtime_fresh_processes",
+    "hooks_and_hashes_can_change_scheduling",
+    "no_checkpoint_promotion"
+  ],
+  "timeout": 2700
+}
