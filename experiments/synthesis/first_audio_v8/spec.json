@@ -1,0 +1,256 @@
+{
+  "study": "first_audio_v8",
+  "development": true,
+  "promotion": false,
+  "live_changes": false,
+  "hardware_audio": false,
+  "external_assets": false,
+  "reference": {
+    "prior": "8e113ac",
+    "prior_spec": "75945d56147863f7c286c3c48292c41e5dcf01d53270eb65b0e14e65f6c63eda",
+    "prior_result": "7cda1aaf2446a24a995fec6952adb2f795e821cae3fe818927699013fc73fb4e",
+    "prior_strict_steady_failed": true,
+    "development": "experiments/synthesis/stream_protocol.json",
+    "digest": "6063996f82be998285240e69537a72676aaea434a3e35af78daa6d126a598fa4",
+    "data": "out/decode/q2-residency/controls-optimized/rows.jsonl",
+    "data_sha256": "881df8ffeee46b5836f0f77d1aed41da7c0d2f87085f58b7c7397b142f6cb236",
+    "groups": "out/decode/q2-residency/controls.json",
+    "groups_sha256": "6c694a40a979b34dc2fc26bb0ceb63539be166727f467d3366a65a17260277d4",
+    "runtime": "scripts/v6_audio_call.py",
+    "worker": "src/inkling_duplex/synthesis_worker.py",
+    "versions": {
+      "phonemizer": "3.6.0",
+      "kokoro-onnx": "0.6.1",
+      "onnxruntime": "1.32.0"
+    },
+    "sources": {
+      "phonemizer": "https://raw.githubusercontent.com/bootphon/phonemizer/v3.6.0/phonemizer/phonemize.py",
+      "api": "https://raw.githubusercontent.com/bootphon/phonemizer/v3.6.0/phonemizer/backend/espeak/api.py",
+      "kokoro": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/tokenizer.py",
+      "kokoro_model": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/__init__.py",
+      "blas": "https://developer.apple.com/documentation/accelerate/blassetthreading%28_%3A%29?language=objc",
+      "ort": "https://onnxruntime.ai/docs/performance/tune-performance/threading.html",
+      "context": "https://docs.python.org/3.12/library/contextvars.html#manual-context-management",
+      "cancel": "https://onnxruntime.ai/docs/api/python/api_summary.html#onnxruntime.RunOptions.terminate",
+      "executor": "https://docs.python.org/3.12/library/concurrent.futures.html#concurrent.futures.ThreadPoolExecutor",
+      "ort_session": "https://github.com/microsoft/onnxruntime/blob/main/onnxruntime/core/framework/session_state.cc",
+      "ort_run": "https://github.com/microsoft/onnxruntime/blob/main/onnxruntime/core/framework/sequential_executor.cc",
+      "playback": "https://aclanthology.org/2020.findings-emnlp.346/",
+      "duration": "https://www.isca-archive.org/interspeech_2022/liu22u_interspeech.pdf",
+      "ort_frame": "https://github.com/microsoft/onnxruntime/blob/main/onnxruntime/core/framework/execution_frame.cc"
+    }
+  },
+  "windows_utc": {
+    "date": "2026-12-28",
+    "red": [
+      "08:52:00",
+      "08:52:45",
+      200
+    ],
+    "green": [
+      "09:03:00",
+      "09:03:45",
+      200
+    ],
+    "measure": [
+      "09:28:00",
+      "09:39:55",
+      1024
+    ]
+  },
+  "limits": {
+    "available_gib": [
+      9,
+      8
+    ],
+    "pressure": 1,
+    "max_thermal": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "blas": 1,
+    "ort": 4,
+    "spin": 0,
+    "model_workers": 1,
+    "model": "cached_kokoro_accelerate",
+    "account_status": "independent_before_guard",
+    "preflight_s": 6,
+    "attempts": 1
+  },
+  "arms": {
+    "L": "main_warm_lazy_scheduler",
+    "I": "prepared_voice_warm_and_render_single_worker_behind_lazy_scheduler"
+  },
+  "warm": {
+    "calls": 1,
+    "text": "Ready.",
+    "voice": "af_heart",
+    "speed": 1,
+    "style": null,
+    "task_text": false,
+    "speculation": false
+  },
+  "schedule": {
+    "cases": 31,
+    "workers": 62,
+    "first": 62,
+    "steady": 124,
+    "total": 186,
+    "order": [
+      "LI",
+      "IL",
+      "IL",
+      "LI"
+    ],
+    "first_index": "7*pair%31",
+    "positions": [
+      0,
+      11,
+      21
+    ],
+    "idle_ticks": 3,
+    "phase_ms": [
+      0,
+      8,
+      16,
+      24
+    ],
+    "phase_index": "(pair+position)%4",
+    "rate": 24000,
+    "block": 768,
+    "nonquiet_dbfs": -45,
+    "style": "recorded_style_speed_structural_avoid_torch",
+    "trim": false,
+    "preview": false,
+    "path": [
+      "LiveComponents.voice",
+      "generate_reply",
+      "ThinkingStripper",
+      "PhraseSplitter",
+      "PhraseSynthesis",
+      "synthesize_with_style",
+      "Publications",
+      "FrameInbox",
+      "Player.pull"
+    ],
+    "timing": "recorded_token_times_seconds_and_total_s_EOS_relative_to_stream_start",
+    "clock": "real_32ms_through_idle_replay_full_render_final_enqueue_and_first_content_block_then_offline_pcm_drain",
+    "content": "first_nonquiet_block_in_first_phrase_containing_a_word_after_synthesis_schedule.anchor",
+    "gap": "unfilled_samples_after_first_transfer_and_before_final_sample_only",
+    "cache_audio": false
+  },
+  "metrics": {
+    "first": "request_to_first_nonquiet_block",
+    "content": "request_to_content_phrase_onset_not_lexical_alignment",
+    "queue": "first_confirm_to_synthesize_with_style",
+    "dispatch": "synthesize_with_style_to_actual_KokoroOnnxVoice_entry",
+    "total": "request_to_final_PhraseSynthesis_finish_including_EOS",
+    "cpu": "process_time_request_to_finish",
+    "active": "sum_of_synthesize_with_style_durations_including_dispatch",
+    "setup": "process_launch_through_imports_integrity_voice_warm_and_loop_ready",
+    "cold": "launch_to_first_nonquiet_including_idle_and_decode_replay",
+    "tail": "nearest_rank_p95",
+    "steady": "positions_1_2",
+    "exclusions": [],
+    "reruns": 0,
+    "full_handoff": "last_enqueued_phrase_minus_request"
+  },
+  "contrast": {
+    "trial": "I",
+    "reference": "L",
+    "interval": [
+      2.5,
+      97.5
+    ],
+    "draws": 5000,
+    "seed": 825001,
+    "bootstrap": "paired_whole_process_pairs",
+    "additional": "paired_first_prompt_group_cluster"
+  },
+  "gates": {
+    "first_saving_ms": 32,
+    "upper_mean_delta_below_ms": 0,
+    "max_first_p95_ratio": 1,
+    "max_cold_mean_ratio": 1,
+    "max_first_missed_ticks": 0,
+    "max_steady_ratios": {
+      "first_nonquiet_mean": 1,
+      "first_nonquiet_p95": 1,
+      "render_mean": 1,
+      "cpu_mean": 1
+    },
+    "max_extra_steady_missed_ticks": 0,
+    "max_extra_gap_turns": 0,
+    "max_extra_gap_samples": 0,
+    "gap_strata": [
+      "first",
+      "steady"
+    ],
+    "exact": [
+      "all_phrase_hashes",
+      "ordered_text",
+      "rate",
+      "voice",
+      "style",
+      "engine_speed",
+      "player_drain",
+      "time_order",
+      "every_start",
+      "attribution_pair_pcm"
+    ],
+    "no_stale": true,
+    "all_cancellations_in_native": true,
+    "exact_recovery": true,
+    "statistical_equivalence_claim": false,
+    "gap_turn_definition": "any_paired_positive_gap_on_trial_with_zero_on_reference",
+    "gap_samples_definition": "trial_total_minus_reference_total_per_stratum"
+  },
+  "probes": {
+    "after_all_timed_turns_in_pairs": [
+      0,
+      9,
+      18,
+      27
+    ],
+    "timed_primary": false,
+    "cancellation": {
+      "modes": [
+        "queued",
+        "preview",
+        "after_transfer"
+      ],
+      "ms_into_ort": 45,
+      "total": 24,
+      "text_case_v6": 7,
+      "recovery": "first_confirmed_phrase_and_style"
+    },
+    "attribution": {
+      "modes": [
+        "unprimed",
+        "tokenizer_only"
+      ],
+      "reverse": "(pair//9+arm_index)%2",
+      "pairs": 8,
+      "prime": "Ready.",
+      "text": "The lighthouse is just beyond the harbor.",
+      "style": 1,
+      "same_warm_session": true,
+      "fresh_thread_per_mode": true,
+      "span_inclusive": [
+        "tokenizer",
+        "espeak_backend",
+        "espeak_api",
+        "onnxruntime"
+      ],
+      "timing": "profiled_report_separately_charge_prime"
+    }
+  },
+  "excludes": [
+    "private_audio",
+    "mic",
+    "ASR",
+    "model_decode",
+    "physical_device_latency",
+    "human_rating",
+    "held_inference"
+  ]
+}
