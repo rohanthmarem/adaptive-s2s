@@ -1,0 +1,412 @@
+{
+  "study": "styletalk_public_release_79daed3",
+  "version": 1,
+  "scope": "released dialogue response selection",
+  "replicates_paper_counts": false,
+  "previous": {
+    "study": "styletalk_response_selection_v1",
+    "status": "stopped_before_audio",
+    "receipt_commit": "2e3b6cb82524c7e163a22bc84432c3e0e365aa23",
+    "preregistration_commit": "4988809e1ac82aa62398936af86d595a508c358e",
+    "design": "experiments/reasoning/styletalk/design.json",
+    "receipt": "experiments/reasoning/styletalk/train_schema.json"
+  },
+  "source": {
+    "doi": "10.18653/v1/2024.acl-long.358",
+    "paper": "https://aclanthology.org/2024.acl-long.358.pdf",
+    "repository": "https://github.com/DanielLin94144/StyleTalk",
+    "revision": "79daed3cd24956b71f406ffe0780b6988f92f6e6",
+    "tree": "8404526b8e3a4c6fda78a9773aabd2e0b1f2d94b",
+    "notice": "Copyright (c) 2024 Guan-Ting (Daniel) Lin",
+    "license": "MIT",
+    "authority": [
+      "LICENSE",
+      "Appendix I"
+    ],
+    "metadata": {
+      "LICENSE": "7c0958e5e628eb418defb73ada05ec8839fc15edbfc476b106a01609d329bde5",
+      "train.csv": "7e400bee6a27d65a4249698b7836b2f0efccee1048e7be5e96d4386ed5175b01"
+    },
+    "recording": {
+      "id": "12mlGaZkkBebk4gf0qY684W_bwvmCsu_t",
+      "name": "audio.tar.gz",
+      "bytes": 549142834,
+      "sha256": "cebf3490ef88d6c225725398fc4fcf8be139a28767728c8353018415f29e76f1",
+      "modified": "2024-07-03T02:01:09.053Z",
+      "verification": "coordinator_stream",
+      "open": false
+    },
+    "content": [
+      "GPT-4 dialogue",
+      "nine Azure TTS voices",
+      "human listener filtering of spoken options"
+    ],
+    "scope": [
+      "local research",
+      "no redistribution",
+      "no voice cloning",
+      "no unfiltered augmentation"
+    ],
+    "repository_readme": "https://raw.githubusercontent.com/DanielLin94144/StyleTalk/79daed3cd24956b71f406ffe0780b6988f92f6e6/README.md",
+    "repository_license": "https://raw.githubusercontent.com/DanielLin94144/StyleTalk/79daed3cd24956b71f406ffe0780b6988f92f6e6/LICENSE",
+    "method_references": [
+      "https://aclanthology.org/P18-1128/",
+      "https://doi.org/10.1109/34.667881"
+    ]
+  },
+  "schema": {
+    "window_utc": [
+      "2026-12-28T06:10:20Z",
+      "2026-12-28T06:14:30Z"
+    ],
+    "combined_mib": 300,
+    "minimum_gib": {
+      "launch": 8,
+      "live": 7
+    },
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "threads": 1,
+    "max_input_bytes": 2097152,
+    "input_allowlist": [
+      "train.csv",
+      "LICENSE"
+    ],
+    "output": "aggregate training style literals, counts, structural conflicts and connected components",
+    "blocked": [
+      "archive",
+      "media",
+      "eval.csv",
+      "account",
+      "model",
+      "network"
+    ],
+    "stable_preflight_seconds": 5,
+    "prerequisites": [
+      "frozen file digests",
+      "successful isolated synthetic tests"
+    ],
+    "source_mode": "digest first, bounded regular files, no symlinks, no media",
+    "max_columns": 48,
+    "max_rows": 4096,
+    "source_role_lock": "released column roles and exact author-prompt classes",
+    "guard_stop": "first failed preflight or live check"
+  },
+  "train_sha256": {
+    "LICENSE": "7c0958e5e628eb418defb73ada05ec8839fc15edbfc476b106a01609d329bde5",
+    "train.csv": "7e400bee6a27d65a4249698b7836b2f0efccee1048e7be5e96d4386ed5175b01"
+  },
+  "train_rows": 1838,
+  "train_groups": {
+    "1": 1672,
+    "2": 83,
+    "3": 0
+  },
+  "axes": {
+    "emotion": [
+      "cheerful",
+      "friendly",
+      "neutral",
+      "sad",
+      "unfriendly"
+    ],
+    "speed": [
+      "fast",
+      "normal",
+      "slow"
+    ],
+    "volume": [
+      "loud",
+      "normal",
+      "quiet"
+    ]
+  },
+  "literal_provenance": {
+    "speed_and_volume": "Figure 6, prompt 1.2 and 1.3, normal",
+    "methods": "section 2.2.2, medium",
+    "rule": "keep release spellings, no remapping",
+    "response_labels": "aggregate train spellings only, never features or targets"
+  },
+  "stages": [
+    "commit_release_design",
+    "guard_synthetic_tests_then_train_only",
+    "commit_train_census",
+    "coordinator_count_only_with_separate_clearance",
+    "commit_fixed_counts",
+    "authorized_train_only_audio",
+    "grouped_train_validation",
+    "freeze_models_and_preprocessing",
+    "isolated_blind_input_export",
+    "commit_predictions_before_label_join",
+    "independent_aggregate_scoring"
+  ],
+  "roles": {
+    "group": "diag_id",
+    "history": "context",
+    "current": "curr_text",
+    "recording": "curr_audio_id",
+    "reply": "res_text",
+    "forbidden": "res_audio_id except structural collision checks",
+    "style_targets": [
+      "curr_emotion",
+      "curr_speed",
+      "curr_volume"
+    ],
+    "role_verification": "nonempty consistent words and distinct named fields, pending independent archive verification"
+  },
+  "grouping": {
+    "exact": "NFC plus whitespace only, no case folding or punctuation removal for H,C,R eligibility",
+    "unit": "every unique released diag_id with exactly two rows, no subpairs formed from larger groups",
+    "all_arities": "keep all rows, singleton coverage only, triples separate all-order metric, unsupported sizes quarantined",
+    "missing_group_id": "stop without prediction",
+    "ancestors": [
+      "source group ID",
+      "history",
+      "current text",
+      "reply text",
+      "either complete audio path"
+    ],
+    "match": "union transitively by matching same-field words casefolded and separated by non-word runs, casefold normalized relative path across both audio roles, or exact release ID",
+    "split": "build train components before any held data, keep a whole component in one fold",
+    "quarantine": [
+      "history mismatch",
+      "current mismatch",
+      "empty text",
+      "repeated exact reply",
+      "invalid or shared media path",
+      "unsupported arity",
+      "train or prior study overlap",
+      "invalid media",
+      "cross-role or repeated current PCM",
+      "later detected ancestor collision"
+    ],
+    "propagation": "block the entire affected component, retain every primary dialogue as a miss, do not contaminate train from held",
+    "train_fit": "exclude quarantined training components only, preserve all counts",
+    "overlap": "metadata custodian checks train ancestry. Future independent digest audit covers earlier usage, canonical PCM and previously exposed public examples before joining predictions",
+    "score_weight": "one per dialogue, never use number of queries, words, folds or options as sample size",
+    "sealed": "no style target access, predictor fitting, query options or audio during custodian census"
+  },
+  "custodian": {
+    "source": {
+      "name": "eval.csv",
+      "git_blob": "2f2f848a042d17fdee5852b93447ed13e975d562",
+      "bytes": 394205
+    },
+    "operator": "separate coordinator only after train receipt and authorization",
+    "verified_inputs": [
+      "pinned plan",
+      "passing training receipt with digest",
+      "pinned train and license",
+      "exact Git blob and length"
+    ],
+    "output": [
+      "annotation digest",
+      "aggregate structural counts",
+      "raw denominator",
+      "metadata floor decision"
+    ],
+    "prohibited": [
+      "record contents",
+      "response mappings",
+      "identifiers",
+      "labels",
+      "predictions",
+      "media",
+      "per-group hashes",
+      "network"
+    ],
+    "count_lock": "commit census before held audio, no design adaptation to held counts except preregistered denominator substitutions",
+    "sample_floor": "Kish effective number of unaffected dyads across connected components, recompute after identity audit, stop confirmatory analysis if either check fails"
+  },
+  "decision": {
+    "primary": "small_soft vs one train-selected simple control, every two-row released diag_id",
+    "unit": "dialogue, grouped by connected component for resampling and folds",
+    "alpha": 0.05,
+    "paired_test": "two-sided exact McNemar on dialogues and two-sided exact component sign permutation on the summed signed discordances",
+    "interval": "paired bootstrap of whole components, 10000 resamples, seed 60281, retain dialogue weights",
+    "threshold_pp": 8,
+    "require": [
+      "positive lower 95% bound",
+      "p below alpha",
+      "positive gain over every simple control and hard small, circular audio, reversed audio",
+      "no fixed-input or lexical complete dyads",
+      "no order effects",
+      "no evidence leakage",
+      "cluster permutation p below alpha",
+      "effective floor before and after overlap audit"
+    ],
+    "secondary_descriptive": [
+      "wide_soft minus small_soft",
+      "small_wide_mean_soft minus each encoder",
+      "per-turn top-1",
+      "complete triples",
+      "unavailable counts",
+      "class accuracy",
+      "coverage",
+      "wall time",
+      "peak tree MiB",
+      "per-clip median and p95"
+    ],
+    "power": {
+      "assumptions": "normal paired difference, two-sided .05, 80% power, discordance .25",
+      "min_n_for_8pp": 307,
+      "mde_pp_at_307_and_half_discordance": 11.3,
+      "absolute_threshold_preserved": true
+    },
+    "unsupported_claims": [
+      "speaker generalization without speaker exclusion",
+      "polarity if gain disappears with rate and volume fixed",
+      "efficacy of unconstrained generation",
+      "superiority on held-selected subgroups"
+    ],
+    "effect": "percentage point difference between paired complete-context success rates",
+    "min_improved_contexts": 36,
+    "unavailable_voice": "report unavailable and withhold speaker-independent conclusions",
+    "interval_unit": "dialogue context, not utterance or option presentation",
+    "min_effective_n": 307,
+    "effective_n": "sum(w)^2 / sum(w^2), w counts clean dyads per component, zero if none",
+    "threshold": "at least 8 percentage points AND at least 36 net complete dyads as in initial design",
+    "dependence": "all tests must pass alpha .05, report raw discordance and cluster-adjusted uncertainty",
+    "cost_per_encoder": [
+      "measured single-thread warmed median and p95 full-turn and per tick",
+      "retained feature bytes",
+      "resource guard peak",
+      "all timing attempts including aborted"
+    ],
+    "increment": [
+      "wide_soft minus small_soft",
+      "equal fused posterior minus both matched arms",
+      "same posteriors and calibration procedure",
+      "report confidence intervals and wins even on failure"
+    ]
+  },
+  "inherit": {
+    "objective_except_counts": "previous.design.objective",
+    "fit_except_labels_and_groups": "previous.design.fit",
+    "controls": "previous.design.contrasts",
+    "original_numerical_gates": "previous.design.decision"
+  },
+  "differences": {
+    "candidate_score_count": "sum(k^2 times count of k-row groups), with primary denominator fixed to count of k=2",
+    "class_order": [
+      [
+        "neutral",
+        "cheerful",
+        "sad",
+        "friendly",
+        "unfriendly"
+      ],
+      [
+        "slow",
+        "normal",
+        "fast"
+      ],
+      [
+        "quiet",
+        "normal",
+        "loud"
+      ]
+    ],
+    "fold": "SHA256 mod 5 by lexically least training group ID in each connected component under namespace styletalk_v1",
+    "candidate_options": "candidate multiset fixed across rows, same independent H and C, no forced one-to-one assignment",
+    "fixed_input": "copy same current recording to both queries as a negative diagnostic only"
+  },
+  "controls": {
+    "mandatory": [
+      "missing",
+      "uniform",
+      "reversed_style",
+      "reversed_audio_in_context",
+      "reversed_option_order",
+      "lexical_only",
+      "reply_only",
+      "timing",
+      "explicit_contour",
+      "causal42",
+      "voice_only",
+      "small",
+      "wide",
+      "small_wide_mean",
+      "circular_audio",
+      "circular_train_labels",
+      "fixed_input",
+      "postlock_oracle"
+    ],
+    "methods": [
+      "hard",
+      "soft"
+    ],
+    "matched_input": "same H, C, reply options and lexical models across all arms",
+    "missing": "abstain at zero coverage, separately verify q=p gives a tie",
+    "uniform": "uniform q",
+    "reversed_style": "swap opposing nonneutral emotion poles, fast and slow, quiet and loud",
+    "reversed_audio": "diagnostic only, rotate the current signals within a dialogue after independent prediction",
+    "option_reversal": "mapped scores must be invariant",
+    "lexical_only": "train TF-IDF cosine of H,C with R",
+    "reply_only": "length-normalized train unigram likelihood",
+    "fixed_input": "same audio for every reading of a dialogue, diagnostic only",
+    "circular_audio": "rotate canonical groups with hashed within-group order by maximum group size across contexts, repeat within verified voice where feasible",
+    "circular_train_labels": "rotate train acoustic targets without changing text targets",
+    "voice": "verified TTS identity only, distinct from role A or B, report unavailable explicitly",
+    "fusion": "equal mixture of small and wide posteriors per axis",
+    "oracle": "true current style only after prediction locks, descriptive diagnostic",
+    "subsets": [
+      "same verified voice",
+      "unchanged rate and volume with changed emotion",
+      "intersection",
+      "voice-disjoint refits if verifiable",
+      "observed training vocabulary vs new content words"
+    ],
+    "no_identity": "withhold voice-independent claim",
+    "causal42": "mean and population SD of 42 causal measurements on the same valid ticks",
+    "construct": "release grouping may be used solely for candidate construction, blind checks and diagnostics",
+    "reverse_map": [
+      [
+        "cheerful",
+        "sad"
+      ],
+      [
+        "friendly",
+        "unfriendly"
+      ],
+      [
+        "slow",
+        "fast"
+      ],
+      [
+        "quiet",
+        "loud"
+      ]
+    ],
+    "explicit_contour": "v6_firm_features.baselines contour with pitch_level_clock also reported",
+    "timing": "complete tick count"
+  },
+  "identities": {
+    "trusted": "only documented TTS identity or an author-supplied mapping, never infer from A/B roles or style tags",
+    "without_mapping": "voice unavailable, suppress speaker-disjoint and independent polarity claims",
+    "supplementary_proxy": "static means of first 32 causal channels, matched training and candidate classifier, no timing, no attribution to identity",
+    "diagnostic": "with verified metadata report voice-only, within-voice circular shifts, fixed voice/rate/volume emotion contrasts, held-voice refits excluding complete ancestors",
+    "text": "same query words, no row or option IDs, both option orders, prior-only tie, lexical-only, reply-only, reject identical fixed-input complete pairs",
+    "styles": "all axes plus each axis separately, shuffled targets and reversed style, optional true-style diagnostic after prediction lock only"
+  },
+  "file_sha256": {
+    "scripts/reasoning_styletalk.py": "d7908977bbd4cc8218b259381f6cac7c21374f61c78baa9c257b1d5d7adabf90",
+    "scripts/reasoning_styletalk_stage.py": "821b5233b546ad99eca3237c51321c2eaf869aa34dd824ff4b8d1ba2256f0a2f",
+    "tests/test_reasoning_styletalk.py": "c286407bd4a5eadd0e298074a874cc0139b92929229ef11c10dc3946dfa5fe87",
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "experiments/reasoning/styletalk/design.json": "013b7b82d345dfac9f1b65a2d2213f5f3881b3f3117b6f5787d8daac04c89d7d",
+    "experiments/reasoning/styletalk/train_schema.json": "af8f45f053a2e7135e661f8a041a3c91f88b387aa170d034b34e350fda1b7262"
+  },
+  "git_blobs": {
+    "scripts/reasoning_styletalk_release.py": "afea3f510e2de31cfd8924a71176f8b6d58a2f83",
+    "scripts/reasoning_styletalk_release_stage.py": "dca3a4da94e8566491af9ca4c13f1fbcd142a4cf",
+    "scripts/reasoning_styletalk_custodian.py": "a52747852af5cb918b4a7c1f62c23c4a0b290eff",
+    "tests/test_reasoning_styletalk_release.py": "3266ab16062ede1eac3fa3a322c6f7bf43326e11"
+  }
+}
