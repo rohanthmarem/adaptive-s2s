@@ -1,0 +1,1809 @@
+{
+  "control": {
+    "0,2": {
+      "pairs": 225,
+      "swaps": 112
+    },
+    "0,3": {
+      "pairs": 456,
+      "swaps": 228
+    },
+    "0,4": {
+      "pairs": 113,
+      "swaps": 56
+    },
+    "1,2": {
+      "pairs": 107,
+      "swaps": 53
+    },
+    "1,3": {
+      "pairs": 112,
+      "swaps": 56
+    },
+    "1,4": {
+      "pairs": 112,
+      "swaps": 56
+    }
+  },
+  "design": "8f260a83e1ec3ac56a730fcd85d5fa15e4ea3a8c2dd6e3d5628c1e03bf7d9a7a",
+  "development": 460,
+  "provenance": {
+    "code": "aedfa488609928312e7033a078b5cfc80e9a037a68f3acf53c05d08ae6602ad6",
+    "original": {
+      "code": {
+        "experiments/encoder_v6/adaptation_dev.json": "cbbd13eaa190b41f57544540999853364dab35df02b1dd93d35bbce24a69f8b6",
+        "experiments/encoder_v6/delivery_plan.json": "8f260a83e1ec3ac56a730fcd85d5fa15e4ea3a8c2dd6e3d5628c1e03bf7d9a7a",
+        "experiments/encoder_v6/delivery_source.json": "ae85e80c0d7f163a66e97b9fc028df77c514d9bfd69de32a60f71f5047c46f85",
+        "experiments/encoder_v6/listener_growth_dev.json": "e92bc9682eff655a58f9e96cf0be5db976bb5b349154a7b2f7999887ea35bb5a",
+        "scripts/v6_adaptation_score.py": "8f77a1b91fdb3c3dd037fd52c84079e655c79660e0be747379e8cbff234992e3",
+        "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+        "scripts/v6_delivery_data.py": "9c60791796489c674634944ec7ecde71b390c1c15423185c7c0c42f3dabdcbe6",
+        "scripts/v6_delivery_features.py": "31c80cc7f136c48f87b3595dad2e2a94a9ece1694663dab287625a53e21bfe69",
+        "scripts/v6_delivery_probe.py": "0ae0959b374065b114186a16e82c617a4056c62a94f7849f4c5fb58648bcbe93",
+        "scripts/v6_delivery_source.py": "5da92e80d50052d2c4b130a2d9a60d75e5247f350d11298c56d82fc569dd9751",
+        "scripts/v6_evaluate.py": "2b9459dc04dac95cb9c9882845d0f48da524895d7f86242df9047ed8bacc5536",
+        "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+        "scripts/v6_listener_predict.py": "5897148276fb5d889ad10add19e9a879fece04251fd89888257410679bede1e1",
+        "scripts/v6_prosem_audio.py": "ceac5a2f8a94760941c2d8ebfc24fc334959a4df80f02ff74e871d286bff03ed",
+        "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+        "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+        "scripts/v6_subesco_predict.py": "0dbe91ab0dd3c745eb65a167323d9e33d10b48200327ea72761193719018f0f5",
+        "scripts/v6_translate_data.py": "6383adcb67c0a67aafe2e44c95250482c636c919ed228bff0ab284ad4ebf64b8",
+        "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+        "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+        "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+        "src/inkling_duplex/delivery_tokens.py": "ef1c6f90df3cc0c02b7b0eed63ef5988954ab40720c2d6cf7292e41f2d235c3d",
+        "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+        "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1"
+      },
+      "locks": {
+        "frames": "3b4b103fffbd5a8c802a5d3fbc207c57a98a61d41600ea61e5e7af0970b1a7fa"
+      }
+    },
+    "plan": "938c9ee0c0da44b58864fcf7f0a7663fb9c7653578dee571de42e44378568ef2",
+    "posteriors": "6ef1f6234f6a26427910d1c3c6085cba806d715ccfd357ab095ce6f0331f57e5"
+  },
+  "runs": {
+    "continued.all.32677.label_head": {
+      "dimension": 16,
+      "features": {
+        "train": "7a4825e2cd115a490beb4a5378319966fcb7b11e565750bd96bd80cdc155ea75",
+        "validation": "b7fe1ca8ebffd19d185c5b9192096ca7ac41348a929704317cc678068228f8e1"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.1822840808058834,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0356590118325273,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.011159285741177,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.048287227882646,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.104392070929774,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1622997629269995,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0448731407408285,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.036544726750558,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.088860506029129,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1504950183696248,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1374512359230202,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0879101677010268,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1142773554253702,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.194275490911291,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2612298851109598,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3095889455956269,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3014400176796852,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.333549973794554,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3942621064124492,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4361257384516792,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "c81ebb6c99c7ab424873b7d0542ead927a551111ba75b24a06133980dfbb9646",
+      "validation": {
+        "accuracy": 0.6021739130434782,
+        "brier": 0.5345292037825237,
+        "nll": 1.011159285741177
+      }
+    },
+    "continued.all.32677.pooled": {
+      "dimension": 768,
+      "features": {
+        "train": "7a4825e2cd115a490beb4a5378319966fcb7b11e565750bd96bd80cdc155ea75",
+        "validation": "b7fe1ca8ebffd19d185c5b9192096ca7ac41348a929704317cc678068228f8e1"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 0.8129467062720014,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.6947111289257412,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.6786244987299386,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7348448921773278,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.8171268018442773,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8220284887364135,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7831347409225718,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8185574885889588,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.9274723099779727,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0257859860011507,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0025748539650727,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0246949799353047,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.087202029485171,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1987484665320434,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2765144429484487,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4019755468941666,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3819332057806606,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4029675046408656,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4472936469553626,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4785739807109604,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "41bf24c34fb1047470ed4fd4da2178d80ad5edbaf450aa359b36ec8229463f8d",
+      "validation": {
+        "accuracy": 0.741304347826087,
+        "brier": 0.3599107679291812,
+        "nll": 0.6786244987299386
+      }
+    },
+    "continued.all.32677.reassigned": {
+      "dimension": 768,
+      "features": {
+        "train": "7a4825e2cd115a490beb4a5378319966fcb7b11e565750bd96bd80cdc155ea75",
+        "validation": "b7fe1ca8ebffd19d185c5b9192096ca7ac41348a929704317cc678068228f8e1"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.3044084708715156,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1585267859682808,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1341343635083652,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1703219223814763,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2231831105043753,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0855234940799234,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0922396116171522,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1393986131973604,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.231375918138636,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2989189011811806,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2300412857086496,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2489185716864748,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2928234990924559,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3654519558950022,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.413702321238109,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5258822735505155,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4699819595312815,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4713496449702708,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.494509506447214,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5145980436903608,
+          "temperature": 2
+        }
+      ],
+      "selected": 5,
+      "sha256": "13e6b8bba54cca1931db488ff6c3c5129e18ac740b7285a7e5458f3d92ab844a",
+      "validation": {
+        "accuracy": 0.5695652173913044,
+        "brier": 0.5783662551095312,
+        "nll": 1.0855234940799234
+      }
+    },
+    "listener_fixed.label_head": {
+      "dimension": 16,
+      "features": {
+        "train": "17ab3da932d174fd4fbd579b5d7db33f747a6b7fd7074d3adb5345b0bfaf52ca",
+        "validation": "8d3ece284989f21f2103e77ab630fe52c67f03f3390f62b31c1a1d142fb8fc89"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.1547354114492758,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0182799832903506,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0010004936511367,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0475578122850677,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1088204893482942,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1338465548058463,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0263418569351141,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.025538421751629,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.087596353980381,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1541984594084778,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1379888883794316,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0935599739176216,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1232620938778475,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2057838813246542,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2727823581553184,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3244875477844922,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.312823493195157,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3429589863965974,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4012727446047364,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4417009371152507,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "b259d2b27ce5353a374dce9adb26fa51e838d0a5ccc1be33597b8dd95ae57fcb",
+      "validation": {
+        "accuracy": 0.5869565217391305,
+        "brier": 0.5351339927554813,
+        "nll": 1.0010004936511367
+      }
+    },
+    "listener_fixed.pooled": {
+      "dimension": 640,
+      "features": {
+        "train": "17ab3da932d174fd4fbd579b5d7db33f747a6b7fd7074d3adb5345b0bfaf52ca",
+        "validation": "8d3ece284989f21f2103e77ab630fe52c67f03f3390f62b31c1a1d142fb8fc89"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 0.8323680731602634,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7178898160717658,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7057764090355072,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7663298371566742,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.8494807120916138,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7888256140321718,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7766738434946712,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8271877239046057,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.9501544205763142,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0527739524930972,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0486806601467278,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0814069402983606,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1452517527005162,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2509065987602337,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3214845297037445,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4663394965759746,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4280028689990472,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4389019159590812,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4722275175878106,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.49764787962016,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "916d4c792d0eccf13e30cb6b515eb0548e037be42346b23bb001c86c5673b8c7",
+      "validation": {
+        "accuracy": 0.7260869565217392,
+        "brier": 0.38315521130724506,
+        "nll": 0.7057764090355071
+      }
+    },
+    "listener_fixed.reassigned": {
+      "dimension": 640,
+      "features": {
+        "train": "17ab3da932d174fd4fbd579b5d7db33f747a6b7fd7074d3adb5345b0bfaf52ca",
+        "validation": "8d3ece284989f21f2103e77ab630fe52c67f03f3390f62b31c1a1d142fb8fc89"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.4548562239352913,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2605634374805899,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2138735208404792,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2285395358351474,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2701048141463498,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.148012501822895,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.135594370400084,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1738568495477213,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2567167178388994,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.3191701235138489,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2999715838759336,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3008310597053863,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3351714783505368,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.396609136226206,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.4383141997810733,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5609502525392442,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.49341527878809,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4890075150658666,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5063625439050607,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5235240734368112,
+          "temperature": 2
+        }
+      ],
+      "selected": 6,
+      "sha256": "e3a13943af301332616c0ff9dbe36d42f3df6e363e15f0865cbcb1828a4f5fb0",
+      "validation": {
+        "accuracy": 0.5130434782608696,
+        "brier": 0.6150842869099585,
+        "nll": 1.135594370400084
+      }
+    },
+    "mixed.grown.32677.label_head": {
+      "dimension": 16,
+      "features": {
+        "train": "efec1f0d494308e68d8c8675c913ab65ba3f016d51c88d8c3b4e32c797b84ac5",
+        "validation": "31a920dcb6c887dcd381ebe2da3f7562123cbf2a513e04999c77c8ec2de9b10d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.1590285924686248,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0091300130376586,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.9856841301248143,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.028645571442056,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0901805650756622,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1334873149441589,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0147945697258443,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0089756750408936,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0685603257393208,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1358115488806368,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1104440614914945,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0691992779736044,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1011780138283376,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1874405050480763,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2572602538133275,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3012859838375028,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.2993677926245557,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.33332804570805,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.394956851603771,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4369380622912644,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "ed6700bd59389de0fdf35e6dcf4f6b2c0f1377eeda791fc8efd90131d28880bc",
+      "validation": {
+        "accuracy": 0.6021739130434782,
+        "brier": 0.5263866757123118,
+        "nll": 0.9856841301248143
+      }
+    },
+    "mixed.grown.32677.pooled": {
+      "dimension": 1280,
+      "features": {
+        "train": "efec1f0d494308e68d8c8675c913ab65ba3f016d51c88d8c3b4e32c797b84ac5",
+        "validation": "31a920dcb6c887dcd381ebe2da3f7562123cbf2a513e04999c77c8ec2de9b10d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 0.844491889375363,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7228138419265243,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7061454819150743,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7619931563084748,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.8431540613089239,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7797148033796867,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7650067800774061,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8142456964369785,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.936831912586153,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0401225351730612,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0225290111705654,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0588677170829326,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.125461780601566,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2352080507179026,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3085979899713,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4538658020836233,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4194552713394837,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.432379553403257,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4677903270162203,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4942824073658298,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "9b0917de72d81ba61284f27a0f37b7b6a49175a70952da9843bc2f4058ea0aa9",
+      "validation": {
+        "accuracy": 0.7456521739130435,
+        "brier": 0.38199152709084994,
+        "nll": 0.7061454819150744
+      }
+    },
+    "mixed.grown.32677.reassigned": {
+      "dimension": 1280,
+      "features": {
+        "train": "efec1f0d494308e68d8c8675c913ab65ba3f016d51c88d8c3b4e32c797b84ac5",
+        "validation": "31a920dcb6c887dcd381ebe2da3f7562123cbf2a513e04999c77c8ec2de9b10d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.4488086428608729,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2571326991071807,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.210454407962002,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2246332828330397,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2661837677733314,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.148362441269125,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1383595897414178,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1772954103829696,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2601758475116795,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.3222933566662074,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3010656859772662,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3003610533578995,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3342997192062227,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3956590281696297,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.4374604323853575,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.558899578221416,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.491842140164688,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4877493054350646,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5054727409859878,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5228382207929716,
+          "temperature": 2
+        }
+      ],
+      "selected": 6,
+      "sha256": "fadbea5879ad0f939ea28fc60049ebfae26f9de3291ab8bec46523eab99812d4",
+      "validation": {
+        "accuracy": 0.508695652173913,
+        "brier": 0.6132476248508214,
+        "nll": 1.1383595897414176
+      }
+    },
+    "mixed.matched.32677.label_head": {
+      "dimension": 16,
+      "features": {
+        "train": "d6689f72d7f6168b952801fda1f980ab62bb6de8e58efeb8c06729187f964d75",
+        "validation": "45746e0a3f9373075f235fbadc10e58074ba67aba3ee79023517102661ca5025"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.1161090663336233,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.9809698167947174,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.9639784624485839,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.012218942675949,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.075987954715475,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0937213542745643,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.9877209579435833,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.9875198694105142,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0519078209696908,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.121453975602428,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.084436618889708,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0497363906239896,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0846842923640172,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.17411336132758,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2459533255224886,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.2837595448122565,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.2865937233659497,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3230819253210302,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3875642504841124,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.431153949042535,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "1ffcb297737b4fe5de0962bab1243b1b697e8a76ba9e8ab67f70549653437ac4",
+      "validation": {
+        "accuracy": 0.6260869565217392,
+        "brier": 0.513812114602705,
+        "nll": 0.9639784624485839
+      }
+    },
+    "mixed.matched.32677.pooled": {
+      "dimension": 640,
+      "features": {
+        "train": "d6689f72d7f6168b952801fda1f980ab62bb6de8e58efeb8c06729187f964d75",
+        "validation": "45746e0a3f9373075f235fbadc10e58074ba67aba3ee79023517102661ca5025"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 0.8220690596152606,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7071242620824622,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.693642492675531,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7523700589538336,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.8347749780270168,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7635263785259422,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.752162937710666,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8026855689183412,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.926318343434388,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.030340741686297,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0053272204196155,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0438649033496474,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1119770616108982,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2241773016378323,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2994000556414307,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.440243869216297,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4099443186039133,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4250418892996843,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4627467888266144,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4904397132656546,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "4d630ee84818d5de741299408e17c266a07a36fd999c8009133d908082b80fe4",
+      "validation": {
+        "accuracy": 0.7434782608695653,
+        "brier": 0.3753262100450939,
+        "nll": 0.693642492675531
+      }
+    },
+    "mixed.matched.32677.reassigned": {
+      "dimension": 640,
+      "features": {
+        "train": "d6689f72d7f6168b952801fda1f980ab62bb6de8e58efeb8c06729187f964d75",
+        "validation": "45746e0a3f9373075f235fbadc10e58074ba67aba3ee79023517102661ca5025"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.436063057147569,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2490786793169784,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.205159584791817,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2223050530750517,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2652352654417982,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1343610601242762,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.128601870104575,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1697540521100156,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2549661220279325,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.3183025071147711,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.283389303557339,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.287730364030095,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3243478768370058,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3886236430751622,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.4320113349881378,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5505186248344687,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.486199909566208,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4834935075858717,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.502617741745155,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5206897933040944,
+          "temperature": 2
+        }
+      ],
+      "selected": 6,
+      "sha256": "acc6d85918f3cf2f6485e430a5bb9e9bab38eb427a819b5dca0e0cee03530754",
+      "validation": {
+        "accuracy": 0.532608695652174,
+        "brier": 0.6088082479116538,
+        "nll": 1.128601870104575
+      }
+    },
+    "wide.all.32677.label_head": {
+      "dimension": 16,
+      "features": {
+        "train": "39831281b2ac19799383ff2ad6873017b9b16bf9abaec049beaf763a5c3cace2",
+        "validation": "feeeade3880c135d89cc0c3992bc0febea4a65fb8a58471fd102e3942a13880d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.1875061011711594,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0321200492516769,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0023350331451397,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.0343221573587953,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.088842116046595,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.1701315371421916,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.03935829826922,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0237406479675073,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0696860039307967,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.129603559805863,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1257498816038378,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0677143757889216,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.09085153112581,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.1702570032477708,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2389871018117273,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.2773752285584867,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.2734285019637963,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.309340173358104,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3756873696160128,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4212154285734244,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "c2ad010baa055a204292cf0c734e0a7b3be7789a90b761890ad293a17fb8bae4",
+      "validation": {
+        "accuracy": 0.6,
+        "brier": 0.5332185627095257,
+        "nll": 1.0023350331451397
+      }
+    },
+    "wide.all.32677.pooled": {
+      "dimension": 1536,
+      "features": {
+        "train": "39831281b2ac19799383ff2ad6873017b9b16bf9abaec049beaf763a5c3cace2",
+        "validation": "feeeade3880c135d89cc0c3992bc0febea4a65fb8a58471fd102e3942a13880d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 0.8733705572176932,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7283693025368959,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.6997311692901902,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.7447873869060039,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 0.8223618977252707,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8156479935482045,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.7788229933850435,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.8155001407222424,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 0.926042570011304,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0253365312899967,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 0.995597044920936,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.0253077236931338,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.090707161492422,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.203797425363924,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2815349475351538,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4140216175132003,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.3916731286696362,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4109755537052742,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.453107489378182,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4831096607548908,
+          "temperature": 2
+        }
+      ],
+      "selected": 2,
+      "sha256": "b4622b05e710a183b9d0bef776cdf005c05fbf75b4c423fb3728ff8c261ba357",
+      "validation": {
+        "accuracy": 0.7239130434782609,
+        "brier": 0.37752123968306267,
+        "nll": 0.6997311692901902
+      }
+    },
+    "wide.all.32677.reassigned": {
+      "dimension": 1536,
+      "features": {
+        "train": "39831281b2ac19799383ff2ad6873017b9b16bf9abaec049beaf763a5c3cace2",
+        "validation": "feeeade3880c135d89cc0c3992bc0febea4a65fb8a58471fd102e3942a13880d"
+      },
+      "grid": [
+        {
+          "l2": 0.0001,
+          "nll": 1.3804196365822696,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1996368060080638,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.158922943663429,
+          "temperature": 1
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.1809200693555322,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.0001,
+          "nll": 1.2281720844365176,
+          "temperature": 2
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.089451267666004,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.0923916603754322,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.138113595610699,
+          "temperature": 1
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2292282250297433,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.001,
+          "nll": 1.2966984539149649,
+          "temperature": 2
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2333999550454464,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2520516125945547,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.2955595067183687,
+          "temperature": 1
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.3675535349498067,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.01,
+          "nll": 1.415388386572561,
+          "temperature": 2
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.5322328573995363,
+          "temperature": 0.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4746076036127924,
+          "temperature": 0.75
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4749869204119546,
+          "temperature": 1
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.4970523965767593,
+          "temperature": 1.5
+        },
+        {
+          "l2": 0.1,
+          "nll": 1.516550223069361,
+          "temperature": 2
+        }
+      ],
+      "selected": 5,
+      "sha256": "540df29f20ad7ea37aa6947e75b66a5dadc1821bab3fd6eaec09dd794c2b8ae6",
+      "validation": {
+        "accuracy": 0.5760869565217391,
+        "brier": 0.581003888909425,
+        "nll": 1.0894512676660042
+      }
+    }
+  },
+  "training": 2250
+}
