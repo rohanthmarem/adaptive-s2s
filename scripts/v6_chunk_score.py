@@ -7,6 +7,7 @@ import torch
 from scripts import v6_chunk_listener as study
 from scripts import v6_innovation_listener_score as prior
 from scripts import v6_reference_score as ref
+from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
 from scripts.v6_prosem import committed as sha
 from scripts.v6_rav_ratings_data import committed
@@ -125,15 +126,19 @@ def score():
     }
 
 
+def publish(result, verify):
+    if verify:
+        if result != committed(study.bank.OUT):
+            raise ValueError("Different paired score")
+    else:
+        write_once(study.bank.OUT, result)
+    return digest(study.bank.OUT)
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--verify", action="store_true")
     args = cli.parse_args()
     torch.set_num_threads(1)
     result = score()
-    if args.verify:
-        if result != committed(study.bank.OUT):
-            raise ValueError("Different paired score")
-    else:
-        write_once(study.bank.OUT, result)
-    print(result["criteria"], sha(study.bank.OUT))
+    print(result["criteria"], publish(result, args.verify))

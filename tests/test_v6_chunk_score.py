@@ -59,3 +59,23 @@ def test_no_incomplete_resampling_nonfinite_results_or_control_substitution():
     del rows[SMALL]["italian"]
     with pytest.raises(ValueError):
         judge.criteria(rows, cfg)
+
+
+def test_new_score_prints_its_digest_before_git_commit(tmp_path, monkeypatch):
+    import hashlib
+
+    target = tmp_path / "fresh.json"
+    monkeypatch.setattr(judge.study.bank, "OUT", target)
+    monkeypatch.setattr(judge, "committed", lambda path: pytest.fail("Uncommitted read"))
+    monkeypatch.setattr(judge, "sha", lambda path: pytest.fail("Uncommitted hash"))
+    record = {"criteria": {"transfer": False}}
+    assert judge.publish(record, False) == hashlib.sha256(target.read_bytes()).hexdigest()
+    assert json.loads(target.read_bytes()) == record
+
+
+def test_replay_still_checks_committed_output_before_hash(tmp_path, monkeypatch):
+    target = tmp_path / "replay.json"
+    monkeypatch.setattr(judge.study.bank, "OUT", target)
+    monkeypatch.setattr(judge, "committed", lambda path: {"criteria": {"transfer": True}})
+    with pytest.raises(ValueError, match="Different paired score"):
+        judge.publish({"criteria": {"transfer": False}}, True)
