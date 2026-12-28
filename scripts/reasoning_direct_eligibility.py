@@ -17,7 +17,7 @@ def qualify():
     study = Study()
     registration(study)
     rules = read(study.public(AUTHORIZATION))
-    previous = study.public("dev_framed_2240_stop")
+    previous = study.public("dev_framed_0028_stop")
     committed(previous)
     require(file_hash(previous) == rules["previous_stop_sha256"]
             and file_hash(ROOT / "scripts/reasoning_direct_eligibility.py") == rules["eligibility_sha256"],
