@@ -1,0 +1,115 @@
+{
+  "study": "chunk_transfer",
+  "status": "exploratory_reused_actors_and_items_precommitted_predictions_before_metrics",
+  "inputs": {
+    "chunk_teacher_plan.json": "439b040d48b5950c8061fda007be01eac309bda29f112dacc504a460d1a64fd3",
+    "chunk_fit.json": "baf823ba1acf802a89d2f033c3b3493089579e9696b33f86bef4c6465d82de77",
+    "chunk_adapted_parity.json": "5cbd03f70d083447df4e81a4cd6bb7e2d5a2805461cb3bfe25518950c6f8fdb8",
+    "chunk_stem_limits.json": "d6fb2f858b3e4aa464bafee58d2eb99d0a333a728003a6b34dfb04be486249cf",
+    "surrey_plan.json": "8c4450533d870a7679aa04117d9ac2e1b37a193de0a8bbb1279020513ade1507",
+    "surrey_features.json": "5c556f448feb618f8909152fee1953df4da93fad169eb1611daec7db69561755",
+    "surrey_predictions.json": "1a5de66fde423bed9a0a1e873a6d58edeae097a18347d614c1109918ae51aa89",
+    "surrey_test.json": "5a7e124ca5552e5b0a0ddd1b74b44e7e0edabb2d747dca87fbfd2e58d638a4bb",
+    "innovation_probe.json": "2d6c5c9f25867709fbff066d9f859d9329d467ab5e4040ab8f058e11b1a4b847",
+    "innovation_polish.json": "0bea6efdf9c117eb1ecab5162745997ec48bb9bd0fc5b5e1954c1f621c8c04b7",
+    "innovation_coverage.json": "c5318976472bf76b86d99b492d3970be9f42a0ab4a1c59bf2d3c92ff507d46ab",
+    "innovation_predictions.json": "d10769289929d560b2ea79044dc79e27d8f78ba8dbc84e9c40f27dc1bdf9f300",
+    "innovation_test.json": "3ff72168c03ccb48cefd7830d0695092d905a2c9f18d4cdcacacf5a915fe233e"
+  },
+  "corpora": [
+    "surrey",
+    "polish"
+  ],
+  "arms": [
+    "converted",
+    "adapted",
+    "converted_fused",
+    "adapted_fused"
+  ],
+  "controls": [
+    "guided_medium232",
+    "continued",
+    "wide",
+    "wide_delta",
+    "continued_delta",
+    "emotion2vec_base"
+  ],
+  "primary": "adapted_fused",
+  "anchor": "guided_medium232",
+  "features": {
+    "rate": 16000,
+    "samples": 1280,
+    "frames": 4,
+    "precision": "stem_fp16_context_fp32_tick_mean_then_fp16",
+    "representation": "final_complete_ticks_only_concat_unchanged_320_anchor_before_768_context_if_fused",
+    "order": "match_existing_pcm_and_ticks_per_record",
+    "update": "none",
+    "audit": "shortest_and_longest_in_every_block_stream_every_tick_vs_batch_all_taps",
+    "batch": 8,
+    "block": 128,
+    "tolerance": 0.0004
+  },
+  "surrey": {
+    "size": 480,
+    "actors": 4,
+    "primary": "unseen_shared_accuracy",
+    "trials": 3,
+    "protocols": [
+      "clip",
+      "speaker",
+      "unseen",
+      "matched"
+    ],
+    "readout": "v6_surrey_capture.predict_unchanged",
+    "min_gain": 0.05,
+    "minimum_wins": 3,
+    "paper": {
+      "WA": 84.38,
+      "UA": 82.3,
+      "WF1": 84.45
+    },
+    "context": "table_3_emotion2vec_unmatched_clip_split_reference_only"
+  },
+  "polish": {
+    "size": 4481,
+    "actors": 9,
+    "primary": "leave_one_actor_out_accuracy_equal_actors",
+    "readout": "v6_innovation_probe.crossfit_unchanged_mean_and_population_std",
+    "min_gain_pp": 2,
+    "minimum_wins": 6,
+    "positive_lower": true
+  },
+  "targets": [
+    "guided_medium232",
+    "wide_delta",
+    "converted_fused"
+  ],
+  "decision": "all_three_comparisons_each_panel_all_conditions_required",
+  "secondary": [
+    "adapted_minus_converted",
+    "adapted_fused_minus_adapted",
+    "all_prior_comparisons",
+    "same_word_pairs",
+    "matched_and_nonshared",
+    "per_actor_leave_one_out_range"
+  ],
+  "report": "all_registered_heads_and_failures_no_model_selection",
+  "limits": [
+    "no_new_untouched_eval",
+    "unknown_pretraining_overlap",
+    "same_readout_width_different_feature_dimension",
+    "four_male_english_actors",
+    "no_claim_of_listener_quality",
+    "exploratory_95_percent_unadjusted",
+    "frozen_no_policy_change"
+  ],
+  "privacy": "local_only_no_audio_or_activations_in_git",
+  "order": [
+    "extract",
+    "seal_features",
+    "fit",
+    "seal_both_predictions",
+    "score",
+    "verify"
+  ]
+}
