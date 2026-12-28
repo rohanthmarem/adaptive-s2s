@@ -1,0 +1,140 @@
+{
+  "schema": "policy_reply_bound_v1",
+  "scope": "P24_exploratory_inference_engineering_screen_reused_P18_panel",
+  "predecessor": "experiments/policy/reply_small/protocol.json",
+  "bindings": {
+    "experiments/encoder_v6/reply_plan.json": "56f0229dbf3068846020b5f236f1b01858d1de0f",
+    "experiments/policy/reply/protocol.json": "887bb5af5be4168d87765bc1a76c4139f4b3331c",
+    "experiments/policy/reply_scale/protocol.json": "c91fc6c55f895f595395ed8bc86306f4d431c58c",
+    "experiments/policy/reply_lora/protocol.json": "95df0a926b97923f85f4734ded140d9fbd2af218",
+    "experiments/policy/reply_small/protocol.json": "80aaa1ac30b9c19882e63bf550eaec72b627b254",
+    "experiments/policy/reply_small/content.json": "35abc55c86e205596aa005ce81a136e19ecbdf52",
+    "experiments/policy/reply_small/affect.json": "4dbbc089841560d2cea27d2802b13d99b250684d",
+    "experiments/policy/reply_small/inventory.json": "0cf6be020704160e22cfff7fa16f0e65e27c69cb",
+    "experiments/policy/reply_small/score.json": "dfe008dfeadc0a94c06c456678dfc966efebba83",
+    "scripts/policy_reply_audit.py": "5888b24be6a441eabd5ec695b1fb21e0a066dccc",
+    "scripts/policy_reply_mask.py": "e515cfa1092318d053eb9387f118c423a5d82ae1",
+    "scripts/policy_reply_score.py": "06b6e49983397325a0f071b4fbe108aefed2164b",
+    "scripts/policy_reply_scale.py": "2ba7bad2c496486a25beeb686a731079859cf946",
+    "scripts/policy_reply_scale_export.py": "834a18f31c178a8667dc1282a3b30d7bfdc237e6",
+    "scripts/policy_reply_scale_metrics.py": "ab6af2a30f8f89fd60ad57a07293252913d10f43",
+    "scripts/policy_reply_lora.py": "56af073b624f4c39731e09a63526f65fbce0e333",
+    "scripts/policy_reply_lora_export.py": "d3da40c92cdf872861a5ea0d8ca56895628e2135",
+    "scripts/policy_reply_lora_metrics.py": "2e4108a5e4620d406c5c0d1cc0b5ad6728eea5a5",
+    "scripts/policy_reply_small.py": "d91b923cca91d151f7ebbd7eeac436df70d673a6",
+    "scripts/policy_reply_small_export.py": "b7f13d493912ca3dbce783522390c54f53857408",
+    "scripts/policy_reply_small_metrics.py": "d6209961f14009c30a482ef18ce317a84fb345b3",
+    "scripts/policy_reply_small_tests.py": "2b2d3ac0c0c6ed0e35044901125ab5e1a8106d8a",
+    "tests/test_policy_reply_lora.py": "c54544f4bbb90ac5c86d1ccfe0b9debc8ee191f0"
+  },
+  "generation": {
+    "weights": "P18_small_paired_frozen",
+    "backend": "mlx_unfused",
+    "context": "identical_P18_history_transcript_and_emitted_prefix",
+    "branches": {
+      "T": "text_only",
+      "A": "recipient_audio",
+      "C": "recipient_valid_slots_first_320_at_bridge_training_center_final_4_and_padding_intact",
+      "S": "donor_valid_first_320_recipient_final_4_count_and_padding_intact"
+    },
+    "bound": "t=argmax(T);B(d)=argmax(T+clip(d-d[t],-ln(2),ln(2)))",
+    "logits": "fp32_including_stops",
+    "maximum_tokens": 40,
+    "arms": {
+      "text": "argmax(T)",
+      "audio": "argmax(A)",
+      "audio_text": "B(A-T)",
+      "residual": "B(A-C)",
+      "shuffled": "B(S-C)",
+      "timing": "B(C-T)"
+    },
+    "donor": "next_in_cycle_per_connected_pair_component_sorted_by_sha256_utf8_p24_colon_zero_based_decimal_clip_index",
+    "resampling": "donor_index=(2*j+1)*donor_count//(2*recipient_count)",
+    "digest": "sha256_compact_json_donor_indices_in_P18_clip_order",
+    "forbidden": ["selection_by_delivery", "reference_choice", "target_fitting", "reward", "reroll"]
+  },
+  "release": {
+    "predictions": "experiments/encoder_v6/reply_bound_predictions.json",
+    "digests": ["free_sha256", "donors_sha256"],
+    "input": "out/encoder_v6/replies/bound/free.json",
+    "directory": "out/encoder_v6/replies/semantic_bound",
+    "files": ["content", "affect", "carried", "receipt", "reveal"],
+    "visible": ["id", "history", "script_text", "reply"],
+    "order": [
+      "git_protocol_and_evaluator",
+      "git_prediction_digest",
+      "parent_only_export_after_P18_grade_and_aggregate_recount",
+      "release_receipt_sha256",
+      "view_content",
+      "commit_content",
+      "view_affect",
+      "commit_affect",
+      "commit_blind_inventory",
+      "release_reveal_sha256",
+      "parent_score",
+      "commit_score",
+      "parent_verify"
+    ],
+    "forbidden_to_reviewer": ["unmasked_records", "raw_arrays", "training_text", "prior_ballots", "delivery", "references", "arm_mapping"]
+  },
+  "review": {
+    "inherits": "P18_content_flags_hypothetical_affect_order_screening_caps_and_pair_assignment",
+    "grader": "one_returning_agent",
+    "carry": "exact_canonical_history_script_and_reply_tuple_after_digest_and_full_equality_first_authoritative_original_scale_large_small",
+    "novel": "distinct_unscreened_uncarried_across_all_arms",
+    "repeats": 50,
+    "order": "fresh_nonce_domain_separated_P18_hidden_repeats_first_grade_authoritative_including_unknown",
+    "screened": "empty_or_control_N?_and_five_unknowns_keep_all_denominators",
+    "limited": "grade_tuple_but_suppress_credit_on_capped_occurrences_keep_risks",
+    "inventory": "blind_P18_failure_counts_and_repeat_transitions_before_mapping_release"
+  },
+  "analysis": {
+    "hypotheses": [
+      "residual_improves_both_usable_and_substantive_vs_audio",
+      "residual_retains_both_usable_and_substantive_vs_text",
+      "residual_improves_signed_vs_shuffled_text_and_timing",
+      "residual_does_not_raise_unsupported_or_overread_vs_text_and_audio"
+    ],
+    "panels": {"unique": 110, "primary": 71, "expressive": 44, "neutral": 39, "expressive_clips": 71},
+    "logical_outputs": 660,
+    "actors": 18,
+    "scripts": 3,
+    "contrasts": {
+      "residual": ["shuffled", "text", "audio", "audio_text", "timing"],
+      "audio_text": ["text", "audio"],
+      "audio": ["text"]
+    },
+    "replay": {"audio": "paired", "text": "text"},
+    "task_progress": "completed_U0_or_Q0_separate_clean_action_and_clean_question",
+    "specificity": "usable_and_T_at_recorded_delivery_separate_from_generic_echo_or_P",
+    "assignment": "P18_signed_supported_minus_reversed_all_pairs_same_words_or_unknown_or_ineligible_zero",
+    "sensitivity": [
+      "both_usable_with_distinct_words",
+      "signed_both_substantive_in_either_direction",
+      "zero_signed_for_training_collisions_then_cross_script_templates",
+      "zero_usable_both_usable_and_signed_for_repeated_context_word_sequences_within_arm_across_distinct_clips",
+      "equal_weight_per_context_word_sequence_within_arm",
+      "exact_and_same_words_pair_and_arm_overlap",
+      "prior_screened_novel_contributions",
+      "leave_one_script_out"
+    ],
+    "risks": ["any_fact", "cause", "other_fact", "flagged_question", "overread", "mismatch", "unknown_content", "unknown_fit", "limited", "echo"],
+    "pointwise_actor_bootstrap": {"draws": 10000, "seed": 2684},
+    "promotion": false,
+    "requirements_for_new_claim": ["fresh_speakers", "new_words", "blind_human_judgments"]
+  },
+  "limitations": [
+    "prior_panel_results_informed_hypothesis",
+    "three_reused_acted_English_dialogues_shared_neutrals",
+    "possible_base_encoder_exposure",
+    "counter_assignment_donor_not_random_null",
+    "resampling_and_duration_confounds",
+    "timing_retains_energy_and_quality",
+    "backend_or_batching_drift",
+    "single_grader_possible_recognition_and_prior_grade_error",
+    "hypothetical_fit_not_speaker_utility",
+    "dependent_repeated_answers",
+    "descriptive_pointwise_intervals_no_multiplicity_control",
+    "no_script_generalization_causality_or_live_claim"
+  ]
+}
