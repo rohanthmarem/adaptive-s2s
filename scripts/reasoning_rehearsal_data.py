@@ -142,7 +142,8 @@ def make_world(split, number, plan):
                 return [other]
             return [other, active] if value_order else [active, other]
         if family == "revision":
-            old = instruct(short(lang.rules), compact, terse, cue_order, (distractor, distractor), "user_assertion")
+            previous = (distractor, distractor) if base_order else (1 - b, b)
+            old = instruct(short(lang.rules), compact, terse, cue_order, previous, "user_assertion")
             new = instruct("Instead, " + rule_frame, role, signs, first, destinations, "user_replacement")
             return [old, new]
         return [active]
@@ -206,8 +207,12 @@ def key_for(row, turns, current, info, payloads, plan):
                 evidence=[t.evidence for t in turns], expected=expected)
 
 
-def build(split, plan, *, labels):
+def build(split, plan, *, labels, locked=None):
     check(split in r.SPLITS, "unknown_split")
+    if split == "dev" and labels:
+        check(locked is not None and locked["complete"] is True and locked["target"] == split and
+              wire.DIGEST.fullmatch(locked["receipt"]) and wire.DIGEST.fullmatch(locked["state"]),
+              "sealed_development")
     rows, keys, groups = [], [], {}
     for number in range(plan["splits"][split]):
         for row, turns, request, info, values in make_world(split, number, plan):

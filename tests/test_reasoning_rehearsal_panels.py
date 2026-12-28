@@ -84,6 +84,21 @@ class Design(unittest.TestCase):
                         seen = True
         self.assertTrue(seen)
 
+    def test_no_dev_supervision_before_lock(self):
+        with self.assertRaises(r.wire.Rejected):
+            data.build("dev", PLAN, labels=True)
+
+    def test_rejects_authority_mismatch_before_reporting(self):
+        for row, key in zip(self.public["audit"], self.keys["audit"], strict=True):
+            for t, events in enumerate(key["evidence"]):
+                if events and events[0][2]:
+                    changed = copy.deepcopy(key)
+                    changed["authority"][t] = "non_authoritative"
+                    with self.assertRaises(r.wire.Rejected):
+                        r.supervision(row, changed, PLAN)
+                    return
+        self.fail("Missing assertion")
+
     def test_aggregate_failures_distinguish_exclusion_and_error(self):
         rows, labels, info = data.build("audit", PLAN, labels=True)
         answers = [k["expected"] for k in labels]

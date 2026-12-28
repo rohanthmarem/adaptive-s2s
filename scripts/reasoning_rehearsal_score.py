@@ -174,7 +174,7 @@ def gates(report, timing, plan):
         matched_beats=all(matched["edits"] > matched[k] for k in controls),
         enabled=report["cuts"]["edits"]["cut"] is not None,
         absolute=p95 <= runtime["cached_absolute_p95_max_ms"],
-        delta=all(p95 <= timing["cached_read"][arm]["p95_ms"] + runtime["cached_delta_p95_max_ms"] for arm in controls),
+        delta=all(timing["delta_ms"][arm]["p95_ms"] <= runtime["cached_delta_p95_max_ms"] for arm in controls),
         parameters=max(timing["parameters"].values()) <= runtime["max_reader_parameters"],
         bytes=timing["state_bytes"] <= runtime["max_persistent_bytes"])
     return dict(passed=all(tests.values()), checks=tests, promotion=False)

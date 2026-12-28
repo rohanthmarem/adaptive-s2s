@@ -136,12 +136,17 @@ def supervision(row, label, plan):
     for t, (kind, events) in enumerate(zip(label["authority"], label["evidence"], strict=True)):
         check(kind in plan["design"]["labels"]["authorization"], "authorization")
         check(isinstance(events, list), "events")
+        allowed = {"user_assertion": "replace", "user_replacement": "replace", "withdrawal": "clear",
+                   "unresolved": "uncertain", "non_authoritative": None}
+        changes = {e[0] for e in label["edits"][t] if e[0] != "keep"}
+        check(changes == ({allowed[kind]} if allowed[kind] else set()), "authority_effect")
         for link in events:
             check(type(link) is list and len(link) == 7 and all(type(v) is int for v in link), "relation")
             cue, role, active, a, b, c, d = link
             check(cue in (0, 1) and role in (0, 1) and active in (0, 1), "relation_value")
             phrase(row["turns"][t], a, b, plan)
             phrase(row["turns"][t], c, d, plan)
+            check(bool(active) == (kind in ("user_assertion", "user_replacement")), "authority_link")
             if active:
                 check(label["edits"][t][cue] == ["replace", role, c, d], "evidence_source")
         required = {i for i in range(2) if label["edits"][t][i][0] == "replace"}
