@@ -59,7 +59,18 @@
     ],
     "check": "reject_common_prompts_if_no_lexical_majority_match_to_same_index_after_lowercase_alphanumeric_word_normalization",
     "shared_clips": 84,
-    "contrasts": 252
+    "contrasts": 252,
+    "neutral_common_reprises": [
+      16,
+      17,
+      18
+    ],
+    "neutral_matched_reprises": [
+      21,
+      22,
+      23
+    ],
+    "other": "exclude_shared_and_neutral_reprises"
   },
   "arms": [
     "causal42",
@@ -95,8 +106,8 @@
   "protocols": {
     "clip": "random_repeated_actor_10fold_prior_multilingual_recipe_next_fold_dev",
     "speaker": "all_12_distinct_test_validation_actors_remaining_two_fit",
-    "unseen": "speaker_remove_first_three_ordinals_from_fit_and_validation_only",
-    "matched": "speaker_remove_six_through_eight_from_fit_and_validation_only"
+    "unseen": "speaker_remove_first_three_ordinals_and_neutral_16_to_18_from_fit_and_validation",
+    "matched": "speaker_remove_ordinals_six_through_eight_and_neutral_21_to_23_from_fit_and_validation"
   },
   "seeds": [
     20261226,
@@ -143,5 +154,14 @@
     "train_readouts_and_commit_predictions",
     "validate_and_score",
     "verify"
-  ]
+  ],
+  "revision": {
+    "before": "4db9ceee",
+    "after": "metadata_and_pcm_identity_only",
+    "rows": 480,
+    "distinct_pcm": 480,
+    "prior_rejected": "neutral_16_to_18_reprise_shared_lines",
+    "held_predictions": 0,
+    "readout_fits": 0
+  }
 }
