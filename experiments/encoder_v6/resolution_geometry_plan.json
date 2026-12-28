@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "scope": "forensic_reuse_of_scored_AESDD_predictions_after_79M_regression",
+  "baseline": "resolution_test.json",
+  "denominator": 604,
+  "source": "held_speaker_folds_no_training_or_forward_passes",
+  "arms": [
+    "emotion2vec_base",
+    "guided_medium232",
+    "continued",
+    "wide",
+    "causal42",
+    "ordered",
+    "mean",
+    "shuffled",
+    "reversed"
+  ],
+  "seeds": 5,
+  "observations": {
+    "factorial": "complete_actor_by_emotion_by_line_crossing_for_lines_1_to_19_only_mean_across_takes_before_weighting",
+    "moments": "mean_over_ticks_float64",
+    "geometry": "uncentered_input_to_balanced_anova_only_center_feature_at_overall_mean",
+    "components": [
+      "actor",
+      "line",
+      "emotion",
+      "actor_emotion",
+      "actor_line",
+      "line_emotion",
+      "residual"
+    ],
+    "reference": "raw_utterance_vectors_and_centered_log_probabilities_per_fit_on_same_cells",
+    "prediction": "log_probability_lower_bound_1e-9_remove_uniform_logit_offset_per_clip",
+    "accounting": "residual_includes_all_three_way_interactions",
+    "coverage": "record_omissions_and_require_at_least_10_complete_sentences"
+  },
+  "calibration": {
+    "primary": "per_clip_raw_vs_past_8_centered_logits_equal_actor_average_held_speakers",
+    "valid": "random_order_each_actor_prior_history_only_omit_first_8_items_from_both_conditions_exclude_all_past_items_of_current_line",
+    "centering": "subtract_history_mean_from_current_class_logits_then_argmax_no_labels",
+    "repeats": 32,
+    "seed": 480397,
+    "history": 8,
+    "label_access": "label_indices_only_after_history_selection_and_decisions",
+    "stress": "repeat_first_available_history_recording_eight_times",
+    "balanced": "acted_benchmark_class_balance_and_known_actor_identity_required_never_apply_to_unselected_calls",
+    "uncertainty": "paired_10000_actor_resamples_seed_860149_and_exact_two_sided_sign_flip_descriptive_no_selection"
+  },
+  "status": "post_hoc_no_gate_no_new_model"
+}
