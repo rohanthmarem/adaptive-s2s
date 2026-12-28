@@ -161,6 +161,34 @@ class ScheduleTests(TestCase):
                              steady_cpu=1.001, steady_render=1.001).items():
             self.assertFalse(all(criteria(**(record | {key: bad})).values()), key)
 
+    def test_apparent_first_gain_cannot_hide_expensive_setup_or_a_failed_steady_p95(self):
+        from scripts.synthesis_first_audio_v7.score import compare
+        from scripts.synthesis_first_audio_v7.study import starts, turns
+
+        rows = []
+        for worker in starts():
+            for job in turns(worker):
+                first = job["position"] == 0
+                candidate = job["arm"] == "W"
+                setup = 1400 if candidate else 900
+                active = (250 if candidate else 450) if first else 310
+                if not first and candidate and job["group"] == 2:
+                    active = 500
+                rows.append(job | dict(
+                    setup_ms=setup, setup_cpu_ms=setup, warm_ms=400, idle_ms=500, cold_ms=setup + 500 + active,
+                    cold_cpu_ms=setup + active, cold_render_ms=setup + 470 + active, first_ready_ms=active - 32,
+                    first_transfer_ms=active - 16, first_nonquiet_ms=active, render_ms=active - 30, cpu_ms=350,
+                    missed_ticks=0 if candidate or not first else 2, idle_missed_ticks=0, max_late_ms=1,
+                ))
+        result = compare(rows, "pooled", "W", "L")
+        self.assertEqual(result["first"]["first_nonquiet_ms"]["trial"]["n"], 24)
+        self.assertEqual(result["steady"]["first_nonquiet_ms"]["trial"]["n"], 72)
+        self.assertEqual(result["first"]["first_nonquiet_ms"]["mean_delta_ms"], -200)
+        self.assertEqual(result["startup"]["cold_ms"]["mean_delta_ms"], 300)
+        self.assertEqual(result["first_interval_ms"], [-200, -200])
+        self.assertFalse(result["criteria"]["steady_tail"])
+        self.assertFalse(result["passed"])
+
     def test_source_registration_includes_real_loop_and_reusable_helper(self):
         from scripts.synthesis_first_audio_v7.study import sources
 
