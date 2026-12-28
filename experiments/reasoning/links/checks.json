@@ -1,0 +1,105 @@
+{
+  "study": "P21_condition_directive_links",
+  "registered_utc": "2026-12-28T16:17:15Z",
+  "protocol_revision": "717a6873c95bf4e4d7796487bc18ccd75e22610a",
+  "source_revision": "5c0cc0e17256242c6a516ecf805f4a51085344af",
+  "tests_min": 25,
+  "slots": {
+    "fixture_check": [
+      "2026-12-28T16:48:00Z",
+      "2026-12-28T16:50:00Z"
+    ],
+    "toy": [
+      "2026-12-28T16:51:00Z",
+      "2026-12-28T16:54:00Z"
+    ],
+    "tokenizer": [
+      "2026-12-28T16:55:00Z",
+      "2026-12-28T16:58:00Z"
+    ]
+  },
+  "source_git_blobs": {
+    "experiments/reasoning/links/author.json": "1e5013f12f411189f7e0ee0a7266a8f97daae699",
+    "experiments/reasoning/links/protocol.json": "22a3acdc2977c847189f649b21ea43e02aefa0e9",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_binding_model.py": "2de26392a96e365f6a786a617522a0c7e415684d",
+    "scripts/reasoning_binding_score.py": "e70cb8a39d9680f599d0566bf5f0cf1cf3fe9a3d",
+    "scripts/reasoning_binding_toy.py": "c4a67c86b4b63f334acb1e668b6bfec44c6ffce6",
+    "scripts/reasoning_binding_wire.py": "04dad606e58740033c4bce5f8b9c7218a85e84b8",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_links_data.py": "0110f2b56f12d786d35098c564058f5740d22900",
+    "scripts/reasoning_links_decoder.py": "98507952b68d8992f4552d86463518821eafb14d",
+    "scripts/reasoning_links_guard.py": "03be6ae38f5be3cee7802eebafc29f5510632a38",
+    "scripts/reasoning_links_job.py": "e19a47b468f14056cc37aa1aced8f51732f51e7a",
+    "scripts/reasoning_links_model.py": "31148617d28c785cc2b877dce5f35e952f5c0d91",
+    "scripts/reasoning_links_score.py": "7ee1798e81d26c3c5ae974a1437660eda7745452",
+    "scripts/reasoning_links_toy.py": "1cb840afb256d50b540dcf2bf0ff2228ffe1c678",
+    "scripts/reasoning_links_train.py": "d0512e9efc1fd107603f9cc243394a231d615e10",
+    "scripts/reasoning_links_wire.py": "1b6a67abee275a47c3ed0d8e7cf78bd0a83b0330",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_verbs_proof.py": "6d6bdb02c9f2ab3d8bf838832e82434d02f863d6",
+    "scripts/reasoning_verbs_review.py": "5f14a31d6fb42c518006297eabc1e7bfa8ddc54b",
+    "scripts/reasoning_verbs_train.py": "3e2052649454561f4174c6de13de382b7a4d8699",
+    "scripts/reasoning_verbs_wire.py": "6a9da6a447e63c6ae0577f2fb0f098764a0d29ba",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "tests/test_reasoning_links.py": "d4a24f58b47df54edd7e1cc524e3f86cceac6080"
+  },
+  "limits": {
+    "combined_mib": {
+      "fixture_check": 155,
+      "toy": 600,
+      "tokenizer": 950
+    },
+    "launch_gib": 9,
+    "live_gib": 7,
+    "pressure": 1,
+    "stable_seconds": 5,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "threads": 1,
+    "metal": false,
+    "allow_pool_allocation": false,
+    "read_only_status_before": [
+      "toy",
+      "tokenizer"
+    ],
+    "attempts_each": 1,
+    "terminate_sequence_on_any_failure": true
+  },
+  "scope": {
+    "fixture_check": "Standard library only. Check all three new synthetic partitions and independent fake scoring records.",
+    "toy": "Tiny CPU network, simulated calls, synthetic fixtures and disposable OpenSSL recipients. No external model or real study inputs.",
+    "tokenizer": "Four locally cached tokenizer assets from protocol.json verified individually. No model weights. Process only generated train, calibration and development inputs.",
+    "held": "No held materials exist in the development bundle. New human work requires a passing development receipt and explicit authorization."
+  },
+  "commands": {
+    "verify": "git diff --quiet FREEZE -- REGISTERED_PATHS experiments/reasoning/links/checks.json",
+    "pin": "git rev-parse FREEZE:experiments/reasoning/links/checks.json",
+    "fixture_check": ".venv/bin/python -B -S scripts/reasoning_links_guard.py fixture_check --pin PIN --freeze FREEZE",
+    "toy": ".venv/bin/python -B -S scripts/reasoning_links_guard.py toy --pin PIN --freeze FREEZE",
+    "tokenizer": ".venv/bin/python -B -S scripts/reasoning_links_guard.py tokenizer --pin PIN --freeze FREEZE",
+    "dev_stage": ".venv/bin/python -B -S scripts/reasoning_links_job.py stage --pin PIN --target dev --start UTC --end UTC",
+    "dev_issue": ".venv/bin/python -B -S scripts/reasoning_links_job.py issue --pin PIN --target dev --stage-pin STAGE",
+    "dev_lock": ".venv/bin/python -B -S scripts/reasoning_links_job.py lock --pin PIN --target dev --attempt-pin ATTEMPT",
+    "dev_grade": ".venv/bin/python -B -S scripts/reasoning_links_job.py grade --pin PIN --prediction-pin PREDICTION",
+    "held_stage": ".venv/bin/python -B -S scripts/reasoning_links_job.py stage --pin PIN --target held --start UTC --end UTC --dev-grade-pin GRADE --public ABSOLUTE_PATH/public.jsonl --public-sha256 INPUT_SHA256 --key-sha256 KEY_SHA256",
+    "held_issue": ".venv/bin/python -B -S scripts/reasoning_links_job.py issue --pin PIN --target held --stage-pin STAGE",
+    "held_lock": ".venv/bin/python -B -S scripts/reasoning_links_job.py lock --pin PIN --target held --attempt-pin ATTEMPT",
+    "held_export": ".venv/bin/python -B -S scripts/reasoning_links_job.py export --pin PIN --prediction-pin PREDICTION",
+    "external_join": "python3 -B -S reasoning_links_score.py --lock lock.json --lock-sha256 EXPORT_SHA256 --public public.jsonl --key key.jsonl --predictions predictions.jsonl --protocol protocol.json"
+  },
+  "custody": {
+    "preflight": "FREEZE is the commit adding this file. PIN is its Git blob. Verify every registered source path and this file against FREEZE before each authorized check. Each phase writes an exclusive aggregate receipt under experiments/reasoning/links.",
+    "stage": "Only the parent may later stage or run a separately cleared study. Stage times in UTC define the guarded staging window of at most 180 seconds. Issue once after checking the stage receipt. Execute its command once and retain the return even on failure. Use --missing-return only for a missing result. Lock before any grade or export.",
+    "future": "Send only the independent evaluation directory and its lock SHA256 to the previously designated evaluator. Keep the held key outside the training workspace. A passing development comparison does not establish held generalization."
+  }
+}
