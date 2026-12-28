@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "amends": "decoder_scale_plan.json",
+  "also": "reply_lora_plan.json",
+  "original_request": "e837cd34e14145679697e7ec21fda89f",
+  "original_outcome": "L4_Colab_assign_Service_Unavailable_before_provision_upload_or_training",
+  "profiles": {
+    "L4": "bfloat16",
+    "T4": "float16"
+  },
+  "hardware_order": [
+    "L4",
+    "T4"
+  ],
+  "override": "record_first_completed_profile_and_reuse_for_large_adapters",
+  "validity": "identical_model_hashes_dtype_matched_backbone_and_nf4_double_compute_all_arms_and_controls_no_precision_switch_after_held_capture",
+  "timing": "report_hardware_separately_no_cross_device_latency_claims",
+  "stop": "any_nonfinite_loss_or_gradient_missing_quantization_coverage_model_restore_or_changed_control_stops_inference",
+  "references": [
+    "https://huggingface.co/docs/transformers/quantization/bitsandbytes",
+    "https://huggingface.co/Qwen/Qwen3.5-9B"
+  ]
+}
