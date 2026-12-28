@@ -141,3 +141,26 @@ def test_no_held_or_duplicate_input_source(tmp_path):
         job.read(tmp_path, job.digest(f), "scope")
     with pytest.raises(ValueError):
         job.read(tmp_path, "0" * 64, "scope")
+
+
+def test_t4_child_failure_reports_original_error_before_exiting(capsys):
+    import subprocess
+    import sys
+
+    from scripts import v6_scope_gpu
+
+    script = "import sys\nprint('started')\nprint('original failure',file=sys.stderr)\nsys.exit(7)"
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        v6_scope_gpu.execute_worker([sys.executable, "-u", "-c", script])
+    assert error.value.returncode == 7
+    assert capsys.readouterr().out.splitlines() == ["started", "original failure"]
+
+
+def test_t4_child_preserves_registered_backend_and_does_not_emit_environment(capsys):
+    import sys
+
+    from scripts import v6_scope_gpu
+
+    script = "import os\nprint(os.environ['CUBLAS_WORKSPACE_CONFIG'])\nprint(os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'])"
+    v6_scope_gpu.execute_worker([sys.executable, "-u", "-c", script])
+    assert capsys.readouterr().out.splitlines() == [":4096:8", "1"]

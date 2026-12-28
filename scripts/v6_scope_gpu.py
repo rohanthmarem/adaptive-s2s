@@ -320,6 +320,24 @@ def run(job, study, root, out, source):
     print("complete", job, round(info["seconds"]), flush=True)
 
 
+def execute_worker(cmd):
+    env = os.environ | {
+        "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+        "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+        "HF_HUB_DISABLE_TELEMETRY": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+        "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+    }
+    with subprocess.Popen(
+        cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace"
+    ) as child:
+        for line in child.stdout:
+            print(line, end="", flush=True)
+        code = child.wait()
+    if code:
+        raise subprocess.CalledProcessError(code, cmd)
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--job", required=True)
@@ -330,15 +348,4 @@ if __name__ == "__main__":
     if args.worker:
         run(args.job, args.study, Path("/content"), Path("/content/results"), args.source)
     else:
-        subprocess.run(
-            [sys.executable, __file__, *sys.argv[1:], "--worker"],
-            check=True,
-            env=os.environ
-            | {
-                "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
-                "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
-                "HF_HUB_DISABLE_TELEMETRY": "1",
-                "TOKENIZERS_PARALLELISM": "false",
-                "HF_HUB_DISABLE_PROGRESS_BARS": "1",
-            },
-        )
+        execute_worker([sys.executable, "-u", __file__, *sys.argv[1:], "--worker"])
