@@ -1,0 +1,21 @@
+{
+  "attempts": [
+    {
+      "commit": "50f50a85",
+      "command": ".venv/bin/python -B -S -E -m unittest discover -s tests -p 'test_policy_grounded*.py'",
+      "passed": 36,
+      "total": 37,
+      "failure": "tests/test_policy_grounded_metrics.py:104:test_right_to_left_transitions_and_cluster_resampling",
+      "field": "core_first_minus_original.primary.signed.delta",
+      "expected": 0.5,
+      "observed": 1,
+      "fixture": {
+        "unique_flagged_neutrals": 2,
+        "pairs_per_neutral": 2,
+        "excluded_primary_pairs": 4,
+        "primary_pairs": 4
+      },
+      "correction": "synthetic_expectation_only"
+    }
+  ]
+}

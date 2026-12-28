@@ -101,11 +101,35 @@ class GradingTests(unittest.TestCase):
         self.assertEqual(c["unique"]["any_fact"]["delta"], -2 / 6)
         for bound in c["unique"]["any_fact"]["interval"]:
             self.assertAlmostEqual(bound, -2 / 6)
-        self.assertEqual(c["primary"]["signed"]["delta"], 0.5)
+        self.assertEqual(c["primary"]["signed"]["delta"], 1.0)
+        self.assertEqual(c["primary"]["signed"]["right_to_left"], {"0_to_1": 4})
         self.assertEqual(c["expressive"]["signed"]["delta"], 0)
         differential = result["contrasts"]["audio_minus_text_change"]
         self.assertEqual(differential["core_first_minus_original"]["any_fact"]["delta"], -8 / 6)
         self.assertEqual(result, self.evaluate())
+
+    def test_one_factual_neutral_excludes_every_pair_reusing_that_clip(self):
+        self.replies["original"]["texts"][3] = "one"
+        result = self.evaluate()
+        baseline = result["arms"]["original"]
+        self.assertEqual(baseline["unique"]["any_fact"], 1)
+        self.assertEqual(baseline["primary"]["eligible"], 2)
+        self.assertEqual(baseline["expressive"]["eligible"], 2)
+        contrast = result["contrasts"]["core_first_minus_original"]
+        self.assertEqual(contrast["primary"]["signed"]["delta"], 2 / 4)
+        self.assertEqual(contrast["expressive"]["signed"]["delta"], 0)
+
+    def test_one_factual_expressive_excludes_only_pairs_containing_it(self):
+        self.replies["original"] = deepcopy(self.replies["core_first"])
+        self.replies["original"]["texts"][1] = "bad"
+        result = self.evaluate()
+        baseline = result["arms"]["original"]
+        self.assertEqual(baseline["unique"]["any_fact"], 1)
+        self.assertEqual(baseline["primary"]["eligible"], 3)
+        self.assertEqual(baseline["expressive"]["eligible"], 1)
+        contrast = result["contrasts"]["core_first_minus_original"]
+        self.assertEqual(contrast["primary"]["signed"]["delta"], 1 / 4)
+        self.assertEqual(contrast["expressive"]["signed"]["delta"], 1 / 2)
 
     def test_unknown_controls_limits_and_empty_stay_in_denominator(self):
         first = self.replies["core_first"]
