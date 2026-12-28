@@ -57,3 +57,26 @@ def test_links_verified_before_publishing(tmp_path):
     (tmp_path / "subesco_test.json").write_text(json.dumps(doc))
     with pytest.raises(ValueError, match="subesco_listener_panel"):
         panels.charts(tmp_path)
+
+
+def test_event_charts_match_held_populations_and_thresholds():
+    items = panels.conversation(ROOT)
+    assert len(items) == 5
+    assert by_key(items, "dt_fill")["wide"] == pytest.approx([0.959962, 0.958422], abs=5.0e-5)
+    assert by_key(items, "dt_fill")["wide_shift"][0] == pytest.approx(0.5075, abs=5.0e-5)
+    assert by_key(items, "dt_laugh")["small"][0] == pytest.approx(0.9727, abs=5.0e-5)
+    assert by_key(items, "dt_ap")["small"][0] == pytest.approx(0.8663, abs=5.0e-5)
+    assert by_key(items, "dt_alerts")["wide"] == pytest.approx([800 / 827, 800 / 3123])
+    assert by_key(items, "dt_ami")["large"][0] == pytest.approx(0.69152, abs=5.0e-6)
+    assert set(by_key(items, "dt_alerts")) == set(by_key(items, "dt_ami"))
+
+
+def test_events_reject_a_changed_denominator(tmp_path):
+    for name in ("detroit_ami", "detroit_dev", "detroit_predictions"):
+        path = ROOT / f"{name}.json"
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    doc = sample("detroit_test")
+    doc["pooled_line_alerts"]["filled_pause"]["v5"]["matched"] += 1
+    (tmp_path / "detroit_test.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="line counts"):
+        panels.conversation(tmp_path)

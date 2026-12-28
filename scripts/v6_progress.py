@@ -2431,6 +2431,7 @@ def live_pause(data):
 
 
 SUITES = {
+    "Interview transfer": ("dt_fill", "dt_ap", "dt_alerts", "dt_laugh", "dt_ami"),
     "Bengali": ("bn_transfer", "bn_contrast", "bn_cost"),
     "Encoder scale": ("pw_split", "pw_speakers", "exits_loss", "exits_time", "exits_quality", "merged_loss"),
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",

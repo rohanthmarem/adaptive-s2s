@@ -265,4 +265,125 @@ def charts(root):
             if doc["locks" if merged else "inputs"] != expected:
                 raise ValueError("Changed listener forecast inputs")
             result.append(losses(doc, merged))
+    if (root / "detroit_ami.json").is_file() and (root / "detroit_test.json").is_file():
+        result.extend(conversation(root))
     return result
+
+
+def conversation(root):
+    def source(stem, field, target):
+        doc = json.loads((root / f"detroit_{stem}.json").read_bytes())
+        if doc[field] != hashlib.sha256((root / f"detroit_{target}.json").read_bytes()).hexdigest():
+            raise ValueError(f"Changed Detroit {target}")
+        return doc
+
+    doc = source("test", "predictions", "predictions")
+    test = source("ami", "lock", "dev")
+    if doc["interviews"] != 25 or doc["primary"]["comparison"] != ["wide", "continued"]:
+        raise ValueError("Unexpected Detroit comparison")
+    names = {
+        "v5": "v5 · refit",
+        "small": "10M",
+        "large": "18M · frozen",
+        "joint": "18M · joint",
+        "continued": "18M · continued",
+        "wide": "72M",
+    }
+    alerts = []
+    meetings = []
+    for arm, label in names.items():
+        record = doc["pooled_line_alerts"]["filled_pause"][arm]
+        if (
+            (record["lines"], record["positives"]) != (15321, 3123)
+            or not 0 <= record["matched"] <= min(record["positives"], record["alerts"])
+            or record["alerts"] <= 0
+            or record["alerts"] > record["lines"]
+            or record["matched"] / record["alerts"] != record["precision"]
+            or record["matched"] / 3123 != record["recall"]
+        ):
+            raise ValueError("Inconsistent Detroit line counts")
+        alerts.append(
+            entry(
+                arm,
+                label,
+                [record["precision"], record["recall"]],
+                f"{record['matched']} hits · {record['alerts'] - record['matched']} false alarms",
+                arm == "v5",
+            )
+        )
+        quality = test["arms"][arm]["quality"]
+        if len(quality["by_team"]) != 5:
+            raise ValueError("Changed AMI team coverage")
+        meetings.append(
+            entry(
+                arm,
+                label,
+                [
+                    quality["macro"],
+                    quality["events"]["filled_pause"]["ap"],
+                    quality["events"]["laugh"]["ap"],
+                ],
+                control=arm == "v5",
+            )
+        )
+    arms = names | {"wide_shift": "72M · shifted 5 s", "duration": "Duration", "rms": "Level"}
+    rows = []
+    for k, expected, title, abbreviation in [
+        ("filled_pause", (25, 15321, 3123, 144460, 48627), "Uh or um", "fill"),
+        ("laugh", (20, 12170, 102, 4940, 1667), "Laughter", "laugh"),
+    ]:
+        cohort = doc["events"][k]
+        if (
+            tuple(cohort[q] for q in ("eligible", "lines", "positives", "pairs", "exact_pairs"))
+            != expected
+        ):
+            raise ValueError(f"Changed Detroit {k} denominator")
+        scores = cohort["scores"]
+        ranking = []
+        for arm, label in arms.items():
+            detail = (
+                f"{scores[arm + '_on_time']['matched']:.2%} by line end" if arm in names else ""
+            )
+            values = [scores[arm]["matched"], scores[arm]["exact"]]
+            ranking.append(
+                entry(arm, label, values, detail, control=arm not in names or arm == "v5")
+            )
+        rows.append(
+            panel(
+                "dt_" + abbreviation,
+                "Detroit · " + title,
+                ranking,
+                ["Within 80 ms", "Equal duration"],
+                reference="continued",
+            )
+        )
+    ranking = [
+        entry(
+            arm,
+            label,
+            [doc["events"][cue]["scores"][arm]["ap"] for cue in ("filled_pause", "laugh")],
+            control=arm not in names or arm == "v5",
+        )
+        for arm, label in arms.items()
+    ]
+    return [
+        rows[0],
+        panel(
+            "dt_ap",
+            "Detroit · average precision",
+            ranking,
+            ["Uh or um", "Laughter"],
+            reference="v5",
+        ),
+        panel(
+            "dt_alerts", "Detroit · flagged lines", alerts, ["Precision", "Recall"], reference="v5"
+        ),
+        rows[1],
+        panel(
+            "dt_ami",
+            "AMI · event transfer",
+            meetings,
+            ["Average", "Uh or um", "Laughter"],
+            reference="large",
+        ),
+    ]
