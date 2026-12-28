@@ -109,6 +109,18 @@ class Contract(unittest.TestCase):
         global trial
         import decode_qwen_conv as trial
 
+    def test_00_cancellation_includes_history_and_every_update(self):
+        torch = trial.torch
+        for steps in (16, 15):
+            w, initial, inputs = trial.fixture(19287, 7, steps, "cancel")
+            self.assertEqual(initial.shape, (1, 7, 4))
+            self.assertEqual(inputs.shape, (steps, 1, 7, 1))
+            stream = torch.cat((initial[0].T, inputs[:, 0, :, 0]))
+            self.assertTrue(trial.identical(stream[2:], stream[:-2]))
+            self.assertGreater(stream[0].abs().max().item(), 1)
+            self.assertLess(stream[1].abs().max().item(), 0.001)
+            self.assertTrue(trial.identical(w[:, :2], -w[:, 2:]))
+
     def test_detect_signed_zero_and_difference_in_last_channel(self):
         torch = trial.torch
         x = torch.zeros(1, 7, 1, dtype=torch.float16)
@@ -185,7 +197,7 @@ class Contract(unittest.TestCase):
 def screen():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Contract)
     run = unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(suite)
-    if not run.wasSuccessful() or run.skipped or run.testsRun != 8:
+    if not run.wasSuccessful() or run.skipped or run.testsRun != 9:
         raise RuntimeError("contract tests failed")
     tests = {}
     for c in (7, trial.CHANNELS):

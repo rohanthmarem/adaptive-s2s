@@ -11,7 +11,7 @@ from decode_kernels.__main__ import digest, now
 from decode_kernels.analysis import valid
 from decode_kernels.readmission import Pinned
 
-ROOT = Path("experiments/decode/qwen_conv")
+ROOT = Path("experiments/decode/qwen_conv/d13b")
 PLAN = ROOT / "protocol.json"
 
 

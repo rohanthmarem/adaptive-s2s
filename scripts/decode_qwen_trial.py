@@ -16,7 +16,7 @@ def emit(stage, values):
 
 
 def main():
-    root = Path("experiments/decode/qwen_conv")
+    root = Path("experiments/decode/qwen_conv/d13b")
     plan = (root / "protocol.json").read_bytes()
     stamp = json.loads((root / "attempt.json").read_bytes())
     spec = json.loads(plan)

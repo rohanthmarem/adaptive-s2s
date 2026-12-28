@@ -86,7 +86,7 @@ def fixture(seed, channels, steps, case="random"):
     elif case == "cancel":
         x[0::2] *= 1024
         x[1::2] *= 2.0**-14
-        x[2:] = x[0:2].repeat((steps + 1) // 2, 1)[:steps]
+        x = x[:2].repeat((len(x) + 1) // 2, 1)[:len(x)]
         w[:] = torch.tensor([1.0, 1.0, -1.0, -1.0])
     elif case == "edge":
         levels = torch.tensor([0.0, -0.0, 2.0**-24, 2.0**-14, 0.5, 1.0 + 2.0**-10, 65504.0])
