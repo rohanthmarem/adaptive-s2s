@@ -34,6 +34,7 @@ class Responder:
         self.render, self.vocab, self.stops = stream.language(stamp)
         self.backend = args.backend
         self.control = args.control
+        self.slot_proof = [] if getattr(args, "slot_proof", False) else None
         audio = args.control != "text"
         if args.encoder == "listener":
             from scripts import v6_listener_reply_live
@@ -76,6 +77,10 @@ class Responder:
             tokens, timing = reply.generate(
                 self.model, ids, features, self.stops, stream.engine(self.backend)
             )
+            if getattr(self, "slot_proof", None) is not None:
+                from scripts.v6_listener_reply_proof import checksums
+
+                self.slot_proof.append(checksums(values, ids, tokens))
         return (
             reply.decode(self.vocab, tokens, self.stops)
             | timing
@@ -119,6 +124,11 @@ def arguments(argv=None):
     parser.add_argument("--control", choices=("audio", "text", "disabled"), default="audio")
     parser.add_argument("--replay", action="store_true")
     parser.add_argument(
+        "--slot-proof",
+        action="store_true",
+        help="Record listener feature and token checksums for offline replay",
+    )
+    parser.add_argument(
         "--fallback",
         choices=FALLBACKS,
         default="whisper",
@@ -129,6 +139,12 @@ def arguments(argv=None):
         parser.error("Only file mode permits recording")
     if args.replay and args.control == "text":
         parser.error("No audio to replay in text mode")
+    if args.slot_proof and (
+        not args.file or not args.out or args.encoder != "listener" or args.control != "audio"
+    ):
+        parser.error(
+            "Slot verification requires a recorded listener call with audio, file and output"
+        )
     args.asr = "stream"
     return args
 
@@ -149,6 +165,12 @@ def converse(args, record):
         "requests": agent.measurements,
         "latency": summary["latency"],
     }
+    if getattr(args, "slot_proof", False):
+        from scripts import v6_listener_reply_proof as proof
+
+        result["slot_proof"] = agent.complete.slot_proof
+        result["source_audio_sha"] = proof.digest(args.file)
+        result["capture_blob"] = proof.capture_blob()
     if output:
         path = output.with_name("model.json")
         stream.ps.write_json(path, result)
