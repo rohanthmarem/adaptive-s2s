@@ -18,14 +18,17 @@ MODES = ("audio", "hard", "randomized", "uniform", "text")
 PRIMARY = data.PLAN["primary"]["comparison"][0]
 
 
-def listen(name):
-    from adaptive_s2s.causal_prosody import extract_causal_frames
-
+def acoustic_models(name):
     receipt = data.read("probes")
     if receipt["provenance"] != probe.settings("development"):
         raise ValueError("Delivery feature implementation changed")
-    classifier = probe.classifier(name, receipt)
-    network = probe.restore(name)
+    return probe.classifier(name, receipt), probe.restore(name)
+
+
+def listen(name):
+    from adaptive_s2s.causal_prosody import extract_causal_frames
+
+    classifier, network = acoustic_models(name)
 
     def posterior(wave):
         x = features.batch_frames(wave, extract_causal_frames)
@@ -63,7 +66,7 @@ def decide(wave, text, mode, estimate, tables, render, vocab, stops, model):
     count = 0 if weights is None else data.TABLE["tokens"]
     prompt = data.token_prompt(render, text, count)
     if len(prompt) > data.TRAINING["max_prompt"]:
-        raise ValueError("Speech turn exceeds the registered prompt limit")
+        raise reply.InvalidTurn("Speech turn exceeds the registered prompt limit")
     kwargs = {}
     if weights is not None:
         bridge = tables["randomized" if mode == "randomized" else "requested"]
@@ -88,7 +91,7 @@ def decide(wave, text, mode, estimate, tables, render, vocab, stops, model):
     }
 
 
-def respond(wave, text, mode, encoder):
+def language_assets():
     from transformers import AutoTokenizer
 
     render, _, stops = data.reply.tokenizer()
@@ -100,6 +103,11 @@ def respond(wave, text, mode, encoder):
     ):
         raise ValueError("Unverified generation vocabulary or settings")
     vocab = AutoTokenizer.from_pretrained(data.reply.qd.TOKENIZER, local_files_only=True)
+    return render, vocab, stops
+
+
+def respond(wave, text, mode, encoder):
+    render, vocab, stops = language_assets()
     acoustic = mode not in ("text", "uniform")
     estimate = listen(encoder) if acoustic else None
     banks = report.tables() if mode != "text" else {}

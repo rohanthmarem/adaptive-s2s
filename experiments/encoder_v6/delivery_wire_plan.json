@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "phase": "development_parity_only",
+  "speech": {
+    "corpus": "CREMA-D",
+    "split": "reply_inputs.val",
+    "clips": 50,
+    "valid_ticks": 1491,
+    "clip_check": "trim_to_full_ticks_for_prior_fingerprint_retain_tail_in_delivery_stream",
+    "block_samples": 512,
+    "tail_policy": "bind_identity_without_extrapolation"
+  },
+  "encoders": [
+    "listener_fixed",
+    "mixed.matched.32677",
+    "mixed.grown.32677",
+    "continued.all.32677",
+    "wide.all.32677"
+  ],
+  "target": "posterior_over_five_requested_deliveries_before_embedding",
+  "reference": "batch_float32_causal_features_and_prior_calibration_same_weights",
+  "paired": "same_PCM_synthetic_boundary_callback_no_ASR_audio_device_or_quality_claims",
+  "pass": {
+    "all_stream_hits": true,
+    "zero_argmax_changes": true,
+    "max_abs": 0.0002
+  },
+  "timing": "single_thread_process_warm_development_not_a_latency_benchmark",
+  "files": [
+    "scripts/v6_delivery_call.py",
+    "scripts/v6_delivery_turn.py",
+    "scripts/v6_delivery_wire.py",
+    "src/inkling_duplex/turn_encoder.py",
+    "src/inkling_duplex/shared_ticks.py",
+    "scripts/v6_audio_call.py",
+    "scripts/v6_delivery_probe.py",
+    "scripts/v6_evaluate.py",
+    "scripts/v6_listener_predict.py",
+    "src/adaptive_s2s/affect_runtime.py",
+    "src/adaptive_s2s/causal_prosody.py",
+    "src/adaptive_s2s/streaming_affect.py"
+  ]
+}
