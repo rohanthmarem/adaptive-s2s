@@ -1,0 +1,201 @@
+{
+  "study": "styletalk_train_current_cache",
+  "scope": "training_only",
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_cache_stage.py --pin 8e3491a7ee5debf961fd09d513e3e88ac732519c2fbabef0a04d6f9ab8ff58a8 --freeze d0b69eacade9dd49e8541aed912e6014f7e81756 --status-utc 1798443202",
+  "guard": {
+    "end": "2026-12-28T07:34:13.394+00:00",
+    "freeze": "d0b69eacade9dd49e8541aed912e6014f7e81756",
+    "growth_mib": 0,
+    "max_pressure": 1,
+    "min_gib": 9.819137573242188,
+    "new_swapouts": 0,
+    "ok": true,
+    "peak_mib": 1043.296875,
+    "pin": "8e3491a7ee5debf961fd09d513e3e88ac732519c2fbabef0a04d6f9ab8ff58a8",
+    "samples": 1421,
+    "seconds": 45.2676,
+    "start": "2026-12-28T07:33:28.127+00:00",
+    "tasks": {
+      "checks": {
+        "peak_mib": 63.15625,
+        "seconds": 5.122458999976516,
+        "sha256": "f23bc91fbb3ca1cdf78bcf602682ca0c3ab9a8a3369672b3e9c385c9017d2a7f"
+      },
+      "small": {
+        "peak_mib": 563.5,
+        "seconds": 13.597781541990116,
+        "sha256": "a9ea94a72057e610c3918e375ec50af7babc966aa5aa92a5996ed33a05b961a6"
+      },
+      "wide": {
+        "peak_mib": 1043.296875,
+        "seconds": 26.547261207946576,
+        "sha256": "ede8f5b73ff42383761b95f9317adadb1cc7d837f07580876933706beacf109b"
+      }
+    }
+  },
+  "work": "out/reasoning/styletalk/train_cache/20261228T073328122380Z",
+  "artifact_sha256": {
+    "guard.json": "b1886e13609df8522b6eb60e268c8820db85b3f5f0d358c2ac5afe75b6418d74",
+    "checks.json": "f23bc91fbb3ca1cdf78bcf602682ca0c3ab9a8a3369672b3e9c385c9017d2a7f",
+    "small.json": "a9ea94a72057e610c3918e375ec50af7babc966aa5aa92a5996ed33a05b961a6",
+    "wide.json": "ede8f5b73ff42383761b95f9317adadb1cc7d837f07580876933706beacf109b"
+  },
+  "checks_passed": 6,
+  "status": {
+    "command": "colab-pool status",
+    "epoch": 1798443202,
+    "accounts": [
+      "BUSY",
+      "BUSY"
+    ],
+    "allocation": false
+  },
+  "arms": {
+    "small": {
+      "cache": {
+        "bytes": 6069826,
+        "sha256": "f7daf71bbcc1f20efc81002936af706b2e4247f6c4440afb18ebc8be34e422c8"
+      },
+      "cache_to_pool_ms": {
+        "count": 458,
+        "median": 15.414583031088114,
+        "p95": 23.436999996192753,
+        "total": 7815.1395679451525
+      },
+      "count": 1832,
+      "frontend_ms": {
+        "count": 458,
+        "median": 7.064832956530154,
+        "p95": 11.027583037503064,
+        "total": 3728.465314139612
+      },
+      "input_frames": "7609c224b794cc04b7de712b10124222b13c3977c84f1751867e77b14fb303f8",
+      "load_ms": 39.214791962876916,
+      "max_pool_error": 5.811452865600586e-06,
+      "max_state_error": 0.0001220703125,
+      "model_pool_ms": {
+        "count": 458,
+        "median": 7.168333046138287,
+        "p95": 10.829708073288202,
+        "total": 3506.0497783124447
+      },
+      "name": "small",
+      "ordered_keys": "c65fb468f4fcc0f2dc8bc3ee3252beff7f67c4ae7fab7c5f71fe89bf19f40454",
+      "passes": true,
+      "repeated_rows": 6,
+      "repeats": 6,
+      "short_rows": 0,
+      "solo_repeat_ms": {
+        "count": 6,
+        "median": 4.506667028181255,
+        "p95": 9.439416928216815,
+        "total": 32.80329192057252
+      },
+      "tail_samples": 1103424,
+      "ticks": 88683,
+      "widths": {
+        "causal42": 84,
+        "contour": 16,
+        "pitch_level_clock": 9,
+        "pooled": 640,
+        "static32": 32,
+        "timing": 1
+      }
+    },
+    "wide": {
+      "cache": {
+        "bytes": 12635714,
+        "sha256": "1ad547a0d8c8f78572fa40446a6c94aa7c3c61615c05005fb28fe9d316a2a48d"
+      },
+      "cache_to_pool_ms": {
+        "count": 458,
+        "median": 41.584875085391104,
+        "p95": 63.1536670261994,
+        "total": 20481.496751192026
+      },
+      "count": 1832,
+      "frontend_ms": {
+        "count": 458,
+        "median": 7.3818330420181155,
+        "p95": 11.192917008884251,
+        "total": 3753.7316232919693
+      },
+      "input_frames": "7609c224b794cc04b7de712b10124222b13c3977c84f1751867e77b14fb303f8",
+      "load_ms": 143.05795799009502,
+      "max_pool_error": 0.0,
+      "max_state_error": 0.0,
+      "model_pool_ms": {
+        "count": 458,
+        "median": 33.56916597113013,
+        "p95": 51.84008402284235,
+        "total": 16464.10471398849
+      },
+      "name": "wide",
+      "ordered_keys": "c65fb468f4fcc0f2dc8bc3ee3252beff7f67c4ae7fab7c5f71fe89bf19f40454",
+      "passes": true,
+      "repeated_rows": 6,
+      "repeats": 6,
+      "short_rows": 0,
+      "solo_repeat_ms": {
+        "count": 6,
+        "median": 16.01437502540648,
+        "p95": 28.65491691045463,
+        "total": 107.48708387836814
+      },
+      "tail_samples": 1103424,
+      "ticks": 88683,
+      "widths": {
+        "causal42": 84,
+        "contour": 16,
+        "pitch_level_clock": 9,
+        "pooled": 1536,
+        "static32": 32,
+        "timing": 1
+      }
+    }
+  },
+  "matched": true,
+  "comparison": {
+    "train_rows": 1838,
+    "omitted_repeated_rows": 6,
+    "omitted_short_rows": 0,
+    "matched_rows": 1832,
+    "complete_ticks": 88683,
+    "complete_tick_samples": 1280,
+    "excluded_tail_samples": 1103424,
+    "tail_replacement_samples": 1279,
+    "solo_checks_per_arm": 6,
+    "identical_controls": [
+      "timing",
+      "pitch_level_clock",
+      "contour",
+      "causal42",
+      "static32"
+    ],
+    "wide_over_small_model_pool_total": 4.695912994684606,
+    "wide_over_small_cache_to_pool_total": 2.62074612655667,
+    "offline_batch_timing": true,
+    "reply_quality_tested": false
+  },
+  "timing": {
+    "median": "lower order statistic",
+    "p95": "nearest rank",
+    "model_pool": "per length-sorted batch of four, excluding CPU feature preparation",
+    "cache_to_pool": "read and verify through pooling, excluding extra single-item replays, model load, and persistence",
+    "frontend": "includes first lazy imports and handcrafted controls",
+    "device": "local CPU serial",
+    "peak": "cumulative high water including supervisor"
+  },
+  "validations": [
+    "all retained current PCM digests pinned",
+    "tail substitutions on pilot anchors and global extremes",
+    "identical frame digest, ordered keys, ticks, tails and shared controls across arms",
+    "NPZ round trip"
+  ],
+  "pending": [
+    "component exclusion before fitting",
+    "independent held overlap census after predictor lock"
+  ],
+  "fitting": false,
+  "held_access": false
+}
