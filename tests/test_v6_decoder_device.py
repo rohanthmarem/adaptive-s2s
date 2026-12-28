@@ -1,6 +1,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import v6_decoder_device as device
 
@@ -59,7 +60,22 @@ class DeviceContract(unittest.TestCase):
                 "--timeout",
                 str(adapted.STUDIES["large"]["timeout"]),
             ]
-            for actual in (base.runtime(args, name), adapted.runtime(args, "large", name)):
+            with patch.object(
+                adapted,
+                "baseline",
+                return_value=adapted.ps.RESULTS / adapted.STUDIES["large"]["base"],
+            ):
+                primary = adapted.runtime(args, "large", name)
+            with patch.object(adapted, "baseline", return_value=adapted.late.FORECAST):
+                extended = [*args[:-1], str(adapted.EXTENSION["seconds"])]
+                if name == adapted.EXTENSION["require_device"]:
+                    self.assertEqual(adapted.runtime(extended, "large", name)[5], name)
+                    with self.assertRaises(ValueError):
+                        adapted.runtime(args, "large", name)
+                else:
+                    with self.assertRaises(ValueError):
+                        adapted.runtime(extended, "large", name)
+            for actual in (base.runtime(args, name), primary):
                 self.assertEqual(actual[5], name)
                 self.assertTrue("bitsandbytes==" in actual[7])
                 self.assertEqual(args[5], "T4")
