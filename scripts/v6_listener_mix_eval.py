@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts import run_v6_listener_mix as train
-from scripts import v6_listener_mix_transfer as held
+from scripts import v6_listener_mix_subset as held
 from scripts import v6_subesco_predict as shared
 from scripts.v6_cache import cached, digest, save
 from scripts.v6_nv_hold import write_once
@@ -193,7 +193,7 @@ def inventory():
             row = rows.setdefault(name, {})
             row[language] = row.get(language, 0) + n
     expected = {
-        key: {k: held.SPEC[k]["rows"] for k in held.LANGUAGES}
+        key: {k: sum(b["n"] for b in blocks if b["language"] == k) for k in held.LANGUAGES}
         | (
             {d: train.report.inputs.COUNTS[d] for d in MAINTENANCE}
             if model in held.SPEC["proposed"]
@@ -204,7 +204,13 @@ def inventory():
     }
     if rows != expected:
         raise ValueError("Incorrect prediction denominators")
-    return {"code": code, "files": files, "rows": rows, "suite": suite()}
+    return {
+        "code": code,
+        "files": files,
+        "rows": rows,
+        "suite": suite(),
+        "status": held.DESIGN["status"],
+    }
 
 
 def verified():

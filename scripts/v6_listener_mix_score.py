@@ -284,6 +284,8 @@ def score():
     write_once(
         engine.held.RESULT,
         {
+            "status": engine.held.DESIGN["status"],
+            "primary_passed": False,
             "prediction_hash": digest(engine.held.PREDICTIONS),
             "rating_hash": digest(engine.held.AUDIT),
             "scoring": {
