@@ -1,0 +1,17 @@
+{
+  "basis": "innovation_plan.json",
+  "training": "innovation_training.json",
+  "numeric": "all_probes_float64_mean_and_population_std_on_unpadded_frames",
+  "raw": "causal42_each_complete_20ms_frame_in_complete_ticks",
+  "frame_storage": "float16_after_extraction_as_in_resolution",
+  "static_projection": "default_rng_32719_standard_normal_D_by_320_reduced_numpy_qr_sign_positive_diagonal_each_parent_independently_applied_per_frame_after_learned_final_norm",
+  "alignment": "independent_complete_20ms_teacher_frames_as_in_matched_reference",
+  "fold_standardization": "clip((x-training_column_mean)/max(training_column_sd,1e-5),-6,6)_then_center_clipped_training_columns",
+  "ridge": "minimize_train_sum_squared_class_error_plus_0.015_times_feature_dimension_times_squared_frobenius_norm_with_free_intercept",
+  "ties": "argmax_first_in_registered_class_order",
+  "pair": "all_unordered_same_speaker_same_normalized_text_distinct_label_pairs_joint_accuracy_and_logit_difference_assignment_half_credit_ties",
+  "decision": "small>=3pp_continued_delta>=1.5pp_all_five_CI_lower_positive_and_strict_majority_positive",
+  "scope": "acted_labels_reused_scripts_distinct_speakers_unmatched_published_protocol_no_human_emotion_votes",
+  "checks": "validate_shard_hashes_unique_ids_matching_speaker_emotion_prefixes_unique_resampled_pcm_and_coverage_per_fold",
+  "no_retuning": true
+}
