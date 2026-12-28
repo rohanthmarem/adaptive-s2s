@@ -47,6 +47,9 @@ def logical_path(value):
     require(value and "\\" not in value and "\0" not in value, "bad_name")
     path = PurePosixPath(value)
     require(not path.is_absolute() and path.parts and ".." not in path.parts, "unsafe_name")
+    require(str(path) == value and value.strip() == value, "noncanonical_name")
+    forbidden = {"eval", "test", "held", "dev", "validation", "response", "responses", "res", "res_audio"}
+    require(not any(component.casefold() in forbidden for component in path.parts[:-1]), "wrong_role")
     require(all(":" not in part and len(part) < 256 for part in path.parts), "bad_component")
     return path
 
@@ -64,9 +67,9 @@ def allowlist(payload, expected):
     for row in reader:
         require(len(row) == len(header), "row")
         path = logical_path(row[index])
-        require(path.name not in wanted, "ambiguous_id")
+        require(row[index] not in wanted, "ambiguous_id")
         require(path.suffix.lower() == ".wav", "unsupported_extension")
-        wanted[path.name] = path
+        wanted[row[index]] = key_for(row[index])
     require(len(wanted) == expected, "train_count")
     return wanted
 
@@ -84,6 +87,13 @@ class Limit:
         return data
 
 
+def member_key(name, wanted, prefixes):
+    matches = [wanted[name[len(prefix):]] for prefix in prefixes
+               if name.startswith(prefix) and name[len(prefix):] in wanted]
+    require(len(matches) <= 1, "ambiguous_member")
+    return matches[0] if matches else None
+
+
 def visit(source, wanted, policy, receive):
     source.seek(0)
     with gzip.GzipFile(fileobj=source, mode="rb") as raw:
@@ -92,16 +102,11 @@ def visit(source, wanted, policy, receive):
             for number, member in enumerate(archive, 1):
                 require(number <= policy["headers"], "header_count")
                 require(0 <= member.size <= policy["member_bytes"], "member_size")
-                basename = member.name.rsplit("/", 1)[-1]
-                if basename in wanted:
-                    path = logical_path(member.name)
-                    target = wanted[basename]
-                    n = len(target.parts)
-                    require(path.parts[-n:] == target.parts, "path_mismatch")
-                    require(all(part.lower() in policy["roots"] for part in path.parts[:-1]), "unexpected_root")
+                key = member_key(member.name, wanted, policy["prefixes"])
+                if key is not None:
                     require(member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and not member.sparse, "not_regular")
                     require(member.size >= 44, "empty_clip")
-                    receive(archive, member, key_for(target))
+                    receive(archive, member, key)
                 archive.members.clear()
         while bounded.read(CHUNK):
             pass

@@ -89,8 +89,36 @@ class TestReader(unittest.TestCase):
 
     def test_nested_annotation_requires_exact_suffix(self):
         target = allowlist(self.payload.replace(b"a.wav", b"train/a.wav"), 1)
-        with self.assertRaisesRegex(ValueError, "path_mismatch"):
+        with self.assertRaisesRegex(ValueError, "missing_train_member"):
             index_members(archive([("a.wav", audio())]), target, self.policy)
+
+    def test_reused_filenames_require_distinct_whole_ids(self):
+        wanted = allowlist(b"curr_audio_id\nfirst/1.wav\nsecond/1.wav\n", 2)
+        source = archive([("audio/train/second/1.wav", audio()), ("omit/1.wav", b"skip"),
+                          ("audio/train/first/1.wav", audio(b"ab" * 20))])
+        selected = index_members(source, wanted, self.policy)
+        self.assertEqual(set(selected), {key_for("first/1.wav"), key_for("second/1.wav")})
+        records = cache_members(source, wanted, selected, self.policy, self.root)
+        self.assertNotEqual(records[key_for("first/1.wav")]["sha256"], records[key_for("second/1.wav")]["sha256"])
+
+    def test_reject_aliasing_prefix_and_suffix(self):
+        wanted = allowlist(b"curr_audio_id\ntrain/a.wav\na.wav\n", 2)
+        with self.assertRaisesRegex(ValueError, "ambiguous_member"):
+            index_members(archive([("train/a.wav", audio())]), wanted, self.policy)
+
+    def test_exact_directory_spelling(self):
+        wanted = allowlist(b"curr_audio_id\nvoice/a.wav\n", 1)
+        for path in ("a.wav", "voice//a.wav", "voice/./a.wav", "VOICE/a.wav", "x/voice/a.wav",
+                     "audio/../voice/a.wav", "audio/eval/voice/a.wav", "train/train/voice/a.wav"):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "missing_train_member"):
+                index_members(archive([(path, audio())]), wanted, self.policy)
+
+    def test_reject_ambiguous_current_ids(self):
+        for name in ("a//b.wav", "./x.wav", "dir/./x.wav", "eval/r.wav", "a/res/1.wav", " a.wav"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                allowlist(("curr_audio_id\n" + name + "\n").encode(), 1)
+        with self.assertRaisesRegex(ValueError, "ambiguous_id"):
+            allowlist(b"curr_audio_id\nx/a.wav\nx/a.wav\n", 2)
 
     def test_duplicate_and_missing_before_open(self):
         for rows in [[("x.wav", audio())], [("a.wav", audio()), ("train/a.wav", audio())]]:
