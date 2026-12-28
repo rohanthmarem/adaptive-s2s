@@ -1,0 +1,26 @@
+{
+  "stage": "green",
+  "command": "PYTHONPATH=src:.:scripts INKLING_SPEECH=onnx HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1 .venv/bin/python -B -m scripts.synthesis_first_audio_v8.guard green </dev/null",
+  "tests": 18,
+  "items": {
+    "test_main_warm_and_live_phrase_have_different_callers": "ok",
+    "test_cancel_bypasses_busy_worker_suppresses_even_uncancellable_audio_and_recovers": "ok",
+    "test_close_cancels_running_call_and_rejects_reuse": "ok",
+    "test_context_predicate_checked_on_worker_before_and_after_render": "ok",
+    "test_failures_surface_and_worker_recovers": "ok",
+    "test_matching_preview_uses_only_one_render": "ok",
+    "test_preview_replaced_while_rendering": "ok",
+    "test_previously_warmed_voice_rejected": "ok",
+    "test_queued_revision_and_audio_are_suppressed": "ok",
+    "test_real_scheduler_with_one_owned_thread_and_exact_style": "ok",
+    "test_recursive_calls_rejected_without_waiting_on_same_thread": "ok",
+    "test_balanced_crossovers_and_all_worker_rows": "ok",
+    "test_no_cold_or_steady_regression_can_be_hidden_by_the_first_reply": "ok",
+    "test_nonmonotone_piece_clocks_and_missing_eos_rejected": "ok",
+    "test_paired_bootstrap_keeps_all_observations_from_a_start": "ok",
+    "test_partial_blocks_charge_only_pre_completion_starvation": "ok",
+    "test_profile_counts_nested_calls_without_changing_the_return_value": "ok",
+    "test_real_phrase_stream_moves_combined_pcm_through_the_injected_voice": "ok"
+  },
+  "errors": {}
+}
