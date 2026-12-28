@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import argparse
+import fcntl
+import os
+import re
+import resource
+import signal
+import subprocess
+import sys
+import time
+import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.reasoning_direct_store import ROOT, file_hash, read, require, save, timestamp
+from scripts.reasoning_styletalk_release import git_blob
+from scripts.reasoning_styletalk_stage import Guard, code, window
+
+PLAN = ROOT / "experiments/reasoning/styletalk/fit_plan.json"
+LOCK = PLAN.with_name("fit_lock.json")
+WORK = ROOT / "out/reasoning/styletalk/train_fit"
+
+
+def verified(pin):
+    require(file_hash(LOCK) == pin, "fit_lock")
+    lock = read(LOCK)
+    require(file_hash(PLAN) == lock["plan_sha256"], "registration")
+    for name, expected in lock["git_blobs"].items():
+        require(git_blob((ROOT / name).read_bytes()) == expected, "source_changed")
+    return read(PLAN), lock
+
+
+def worker(folder, config, lock, args):
+    phase = "checks"
+    try:
+        require(os.environ.get("STYLETALK_FIT") == str(os.getppid()), "supervisor")
+        sys.path.insert(0, str(ROOT / "tests"))
+        suite = unittest.defaultTestLoader.loadTestsFromName("test_reasoning_styletalk_fit")
+        checks = unittest.TextTestRunner(verbosity=2).run(suite)
+        require(checks.testsRun == lock["test_count"] and checks.wasSuccessful() and not checks.skipped, "tests")
+        save(folder / "checks.json", dict(passed=checks.testsRun, utc=timestamp()))
+        phase = "training"
+        require(verified(args.pin) == (config, lock), "lock")
+        require(time.time() < window(config["schema"])[1] and os.environ["STYLETALK_FIT"] == str(os.getppid()),
+                "supervision")
+        from scripts.reasoning_styletalk_fit import run_fit
+
+        result = run_fit(config, folder)
+        require(verified(args.pin) == (config, lock), "changed_code")
+        result.update(status_epoch=args.status_utc, freeze=args.freeze, lock=args.pin, completed=timestamp())
+        save(folder / "training.json", result)
+        return 0
+    except Exception as exc:
+        save(folder / "failure.json", dict(utc=timestamp(), reason=code(exc), phase=phase))
+        return 1
+
+
+class FitGuard(Guard):
+    def execute(self, folder):
+        from guard_spoken_reasoning import THREAD_LIMITS
+
+        self.stop = min(self.stop, self.start + self.limits["maximum_seconds"]) - self.limits["cleanup_seconds"]
+        env = {k: os.environ[k] for k in ("LANG", "LC_ALL", "PATH", "TZ") if k in os.environ}
+        env.update(dict.fromkeys(THREAD_LIMITS, "1"))
+        env.update(STYLETALK_FIT=str(os.getpid()), TMPDIR=str(folder), PYTHONNOUSERSITE="1", PYTHONHASHSEED="0",
+                   HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
+        cmd = [sys.executable, "-B", "-u", __file__, *sys.argv[1:], "--child", folder.name]
+        while time.monotonic() - self.start < self.limits["stable_preflight_seconds"]:
+            self.check(launch=True)
+            time.sleep(.05)
+        self.check(launch=True)
+        require(self.stop - time.monotonic() >= 12, "remaining_time")
+        with (folder / "checks.log").open("xb") as log:
+            proc = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log,
+                                    start_new_session=True, cwd=ROOT)
+        try:
+            while proc.poll() is None:
+                try:
+                    child = self.peak(proc.pid)
+                except OSError:
+                    if proc.poll() is not None:
+                        break
+                    raise
+                self.check(child=child)
+                try:
+                    proc.wait(timeout=.025)
+                except subprocess.TimeoutExpired:
+                    pass
+            self.check(child=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+            require(proc.returncode == 0, "worker_failed")
+            self.log.update(checks=file_hash(folder / "checks.json"), training=file_hash(folder / "training.json"),
+                            predictor=file_hash(folder / "predictor.json"), ok=True)
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait(timeout=2)
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pin", required=True)
+    parser.add_argument("--freeze", required=True)
+    parser.add_argument("--status-utc", type=int, required=True)
+    parser.add_argument("--child")
+    args = parser.parse_args()
+    require(re.fullmatch("[0-9a-f]{40}", args.freeze), "freeze")
+    config, lock = verified(args.pin)
+    start, stop = window(config["schema"])
+    require(start <= args.status_utc <= time.time() < stop, "window")
+    require(WORK.resolve() == WORK, "output_path")
+    if args.child:
+        require(re.fullmatch(r"\d{8}T\d{12}Z", args.child), "folder")
+        return worker(WORK / args.child, config, lock, args)
+    WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (WORK / "guard.lock").open("ab") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        folder = WORK / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        folder.mkdir()
+        return FitGuard(config, args.pin, args.freeze).run(folder)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
