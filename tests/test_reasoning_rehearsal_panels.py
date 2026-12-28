@@ -1,0 +1,120 @@
+import copy
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from scripts import reasoning_rehearsal as r
+from scripts import reasoning_rehearsal_data as data
+from scripts import reasoning_rehearsal_score as score
+
+PLAN = r.wire.parse((Path(__file__).resolve().parents[1] / "experiments/reasoning/rehearsal/protocol.json").read_bytes())
+
+
+class Design(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.public, cls.keys = data.bundle(PLAN)
+
+    def test_sources_are_checked_after_every_correction(self):
+        rows, labels, info = data.build("audit", PLAN, labels=True)
+        count = 0
+        for row, label in zip(rows, labels, strict=True):
+            if info[row["id"]]["kind"] != "core":
+                continue
+            states = r.supervision(row, label, PLAN)
+            for t, marker in enumerate(label["authority"]):
+                if marker != "user_replacement":
+                    continue
+                count += 1
+                for index, (op, role, a, b) in enumerate(label["edits"][t]):
+                    if op == "replace":
+                        self.assertEqual(states[t][index], [role, t, a, b])
+                        self.assertEqual(r.source_text(row["turns"], states[t][index][1:], PLAN),
+                                         r.phrase(row["turns"][t], a, b, PLAN))
+                    elif op == "keep" and t:
+                        self.assertEqual(states[t][index], states[t - 1][index])
+        self.assertGreater(count, 0)
+
+    def test_complete_balanced_disjoint(self):
+        self.assertNotIn("dev", self.keys)
+        self.assertEqual(set(data.audit_language()), set(r.SPLITS))
+        report = r.validate_splits(self.public, self.keys, PLAN)
+        contrast = data.audit_design(self.public, PLAN)
+        for split, worlds in PLAN["splits"].items():
+            self.assertEqual(report[split]["rows"], 16 * worlds)
+            self.assertEqual(contrast[split]["word_bags"], 8 * worlds)
+            self.assertIsNone(contrast[split]["token_bags"])
+            self.assertEqual(contrast[split]["counts"]["core"], 8 * worlds)
+
+    def test_no_dev_key_in_remote_packet(self):
+        with self.assertRaises(r.wire.Rejected):
+            r.validate_splits(self.public, self.keys | {"dev": []}, PLAN)
+
+    def test_rejects_token_change_with_surviving_word_bags(self):
+        packet = {key: ([r.Utterance((), (), (i,)) for i, _ in enumerate(rows)],
+                        [], [[i] for i, _ in enumerate(rows)]) for key, rows in self.public.items()}
+        with self.assertRaises(r.wire.Rejected):
+            data.audit_design(self.public, PLAN, packet)
+
+    def test_reused_field_cannot_be_renamed_to_sneak_into_another_split(self):
+        bad = copy.deepcopy(self.public)
+        bad["dev"][0]["current"] = self.public["train"][0]["current"]
+        with self.assertRaises(r.wire.Rejected):
+            r.validate_splits(bad, self.keys, PLAN)
+
+    def test_assignment_and_role_are_independent(self):
+        _, labels, info = data.build("audit", PLAN, labels=True)
+        joint = Counter((k["expected"]["role"], info[k["id"]]["b"], info[k["id"]]["v"])
+                        for k in labels if info[k["id"]]["kind"] == "core")
+        self.assertEqual(len(joint), 8)
+        self.assertEqual(len(set(joint.values())), 1)
+        for i in range(0, len(labels), 16):
+            box = labels[i:i + 8]
+            self.assertEqual(set(Counter(k["expected"]["text"] for k in box).values()), {4})
+            self.assertEqual(set(Counter(k["expected"]["role"] for k in box).values()), {4})
+
+    def test_ignored_rule_is_not_active(self):
+        labels = self.keys["audit"]
+        seen = False
+        for key in labels:
+            for edits, evidence in zip(key["edits"], key["evidence"], strict=True):
+                for cue, _, active, *_ in evidence:
+                    if not active:
+                        self.assertEqual(edits[cue], r.empty("keep"))
+                        seen = True
+        self.assertTrue(seen)
+
+    def test_aggregate_failures_distinguish_exclusion_and_error(self):
+        rows, labels, info = data.build("audit", PLAN, labels=True)
+        answers = [k["expected"] for k in labels]
+        full = score.measure(rows, labels, info, answers)
+        self.assertEqual(full["complete"], len(rows) // 16)
+        self.assertEqual(full["risk"], 0.)
+        self.assertEqual(full["coverage"], 1.)
+        omitted = score.measure(rows, labels, info, [r.abstain()] * len(rows))
+        self.assertEqual(omitted["complete"], 0)
+        self.assertIsNone(omitted["risk"])
+        self.assertEqual(omitted["coverage"], 0.)
+        self.assertEqual(omitted["direct_errors"], 32)
+
+    def test_accepted_stale_source_is_wrong_even_with_right_role(self):
+        rows, labels, info = data.build("audit", PLAN, labels=True)
+        answers = [k["expected"] for k in labels]
+        changed = dict(answers[0], source=[0, 0, 1], text=r.phrase(rows[0]["turns"][0], 0, 1, PLAN))
+        answers[0] = changed
+        report = score.measure(rows, labels, info, answers)
+        self.assertEqual(report["complete"], len(rows) // 16 - 1)
+        self.assertEqual(report["errors"], 1)
+        self.assertGreater(report["risk"], 0.)
+
+    def test_calibration_never_splits_ties(self):
+        answer = dict(route="conditional", source=[0, 0, 1], role=0, text="a", rule=[1, 0, 1])
+        records = [(answer, .5), (answer, .5), (answer, .8)]
+        keys = [{"expected": v} for v in [answer, r.abstain(), answer]]
+        self.assertEqual(score.calibrate(records, keys, PLAN)["cut"], .8)
+        self.assertIsNone(score.calibrate(records[:2], keys[:2], PLAN)["cut"])
+
+    def test_grade_requires_one_lock_per_id(self):
+        rows, keys, info = data.build("audit", PLAN, labels=True)
+        with self.assertRaises(r.wire.Rejected):
+            score.evaluate(rows, keys, info, [{"id": rows[0]["id"]}] * len(rows), {}, PLAN)

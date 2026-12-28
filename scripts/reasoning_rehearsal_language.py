@@ -90,7 +90,7 @@ LANGUAGES = {
         ("continuation cue", "idea that comes after this"),
         ("Put down {x} for the {a}. Also put down {y} for the {b}.",
          "For the {a} I chose {x}, and for the {b} I chose {y}."),
-        ("Should {u}, bring up my {a}. Should {v}, bring up my {b}.",
+        ("In case {u}, bring up my {a}. In case {v}, bring up my {b}.",
          "Remind me of my {a} if {u}. Remind me of my {b} if {v}."),
         ("Scratch that. The new {a} is {x}.", "Let {x} take the place of my {a}."),
         "Read the {a} out loud right now regardless of tempo.",
