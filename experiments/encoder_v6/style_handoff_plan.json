@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "study": "styletalk_held_custodian",
+  "inherits": [
+    "design",
+    "release",
+    "census",
+    "census_guard",
+    "train_release",
+    "train_audio",
+    "audio_plan",
+    "cache",
+    "fit_plan",
+    "fit_lock"
+  ],
+  "condition": "successfully_committed_predictor_and_frozen_baseline_before_export",
+  "counts": {
+    "rows": 858,
+    "dialogues": 480,
+    "singles": 120,
+    "dyads": 342,
+    "triples": 18,
+    "metadata_clean_dyads": 324,
+    "train_current": 1838,
+    "minimum_effective_dyads": 307
+  },
+  "identity": [
+    "corpus_Git_blob",
+    "exact_annotation_SHA256",
+    "sealed_train_metadata_and_PCM_including_quarantined_train_rows",
+    "archive_SHA256_before_and_after",
+    "canonical_riff_mono_16khz_little_endian_16bit_pcm",
+    "complete_relative_paths_cross_role",
+    "earlier_styletalk_use_by_pinned_source_lineage"
+  ],
+  "blocking": [
+    "propagate_from_any_member_to_every_ancestor_matched_component",
+    "preserve_train_overlap",
+    "prior_current_pcm",
+    "repeated_current_pcm",
+    "incomplete_or_missing_input",
+    "conflicting_or_ambiguous_role_path",
+    "silence_or_empty_input",
+    "no_complete_80ms_frame"
+  ],
+  "failure": "stop_on_wrong_archive_or_corrupt_train_seal_or_unsupported_release_schema_or_Kish_floor_breach",
+  "scope": [
+    "public_synthetic_one_dialogue_per_group",
+    "no_style_targets_or_source_row_indices_in_challenges",
+    "no_response_audio_read",
+    "response_pcm_collision_detection_unavailable",
+    "no_prior_cross_corpus_identity_or_voice_generalization_claim"
+  ],
+  "export": {
+    "public": "pinned_aggregate_hashes_and_counts_only",
+    "private": "unlinked_256bit_random_recording_group_and_component_keys_and_mapping_without_source_positions_and_eligibility_for_every_row",
+    "generation": "secrets.token_hex(32)_once_per_identity_sort_by_opaque_ids_not_metadata",
+    "challenges": [
+      "key",
+      "group",
+      "history",
+      "current",
+      "options"
+    ],
+    "pcm": [
+      "rate",
+      "width",
+      "channels",
+      "frames",
+      "sha256"
+    ],
+    "order": "NFC_single_spaces_then_SHA256_ascending_options",
+    "omit": [
+      "all_quarantined"
+    ],
+    "commitments": [
+      "opaque_blind_roster",
+      "opaque_current_audio_manifest",
+      "ordered_and_complete_answer_and_exclusion_ledger"
+    ],
+    "exposure": "release_only_opaque_challenges_and_pcm_under_digest_after_commit_to_frozen_scorer",
+    "singletons": "all_clean_singletons_coverage_and_circular_donors_only",
+    "contact": "frozen_scorer_receives_no_style_fields_even_for_oracles",
+    "query_order": "sha256_of_styletalk_query_v1_NUL_and_key",
+    "ledger": [
+      "group_token",
+      "component_token",
+      "member_key",
+      "answer_digest",
+      "source_question_key",
+      "reasons"
+    ]
+  },
+  "join": "after_separate_prediction_seal_then_exact_frozen_decisions_and_controls_over_all_original_denominators"
+}
