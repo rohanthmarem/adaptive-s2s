@@ -16,6 +16,7 @@ if __package__:
     from .v6_path_charts import bias, binding, playback
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
+    from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
 else:
     from v6_adaptation_charts import adapted, deployed, depth as depth_charts, growth
@@ -27,6 +28,7 @@ else:
     from v6_path_charts import bias, binding, playback
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
+    from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
 
 ROOT = Path("experiments/encoder_v6")
@@ -2429,6 +2431,8 @@ def live_pause(data):
 
 
 SUITES = {
+    "Bengali": ("bn_transfer", "bn_contrast", "bn_cost"),
+    "Encoder scale": ("pw_split", "pw_speakers", "exits_loss", "exits_time", "exits_quality", "merged_loss"),
     "Korean intent": ("prosem_pair", "prosem_rank", "prosem_nuisance", "prosem_qwen",
                       "prosem_reader", "prosem_prompt", "ko_pitch_mix", "ko_pitch_ablation"),
     "Translation": ("ko_generation", "ko_translate_loss", "ko_translate_words", "apple_wall", "apple_tokens"),
@@ -2739,6 +2743,7 @@ def panels():
     if (ROOT / "depth_runtime_test.json").is_file():
         result.extend(deployed(read("depth_runtime_test")))
     result.extend(width_charts(ROOT))
+    result.extend(transfer_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

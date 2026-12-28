@@ -248,5 +248,14 @@
   "paced_endpoint": "Mean timings for valid replies, where encoder entry covers post-endpoint work, decoder total includes first token, voice sums all synthesis calls, and timings can overlap.",
   "bias_scores": "Each two-choice decision on 482 same-word Korean question pairs uses reference-adjusted score differences, counting success when both recordings pass in each order.",
   "bias_readers": "This secondary analysis splits the known results across two acted readers with 241 pairs each, using an audio-free pass on the same transcript for the correction.",
-  "bias_orders": "Pooled averages signed margins over two option orders per recording. Single-order metrics need both recordings right in that order with no retries or pair checks."
+  "bias_orders": "Pooled averages signed margins over two option orders per recording. Single-order metrics need both recordings right in that order with no retries or pair checks.",
+  "bn_transfer": "On 4,604 of 7,000 unseen acted Bengali clips where two listeners agreed, the 72M model beat 18M by 4.37 percentage points across 18 of 20 speakers. Neither model trained on Bengali.",
+  "bn_contrast": "Across 8,647 same-actor, same-words pairs with differing agreed labels, 72M got the relative assignment right on 96.1% of pairs. It predicted both labels independently on 28.83%.",
+  "bn_cost": "Training layer 4 directly raised Bengali cross-entropy by 0.060 (95% speaker CI -0.028 to +0.154) over reading layer 4 from the final-only model. The primary transfer screen failed.",
+  "pw_split": "The same eight-class RAVDESS audio is scored over five seeds by random clips and by new speakers. Published Ma Table 3 WA (82.43%) uses different random splits, so this makes no replication claim.",
+  "pw_speakers": "On disjoint speakers, the continued 18M and widened 72M models are statistically close. The 72M minus 18M gap is -0.33 percentage points (95% actor interval -1.32 to +0.63).",
+  "exits_loss": "Training all three exits cuts average layer-four listener loss by 0.402 on the 72M network, with each English corpus and Italian weighted equally. Lower loss is better.",
+  "exits_time": "All six configurations met the 80 ms tick deadline across 59,874 local CPU int8 replay ticks per model (seed 32677). Timings exclude recognition, reply generation, and speech synthesis.",
+  "exits_quality": "Stopping at layer eight saved 30.78% of replay time relative to layer twelve. Layer four missed the registered listener loss and CREMA-D accuracy limits.",
+  "merged_loss": "Averaging both 72M weight sets improved average listener loss by 0.0078 over final training alone on reused splits, below the 0.01 target. Lower loss is better."
 }
