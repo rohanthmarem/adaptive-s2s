@@ -1,0 +1,340 @@
+{
+  "version": "resolution_1",
+  "aim": "recover_local_acoustics_alongside_72M_causal_context",
+  "baseline": {
+    "name": "wide",
+    "hash": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938",
+    "parameters": 72339473,
+    "taps": [
+      4,
+      8,
+      12
+    ],
+    "width": 768,
+    "features": 42,
+    "tick_ms": 80,
+    "frame_ms": 20,
+    "frozen": true,
+    "prior_exposure": "extended_232h_unlabelled_then_NaturalVoices_automatic_VAD_no_Greek_corpus_in_student_recipe",
+    "teacher_exclusions_not_guaranteed": true,
+    "path": "out/encoder_v6/release/wide/encoder.pt"
+  },
+  "source": {
+    "path": "out/encoder_v6/extended/shards",
+    "sha": "3c59a15b37fceb65c504d2c65e2651dbf494511324cc4e20e028f1df526a0d43",
+    "windows": 163567,
+    "seconds_per_window": 5.12,
+    "shards": 99,
+    "inputs": {
+      "x": [
+        "int8",
+        64,
+        4,
+        42
+      ],
+      "speech": [
+        "int8",
+        64,
+        96
+      ],
+      "mid": [
+        "int8",
+        64,
+        96
+      ],
+      "final": [
+        "float16",
+        768
+      ]
+    },
+    "teacher": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+    "wavlm": "4c66d4806a428f2e922ccfa1a962776e232d487b",
+    "collections": [
+      "ami",
+      "sbc",
+      "ami_scenario",
+      "coraal",
+      "naturalvoices"
+    ],
+    "sampling": "all_index_order_then_random_permutation_each_epoch",
+    "labels": "only_public_audio_derived_teacher_vectors_no_source_paths_or_human_ratings",
+    "quant": 31.75,
+    "split": "reuse_public_pretraining_windows_no_validation_or_held_claim"
+  },
+  "conditions": [
+    "ordered",
+    "mean",
+    "shuffled"
+  ],
+  "design": {
+    "width": 384,
+    "substep": 96,
+    "heads": 6,
+    "layers": 4,
+    "kernel": 5,
+    "expansion": 3,
+    "dropout": 0.12,
+    "frame_kernel": 3,
+    "dilations": [
+      1,
+      2,
+      4
+    ],
+    "hidden": 768,
+    "summary": "layer_norm_per_tap_project_each_to_128_concat_with_four_frame_substeps_linear_then_four_causal_layers_project_768_layer_norm",
+    "context": "shared_frozen_eval_72M_sees_same_chronological_quartet_in_all_arms",
+    "control_mean": "only_added_path_repeats_quartet_arithmetic_mean",
+    "control_shuffled": "only_added_path_uses_uniform_permutation_per_tick_every_update_fixed_deterministic_per_tick_at_inference",
+    "intervention": "same_ordered_checkpoint_reverse_quartet_for_added_path_only",
+    "output": "one_per_four_frames_no_future_ticks",
+    "state": "independent_session_cache_and_absolute_offset",
+    "head": "pretraining_only_attentive_mean_std_and_three_linear_decoders",
+    "shared_initialization": true,
+    "permutation_eval": "random_permutation_per_absolute_tick_seed2713_reused_across_utterances_and_batch_members",
+    "permutation_train": "independent_uniform_per_example_per_tick_advancing_seed2713",
+    "residual": "substep_causal_depthwise_norm_silu_pointwise_residual_per_block",
+    "input": "normalize_with_base_center_scale",
+    "base_normalization": "per_tap_last_dimension_layer_norm_no_affine_before_projection",
+    "pool_width": 0
+  },
+  "loss": {
+    "speech": 1,
+    "mid": 1,
+    "final": 1,
+    "change": 0.5,
+    "lag": 2,
+    "target": "output_at_t_matches_teachers_t_minus_2_and_attentive_pool_predicts_mean_final_window",
+    "normalization": "per_channel_population_sd_floor_1e-5_on_first_4096_windows_of_seeded_random_permutation",
+    "distance": "one_minus_mean_cosine_eps_1e-6",
+    "change_scope": "mean_of_speech_and_mid_first_differences_adjacent_valid_transitions",
+    "augment": "same_normalized_input_for_arms_no_waveform_augmentation"
+  },
+  "optimizer": {
+    "seed": 2699,
+    "order_seed": 2707,
+    "perm_seed": 2713,
+    "norm_seed": 2729,
+    "subset": 4096,
+    "batch": 96,
+    "epochs": 6,
+    "lr": 0.00038,
+    "wd": 0.04,
+    "clip": 3,
+    "betas": [
+      0.9,
+      0.98
+    ],
+    "warm_fraction": 0.08,
+    "schedule": "step_1_to_floor_0.08_total_linear_warm_then_cosine_squared_decay_to_0.05",
+    "type": "AdamW",
+    "precision": "cuda_amp_fp16_scaler_common_update_or_fail",
+    "scaler": "start_256_preflight_gradients_common_backoff_at_most_4_same_batch_exact_rng_replay_stop_at_nonfinite",
+    "mask": "identical_dropout_per_training_step_across_arms",
+    "selection": "fixed_last_only_no_validation_no_interim_test",
+    "clock_cap_s": 20300
+  },
+  "privacy": {
+    "run": "colab-pool run --account auto",
+    "accelerator": "T4",
+    "account": "mac_preferred_check_live_before_acquisition_only_auto",
+    "sequence": "exclusive",
+    "send": [
+      "int8_frame_arrays",
+      "teacher_arrays",
+      "public_student_checkpoint",
+      "hashes",
+      "aggregate_job",
+      "scripts"
+    ],
+    "excluded": [
+      "index_record_map",
+      "all_waveforms",
+      "private_inputs",
+      "human_votes",
+      "transcripts",
+      "heldout",
+      "source_filenames",
+      "per_person_metadata"
+    ],
+    "downloads": [
+      "resolution_blocks",
+      "training_heads_for_verification",
+      "aggregate_receipt"
+    ],
+    "release_on_completion": true
+  },
+  "evaluation": {
+    "corpus": "AESDD",
+    "archives": {
+      "primary": {
+        "repo": "mteb/AESDD-fixed",
+        "commit": "2bfe310368859dadb0dbbcc8874135f817f469df",
+        "path": "data/train-00000-of-00001.parquet",
+        "url": "https://huggingface.co/datasets/mteb/AESDD-fixed/resolve/2bfe310368859dadb0dbbcc8874135f817f469df/data/train-00000-of-00001.parquet",
+        "sha256": "1a7e88cf0a665f8b19a11a3b1e0a440e11e7efa2839fd793ed6dc4f69a2f1c63",
+        "bytes": 408880261
+      },
+      "metadata_join": {
+        "repo": "stibbeb/AESDD-zip",
+        "commit": "7c8fb241e8d199ab264cd401b9f1abfc3bd5b17d",
+        "path": "AESDD.zip",
+        "url": "https://huggingface.co/datasets/stibbeb/AESDD-zip/resolve/7c8fb241e8d199ab264cd401b9f1abfc3bd5b17d/AESDD.zip",
+        "sha256": "fd3dbe9a728ea843ae4f9c31475da7318bf9c92a54b79d0667b5a34fadb8d900",
+        "bytes": 410454977
+      }
+    },
+    "exposure": "after_protocol_lock_headers_and_panel_audit_only_until_models_sealed_no_audio_screening_or_per_model_scores",
+    "scope": "registered_new_corpus_probe_no_finetuning_backbone_single_ssl_seed",
+    "denominator": 604,
+    "reported_speakers": [
+      5,
+      6
+    ],
+    "discrepancy": "paper_5_later_report_6_verify_archived_assignments",
+    "fallback": "if_names_insufficient_use_exact_audio_digest_to_match_zip_no_guesses_stop_on_missing_or_conflicting_speaker_script_or_label",
+    "no_repair": "preserve_primary_archive_order_omit_missing_or_ambiguous_only_by_marking_entire_panel_unscorable",
+    "private": "aggregate_only",
+    "classes": [
+      "anger",
+      "disgust",
+      "fear",
+      "happiness",
+      "sadness"
+    ],
+    "controls": [
+      "emotion2vec_base",
+      "guided_medium232",
+      "continued",
+      "wide",
+      "causal42"
+    ],
+    "models": [
+      "ordered",
+      "mean",
+      "shuffled",
+      "reversed"
+    ],
+    "inputs": "native_feature_rate_mix_to_mono_16k_existing_language_feature_extractor",
+    "paired_seeds": [
+      20261226,
+      20261227,
+      20261228,
+      20261229,
+      20261230
+    ],
+    "readout": {
+      "type": "frame_linear_relu_masked_mean_linear",
+      "hidden": 256,
+      "optimizer": "RMSprop",
+      "lr": 0.0005,
+      "max_lr": 0.001,
+      "momentum": 0.9,
+      "cyclic_step_up_epochs": 10,
+      "epochs": 100,
+      "selection": "first_max_valid_correct",
+      "batch": 128,
+      "init": 42
+    },
+    "folds": {
+      "speaker": "permute_unique_actors_per_seed_hold_one_validate_next_train_rest",
+      "clip": "reference_language_folds_10_random_test_i_validation_next",
+      "duplicate_check": "identical_pcm_cannot_cross_actor_folds_report_clip_exposure",
+      "unit": "single_prediction_per_row_per_seed_macro_actor_first_and_seed_mean",
+      "context": "validation_split_only_selects_probe_epoch_never_encoder"
+    },
+    "measures": [
+      "WA",
+      "UA",
+      "WF1",
+      "actor_macro_WA"
+    ],
+    "same_line": {
+      "use": "all_same_actor_same_script_distinct_requested_emotions_all_takes_exclude_improvised_20",
+      "measures": [
+        "both_correct",
+        "correct_assignment_half_credit_tie"
+      ],
+      "aggregation": "mean_seed_then_pairs_within_actor_then_actors"
+    },
+    "bootstrap": {
+      "clusters": "held_actor",
+      "n": 10000,
+      "seed": 268283,
+      "quantiles": [
+        0.025,
+        0.975
+      ],
+      "sign": "enumerate_all_actor_sign_flips_two_sided",
+      "limits": "cross_validation_training_overlap_and_only_5_or_6_actors"
+    },
+    "primary": {
+      "arm": "ordered",
+      "track": "speaker",
+      "metric": "actor_macro_WA",
+      "all": [
+        {
+          "versus": "wide",
+          "min_pp": 5
+        },
+        {
+          "versus": "guided_medium232",
+          "min_pp": 2
+        },
+        {
+          "versus": "continued",
+          "min_pp": 2
+        },
+        {
+          "versus": "mean",
+          "min_pp": 1
+        },
+        {
+          "versus": "shuffled",
+          "min_pp": 1
+        }
+      ],
+      "every_lower_bound_gt_zero": true,
+      "sign_p_vs_wide_lte": 0.05,
+      "interpretation": "joint_descriptive_screen_no_active_default_or_population_claim"
+    },
+    "reference": {
+      "url": "https://arxiv.org/pdf/2312.15185#page=6",
+      "setting": "emotion2vec_table_4_Greek_unmatched_splits",
+      "pct": {
+        "WA": 72.33,
+        "UA": 72.27,
+        "WF1": 71.57
+      },
+      "access": "published_row_context_only_replay_released_weights_with_same_our_folds"
+    },
+    "sources": [
+      "https://aclanthology.org/2024.clicit-1.31.pdf#page=3",
+      "https://huggingface.co/datasets/EdwardLin2023/AESDD/blob/main/README.md",
+      "https://huggingface.co/datasets/mteb/AESDD-fixed",
+      "https://huggingface.co/datasets/stibbeb/AESDD-zip"
+    ],
+    "class_order": "match_metadata_map_by_class_name",
+    "speaker_units": "actor_macro_seed_average_for_primary_also_pooled_per_seed_for_paper_context"
+  },
+  "stage_order": [
+    "register",
+    "verify_ssl",
+    "fit",
+    "seal_fixed_models",
+    "extract_and_probe",
+    "seal_all_predictions",
+    "paired_score"
+  ],
+  "no_live_promotion": true,
+  "pins": {
+    "scripts/v6_ssl_cache.py": "90ac91f9a87b86f2ead6e0846e5db00adc7130b3dfb3c514ae7d068528b7d3cf",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "scripts/v6_language_data.py": "396959f62521da47ccfcf6d76be3332298a40639bb1f6d87b5a08bf7b1e8ca1d",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/v6_language_fit.py": "416d8035cd67e81ff4a8df933624ca354daa78bd98b8a8d3f0cd80b5bf16a23a",
+    "experiments/encoder_v6/multilingual_plan.json": "1bc0e7abfe2c1b95f8ca92a75f4f7af7e5456726ecdca2fe9e6f9faaad8c4aa6",
+    "experiments/encoder_v6/prominence_plan.json": "ace0cb0a24527e3e1344547eaed362f00d417de9cdcc761c9ddc67ea02677137",
+    "experiments/encoder_v6/nv_width_dev.json": "2c0eed043bab20e6e36b6be5f6435729039c0d968eda909952b6dd6a70c19e71",
+    "experiments/encoder_v6/nv_width_hold.json": "019a4ad83dc2a0f0eb5306e8f734d8d5c9d22d7b89327a1c21f78814eeccaaf0"
+  }
+}
