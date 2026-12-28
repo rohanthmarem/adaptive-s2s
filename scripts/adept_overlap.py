@@ -37,7 +37,7 @@ class Bank:
         self.counts["scripts_with_repeats"] += 1
         self.texts.add(normalize(text))
 
-    def clip(self, path, expected):
+    def clip(self, path, expected, *, expresso_source=False):
         try:
             raw = checked(path, expected, LIMIT)
         except FileNotFoundError:
@@ -51,7 +51,18 @@ class Bank:
             else:
                 self.counts["compressed_audio_unchecked"] += 1
             return
-        self.pcm.add(audio(raw).pcm)
+        size = int.from_bytes(raw[4:8], "little") + 8
+        if expresso_source and size < len(raw):
+            require(raw[:4] == b"RIFF" and b"data" not in raw[size:], "legacy_container")
+            try:
+                value = audio(raw[:size])
+            except ValueError:
+                self.counts["legacy_invalid_unchecked"] += 1
+                return
+            self.counts["legacy_trailer"] += 1
+        else:
+            value = audio(raw)
+        self.pcm.add(value.pcm)
         self.counts["pcm_compared"] += 1
 
     def compare(self, rows):
@@ -112,7 +123,7 @@ def expresso(bank, stamp):
     for row in parse(checked(root / "sources.json", stamp)):
         require(re.fullmatch(r"ex0[1-4]_[a-z_]+_[0-9]{5}", row["id"]), "expresso_key")
         bank.script(row["text"].replace("*", ""))
-        bank.clip(root / "clips" / (row["id"] + ".wav"), row["sha"])
+        bank.clip(root / "clips" / (row["id"] + ".wav"), row["sha"], expresso_source=True)
 
 
 def alignment(bank, stamp):

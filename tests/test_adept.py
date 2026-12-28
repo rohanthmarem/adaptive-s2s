@@ -254,6 +254,20 @@ class Integrity(unittest.TestCase):
         self.assertEqual(report["compressed_audio_unchecked"], 1)
         self.assertEqual(hits, {fingerprint(rows[0].text)})
 
+    def test_only_pinned_expresso_can_have_a_trailer(self):
+        raw = wave(4) + b"extra bytes"
+        bank = Bank()
+        with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+            path = Path(tmp).resolve() / "sample"
+            path.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "wave_length"):
+                bank.clip(path, sha(raw))
+            with self.assertRaisesRegex(ValueError, "prior_digest"):
+                bank.clip(path, sha(wave(4)), expresso_source=True)
+            bank.clip(path, sha(raw), expresso_source=True)
+            self.assertEqual(bank.pcm, {audio(wave(4)).pcm})
+            self.assertEqual(bank.counts["legacy_trailer"], 1)
+
     def test_pinned_public_sources_ignore_user_paths_and_check_join(self):
         data = wave(2)
         key = sha(data)[:24]
