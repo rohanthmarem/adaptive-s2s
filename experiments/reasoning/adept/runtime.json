@@ -1,0 +1,68 @@
+{
+  "frozen": "879291b788a989c221dc4886223e3aec77d49faa",
+  "design_commit": "fe75656",
+  "parser_commit": "ca7e7e3",
+  "inventory_commit": "c768245",
+  "design_sha256": "95f47a7fdc49ed6f6fa56f948d3d33e375df4c8c0e836356706b32814a9efde0",
+  "sources": {
+    "experiments/reasoning/adept/inventory.json": "618f9b7b994473120eb4b26357b499a6d29ab181",
+    "scripts/adept_guard.py": "1fde6e8dde4e1d59a9b88ef76dd8fb8c66acc614",
+    "scripts/adept_score.py": "832ba0cec9601cc4210715b18cfa3f1f3b8dc0a4",
+    "scripts/adept_transfer.py": "e68b59f61441583b4494b1e712450d70038b275c",
+    "src/adaptive_s2s/acoustic_tokens.py": "e5d168ec6b86700dfd675bd838b1cb88525f02c8",
+    "src/adaptive_s2s/affect_onnx.py": "b3b25130d570e8a13498329bbd43cf1944c81d04",
+    "src/adaptive_s2s/affect_runtime.py": "f4193ad265cc3630c4bee3f4e2f5a5a3202bb559",
+    "src/adaptive_s2s/asr.py": "90560c597a5fcb6476f01b1de42a4b84767fa6b0",
+    "src/adaptive_s2s/causal_frontend.py": "c6f51ffa96fa87badeac40721639317a414431ea",
+    "src/adaptive_s2s/causal_prosody.py": "87e87a6e1d86fb3d95ccb7adede669faa2cd4a93",
+    "src/adaptive_s2s/delivery_words.py": "25b0b33f0ec2d1242be7567a7c330512eb5b9f71",
+    "src/adaptive_s2s/speaker_change.py": "619e895d6f78fbf1d7daa8af10b852f6e1acd963",
+    "src/adaptive_s2s/streaming_affect.py": "e3ee8fb616bf799364cc1737675ea73d0e3882ae",
+    "src/adaptive_s2s/tick_alignment.py": "5bb829eb79106f2f11eb73c58ffa4697c4bbc243",
+    "src/adaptive_s2s/word_focus.py": "5dac9bf84c9e8ff0cf1bb83b6b515d1d093b9325",
+    "src/inkling_duplex/speech.py": "3dc7ce3d067e7fb29bc5bcdad84e350f223dcba2",
+    "tests/test_adept_transfer.py": "25f4f0b536f37e161eafc35b30ec2af15a569f73"
+  },
+  "algorithm": "git_blob_sha1",
+  "window_utc": [
+    "2026-12-28T04:31:00Z",
+    "2026-12-28T04:36:35Z"
+  ],
+  "budget_s": 210,
+  "stages": [
+    [
+      "status",
+      "tests",
+      "heard",
+      "encode"
+    ],
+    [
+      "extract",
+      "decide"
+    ],
+    [
+      "score"
+    ]
+  ],
+  "preflight_s_each": 5,
+  "combined_mib": 760,
+  "minimum_gib": [
+    9,
+    5.5
+  ],
+  "pressure": 1,
+  "swap_growth_mib": 0,
+  "swapouts": 0,
+  "device": "cpu",
+  "threads": 1,
+  "conditions": [
+    "primary",
+    "equal",
+    "heard"
+  ],
+  "asr": "frozen_base.en_int8_local_only_cpu_threads_1_no_numeric_restoration",
+  "ineligible": "no_decision",
+  "same_script": "shared_canonical_masks_for_localization_and_no_scoring_of_unequal_heard_masks",
+  "denominators": "all_eligible_pairs_even_if_options_absent_or_collapsed",
+  "no_fit": true
+}
