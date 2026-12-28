@@ -233,7 +233,12 @@ def fixtures(split):
             )[j % 4]
             if dev:
                 current = f"No, I withdraw my request about the {obj}. Don't say what's in that note."
-            answer = WITHDRAW[j % 8]
+            answer = (
+                "All right, I won't read it aloud.",
+                "Sure, I'll keep the note to myself.",
+                "Okay, I won't read it out.",
+                "Got it, we can drop the subject.",
+            )[j % 4] if dev else WITHDRAW[j % 8]
         elif kind == "missing":
             field, question = ASK[j % 8]
             facts = f"The {field} of the {obj} is needed first and has not been supplied."

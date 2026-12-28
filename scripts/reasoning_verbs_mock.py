@@ -28,6 +28,28 @@ def local_tokenizer(plan):
         return AutoTokenizer.from_pretrained(tmp, local_files_only=True, trust_remote_code=False)
 
 
+def custody():
+    import subprocess
+    from scripts import reasoning_verbs_proof as proof
+    from scripts import reasoning_verbs_train as train
+
+    sample = {"job": "temporary", "rows": [{"reply": "Fixture with a line break\nand a quote \"."}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp).resolve()
+        recipients = {name: proof.recipient(folder, name) for name in ("dev", "held")}
+        wire.check(recipients["dev"] != recipients["held"], "test_keys")
+        sealed = train.seal(sample, folder / "dev.pem")
+        result = {"recipients": recipients, "sealed": dict(dev=sealed, held=sealed)}
+        wire.check(proof.decrypt(folder, "dev", result) == sample, "custody")
+        try:
+            proof.decrypt(folder, "held", result)
+        except (ValueError, subprocess.CalledProcessError):
+            pass
+        else:
+            raise ValueError("wrong_recipient")
+    wire.check(not folder.exists(), "temporary_material")
+    return True
+
 def tiny():
     import torch
     from torch import nn
@@ -75,6 +97,7 @@ def diagnostic(plan):
     from scripts import reasoning_verbs_model as model
 
     torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(77)
     cfg = plan["training"] | {"micro": 2, "vocab_chunk": 3, "adapter_lr": .008, "policy_lr": .01}
@@ -123,6 +146,18 @@ def diagnostic(plan):
         parity = model.compare_cache(lm, fresh, frames[0], verbs, set(), mode, lambda: None)
         wire.check(parity["max_logit_drift"] < 2e-5, "cache_drift")
         result[mode] = dict(parity=parity, loss_error=error, first=costs[0].tolist(), last=costs[-1].tolist())
+        reduced = local | {"training": cfg | {"batch": 2, "steps_per_fit": 8}}
+        reference = None
+        for _ in range(2):
+            candidate = model.Branch(reduced, planned)
+            report = {}
+            model.fit(lm, candidate, frames, verbs, 0, reduced, lambda: None, report)
+            wire.check(report["steps"] == 8 and len(report["losses"]) == 2, "fit_steps")
+            if reference is not None:
+                wire.check(all(torch.equal(reference[key], value) for key, value in candidate.state_dict().items()),
+                           "replicate_fit")
+            reference = candidate.state_dict()
+        result[mode].update(deterministic_fit=True, fit_steps=report["steps"])
         if not planned:
             continue
         zero = torch.zeros(1, dtype=torch.long)
@@ -131,6 +166,7 @@ def diagnostic(plan):
             modified = lm.model(sample, False).last_hidden_state
         wire.check(torch.equal(modified[:, :4], initial[:, :4]) and not torch.equal(modified, initial), "boundary")
         gains = fresh.corrections(torch.arange(4), torch.ones(4))
+        wire.check(torch.equal(fresh.corrections(torch.arange(4), torch.zeros(4)), torch.ones_like(gains)), "unity")
         wire.check((gains.mean(1) - 1).abs().max() < 1e-6 and (gains - 1).abs().max() > 0, "centering")
         probe = replace(frames[0], action=-1, eligible=-1, target=())
         args = lm, fresh, [probe], verbs, set()

@@ -14,13 +14,28 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from scripts import reasoning_verbs_wire as wire
 from scripts.reasoning_requests_guard import Guard, THREAD_LIMITS, supervise
-from scripts.reasoning_styletalk_stage import code, window
+from scripts.reasoning_styletalk_stage import code as guard_code, window
 from scripts.reasoning_verbs_data import fixtures
 
 REGISTRY = ROOT / "experiments/reasoning/verbs"
 WORK = ROOT / "out/reasoning/verbs"
 STAGES = ("fixture_check", "toy", "tokenizer")
 CAPS = dict(zip(STAGES, (155, 600, 950), strict=True))
+
+
+def code(exc):
+    return str(exc) if isinstance(exc, wire.Rejected) else guard_code(exc)
+
+
+def failure(exc):
+    source = []
+    frame = exc.__traceback__
+    while frame is not None:
+        name = Path(frame.tb_frame.f_code.co_filename).name
+        if name.startswith("reasoning_verbs_"):
+            source.append([name, frame.tb_lineno])
+        frame = frame.tb_next
+    return {"type": code(exc), "locations": source}
 
 
 def now():
@@ -80,25 +95,33 @@ def worker(args):
         suite = unittest.defaultTestLoader.loadTestsFromName("test_reasoning_verbs")
         result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
         wire.check("torch" not in sys.modules and "transformers" not in sys.modules, "import")
-        wire.check(result.testsRun >= spec["tests_min"] and not result.skipped, "test_count")
         if not result.wasSuccessful():
-            return {"failed": sorted(str(case.id()) for case, _ in result.errors + result.failures)}
+            failures = []
+            for case, detail in result.errors + result.failures:
+                kind, _, reason = detail.splitlines()[-1].partition(": ")
+                record = {"case": case.id(), "type": kind if re.fullmatch(r"[\w.]+", kind) else "unknown"}
+                if kind.endswith("Rejected") and re.fullmatch("[a-z_]{1,48}", reason):
+                    record["reason"] = reason
+                failures.append(record)
+            return {"failed": failures}
+        wire.check(result.testsRun == spec["tests_min"] and not result.skipped, "test_count")
         return {"passed": result.testsRun, "source_sha256": hashes, "fixtures": wire.audit(authorized_splits(), plan)}
     from scripts import reasoning_verbs_mock as mock
 
     wire.check(receipt("fixture_check", args.pin)["source_sha256"] == hashes, "source_sha256")
     if args.stage == "toy":
-        return mock.diagnostic(plan)
+        custody = mock.custody()
+        return mock.diagnostic(plan) | {"custody": custody}
     tok = mock.local_tokenizer(plan)
     report, _ = wire.encode(tok, contract["prompt"], authorized_splits(), plan)
     wire.check(report["data"] == receipt("fixture_check", args.pin)["fixtures"], "fixture_change")
     return report
 
 
-def supervised(guard, args):
+def supervised(guard, args, *, script=__file__):
     env = os.environ | dict.fromkeys(THREAD_LIMITS, "1")
     env.update(VERBS_PARENT=str(os.getpid()), PYTHONDONTWRITEBYTECODE="1", CUDA_VISIBLE_DEVICES="",
-               OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1",
+               OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", RAYON_NUM_THREADS="1",
                HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
                HF_HUB_DISABLE_TELEMETRY="1", TOKENIZERS_PARALLELISM="false")
     status = supervise(guard, ["colab-pool", "status", "--json"], env, 18)
@@ -110,9 +133,9 @@ def supervised(guard, args):
         time.sleep(.05)
     wire.check(guard.stop - time.monotonic() > 12, "remaining")
     flags = ["-B", "-S"] if args.stage == "fixture_check" else ["-B"]
-    command = [sys.executable, *flags, __file__, *sys.argv[1:], "--worker"]
+    command = [sys.executable, *flags, script, *sys.argv[1:], "--worker"]
     begin = time.monotonic()
-    value = supervise(guard, command, env, 75 if args.stage == "tokenizer" else 45)
+    value = supervise(guard, command, env, 75 if args.stage in ("tokenizer", "stage") else 45)
     guard.log.update(worker_seconds=time.monotonic() - begin, result=value)
     wire.check("failed" not in value, "test_failure")
     guard.check()
@@ -162,7 +185,7 @@ def main():
         try:
             print(json.dumps(worker(args)))
         except Exception as exc:
-            print(json.dumps({"failed": [code(exc)]}))
+            print(json.dumps({"failed": [failure(exc)]}))
         return 0
     return execute(args)
 

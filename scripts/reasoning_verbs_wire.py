@@ -13,9 +13,13 @@ TRAIN = PUBLIC | {"group", "kind", "expected", "reply"}
 TOKEN = re.compile("[a-f0-9]{32}")
 
 
+class Rejected(ValueError):
+    pass
+
+
 def check(expr, name):
     if not expr:
-        raise ValueError(name)
+        raise Rejected(name)
 
 
 def raw(obj):
@@ -121,7 +125,7 @@ def audit(splits, plan):
                     continue
                 a, b = ({normalized(r[k]) for r in splits[s]} for s in (left, right))
                 overlap[k] = len(a & b)
-                if k in ("id", "group", "facts", "user"):
+                if k in ("id", "group", "facts", "user", "reply"):
                     check(not overlap[k], "cross_split")
             reports[left + "_" + right] = overlap
     return reports
@@ -149,7 +153,7 @@ def verbs(tokenizer, plan):
             if (len(set(ids)) == 4 and not set(ids) & set(tokenizer.all_special_ids)
                     and all(tokenizer.decode([i]) == name for i, name in zip(ids, names, strict=True))):
                 return ids
-    raise ValueError("verb_tokens")
+    raise Rejected("verb_tokens")
 
 
 def render(tokenizer, template, row, direct, split):

@@ -111,8 +111,10 @@ def load_model(plan):
     lm.eval().requires_grad_(False).cuda()
     ids = lm.generation_config.eos_token_id
     stops = set(ids if isinstance(ids, list) else [ids]) | {tok.convert_tokens_to_ids("<|im_end|>")}
-    check(all(type(key) is int and key >= 0 for key in stops) and tok.pad_token_id is not None, "stops")
-    return lm, tok, stops
+    check(all(type(key) is int and key in tok.all_special_ids for key in stops)
+          and tok.pad_token_id is not None, "stops")
+    config = folder / "generation_config.json"
+    return lm, tok, stops, wire.sha(config.read_bytes()) if config.exists() else None
 
 
 def state_hash(branch):
@@ -124,16 +126,34 @@ def state_hash(branch):
 
 
 def examples(template, tok, n):
-    data = {"id": "0" * 32, "history": "Please go ahead when I speak slowly and check with me if I speak fast.",
-            "user": "I am ready for the next part.", "facts": "The plan for the sample board is to turn it over.",
-            "cue": -1, "reply": "For the sample board, turn it over.", "expected": "answer",
-            "kind": "preference", "group": "1" * 32}
-    return {mode: [wire.render(tok, template, data | {"cue": (-1) ** (i + 1),
-                   "expected": wire.MOVES[i % 4]}, mode == "A", "train") for i in range(n)]
-            for mode in ("A", "C")}
+    history = "Please go ahead when I speak slowly and check with me if I speak fast."
+    flipped = "Please go ahead when I speak fast and check with me if I speak slowly."
+    fact = "The plan for the sample board is to turn it over."
+    request = "I am ready for the next part."
+    answer = "For the sample board, turn it over."
+    offer = "Would you like the instruction for the sample board?"
+    examples = (
+        (history, fact, request, -1, "preference", "answer", answer),
+        (history, fact, request, 1, "preference", "offer", offer),
+        (flipped, fact, request, -1, "preference", "offer", offer),
+        (flipped, fact, request, 1, "preference", "answer", answer),
+        (history, fact, "It's now to lift it upright. What's the new step?", 1, "correction", "answer",
+         "For the sample board, lift it upright."),
+        (history, fact, "Ask before giving me the step.", -1, "permission", "offer", offer),
+        (flipped, "The sample board's owner is missing.", "What do you need?", 1, "missing", "clarify",
+         "Who owns the sample board?"),
+        (flipped, fact, "Stop. I don't want to discuss that.", -1, "withdrawal", "stop", "Okay, I'll stop."),
+    )
+    check(0 < n <= len(examples), "synthetic_count")
+    rows = []
+    for i, (prior, facts, user, cue, kind, action, reply) in enumerate(examples[:n]):
+        rows.append(dict(id=f"{i:032x}", group=f"{max(0, i - 3):032x}", history=prior,
+                         facts=facts, user=user, cue=cue, kind=kind, expected=action, reply=reply))
+    return {m: [wire.render(tok, template, row, m == "A", "train") for row in rows] for m in ("A", "C")}
 
 
 def cost_ceiling(step_time, first_time, token_time, group_count, plan):
+    check(all(math.isfinite(t) and t > 0 for t in (step_time, first_time, token_time)), "timing")
     training = plan["training"]["steps_per_fit"] * 2 * step_time
     inference = group_count * (first_time + (plan["generation"]["spoken_limit"] - 1) * token_time)
     return 1.2 * (training + inference)
@@ -261,11 +281,13 @@ def run(packet, deadline, summary):
         check(time.time() < deadline - resource["guard_margin_seconds"], "deadline")
 
     guard()
-    lm, tok, stops = load_model(plan)
+    lm, tok, stops, generation_hash = load_model(plan)
     report, packets = wire.encode(tok, template, packet["splits"], plan)
     check(report == packet["wire"], "token_ownership")
     verbs = report["ids"]
-    summary.update(wire_pin=wire.pin(report), verbs=verbs, stops=sorted(stops), pad=tok.pad_token_id)
+    summary.update(wire_pin=wire.pin(report), verbs=verbs, stops=sorted(stops), pad=tok.pad_token_id,
+                   generation_config_sha256=generation_hash, vocabulary=lm.get_output_embeddings().weight.shape[0],
+                   revision=plan["revision"], transformers=plan["transformers"])
     summary["stage"] = "pilot"
     summary["pilot"] = {}
     pilot(model, lm, tok, stops, verbs, plan, template, packets, guard, summary["pilot"])
@@ -323,15 +345,23 @@ def main():
         packet = wire.parse(data)
         check(set(packet) == {"job", "lock", "plan", "fixture", "splits", "recipients", "wire"}, "packet_fields")
         check(set(packet["splits"]) == {"train", "dev", "held"}, "inputs")
-        summary.update(job=packet["job"], lock=packet["lock"], recipients=packet["recipients"])
+        files = ("reasoning_verbs_train.py", "reasoning_verbs_model.py", "reasoning_verbs_wire.py")
+        summary.update(job=packet["job"], lock=packet["lock"], recipients=packet["recipients"],
+                       source_sha256={k: wire.sha(Path(k).read_bytes()) for k in files})
         for name in ("dev", "held"):
             check(wire.sha(Path(name + ".pem").read_bytes()) == packet["recipients"][name], "recipient")
         check(packet["recipients"]["dev"] != packet["recipients"]["held"], "recipient_reuse")
         save_progress(summary)
         run(packet, args.deadline, summary)
     except Exception as exc:
-        summary.update(ok=False, error=type(exc).__name__)
-        if type(exc) is ValueError and str(exc).isidentifier():
+        summary.update(ok=False, error=type(exc).__name__, locations=[])
+        frame = exc.__traceback__
+        while frame is not None:
+            name = Path(frame.tb_frame.f_code.co_filename).name
+            if name.startswith("reasoning_verbs_"):
+                summary["locations"].append([name, frame.tb_lineno])
+            frame = frame.tb_next
+        if isinstance(exc, wire.Rejected):
             summary["reason"] = str(exc)[:48]
     finally:
         summary["finished"] = time.time()
