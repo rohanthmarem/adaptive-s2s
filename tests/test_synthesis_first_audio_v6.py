@@ -269,6 +269,15 @@ class SpeakerTests(TestCase):
         self.assertEqual(self.pull()[1], 768)
         self.assertEqual(turn.handed, 768)
 
+    def test_neither_clock_can_move_back_on_a_revised_reply(self):
+        turn = self.speaker.start(NEXT)
+        for key in (ClipKey(1, 2, 0, 0), ClipKey(3, 0, 0, 0)):
+            with self.assertRaises(ValueError):
+                self.speaker.start(key)
+        self.assertTrue(turn.authorize())
+        self.assertTrue(turn.confirm(TEXT))
+        self.assertEqual(self.pull()[1], 768)
+
     def test_inflight_decoder_return_after_abstention_or_takeover_is_ignored(self):
         entered, resume = Event(), Event()
         self.addCleanup(resume.set)
@@ -299,6 +308,37 @@ class SpeakerTests(TestCase):
         self.assertEqual(turn.handed, 0)
         self.assertEqual(self.pull(2048)[0].tobytes(), HEAD[:2048].tobytes())
 
+    def test_callback_copy_and_revoke_have_one_order_even_when_copy_blocks(self):
+        copying, resume, requested = Event(), Event(), Event()
+        self.addCleanup(resume.set)
+
+        class PausedBuffer(np.ndarray):
+            def __setitem__(self, key, value):
+                copying.set()
+                if not resume.wait(2):
+                    raise TimeoutError("Callback copy blocked")
+                super().__setitem__(key, value)
+
+        def revoke():
+            requested.set()
+            return turn.cancel()
+
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        turn.confirm(TEXT)
+        buffer = np.empty(2048, np.float32).view(PausedBuffer)
+        transfer = self.reply.submit(self.speaker.transfer, buffer)
+        self.assertTrue(copying.wait(2))
+        cut = self.tts.submit(revoke)
+        self.assertTrue(requested.wait(2))
+        self.assertFalse(cut.done())
+        resume.set()
+        self.assertEqual(transfer.result(timeout=2), 2048)
+        self.assertEqual(cut.result(timeout=2), "")
+        self.assertEqual(buffer.tobytes(), HEAD[:2048].tobytes())
+        self.assertEqual(turn.handed, 2048)
+        self.assertEqual(self.pull()[1], 0)
+
 
 class ReadoutTests(TestCase):
     def test_shortening_or_substituting_silence_fails_even_with_matching_onset(self):
@@ -327,3 +367,35 @@ class ReadoutTests(TestCase):
                 self.assertEqual({r["phase_ms"] for r in current}, {8 * repeat})
             for a, b in (("A", "B"), ("C", "D")):
                 self.assertEqual([r["arm"] for r in case if r["arm"] in (a, b)][::2].count(a), 2)
+
+
+class ReportingTests(TestCase):
+    def test_first_block_uncertainty_keeps_whole_utterances_and_constant_ratio(self):
+        from scripts.synthesis_first_audio_v6.score import PRIMARY, TIMES, contrast
+        from scripts.synthesis_first_audio_v6.study import PLAN, schedule
+
+        index = {}
+        for job in schedule():
+            i, repeat, arm = job["case"], job["repeat"], job["arm"]
+            number = (i + 1) * (repeat + 1) * (1 if arm == "D" else 2)
+            metrics = dict.fromkeys(TIMES, number)
+            index[i, repeat, arm] = job | metrics | {"kind": PLAN["fixtures"][i][0]}
+        summary = contrast(index, "D", "A")
+        first = summary["overall"][PRIMARY]
+        self.assertEqual(first["ratio_95"], [0.5, 0.5])
+        self.assertEqual(first["faster"], 48)
+        self.assertEqual(first["p95_ratio"], 0.5)
+        self.assertTrue(all(summary["gates"].values()))
+        self.assertFalse(contrast(index, "B", "A")["gates"]["point"])
+
+    def test_untimed_imports_and_registration_are_self_contained(self):
+        from scripts.synthesis_first_audio_v6.render import style_for
+        from scripts.synthesis_first_audio_v6.study import sources
+
+        self.assertIsNone(style_for(None))
+        self.assertEqual(style_for(1.15).speed, 1.15)
+        names = sources()
+        self.assertIn("scripts/v6_audio_call.py", names)
+        self.assertIn("src/adaptive_s2s/tts.py", names)
+        self.assertIn("scripts/synthesis_first_audio_v6/render.py", names)
+        self.assertTrue(all(len(value) == 64 for value in names.values()))
