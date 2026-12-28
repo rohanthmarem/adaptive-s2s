@@ -1,0 +1,163 @@
+{
+  "version": "v6_english_scope_1",
+  "question": "whether_word_aligned_audio_improves_inference_about_what_the_speaker_ruled_out",
+  "phase": "before_external_answer_access_word_models_or_audio",
+  "public_evaluation": {
+    "source": "https://github.com/DanHardtDK/audio-focus-inference-research",
+    "revision": "1c7901e5a43e71afc5ef7c04705946899f63a3ea",
+    "paper": "https://aclanthology.org/2026.findings-emnlp.1884/",
+    "scope": "internal_research_evaluation_only_local_no_training_no_publish_assets",
+    "metadata_read": "structural_cohort_counts_and_docs_only_before_registration",
+    "metadata_sha256_concat_hex_ordered": {
+      "f": "2257e96405af861968f2a397b2247c631035f1cdae12f1fa094528cb864728ee",
+      "ns": "840d8ba6cc6c6ac0b1dbf6c8582e1149f4a3203ebc126aaf098e0df5252456c7"
+    },
+    "indices": "file_number_ascending_item_index_zero_based",
+    "panels": {
+      "main": {
+        "speaker": 0,
+        "group": "f",
+        "files": 13,
+        "n": 128,
+        "distinct_first": 24,
+        "distinct_both": 112,
+        "repeated_both": 16
+      },
+      "repeat": {
+        "speaker": 0,
+        "group": "ns",
+        "files": 3,
+        "n": 24,
+        "distinct_first": 18,
+        "distinct_both": 24,
+        "repeated_both": 0
+      },
+      "transfer": {
+        "speaker": 1,
+        "group": "ns",
+        "files": 3,
+        "n": 24,
+        "distinct_first": 18,
+        "distinct_both": 24,
+        "repeated_both": 0
+      }
+    },
+    "unavailable": "speaker2",
+    "screen": "no_joins_between_panels_for_the_primary_result",
+    "reference": "neutral_case_supplied_words_in_both_sentences_isolated_first_audio_unmatched_to_the_native_full_audio_task",
+    "labels": [
+      "entailed",
+      "independent",
+      "contradicted"
+    ],
+    "prohibited_inputs": [
+      "annotation_case",
+      "answers",
+      "reference_focus",
+      "operator_fields",
+      "contrast_fields",
+      "source_index",
+      "file_position",
+      "other_clips",
+      "second_utterance_acoustics"
+    ]
+  },
+  "supervision": {
+    "context": "Expresso_requested_word_emphasis_unchanged_training_partition_only",
+    "source": "https://github.com/facebookresearch/textlesslib/tree/main/examples/expresso/dataset",
+    "license": "CC BY-NC 4.0, noncommercial evaluation and research only",
+    "manifest": "10246cc3c8a9affbc2d6435d142b79f58088b559252ce3071f2fcb9a206f045c",
+    "alignment": "819d70f4d242a55d4916334cc778dad11a649c32bac0e8d5be7b4d6fc45fafe9",
+    "exclude": "existing_benchmark_clips_and_all_recordings_of_their_normalized_prompts",
+    "n": 720,
+    "words": 5339,
+    "scripts": 195,
+    "speakers": 4,
+    "requested_positive_words": 584,
+    "revision": "9fb79a189698de3255eff48edd2bc0d9e487adc0"
+  },
+  "acoustics": {
+    "recognition": "Xenova/wav2vec2-base-960h",
+    "revision": "a19f851b3d42865797e410752b4c570c871e4825",
+    "alignment": "two_lowercase_reference_sentences_forced_CTC_midpoint_with_4_frame_edge_limit_then_realign_only_first_utterance",
+    "head": "no_text_word_or_character_features",
+    "clocks": "log_duration_log1p_preceding_gap_direct_and_delayed_coverage",
+    "features": "mean_standard_deviation_extrema_and_final_minus_initial_of_each_of_42_traces",
+    "states": "frozen_encoder_interval_means_with_zero_and_two_tick_lag",
+    "models": [
+      "clock",
+      "signal",
+      "guided_medium232",
+      "continued",
+      "wide",
+      "continued_delta",
+      "wide_delta",
+      "wide_level",
+      "wide_static"
+    ],
+    "control": "concatenate_fixed_orthogonal_projection_of_the_frozen_wide_parent_with_preserved_10M_anchor_exact_width_640",
+    "streaming_scope": "post_utterance_inference_over_causal_frames_with_offline_word_times",
+    "units": "first_utterance_words_in_spoken_order_without_case_or_labels",
+    "ridge": {
+      "algorithm": "train_balanced_ridge_intercept_unregularized",
+      "target": "requested_emphasis_word_binary",
+      "input": "concatenate_acoustic_measurements_with_their_offsets_from_the_utterance_mean",
+      "normalize": "training_per_feature_mean_sd_floor_1e-5_clip_5_then_center",
+      "loss": "weighted_mean_square_y_in_0_1_inverse_prevalence_mean_weight_one",
+      "penalty": "sum_squared_error_plus_0.15_times_input_width_times_squared_L2",
+      "score": "raw_prediction_minus_mean_predicted_value_for_all_words_in_first_sentence",
+      "reliability": "Expresso_oof_fit_single_nonnegative_inverse_temperature_by_conditional_one_stress_nll_only_clips_with_exactly_one_requested_emphasis_grid_0_to_20_step_0.05_smallest_minimum",
+      "all_source": "retrain_all_four_for_external_evaluation",
+      "precision": "float64",
+      "selection": "none",
+      "inference": "center_utterance_scores_multiply_inverse_temperature_clip_minus6_to_plus6_direct_as_scalars_one_per_word",
+      "sanity": "leave_one_Expresso_actor_out_lexical_overlap_expected_calibration_diagnostic",
+      "measurement": [
+        "rank1_single_stress_all_words",
+        "requested_minus_untargeted_gap",
+        "ece_10_bins_equal_width",
+        "cross_entropy_single"
+      ],
+      "external_primary": "wide_delta",
+      "external_controls": [
+        "guided_medium232",
+        "wide_level",
+        "wide_static",
+        "continued_delta",
+        "wide",
+        "continued",
+        "signal",
+        "clock"
+      ],
+      "gate": "separate_end_task_protocol_required_before_external_inference_evaluation",
+      "invalid_cue": "zero_every_word_if_missing_alignment_or_empty_direct_coverage"
+    },
+    "probe_controls": {
+      "signal": "frame_traces_and_clock",
+      "clock": "four_time_features",
+      "learned": "frame_traces_clock_and_encoder_states",
+      "extra": "no hand coded focus roles or label at runtime"
+    },
+    "aligned_window": "crop_at_min_last_first_sentence_ctc_emission_plus_four_frames_and_inter_sentence_midpoint_realign_first_five_tokens_to_cropped_signal",
+    "fallback": "invalid_or_unalignable_word_returns_neutral_zero_information_tokens_all_arms_keep_denominator",
+    "ctc_scope": "boundary_from_reference_conditioned_full_clip_ctc_only_then_discard_remaining_wave_and_recompute_alignment_from_the_prefix"
+  },
+  "external_claims": [
+    "diagnostic_2_public_voices_one_primary_speaker",
+    "review_paper_has_public_example_pairs",
+    "no_measure_of_conversational_quality",
+    "no_speaker_population_claims",
+    "no_tuning_no_external_assets_in_version_control",
+    "no_default_changes"
+  ],
+  "frozen": {
+    "scripts/v6_focus_align.py": "499bd64e5ffd1176d2786dbc74b2a3d4071b596880d1c3e328b99bdae8406053",
+    "scripts/v6_focus_source.py": "bbe6d17cf962a03d86ca763431885af6dc98acb5486fe854d7fc6cdfecac789c",
+    "scripts/benchmark_policy_check_asr.py": "b1a98c7cdfd968aeaa6ad84422991306344bd0bddc56860b72ce0913a110713f",
+    "src/adaptive_s2s/prominence.py": "414eea42f299d7588eaa96492c6f755179ce942cdf0b68600054605b6967f83a",
+    "experiments/encoder_v6/innovation_training.json": "af549fdce7d808cb219268c3d9d649469522258df31b58e325a93c4303f14667",
+    "experiments/encoder_v6/focus_protocol.json": "787ac2c5977c5eace16d4ce770a33386d0d9fb0eaa04a42e2652cf1a9f5967bd",
+    "scripts/v6_innovation_bank.py": "92985888861744156308af7f5e3d80a0fbfcfa071983ef08e52124df951e04c1",
+    "scripts/v6_innovation_seal.py": "a4fa6fd0ea99bbba975d556949358058ef89b74c52cc24f9c4741bc383127e4e"
+  }
+}
