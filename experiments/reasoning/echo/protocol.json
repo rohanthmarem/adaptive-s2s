@@ -1,0 +1,174 @@
+{
+  "revision": "921075291e5cf4d4cab4d30180d7b1a5e673168d",
+  "repo": "hlt-cuhksz/EchoMind",
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "citation": "https://arxiv.org/html/2510.22758v2",
+  "method": "metadata_eligibility_only_no_inference",
+  "sources": [
+    "human",
+    "synthesis"
+  ],
+  "version": 1,
+  "files": [
+    "data_human/script_info_human.json",
+    "data_synthesis/script_info_synthesis.json"
+  ],
+  "expected": [
+    491,
+    1137
+  ],
+  "controls": {
+    "split": "all_human_and_transitive_matches_protected",
+    "allow_training": "only_synthesis_groups_not_touching_human",
+    "keys": [
+      "case_id",
+      "nfc_casefold_words",
+      "number_scrubbed",
+      "near_copy",
+      "path"
+    ],
+    "speakers": "must_be_verified_same_reader_before_any_causal_claim",
+    "request_fields": [
+      "opaque_index",
+      "transcript",
+      "mono_pcm"
+    ],
+    "offlimits": [
+      "identifier",
+      "path",
+      "label",
+      "spoken_info",
+      "topic",
+      "role",
+      "reference",
+      "question",
+      "case_id",
+      "voice_id",
+      "emotion",
+      "enhanced_prompt"
+    ],
+    "permitted_now": [],
+    "request_fields_scope": "possible future inference only",
+    "primary": "human matched language and reader, target emotion versus neutral, separately versus a distinct alternative",
+    "report": [
+      "source population",
+      "absent roles",
+      "role collisions",
+      "per-take cue availability",
+      "metadata script identity",
+      "independent transcript evidence",
+      "named reader evidence",
+      "unresolved role mapping",
+      "unique file hashes",
+      "transitive exclusions",
+      "eligible synthesis families",
+      "eligibility shortfall"
+    ],
+    "quarantine": [
+      "unknown or conflicting case links",
+      "missing or conflicting transcripts",
+      "duplicate inputs",
+      "ambiguous role labels",
+      "recurring scenario or character identifiers",
+      "any component containing human material"
+    ],
+    "evidence": [
+      "same declared script does not establish waveform content",
+      "gender does not identify an actor",
+      "metadata identity does not establish actual speech delivery",
+      "reference replies are generated",
+      "every linked task stays with the script"
+    ],
+    "later_offline": "separate prespecified redacted pass after schema and authorization"
+  },
+  "output": "aggregate_only",
+  "provisional": false,
+  "registered_utc": "2026-12-28T10:59:14Z",
+  "stage": "acquire_schema_only",
+  "owner": "hlt-cuhksz",
+  "authors": "Li Zhou, Lutong Yu, You Lyu, Yihang Lin, Zefeng Zhao, Junyi Ao, Yuhao Zhang, Benyou Wang and Haizhou Li",
+  "dataset_card": "https://huggingface.co/datasets/hlt-cuhksz/EchoMind/blob/921075291e5cf4d4cab4d30180d7b1a5e673168d/README.md",
+  "code_reference": "https://github.com/hlt-cuhksz/EchoMind/blob/1fb145d0d69b327fb37b36aae35ca8163e440e04/src/eval-slm/eval_response_main.py",
+  "license_id": "CC-BY-NC-SA-4.0",
+  "license_limits": {
+    "use": "noncommercial",
+    "release": [
+      "independent code",
+      "source identities",
+      "aggregate counts"
+    ],
+    "data_release": false,
+    "distribution_of_adapted_material": "attribution, link, changes, ShareAlike, rights review"
+  },
+  "schema": {
+    "window_utc": [
+      "2026-12-28T11:42:30Z",
+      "2026-12-28T11:45:30Z"
+    ],
+    "minimum_gib": {
+      "launch": 9,
+      "live": 9
+    },
+    "pressure": 1,
+    "combined_mib": 250,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "stable_seconds": 5,
+    "wall_seconds": 120,
+    "threads": 1
+  },
+  "acquisition": {
+    "prerequisites": [
+      "source_git_blobs",
+      "colab-pool status --json",
+      "synthetic tests"
+    ],
+    "endpoints": [
+      "HF revision-pinned dataset tree data_{source}",
+      "HF revision-pinned listed JSON bodies",
+      "HF revision-pinned tree data_{source}/audio, metadata only"
+    ],
+    "transport": "anonymous TLS, no external credentials, no listing-derived object fetches",
+    "pin_order": [
+      "exact repository revision",
+      "both JSON tree OIDs and sizes before bodies",
+      "verify ordinary Git blob or LFS SHA256",
+      "retain file-level SHA256 and inventory digest"
+    ],
+    "allowed_file_bytes": 8388608,
+    "http_seconds": 9,
+    "maximum_pages_per_listing": 16,
+    "maximum_inventory_entries": 12000,
+    "private_directory": "out/reasoning/echo/acquisition_v1",
+    "schema_release": "static vocabulary, common keys and aggregate shape only",
+    "excluded": [
+      "audio content",
+      "response audio",
+      "MCQ",
+      "exports of individual records or paths",
+      "model data preparation",
+      "training",
+      "inference",
+      "assignment",
+      "uploads"
+    ]
+  },
+  "source_git_blobs": {
+    "scripts/reasoning_echo.py": "110311b87a2344c7e9bd3aa940d45bfc4e195427",
+    "scripts/reasoning_echo_guard.py": "8c7c6ce0a2a580ae1db5c55033615c30cbe221c0",
+    "tests/test_reasoning_echo.py": "ebba30f89f16f5df3a4267fc857d6e48c71d06c6",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904"
+  }
+}
