@@ -1,0 +1,182 @@
+{
+  "scope": "posthoc_development_diagnostics",
+  "new_trials": 0,
+  "affects_decision": false,
+  "decision": "ineligible",
+  "inputs": {
+    "implementation": "67c966e",
+    "pilot": "5e9228c",
+    "report_sha256": "536afcb19a833ce33ac47de579b024614a4ff567adfb36e332b0d4bb253196b1",
+    "shadow_worker_sha256": "158f8c6a93277c16232a36d90606abe2f86c92605c3bb07ff1fa9d4b5b8bae00",
+    "shadow_journal_sha256": "037f076615e30d339a73c5f5906c3ede7ad219df9e1ce29609620336a10cf8e9",
+    "panel_sha256": "29ab6b5483a4f6024c3c80f01e14c966507a05576e9aa9686f3ce462abd95560",
+    "source": "d8d8fa29d05ca67441a7719e70099f9f48917a93"
+  },
+  "indices": {
+    "base": 0,
+    "window": "prepared_AB_order",
+    "turn": "within_capture_kind",
+    "pass": "within_capture",
+    "draft_ordinal": "data.trace.shadow.drafts",
+    "replay_ordinal": "diverged_drafts_only"
+  },
+  "draft_fields_checked": [
+    "accepted",
+    "draft",
+    "mismatches",
+    "replayed",
+    "cropped"
+  ],
+  "draft_count": 105,
+  "replay_count": 68,
+  "cache_and_argmax_by_overlapping_subset": {
+    "all": {
+      "n": 68,
+      "matched_k": 0,
+      "matched_v": 0,
+      "matched_prediction": 66,
+      "matched_logits": 0,
+      "min_max_abs_key": 0.2221999168395996,
+      "min_max_abs_value": 0.23918914794921875,
+      "min_max_abs_logits": 0.2383098602294922
+    },
+    "first_token_rejected": {
+      "n": 14,
+      "matched_k": 0,
+      "matched_v": 0,
+      "matched_prediction": 13,
+      "matched_logits": 0,
+      "min_max_abs_key": 0.42791175842285156,
+      "min_max_abs_value": 0.5046467185020447,
+      "min_max_abs_logits": 0.5212993621826172
+    },
+    "some_accepted": {
+      "n": 54,
+      "matched_k": 0,
+      "matched_v": 0,
+      "matched_prediction": 53,
+      "matched_logits": 0,
+      "min_max_abs_key": 0.2221999168395996,
+      "min_max_abs_value": 0.23918914794921875,
+      "min_max_abs_logits": 0.2383098602294922
+    },
+    "last_token_rejected_after_prefix": {
+      "n": 30,
+      "matched_k": 0,
+      "matched_v": 0,
+      "matched_prediction": 29,
+      "matched_logits": 0,
+      "min_max_abs_key": 0.2221999168395996,
+      "min_max_abs_value": 0.23918914794921875,
+      "min_max_abs_logits": 0.2383098602294922
+    },
+    "draft_fields_match": true
+  },
+  "stock_vs_verifier_argmax_disagreements": [
+    {
+      "window": 16,
+      "kind": "endpoints",
+      "turn": 0,
+      "pass": 2,
+      "stop": false,
+      "samples": 49152,
+      "draft_ordinal": 44,
+      "replay_ordinal": 31,
+      "draft_length": 5,
+      "accepted": 0,
+      "mismatches": [
+        0,
+        4
+      ],
+      "logit_difference": 0.5938878059387207,
+      "key_difference": 0.578948974609375,
+      "value_difference": 0.5046467185020447
+    },
+    {
+      "window": 32,
+      "kind": "endpoints",
+      "turn": 0,
+      "pass": 1,
+      "stop": true,
+      "samples": 27329,
+      "draft_ordinal": 95,
+      "replay_ordinal": 64,
+      "draft_length": 3,
+      "accepted": 2,
+      "mismatches": [
+        2
+      ],
+      "logit_difference": 1.289123296737671,
+      "key_difference": 0.7076412439346313,
+      "value_difference": 0.9488358199596405
+    }
+  ],
+  "updated_without_native_event": [
+    {
+      "window": 0,
+      "kind": "endpoints",
+      "turn": 0,
+      "pass": 3,
+      "stop": true,
+      "samples": 48832,
+      "updated": 1,
+      "events": 0,
+      "previous_samples": 48832,
+      "previous_stopping": false,
+      "previous_native_rows": 1,
+      "previous_final": 0
+    },
+    {
+      "window": 8,
+      "kind": "endpoints",
+      "turn": 0,
+      "pass": 2,
+      "stop": true,
+      "samples": 32449,
+      "updated": 1,
+      "events": 0,
+      "previous_samples": 32449,
+      "previous_stopping": false,
+      "previous_native_rows": 1,
+      "previous_final": 0
+    },
+    {
+      "window": 9,
+      "kind": "endpoints",
+      "turn": 0,
+      "pass": 4,
+      "stop": true,
+      "samples": 65217,
+      "updated": 1,
+      "events": 0,
+      "previous_samples": 65217,
+      "previous_stopping": false,
+      "previous_native_rows": 1,
+      "previous_final": 0
+    }
+  ],
+  "source_anchors": {
+    "file": "core/transcriber.cpp",
+    "requires_new_audio": [
+      817,
+      828
+    ],
+    "no_update_path_marks_stopped_lines": [
+      840,
+      865
+    ],
+    "finalization_marks_incomplete_line_updated": [
+      1762,
+      1774
+    ]
+  },
+  "retained_gate_checks": {
+    "ceiling": true,
+    "complete_safe": false,
+    "diverged": true,
+    "identity": true,
+    "key_bytes": false,
+    "next_token": false,
+    "value_bytes": false
+  }
+}
