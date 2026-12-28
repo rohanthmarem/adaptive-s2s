@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "task": "requested_firm_tentative_simulation",
+  "recipe": {
+    "commit": "82603060242b894f461b6a108bb220ee30d05322",
+    "file": "scripts/generate_phase6_synth_tts.py",
+    "sha": "815e9c5726c8c972dfc8ef65064ac8550cf8a3b003dfde428e30a404e2e42a27",
+    "read": "ast_literal_assignment_only",
+    "members": [
+      "SYNTH_VOICES_TRAIN",
+      "SYNTH_VOICES_VAL",
+      "SYNTH_FIRM_TENTATIVE_SCRIPTS",
+      "SYNTH_OVERRIDE_SCRIPTS",
+      "DELIVERY_INSTRUCTIONS"
+    ]
+  },
+  "sampling": {
+    "train": {
+      "voices": [
+        "Ryan",
+        "Aiden",
+        "Serena"
+      ],
+      "paired_scripts": 8,
+      "paired_rows": 48,
+      "override_scripts": 2,
+      "override_rows": 6
+    },
+    "val": {
+      "voices": [
+        "Vivian"
+      ],
+      "paired_scripts": 2,
+      "paired_rows": 4,
+      "override_scripts": 0,
+      "override_rows": 0
+    },
+    "rows": 58,
+    "order": "script_then_voice_then_firm_before_tentative_override_last",
+    "keep_all": true
+  },
+  "host": {
+    "gpu": "T4",
+    "language": "English",
+    "dtype": "float16",
+    "attention": "sdpa",
+    "batch": 1,
+    "seconds": 5400,
+    "seed": 372152,
+    "paired_seed": "base_plus_pair_index_same_under_both_readings",
+    "outputs": "native_sample_rate_float32_mono",
+    "draws": 1,
+    "max_new_tokens": 160,
+    "do_sample": true,
+    "subtalker_dosample": true,
+    "rest": "pinned_release_defaults",
+    "save_all": true,
+    "reroll": false
+  },
+  "versions": {
+    "package": "qwen-tts",
+    "version": "0.1.1",
+    "wheel": "qwen_tts-0.1.1-py3-none-any.whl",
+    "bytes": 113529,
+    "sha": "11a290d8dabc7ef91a90c54478c8ab19b3edb1d85c0882313721892bdc4af15d",
+    "url": "https://files.pythonhosted.org/packages/31/01/95f3ae26f5b7eb2105f69ad2c15af5a28b9ebdd1258a0b27541f5ebd6225/qwen_tts-0.1.1-py3-none-any.whl",
+    "transformers": "4.57.3",
+    "accelerate": "1.12.0",
+    "source": "https://pypi.org/project/qwen-tts/0.1.1/"
+  },
+  "model": {
+    "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    "revision": "0c0e3051f131929182e2c023b9537f8b1c68adfe",
+    "license": "apache-2.0",
+    "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/blob/0c0e3051f131929182e2c023b9537f8b1c68adfe/README.md",
+    "files": {
+      "config.json": {
+        "bytes": 4908,
+        "git_blob": "95d74b20b7485f5dfa09d05988d6c606ec226811"
+      },
+      "generation_config.json": {
+        "bytes": 245,
+        "git_blob": "1872b16d4535564abf2db5d6debe6cddd82b7f2e"
+      },
+      "merges.txt": {
+        "bytes": 1671839,
+        "git_blob": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+      },
+      "model.safetensors": {
+        "bytes": 3833402552,
+        "sha256": "38b1d5971bdbd982b561cccec982669a53b0537c3cf5e9bd4778ed07bb2f5137"
+      },
+      "preprocessor_config.json": {
+        "bytes": 127,
+        "git_blob": "0525dd953bb9241912f7147666f0d535165d5d4f"
+      },
+      "speech_tokenizer/config.json": {
+        "bytes": 2336,
+        "git_blob": "06cc8dc4c5ec8a1929086b71b98c313020d9268b"
+      },
+      "speech_tokenizer/configuration.json": {
+        "bytes": 76,
+        "git_blob": "ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd"
+      },
+      "speech_tokenizer/model.safetensors": {
+        "bytes": 682293092,
+        "sha256": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+      },
+      "speech_tokenizer/preprocessor_config.json": {
+        "bytes": 234,
+        "git_blob": "ba40914f4f49ab98a8ca545d4892ef7291a39592"
+      },
+      "tokenizer_config.json": {
+        "bytes": 7344,
+        "git_blob": "6ff9fd60cc623bb54bbd603cbd418c97a11528d7"
+      },
+      "vocab.json": {
+        "bytes": 2776833,
+        "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+      }
+    }
+  },
+  "privacy": {
+    "input_columns": [
+      "ordinal",
+      "seed",
+      "speaker",
+      "text",
+      "instruct"
+    ],
+    "excluded": [
+      "prior",
+      "references",
+      "recordings",
+      "personal_metadata",
+      "other_scripts",
+      "application_credentials",
+      "local_paths",
+      "private_artifacts"
+    ],
+    "release": "aggregate_only",
+    "local_manifest": "out/encoder_v6/firm",
+    "shared": "no_waveforms_or_source_examples_in_git"
+  },
+  "checks": [
+    "per_file_size_and_hash",
+    "model_pinned_local_files",
+    "same_seed_in_pair",
+    "zero_duplicate_waveform",
+    "same_native_sample_rate",
+    "finite_non_silent",
+    "separate_media_receipt_before_model_inspection",
+    "automatic_word_retention_all_clips",
+    "all_pass_or_stop"
+  ],
+  "analysis": {
+    "human_ratings": false,
+    "affect_label": "requested",
+    "control": "same_text_voice_and_instruction_except_requested_style",
+    "override_rule": "explicit_words_override_audio",
+    "test": "public_development_and_local_previously_used_scripted_recordings_only",
+    "speaker_holdout": "synthetic_voice_ids_only",
+    "synthetic_to_personal": "strict_zero_training_on_recordings_or_derived_features_or_transcripts",
+    "primary": "paired_direction_in_signed_tentative_minus_firm_score",
+    "gate": "separate_design_before_render",
+    "baseline": "pitch_loudness_duration_and_shuffled_pairing",
+    "live_default": false
+  }
+}
