@@ -35,7 +35,7 @@ nav button[aria-pressed=true] { border-bottom-color:var(--student); color:var(--
 #matches { max-height:176px; overflow:auto }
 #matches button { width:100%; text-align:left; color:var(--ink); padding:6px; margin-top:2px }
 #matches button:hover,#matches button:focus-visible { background:color-mix(in srgb,var(--student) 11%,transparent); outline-offset:-2px }
-#quick { gap:7px 13px; padding:10px 0 7px }
+#quick { gap:7px 11px; padding:10px 0 7px }
 #quick button { font-weight:550 }
 #tasks { border:none; padding:11px 0 0; gap:6px 12px }
 #tasks button[aria-pressed=true] { border-bottom-color:transparent; color:var(--student) }
@@ -93,6 +93,9 @@ a { color:var(--base); text-underline-offset:3px }
 <script>
 const panels = %%REPORT%%
 const citations = [
+  [['Greek transfer'], 'AESDD · Source', 'https://huggingface.co/datasets/mteb/AESDD-fixed'],
+  [['Korean contrast'], 'ProSem · EACL 2024', 'https://aclanthology.org/2024.findings-eacl.46/'],
+  [['On-device reply','0.8B adaptation'], 'Qwen3.5-0.8B', 'https://huggingface.co/Qwen/Qwen3.5-0.8B'],
   [['russian_probe'], 'Ma et al. · Table 4', 'https://aclanthology.org/2024.findings-acl.931.pdf#page=6'],
   [['russian_rate'], 'RESD · Data card', 'https://huggingface.co/datasets/Aniemore/resd/blob/main/README.md'],
   [['Decoder size'], 'Qwen3.5-9B', 'https://huggingface.co/Qwen/Qwen3.5-9B'],
@@ -140,12 +143,14 @@ function controls(group, options, active, onSelect) {
 }
 const primary = [
   ['call_answer', 'Spoken answers'],
-  ['width_hold', 'Encoder size'],
+  ['width_hold', 'Scale'],
   ['width_paper_speaker', 'RAVDESS'],
-  ['stream_ami', 'Conversations'],
+  ['stream_ami', 'Dialogue'],
   ['qwen_test', 'Audio tokens'],
   ['scale_answers', '9B replies'],
-  ['ami_asr_time', 'Recognition']
+  ['reply_decision', 'Reply quality'],
+  ['fork_words', 'Translation'],
+  ['ami_asr_time', 'ASR']
 ].filter(([key]) => panels.some(p => p.id === key))
 const group = byId('groups')
 const query = byId('query')

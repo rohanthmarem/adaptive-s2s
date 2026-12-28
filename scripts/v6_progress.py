@@ -18,6 +18,7 @@ if __package__:
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_followup_charts import panels as followups
     from .v6_evidence_charts import panels as evidence_charts
+    from .v6_dialogue_evidence import panels as dialogue_charts
     from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
@@ -33,6 +34,7 @@ else:
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_followup_charts import panels as followups
     from v6_evidence_charts import panels as evidence_charts
+    from v6_dialogue_evidence import panels as dialogue_charts
     from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
@@ -2437,6 +2439,12 @@ def live_pause(data):
 
 
 SUITES = {
+    "Greek transfer": ("greek_held", "greek_design", "greek_identity", "greek_center"),
+    "Listening history": ("ref_history", "ref_loss", "ref_majority"),
+    "Korean contrast": ("fork_words", "fork_quality", "fork_readers"),
+    "0.8B adaptation": ("reply_decision", "reply_generation", "reply_useful", "reply_scale"),
+    "On-device reply": ("native_first", "native_whole", "native_exact"),
+    "Interruption": ("cut_count", "cut_speed"),
     "French": ("cafe_role", "cafe_power"),
     "Voice identity": ("hide_id", "hide_cost"),
     "Word emphasis": ("stress_readers", "stress_match"),
@@ -2769,6 +2777,7 @@ def panels():
     result.extend(followups(ROOT))
     result.extend(listening_charts(ROOT))
     result.extend(evidence_charts(ROOT))
+    result.extend(dialogue_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
