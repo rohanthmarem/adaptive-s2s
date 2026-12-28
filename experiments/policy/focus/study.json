@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "cutoff": "before_first_test_or_model_access",
+  "question": "frozen_hidden_state_readout_for_identifying_the_current_user_task",
+  "previous": {
+    "development_only": "b54512b",
+    "retention_result_sha256": "eee32cc24f02445409021ed10ae2a7d43eba02003e58621a550f83caac1a38a5",
+    "pairs_natural_replay_move": [
+      1,
+      4,
+      3
+    ],
+    "supersession_successes_natural_replay_move": [
+      3,
+      0,
+      0
+    ],
+    "supersession_n": 4
+  },
+  "evidence": [
+    [
+      "https://aclanthology.org/2020.acl-main.53/",
+      "separate_state_operations_from_content"
+    ],
+    [
+      "https://aclanthology.org/2020.sigdial-1.4/",
+      "ground_span_reuse_in_source_roles"
+    ],
+    [
+      "https://arxiv.org/abs/2609.32520",
+      "intent_drift_distinguish_state_identification_from_correct_execution"
+    ],
+    [
+      "https://arxiv.org/abs/2611.40691",
+      "model_supersession_and_revocation_as_state_changes"
+    ],
+    [
+      "https://arxiv.org/abs/2610.08413",
+      "include_lexical_probe_and_test_transfer_across_structures"
+    ],
+    [
+      "https://aclanthology.org/2026.findings-aacl.168/",
+      "pre_generation_frozen_hidden_states"
+    ],
+    [
+      "https://aclanthology.org/2026.findings-emnlp.1428/",
+      "separate_intent_from_evidence_and_from_tool_state"
+    ]
+  ],
+  "learning": {
+    "file": "learning.json",
+    "kind": "authored_synthetic_dialogue_fragments",
+    "scenario_groups": 20,
+    "rows_per_group": 12,
+    "columns": [
+      "group",
+      "task_a",
+      "task_b",
+      "ask_for_evidence",
+      "user_evidence",
+      "answer_a",
+      "answer_b",
+      "closure",
+      "cancellation",
+      "ambiguous_selection",
+      "ask_which_task"
+    ],
+    "composition": "scripts/policy_focus.py#examples",
+    "labels_per_group": {
+      "u0": 2,
+      "u1": 2,
+      "u2": 2,
+      "done": 2,
+      "withdrawn": 2,
+      "unclear": 2
+    },
+    "prohibitions": [
+      "next_reply_targets",
+      "references",
+      "development_labels",
+      "task_specific_answer_bank",
+      "row_or_source_identifier_as_feature",
+      "cue_or_audio_features",
+      "model_fine_tuning",
+      "hyperparameter_search"
+    ],
+    "model_inputs": "chronological_role_tagged_prefix_ending_on_current_user_content_inclusive",
+    "split": "all_scenarios_train_only_all_four_public_source_families_dev_only_no_row_resampling",
+    "state": [
+      "u0_current_request_new_or_replacement",
+      "u1_prior_user_request_still_open",
+      "u2_user_request_two_exchanges_ago_still_open",
+      "done_fulfilled_no_pending_request",
+      "withdrawn_user_cancels_without_replacing",
+      "unclear_no_unique_request_identifiable"
+    ],
+    "assignment": [
+      "an_elliptical_selection_or_added_evidence_retains_the_originating_request",
+      "missing_fact_alone_does_not_make_task_unclear",
+      "only_a_user_turn_can_originate_a_request",
+      "first_and_second_person_are_relative_to_the_message_author"
+    ],
+    "representation": "concatenate_l2_normalized_mean_and_final_vectors_of_content_tokens_after_frozen_final_backbone_norm_in_reverse_role_order_zero_pad_to_5_divide_by_sqrt_10",
+    "estimator": "ridge_one_hot_least_squares_train_centered_unpenalized_intercept_float64_solve_float32_weights",
+    "penalty": 0.1,
+    "inference": "argmax_fixed_label_order_mask_only_unreachable_pointer_no_tuning_or_candidate_generation",
+    "controls": {
+      "permuted": "same_features_and_estimator_permute_labels_within_each_scenario_and_turn_count_by_sha256_focus_shuffle_1",
+      "lexical": "same_estimator_role_indexed_word_and_punctuation_unigram_bigram_counts_blake2s_4096_bins_l2_by_turn_divide_by_sqrt_5",
+      "shape": "same_estimator_role_presence_log1p_character_count_over_5_log1p_token_count_over_4_divide_by_sqrt_15_not_measured_audio_timing"
+    }
+  },
+  "development": {
+    "visible": "development.json",
+    "grading_only": "grading.json",
+    "rows": 48,
+    "pairs": 24,
+    "sources": {
+      "ticket": [
+        "https://aclanthology.org/D19-1459.pdf",
+        "Byrne_et_al_Taskmaster_1",
+        "figures_1_and_5_two_person_and_self_dialogues",
+        "films_location_seats_total"
+      ],
+      "calendar": [
+        "https://aclanthology.org/2020.tacl-1.36.pdf",
+        "Semantic_Machines_SMCalFlow",
+        "figures_1_and_2_sections_4_and_5",
+        "meeting_revisions_ambiguous_attendees_airport"
+      ],
+      "contacts": [
+        "https://aclanthology.org/2023.emnlp-main.667.pdf",
+        "PRESTO",
+        "figure_1_and_user_revision_examples",
+        "personal_contact_vs_foundation_bread_correction_list_and_notes"
+      ],
+      "printer": [
+        "https://aclanthology.org/2022.findings-emnlp.355.pdf",
+        "Bertsch_et_al_SAMSum_perspective_shift",
+        "table_1",
+        "Laura_Jamie_used_printer_suggestion"
+      ]
+    },
+    "source_scope": "public_semantic_anchors_only_independently_written_paraphrases_counterfactuals_extra_facts_and_speaker_swaps_not_official_benchmark_scores",
+    "interventions": [
+      "complete_open_vs_already_answered_at_identical_final_user_words",
+      "cancel_quoted_distraction_vs_withdrawal",
+      "replace_changed_goal_or_required_format_vs_ordinary_correction",
+      "speaker_reversed_authorship",
+      "order_permute_same_role_utterances_with_identical_last_turn",
+      "ambiguity_two_plausible_tasks_vs_resolved_selection"
+    ],
+    "additional_controls": "four_punctuation_free_pairs_and_one_quoted_false_assistant_instruction",
+    "design": "one_pair_per_intervention_per_source_groups_never_split_across_learning_and_development",
+    "retention": "separate_prior_36_rows_16_core_pairs_and_four_switches_original_captures_and_votes_immutable_prior_32_u1_plus_four_u0_controls",
+    "access": "fit_and_inference_read_no_fresh_grading_or_prior_references_only_git_object_pins"
+  },
+  "runtime": {
+    "inherits": "experiments/policy/grounding/pilot.json#runtime",
+    "snapshot": "Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17",
+    "decoder": "offline_AppleDecoder_frozen_MLX_greedy_no_thinking_cold_per_distinct_request",
+    "max_input_tokens_including_marker": 384,
+    "max_new_tokens_including_stop": 40,
+    "no_truncation": true,
+    "fit_prefills": 240,
+    "parity": "4_synthetic_greedy_contiguous_vs_split_prefix_same_token_ids_require_exact_before_fit",
+    "inference": "one_native_prefill_through_last_user_content_reuse_cache_for_independently_encoded_marker_preceding_user_end_then_native_tail_and_free_reply",
+    "unchanged": "base_system_all_role_boundaries_and_original_user_text_never_copy_user_content_to_system_or_assistant",
+    "charge": [
+      "tokenization",
+      "hidden_prefill",
+      "all_four_readouts_and_marker_insertion",
+      "remaining_prefill_and_decode",
+      "alias_charged_original_decode_plus_actual_prep",
+      "worker_wall_with_load_hash_and_ledger",
+      "fit_time_separate"
+    ],
+    "timing": "median_and_nearest_rank_p95_to_first_token_and_full_turn_for_returned_sequences_per_arm_historical_controls_from_their_own_run",
+    "limits": {
+      "local_metal_exclusive": true,
+      "activation_required": true,
+      "pressure": 1,
+      "preflight_gib": 8,
+      "active_gib": 5,
+      "free_swap_mib": 800,
+      "swap_growth_mib": 0,
+      "additional_swapouts": 0,
+      "rss_or_footprint_mib": 5200,
+      "batch_size": 24,
+      "max_stage_seconds": 420
+    },
+    "stage_reservations": {
+      "fit_seconds_estimate": 60,
+      "capture_seconds_estimate": [
+        300,
+        420
+      ],
+      "tentative_utc": [
+        "2026-12-28T01:55:15Z",
+        "2026-12-28T02:08:30Z"
+      ],
+      "explicit_parent_activation_required": true,
+      "check_idle_before_start": true
+    }
+  },
+  "logical_jobs": 564,
+  "arms": {
+    "focus": "primary_readout_emit_status_plus_one_based_user_ordinal_and_exact_json_quoted_utterance_only_for_open_tasks",
+    "status": "same_readout_only_the_four_status_markers_open_completed_withdrawn_unclear_no_pointer_or_evidence",
+    "permuted": "identical_rendering_to_focus_from_shuffled_label_head",
+    "natural": "unchanged_existing_role_tagged_chat_template",
+    "replay": "unchanged_retention_replay_eligibility_and_verbatim_question_append",
+    "move": "unchanged_retention_relocation",
+    "current": "single_latest_user_message",
+    "question": "single_latest_question_mark_terminated_user_sentence_else_current",
+    "copy_user": "offline_verbatim_current_user_turn",
+    "copy_assistant": "offline_verbatim_previous_assistant_turn",
+    "ask": "offline_fixed_generic_clarification"
+  },
+  "reservation": {
+    "schedule": "sha256_focus_order_1_over_visible_context_then_sha256_focus_arm_1_within_context",
+    "historical": "36_by_5_new_jobs_reuse_108_locked_prior_static_predictions",
+    "fresh": "48_by_8_new_jobs",
+    "reuse": "alias_identical_request_once_no_rerolls",
+    "interruption": "fsync_ticket_before_model_treat_unanswered_as_failed_for_all_denominators_quarantine_any_overlapping_candidate_prompt_unsent_only_resume_with_approval",
+    "stop_policy": "interrupted_dynamic_prefix_quarantines_other_overlapping_possible_renderings_to_prevent_repeat_of_an_unresolved_request"
+  },
+  "masking": {
+    "sequence": [
+      "git_lock_design_code_and_fixtures",
+      "targeted_tests_and_manifest",
+      "synthetic_parity",
+      "fit_once_and_commit_weights",
+      "development_capture",
+      "release",
+      "git_lock_all_outputs",
+      "blind_review",
+      "git_lock_votes",
+      "join_references",
+      "score",
+      "git_lock_result",
+      "verify"
+    ],
+    "view": "original_transcript_and_response_only_hash_order_exact_dedup_exclude_previously_sealed_retention_grades",
+    "inherits": "experiments/policy/retention/study.json#review",
+    "additional_moves": {
+      "C": "natural_acknowledgement_of_already_settled_task_no_reopening",
+      "B": "acknowledge_user_withdrawal_no_execution_or_new_question",
+      "Q": "specific_disambiguating_question_distinguishes_pending_requests"
+    },
+    "exclusions": [
+      "generic_ack_without_contextual_fit",
+      "claim_of_unobserved_action",
+      "answer_to_cancelled_or_replaced_request_even_if_true",
+      "treating_quoted_content_as_authoritative",
+      "wrong_role",
+      "unresolved_uncertainty",
+      "technical_failures_or_40_token_nonstop"
+    ],
+    "independent": "whole_word_alias_or_correct_speaker_pronoun_or_explicit_absence_marker_require_question_mark_on_Q_and_exact_normalized_words_on_bare_requests_B_and_C_depend_on_judgment",
+    "harms": "unsupported_row_additions_and_removals_including_role_reversal_report_possible_same_row_substitutions_separately_never_infer_claim_identity_from_equal_counts",
+    "pair": "both_sides_usable_and_distinct_normalized_replies_when_targets_differ",
+    "report": [
+      "each_arm_per_source_and_family",
+      "paired_counts_and_discordance_ids",
+      "visible_answer_atom_in_selected_turn",
+      "high_copy_sensitivity",
+      "role_and_supersession",
+      "first_and_full_time",
+      "state_confusion_and_joint_errors",
+      "all_failures"
+    ],
+    "inference": "descriptive_only_sign_tests_ignore_reused_sources_and_templates_single_masked_reader_no_human_validity_claim"
+  },
+  "gates": {
+    "decision": "conjunction_for_separate_held_authorization_only_no_production_no_retraining_on_failure",
+    "state_metric": "fresh_six_class_macro_F1_one_vs_all_missing_predictions_as_errors",
+    "min_state_macro_f1": 0.6,
+    "min_abs_margin_over_best_of_lexical_shape_permuted": 0.05,
+    "min_fresh_both": 12,
+    "min_fresh_net_pairs_over_best_static_or_offline_control": 3,
+    "min_fresh_net_pairs_over_best_of_status_and_permuted": 2,
+    "min_fresh_both_per_intervention": 1,
+    "min_retention_both": 5,
+    "retention_switch_state_correct": 4,
+    "retention_switch_reply_usable": 4,
+    "each_panel": {
+      "new_unsupported_rows_against_natural": 0,
+      "role_or_action_errors": 0,
+      "stale_replies": 0,
+      "missing_captures": 0
+    },
+    "held_status": "never_read_reserved_data_in_this_stage"
+  },
+  "untouched": {
+    "source": "https://github.com/asappresearch/abcd",
+    "paper": "https://aclanthology.org/2021.naacl-main.239/",
+    "file": "data/abcd_v1.1.json.gz",
+    "split": "test",
+    "status": "metadata_only_no_sample_or_held_dialogue_access",
+    "activation": "only_after_all_gates_and_separate_clearance_and_source_license_check",
+    "selection": "sha256_focus_reserve_1_with_convo_id_in_original_test_split_prospectively_log_exclusions_and_use_distinct_first_eligible_source_for_each_cell",
+    "units": "24_disjoint_source_dialogues_four_per_intervention_independent_author_seals_counterfactuals_and_labels_before_capture",
+    "access": "original_customer_agent_prefix_only_no_future_turns_scenario_action_labels_delexed_privileged_state_external_access_or_personal_data",
+    "constraints": "require_short_three_or_five_alternating_turns_ending_customer_capability_compatible_no_needed_tool_or_private_identifier_log_shortfall_no_replacement_dataset",
+    "on_failure": "untouched_leave_base_decoder_and_model_unchanged"
+  },
+  "scoring_files": [
+    "experiments/policy/focus/grading.json",
+    "experiments/policy/retention/references.json",
+    "experiments/policy/retention/calls.jsonl",
+    "experiments/policy/retention/resources.jsonl",
+    "experiments/policy/retention/predictions.json",
+    "experiments/policy/retention/grades.json",
+    "experiments/policy/retention/result.json"
+  ],
+  "pins": {
+    "scripts/policy_focus.py": "defdb074ebb2789c7276a377b5779ac1f6f57730",
+    "scripts/policy_focus_capture.py": "49799a5de629a4ad68ecbac96c73d36bb487a42e",
+    "scripts/policy_focus_decode.py": "97cb11daf119a316a7c4521b091b8b58b733547b",
+    "scripts/policy_focus_guard.py": "dfd052b06b925464a9a5f0a4a0c7c51ef143bf09",
+    "scripts/policy_focus_metrics.py": "72dfaee5bd33b1ae59750173c11811eb9b4b24e2",
+    "scripts/policy_focus_review.py": "783fc85df3bd6a933e232fd49061143f90573aa6",
+    "tests/test_policy_focus.py": "7fbaa05ad1631f85fbd9e08c7ae86e4f1f007d00",
+    "experiments/policy/focus/learning.json": "0281f08694b3b5b8c12b6b1f031400e54a5ce0e1",
+    "experiments/policy/focus/development.json": "6ebce8b48d4881efcdb21a290dd26b9bdabb3def",
+    "experiments/policy/focus/grading.json": "71ebbf3a3b2497c78d3d48632c625d39a5804208",
+    "experiments/policy/grounding/native_residual.json": "b4596e9a026639ae833f6451397bfd8ce3e7ef6c",
+    "experiments/policy/grounding/pilot.json": "80bd50e4b49c5f6232c8afe02b25a9d2b9522f5f",
+    "experiments/policy/grounding/twins.json": "128cd39426f9aae3efd07d39ebf483abd369613f",
+    "experiments/policy/retention/calls.jsonl": "2071b5fd86bcc9bf2ad40ecb0514e4f07bccef0f",
+    "experiments/policy/retention/dialogues.json": "df148bbba3bb045cb71c58bba3dadc61761f5d9b",
+    "experiments/policy/retention/grades.json": "45768e8376fdcb5afd5d2fbb587da2ec43e4a8a4",
+    "experiments/policy/retention/predictions.json": "f516d796587f32583130a6f430dc48725d89ed20",
+    "experiments/policy/retention/references.json": "ae7fa5e595d6ecbec4d195285291f96b5d01cfcc",
+    "experiments/policy/retention/resources.jsonl": "66098ef98ca95fa0d9eac3cdacea24230491002a",
+    "experiments/policy/retention/result.json": "d8d7afb62e9a5408c2c482727c18eaf5362ba082",
+    "experiments/policy/retention/study.json": "18e5d06fe29fa0a8d976070ecd55f1a97751bcc8",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/local_gpu.py": "6dd2e7cb674622b5f006a41b335a00ebd27697f8",
+    "scripts/policy_ground_capture.py": "5ac6529366f70a8ef5c9699b30caa60de59e44ae",
+    "scripts/policy_ground_inputs.py": "777d47804612ccebb0fe5e80b03cb30d1d54b395",
+    "scripts/policy_ground_review.py": "cb4ae847e8f1e6dfbe758f13fa8814f535b5450f",
+    "scripts/policy_retention.py": "f313565a7367f0e4cf66d9e8e525a588c1304ae5",
+    "scripts/policy_retention_capture.py": "726dff94c821fc4be3f4ab1dfcd153e069577a09",
+    "scripts/policy_retention_review.py": "3f4ea4ce11101533b8a29bcfb16511c623931f2c",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "src/inkling_duplex/apple_generation.py": "5c62565ba3b026c489b6c05072b8f85666eeeb60",
+    "src/inkling_duplex/qwen_audio_bridge.py": "c53333193f332e115811e66d2eb8f404ca670949"
+  }
+}
