@@ -5,6 +5,7 @@ import numpy as np
 from scripts import run_v6_decoder_scale as large
 from scripts import run_v6_reply as small
 from scripts import run_v6_reply_lora as runner
+from scripts import v6_decoder_late as late
 from scripts import v6_decoder_scale as scale
 from scripts import v6_decoder_scale_report as earlier
 from scripts import v6_prosem as ps
@@ -111,6 +112,19 @@ def reference(study, stamp):
         reference = prior.checked("mechanism", record["job"], stamp) | {"design": stamp["design"]}
         folder = small.result("mechanism", record["job"])
         result = ps.RESULTS / "reply_test.json"
+    elif runner.baseline(study) == late.FORECAST:
+        record = runner.replay_secondary()
+        folder = large.result(record["job"])
+        summary = ps.checked(late.SCORE, ps.committed(late.SCORE))
+        if (
+            summary["lock"] != ps.committed(late.FORECAST)
+            or summary["design"] != ps.committed(late.DESIGN)
+            or any(
+                summary["gate"][key] is not False for key in ("eligible", "promote", "time_passed")
+            )
+        ):
+            raise ValueError("Unverified late quality baseline")
+        return folder, record, summary["arms"]["paired"]
     else:
         record = scale.read("predictions")
         reference = earlier.checked(record["job"], stamp) | {"design": ps.committed(scale.DESIGN)}
@@ -138,6 +152,19 @@ def gate(summary, effects):
         decisions[name] = change["both"]["delta"] >= 0.05 and change["both"]["interval"][0] > 0
         decisions[name + "_free"] = change["free"]["delta"] > 0
     return {"conditions": decisions, "passed": all(decisions.values())}
+
+
+def disposition(study, quality, elapsed):
+    secondary = runner.baseline(study) == late.FORECAST
+    within = 0 < elapsed <= runner.STUDIES[study]["timeout"]
+    return {
+        "quality": quality,
+        "exploratory": secondary,
+        "within_original_time": within,
+        "elapsed_seconds": elapsed,
+        "passed": quality["passed"] and within and not secondary,
+        "promote": False,
+    }
 
 
 def grade(root, record, key, untuned, panel, tokenizer, counts, levels, stops):
@@ -184,13 +211,14 @@ def score(study):
             effects.setdefault(name, {})[part] = metrics.compare(
                 details["paired"][part], details[name][part]
             )
-    decision = gate(summary, effects)
+    decision = disposition(study, gate(summary, effects), record["seconds"])
     ps.write_json(
         runner.receipt(study, "test"),
         {
             "design": ps.committed(runner.DESIGN),
             "lock": ps.committed(runner.receipt(study, "predictions")),
-            "reference": ps.committed(ps.RESULTS / runner.STUDIES[study]["base"]),
+            "reference": ps.committed(runner.baseline(study)),
+            "runtime": ps.committed(runner.POLICY),
             "arms": summary,
             "effects": effects,
             "gate": decision,

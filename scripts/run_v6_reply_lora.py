@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scripts import run_v6_decoder_scale as earlier
 from scripts import v6_decoder_device as hardware
+from scripts import v6_decoder_late as late
 from scripts import v6_decoder_scale as scale
 from scripts import v6_frozen_job as remote
 from scripts import v6_prosem as ps
@@ -16,6 +17,9 @@ TRAINER = Path("scripts/v6_reply_lora_gpu.py")
 DESIGN = ps.RESULTS / "reply_lora_plan.json"
 PLAN = json.loads(DESIGN.read_bytes())
 STUDIES = PLAN["studies"]
+POLICY = ps.RESULTS / "reply_lora_runtime.json"
+CLOCK = json.loads(POLICY.read_bytes())
+EXTENSION = CLOCK["secondary"]
 
 
 def result(study, job):
@@ -46,12 +50,41 @@ def files(stamp):
     }
 
 
+def baseline(study):
+    default = ps.RESULTS / STUDIES[study]["base"]
+    if study == "small":
+        return default
+    if late.FORECAST.exists() != late.SCORE.exists():
+        raise ValueError("Unfinished secondary reference")
+    if not late.FORECAST.exists():
+        return default
+    if default.exists() or scale.receipt("test").exists():
+        raise ValueError("Conflicting primary and secondary evidence")
+    return late.FORECAST
+
+
+def budget(study):
+    if baseline(study) == late.FORECAST:
+        return EXTENSION["seconds"]
+    return STUDIES[study]["timeout"]
+
+
+def replay_secondary():
+    record = late.frozen()
+    if record["job"] != EXTENSION["require_job"] or record != late.capture():
+        raise ValueError("Changed late reference")
+    return record
+
+
 def accelerator_for(study, preview=False):
     if study == "small":
         return STUDIES["small"]["device"]
     if study != "large":
         raise ValueError("Unregistered adapter size")
-    if preview and not scale.receipt("predictions").exists():
+    path = baseline(study)
+    if path == late.FORECAST:
+        return hardware.matched(replay_secondary())
+    if preview and not path.exists():
         return STUDIES["large"]["device"]
     return hardware.matched(scale.read("predictions"))
 
@@ -62,6 +95,13 @@ def source(study, payload, accelerator):
         name: ps.committed(Path("scripts") / name)
         for name in ("run_v6_decoder_scale.py", "v6_decoder_scale.py", "v6_reply_lora_report.py")
     }
+    plan = ps.committed(POLICY)
+    if any(ps.committed(Path(key)) != value for key, value in CLOCK["inputs"].items()):
+        raise ValueError("Changed registered adapter or decoder")
+    checks["clock"] = plan
+    if baseline(study) == late.FORECAST:
+        checks["reference"] = ps.committed(late.FORECAST)
+        checks["score"] = ps.committed(late.SCORE)
     return signature | {
         "trainer": ps.committed(TRAINER),
         "study": study,
@@ -82,7 +122,8 @@ def runtime(command, study, accelerator=None):
     args = earlier.runtime(command, accelerator) if study == "large" else list(command)
     if (
         args[args.index("--gpu") + 1] != accelerator
-        or int(args[args.index("--timeout") + 1]) != target["timeout"]
+        or int(args[args.index("--timeout") + 1]) != budget(study)
+        or (baseline(study) == late.FORECAST and accelerator != EXTENSION["require_device"])
     ):
         raise ValueError("Incompatible resource request")
     return args
@@ -109,7 +150,7 @@ def outputs(study, job, stamp):
         or record["versions"] != libs
         or record["inputs"] != ps.committed(scale.corpus.receipt("inputs"))
         or hardware.matched(record) != accelerator
-        or not 0 < record["load_seconds"] < record["seconds"] <= runtime["timeout"]
+        or not 0 < record["load_seconds"] < record["seconds"] <= budget(study)
     ):
         raise ValueError("Adapter provenance or runtime mismatch")
     model = record["model"]
@@ -149,7 +190,7 @@ def launch(study, preview):
                 payload,
                 signature,
                 scale.MODEL["libraries"]["transformers"],
-                STUDIES[study]["timeout"],
+                budget(study),
             ),
             study,
             accelerator,
@@ -170,7 +211,7 @@ def launch(study, preview):
                 arrays = worker.gpu.loaded(folder, part, study, stamp, settings)
                 print(part, sorted(arrays), arrays["small"].shape, flush=True)
             return
-        ps.committed(ps.RESULTS / STUDIES[study]["base"])
+        ps.committed(baseline(study))
         execute(command)
     print("verified", job, round(outputs(study, job, stamp)["seconds"]), flush=True)
 
