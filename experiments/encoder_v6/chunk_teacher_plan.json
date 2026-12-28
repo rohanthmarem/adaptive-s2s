@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "stage": "causal_conversion_of_pretrained_emotion2vec_base",
+  "claim": "reuse_english_training_convolutions_no_supervised_emotion_loss_then_test_causal_acoustic_layer_and_fusion_on_reused_listener_sets",
+  "base": {
+    "repo": "emotion2vec/emotion2vec_base",
+    "revision": "0c9a3152734f9d7a7a05b4ee6bfb3c109d288664",
+    "filename": "emotion2vec_base.pt",
+    "bytes": 1125606009,
+    "sha": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+    "config": "844e4728d4ca9ab355a2f77b905c7a2e74fe21ed3294444e88d1e52fd874f4ef",
+    "scope": "SSL_only_no_plus_no_recognition_head_private_noncommercial_research_no_weights_in_git",
+    "paper": "https://aclanthology.org/2024.findings-acl.931/",
+    "provenance": "third_party_pretraining_no_claim_of_excluded_overlap"
+  },
+  "network": {
+    "sample_rate": 16000,
+    "history_samples": 80,
+    "stride": 320,
+    "chunk": 4,
+    "stream_ms": 80,
+    "future_chunks": 0,
+    "stem": "CausalSpeechStem.features_unprojected_fixed_gain_32_no_clip_statistics",
+    "base_dim": 512,
+    "width": 768,
+    "heads": 12,
+    "layers": 12,
+    "ff_ratio": 4,
+    "prefix": 10,
+    "position_layers": 5,
+    "position_groups": 16,
+    "position_kernel": 19,
+    "student_kernel": "left_and_center_ten_direct_pretrained_taps",
+    "norm": "post_with_affine_and_no_dropout",
+    "alibi": "positive_part_of_checkpoint_head_layer_scale_times_symmetric_absolute_distance_slopes_zero_prefix_bias",
+    "memory_chunks": 32,
+    "mask": "prefix_self_only_each_frame_its_current_complete_chunk_and_up_to_32_preceding_chunks_plus_prefix",
+    "features": "last_postnorm_at_20ms_yield_every_four_frames",
+    "streaming": "prefix_per_layer_KV_once_then_bounded_roll_and_five_distinct_position_tails",
+    "parity": {
+      "offline": "original_library_feature_path_same_input_single_clip",
+      "offline_error": 0.0003,
+      "fp32_chunk_error": 0.0004,
+      "check": [
+        "future_perturb",
+        "prefix",
+        "padding",
+        "different_batches",
+        "beyond_cache",
+        "replay_reset",
+        "merge_adapters",
+        "no_padding_target_grad"
+      ]
+    }
+  },
+  "data": {
+    "source": "out/encoder_v6/frontend/conv.npy",
+    "manifest": "out/encoder_v6/frontend/conv.json",
+    "ordering": "original_v4_affect_meta_file_order_excluding_test_aligned_by_exact_id_ticks_and_hash",
+    "training_folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "validation_folds": [
+      4
+    ],
+    "test_folds": [
+      -1
+    ],
+    "training": "train_only_CREMA_D_and_RAVDESS",
+    "teachers": "same_convolution_frames_offline_attention_untruncated_position_and_bidirectional_prefix_per_true_length",
+    "selection": "fixed_eight_epochs_no_early_stop",
+    "validation": "no_upload_no_parameter_selection_on_validation_or_test",
+    "layout": "float16_contiguous_512_channels_int64_lengths_no_identifiers",
+    "max_part_mib": 30
+  },
+  "adapt": {
+    "rank": 16,
+    "alpha": 16,
+    "targets": [
+      "attn.qkv",
+      "attn.proj",
+      "mlp.fc1",
+      "mlp.fc2"
+    ],
+    "also": [
+      "position_student_convolutions",
+      "prefix",
+      "alibi_scale",
+      "affine_norms"
+    ],
+    "base_fixed": [
+      "speech_stem",
+      "project_linear",
+      "all_attention_and_feedforward_linear_weight_and_bias"
+    ],
+    "initial": "zero_up_kaiming_uniform_down",
+    "dropout": 0,
+    "mask": "10_percent_of_complete_four_frame_chunks_zeroed_first_always_kept_teacher_unmodified",
+    "objective": "per_utterance_mean_of_frame_losses_then_mean_across_batch",
+    "loss": "one_minus_cosine_full_channels_with_fp32_accumulation",
+    "terms": {
+      "fourth": 0.15,
+      "eighth": 0.2,
+      "final": 0.35,
+      "utterance_final_mean": 0.3
+    },
+    "optimizer": "AdamW",
+    "lr": 0.00015,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "warmup_fraction": 0.08,
+    "min_fraction": 0.1,
+    "schedule": "linear_warmup_cosine_afterwards",
+    "epochs": 8,
+    "batch": 20,
+    "order": "seeded_permutation_then_sort_local_buckets_of_20_batches_by_length_then_permute_batches",
+    "seed": 51283,
+    "precision": "T4_autocast_float16_fp32_softmax_fp32_parameters_loss_and_grad_scaler",
+    "timeout": 21000
+  },
+  "privacy": {
+    "upload": [
+      "only_training_convolution_features_and_lengths_from_public_acted_speech",
+      "code",
+      "aggregate_provenance",
+      "parameters_of_the_experiment"
+    ],
+    "exclude": [
+      "test",
+      "validation",
+      "raw_audio",
+      "private_recordings",
+      "labels",
+      "paths",
+      "speaker_metadata",
+      "votes",
+      "full_checkpoint"
+    ],
+    "remote": "load_original_pinned_ssl_checkpoint_in_disposable_colab_from_author_and_verify_sha256",
+    "download": [
+      "trained_differences_only",
+      "aggregate_history",
+      "replay_receipt"
+    ],
+    "job": "colab-pool run --account auto --gpu T4"
+  },
+  "listener": {
+    "reference": "innovation_listener_test.json",
+    "reuse": "exploratory_on_same_speaker_splits_no_new_test_claim",
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "aggregation": "equal_domain_soft_visible_cross_entropy_via_existing_listener_reference_splits_heads_and_three_seeds_with_paired_speaker_resampling",
+    "primary": "adapted_fused.self",
+    "controls": [
+      "adapted.self",
+      "converted_fused.self",
+      "converted.self",
+      "guided_medium232.self",
+      "wide.self",
+      "wide_delta.self"
+    ],
+    "frozen_ablation": "converted_is_causal_truncation_and_cached_attention_from_unmodified_parameters",
+    "fusion": "anchor_10M_final_plus_768_acoustic_mean_and_population_standard_deviation_over_complete_frames_independently",
+    "gate": {
+      "minimum_improvement_over_10M": 0.02,
+      "positive_lower_95_vs": [
+        "guided_medium232.self",
+        "wide.self",
+        "wide_delta.self",
+        "converted_fused.self"
+      ],
+      "improve_on_two_corpora_or_more": true
+    },
+    "sequence": [
+      "freeze_training_inputs",
+      "verify_offline_and_stream_equivalence",
+      "freeze_training",
+      "verify_stream_after_training",
+      "fit_development_heads",
+      "freeze",
+      "capture_all_reused_test_predictions",
+      "freeze_predictions",
+      "score",
+      "verify"
+    ]
+  },
+  "runtime": {
+    "platform": "M5_single_cpu_thread",
+    "batch": 1,
+    "measure": "wall_per_80ms_acoustic_tick_including_waveform_stem_and_cache",
+    "speed_goal_ms": 80,
+    "report": [
+      "median",
+      "p95",
+      "p99",
+      "maximum",
+      "misses",
+      "state_bytes",
+      "parameters"
+    ],
+    "call_default_changed": false
+  }
+}
