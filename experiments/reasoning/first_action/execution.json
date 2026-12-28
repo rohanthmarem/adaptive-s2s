@@ -1,0 +1,98 @@
+{
+  "protocol": "1c8878076675bd42756a48b58f42b3534f2e7e537c085e2a60cd03151322a437",
+  "candidate": "975677fa5fdbe37b6ca3bebef2d8d0039695b098",
+  "runner": "0595f6a5ce4bb0d010649587b440d3ed4d250925",
+  "windows": {
+    "fixtures": [
+      "2026-12-28T21:37:00Z",
+      "2026-12-28T21:38:00Z",
+      25,
+      90
+    ],
+    "fit": [
+      "2026-12-28T21:52:00Z",
+      "2026-12-28T21:56:00Z",
+      180,
+      330
+    ],
+    "dev_clock": [
+      "2026-12-28T21:57:00Z",
+      "2026-12-28T21:58:30Z",
+      30,
+      128
+    ],
+    "play": [
+      "2026-12-28T21:59:00Z",
+      "2026-12-28T22:03:00Z",
+      180,
+      330
+    ],
+    "score": [
+      "2026-12-28T22:04:00Z",
+      "2026-12-28T22:06:30Z",
+      75,
+      210
+    ]
+  },
+  "columns": [
+    "start_utc",
+    "end_utc",
+    "max_wall_seconds_including_stability_excluding_preflight",
+    "peak_rss_mib_exclusive"
+  ],
+  "preflight": {
+    "before_each_stage": "colab-pool status --json",
+    "payload_device": "single_local_cpu",
+    "remote_execution": false,
+    "clock": "UTC",
+    "ephemeral_host_and_account_status_only": true,
+    "pressure": 1,
+    "launch_free_inactive_gib": 8.5,
+    "live_free_inactive_gib": 7,
+    "maximum_swap_growth_mib": 0,
+    "maximum_new_swapouts": 0,
+    "stability_seconds": 10,
+    "threads": 1,
+    "nice": 15
+  },
+  "scope": {
+    "fixtures": "stdlib_synthetic_dependency_checks",
+    "fit": "train_only_observed_next_moves_cached_complete_ticks_group_held_calibration",
+    "dev_clock": "named_dev_timed_units_only_no_response_labels",
+    "play": "blind_replay_released_dev_legacy_annotations_for_current_words_only_cooldown_schedule_separate",
+    "score": "frozen_prediction_dev_join_with_clock_and_labels",
+    "unknown_timing": "no_credit_no_imputation",
+    "no_test": true,
+    "stop_on_failure": true
+  },
+  "run": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 BLIS_NUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_first_job.py STAGE EXECUTION_BLOB PREVIOUS_BLOB FIXTURES_BLOB STATUS_UTC </dev/null",
+  "seals": {
+    "fixtures": "-",
+    "fit": "train_inventory",
+    "dev_clock": "fit",
+    "play": "dev_clock",
+    "score": "play"
+  },
+  "sources": {
+    "experiments/reasoning/first_action/checks.json": "440a06b5e737a09d2742a99dec1623251ea1a6be",
+    "experiments/reasoning/first_action/protocol.json": "2192f3e618288adc2632aa6f0f6de6b09ca45c06",
+    "experiments/reasoning/first_action/train_inventory.json": "9447ce41ebd4bcd1d3c805a9177e95598f69cb88",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_first_action.py": "d19851a7428f3ffbfd7f6066cd593f2a616adb94",
+    "scripts/reasoning_first_data.py": "18f4683a1f65181286892699a6edad2ae303176b",
+    "scripts/reasoning_first_fit.py": "3adf8819b52e9e28a717c9f755be4fc9c56bf31e",
+    "scripts/reasoning_first_guard.py": "d6e770860565860f6c7f3d11e7d9a6bc9ba3d33e",
+    "scripts/reasoning_first_inventory.py": "01790e831148943dec21c0ecd66cdb25cbbdd8c0",
+    "scripts/reasoning_first_model.py": "a23e9e376c4559ea2e09551a8634097de23c99a1",
+    "scripts/reasoning_first_report.py": "cd3b53f2c08f98153eff4ab50512b46e8854ae3e",
+    "scripts/reasoning_multicat_stage.py": "cc25f16a80ed673235ecc88cba8686c1e7c26e6c",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "src/inkling_duplex/floor.py": "d3ad8c042e059397bfd4e6454ee23819b60bb1e3",
+    "src/inkling_duplex/turns.py": "bc93f6564e52197e97b8e93688aa6af69d31a5bf",
+    "tests/test_reasoning_first_action.py": "19aa4e88701b05ee121070be93583715eb3fb04f",
+    "scripts/reasoning_first_job.py": "3477b92c6d9daf321e53e80c945fb9bf4748c66d",
+    "tests/test_reasoning_first_job.py": "611595c84567ff011b8774ad971c2332e3a881d0"
+  }
+}
