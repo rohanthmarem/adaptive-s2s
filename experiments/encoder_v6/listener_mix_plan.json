@@ -1,0 +1,439 @@
+{
+  "version": 1,
+  "question": "cross_language_listener_transfer_matched_updates",
+  "stage": "separate_followup_after_completed_public_transfer",
+  "motivation": [
+    "https://arxiv.org/pdf/2311.08607",
+    "https://eprints.whiterose.ac.uk/id/eprint/222971/1/INTERSPEECH2024_EmoBox-2.pdf",
+    "https://www.isca-archive.org/interspeech_2022/ahn22_interspeech.pdf",
+    "https://arxiv.org/pdf/2312.15185#page=7"
+  ],
+  "usage": "noncommercial_research_only_local_raw_sources_no_redistribution",
+  "baseline": [
+    "cremad",
+    "ravdess",
+    "italian"
+  ],
+  "new_sources": {
+    "subesco": {
+      "citation": "https://doi.org/10.1371/journal.pone.0250173",
+      "ratings": "https://doi.org/10.1371/journal.pone.0250173.s001",
+      "url": "https://huggingface.co/datasets/sustcsenlp/bn_emotion_speech_corpus",
+      "revision": "4795741637529d511dde1fc6331e97e5087a7a2e",
+      "license": "CC-BY-4.0",
+      "language": "Bengali",
+      "rows": 7000,
+      "ratings_per_row": 2,
+      "block": [
+        "actor",
+        "sentence",
+        "repetition"
+      ]
+    },
+    "mcae": {
+      "citation": "https://doi.org/10.1038/s41597-026-06976-z",
+      "url": "https://osf.io/9jyzc/",
+      "license": "CC-BY-NC-4.0",
+      "language": "Mandarin",
+      "rows": 6675,
+      "ratings_per_row": 40,
+      "block": [
+        "actor",
+        "sentence"
+      ]
+    }
+  },
+  "order": [
+    "anger",
+    "disgust",
+    "fear",
+    "happiness",
+    "neutral",
+    "sadness",
+    "surprise"
+  ],
+  "projection": {
+    "seven_to_eight": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7
+    ],
+    "calm": "merge_with_neutral",
+    "features": "causal_42_rint_scaled_int8_saturate_minus127_plus127",
+    "end": "whole_ticks_only"
+  },
+  "prior_transfer": "subesco_and_mcae_permanently_development_for_this_line_no_new_zero_shot_claim",
+  "integrity": {
+    "inputs": "freeze_sha256_prior_receipts_features_and_target_counts",
+    "duplicates": "discard_all_new_members_for_repeated_complete_quantized_frame_hash_in_any_train_or_validation_source",
+    "small_groups": "discard_external_groups_below_2_after_exclusions",
+    "min_external_rows": 6000,
+    "duplicate_held": "stop_if_any_train_or_validation_intersection_or_within_new_holdout_duplicate_quantized_frames",
+    "corpus_claim": "no_identity_or_subword_disjointness_assertion_without_verifiable_provenance"
+  },
+  "schedule": {
+    "base": {
+      "source": "development.npz",
+      "partition": "train",
+      "validation": "validation",
+      "seeds": [
+        32677,
+        51701,
+        92531
+      ],
+      "epochs": 9,
+      "batch_size": 48,
+      "sampling": "permuted_without_replacement",
+      "corpus": "uniform_domain_mass",
+      "actor_target": "one_hot",
+      "listener_target": "empirical_development_votes",
+      "label_weights": [
+        0.2,
+        0.8
+      ],
+      "loss": "actor_and_listener_nll_under_observed_category_partition",
+      "groups": {
+        "all": [
+          "head",
+          "listener",
+          "pool",
+          "norm",
+          "layers",
+          "down",
+          "frame"
+        ]
+      },
+      "optimizer": "AdamW",
+      "head_rate": 0.00015,
+      "body_rate": 0.000035,
+      "layer_decay": 0.85,
+      "weight_decay": 0.01,
+      "clip_norm": 1,
+      "precision": "float32",
+      "warmup_fraction": 0.08,
+      "final_rate_fraction": 0.08,
+      "anneal": "cosine",
+      "time_mask": {
+        "probability": 0.5,
+        "fill": "train_center",
+        "width_ticks": 3,
+        "max_fraction": 0.125
+      },
+      "dropout": 0.1,
+      "frame_alignment_italian": "causal42_int8_round_clip_127",
+      "epoch_reproducibility": "same_train_permutation_and_masks_by_seed_and_regime_different_dropout_draws_by_width"
+    },
+    "depths": [
+      4,
+      8,
+      12
+    ],
+    "coefficients": [
+      0.25,
+      0.25,
+      0.5
+    ],
+    "parents": [
+      "continued",
+      "wide"
+    ],
+    "modes": [
+      "aligned",
+      "rotated"
+    ],
+    "old": {
+      "draw": 6086,
+      "allocation": "largest_remainder_per_original_corpus_train_count_ties_by_class_code"
+    },
+    "new": {
+      "subesco": 2029,
+      "mcae": 2029
+    },
+    "epoch": 10144,
+    "replacement": false,
+    "method": "per_epoch_fresh_permutation_of_each_source_then_joint_permutation",
+    "weight": "equal_0.2_per_source_over_sampled_rows",
+    "replay": "identical_row_indices_masks_weights_seeds_frames_across_arms_and_parents_dropout_not_aligned_by_width",
+    "rotate": "seed_specific_fixed_random_single_cycle_target_row_derangement_within_each_new_block_preserve_joint_intended_and_empirical_labels_together_allow_identical_class_values_no_changes_to_original_sources",
+    "control": "rotated_receives_same_acoustics_and_number_of_updates_full_bank_keeps_exact_class_counts_sampled_subset_need_not",
+    "optimization": "inherited_from_base_except_data_and_weights",
+    "development": "original_validation_only_equal_domain_final_exit_listener_nll_earliest_min_including_epoch_zero",
+    "maximum_steps": 1908,
+    "development_count": 2530,
+    "comparison": "matched_optimizer_steps_and_examples_not_seconds_of_audio_or_exact_FLOPs",
+    "initial_dev_tolerance": {
+      "atol": 0.002,
+      "rtol": 0.0002
+    },
+    "external_epoch_salt": 635613,
+    "rotation_salt": 100817,
+    "joint_salt": 366521,
+    "minimum_per_epoch": 1,
+    "min_complete_coverage_per_source": 0.8,
+    "frozen_fields_except": [
+      "source",
+      "sampling",
+      "corpus",
+      "epoch_reproducibility"
+    ]
+  },
+  "cloud": {
+    "public_only": true,
+    "upload": [
+      "compact_int8_features",
+      "encoded_empirical_distributions",
+      "requested_class_index",
+      "binary_split",
+      "domain_codes",
+      "anonymous_cycle_indices",
+      "release",
+      "plans",
+      "scripts"
+    ],
+    "excluded": [
+      "private_data",
+      "audio",
+      "names",
+      "transcripts",
+      "source_filenames",
+      "identity_labels",
+      "external_evaluation_rows",
+      "held_labels"
+    ]
+  },
+  "transfer": {
+    "albemo": {
+      "citation": "https://doi.org/10.5281/zenodo.21638085",
+      "authors": [
+        "Emiranda Loka",
+        "Ilma Lili",
+        "Alda Kika",
+        "Ana Ktona",
+        "Linda Mëniku",
+        "Alex Thomo"
+      ],
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/records/21638085/files/albemo-v1.0.zip",
+      "md5": "e574cf7d2701da3b8e9b8bd8c8d153aa",
+      "rows": 420,
+      "actors": 10,
+      "sentences": 6,
+      "judges": 4,
+      "ratings_per_clip": 3,
+      "emotion_order": [
+        "zemërim",
+        "neveri",
+        "frikë",
+        "gëzim",
+        "neutral",
+        "trishtim",
+        "habi"
+      ],
+      "exposure": "public_metadata_only_until_protocol_fixed",
+      "target": "empirical_forced_choice_ratings_before_exclusions",
+      "input": "complete_10_by_6_by_7_grid_48k_mono_pcm16",
+      "pairs": "all_pairs_with_distinct_strict_listener_majorities_same_actor_and_text"
+    },
+    "shemo": {
+      "commit": "0db1b9343e08794d66ca2f5c3faa9533c923abcd",
+      "base": "https://media.githubusercontent.com/media/mansourehk/ShEMO/",
+      "archives": {
+        "male": {
+          "sha256": "747670d0d918e59d5e5020cf66610242890b093d42968c467c4f02eb5e6a6b1a",
+          "bytes": 496606401
+        },
+        "female": {
+          "sha256": "663d8d7dceb44adbbf87d84be3a080fb691d169fbd972f6941e6302bc39f71e6",
+          "bytes": 374368830
+        }
+      },
+      "counts": {
+        "anger": [
+          455,
+          604
+        ],
+        "fear": [
+          22,
+          16
+        ],
+        "happiness": [
+          111,
+          90
+        ],
+        "neutral": [
+          284,
+          744
+        ],
+        "sadness": [
+          271,
+          178
+        ],
+        "surprise": [
+          120,
+          105
+        ]
+      },
+      "ages_unverified": true,
+      "actors": [
+        31,
+        56
+      ],
+      "release": "https://github.com/mansourehk/ShEMO",
+      "article": "https://arxiv.org/pdf/1906.01155#page=9",
+      "license": "academic_research_only",
+      "rows": 3000,
+      "sex_order": [
+        "female",
+        "male"
+      ],
+      "identifiers": {
+        "A": 0,
+        "F": 2,
+        "H": 3,
+        "N": 4,
+        "S": 5,
+        "W": 6
+      },
+      "target": "released_filename_label_only_no_individual_vote_claim",
+      "posterior": "drop_disgust_from_seven_then_renormalize_six",
+      "population": "all_archived_utterances_including_rare_fear_not_EmoBox_filtered_2838",
+      "speaker_source": "filename_prefix_with_sex",
+      "window_seconds": 34,
+      "scores": [
+        "balanced_recall",
+        "accuracy",
+        "negative_log_likelihood"
+      ]
+    },
+    "endpoint": "full_turn_last_complete_80ms_tick_no_future_no_input_volume_matching",
+    "feature": "causal42_stored_float32_identical_to_base_comparison",
+    "rejected": "any_wrong_input_count_missing_clip_checksum_mismatch_invalid_class_unparseable_vote_shorter_than_1_tick_nonfinite_or_prediction_failure_stops_study",
+    "blind": "no_target_values_in_dataset_passed_to_models_no_hyperparameters_selected_on_new_corpora",
+    "primary": "albemo",
+    "secondary": "shemo",
+    "grouping": "speaker_across_all_items_fixed_tasks_non_independent_sentences",
+    "baselines": [
+      "wide.shared.12",
+      "continued.shared.12",
+      "mixed.matched",
+      "mixed.grown",
+      "listener_fixed",
+      "acoustic"
+    ],
+    "proposed": [
+      "wide.aligned.12",
+      "wide.rotated.12",
+      "continued.aligned.12",
+      "continued.rotated.12"
+    ],
+    "test_depth": 12,
+    "final_selection": "fixed_development_calibrations_no_evaluation_temperature_threshold_or_corpus_prior",
+    "primary_endpoint": "mean_cross_entropy_nats_vs_listener_votes_first_mean_losses_across_3_seeds_per_recording_then_equal_recordings_per_actor_then_equal_actors",
+    "primary_arm": "wide.aligned.12",
+    "primary_comparisons": [
+      "wide.shared.12",
+      "continued.aligned.12",
+      "wide.rotated.12",
+      "mixed.matched",
+      "mixed.grown"
+    ],
+    "other": [
+      "clip_accuracy_requested",
+      "model_top1_agreement_with_random_listener",
+      "majority_accuracy_on_strict_majorities",
+      "both_strict_same_words",
+      "assignment_between_same_words",
+      "balanced_recall",
+      "seed_spread",
+      "individual_speaker_signs",
+      "calibration_nll_vs_requested"
+    ],
+    "statistics": {
+      "draws": 10000,
+      "seed": 813023,
+      "group": "paired_actor_percentile_bootstrap_95",
+      "sensitivity": "paired_crossed_actor_sentence_percentile_bootstrap_95_albemo",
+      "p_value": "exact_two_sided_actor_sign_flip_on_nll_differences_albemo",
+      "effective_observations": "10_actors_and_6_fixed_sentences_albemo_87_actors_shemo_not_clip_or_seed_count",
+      "shemo": "equal_class_recall_on_pooled_confusion_weight_by_resampled_actor_skip_any_draw_missing_a_class_report_valid_count",
+      "multiple": "intersection_all_prespecified_gates_required_no_best_arm_selection_other_differences_descriptive"
+    },
+    "gate": {
+      "each_primary": {
+        "mean_nll_gain_min": 0.05,
+        "actor_upper_below": 0,
+        "crossed_upper_below": 0,
+        "actor_p_below": 0.05,
+        "actors_better_min": 8,
+        "majority_loss_max_pp": 2
+      },
+      "secondary": {
+        "shemo_uar_gain_min_pp": 3,
+        "shemo_ci_lower_above_pp": 0,
+        "against": [
+          "wide.shared.12",
+          "continued.aligned.12",
+          "wide.rotated.12"
+        ]
+      },
+      "maintenance": {
+        "reuse": "original_cremad_ravdess_italian_held_exploratory_only",
+        "max_equal_domain_listener_ce_regression": 0.025,
+        "against": "wide.shared.12"
+      },
+      "scope": "no_automatic_default_switch_no_causal_emotion_or_general_speech_claim"
+    },
+    "sequence": [
+      "commit_design",
+      "verify_and_commit_training_bank",
+      "fit_all_conditions_and_commit_selection",
+      "capture_audio_only_held_and_commit_prediction_hashes_before_ratings",
+      "verify_independent_ratings_and_release_aggregate_scores"
+    ],
+    "sensitivity_scope": "secondary_slices_are_descriptive_only",
+    "confidence": "two_sided_95_percent_equal_tail_seed_averages_per_clip",
+    "bootstrap_rng": "numpy_default_rng"
+  },
+  "pins": {
+    "experiments/encoder_v6/listener_growth_plan.json": "cc7801ce51d1e3c370aa6f06f8a3ee2de9e364292d4ba7906904197c7bf4833e",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0",
+    "experiments/encoder_v6/listener_growth_dev.json": "e92bc9682eff655a58f9e96cf0be5db976bb5b349154a7b2f7999887ea35bb5a",
+    "experiments/encoder_v6/listener_growth_predictions.json": "f02a67a9037c922cc4abe5ee6fdaa9cd61d93514b1521284ddfc30218a6d18a5",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "experiments/encoder_v6/exits_plan.json": "f6f0350cfe2de013b0c722a73f5d42535d69a54d6146cb73f36b384cfba89479",
+    "experiments/encoder_v6/exits_continued_dev.json": "6c9c26dd6c0297e490ffa33e6b4c3ad4dd4c58b0c18f575cfb802ccf4a751911",
+    "experiments/encoder_v6/exits_wide_dev.json": "4c6d573f2cb5b70a486519c512ad59b4b2af9d149b1b2c7a6078259608952c01",
+    "experiments/encoder_v6/exits_wide_predictions.json": "0c5f4d3404f8c3cbb7e1e30b1e23c0d4088a13cf77184631746644024360261f",
+    "experiments/encoder_v6/exits_continued_predictions.json": "6344e5fcc1555f95925a43a9feb18f75e03a3b95f852895ce6393234882f0706",
+    "scripts/run_v6_exits.py": "0630ff7804e1210c1fb362501c56ce9d9601d056c9d074a28216adb299ecd4c2",
+    "scripts/v6_exits_gpu.py": "fedad18bef9a6aa07fa65eb6309a55b4b3df3a774219633d5e75ced217974989",
+    "scripts/v6_paired_depth_data.py": "9426e5580aec22b1f6f719ceb4e4550aa670679d061dd77295ee33128e9b96cf",
+    "scripts/v6_listener_score.py": "83ccebe3cc8911df2908e70e26c378cd832ff3c825ce895b5de01981daa14715",
+    "scripts/v6_exits_report.py": "65566cae43fccae76920222c3deb71050a2cd0fbca3fd9dfc2bf2168de26b97c",
+    "src/adaptive_s2s/affect_exits.py": "41016153068202c9e10c002f762ed7a55d92e04465de7c889a8102903216459c",
+    "experiments/encoder_v6/subesco_inputs.json": "476ea13a31e37b1c72c92af8cb804f2d509a0496f6d818ad1cdfb94603b27674",
+    "experiments/encoder_v6/subesco_predictions.json": "ed5ac3646d2662fd12c69ccdb32b81c67c8a455d0e21a09c23608d52d3ae646d",
+    "experiments/encoder_v6/subesco_test.json": "d55bc9e563f24e5c39c95bcafd4367e1c23c0006de7a85b516cc3450e8bd3b05",
+    "experiments/encoder_v6/mcae_plan.json": "5653d1fbe385d404d735ce9974a5476307a66998d819b5b09ab50856dda93be7",
+    "experiments/encoder_v6/mcae_inputs.json": "a0b3994d26f3413d98705e1adeb7a77fcb904a25667d8c6e4c2fc1da726fd8ef",
+    "experiments/encoder_v6/mcae_predictions.json": "be54d075e8eee87c32e53272096c3122af01e74769aaaa24219eab5d7640eb86",
+    "experiments/encoder_v6/mcae_labels.json": "39891deec9c074291c5f161f1a40c8e35777454e30603f93bdbace5dd054a6fd",
+    "experiments/encoder_v6/mcae_test.json": "8446ac67daff1c5500bc508bad798e8c89740932f1e8c7f2f889260340361236",
+    "scripts/v6_mcae.py": "8c2b2a8b8dada7aaf5d6a473d76c26005af089f4c5daa89f60eb2ee8724c972b",
+    "scripts/v6_mcae_score.py": "e90a3a962670212630923b0fce09be1ccaf0ee2072b6ad87771d0576936295c4",
+    "scripts/v6_subesco.py": "a1c7833aaafdbca7ae8258244681778cb14e135564c51ff8245b800438e492cf",
+    "scripts/v6_subesco_score.py": "85e2bb26e2645a8f26f13f719e9064fabac6f8700726b0ab78e5125650fb9f35",
+    "scripts/v6_subesco_predict.py": "0dbe91ab0dd3c745eb65a167323d9e33d10b48200327ea72761193719018f0f5",
+    "scripts/v6_listener_fit.py": "81b3c9462fdbf3d8290a5e6019bb82a5ddf744dea02fa20f414fa61e290dc5d4",
+    "scripts/v6_adaptation_gpu.py": "c182c328e6af305583aa531e2bef9828f898e8612f092706035e5039b6a5c31e",
+    "scripts/run_v6_listener.py": "836252f8b4dd9f6af008e422dd1daa6263c7569fcdf196fc950fcf468b09bd21",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad"
+  },
+  "sources_unchanged": true,
+  "t4_guard_seconds": 21000
+}
