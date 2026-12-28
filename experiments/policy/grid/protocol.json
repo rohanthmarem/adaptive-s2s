@@ -1,0 +1,184 @@
+{
+  "schema": "policy_grid_v1",
+  "scope": "exploratory_after_previous_delivery_results_same_single_synthetic_Ryan_panel_frozen_decoder_no_promotion",
+  "prior": {
+    "score": "81b34042dae7442f5de7d8d224036a0101c1c2cfa51de5d14a908ed987a6dc1e",
+    "release": "7c15543fa0d6e8543d547c863601c6a9dd57a0b7b185bc5ea1b35d010f957f2c",
+    "protocol": "87028015189c39b0d5d38230f1c38a5d07cc3be4a51434296e103b2f65a303d2",
+    "inherit": "wording_ballot_content_affect_rubrics_and_ranks_complete_base_signed_assignment_broad_sensitivity_inference"
+  },
+  "pool_design": "938c9ee0c0da44b58864fcf7f0a7663fb9c7653578dee571de42e44378568ef2",
+  "conditions": [
+    "wide.all.32677.pooled",
+    "wide.all.32677.original",
+    "continued.all.32677.pooled",
+    "mixed.matched.32677.pooled",
+    "mixed.grown.32677.pooled",
+    "pitch_level_clock.original",
+    "wide.all.32677.reassigned",
+    "oracle"
+  ],
+  "mapping": [
+    "pooled_72M",
+    "prior_hard_wide_72M",
+    "pooled_18M",
+    "mixed_matched_10M",
+    "mixed_grown_39M",
+    "hard_pitch_clock",
+    "pooled_72M_half_training_pair_labels_swapped",
+    "requested_code_not_a_semantic_upper_bound"
+  ],
+  "panel": {
+    "families": 22,
+    "pairs": 220,
+    "recordings": 440,
+    "codes": 5,
+    "cells": 1100,
+    "occurrences": 3520,
+    "choices_per_pair": 25,
+    "assignments": 5500
+  },
+  "release": {
+    "root": "out/policy/delivery/grid_v1",
+    "sequence": [
+      "commit_code_and_protocol",
+      "owner_verify_original_pool_grid_and_export",
+      "owner_release_manifest_sha256",
+      "commit_content",
+      "commit_affect",
+      "join_and_commit_score",
+      "verify"
+    ],
+    "prior": "require_sha_bound_sealed_score_ballots_and_opaque_linkage_at_export_and_after_both_ballots",
+    "exposure": "owner_only_verifies_tokenizer_original_ledgers_and_training_overlap_no_new_generation_no_reference_or_train_text_export",
+    "lineage": "earliest_request_per_grid_cell_including_all_interruption_aliases_from_predictions_then_requested_then_pool_grid",
+    "no_substitution": "retain_earliest_status_and_report_old_oracle_divergence_require_identical_hard_wide",
+    "private": [
+      "novel",
+      "linkage"
+    ],
+    "public": "protocol_code_binding_receipts_ballot_codes_hashes_indices_status_aggregates"
+  },
+  "mask": {
+    "respondent": "same_agent_prior_ratings_may_be_recalled",
+    "identity": "sha256_canonical_array_of_script_sha256_and_full_token_sequence_sha256_including_terminator",
+    "reuse": "reuse_all_old_first_grades_on_exact_identity_only_require_equal_decoded_bytes_and_status",
+    "collision": "same_visible_text_different_token_sequence_graded_separately_and_counted",
+    "visible": [
+      "opaque_display_id",
+      "exact_user_words",
+      "one_unmodified_decoded_reply"
+    ],
+    "excluded": [
+      "codes",
+      "choices",
+      "requests",
+      "styles",
+      "arm",
+      "prior_grades",
+      "task_labels",
+      "truncation_status",
+      "references",
+      "audio"
+    ],
+    "rule": "nonempty_unseen_only_keep_incomplete_and_special_text_visible_suppress_positive_credit_zero_for_interrupted_or_empty_no_replacements",
+    "repeats": 50,
+    "ordering": "prior_half_cycle_repeat_algorithm_new_salted_identity_hash_orders_disjoint_for_content_affect_first_grade_authoritative",
+    "ballots": "ordered_append_only_independent_commit_each_pass_no_feedback_before_both_locks",
+    "uncertainties": "retain_unknowns_per_field_and_in_all_denominators"
+  },
+  "scoring": {
+    "primary": "mean_signed_pair_assignment_wide.all.32677.pooled_minus_wide.all.32677.original",
+    "secondary": "pooled_72M_vs_each_other_arm_matched_at_pair_or_clip_level",
+    "cluster": "previous_family_resampling_and_exact_two_sided_nonzero_family_sign_test",
+    "draws": 10000,
+    "seed": 221781,
+    "overlap": [
+      "stripped_exact",
+      "normalized",
+      "six_contiguous_words"
+    ],
+    "inventories": [
+      "user_words_vs_admitted_training_inputs",
+      "reply_vs_admitted_training_replies",
+      "reply_vs_own_user_words"
+    ],
+    "template": "nonempty_normalized_reply_in_two_or_more_families_within_arm_also_across_whole_grid",
+    "sensitivities": "without_training_means_reply_overlap_only_then_add_input_overlap_then_full_grid_templates_keep_all_pairs",
+    "strata": [
+      "requested_delivery_including_neutral",
+      "requested_pair",
+      "task",
+      "missing_input",
+      "family",
+      "training_wording_overlap",
+      "code_correctness",
+      "prior_vs_novel"
+    ],
+    "harms": [
+      "unsupported_cause",
+      "other_unsupported_claim",
+      "unnecessary_clarification",
+      "affect_overread",
+      "affect_mismatch",
+      "unknown",
+      "incomplete"
+    ],
+    "hindsight": "enumerate_all_25_ordered_assignments_including_repeated_codes_per_script_aggregate_per_metric_maxima_separately_never_treat_as_learned_policy",
+    "matched_wording": "report_constant_code_performance_and_per_script_best_repeated_code_bound_require_zero_signed_under_any_wording_only_assignment",
+    "bounds": [
+      "signed",
+      "broad_signed",
+      "both_usable",
+      "usable_clips",
+      "same_code_both_usable",
+      "same_code_usable_clips",
+      "signed_without_training",
+      "signed_without_input_or_reply_training",
+      "signed_without_grid_templates",
+      "both_usable_without_training",
+      "both_usable_without_input_or_reply_training"
+    ],
+    "verification": [
+      "all_21_assignments_recompose_ledger_digest",
+      "independent_rule_recount_all_arms_and_25_assignments",
+      "hard_wide_exact_prior_counts",
+      "requested_code_prior_parity_if_unchanged",
+      "support_reverse_swap_symmetry",
+      "no_arm_above_per_pair_bounds"
+    ],
+    "classifier_change": "paired_correct_count_movements_vs_semantic_gains_and_losses_classification_only_on_requested_not_verified_deliveries",
+    "ceiling_diagnosis": [
+      "no_grounded_output",
+      "only_one_grounded_wording",
+      "unknown_foils",
+      "no_selective_support",
+      "support_possible"
+    ],
+    "by_style_ceiling": [
+      "any_grounded",
+      "any_usable",
+      "any_usable_attuned",
+      "any_unsupported",
+      "all_unsupported"
+    ],
+    "overlap_denominators": {
+      "input_overlap": "scripts",
+      "response_overlap": "unique_script_token_identities",
+      "user_echo": "unique_script_token_identities",
+      "arm_counts": "all_clips"
+    },
+    "same_code_bound": "best_assignment_for_each_script_given_hindsight_but_one_shared_code_for_both_recordings",
+    "missing": "interrupted_or_empty_remain_counted_ungraded_no_evidence_of_unsupported_claims_or_success"
+  },
+  "limits": [
+    "same_panel_posthoc",
+    "requested_synthetic_delivery_only",
+    "single_voice_seed_and_grader",
+    "repeats_not_interrater_reliability",
+    "spoken_text_only",
+    "ngram_overlap_not_proof_of_memorization",
+    "pointwise_descriptive_not_multiplicity_adjusted",
+    "upper_bounds_conditional_on_frozen_five_outputs_and_grades_no_generalization_claim"
+  ]
+}
