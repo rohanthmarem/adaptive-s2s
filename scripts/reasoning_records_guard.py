@@ -59,7 +59,7 @@ def blob(data):
 
 
 def registered(pin, *, red=False):
-    content = read(REGISTRY / ("red_checks.json" if red else "checks.json"))
+    content = read(REGISTRY / ("red_continuation_checks.json" if red else "checks.json"))
     check(blob(content) == pin, "registration")
     spec = wire.parse(content)
     hashes = {}
@@ -147,7 +147,7 @@ def worker(args):
 
 def supervised(guard, args, *, script=__file__):
     env = os.environ | dict.fromkeys(THREAD_LIMITS, "1")
-    env.update(RECORDS_PARENT=str(os.getppid()), HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
+    env.update(RECORDS_PARENT=str(os.getpid()), HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
                OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1", RAYON_NUM_THREADS="1",
                HF_HUB_DISABLE_TELEMETRY="1", HF_HUB_DISABLE_IMPLICIT_TOKEN="1", TOKENIZERS_PARALLELISM="false",
                CUDA_VISIBLE_DEVICES="", PYTHONDONTWRITEBYTECODE="1")
@@ -184,7 +184,7 @@ def execute(args):
     if not red:
         for previous in STAGES[:STAGES.index(args.stage)]:
             receipt(previous, args.pin, args.freeze)
-    path = REGISTRY / (args.stage + ".json")
+    path = REGISTRY / ("red_continuation.json" if red else args.stage + ".json")
     check(WORK.resolve() == WORK and not path.exists() and not path.is_symlink(), "attempt")
     folder = WORK / args.pin / args.stage
     check(folder.resolve() == folder, "folder")
