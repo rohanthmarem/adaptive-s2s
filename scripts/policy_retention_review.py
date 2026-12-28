@@ -8,8 +8,8 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from statistics import median
 
-from scripts.policy_ground_capture import records, technical
-from scripts.policy_ground_inputs import canonical, committed, digest, parse, require, sha, write_once
+from scripts.policy_ground_capture import records
+from scripts.policy_ground_inputs import canonical, clean_text, committed, digest, parse, require, sha, write_once
 from scripts.policy_ground_review import Answer, contrast, words
 from scripts.policy_retention import (
     ARMS, BALLOT, CALLS, RECEIPT, REFERENCES, RESOURCES, RESULT, STUDY, inputs, registration, schedule,
@@ -99,6 +99,15 @@ def targets(cases, refs):
         require(case[:-1] == cases[i][:-1] and has_wording(case[-1], ref["override"]), "Bad override")
         keys.append(ref["override"])
     return keys
+
+
+def technical(row, stops):
+    if row is None:
+        return "failed"
+    text = row["text"]
+    if row["special"] or not clean_text(text) or not any(ch.isalnum() for ch in text):
+        return "invalid"
+    return "complete" if row["tokens"][-1] in stops else "limited"
 
 
 def outputs(cases, captured, stops):

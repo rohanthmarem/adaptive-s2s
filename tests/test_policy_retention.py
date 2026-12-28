@@ -157,9 +157,23 @@ class RetentionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture.seal(binding, path.read_bytes(), "\n".join(map(canonical, log)).encode())
 
+    def test_number_only_answers_and_non_answers(self):
+        stops = [7, 8]
+        for reply in ("1938", "1889.", "15", "18!", "Nineteen thirty-eight."):
+            self.assertEqual(review.technical(result(reply), stops), "complete")
+        for reply in ("", "...", "?!", "—", " ", "<|im_end|>", "1938<think>"):
+            self.assertEqual(review.technical(result(reply), stops), "invalid")
+        self.assertEqual(review.technical(dict(result("1938"), special=True), stops), "invalid")
+        self.assertEqual(review.technical(dict(result("1938"), tokens=[1] * 40), stops), "limited")
+        self.assertEqual(review.technical(None, stops), "failed")
+        self.assertTrue(review.anchor("1938.", ["1938"]))
+        self.assertFalse(review.anchor("19380", ["1938"]))
+
     def test_mask_and_unsupported_claim_accounting(self):
         cases, refs, arms, votes = dialogue_fixture()
         page = review.blind(cases, arms, "fixed")
+        self.assertEqual(len(page), 144)
+        self.assertEqual(set(page.values()), set(votes))
         self.assertEqual(len(page), len(votes))
         self.assertTrue(all(type(row) is tuple and len(row) == 2 for row in page.values()))
         codes = {ident: votes[item] for ident, item in page.items()}
