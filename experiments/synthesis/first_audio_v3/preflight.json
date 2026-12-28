@@ -1,0 +1,55 @@
+{
+  "design": "ba6a18b",
+  "code": "55f4ace72a12b19425bad45c43424484e49e4218",
+  "account_status": {
+    "utc": "2026-12-28T04:36:11Z",
+    "command": "colab-pool status",
+    "mac": "busy",
+    "vm": "busy",
+    "local_competing_model_jobs_observed": 0,
+    "remote_launches": 0
+  },
+  "synthetic_checks": {
+    "start_utc": "2026-12-28T04:36:23.072784Z",
+    "stable_utc": "2026-12-28T04:36:34.837981Z",
+    "command": ".venv/bin/python -B -m unittest discover -s tests -p test_synthesis_first_audio_v3.py",
+    "supervisor": "scripts.synthesis_fourier.guard.Guard",
+    "settings": "scripts.synthesis_first_audio_v3.__main__.safety",
+    "start_available_gib": 10.771484375,
+    "end_preflight_available_gib": 10.911880493164062,
+    "min_preflight_backing_gib": 7.460693359375,
+    "observed_tree_peak_mib": 101.625,
+    "swapouts": 0,
+    "swap_growth_mib": 0,
+    "pressure": 1,
+    "n": 21,
+    "passed": 21,
+    "wall_s_unittest": 0.069,
+    "model_loads": 0
+  },
+  "pilot": {
+    "command": ".venv/bin/python -B -m scripts.synthesis_first_audio_v3 pilot",
+    "window_utc": ["2026-12-28T04:37:00Z", "2026-12-28T04:42:20Z"],
+    "start_utc": "2026-12-28T04:37:08.380944Z",
+    "initial": {
+      "available_gib": 11.016250610351562,
+      "swap_free_mib": 1712.75,
+      "swap_used_mib": 8527.25,
+      "swapouts": 45009137,
+      "pressure": 1
+    },
+    "stopped_at": "colab-pool status",
+    "guard_failure": "proc_pid_rusage",
+    "errno": 1,
+    "receipt": "halt.json",
+    "exit_code": 1,
+    "model_loads": 0,
+    "blocks": 0,
+    "measured_pairs": 0,
+    "retries": 0,
+    "speedup": null,
+    "cpu_ratio": null,
+    "hardware_latency": null,
+    "promotion": false
+  }
+}
