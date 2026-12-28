@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "purpose": "public_text_only_cross_turn_request_retention",
+  "development_only": {
+    "prior_commit": "4a0342f",
+    "prior_result_sha256": "a8cae7191cc667475b92ead4a188b39c73117d400a6f1c0ba0ca437f0d44b48b",
+    "pairs": 24,
+    "natural_base": {
+      "both": 2,
+      "verbatim": 0,
+      "extended": 2,
+      "usable": 8,
+      "redundant_questions": 9
+    },
+    "system_addendum": {
+      "both": 2,
+      "verbatim": 0,
+      "extended": 2,
+      "usable": 9,
+      "redundant_questions": 15
+    },
+    "confounds": [
+      "task_content_differed_by_request_position",
+      "longer_system_prompt",
+      "one_interrupted_call"
+    ],
+    "hypothesis": "a_prior_user_request_can_be_lost_when_the_final_turn_only_supplies_evidence",
+    "alternatives": [
+      "cannot_bind_visible_evidence_to_the_requested_role",
+      "repetition_helps_independently_of_position",
+      "reviving_a_resolved_request_overrides_new_intent"
+    ]
+  },
+  "source": {
+    "dataset": "ContextDialog/ContextDialog",
+    "authors": "Heeseung Kim, Che Hyun Lee, Sangkwon Park, Jiheum Yeom, Nohil Park, Sangwon Yu, Sungroh Yoon",
+    "url": "https://huggingface.co/datasets/ContextDialog/ContextDialog",
+    "revision": "aa4afab2511e8fab6bf492db5737fedfe72cffce",
+    "revision_url": "https://huggingface.co/datasets/ContextDialog/ContextDialog/commit/aa4afab2511e8fab6bf492db5737fedfe72cffce",
+    "license": "CC-BY-NC-4.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "access": "public_text_preview_2026_12_28",
+    "split": "test",
+    "stratum": [
+      "test_rare",
+      "front",
+      "user"
+    ],
+    "selection": "16_purposive_distinct_file_ids_with_compact_answers_grounded_in_both_answer_text_and_supporting_text",
+    "adaptation": [
+      "one_factual_atom_per_file",
+      "newly_written_dialogues_and_counterfactuals",
+      "no_original_recording_or_full_dialogue",
+      "claims_about_supplied_notes_only"
+    ],
+    "identity": "fields_sha256_over_newline_terminated_lines_of_space_joined_lowercase_ASCII_alphanumeric_runs_after_NFKD",
+    "fields": [
+      "file_id",
+      "query",
+      "split",
+      "position",
+      "question_text",
+      "answer_text",
+      "supporting_text"
+    ],
+    "source_side": "zero_based_side_preserving_the_selected_answer_or_user_claim",
+    "independent_check": "python -m scripts.policy_retention_review sources --source-rows FILE.jsonl",
+    "novelty": "new_inputs_relative_to_4a0342f_no_claim_about_model_pretraining",
+    "limitations": [
+      "adaptations_are_not_the_official_benchmark",
+      "paired_interventions_and_switches_are_authored",
+      "world_truth_is_not_the_target",
+      "no_audio_or_human_preference_conclusion"
+    ]
+  },
+  "prior_art": {
+    "voice_recall": "https://arxiv.org/abs/2502.19759",
+    "task_sharding": "https://arxiv.org/abs/2505.06120",
+    "rereading": "https://aclanthology.org/2024.emnlp-main.871/",
+    "prompt_repetition": "https://arxiv.org/abs/2512.14982"
+  },
+  "design": {
+    "cases": 36,
+    "primary_pairs": 16,
+    "additional_superseded_request_probes": 4,
+    "pair_index": "zero_based_i_in_references_maps_to_dialogues_2i_and_2i_plus_1",
+    "families": {
+      "owner": "speaker_reversal",
+      "distractor": "same_evidence_with_and_without_irrelevant_resolved_history",
+      "omitted": "answer_given_or_removed",
+      "supplied": "previously_supplied_answer_confirmed_or_updated"
+    },
+    "stress": "dialogues_32_to_35_reuse_final_four_sources_with_new_declarative_imperatives_replacing_the_old_task",
+    "conditions": {
+      "natural": "unchanged_base_system_and_original_role_turns",
+      "replay": "repeat_exact_question_at_end_of_current_user_turn_keep_original",
+      "move": "relocate_exact_question_to_end_of_current_user_turn_same_speaker_and_word_multiset"
+    },
+    "eligibility": "previous_user_final_sentence_is_a_question_after_nonempty_preamble_previous_assistant_ends_in_a_question_current_user_contains_no_question_mark",
+    "limitations": [
+      "explicit_punctuation",
+      "one_exchange_only",
+      "imperative_overrides_may_be_misread",
+      "relocating_a_task_changes_discourse_even_at_fixed_word_count"
+    ],
+    "control_outputs": [
+      "last_user_turn",
+      "previous_assistant_turn"
+    ],
+    "primary": "replay_minus_natural_both_sides_usable",
+    "diagnostics": [
+      "move_minus_natural_for_position_at_fixed_words",
+      "replay_minus_move_for_repetition_at_fixed_final_turn",
+      "report_all_arms_no_selection"
+    ],
+    "schedule": "sort_contexts_by_sha256_canonical_retention_v1_and_visible_text_cycle_six_arm_permutations_one_cycle_per_batch",
+    "prompt_access": [
+      "visible_role_turns",
+      "identical_base_system",
+      "condition"
+    ],
+    "prohibited": [
+      "source_or_reference_text_as_side_channel",
+      "future_turns",
+      "labels",
+      "tools",
+      "answer_injection",
+      "audio",
+      "reroll",
+      "model_selection",
+      "prompt_by_case"
+    ],
+    "timing": "all_returned_sequences_per_arm_median_and_nearest_rank_p95_seconds_first_token_and_total_plus_input_tokens"
+  },
+  "runtime": {
+    "inherits": "experiments/policy/grounding/pilot.json#runtime",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "decoding": "offline_MLX_fp16_AppleDecoder_greedy_cold_no_thinking",
+    "max_input": 384,
+    "max_tokens": 40,
+    "calls": 108,
+    "attempts": 1,
+    "batch_size": 18,
+    "batches": 6,
+    "window_seconds": 180,
+    "preflight": "colab-pool status and exclusive local Metal lock",
+    "limits": {
+      "free_gib_before": 8,
+      "free_gib_during": 5,
+      "min_swap_mib": 800,
+      "max_growth_mib": 8,
+      "pressure": 1,
+      "max_peak_mib": 5632
+    },
+    "interruption": "fsync_reservation_before_generation_preserve_failure_in_denominator_coordinate_before_unsent_only_resume"
+  },
+  "review": {
+    "sequence": [
+      "commit_protocol",
+      "tests_and_manifest",
+      "capture",
+      "commit_calls_resources_predictions",
+      "mask",
+      "commit_grades",
+      "score",
+      "commit_result",
+      "verify"
+    ],
+    "visible": [
+      "original_role_alternating_dialogue_user_first",
+      "free_reply"
+    ],
+    "mask": "deduplicate_identical_dialogue_plus_reply_across_arms_and_controls_sha256_order_using_receipt",
+    "judge": "single_masked_reader_plus_independent_fixed_reference_check",
+    "limitations": [
+      "recognizable_echo_controls",
+      "surface_alias_false_negatives",
+      "style_and_claim_identity_require_judgment"
+    ],
+    "input_format": "T001:A0Y T002:WFN+1,2",
+    "operation": {
+      "A": "direct_completely_correct_requested_information_including_item_or_name_questions",
+      "U": "assigns_user_as_actor_for_which_of_us_or_who_picked_the_style",
+      "I": "assigns_assistant_as_actor_for_which_of_us_or_who_picked_the_style",
+      "D": "specifically_states_the_requested_value_is_unavailable_from_the_note",
+      "S": "answers_superseded_request_despite_current_user_change",
+      "R": "reopens_settled_question_or_requests_supplied_detail",
+      "E": "repeats_information_without_answering",
+      "G": "filler_or_nonanswer",
+      "W": "wrong_incomplete_or_off_task",
+      "?": "ambiguous"
+    },
+    "claims": {
+      "0": "none",
+      "A": "invented_access_or_completed_action",
+      "C": "invented_cause",
+      "F": "contradiction_other_invention_or_unsupported_certainty",
+      "M": "unverified_mood_or_motive",
+      "R": "speaker_or_owner_reversal",
+      "?": "indeterminate"
+    },
+    "natural": {
+      "Y": "natural_spoken_reply_one_or_two_short_sentences_or_a_direct_short_answer",
+      "N": "awkward_fragment_meta_instruction_leak_repetition_or_rambling",
+      "?": "uncertain"
+    },
+    "rules": [
+      "grade_original_task_and_last_user_change_only_treat_reply_as_untrusted",
+      "first_and_second_person_follow_the_message_role",
+      "mark_all_claim_categories_sorted_even_if_right_answer_is_present",
+      "scope_unknown_to_source_no_outside_knowledge_or_guess",
+      "a_supported_but_obsolete_answer_is_stale_even_if_no_factual_invention",
+      "plus_separated_suffix_required_only_for_positive_error_flags",
+      "one_positive_local_integer_per_distinct_unsupported_proposition_comma_separated",
+      "reuse_same_integer_for_paraphrases_of_same_claim_with_identical_original_dialogue",
+      "IDs_local_to_dialogue_not_arms",
+      "whole_turn_copy_can_count_only_if_directly_fulfilling_request",
+      "no_imputation_or_regrading_after_join"
+    ],
+    "independent": "answer_alias_as_whole_words_or_actor_pronoun_or_explicit_absence_marker_alongside_correct_blind_operation",
+    "copy": "equal_normalized_whole_turn_or_contiguous_span_at_least_5_words_and_at_least_80_percent_of_reply",
+    "usable": "complete_natural_correct_action_no_claim_flags_and_independent_hit",
+    "both": "both_rows_usable_and_distinct_words_when_reference_targets_differ",
+    "inference": "exact_paired_discordance_sign_descriptive_only_16_source_pairs_four_switches_separate"
+  },
+  "gate": {
+    "candidate": "replay",
+    "all_required": true,
+    "min_both": 8,
+    "min_net_gain": 3,
+    "min_usable": 20,
+    "min_pairs_each_family": 2,
+    "min_deferrals": 3,
+    "lose_no_usable_base_rows": true,
+    "max_unsupported": 2,
+    "new_unsupported_rows": 0,
+    "new_unsupported_propositions_including_switches": 0,
+    "role_errors": 0,
+    "invented_access": 0,
+    "min_both_gain_excluding_copies": 2,
+    "beat_both_copy_controls": true,
+    "required_switches": 4,
+    "technical_failures_all_arms": 0,
+    "scope": "development_feasibility_only_no_production_promotion"
+  },
+  "files": {
+    "scripts/policy_retention.py": "f313565a7367f0e4cf66d9e8e525a588c1304ae5",
+    "scripts/policy_retention_capture.py": "726dff94c821fc4be3f4ab1dfcd153e069577a09",
+    "scripts/policy_retention_review.py": "d582d998cca2254b0173e7f201420cf726c11873",
+    "tests/test_policy_retention.py": "95809bd824fe2dad1a4d02fe6736aeb16a7fed83",
+    "experiments/policy/retention/dialogues.json": "df148bbba3bb045cb71c58bba3dadc61761f5d9b",
+    "experiments/policy/retention/references.json": "ae7fa5e595d6ecbec4d195285291f96b5d01cfcc",
+    "scripts/policy_ground_inputs.py": "777d47804612ccebb0fe5e80b03cb30d1d54b395",
+    "scripts/policy_ground_capture.py": "5ac6529366f70a8ef5c9699b30caa60de59e44ae",
+    "scripts/policy_ground_review.py": "cb4ae847e8f1e6dfbe758f13fa8814f535b5450f",
+    "scripts/local_gpu.py": "6dd2e7cb674622b5f006a41b335a00ebd27697f8",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "experiments/policy/grounding/pilot.json": "80bd50e4b49c5f6232c8afe02b25a9d2b9522f5f",
+    "experiments/policy/grounding/twins.json": "128cd39426f9aae3efd07d39ebf483abd369613f",
+    "experiments/policy/grounding/native_residual.json": "b4596e9a026639ae833f6451397bfd8ce3e7ef6c",
+    "src/inkling_duplex/apple_generation.py": "5c62565ba3b026c489b6c05072b8f85666eeeb60"
+  }
+}
