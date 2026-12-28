@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "design": "prospective_timing_repeated_english_panel_no_model_selection",
+  "samples": "v6_rav_ratings_score.held",
+  "cohorts": {
+    "cremad": 1476,
+    "ravdess": 300
+  },
+  "ticks": 59874,
+  "samples_per_tick": 1280,
+  "sample_rate": 16000,
+  "prepare": {
+    "development_files": 32,
+    "development_ticks": 1215,
+    "source": "first_registered_training_seed",
+    "verify_float": [
+      "actor",
+      "listener"
+    ],
+    "reference": "complete_float_parent_calibrated_at_registered_depth",
+    "tolerance": 0.00015
+  },
+  "arms": [
+    "mixed.matched",
+    "continued.shared.12",
+    "wide.shared.4",
+    "wide.shared.8",
+    "wide.shared.12",
+    "wide.final.12"
+  ],
+  "deployment_seed": 32677,
+  "primary": [
+    "wide.shared.4",
+    "wide.shared.12"
+  ],
+  "secondary": [
+    [
+      "wide.shared.8",
+      "wide.shared.12"
+    ],
+    [
+      "wide.shared.12",
+      "wide.final.12"
+    ],
+    [
+      "wide.shared.12",
+      "continued.shared.12"
+    ],
+    [
+      "wide.shared.4",
+      "continued.shared.12"
+    ],
+    [
+      "wide.shared.4",
+      "mixed.matched"
+    ],
+    [
+      "continued.shared.12",
+      "mixed.matched"
+    ],
+    [
+      "wide.shared.12",
+      "mixed.matched"
+    ]
+  ],
+  "benchmark": {
+    "unit": "unpaced_single_stream_cpu_80ms_including_frontend_and_listener_readout_excluding_file_IO",
+    "concurrency": 1,
+    "quantization": "export_v6_int8_layered_cache",
+    "warmup": "first_development_utterance_each",
+    "block_size": 8,
+    "order": "six_balanced_williams_sequences_per_cycle_permute_arms_blocks_and_files",
+    "order_seed": 421503,
+    "cycle_count": 37,
+    "statistic": "total_push_and_predict_s_ratio",
+    "interval": "percentile_95_resample_37_whole_paired_cycles_10000_draws",
+    "precision": "single_seed_aggregate_two_corpora_equal_weight",
+    "drift": "int8_vs_frozen_float_separate_stored_test_predictions_at_same_depth",
+    "quality": "listener_cross_entropy_and_majority_accuracy_by_corpus_paired_actor_resampling_as_v6_affect_depth_score",
+    "replay_allowance": 1
+  },
+  "passes": {
+    "upper_time_ratio": 0.65,
+    "max_worst_tick_ms": 80,
+    "max_listener_ce_upper_equal": 0.03,
+    "majority_floor_each_point": -0.02
+  },
+  "promotion": false
+}
