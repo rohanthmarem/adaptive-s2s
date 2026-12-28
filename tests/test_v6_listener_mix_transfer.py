@@ -158,3 +158,23 @@ def test_both_fits_must_be_sealed(monkeypatch):
     with pytest.raises(ValueError, match="unsealed"):
         held.extract()
     assert seen == ["continued", "wide"]
+
+
+def test_ascii_archive_names_follow_the_approved_albanian_categories():
+    folders = ["zemerim", "neveri", "frike", "gezim", "neutral", "trishtim", "habi"]
+    for index, folder in enumerate(folders):
+        assert held.parse("albemo", f"recordings/sp01/{folder}/sentence_1.wav") == (
+            "sp01",
+            1,
+            index,
+        )
+    with pytest.raises(ValueError):
+        held.parse("albemo", "recordings/sp01/gëzïm/sentence_1.wav")
+    with pytest.raises(ValueError):
+        held.check_grid(
+            "albemo",
+            [
+                *(held.parse("albemo", name) for name in recordings()),
+                held.parse("albemo", "recordings/sp02/gezim/sentence_1.wav"),
+            ],
+        )

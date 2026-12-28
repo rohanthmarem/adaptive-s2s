@@ -52,7 +52,8 @@ def parse(archive, name):
         if not re.fullmatch(r"sp(?:0[1-9]|10)", actor) or not pattern:
             raise ValueError("Invalid Albanian item")
         word = unicodedata.normalize("NFC", emotion).casefold()
-        return Recording(actor, int(pattern[1]), ALB["emotion_order"].index(word))
+        canonical = {"zemerim": "zemërim", "gezim": "gëzim", "frike": "frikë"}.get(word, word)
+        return Recording(actor, int(pattern[1]), ALB["emotion_order"].index(canonical))
     if archive not in RADIO["sex_order"] or not parts:
         raise ValueError("Unknown recording collection")
     code = re.fullmatch(r"([FM][0-9]{2})([AFHNSW])([0-9]{2,})\.(?:wav|WAV)", parts[-1])
