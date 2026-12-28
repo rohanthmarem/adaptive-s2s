@@ -1,0 +1,355 @@
+{
+  "id": "fixed608-ami-paired-cadence-development-2",
+  "state": "preregistered_no_slot_no_execution",
+  "base": "dde5ce0",
+  "scope": "isolated_AMI_development_only",
+  "module": "decode_live_asr_gamma.cadence_paired.run",
+  "paths": {
+    "code": "scripts/decode_live_asr_gamma/cadence_paired",
+    "registry": "experiments/decode/live_asr/gamma/cadence_paired",
+    "private": "out/decode/live_asr/gamma/cadence_paired"
+  },
+  "steps": [
+    "register",
+    "prepare",
+    "paired"
+  ],
+  "commands": {
+    "register": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -S -m decode_live_asr_gamma.cadence_paired.run register </dev/null",
+    "prepare": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.cadence_paired.run prepare </dev/null",
+    "paired": "PYTHONPATH=src:scripts:. HF_HOME=\"$HOME/.cache/huggingface\" HOME=\"$PWD/out/decode/isolated_asr_home_55b601ea\" nice -n 19 .venv/bin/python -B -u -m decode_live_asr_gamma.cadence_paired.run paired </dev/null"
+  },
+  "design": "experiments/decode/live_asr/gamma/cadence_feasibility/design.json",
+  "design_sha256": "4698cebaa3e5ac3820dffc2f3efec976c1679e1e6650ab8e4b4bc7329a9a0e64",
+  "census": "experiments/decode/live_asr/gamma/cadence_feasibility/census.json",
+  "census_sha256": "f487aa7dfa0735afd7be84ff74d71f21872a1689930d06b981d715211becdc50",
+  "previous_registration": "experiments/decode/live_asr/gamma/cadence_secondary/registration.json",
+  "previous_registration_sha256": "1326fac464a5be9923e4cea9eab9cfdc745e47d8cb6f7f158178e176c3b23355",
+  "frozen_dependencies": "all_reference_registration_files_plus_all_census_metadata_hashes_prior_terminal_dispositions_new_design_and_catalog",
+  "implementation_git_blobs": {
+    "scripts/decode_live_asr_gamma/cadence_paired/panel.py": "97e3b7dab2838ac4a83cab5ebfecf5944645a062",
+    "scripts/decode_live_asr_gamma/cadence_paired/protocol.py": "c8b396f23a906a48c2222a983a1c780984ca4c2c",
+    "scripts/decode_live_asr_gamma/cadence_paired/report.py": "94f0390059344024b49f51e8d31a8b241fbf7575",
+    "scripts/decode_live_asr_gamma/cadence_paired/run.py": "d00ec8b9dbdca7fcc49f47ffd5fe1cffddccdba2",
+    "scripts/decode_live_asr_gamma/cadence_paired/test_paired.py": "7744baee8cf266e8a3e806e3c778b51f68db1398"
+  },
+  "activation": {
+    "automatic": false,
+    "requires": "explicit_T3_clearance_for_each_stage_with_exclusive_CPU_only",
+    "grants": [
+      "experiments/decode/live_asr/gamma/cadence_paired/register.slot.json",
+      "experiments/decode/live_asr/gamma/cadence_paired/prepare.slot.json",
+      "experiments/decode/live_asr/gamma/cadence_paired/paired.slot.json"
+    ],
+    "grant_fields": {
+      "stage": [
+        "register",
+        "prepare",
+        "paired"
+      ],
+      "preregistration_sha256": "SHA256_of_this_committed_file",
+      "approved_utc": [
+        "inclusive_ISO8601_UTC_start",
+        "exclusive_ISO8601_UTC_end"
+      ]
+    },
+    "timing": "no_scheduler_no_sleep_no_early_warmup_or_automatic_next_stage",
+    "serialization": "nonblocking_exclusive_live_asr_implementation_flock_one_fresh_worker_at_a_time",
+    "slots_s": {
+      "register": 60,
+      "prepare": 120,
+      "paired": 780
+    },
+    "register": "guarded_stdlib_synthetic_checks_and_dependency_seal_no_media_or_model_load",
+    "prepare": "guarded_selected_reference_reconstruction_and_PCM_exposure_audit_only_after_separate_authorization",
+    "paired": "guarded_real_time_streaming_ASR_only_after_separate_authorization_and_verified_preparation"
+  },
+  "registry_files": {
+    "static": "preregistration.json",
+    "runtime": "registration.json",
+    "prepared": "prepare.json",
+    "comparison": "paired.json",
+    "required_per_stage": [
+      "<stage>.attempt.json",
+      "<stage>.valid.json"
+    ],
+    "required_for_prepare_and_paired": [
+      "<stage>.completion.json",
+      "matching_private_finish",
+      "verified_all_worker_receipts"
+    ],
+    "invalidates": [
+      "<stage>.failure.json",
+      "<stage>.interrupted.json",
+      "register.guard.json",
+      "missing_or_changed_seal",
+      "truncated_or_malformed_output",
+      "partial_or_missing_worker"
+    ],
+    "on_interruption": "attempt_marker_consumes_slot_even_if_SIGKILL_prevents_final_record_keep_prefix_journals_no_decision_no_retry"
+  },
+  "guard": {
+    "check_colab_pool_status": true,
+    "pressure": 1,
+    "stability_s": 10,
+    "launch_available_gib": 10.6,
+    "live_available_gib": 8.9,
+    "launch_file_backed_gib": 5.3,
+    "live_file_backed_gib": 4,
+    "swap_free_mib": 800,
+    "max_growth_mib": 0,
+    "max_new_swapouts": 0,
+    "nice": 19,
+    "resident_ceiling_mib": {
+      "register": 80,
+      "prepare": 400,
+      "paired": 2016
+    },
+    "stable_and_live": "inherited_Preflight_and_LiveGuard_observe_full_supervised_worker_tree_recheck_each_worker",
+    "swap_reference": "rolling_low_since_preflight",
+    "poll_s": 0.04,
+    "deadline_margin_s": 3,
+    "account_probe": "colab-pool status",
+    "colab_jobs": false,
+    "network_payload_bytes": 0,
+    "before_inference": "read_colab_gpu_offload_skill_and_confirm_exclusive_Mac_CPU_slot",
+    "native_budget": {
+      "four_times_37": 148,
+      "seventy_two_times_3": 216,
+      "two_input_passes": 312.256,
+      "scoring": 20,
+      "remaining_before_first_worker": 696.256,
+      "minimum_with_stability": 706.256
+    },
+    "model_threads": "inherited_single_thread_environment_Torch_intra_and_inter_op_one_report_actual_process_threads",
+    "metal": false,
+    "downloads": false,
+    "default_changes": false
+  },
+  "synthetic_cases": 32,
+  "suites": [
+    "cadence.test_schedule",
+    "cadence.test_runner",
+    "cadence_paired.test_paired"
+  ],
+  "panel": {
+    "selector": "frozen_gap608_witness_only_no_reselection",
+    "ids_sha256": "38b72e2cf56eb3cb903bd826c9063be2c659e016d1b59f86315c93e589333c3e",
+    "catalog_sha256": "d9a82ecf518b9b2d0bd0892167ed3b617af66a372daa7828d9f386a27c929e7a",
+    "original_margins": true,
+    "matched_pcm_words_and_clock": true,
+    "original_annotation_counts": {
+      "EN": {
+        "brief": 104,
+        "long": 12,
+        "regular": 22
+      },
+      "IN": {
+        "brief": 67,
+        "long": 5,
+        "regular": 30
+      }
+    },
+    "expected": {
+      "at_least_608ms_before": 36,
+      "by_site": {
+        "EN": 18,
+        "IN": 18
+      },
+      "distinct_normalized_texts": 36,
+      "fillers": 14,
+      "input_s": 156.128,
+      "internal_pauses": 0,
+      "max_per_recording": 3,
+      "max_per_speaker": 2,
+      "max_span_s": 5.86,
+      "min_span_s": 0.21,
+      "recordings": 18,
+      "short_words": 86,
+      "speakers": 29,
+      "speech_span_s": 104.83,
+      "windows": 36,
+      "windows_with_internal_pause": 0,
+      "words": 300
+    },
+    "by_length": {
+      "brief": {
+        "words": 20,
+        "by_site": {
+          "EN": 7,
+          "IN": 5
+        },
+        "speakers": 12,
+        "recordings": 11,
+        "input_s": 23.84
+      },
+      "long": {
+        "words": 176,
+        "by_site": {
+          "EN": 8,
+          "IN": 4
+        },
+        "speakers": 9,
+        "recordings": 9,
+        "input_s": 81.056
+      },
+      "regular": {
+        "words": 104,
+        "by_site": {
+          "EN": 3,
+          "IN": 9
+        },
+        "speakers": 12,
+        "recordings": 10,
+        "input_s": 51.232
+      }
+    },
+    "n_paced_replays": 72,
+    "packets_per_arm": 4879,
+    "observation": "natural_VAD_all_4879_packets_per_arm_no_oracle_stop",
+    "block_counts": {
+      "A": {
+        "brief": {
+          "EN": 4,
+          "IN": 2
+        },
+        "regular": {
+          "EN": 1,
+          "IN": 5
+        },
+        "long": {
+          "EN": 4,
+          "IN": 2
+        }
+      },
+      "B": {
+        "brief": {
+          "EN": 3,
+          "IN": 3
+        },
+        "regular": {
+          "EN": 2,
+          "IN": 4
+        },
+        "long": {
+          "EN": 4,
+          "IN": 2
+        }
+      }
+    },
+    "order": [
+      [
+        "A",
+        "stock"
+      ],
+      [
+        "A",
+        "cadence"
+      ],
+      [
+        "B",
+        "cadence"
+      ],
+      [
+        "B",
+        "stock"
+      ]
+    ],
+    "seed": "ami-gap608-20261228-paired-v2",
+    "exposure": {
+      "gamma_ssl": {
+        "overlapping_s": 156.128,
+        "overlapping_windows": 36,
+        "shared_recordings": 18,
+        "shared_speakers": 29
+      },
+      "gamma_timing_train": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 5
+      },
+      "gamma_timing_validation": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      },
+      "prior_asr": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      }
+    },
+    "exposure_limits": [
+      "annotation_timing_approximate",
+      "zero_audio_or_endpoint_observations",
+      "file_identity_from_existing_metadata",
+      "PCM_alias_recheck_pending",
+      "all_selected_audio_seen_in_gamma_SSL",
+      "five_speakers_shared_with_timing_fit"
+    ],
+    "internal_gap_256ms_or_longer": {
+      "raw_candidates": 0,
+      "selected": 0,
+      "scope": "terminal_quiet_refresh_screen_no_pause_resumption_or_barge_in_safety_claim"
+    },
+    "exclude": [
+      "protected_HCRC_including_metadata",
+      "ICSI",
+      "prior_ASR_names_known_actors_recording_and_clip_aliases"
+    ]
+  },
+  "comparison": {
+    "inherited": "cadence.worker_observe_and_cadence.analysis_compare_with_A_B_labels",
+    "primary_ms": "checked_SharedASR_return_minus_scheduled_due_time_of_each_actual_endpoint_frame_including_queue_VAD_alignment_fallback",
+    "quantiles": "linear_interpolation_at_p_times_n_minus_one_in_each_arm_pooled_across_blocks",
+    "quality": "all_300_reference_words_per_arm_concatenate_endpoint_outputs_within_each_window_zero_outputs_all_deletions_report_exact_S_D_I_and_WER",
+    "required": "all_paired_windows_and_300_reference_words_per_arm_including_blank_failed_split_abandoned_and_unfinished_windows",
+    "natural_endpoints": "all_completions_in_latency_including_failed_blank_and_fallback_no_imputation_for_missing_endpoint",
+    "queue_check": "scheduled_to_return_equals_arrival_lag_plus_callback_plus_recognition",
+    "coverage": "distinct_endpoint_and_abandoned_statuses_never_or_partially_consumed_samples_missing_endpoints_and_blank_outputs",
+    "interrupted_endpoints": "no_advancement_after_interruption_missing_samples_or_unretired_capture",
+    "abandoned": "track_real_cancellation_and_unconsumed_samples_separately_never_convert_to_a_natural_endpoint",
+    "gate": {
+      "min_natural_endpoints": 30,
+      "min_endpoint_windows_per_length": 8,
+      "min_actual_pause_refreshes": 6,
+      "primary_p95_max_ratio": 0.9,
+      "primary_p95_min_improvement_ms": 15,
+      "primary_p50_max_ratio": 1,
+      "max_aggregate_process_cpu_ratio": 1,
+      "max_primary_work_cpu_ratio": 1,
+      "no_increase": [
+        "total_word_edits",
+        "edits_per_length",
+        "trailing_deletions",
+        "fallback_calls",
+        "32ms_callback_overruns",
+        "timeouts"
+      ],
+      "forbid": [
+        "new_empty_turn",
+        "lost_previously_correct_brief_short_or_final_word",
+        "changed_VAD_decisions",
+        "missing_or_reordered_samples",
+        "invalid_word_times",
+        "unretired_capture",
+        "native_error",
+        "additional_total_partial_updates"
+      ],
+      "decision": "advance_to_independent_confirmation_only_if_every_gate_passes_no_production_promotion",
+      "underpowered": "inconclusive_if_minimum_opportunities_unmet"
+    },
+    "diagnostics_only": [
+      "site",
+      "order_block",
+      "phase",
+      "length_specific_latency"
+    ],
+    "emit": "aggregate_metrics_and_digests_only",
+    "advance": "new_independent_confirmation_requires_separate_clearance",
+    "promotion": false
+  }
+}
