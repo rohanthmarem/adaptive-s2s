@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "scope": "joint_projection_and_attention_mlp_low_rank_adapters_for_timed_speech",
+  "corpus": "reply_plan.json",
+  "data": "reply_inputs.json",
+  "large": "decoder_scale_plan.json",
+  "studies": {
+    "small": {
+      "device": "T4",
+      "base": "reply_mechanism_predictions.json",
+      "mode": "float16",
+      "blocks": 24,
+      "full": 6,
+      "timeout": 6900,
+      "micro_pairs": 2,
+      "vocab_chunk": 64,
+      "batch": 8
+    },
+    "large": {
+      "device": "L4",
+      "base": "decoder_scale_predictions.json",
+      "mode": "nf4_double",
+      "blocks": 32,
+      "full": 8,
+      "timeout": 12240,
+      "micro_pairs": 1,
+      "vocab_chunk": 32,
+      "batch": 4
+    }
+  },
+  "arms": [
+    "paired",
+    "shuffled",
+    "timing"
+  ],
+  "controls": [
+    "text",
+    "constant",
+    "disabled",
+    "plain_tuned_shuffle"
+  ],
+  "backbone": "same_frozen_weights_prompt_tokenizer_and_audio_arrays_as_base",
+  "features": "small_320ms_native_248076_pad_D_plus_four_clock_and_quality",
+  "train": {
+    "rank": 4,
+    "alpha": 8,
+    "lr": 0.00004,
+    "weight_decay": 0.01,
+    "seed": 25104,
+    "bias": false,
+    "dropout": 0,
+    "targets": {
+      "linear_attention": [
+        "linear_attn.in_proj_qkv",
+        "linear_attn.in_proj_z",
+        "linear_attn.out_proj",
+        "mlp.down_proj"
+      ],
+      "full_attention": [
+        "self_attn.q_proj",
+        "self_attn.v_proj",
+        "self_attn.o_proj",
+        "mlp.down_proj"
+      ]
+    },
+    "init": "uniform_plus_minus_inverse_sqrt_input_width_and_zero_output",
+    "compute": "fp32_parameters_matmul_in_input_dtype_output_dtype_matched",
+    "clip": "all_trainable_parameters_jointly_as_reply_plan",
+    "selection": "unchanged_dev_mean_paired_objective_with_earliest_minimum",
+    "optimizer": "same_seed_and_batch_order_as_base_adamw_separate_lr_group",
+    "validation": [
+      "every_block_receives_gradient",
+      "untouched_core",
+      "disable_is_exact_on_wiring",
+      "restore_reproduces_all_dev_preferences_and_max_abs_error_le_0.005",
+      "new_adapter_per_arm",
+      "no_tuning_after_held_opened"
+    ]
+  },
+  "controls_detail": {
+    "text": "paired_tuned_model_no_audio_input_or_slots",
+    "constant": "paired_tuned_constant_slot_features_keep_count",
+    "disabled": "trained_paired_bridge_replayed_with_adapters_disabled",
+    "plain_tuned_shuffle": "shuffled_tuned_model_no_audio_input_or_slots"
+  },
+  "evaluation": {
+    "primary": "strict_both_candidate_logprob_preferred",
+    "pairs": 71,
+    "recordings": 110,
+    "secondary_pairs": 44,
+    "clusters": "18_actors_reused_3_unseen_training_scripts",
+    "comparison": [
+      "base_paired",
+      "shuffled",
+      "timing",
+      "constant",
+      "disabled"
+    ],
+    "measure": "reply_metrics_compare_paired_actor_bootstrap",
+    "gates": [
+      "paired_minus_base_paired_ge_.05_and_lower_ci_positive",
+      "paired_minus_shuffled_ge_.05_and_lower_ci_positive",
+      "paired_minus_timing_lower_ci_positive",
+      "positive_in_at_least_two_scripts_vs_shuffled",
+      "positive_free_pair_gain_vs_base_and_shuffled",
+      "no_increase_at_generation_limit_over_base"
+    ],
+    "free": "chrF_proximity_only_requires_separate_masked_grading",
+    "default_change": false,
+    "unseen_speakers": true,
+    "panel_reused": true,
+    "private_inputs": false,
+    "checks": [
+      "base_recount",
+      "text_controls_equal_within_wording",
+      "slot_control_constant_paired_model",
+      "both_preferred_all_scripts",
+      "keep_reversals_and_timeouts"
+    ]
+  },
+  "references": [
+    "https://arxiv.org/abs/2106.09685",
+    "https://arxiv.org/abs/2305.14314",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py"
+  ]
+}
