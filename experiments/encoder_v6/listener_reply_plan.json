@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "study": "causal_listener_reply",
+  "status": "exploratory_reused_no_untouched_scripts_claim",
+  "base": [
+    "chunk_teacher_plan.json",
+    "fused_listener_plan.json",
+    "reply_plan.json",
+    "reply_inputs.json",
+    "reply_lora_plan.json",
+    "decoder_scale_plan.json",
+    "reply_lora_small_predictions.json",
+    "listener_reference_dev.json"
+  ],
+  "language": "Qwen3.5-0.8B",
+  "cohort": {
+    "train": {
+      "pairs": 405,
+      "speakers": 59,
+      "scripts": 7,
+      "clips": 647,
+      "expressive_pairs": 226,
+      "replies": 34
+    },
+    "val": {
+      "pairs": 30,
+      "speakers": 13,
+      "scripts": 2,
+      "clips": 50,
+      "expressive_pairs": 11,
+      "replies": 9
+    },
+    "test": {
+      "pairs": 71,
+      "speakers": 18,
+      "scripts": 3,
+      "clips": 110,
+      "expressive_pairs": 44,
+      "replies": 15
+    }
+  },
+  "timing": {
+    "tick_samples": 1280,
+    "rate": 16000,
+    "slot_ticks": 4,
+    "termination": "flush_one_partial_slot_complete_ticks_only",
+    "native": [
+      248070,
+      248076,
+      248071
+    ],
+    "transcript": "fixed_reference_current_turn_and_history",
+    "clock": "append_same_four_statistics_as_reply_inputs",
+    "head": "relative_with_zero_previous_turns",
+    "speaker_history": false
+  },
+  "acoustic": {
+    "prefix": "through_current_80ms_tick_cumulative_separate_mean_and_population_std_over_anchor_ticks_and_acoustic_frames_then_mean_of_centered_cue_logits_within_complete_or_flushed_slot",
+    "cue": "three_temperature_scaled_heads_mean_logits_subtract_per_slot_mean_across_eight_channels",
+    "acoustic_supervision": "previously_fit_on_listener_distributions_no_delivery_labels_offline_or_runtime_for_slot_construction",
+    "exposure": "train_speakers_used_to_train_listener_dev_speakers_used_for_calibration_held_actors_excluded_from_both_all_panels_reused",
+    "naming": "continuous_embeddings_no_text_emotion_tag_or_categorical_target_in_prompts",
+    "raw": "existing_10M_tick_plus_mean_of_four_corresponding_adapted_frames_then_average_within_slot",
+    "widths": {
+      "compact": 8,
+      "anchor": 8,
+      "converted": 8,
+      "raw": 1088,
+      "random": 8,
+      "timing": 8
+    },
+    "origin": {
+      "compact": "adapted_fused",
+      "anchor": "guided_medium232",
+      "converted": "converted_fused",
+      "raw": "adapted_fused",
+      "random": "compact",
+      "timing": "compact"
+    }
+  },
+  "training": [
+    "compact",
+    "anchor",
+    "converted",
+    "raw",
+    "random",
+    "timing"
+  ],
+  "primary": "compact",
+  "training_source": "unchanged_four_epoch_reply_lora_plan_small_seed_25104",
+  "controls": {
+    "random": "exchange_target_pair_each_epoch_with_registered_p0p5",
+    "timing": "all_8_cue_columns_zero_keep_clock",
+    "constant": "fitted_mean_input_including_clock_preserve_number_of_slots",
+    "disabled": "same_trained_projector_without_adapters",
+    "text": "all_trained_adapters_without_slots",
+    "small": "original_10M_320_native_LoRA_locked_predictions"
+  },
+  "evaluation": {
+    "pairs": 71,
+    "reused_clips": 110,
+    "scenarios": 3,
+    "actors": 18,
+    "uncertainty": "paired_actor_bootstrap_all_71_same_actor_same_script_pairs_10000_draws_seed_2684_unadjusted",
+    "baseline": "paired_in_reply_lora_small_test",
+    "primary": "both_correct_by_log_probability",
+    "secondary": [
+      "both_closer_chrF",
+      "signed_assignment",
+      "identical_generation",
+      "truncated",
+      "per_scenario",
+      "expressive_only"
+    ],
+    "conditions": {
+      "targets": [
+        "small",
+        "random",
+        "timing"
+      ],
+      "both_delta": 0.05,
+      "free_delta": 0.05,
+      "positive_both_and_free_lower_bounds": true,
+      "improved_scenarios_minimum": 2
+    },
+    "bigger_claim_requires_previous_and_same_conditions_versus": [
+      "anchor",
+      "converted"
+    ],
+    "no_default": true,
+    "unsupported_claims": [
+      "human_preference",
+      "free_helpfulness",
+      "live_ASR",
+      "new_speakers_since_previous_studies"
+    ],
+    "improvement_unit": "strict_both_correct_score_complete_matched_pair_not_individual_turn_rate"
+  },
+  "privacy": {
+    "device": "T4_auto",
+    "input": "numeric_public_acted_clip_features_and_original_anonymized_public_reply_tokens",
+    "forbidden": [
+      "test_delivery_identifiers",
+      "test_pairs",
+      "test_correct_response",
+      "human_votes",
+      "raw_audio",
+      "private_inputs",
+      "encoder_parameters"
+    ],
+    "training": "no_held_optimization_HF_weight_pin",
+    "output": "local_only_adapter_traces_and_numeric_outcomes_no_binary_redistribution"
+  },
+  "runtime": {
+    "offload": "colab-pool run --account auto --gpu T4",
+    "timeout": 10050,
+    "source": "public_numeric_recordings_only_local_feature_extraction_one_thread",
+    "live": "TurnEncoder_group_once_per_complete_tick_identical_clock_and_empty_history_per_turn",
+    "parity": "validate_native_timed_slot_counts_clocks_and_raw_anchor_within_0.0004_vs_prior_inputs_use_same_trial_vectors_and_singleton_fitting_heads",
+    "extra": [
+      "teacher_forced_cannot_stand_in_for_generation",
+      "text_without_native_pads_check",
+      "timing_receives_four_statistics_including_quality",
+      "controlled_fresh_seed_mismatch_and_control_fits",
+      "freeze_before_local_key_access"
+    ]
+  },
+  "references": [
+    "https://arxiv.org/abs/2312.15185",
+    "https://aclanthology.org/2026.acl-long.1708/",
+    "https://aclanthology.org/2026.eacl-long.274/"
+  ],
+  "pins": {
+    "chunk_teacher_plan.json": "439b040d48b5950c8061fda007be01eac309bda29f112dacc504a460d1a64fd3",
+    "fused_listener_plan.json": "bc78eb1bd0c7470974ebd4167abb1d3634cf2a64e7735bb9e7bdc0b175bef13b",
+    "reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "reply_inputs.json": "36713dfc129695d9aeadee49f7260d3124debf79b4b7b278bcfd3773318560ce",
+    "reply_lora_plan.json": "aa0c499cbd7e564005ba489843244b6a421eedcd106ffc3a42f060d02ec21dc9",
+    "decoder_scale_plan.json": "79d50818bf3dd147517cca4307dd6a98a0a679a7162c0947a64717d7f9ff4381",
+    "reply_lora_small_predictions.json": "162210c98e2778de99d00ab833de8eb3bd8bc8bee9382a4e3268ce60381d1039",
+    "listener_reference_dev.json": "360eb0d01aa2441f482cfa603c56a9bbacebd4fe8e3ad27fbab009953dcf09d7"
+  }
+}
