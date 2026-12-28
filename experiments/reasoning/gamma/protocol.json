@@ -1,0 +1,141 @@
+{
+  "study": "P27_GaMMA_backchannel_or_floor_bid",
+  "registered_utc": "2026-12-28T20:41:10Z",
+  "phase": "training_annotation_support_only",
+  "paper": "https://aclanthology.org/2025.sigdial-1.19.pdf",
+  "basis": [
+    "Table 1",
+    "Figure 1",
+    "Appendix A3"
+  ],
+  "dataset": {
+    "name": "Multi-Layered Annotations for Polyadic conversation: Interactional labels from the GaMMA corpus",
+    "creator": "Mark Dourado",
+    "annotator": "Frej Spangsberg Lorenzen",
+    "version": "1.0.0",
+    "doi": "10.5281/zenodo.18345979",
+    "record": "https://zenodo.org/api/records/18345979",
+    "record_bytes": 6288,
+    "record_sha256": "b59c8aa8458a500f05bb76b271141363c10da51d8d0a23ec71b9428a23df767d",
+    "readme": "https://zenodo.org/api/records/18345979/files/README.md/content",
+    "readme_bytes": 5366,
+    "readme_md5": "0ef29e76674d3504b374ee6fed84e734",
+    "readme_sha256": "4deaf8aa332c4786ef7be5ca6f8ecabb535de37d61e03f424217098e0b2a9817",
+    "access": "open",
+    "structured_license": null,
+    "readme_section": "Human subjects data",
+    "terms": "academic_and_non_commercial_reuse",
+    "scope": "private_noncommercial_research_aggregate_counts_only"
+  },
+  "associated_corpus": {
+    "version": "1.0.0",
+    "doi": "10.5281/zenodo.18343509",
+    "record": "https://zenodo.org/api/records/18343509",
+    "record_bytes": 8687,
+    "record_sha256": "0ea0adcb1eb8d6b7cd7f139f8ee9dbc566ac3ef2d11b41a59bbc25a7b68f21d6",
+    "readme_bytes": 5240,
+    "readme_md5": "d3f3355cd96b417c3526d348728d8956",
+    "readme_sha256": "b9158b2ea006b25c4d9e7b1d81d589d8d83a73661cac772d55a0706387c42181",
+    "access": "open",
+    "license": "cc-by-4.0",
+    "scope": "metadata_only"
+  },
+  "preparation": {
+    "anonymous_gets": 4,
+    "bytes": 25581,
+    "max_bytes": 2097152
+  },
+  "archive": {
+    "url": "https://zenodo.org/api/records/18345979/files/Aligned%20Annotations.zip/content",
+    "bytes": 588614,
+    "md5": "377395e56f5ebbdb93dfe5592b43bd72",
+    "max_bytes": 1048576,
+    "max_inflated_bytes": 33554432,
+    "max_attempts": 1,
+    "storage": "memory_only"
+  },
+  "train": {
+    "groups": [
+      "Grp01",
+      "Grp02",
+      "Grp03"
+    ],
+    "conditions": [
+      "Quiet",
+      "55",
+      "65",
+      "iLombard"
+    ],
+    "allow": "one_separable_aligned_csv_per_training_group_condition",
+    "forbid": [
+      "other_members",
+      "summary_csv",
+      "audio",
+      "raw_annotations",
+      "models",
+      "asr",
+      "training",
+      "unreleased_labels",
+      "retry"
+    ],
+    "on_missing_explicit_fta": "stop_before_row_parsing",
+    "missing_label": "unknown"
+  },
+  "paper_train_totals": {
+    "tcu": 6836,
+    "feedback": 2697
+  },
+  "support": {
+    "keep": "explicit_backchannel",
+    "yield": [
+      "FTA_0_failed",
+      "FTA_1_successful"
+    ],
+    "activity": "one_distinct_ongoing_other_nonfeedback_tcu_at_onset",
+    "exclude_if_marked": [
+      "repair",
+      "parallel"
+    ],
+    "structural_ceiling": [
+      "same_conversation",
+      "same_speaker",
+      "same_active_holder",
+      "same_80ms_duration_bin",
+      "minimum_class_count_without_reuse"
+    ],
+    "lexical_ceiling": "further_match_casefolded_whitespace_normalized_transcript_if_explicit",
+    "limitations": [
+      "no_inferred_bids",
+      "no_timing_based_labels",
+      "no_unverified_lexical_claim",
+      "no_estimate_of_live_trigger_recall",
+      "no_confirmatory_use_of_training_groups"
+    ]
+  },
+  "limits": {
+    "start_utc": "2026-12-28T20:46:00Z",
+    "stop_before_utc": "2026-12-28T20:49:00Z",
+    "seconds": 60,
+    "peak_mib_exclusive": 128,
+    "launch_free_inactive_gib": 8.5,
+    "live_free_inactive_gib": 7,
+    "stable_seconds": 10,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "threads": 1,
+    "subprocesses": 0
+  },
+  "sha256": {
+    "scripts/reasoning_gamma.py": "ca45a37481873c10c9a9b43667e7032cd55aeef4d8e7f0dc6f53ce69dc823642",
+    "tests/test_reasoning_gamma.py": "ed8a6154fbc22a0f18ce65d5ff323d5cf880b06c3032e1c329d6b3eb994b75f7",
+    "scripts/reasoning_multicat_stage.py": "db04b5f1fd4fcd6e69a4f3121eb22902f21ed318f4bbc4e07d467ab708430452",
+    "scripts/reasoning_multicat.py": "f4ab947abfbbaeb06fe22bde33b7fbe17773add906d6b774719d06809c2ec041",
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf"
+  }
+}
