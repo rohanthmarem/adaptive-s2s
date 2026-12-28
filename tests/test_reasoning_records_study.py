@@ -69,6 +69,40 @@ class Construction(unittest.TestCase):
         with self.assertRaisesRegex(wire.Rejected, "public_columns"):
             wire.public_index([leaked, *rest], PLAN["splits"]["dev"])
 
+    def test_first_action_and_condition_balanced_in_each_family(self):
+        for split in ("risk", "calibration"):
+            rows, keys, _ = data.fixtures(split, PLAN, key=True)
+            lex = data.dictionary(split)
+            by_id = {r["id"]: r for r in rows}
+            seen = Counter()
+            for key in keys:
+                row = by_id[key["id"]]
+                if key["kind"] != "inverse" or row["cue"] != 1:
+                    continue
+                history = row["history"]
+                def first(role):
+                    return min((history.index(k), v) for k, v in lex[role].items() if k in history)[1]
+
+                seen[key["family"], key["variant"], first(1), first(2)] += 1
+            cells = product(PLAN["families"], (0, 1), (-1, 1), wire.SLOTS[:2])
+            self.assertEqual(seen, {key: PLAN["splits"][split]["inverse"] // 8 for key in cells})
+
+    def test_partial_decoy_differs_and_active_position_varies(self):
+        for split, graphs in self.graphs.items():
+            positions = Counter()
+            for row in self.public[split]:
+                label = self.labels[split][row["id"]]
+                if label["kind"] != "partial" or row["cue"] != -1:
+                    continue
+                spans = graphs[row["id"]]["spans"]
+                moves = data.dictionary(split)[2]
+                choices = {moves[row["history"][a:b]] for a, b, role, *_ in spans if role == 2}
+                self.assertEqual(choices, {"answer", "offer"})
+                for part in spans:
+                    if part[7] == 1:
+                        positions[part[6]] += 1
+            self.assertEqual(positions, dict.fromkeys((0, 1), PLAN["splits"][split]["partial"] // 2))
+
     def test_graph_maps_only_low_anchors(self):
         for split, graphs in self.graphs.items():
             low = {row["id"] for row in self.public[split] if row["cue"] == -1}
@@ -272,6 +306,22 @@ class Score(unittest.TestCase):
         self.assertEqual(report["memory"]["records"]["risk"], 0)
         self.assertEqual(report["arms"]["reversed"]["solved"]["inverse"], 0)
 
+    def test_gate_requires_calibration_and_paired_latency(self):
+        report = self.grade()
+        metrics = dict(selection={"records": dict(passed=True, explicit_ok=True)},
+                       fit={"parameters": {"records": PLAN["records"]["max_parameters"]}},
+                       cached={"records": {"p95": PLAN["runtime"]["cached_absolute_p95_max_ms"]}},
+                       delta_ms={"links": {"p95": PLAN["runtime"]["cached_delta_p95_max_ms"]}},
+                       audit={"records": dict(counterfactual_edit_correct=.75, irrelevant_edit_correct=.75)})
+        self.assertTrue(score.combined(report, metrics, PLAN)["mechanism_supported"])
+        metrics["audit"]["records"]["irrelevant_edit_correct"] = .74
+        self.assertFalse(score.combined(report, metrics, PLAN)["mechanism_supported"])
+        metrics["delta_ms"]["links"]["p95"] += .001
+        self.assertFalse(score.combined(report, metrics, PLAN)["passed"])
+        metrics["delta_ms"]["links"]["p95"] = .1
+        metrics["selection"]["records"]["explicit_ok"] = False
+        self.assertFalse(score.combined(report, metrics, PLAN)["passed"])
+
     def test_raw_gate_cannot_be_hidden_by_selected_outputs(self):
         changed = [r | {"action": "abstain", "route": "abstain"} if r["arm"] == "records_slot" else r
                    for r in self.rows]
@@ -358,6 +408,22 @@ class Custody(unittest.TestCase):
     def test_source_drift_is_not_a_successful_slot(self):
         with self.assertRaisesRegex(wire.Rejected, "guard_receipt"):
             guard.guarded({"ok": False}, "toy")
+
+    def test_checkpoint_metrics_precede_development(self):
+        metrics = dict(fit={"steps": 640}, prefill={"train": {}, "dev": {}}, audit={},
+                       calibration={"gate": {"value": 1}}, selection={"records": {"cut": None}})
+        weights = dict(calibration=dict(temperatures={"gate": 1}, cuts={"records": None}))
+        snapshot = dict(weights=weights, metrics=metrics | {"prefill": {"train": {}}})
+        job.checkpoint_match(snapshot, metrics)
+        with self.assertRaisesRegex(wire.Rejected, "checkpoint_metrics"):
+            job.checkpoint_match(snapshot | {"metrics": metrics}, metrics)
+        weights["calibration"]["cuts"]["records"] = .8
+        with self.assertRaisesRegex(wire.Rejected, "checkpoint_cuts"):
+            job.checkpoint_match(snapshot, metrics)
+
+    def test_invalid_freeze_never_reaches_worker(self):
+        with self.assertRaisesRegex(wire.Rejected, "freeze"):
+            guard.check_freeze({}, "9" * 40, "malformed")
 
     def test_missing_or_conflicting_labels_cannot_cross_wire(self):
         for supervision in ({"train": [], "risk": [], "calibration": [], "audit": [], "dev": []},

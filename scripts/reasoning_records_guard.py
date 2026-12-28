@@ -3,6 +3,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -73,6 +74,21 @@ def registered(pin, *, red=False):
     return spec, plan, hashes
 
 
+def check_freeze(spec, pin, freeze):
+    check(re.fullmatch("[a-f0-9]{40}", freeze), "freeze")
+    expected = spec["source_git_blobs"] | {str((REGISTRY / "checks.json").relative_to(ROOT)): pin}
+    command = ["git", "ls-tree", freeze, "--", *expected]
+    tree = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
+                          check=True, timeout=5, text=True).stdout
+    files = {}
+    for line in tree.splitlines():
+        header, name = line.split("\t")
+        mode, kind, digest = header.split()
+        check(mode in ("100644", "100755") and kind == "blob", "committed_file")
+        files[name] = digest
+    check(files == expected, "freeze_files")
+
+
 def guarded(log, stage):
     check(log["ok"] is True and log["stage"] == stage and log["max_pressure"] == 1
           and log["growth_mib"] == log["new_swapouts"] == 0 and log["peak_mib"] <= CAPS[stage]
@@ -94,8 +110,9 @@ def suite(red, count):
     tests = unittest.defaultTestLoader.loadTestsFromName(name)
     result = unittest.TextTestRunner(stream=io.StringIO()).run(tests)
     check(not {"numpy", "torch", "transformers", "mlx"}.intersection(sys.modules), "unexpected_import")
-    check(result.testsRun == count and not result.skipped and not result.expectedFailures
-          and not result.unexpectedSuccesses, "test_count")
+    if red or result.wasSuccessful():
+        check(result.testsRun == count and not result.skipped and not result.expectedFailures
+              and not result.unexpectedSuccesses, "test_count")
     if red:
         check(not result.errors and len(result.failures) == 1 and result.failures[0][0].id() == RED, "red_result")
         last = result.failures[0][1].strip().splitlines()[-1]
@@ -109,8 +126,9 @@ def suite(red, count):
         record = dict(case=case.id(), type=kind if re.fullmatch(r"[\w.]+", kind) else "unknown")
         if kind.endswith("Rejected") and re.fullmatch("[a-z_]{1,48}", reason):
             record["reason"] = reason
+        record["locations"] = re.findall(r'/(test_reasoning_records_study|reasoning_records_\w+)\.py", line (\d+)', detail)
         failures.append(record)
-    return {"failed": failures}
+    return {"failed": failures, "ran": result.testsRun, "registered": count}
 
 
 def worker(args):
@@ -182,6 +200,7 @@ def execute(args):
     start, end = window(limits)
     check(start <= time.time() < end - 18, "slot")
     if not red:
+        check_freeze(spec, args.pin, args.freeze)
         for previous in STAGES[:STAGES.index(args.stage)]:
             receipt(previous, args.pin, args.freeze)
     path = REGISTRY / ("red_continuation.json" if red else args.stage + ".json")
