@@ -1,0 +1,223 @@
+{
+  "schema": "policy_reply_lora_v1",
+  "scope": "secondary_single_returning_masked_agent_9B_free_response_audit",
+  "registered_before": "reviewer_access_to_new_LoRA_outputs_or_scores",
+  "study": "large",
+  "predecessor": "experiments/policy/reply_scale/protocol.json",
+  "bindings": {
+    "experiments/encoder_v6/reply_lora_interrupted.json": "4c96632a76f7004cc6860b0320e222914f040a58",
+    "experiments/encoder_v6/reply_lora_plan.json": "4959b90bdd5fddc334cd98f81812a13a6cf57a58",
+    "experiments/encoder_v6/reply_lora_runtime.json": "a808eb225856e03952da0e64ecec0a39e19ff175",
+    "experiments/encoder_v6/reply_lora_wiring.json": "43a5909b3938d9de9163642bb8733e48c5a8e704",
+    "experiments/policy/reply_scale/affect.json": "6c2b4c2b8660cf367087568be3ee87067f10ba2b",
+    "experiments/policy/reply_scale/content.json": "1b773baac1acbfed3135340d97b4a75b25d2ea05",
+    "experiments/policy/reply_scale/inventory.json": "cae3519bc3a589c89b941809442513f5a5c47ae5",
+    "experiments/policy/reply_scale/protocol.json": "c91fc6c55f895f595395ed8bc86306f4d431c58c",
+    "experiments/policy/reply_scale/score.json": "a30b5884ef8b51aad4b9e078a0e8a8eab7f4baa3",
+    "scripts/policy_reply_scale.py": "2ba7bad2c496486a25beeb686a731079859cf946",
+    "scripts/policy_reply_scale_export.py": "834a18f31c178a8667dc1282a3b30d7bfdc237e6",
+    "scripts/policy_reply_scale_metrics.py": "ab6af2a30f8f89fd60ad57a07293252913d10f43",
+    "scripts/run_v6_reply_lora.py": "a073b7043905bac35a16e25dae5d749e85129a46",
+    "scripts/v6_decoder_scale.py": "b768283f93eb9076fee2e473f55e583278824516",
+    "scripts/v6_prosem_audio.py": "6e370c82cb5a79c58cde35ceba4f9ee354eb6eb8",
+    "scripts/v6_reply_corpus.py": "a86ee0465d5f7b0af064ce5d49186393cac18f3f",
+    "scripts/v6_reply_lora_gpu.py": "02d16ec32c6cc7c9c099571a2d7f5d8bf2ba5bb7",
+    "scripts/v6_reply_lora_report.py": "c60ef859c3ae14480b3d65e96639fc1cd8732c92",
+    "scripts/v6_reply_reduction.py": "3c456a3caa5c7c627124baee015a0cffa410fdc9",
+    "scripts/v6_reply_report.py": "4a637cf92d5774edc9412152d2c0ff92a57413de",
+    "scripts/v6_translate_report.py": "04a625d03e855ab68f1bd98d8d8e197e42915927"
+  },
+  "studies": {
+    "predictions": {
+      "commit": "d2b92ede087555b4bd15679714b986167e0f61d6",
+      "path": "experiments/encoder_v6/reply_lora_large_predictions.json"
+    },
+    "test": {
+      "commit": "1d77b57cb2c880a41eb61709eb4858c9e3ec37c7",
+      "path": "experiments/encoder_v6/reply_lora_large_test.json"
+    }
+  },
+  "release": {
+    "input": "out/encoder_v6/replies/semantic_lora.json",
+    "arms": [
+      "paired",
+      "shuffled",
+      "timing",
+      "text",
+      "constant",
+      "disabled",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing"
+    ],
+    "frozen": [
+      "frozen_paired",
+      "frozen_shuffled",
+      "frozen_timing",
+      "frozen_text"
+    ],
+    "keys": [
+      "schema",
+      "branch",
+      "locks",
+      "replies"
+    ],
+    "arm_fields": [
+      "texts",
+      "limited"
+    ],
+    "text_invariant": [
+      "text",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing",
+      "frozen_text"
+    ],
+    "requires": [
+      "parent_only_export",
+      "explicit_release_sha256",
+      "prior_export_sha256",
+      "branch",
+      "committed_prediction_and_test_blobs",
+      "original_and_scale_exports_and_ballots",
+      "full_prior_panel_and_training_collision_inventory"
+    ],
+    "forbidden": [
+      "audio",
+      "model",
+      "inference",
+      "prompts",
+      "candidate_text",
+      "reference_targets",
+      "row_text_in_git"
+    ],
+    "order": [
+      "git_protocol_and_code",
+      "parent_export_and_release",
+      "git_content",
+      "git_affect",
+      "git_failure_inventory",
+      "git_score",
+      "verify"
+    ]
+  },
+  "review": {
+    "inherit": [
+      "experiments/policy/reply/protocol.json",
+      "experiments/policy/reply_scale/protocol.json"
+    ],
+    "unit": "exact_canonical_history_script_text_and_reply_across_all_arms_and_all_prior_ballots",
+    "reuse": "exact_tuple_equality_on_digest_match_no_rerating",
+    "novel": "all_distinct_unscreened_tuples_once_across_all_arms_before_repeats",
+    "visible": [
+      "id",
+      "history",
+      "script_text",
+      "reply"
+    ],
+    "grading": "unchanged_P9_content_and_five_hypothetical_deliveries",
+    "screened": "N?_and_five_unknowns_in_all_denominators",
+    "limited": "grade_visible_text_per_tuple_suppress_pair_credit_per_limited_occurrence",
+    "inventory": "P9_taxonomy_on_all_distinct_unscreened_tuples_including_carried_before_unmasking",
+    "ordering": "schema_phase_order_and_exact_tuple_hash",
+    "repeats": 50,
+    "repeat_rule": "min_50_unique_by_distinct_phase_repeat_salt_insert_half_cycle_away_first_occurrence_authoritative",
+    "repeat_statistics": "exact_and_field_transitions_with_unknowns_no_replacement_no_adjudication"
+  },
+  "analysis": {
+    "arms": [
+      "paired",
+      "shuffled",
+      "timing",
+      "text",
+      "constant",
+      "disabled",
+      "plain_tuned_shuffle",
+      "plain_tuned_timing",
+      "frozen_paired",
+      "frozen_shuffled",
+      "frozen_timing",
+      "frozen_text"
+    ],
+    "logical_outputs": 1320,
+    "panels": {
+      "primary": 71,
+      "expressive": 44,
+      "unique": 110,
+      "neutral": 39,
+      "expressive_clips": 71
+    },
+    "actors": 18,
+    "scripts": 3,
+    "primary": "paired_vs_shuffled_mean_signed_assignment_across_all_71_pairs",
+    "key_secondary": "paired_vs_frozen_paired",
+    "contrasts": {
+      "paired": [
+        "shuffled",
+        "timing",
+        "text",
+        "constant",
+        "disabled",
+        "plain_tuned_shuffle",
+        "plain_tuned_timing",
+        "frozen_paired",
+        "frozen_shuffled",
+        "frozen_timing",
+        "frozen_text"
+      ],
+      "shuffled": [
+        "frozen_shuffled",
+        "plain_tuned_shuffle"
+      ],
+      "timing": [
+        "frozen_timing",
+        "plain_tuned_timing"
+      ],
+      "text": [
+        "frozen_text"
+      ],
+      "disabled": [
+        "frozen_text",
+        "frozen_paired"
+      ],
+      "constant": [
+        "text"
+      ],
+      "frozen_paired": [
+        "frozen_shuffled",
+        "frozen_timing",
+        "frozen_text"
+      ]
+    },
+    "pointwise_actor_bootstrap": {
+      "seed": 2684,
+      "draws": 10000
+    },
+    "leave_one_script_out": [
+      "paired_vs_shuffled",
+      "paired_vs_frozen_paired"
+    ],
+    "risk": "P9_including_cause_other_fact_flagged_question_unknown_overread_mismatch_limit_and_usable_content",
+    "agreement": "first_repeat_exact_and_field_recounts_not_interrater_reliability",
+    "reference": "candidate_both_and_free_chrF_proximity_separate_from_semantics",
+    "exposure": "prior_else_screened_else_all_novel_sum_signed_delta_keep_denominator",
+    "independent": "recompute_every_pair_and_clip_risk_and_check_each_matched_delta_and_tie",
+    "checks": [
+      "reproduce_four_frozen_arms_and_their_ballots",
+      "text_controls_same_within_context",
+      "preserve_all_registered_denominators",
+      "normalized_training_collision_and_template_sensitivities",
+      "automatic_or_limited_kept"
+    ],
+    "no_promotion": true
+  },
+  "limitations": [
+    "prior_panel_exposure_and_style_recognition_possible",
+    "novel_and_prior_cohorts_nonrandom",
+    "prior_errors_preserved",
+    "one_returning_judge_no_listener_preference",
+    "reused_acted_english_three_scripts_eighteen_actors_shared_neutral",
+    "hypothetical_fit_only",
+    "no_multiplicity_adjustment",
+    "interrupted_run_and_upstream_qualifications_preserved",
+    "no_live_or_deployment_inference"
+  ]
+}
