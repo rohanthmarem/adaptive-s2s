@@ -1,0 +1,100 @@
+{
+  "name": "bounded_history_conditioned_acoustic_evidence",
+  "stage": "P24_exploratory_only",
+  "baseline": "reply_stream_plan.json",
+  "name_prev": "small",
+  "prior": "reply_lora_small_predictions.json",
+  "weights": {
+    "source": "reply_lora_small_predictions.json",
+    "job": "ed683b6d7e754c918270d3bfc5653155",
+    "arm": "paired",
+    "width": 320
+  },
+  "protocol": "experiments/policy/reply_small/protocol.json",
+  "input": "sealed_P18_held_rows_fixed_transcripts_prepacked_10M_slots_only",
+  "width": 320,
+  "clock_features": 4,
+  "content_condition": "identical_system_history_current_words_no_delivery_or_candidate_tokens",
+  "backend": "mlx",
+  "folded": false,
+  "precision": "frozen_fp16_Qwen3.5_0.8B_logits_to_float32_no_temperature",
+  "cap_nats": 0.6931471805599453,
+  "schedule": {
+    "trials": [
+      "primary",
+      "repeat"
+    ],
+    "preflight": "validation_audio_and_text_standalone_match_and_cached_independent_greedy_probe",
+    "order": "rotate_six_arms_by_clip_index_canonical_clip_order",
+    "stop": "first_existing_stop_or_limit_all_special_and_limited_retained",
+    "limit": 40,
+    "clips": 110,
+    "main": 71,
+    "other": 44,
+    "dev": 50,
+    "dev_check": [
+      0,
+      10,
+      20,
+      30,
+      40
+    ],
+    "replay": "two_independent_processes_all_tokens_and_every_step_decision_must_match",
+    "time": "unbatched_from_caches_initialization_and_projection_through_synchronized_first_token_and_last_including_telemetry_excludes_loading_earlier_packing_asr_tts_and_tokenization"
+  },
+  "arms": {
+    "text": [
+      "T"
+    ],
+    "audio": [
+      "A"
+    ],
+    "audio_text": [
+      "T",
+      "A"
+    ],
+    "residual": [
+      "T",
+      "A",
+      "C"
+    ],
+    "shuffled": [
+      "T",
+      "S",
+      "C"
+    ],
+    "timing": [
+      "T",
+      "C"
+    ]
+  },
+  "modes": {
+    "T": "text_only",
+    "A": "unmodified",
+    "C": "retain_duration_energy_quality_elapsed_clock_replace_320D_valid_content_by_training_center",
+    "S": "within_same_actor_script_connected_component_sha256_p24_colon_decimal_index_cyclic_next_midpoint_resample_320D_only"
+  },
+  "formula": "t=argmax(T);d=positive-negative;score=(T-T[t])+clip(d-d[t],-ln2,+ln2);positive=second;negative=third_or_T;one_branch_uses_its_raw_argmax",
+  "synchronization": "independent_cache_per_branch_per_case_all_receive_same_emitted_token_each_step_including_when_their_own_argmax_would_stop",
+  "bound": "T[t]-T[selected]<=ln2+2e-6_every_step_on_actual_generated_prefix_including_stop_tokens",
+  "gate": "no_deployment_new_human_support_required",
+  "assessment": "score_after_release_only_on_masked_protocol_never_select_by_held_results",
+  "evidence": [
+    "six_free_replies_per_clip",
+    "change_count_vs_same_prefix_text_argmax",
+    "max_text_gap",
+    "token_count_p50_p95_first_and_total",
+    "same_text_spread",
+    "pair_instability",
+    "overlap_exact_P18_control_assessment_on_separate_review"
+  ],
+  "restrictions": [
+    "three_acted_script_contexts",
+    "reused_test",
+    "not_human_utility",
+    "conditional_text_token_floor_not_grounding",
+    "replacing_latents_is_off_distribution",
+    "shuffle_resampling_not_random_null",
+    "unadjusted_exploratory"
+  ]
+}
