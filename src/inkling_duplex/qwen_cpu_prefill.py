@@ -73,9 +73,12 @@ def _approved(receipt, signature):
         or approval["probe"]["width"] != 64 or not approval["probe"]["exact"]
         or approval["probe"]["sha256"] != approval["objects"]["link"]
         or approval["isa"]["fmopa"] < 4
+        or approval.get("dispatch_operator") not in ("aten.linear.default", "aten.mm.default")
     ):
         raise ValueError("Missing native preflight or parity evidence")
-    return _Kernel(approval["library"], approval["objects"]["link"])
+    kernel = _Kernel(approval["library"], approval["objects"]["link"])
+    kernel.operator = approval["dispatch_operator"]
+    return kernel
 
 
 def _projections(model):
@@ -131,24 +134,57 @@ class _Prefill(TorchDispatchMode):
         self.weights = weights
         self.rows = rows
         self.used = set()
+        self.transpose = None
+        self.operator = getattr(kernel, "operator", None)
+
+    def _owned(self, w):
+        return (
+            type(w) in (torch.Tensor, torch.nn.Parameter) and w.ndim == 2
+            and w.layout == torch.strided and w.device.type == "cpu" and w.dtype == torch.float16
+            and not w.requires_grad and not w.is_neg() and not w.is_conj()
+            and w.stride() == (w.size(1), 1) and (w.size(1), w.size(0)) in SHAPES
+            and self.weights.get(w.data_ptr()) is w and w.data_ptr() not in self.used
+        )
+
+    def _project(self, x, wt):
+        answer = self.kernel.project(x, wt)
+        if answer is not None:
+            self.used.add(wt.data_ptr())
+        return answer
 
     def __torch_dispatch__(self, func, types, args=(), kwargs=None):
-        if func is torch.ops.aten.mm.default and len(args) == 2 and not kwargs:
+        if kwargs or not 2 <= self.rows <= 224 or torch.is_grad_enabled():
+            return func(*args, **(kwargs or {}))
+        if (
+            func is torch.ops.aten.linear.default and self.operator in (None, "aten.linear.default")
+            and (len(args) == 2 or len(args) == 3 and args[2] is None)
+        ):
+            x, w = args[:2]
+            if (
+                _plain(x) and self._owned(w) and x.shape == (1, self.rows, w.size(1))
+                and x.stride() == (self.rows * w.size(1), w.size(1), 1)
+            ):
+                answer = self._project(x.view(self.rows, w.size(1)), w.t())
+                if answer is not None:
+                    return answer.view(1, self.rows, w.size(0))
+        elif func is torch.ops.aten.t.default and self.operator in (None, "aten.mm.default"):
+            result = func(*args)
+            self.transpose = (result, args[0]) if self._owned(args[0]) else None
+            return result
+        elif func is torch.ops.aten.mm.default and len(args) == 2 and self.transpose is not None:
+            view, w = self.transpose
+            self.transpose = None
             x, wt = args
             if (
-                _plain(x) and _plain(wt) and x.ndim == wt.ndim == 2
-                and x.size(0) == self.rows and 2 <= self.rows <= 224
-                and x.is_contiguous() and x.size(1) == wt.size(0)
-                and wt.stride() == (1, x.size(1)) and tuple(wt.shape) in SHAPES
-                and wt.data_ptr() in self.weights and wt.data_ptr() not in self.used
+                wt is view and _plain(wt) and _plain(x) and self._owned(w)
+                and wt.data_ptr() == w.data_ptr() and wt.shape == w.shape[::-1]
+                and wt.stride() == (1, w.size(1)) and x.shape == (self.rows, w.size(1))
+                and x.stride() == (w.size(1), 1)
             ):
-                w = self.weights[wt.data_ptr()]
-                if w.data_ptr() == wt.data_ptr() and w.shape == wt.shape[::-1]:
-                    answer = self.kernel.project(x, wt)
-                    if answer is not None:
-                        self.used.add(wt.data_ptr())
-                        return answer
-        return func(*args, **(kwargs or {}))
+                answer = self._project(x, wt)
+                if answer is not None:
+                    return answer
+        return func(*args)
 
 
 class _Decoder:

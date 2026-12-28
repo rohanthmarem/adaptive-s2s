@@ -1,0 +1,585 @@
+{
+  "id": "D16b_dispatch_checks",
+  "phase": "checks",
+  "command": "exec env PYTHONPATH=scripts /usr/bin/nice -n 19 .venv/bin/python -B -S -u -m decode_prefill_dispatch checks <protocol_sha256> </dev/null",
+  "parent": "cbac280568fcca6c522112e8a2dc10d1498929b3",
+  "worker": "scripts/decode_prefill_dispatch/worker.py",
+  "probe_worker": "scripts/decode_prefill_dispatch/probe.py",
+  "journal_dir": "out/decode/qwen_conv/d16b/checks",
+  "init_output": "experiments/decode/qwen_conv/d16b/checks/attempt.json",
+  "aggregate": "experiments/decode/qwen_conv/d16b/checks/result.json",
+  "invocations": 1,
+  "retries": 0,
+  "explicit_host_clear": true,
+  "colab_pool": "/Users/rohanth/.local/bin/colab-pool",
+  "status_sha256": "0c81cdcce45ac137f74a87eb8e4c94e2a9e7722e770b6ca3ade4332c3b3d779e",
+  "status": "colab-pool status --json",
+  "remote_allocation": false,
+  "machine": {
+    "arch": "arm64",
+    "host": "Apple M5",
+    "device": "cpu",
+    "intraop": 1,
+    "interop": 1,
+    "max_sampled_process_to_thread_cpu": 1.02,
+    "slack_per_sweep_per_arm_ns": 1000000
+  },
+  "torch_git": "3136e671b6655d0fc6b0ac390914ce030fdb473c",
+  "transformers_source": ".venv/lib/python3.12/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py",
+  "packages": {
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "kernels": "0.19.3",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3",
+    "huggingface_hub": "2.8.0",
+    "numpy": "2.5.5",
+    "jinja2": "3.1.6"
+  },
+  "failed_partials": "retain_journal_no_retry",
+  "network_except_status": false,
+  "deployment": false,
+  "default_edits": false,
+  "prior_edits": false,
+  "held_data": false,
+  "pcm": false,
+  "user_recordings": false,
+  "guard": {
+    "combined_mib": 960,
+    "free_inactive_gib": [
+      9,
+      7
+    ],
+    "file_backed_gib": [
+      4,
+      0
+    ],
+    "free_swap_mib": 800,
+    "stable_s": 10,
+    "pressure": 1,
+    "thermal_state": 0,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "priority": 19,
+    "hard_stop_margin_s": 3,
+    "poll_ms": 40,
+    "preflight_poll_ms": 100,
+    "child_peak_and_group": true,
+    "ps_reserve_mib": 32,
+    "ps_fallback_restricted_to": [
+      "status",
+      "ps",
+      "sme",
+      "compile",
+      "link",
+      "disassembly",
+      "ps_final"
+    ],
+    "active_local_heavy_cutoff_pct": 15,
+    "require_idle_verified_controllers_pct": 0,
+    "allow_fully_retired_chain": true,
+    "post_worker_phase": "active",
+    "strict_stable_swap": true
+  },
+  "synthetic_only": true,
+  "arm_source": "src/inkling_duplex/qwen_cpu_prefill.py",
+  "library": "out/decode/qwen_conv/d16/native/libd16.dylib",
+  "disassemble": [
+    "/usr/bin/otool",
+    "-tvVj",
+    "-p",
+    "_d16_vector_bytes",
+    "out/decode/qwen_conv/d16/native/libd16.dylib"
+  ],
+  "isa_contract": {
+    "expected_arch": "arm64",
+    "compiler_streaming": "apple-m4",
+    "compiler_panels": "apple-m1",
+    "prior_k1_exit": -4,
+    "owned_binary_only": true,
+    "static_checks": [
+      "MachO_image_matches_disassembly",
+      "rdsvl",
+      "all_four_F32_tiles",
+      "streaming_and_ZA_balanced",
+      "reject_unexpected_calls_and_non_streaming_vectors"
+    ],
+    "dynamic_probe": "isolated_child_without_site_packages",
+    "features": [
+      "hw.optional.arm.FEAT_SME",
+      "hw.optional.arm.FEAT_SME2"
+    ],
+    "streaming_bytes": 64,
+    "rows": 17,
+    "depth": 1024,
+    "columns": 512,
+    "exact_cells": 8704,
+    "boundary_canaries": true,
+    "reject_undersized_workspace": true,
+    "stop_at_first_fault": true
+  },
+  "micro": {
+    "shapes": [
+      [
+        1024,
+        512,
+        12
+      ],
+      [
+        1024,
+        2048,
+        18
+      ],
+      [
+        1024,
+        3584,
+        48
+      ],
+      [
+        1024,
+        4096,
+        6
+      ],
+      [
+        1024,
+        6144,
+        18
+      ],
+      [
+        2048,
+        1024,
+        24
+      ],
+      [
+        3584,
+        1024,
+        24
+      ]
+    ],
+    "columns": [
+      "K",
+      "N",
+      "multiplicity_per_prefill"
+    ],
+    "rows": [
+      111,
+      118
+    ],
+    "repeats": 3,
+    "paired_reversed_passes": 2,
+    "first_order": "stock_first_on_even_shape_index_plus_repeat",
+    "second_order": "reverse_shapes_lengths_and_pairs",
+    "premeasure": "per_pair_geometry_untimed_exact_check",
+    "clocks_ns": [
+      "wall",
+      "process_cpu",
+      "calling_thread_cpu"
+    ],
+    "estimate": "sum_of_per_shape_medians_times_multiplicity_plus_one_candidate_kernel_setup_per_prompt",
+    "counts_packing": true,
+    "warm_synthetic_only": true,
+    "max_wall_ratio": 0.7,
+    "max_process_cpu_ratio": 0.7,
+    "require_all_lengths_and_passes": true
+  },
+  "arithmetic": {
+    "storage": "fp16",
+    "inputs": "finite_exact_widen_to_fp32",
+    "stock_observation": [
+      "inference_f_linear_Tensor_and_frozen_Parameter_before_any_unit_or_parity_test",
+      "plain_uninstrumented_bits_must_equal_traced_stock",
+      "CPU_dispatch_key",
+      "actual_shapes_and_strides",
+      "reduction_witness"
+    ],
+    "stock_source_inference": "ATen_gemm_transa_compute_dot_for_contiguous_X_and_transposed_W",
+    "direct_cpp_symbol_trace": false,
+    "streams": 32,
+    "accumulation": "ascending_k_mod_32_f32_nonwidening_FMOPA",
+    "lane_tree_offsets": [
+      16,
+      8,
+      4
+    ],
+    "horizontal": "(0+1)+(2+3)",
+    "tail": "plus_positive_zero",
+    "conversion": "round_to_fp16",
+    "counterexamples": [
+      "16_lanes",
+      "64_lanes",
+      "02_13_horizontal"
+    ],
+    "equal": "raw_fp16_bits_including_signed_zero",
+    "approximation": false
+  },
+  "analytic_budget": {
+    "unit": "MAC",
+    "prompt_positions": [
+      111,
+      118
+    ],
+    "target_dense_calls": 150,
+    "target_dense_per_position": 497025024,
+    "target_dense_range": [
+      55169777664,
+      58648952832
+    ],
+    "omitted_small_gates_per_position": 589824,
+    "last_position_head": "1*248320*1024",
+    "head_mac": 254279680,
+    "depthwise": "18*6144*4*(positions+3)",
+    "chunk_length": 64,
+    "chunk_count": 2,
+    "linear_recurrent": "18*16*2*(2*64*64*128+2*64*63/2*128+3*64*128*128+64*64*128)",
+    "linear_recurrent_mac_estimate": 3015180288,
+    "excludes": [
+      "normalization",
+      "pointwise",
+      "adapter",
+      "padding_bandwidth",
+      "dispatch",
+      "attention_logits_other_than_chunk_scan"
+    ],
+    "prefix_reuse": false,
+    "persistent_packing": false
+  },
+  "source_urls": [
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L229-L291",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L301-L422",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L556-L670",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/cache_utils.py#L1314-L1341",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/Linear.cpp#L81-L131",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/LinearAlgebra.cpp#L1322-L1423",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/CPUBlas.cpp#L385-L443",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/cpu/BlasKernel.cpp#L354-L388",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/cpu/ReducedPrecisionFloatGemvFastPathKernel.cpp#L21-L24",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/cpu/ReducedPrecisionFloatGemvFastPathKernel.cpp#L127-L136",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/cpu/ReducedPrecisionFloatGemvFastPathKernel.cpp#L241-L279",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/cpu/vec/functional_base.h#L122-L129",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/torch/utils/_python_dispatch.py#L82-L259",
+    "https://arm-software.github.io/acle/main/acle.html",
+    "https://developer.arm.com/community/arm-community-blogs/b/architectures-and-processors-blog/posts/arm-scalable-matrix-extension-introduction-p2",
+    "https://github.com/llvm/llvm-project/blob/main/llvm/test/MC/AArch64/SME/fmopa.s#L84-L128",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/native_functions.yaml#L2999-L3004",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/c10/core/InferenceMode.h",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/c10/core/DispatchKey.h#L208"
+  ],
+  "utc": [
+    "2026-12-28T23:52:00+00:00",
+    "2026-12-28T23:56:00+00:00"
+  ],
+  "controllers": [
+    {
+      "parent": 24419,
+      "child": 24681,
+      "client": 28937,
+      "command": ".venv/bin/python -B -u -m scripts.run_v6_listener_reply --launch",
+      "child_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab-pool run --account auto --gpu T4 --session listenerreply-3ebbd945",
+      "client_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab",
+      "session": "listenerreply-3ebbd945",
+      "job": "3ebbd945cef84509b9f00180aee050da",
+      "shell": 24417
+    },
+    {
+      "parent": 85214,
+      "child": 85265,
+      "client": 89986,
+      "command": "",
+      "child_prefix": "",
+      "client_prefix": "",
+      "session": "chunk-89ac8f94",
+      "retired_at_registration": true,
+      "require_absent": true
+    }
+  ],
+  "roles": [
+    "checks"
+  ],
+  "timeout_s": {
+    "checks": 135
+  },
+  "disassembly_timeout_s": 6,
+  "probe_timeout_s": 12,
+  "unit_tests": 24,
+  "suite": "tests/test_decode_qwen_prefill.py",
+  "seed": 61631,
+  "parity_rows": [
+    2,
+    15,
+    16,
+    17,
+    63,
+    64,
+    65,
+    111,
+    113,
+    115,
+    116,
+    117,
+    118,
+    127,
+    128,
+    129,
+    223,
+    224
+  ],
+  "pre_timing_gate": [
+    "disposable_isolated_probe",
+    "plain_inference_first_exact_owned_supported_operator",
+    "all_synthetic_tests_no_skips",
+    "stock_dispatch_and_contract",
+    "all_126_matrix_results_exact",
+    "nonfinite_and_mutation_guards"
+  ],
+  "no_checkpoint_or_input_file_access": true,
+  "source_sha256": {
+    "scripts/decode_qwen_conv.py": "d41e2aec0741378026c1538051b89de8b0a471df7a5e0251aedf56167d40ae76",
+    "scripts/decode_qwen_trial.py": "5a6ca0d2aec416a53356b2b8b43c746593e48122346e9d593a88a4a8c41debdf",
+    "scripts/decode_qwen_guard.py": "e7251e1045993853707996b3d3d3f0140f56675c48cc44ca7f0c015e91b8e3d1",
+    "tests/test_decode_qwen_conv.py": "cbcf12b4df5f060dc930d24b04151cfa380506500db3fbd233755bd1ac568f4d",
+    "scripts/decode_kernels/__main__.py": "c0b8f69ec4bc736cdc546e4f15d35812bd78f2f95ddc045a630b65ea3e2ff6f4",
+    "scripts/decode_kernels/analysis.py": "2a9947555476dfb896ea285f189bcdcab15be11fffe16866c16611df87cb6668",
+    "scripts/decode_kernels/host.py": "3eb2c228144f8b2449728f5654316a762dda7cff3d70d97cf8676b93db4f0e80",
+    "scripts/decode_kernels/isa.py": "bcd21afc817d56b7f5cec4c24acbf4d5a079e2cf33c6eb73eb4c71051436460e",
+    "scripts/decode_kernels/readmission.py": "6241dd67fb7df9f18c47a8b191b0992d03a305bcb68fb3fd7e29d5f397fa27da",
+    "scripts/decode_kernels/continuation.py": "c6e494ec3373e0e81a65676cc8a5aaeaca846b4096165810ec265715335a633e",
+    "scripts/decode_kernels/streaming.py": "6b24e05d86f7343cdae2e2ace33ff12b7dd1e51c817750fe081cd49c14962060",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "857a6599bad6a47b5bebd5514fe881d533b0bd46105bb8ab0482bad40d27452f",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    ".venv/lib/python3.12/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py": "b80d2f47135677c64482d49fd6d580bfc94ce3b4a64871bae955dea6d94f8be5",
+    ".venv/lib/python3.12/site-packages/transformers/cache_utils.py": "ecba41a19b244632e40e74569747deaa3128ea3ac16c1271dd07da6e0dfb6a2f",
+    ".venv/lib/python3.12/site-packages/transformers/integrations/hub_kernels.py": "9f67008718621a19e45c2d52f6ded0ad37182f2e29628cd36cfee3db08fec590",
+    ".venv/lib/python3.12/site-packages/transformers/activations.py": "5b20c0a3625edc0001a98f09ce3c6b5baa1100e1d7ad8dee649e4d45c8468665",
+    ".venv/lib/python3.12/site-packages/torch/version.py": "37194c795b2edc83156fa681f9c7789ff8b049ab89e6117ebcaad5a2dd605b86",
+    ".venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py": "b5de12e051eec8cad6bc23f74b1e8ce11cba7c21acbce360a284d654f6a6903b",
+    "tests/test_decode_qwen_pair.py": "6e1a9bae054c8d9257432b53962cc81eb2b15a2124ffb395c2a53aa42cf5ee4c",
+    "scripts/decode_qwen_pair_stats.py": "681192491998184aa0148d4261819dfd9484fa6b1a2b696db7df76c3865c472a",
+    "scripts/decode_qwen_pair.py": "216677602944fae78167aad200636a31b265ec1783207a6d04c7fe194de2f4a7",
+    "scripts/decode_qwen_pair_guard.py": "0d37bd56ff8985ba9bf91491f11d68b94bc9d32e174af1d4eaa00d27332c8c49",
+    "scripts/decode_qwen_pair_worker.py": "56c93408ddc55082706a56db4ae5557eeef58defd3856997bb68fc09032fefbc",
+    "scripts/decode_qwen_pair_model.py": "1709b46fa2e3cda713f3d17733dde5a648483c0935d6d6a3eb71e2860f421b7b",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "scripts/v6_reply_stream_benchmark.py": "9a1ef86f4d8223847b74080a8d1405f4bcaafcae52dad15a6aff318135428967",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "src/inkling_duplex/acoustic_generation.py": "93fd7f8c2e1f293fa1c75e8caa6b9fa7eb6e5c72ac07d1ee9119654e7d989630",
+    "src/inkling_duplex/reply_lora.py": "5653284dbb79f534c7df36ea419e69c758d1258f89622003a1a12466bbf4ab39",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "experiments/encoder_v6/reply_lora_plan.json": "aa0c499cbd7e564005ba489843244b6a421eedcd106ffc3a42f060d02ec21dc9",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "experiments/encoder_v6/reply_stream_plan.json": "82e3cf75364ed9da89039d0c6bcf1faf15634fd2633318f7ba7789e8db18c7cc",
+    ".venv/lib/python3.12/site-packages/transformers/modeling_utils.py": "df4ee2fc8539711897a6454883617c569fed345fba6f5bcdaffa951c6a4b9761",
+    ".venv/lib/python3.12/site-packages/transformers/core_model_loading.py": "0459b1b4999d142cd76b3ce8c6abb41cfc85d5e0cfc3a3ca0ab4998abb821bcc",
+    ".venv/lib/python3.12/site-packages/transformers/generation/utils.py": "be73709c567e5ef1ff4cba55ae28ea49f702316c124926390f1bb3500ae6cde9",
+    ".venv/lib/python3.12/site-packages/transformers/generation/configuration_utils.py": "814b44008cea0e6c9e31003a591e3cbaa3dc09fd582039e2934769b3a49c217b",
+    ".venv/lib/python3.12/site-packages/transformers/models/qwen3_5/configuration_qwen3_5.py": "8124bf8c60552159339ea35d6f1e5ca46743473e83bd68a4311684c9e4f68178",
+    ".venv/lib/python3.12/site-packages/safetensors/__init__.pyi": "88467818dfbb7a6e4e2d1c085efb1d07cee365d87350ebe85d1d76f9ced6325d",
+    "tests/test_decode_qwen_speech.py": "89aca9749d9a743e00fad6eefa9363903ac144a412fcf591e53947a8fb153bf2",
+    "src/inkling_duplex/qwen_cpu_decode.py": "2f005e698c9e87ad9fd08a66571e1be8e736f3a78fb887c9bb34dde23ac9c322",
+    "scripts/decode_qwen_speech_guard.py": "24e5791c941ea7508b6f1c5b3f91bfed49873a74c89dec98c03fb1fc032e649f",
+    "scripts/decode_qwen_speech_worker.py": "274048c331648416dfc4a366e9052dcdd624df4accd8af0e3b2ed1555cce8910",
+    "scripts/decode_qwen_speech.py": "45475c64b0a4ae877d2cfeef86a340afd1dcc2a3f25b9bf2ad6af2bdfadbb0f5",
+    "src/inkling_duplex/timed_bridge.py": "cc888e8bf9bbea8b26b6d1b4b46f8abebf74eec20036eb2fedfc6827d54d7337",
+    "src/inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348",
+    "scripts/v6_resolution_slots.py": "35e06324884f28c34efaa78d7b9d1c5a9403e257cccd721cc050a90c7fb450c6",
+    "scripts/v6_translate_data.py": "6383adcb67c0a67aafe2e44c95250482c636c919ed228bff0ab284ad4ebf64b8",
+    "tests/test_decode_qwen_prefill.py": "823d027f8e1afe279b3d133548742985a2b05d013c7482855ae151bc6d309a36",
+    "src/inkling_duplex/qwen_cpu_prefill.py": "cd1b87a0ae8063887f4d6a5bf16f31b70dacc70538637e584fdcc142d467bf48",
+    "scripts/decode_prefill/__main__.py": "5ff4c9662b8eb55ca6e52f7e56b5acf6ac3a4355f038b710f01c9a7f3fca7ab1",
+    "scripts/decode_prefill/checks.py": "a19c5ba3b0f89e1f6cab4f134228698ef87296c8672e1fec2412700c9ab21cb2",
+    "scripts/decode_prefill/isa.py": "0175875254a473b7d7c0c03ce12b19ac15c00fcda81965fd2dec1d8584cc04a2",
+    "scripts/decode_prefill/outer.cpp": "5117cd9d1b557b3896a00f51d5ce8fa915b4645f5f94d1e31b00b8c92511944f",
+    "scripts/decode_prefill/panels.cpp": "616a4c4e4df7b62a6109568f66785e85ace195267c8b95fc7e257a7cf1a76b26",
+    "scripts/decode_prefill/probe.py": "9e0ba84b6143218f878c1b1e136ca583d14a76f0f58d0f911a2d969e602b2ef1",
+    "scripts/decode_prefill/stats.py": "13009f3e9da8a8ce244bc8da9ec5301ccde582a6b90b241a5b1e94ad1bb5c438",
+    "scripts/decode_prefill/study.py": "217c723bccfd71050d0208de64e0f873fae31e3c63076abb4644ccf13819558a",
+    "scripts/decode_prefill/verify.py": "60ff15e696b5d5251a86e01a85b65839112236c2337d65f065b63c096e971dc2",
+    "scripts/decode_prefill/worker.py": "6ba1c451ccd6806138b353525855b598a1664a35b6e2bd00cdb9d4a201b731fd",
+    "experiments/decode/qwen_conv/d15/pilot/protocol.json": "e7e44f1837c76300b46d7db3b5813467b058ad6dd91b1c2a73de7c8db2f24537",
+    "experiments/decode/qwen_conv/d15/pilot/result.json": "0836f73981e7257d5a722133cfac6c06c371fa0babed9b975b372f9e3409f01c",
+    "scripts/decode_prefill_dispatch/__main__.py": "17b32dc78e1aae702144a57dc7fadcbb2cf0a87ae73f555fc7104a0802d21092",
+    "scripts/decode_prefill_dispatch/checks.py": "547fda8c6ad51cef898cdcd815f187152c2f37519f43b6964c873f4dfb6e936f",
+    "scripts/decode_prefill_dispatch/probe.py": "930c40c6a2eb15c4bd50f5f3fcfa4ee5f921c2725a318f95aa779f997295076a",
+    "scripts/decode_prefill_dispatch/verify.py": "6e130d0a445451f1de19da532c3ce293f042e30970aa21679ee387e49b2ef25c",
+    "scripts/decode_prefill_dispatch/worker.py": "476d66c3c1dc5a30ca4ffc8b882390491e4f607c036f86e938fad82fd61a8024",
+    "tests/test_decode_qwen_prefill_dispatch.py": "8b543fe7487226f9cf2c8e3385bf6fb0f0dfa059621ef6d2291be953595eefb3",
+    "experiments/decode/qwen_conv/d16/checks/protocol.json": "dcd3a639bfe9a7f15753fa7ebfeb477618e6bf4c67820eb61d96e355713c7eef",
+    "experiments/decode/qwen_conv/d16/checks/attempt.json": "b2f7476b4f5ecf7eedc89e80af4589da31d23b915f3e80a484d233a66b193ed1",
+    "experiments/decode/qwen_conv/d16/checks/result.json": "e6bda15c3f041551ed60e58388580922c7e8137f96bb38246a6bba891ab0ed4d"
+  },
+  "instructions": "python_guard_only",
+  "launch_identity": {
+    "allow": "all_four_sleeping_or_all_absent",
+    "cpu_pct": 0,
+    "ps_state_initial": [
+      "I",
+      "S"
+    ],
+    "group_shell_and_controller": 24417,
+    "block_partial_or_unbound": true,
+    "check": [
+      "ps",
+      "ps_final"
+    ]
+  },
+  "library_sha256": "7ab912a7892343cc9c03f80afc6c7361ee8a208a5e1de6e9ae95fd54aa2bf604",
+  "prior_receipts": [
+    "experiments/decode/qwen_conv/d16/checks/protocol.json",
+    "experiments/decode/qwen_conv/d16/checks/attempt.json",
+    "experiments/decode/qwen_conv/d16/checks/result.json"
+  ],
+  "build_policy": "reuse_only_no_compile_or_relink",
+  "dispatch_change": {
+    "path": "src/inkling_duplex/qwen_cpu_prefill.py",
+    "registration": "2393d3564963abea7d6aaafad1db96e2c6ce12a7",
+    "before": "ebb9157c8f645b3d18c19df4917c71870d565c5b7572a9fee6b3f8306f22ad60",
+    "after": "cd1b87a0ae8063887f4d6a5bf16f31b70dacc70538637e584fdcc142d467bf48",
+    "unified_diff_sha256": "85d808deab87447de67ec2219dafb3de64f3e45f8474b36f1fe212f694ab0c0d",
+    "diff_command": "git diff --no-ext-diff --no-textconv --no-color --binary --full-index --no-renames --diff-algorithm=myers --unified=3 --src-prefix=a/ --dst-prefix=b/ 2393d3564963abea7d6aaafad1db96e2c6ce12a7 -- src/inkling_duplex/qwen_cpu_prefill.py",
+    "delta": [
+      "accept_exact_owned_no_bias_linear_3d",
+      "restrict_mm_to_observed_exact_owned_transpose",
+      "require_verified_operator_in_approved_receipt"
+    ],
+    "unchanged": [
+      "preexisting_tests",
+      "native_code",
+      "library",
+      "dispatch_scope",
+      "arithmetic",
+      "all_shape_and_timing_thresholds",
+      "D16a_receipts",
+      "stock_default"
+    ],
+    "diff_reproduction": "run_at_this_registration_or_insert_its_commit_after_the_base_commit"
+  },
+  "prior_outcome": {
+    "stage": "checks",
+    "stop": "tests_failed",
+    "first_test": "test_cached_decoder_keeps_ownership_through_prefill",
+    "expected": [
+      1,
+      1
+    ],
+    "observed": [
+      0,
+      1
+    ],
+    "prior_torch_dispatch_unobserved": true,
+    "native_probe_exact_cells": 8704,
+    "aten_native_parity_or_micro_timing_exposure": false
+  },
+  "dispatch": {
+    "stock_fixture": [
+      1,
+      3,
+      1024,
+      512
+    ],
+    "stock_types": [
+      "Tensor",
+      "Parameter"
+    ],
+    "checks_before_any_torch_test": true,
+    "require_same_operator_all_shapes": true,
+    "reject_unexpected_immediately": true,
+    "no_bias": true,
+    "input_pointer_alias": true,
+    "owner_object_and_pointer_identity": true,
+    "dtype": "float16",
+    "device": "cpu",
+    "trace_in_timing": false,
+    "allowed": [
+      {
+        "op": "aten.linear.default",
+        "ops": [
+          "aten.linear.default"
+        ],
+        "shape": [
+          "1,M,K",
+          "N,K"
+        ],
+        "stride": [
+          "M*K,K,1",
+          "K,1"
+        ]
+      },
+      {
+        "op": "aten.mm.default",
+        "ops": [
+          "aten.t.default",
+          "aten.mm.default"
+        ],
+        "optional_views": [
+          "aten.view.default",
+          "aten._unsafe_view.default",
+          "aten.reshape.default",
+          "aten._reshape_alias.default"
+        ],
+        "shape": [
+          "M,K",
+          "K,N"
+        ],
+        "stride": [
+          "K,1",
+          "1,K"
+        ],
+        "require_exact_transpose_object": true
+      }
+    ],
+    "silent_fallback": "fail_projection_fallback",
+    "real_model_access": false,
+    "preceded_by": [
+      "source_and_resource_preflight",
+      "unchanged_image_isa_audit",
+      "isolated_no_site_binary_probe"
+    ]
+  },
+  "test_names": [
+    "test_cached_decoder_keeps_ownership_through_prefill",
+    "test_failure_to_verify_seal_is_closed",
+    "test_foreign_thread_and_task_do_not_dispatch",
+    "test_fresh_only_and_expired",
+    "test_interrupt_restores_dispatch",
+    "test_isa_audit_requires_balanced_streaming_and_image",
+    "test_isa_width_and_rounding_contract",
+    "test_micro_gate_preserves_reversed_failure",
+    "test_mode_restricted_to_one_weight_call",
+    "test_no_grad_bypass",
+    "test_primary_gate_enforces_each_tail",
+    "test_strides_and_foreign_mode",
+    "test_unknown_model_never_opens_a_library",
+    "test_unowned_or_changed_projection",
+    "test_aliased_alien_parameter",
+    "test_bias_must_not_dispatch",
+    "test_dispatch_audit_rejects_wrong_ops_geometry_and_ownership",
+    "test_exact_frozen_parameter_and_implicit_no_bias",
+    "test_nonunit_input_strides",
+    "test_preexisting_or_rewrapped_transpose",
+    "test_rejected_native_result_is_counted_as_fallback",
+    "test_slice_with_identical_address_and_strides",
+    "test_transposed_weight_layout",
+    "test_unverified_operator_cannot_silently_pass"
+  ],
+  "extra_suite": "tests/test_decode_qwen_prefill_dispatch.py",
+  "future_pilot": {
+    "reference": "experiments/decode/qwen_conv/d16/checks/protocol.json#/planned_pilot",
+    "authorized": false,
+    "requires_separate_approval": true,
+    "require_all_existing_gates": true,
+    "require_separate_registration": true
+  },
+  "no_model_or_audio": true
+}
