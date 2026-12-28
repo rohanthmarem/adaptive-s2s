@@ -1,0 +1,223 @@
+{
+  "study": "within_turn_attention",
+  "hypothesis": "Four online frame distributions over a fixed stack of frozen causal acoustic features support human listener ratings more accurately than constant frame weights.",
+  "inspiration": [
+    "https://arxiv.org/pdf/2506.15754#page=4",
+    "https://arxiv.org/abs/2612.22057"
+  ],
+  "task": "listener_reference_plan",
+  "observation": "historical_listener_outcomes_known_all_test_actors_reused_exploratory",
+  "inputs": [
+    "10M",
+    "wide_delta",
+    "adapted"
+  ],
+  "candidate": "learned queries, two queries per two channel groups, per-80ms transformed current frame and frozen history from previous turns only",
+  "controls": [
+    "matched_width_temporal_pool",
+    "frozen_scorer",
+    "smaller_encoder",
+    "ablation",
+    "historical_baselines"
+  ],
+  "targets": "human vote distributions, equal-corpus loss, all speakers excluded from preprocessing fits outside training",
+  "tests": [
+    "variable length pad",
+    "constant all frames",
+    "extreme logits online stable recurrence",
+    "nonempty support",
+    "zero future influence",
+    "exact final streamed vector and scores",
+    "finite train gradients",
+    "state bounded per session",
+    "restart mid-turn reset",
+    "synthetic reversed weights control",
+    "reverse attention score order on synthetic fixture only"
+  ],
+  "hardware": "Mac CPU one thread 3550MiB aggregate cap no upload of private inputs or subjective rows",
+  "validation": "10k actor bootstrap of paired changes on historical orderings. Loss margin 0.020 against small and 0.005 against incumbent, lower bound above zero on learned vs uniform. Speaker-history intervention tests.",
+  "version": 1,
+  "primary": "wide",
+  "data": "as_listener_reference_plan_identical_rows_same_history_orders_same_soft_targets_no_new_independent_claim",
+  "layers": [
+    "guided_medium232",
+    "wide_delta_branch_only",
+    "adapted_layer12"
+  ],
+  "frames": {
+    "anchor": "each_80ms_block_last_causal_tick",
+    "branch": "second_320_of_wide_delta",
+    "wave": "mean_4_consecutive_20ms_states_per_80ms_tick",
+    "proof": "exact_batched_original_utterance_means_and_standard_deviations_at_native_cadence_before_wave_averaging",
+    "reduction": "float32_then_fp16_cache_only_after_checking_range",
+    "projection": "per_source_training_only_covariance_on_four_equidistant_ticks_per_utterance_from_first_to_last_indices_round_down_with_replacement_then_speaker_views_projection",
+    "rank": 64,
+    "power": 0.25,
+    "uniform_history": "concatenated_uniform_mean_and_population_std_of_projected_ticks_standardized_by_training_mean_and_scale_1e-5_floor",
+    "local_only": true
+  },
+  "arms": {
+    "wide": [
+      "small",
+      "wide",
+      "wave",
+      "learned"
+    ],
+    "uniform": [
+      "small",
+      "wide",
+      "wave",
+      "uniform"
+    ],
+    "random": [
+      "small",
+      "wide",
+      "wave",
+      "random"
+    ],
+    "small": [
+      "small",
+      "small",
+      "small",
+      "learned"
+    ],
+    "small_uniform": [
+      "small",
+      "small",
+      "small",
+      "uniform"
+    ],
+    "no_wave": [
+      "small",
+      "wide",
+      "small",
+      "learned"
+    ],
+    "no_wide": [
+      "small",
+      "small",
+      "wave",
+      "learned"
+    ]
+  },
+  "pooling": {
+    "groups": 2,
+    "queries": 2,
+    "width": 192,
+    "attention": "within_tick_linear_192x48_tanh_linear_48x4_zero_initial_bias_bounded_tanh_x4_independent_softmax_over_valid_time_by_group_query",
+    "outputs": "groups_split_each_source_evenly_per_group_means_and_population_std_clamp_rounded_negative_variance_to_zero_then_add_1e-5_before_sqrt",
+    "controls": "same_batch_order_and_random_initialization_all_slots_uniform_logits_zero_random_logits_frozen",
+    "current": "each_query_subtract_preceding_uniform_history_vector_after_training_scaling_also_keep_absolute_uniform_and_relative_uniform",
+    "network": "concatenated_uniform_and_relative_and_both_relative_attention_vectors_linear192_LayerNorm_GELU_Dropout_0.35_linear8_plus_linear_skip_from_uniform_and_relative_uniform",
+    "memory": "log_sum_exp_running_max_total_weight_weighted_sum_and_weighted_second_moment_no_fixed_length_cache",
+    "history_arms": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "training_statistics": "mean of uniform projected means and std vectors for each source fitted on training speakers only; same scaling for all queries"
+  },
+  "fit": {
+    "seeds": [
+      81237,
+      81238,
+      81239
+    ],
+    "loss": "listener_reference_equal_corpus_mean_visible_class_cross_entropy",
+    "device": "cpu_one_thread",
+    "epochs": 12,
+    "batch": 128,
+    "lr": 0.0011,
+    "weight_decay": 0.025,
+    "optimizer": "AdamW_default_betas_epsilon_no_schedule_clip_global_norm_3",
+    "history_draws": "same_as_speaker_views_per_seed_including_mute_and_repeated_current_during_training",
+    "selection": "min_raw_equal_domain_validation_loss_per_seed_then_one_temperature_using_reference_scale",
+    "proof": "restore_each_checkpoint_verify_selected_dev_loss_and_temperatures_and_streamed_pooled_vectors_on_first_16_by_domain_before_aggregate",
+    "preparation": "development_features_fit_and_all_selection_checks_before_committing_fit_before_any_test_capture",
+    "tolerance": 0.0002
+  },
+  "references": [
+    "https://aclanthology.org/2024.findings-acl.931/",
+    "https://arxiv.org/abs/1803.10963"
+  ],
+  "claims": {
+    "metric": "equal_domain_mean_listener_ce",
+    "direction": "lower_better",
+    "material_gain": 0.02,
+    "lower_95_vs": [
+      "guided_medium232.self",
+      "small.self",
+      "wide_delta.self",
+      "adapted_fused.self",
+      "uniform.self",
+      "random.self",
+      "wide.foreign",
+      "wide.empty"
+    ],
+    "wins_vs_small": [
+      "guided_medium232.self",
+      "small.self"
+    ],
+    "incremental_layers": "only_if_positive_lower_95_vs_no_wave_and_no_wide",
+    "incremental_width": "no_inference_about_width_alone",
+    "history": "only_if_positive_lower_95_vs_foreign_and_empty",
+    "estimator": "same_paired_speaker_bootstrap_and_order_reduction_as_reference_mean_of_single_seed_losses",
+    "sensitivity": "mean_calibrated_logits_across_same_three_seeds_all_controls",
+    "secondary": [
+      "majority_accuracy",
+      "top1_agreement",
+      "switch_accuracy",
+      "switch_listener_ce",
+      "brier",
+      "expected_agreement",
+      "eight_class_listener_ce"
+    ],
+    "limits": [
+      "intervals_unadjusted",
+      "no_user_preference_claim",
+      "no_causal_width_claim_without_training_controls",
+      "no_default_change",
+      "no_live_quality_claim",
+      "no_calibration_or_tuning_on_test",
+      "historical_test_scores_known",
+      "no_control_for_pretraining_hours"
+    ],
+    "material_gain_vs": [
+      "guided_medium232.self",
+      "small.self"
+    ],
+    "wins_required": 2,
+    "min_gain_vs_wide_delta": 0.005,
+    "bootstrap": "same paired speaker resampling and interval definition as chunk_listener with one draw table per domain shared over arms",
+    "challenge_comparisons": [
+      "small_uniform.self",
+      "no_wave.self",
+      "no_wide.self",
+      "wide.repeated_current",
+      "continued_delta.self",
+      "views_wide.self"
+    ],
+    "switch_check": "report_same_history_different_majority_previous_stimulus_only",
+    "exploratory": "comparison disclosed despite known scores and no independent replication",
+    "learned_attention": "only_if_positive_lower_95_vs_uniform_and_random"
+  },
+  "report": "mean_calibrated_logits_sensitivity_and_mean_of_single_seed_losses",
+  "no_promotion": true,
+  "comparators": [
+    "guided_medium232.self",
+    "small.self",
+    "wide_delta.self",
+    "adapted_fused.self",
+    "uniform.self",
+    "random.self",
+    "wide.foreign",
+    "wide.empty",
+    "small_uniform.self",
+    "no_wave.self",
+    "no_wide.self",
+    "wide.repeated_current",
+    "continued_delta.self",
+    "views_wide.self"
+  ]
+}
