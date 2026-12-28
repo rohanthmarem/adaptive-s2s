@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "study": "fused_listener",
+  "prior": "chunk_teacher_plan.json",
+  "chosen_before": "chunk_listener_fit",
+  "model": "adapted_fused",
+  "device": "m5_cpu_float32",
+  "sample_rate": 16000,
+  "deadline_ms": 80,
+  "streaming": {
+    "samples": 1280,
+    "frames_per_tick": 4,
+    "anchor": "guided_medium232",
+    "anchor_columns": 320,
+    "acoustic_columns": 768,
+    "bridge": "concat_anchor_with_mean_of_four_acoustic_frames",
+    "listener": "concat_separate_mean_and_population_std_of_anchor_ticks_and_acoustic_frames",
+    "history": "previous_8_completed_only_per_session_normalized_z_6_count_plus_two",
+    "pending": "exclude_incomplete_ticks_and_never_commit_cancelled_or_replayed_twice",
+    "calibration": "all_three_frozen_relative_heads_keep_logits_separate"
+  },
+  "verification": {
+    "source": "first_actor_per_held_corpus_in_pinned_order",
+    "turns_per_actor": 10,
+    "corpora": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "time_per_turn": "waveform_through_both_encoders_and_eager_relative_ensemble_each_tick",
+    "iterations": 1,
+    "threads": 1,
+    "block_origin": "clip_start",
+    "claim": "offline_replay_presegmented_only_no_ASR_or_generation_latency",
+    "extra": "compare_to_sealed_vectors_from_half_precision_stem_and_batched_prediction_under_identical_order",
+    "limits": {
+      "score_max_error": 0.05,
+      "vector_mean_error": 0.001,
+      "top_label_agreement": 0.98,
+      "p95_ms": 80
+    },
+    "metric": "descriptive_no_selection"
+  },
+  "selection": "keep_all_stops_and_disagreements_no_refit_or_default_change"
+}
