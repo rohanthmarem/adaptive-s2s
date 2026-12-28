@@ -1,0 +1,51 @@
+{
+  "stage": "K1",
+  "binary_sha256": "a9a3ff7d5aa60b97ba18cc1402d8f7bb20a4c897701cbc701cc2d39b9105cca9",
+  "commit": "d0debed77116d8551c9d5a3d57523e465d8e2e2c",
+  "utc": "2026-12-28T17:49:01Z",
+  "command": "/usr/bin/otool -tvVj -p __Z15streaming_bytesv out/decode/kernels/k1/pilot",
+  "exit": 0,
+  "scope": [
+    "__Z15streaming_bytesv",
+    "__Z13outer_productPKhS0_Pjmmm"
+  ],
+  "stable_s": 10.001895916997455,
+  "free_inactive_floor_gib": 10.37286376953125,
+  "pressure": 1,
+  "swap_used_mib": 10238.625,
+  "swapouts": 46861980,
+  "growth": 0,
+  "executions": 0,
+  "observed": {
+    "streaming_bytes": [
+      "rdsvl x0,#1",
+      "ret"
+    ],
+    "outer_product_entry": "0x10000dbb8",
+    "cntd_x9": [
+      "0x10000dc08",
+      "04e0e3e9"
+    ],
+    "smstart_sm": [
+      "0x10000dc20",
+      "d503437f"
+    ],
+    "smstart_za": [
+      "0x10000dc34",
+      "d503457f"
+    ],
+    "first_umopa": [
+      "0x10000dd3c",
+      "a1a10000"
+    ],
+    "cntd_before_smstart_bytes": 24,
+    "conditional_branch_before_cntd": false
+  },
+  "diagnosis": "SVE_before_streaming_entry",
+  "observed_crash_pc": false,
+  "source": [
+    "https://github.com/apple-oss-distributions/xnu/blob/main/doc/arm/sme.md",
+    "https://github.com/llvm/llvm-project/issues/204853",
+    "https://github.com/llvm/llvm-project/blob/llvmorg-21.1.0/llvm/lib/Target/AArch64/AArch64Processors.td#L905-L918"
+  ]
+}
