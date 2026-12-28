@@ -1,0 +1,86 @@
+{
+  "study": "styletalk_train_current_cache",
+  "phase": "frozen_features_only",
+  "pilot_seal": "150a4ee0fcb95a192db6780c6ee579cbc511b1806f583fe62db112da3b6fca69",
+  "pilot_commit": "ca3ef64cf55acd6d791958d2d23d974af50d9c7e",
+  "pilot_plan": "87a269ef887bd7ab7492dccf8d42494e89ae61e7c9c4a27834dbf00a6294db42",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T07:33:15Z",
+      "2026-12-28T07:36:15Z"
+    ],
+    "cleanup_seconds": 4,
+    "caps": {
+      "checks": 250,
+      "small": 1100,
+      "wide": 2200
+    },
+    "combined_mib": 250,
+    "minimum_gib": {
+      "launch": 9.8,
+      "live": 8.8
+    },
+    "pressure": 1,
+    "stable_preflight_seconds": 5,
+    "threads": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "maximum_seconds": 120
+  },
+  "models": {
+    "small": {
+      "release": "guided_medium232",
+      "width": 320,
+      "sha256": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "max_state": 0.01,
+      "max_pool": 0.001
+    },
+    "wide": {
+      "release": "wide",
+      "width": 768,
+      "sha256": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938",
+      "max_state": 0.01,
+      "max_pool": 0.001
+    }
+  },
+  "widths": {
+    "timing": 1,
+    "pitch_level_clock": 9,
+    "contour": 16,
+    "causal42": 84,
+    "static32": 32
+  },
+  "git_blobs": {
+    "scripts/reasoning_styletalk_cache.py": "8939e543fd72fab9c71727529617a4edcaf2d991",
+    "scripts/reasoning_styletalk_cache_stage.py": "6ff2d5c9791f5c81ac2ffb88959b6a4995105f32",
+    "tests/test_reasoning_styletalk_cache.py": "c30f017754224ef3997f0ed255eddaddc367a8bd"
+  },
+  "sources": "same verified pilot model fingerprints, v6 code pins and train PCM seal",
+  "availability": "only unambiguous currents with at least one full tick. Exclude all six repeated rows. Defer component propagation to separate training registration before labels and fit.",
+  "ordering": "ascending full 1280-sample tick count then opaque key. Batches of four. No padding in pooled rows.",
+  "checks": [
+    "pilot receipt and software hashes",
+    "guarded synthetic invariants",
+    "exact SHA256 per PCM",
+    "cross-arm compact frame, control, tick, tail and key identity",
+    "four pilot length ranks plus global shortest and longest, deduplicated",
+    "replace incomplete tail with 1279 full scale samples",
+    "batched vs singleton parity using unchanged tolerances",
+    "NPZ round trip and cross-arm controls bitwise equal"
+  ],
+  "statistics": "model plus mean and population SD per batch. Frontend includes controls. Lower median and nearest-rank p95.",
+  "status": "new read-only colab-pool status before ML, exclusive serial CPU only",
+  "prohibited": [
+    "held data",
+    "labels",
+    "option text",
+    "response audio",
+    "parameter fitting",
+    "search",
+    "inference on any non-training corpus",
+    "cloud allocations",
+    "server",
+    "production changes"
+  ],
+  "release_condition": "both task hashes and guard ok, no reuse on failure"
+}
