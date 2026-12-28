@@ -1,0 +1,73 @@
+{
+  "revision": "d6ca68de",
+  "source": "975677fa5fdbe37b6ca3bebef2d8d0039695b098",
+  "windows": "f9d28f88",
+  "scope": "train_only_no_labels_no_fit_no_development",
+  "inventory": {
+    "command": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_first_inventory.py inventory",
+    "elapsed_s": 10.286,
+    "ended": "2026-12-28T21:28:13.791+00:00",
+    "guard": {
+      "max_pressure": 1,
+      "min_free_inactive_gib": 9.297561645507812,
+      "nice": 15,
+      "peak_rss_mib": 110.34375,
+      "samples": 204,
+      "swap_growth_mib": 0,
+      "swapouts": 0
+    },
+    "passed": true,
+    "protocol": "1c8878076675bd42756a48b58f42b3534f2e7e537c085e2a60cd03151322a437",
+    "runtime": "52d81e551c75b2cb1e90f85891e54cbb07f0e754b33ee05c8220759860fb4d08",
+    "stable_seconds": 10,
+    "stage": "inventory",
+    "started": "2026-12-28T21:28:03.510+00:00",
+    "summary": {
+      "fold_counts": [
+        [
+          4776,
+          2461
+        ],
+        [
+          5805,
+          2452
+        ]
+      ],
+      "histories": 10581,
+      "rows": 10581,
+      "ticks": 93311
+    }
+  },
+  "clock": {
+    "command": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_first_inventory.py train_clock",
+    "elapsed_s": 11.3182,
+    "ended": "2026-12-28T21:28:33.175+00:00",
+    "guard": {
+      "max_pressure": 1,
+      "min_free_inactive_gib": 9.163177490234375,
+      "nice": 15,
+      "peak_rss_mib": 55.828125,
+      "samples": 215,
+      "swap_growth_mib": 0,
+      "swapouts": 0
+    },
+    "inventory": "cf5e5a4505ec3166f6afb3dd9be3991361984ad70dca7ba94d3ea9893db7f403",
+    "passed": true,
+    "protocol": "1c8878076675bd42756a48b58f42b3534f2e7e537c085e2a60cd03151322a437",
+    "runtime": "52d81e551c75b2cb1e90f85891e54cbb07f0e754b33ee05c8220759860fb4d08",
+    "stable_seconds": 10.001,
+    "stage": "train_clock",
+    "started": "2026-12-28T21:28:21.862+00:00",
+    "summary": {
+      "considered": 10581,
+      "groups": 128,
+      "members": 128,
+      "order": "0fe15a7b83e0e057e2e5298ca375a6cb8505e2cf743149106fb25597c83489ed",
+      "ordered": 10581,
+      "timing": "3a9e056837c4673bb08c1a55151e554cfd67fa89a4a00c8941768c3bf304bdde"
+    }
+  },
+  "controller_state": "3_sleeping_before_each_stage",
+  "clock_coverage": "verified_order_only_deadlines_and_status_excluded_from_predictor",
+  "test_access": false
+}
