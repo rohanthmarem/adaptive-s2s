@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "registered_at": "after_wiring_before_first_dev_or_any_9B_held_results",
+  "job": "eeb4163c14d24f60a5f9ec9cc572561c",
+  "payload_sha256": "2695620430bae367cdcf6b0eadf65f60481014639dff0c4e2253b9bb3a4e71c7",
+  "primary_plan_sha256": "79d50818bf3dd147517cca4307dd6a98a0a679a7162c0947a64717d7f9ff4381",
+  "hardware": {
+    "requested": "T4",
+    "compute": "float16"
+  },
+  "basis": {
+    "wiring_loss": [
+      1.4285680055618286,
+      0.5046720504760742
+    ],
+    "wiring_pair_updates": 256,
+    "observed_seconds_approximate": 810,
+    "epoch_pair_updates": 405,
+    "arms": 3,
+    "epochs": 4,
+    "launcher_timeout_semantics": "idle_output_seconds",
+    "original_report_limit_seconds": 10500
+  },
+  "activation": "only_if_original_time_limit_failed_on_same_completed_run",
+  "study": "descriptive_runtime_overrun_only",
+  "maximum_seconds": 32400,
+  "relaunch": false,
+  "replace_primary": false,
+  "promotion": false,
+  "invalid_if": [
+    "different_source_device_or_input",
+    "missing_or_invalid_result",
+    "restore_or_digest_failure",
+    "elapsed_within_original_plan",
+    "nonfinite_or_inconsistent_training_or_validation",
+    "elapsed_above_secondary_ceiling"
+  ],
+  "outcomes": "same_locked_arms_and_controls_paired_minus_shuffled_timing_and_size_full_scorecard",
+  "sequence": [
+    "original_validation_failure_required",
+    "verify_all_artifacts_and_recount_dev",
+    "commit_exploratory_prediction_record",
+    "reverify_and_join_held_once",
+    "label_any_quality_differences_exploratory"
+  ],
+  "output": [
+    "decoder_late_predictions",
+    "decoder_late_test"
+  ]
+}
