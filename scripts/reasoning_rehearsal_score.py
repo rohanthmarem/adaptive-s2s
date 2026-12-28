@@ -116,13 +116,19 @@ def measure(rows, labels, info, answers):
         contrasts[name] = {"pairs": 4 * len(core),
                            "exact": sum(int(v[i] and v[i ^ flip]) for v in core.values()
                                         for i in v if i < (i ^ flip))}
+    quartets = {}
+    for name, mask in (("constant_rate", 1), ("constant_assignment", 2), ("constant_preference", 4)):
+        quartets[name] = dict(groups=2 * len(core),
+                              exact=sum(all(v[i] for i in v if i & mask == flag)
+                                        for v in core.values() for flag in (0, mask)))
     return {**totals, "worlds": len(core), "complete": sum(all(v.values()) for v in core.values()),
             "coverage": ratio(totals["covered"], totals["supported"]), "risk": ratio(totals["errors"], totals["accepted"]),
-            "strata": dict(by_kind), "families": dict(groups), "contrasts": contrasts}
+            "strata": dict(by_kind), "families": dict(groups), "contrasts": contrasts, "quartets": quartets}
 
 
 def state_metrics(rows, keys, records, plan):
     by_slot, by_edit, by_authority, by_turn = (defaultdict(Counter) for _ in range(4))
+    corrections = defaultdict(Counter)
     names = plan["design"]["labels"]["authorization"]
     for row, label, pred in zip(rows, keys, records, strict=True):
         truth = r.supervision(row, label, plan)
@@ -140,7 +146,11 @@ def state_metrics(rows, keys, records, plan):
                              words=words, present=wanted is not None, spurious=actual is not None and wanted is None)
                 by_slot[slot].update(stats)
                 by_edit[operation].update(stats)
-    return dict(slot=dict(by_slot), edit=dict(by_edit), authority=dict(by_authority), turn=dict(by_turn))
+                if kind == "user_replacement" and operation == "replace":
+                    location = actual is not None and actual[1:] == wanted[1:]
+                    corrections[slot].update(stats, location=location)
+    return dict(slot=dict(by_slot), edit=dict(by_edit), authority=dict(by_authority),
+                corrections=dict(corrections), turn=dict(by_turn))
 
 
 def matched_coverage(rows, labels, outputs, controls):

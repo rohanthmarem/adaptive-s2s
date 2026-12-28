@@ -10,6 +10,36 @@ from scripts import reasoning_rehearsal_score as score
 PLAN = r.wire.parse((Path(__file__).resolve().parents[1] / "experiments/reasoning/rehearsal/protocol.json").read_bytes())
 
 
+class Controller(unittest.TestCase):
+    def setUp(self):
+        from scripts import reasoning_rehearsal_guard as guard
+
+        self.check = guard.host_scope
+        self.permit = dict(parent=41, pids=[42, 43, 44], module="scripts.run_v6_listener_reply",
+                           job="c" * 32, session="listenerreply-cccccccc")
+        self.lines = [
+            "42 41 S 0.0 12000 .venv/bin/python -B -u -m scripts.run_v6_listener_reply --launch",
+            "43 42 S 0.0 24000 python /a/colab-pool run --account auto --gpu T4 --session listenerreply-cccccccc",
+            "44 43 S 0.0 36000 python /a/colab exec --session listenerreply-cccccccc",
+        ]
+
+    def test_bound_only_sleeping_controller_or_exit(self):
+        self.assertEqual(self.check(self.lines, self.permit), 3)
+        self.assertEqual(self.check([], self.permit), 0)
+
+    def test_wrong_session_or_lineage(self):
+        for before, after in (("cccccccc", "bbbbbbbb"), ("44 43", "44 42"), (" S ", " R ")):
+            changed = [line.replace(before, after) for line in self.lines]
+            with self.assertRaises(r.wire.Rejected):
+                self.check(changed, self.permit)
+
+    def test_other_controller_and_local_workers_rejected(self):
+        for extra in ("python -m scripts.run_v6_listener_reply --launch", "llama-server -m example",
+                      ".venv/bin/python scripts/train.py", "ffmpeg input"):
+            with self.assertRaises(r.wire.Rejected):
+                self.check(self.lines + ["51 9 R 14.0 90000 " + extra], self.permit)
+
+
 class Design(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,6 +85,28 @@ class Design(unittest.TestCase):
                         [], [[i] for i, _ in enumerate(rows)]) for key, rows in self.public.items()}
         with self.assertRaises(r.wire.Rejected):
             data.audit_design(self.public, PLAN, packet)
+
+    def test_report_catches_bad_correction_with_plausible_old_words(self):
+        rows, keys, _ = data.build("audit", PLAN, labels=True)
+        proof = []
+        count = 0
+        authorities = PLAN["design"]["labels"]["authorization"]
+        for row, key in zip(rows, keys, strict=True):
+            states = r.supervision(row, key, PLAN)
+            record = []
+            for i, (state, changes) in enumerate(zip(states, key["edits"], strict=True)):
+                after = state.copy()
+                marker = key["authority"][i]
+                if marker == "user_replacement" and changes[2][0] == "replace" and i:
+                    after[2] = states[i - 1][2]
+                    count += 1
+                record.append([[r.OPS.index(x[0]) for x in changes], after, authorities.index(marker)])
+            proof.append(dict(trace=record))
+        self.assertGreater(count, 0)
+        result = score.state_metrics(rows, keys, proof, PLAN)["corrections"]["reset"]
+        self.assertEqual(result["trials"] - result["exact"], count)
+        self.assertLess(result["words"], result["trials"])
+        self.assertLess(result["location"], result["trials"])
 
     def test_reused_field_cannot_be_renamed_to_sneak_into_another_split(self):
         bad = copy.deepcopy(self.public)
