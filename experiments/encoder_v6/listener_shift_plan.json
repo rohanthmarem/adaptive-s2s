@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "study": "listener_logit_shift",
+  "scope": "exploratory_reuse_of_held_subesco_mcae_banks_known_outcomes_no_refit",
+  "paper": "https://arxiv.org/pdf/2612.37347#page=3",
+  "relation": "Eq9_adapted_to_seven_calibrated_listener_logits_and_three_source_development_domains",
+  "corpora": {
+    "subesco": {
+      "n": 7000,
+      "actors": 20,
+      "pairs": 8647,
+      "prediction_digest": "ed5ac3646d2662fd12c69ccdb32b81c67c8a455d0e21a09c23608d52d3ae646d"
+    },
+    "mcae": {
+      "n": 6675,
+      "actors": 6,
+      "pairs": 14510,
+      "prediction_digest": "be54d075e8eee87c32e53272096c3122af01e74769aaaa24219eab5d7640eb86"
+    }
+  },
+  "arms": [
+    "mixed.matched",
+    "mixed.grown",
+    "continued.shared.12",
+    "wide.shared.12",
+    "wide.shared.8",
+    "wide.final.12"
+  ],
+  "seeds": [
+    32677,
+    51701,
+    92531
+  ],
+  "primary": "wide.shared.12",
+  "reference": "mixed.matched",
+  "controls": [
+    "none",
+    "n4",
+    "n16",
+    "n64",
+    "n64_single",
+    "foreign",
+    "n64_zero"
+  ],
+  "transform": {
+    "domain_anchor": "equal_domain_mean_of_all_development_calibrated_logits_after_seven_class_merge",
+    "n64": "z_minus_mean_on_64_unlabelled_recordings_from_other_target_speakers_plus_domain_anchor",
+    "n4": "prefix_4",
+    "n16": "prefix_16",
+    "n64_single": "one_other_speaker_chosen_uniformly_then_64_random_recordings",
+    "foreign": "64_from_other_language_with_domain_anchor",
+    "n64_zero": "target_mean_only_without_restoring_source",
+    "none": "untouched",
+    "assignments": "leave_speaker_out_nonadaptive_without_replacement_identical_across_models_and_seeds",
+    "draws": 32,
+    "random_seed": 907135,
+    "weight": 1,
+    "pool_data": [
+      "actor_partition",
+      "row_index",
+      "frozen_prediction_logits"
+    ],
+    "exclude": [
+      "listeners",
+      "intended_label",
+      "wording",
+      "query_predictions",
+      "query_actor_rows"
+    ],
+    "mode": "unlabelled_target_calibration_needed_before_serving_not_zero_shot"
+  },
+  "score": {
+    "primary": "listener_cross_entropy_n64_minus_none_equal_seeds_draws_actors_then_corpora",
+    "others": [
+      "majority_accuracy",
+      "majority_uar",
+      "pair_both",
+      "pair_reversed",
+      "pair_assignment_invariance",
+      "entropy",
+      "predicted_share",
+      "per_draw"
+    ],
+    "unit": "within_language_speaker_and_matching_calibration_draw_unconditional_on_new_domain",
+    "uncertainty": "10000_paired_resamples_of_speakers_within_each_language_after_pool_and_seed_mean_fixed_calibration_bank",
+    "rng": 117304,
+    "per_draw": "empirical_5_50_95_percentiles_of_aggregate_effect_across_32_matched_draws",
+    "gate": {
+      "mean_ce_max": -0.02,
+      "ci_high_lt": 0,
+      "per_domain_negative": true,
+      "per_domain_majority_accuracy_floor": -0.005,
+      "per_domain_pair_floor": -0.005
+    },
+    "promotion": false,
+    "pair": "same_words_same_speaker_and_take_when_present_two_distinct_strict_majorities_identical_additive_offsets_exact_assignment_margin"
+  }
+}
