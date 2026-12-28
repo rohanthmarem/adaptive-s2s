@@ -128,7 +128,7 @@ def checked_panel(split, raw, spec, order):
 
     require(split in ("train", "val"), "Unregistered partition")
     require(len(raw) == spec["size"] and digest(raw) == spec["sha256"], "Split bytes changed")
-    rows = records(raw)
+    rows = [parse(line) for line in raw.splitlines()]
     require(
         len(rows) == spec["exposures"]
         and all(row["split"] == split and row["pair_id"] for row in rows),
@@ -300,7 +300,11 @@ def audit_result(payload, grades):
             "Unrecognized grade or unmatched claim span",
         )
         cell = mapping[ident]
-        for group, count in (("cells", 1), ("clips", len(cell["clips"])), ("exposures", cell["weight"])):
+        side = "neutral_exposures" if cell["delivery"] == "neutral" else "expressive_exposures"
+        for group, count in (
+            ("cells", 1), ("clips", len(cell["clips"])),
+            ("exposures", cell["weight"]), (side, cell["weight"]),
+        ):
             totals[group].update({
                 "n": count, "move_" + move: count, "fact_" + fact: count,
                 "any_fact": count * (fact in "CFB"), "natural": count * grade["natural"],
@@ -310,11 +314,35 @@ def audit_result(payload, grades):
     return {group: dict(value) for group, value in totals.items()}
 
 
+def audit_counts(payload, grades, train):
+    totals = audit_result(payload, grades)
+    mapping = parse(payload["crosswalk.json"])["mapping"]
+    by_clip = {}
+    for grade in grades:
+        fact = grade["fact"]
+        for index in mapping[grade["id"]]["clips"]:
+            by_clip[index] = "flagged" if fact in "CFB" else "clear" if fact == "0" else "unknown"
+    transitions = Counter()
+    for a, b in train["pairs"]:
+        require(
+            train["clips"][a]["delivery"] == "neutral" and train["clips"][b]["delivery"] != "neutral",
+            "Changed original pair direction",
+        )
+        transitions[f"neutral_{by_clip[a]}_expressive_{by_clip[b]}"] += 1
+    n = len(train["pairs"])
+    require(
+        totals["neutral_exposures"]["n"] == totals["expressive_exposures"]["n"] == n
+        and totals["clips"]["n"] == len(train["clips"]) and totals["exposures"]["n"] == 2 * n,
+        "Original exposure recount failed",
+    )
+    return {**totals, "pairs": {"n": n, **transitions}}
+
+
 def audit(expected):
-    sha, payload, _ = verify_selection()
+    sha, payload, panels = verify_selection()
     raw = (ROOT / "audit.jsonl").read_bytes()
     require(digest(raw) == expected, "Unreleased audit")
-    totals = audit_result(payload, records(raw))
+    totals = audit_counts(payload, records(raw), panels["train"])
     result = {"selection": sha, "audit_sha256": expected, "totals": totals}
     return {"audit": receipt("audit", result), "totals": totals}
 

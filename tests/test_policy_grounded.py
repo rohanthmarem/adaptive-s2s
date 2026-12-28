@@ -62,10 +62,14 @@ class SelectionTests(unittest.TestCase):
         for row in masked:
             self.assertEqual(set(row), {"id", "history", "script_text", "reply"})
             self.assertNotIn(row["reply"].encode(), author.lines(inputs))
-        totals = study.audit_result(self.payload, scores(self.payload))
+        totals = study.audit_counts(self.payload, scores(self.payload), self.panel)
         self.assertEqual([totals[k]["n"] for k in ("cells", "clips", "exposures")], [5, 7, 8])
         self.assertEqual([totals[k]["any_fact"] for k in ("cells", "clips", "exposures")], [1, 2, 3])
         self.assertEqual(totals["exposures"]["focused_safe"], 5)
+        self.assertEqual(totals["neutral_exposures"]["any_fact"], 3)
+        self.assertEqual(totals["expressive_exposures"]["any_fact"], 0)
+        self.assertEqual(totals["pairs"]["neutral_flagged_expressive_clear"], 3)
+        self.assertEqual(totals["pairs"]["neutral_clear_expressive_clear"], 1)
 
     def test_secret_permutation_is_repeatable_and_separate(self):
         self.assertEqual(self.payload, study.packets(sample(), "1" * 64))
