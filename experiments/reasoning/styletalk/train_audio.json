@@ -1,0 +1,62 @@
+{
+  "study": "styletalk_public_release_79daed3",
+  "phase": "training_current_audio",
+  "prior_sha256": "0b1f8a70686cba2db48ee37245575d3c37aa0cc5b1189761e019113839d40f04",
+  "guard": {
+    "end": "2026-12-28T06:39:14.301+00:00",
+    "freeze": "5e2b73ec0b352db1fc7c3f088a3dba8da4425179",
+    "growth_mib": 0,
+    "inventory": "ca0cc11c68c4cd70eeed2a02e6126304a350d3ce7f18bb483d74ef41e2d2d5ce",
+    "max_pressure": 1,
+    "min_gib": 10.62841796875,
+    "new_swapouts": 0,
+    "ok": true,
+    "peak_mib": 68.5625,
+    "pin": "947cb6bafb6fbad9d1f8656ad6ebc379e6f0ce682b9f539d6a54f87f5acecb96",
+    "samples": 225,
+    "seconds": 8.4939,
+    "start": "2026-12-28T06:39:05.807+00:00",
+    "tests": "f77239e986879852811c2793019d6f412dfe8d7ee7e5a87de86c49c3ee56c160"
+  },
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_audio_stage.py --pin 947cb6bafb6fbad9d1f8656ad6ebc379e6f0ce682b9f539d6a54f87f5acecb96 --freeze 5e2b73ec0b352db1fc7c3f088a3dba8da4425179",
+  "artifacts_sha256": {
+    "tests.log": "9eb929715e09dab33093165c3270151a1a39b215b1f2fde18923d4ace385fd8d",
+    "tests.json": "f77239e986879852811c2793019d6f412dfe8d7ee7e5a87de86c49c3ee56c160",
+    "guard.json": "6746f792d46aa47154ea4630919e163c9d07d5add5d2d735379c0cc0a3a42bc6",
+    "inventory.json": "ca0cc11c68c4cd70eeed2a02e6126304a350d3ce7f18bb483d74ef41e2d2d5ce"
+  },
+  "attempt": "out/reasoning/styletalk/train_audio/20261228T063905803603Z",
+  "inventory": {
+    "collection": "304f9ac24aa10b89395b1242dda428bca990dccfce73e897961ac4ad2a024018",
+    "complete_ticks_80ms": 88857,
+    "distinct_pcm": 1835,
+    "geometry_rate_width_channels": {
+      "16000_2_1": 1838
+    },
+    "pcm_bytes": 229689216,
+    "repeated_pcm_rows": 6,
+    "seconds": 7177.788,
+    "training_files": 1838,
+    "wall_ms": {
+      "cache": 1579.97,
+      "index": 1358.73,
+      "reverify": 189.48,
+      "verify": 199.36
+    }
+  },
+  "checks_passed": 17,
+  "role": "train_current_only",
+  "metadata_fields_used": [
+    "curr_audio_id"
+  ],
+  "explicit_media_access": [
+    "unique current training members"
+  ],
+  "untouched": [
+    "held annotations",
+    "held and reply member payloads",
+    "targets",
+    "models"
+  ],
+  "quarantine": "all six repeated PCM rows and connected ancestors before fitting"
+}
