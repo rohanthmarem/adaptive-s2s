@@ -1,0 +1,359 @@
+{
+  "schema": 1,
+  "status": "research_proposal_only_no_trials_run",
+  "decision": "probe_only",
+  "artifact": "out/synthesis/fourier-v1/fourier.json",
+  "manifest_sha256_from_existing_receipt": "688c82d808bfb9404df117cfdde6f59c36b567fdf0791bd7700b195fb5ae53dc",
+  "reference": {
+    "source_commit": "be720b5a682430deebebc6f4802e733f7696dee1",
+    "result_commit": "d775f49",
+    "receipt": "experiments/synthesis/fourier_bundle/external.json",
+    "rows": "experiments/synthesis/fourier_bundle/timings.csv",
+    "sealed": "cf653ed83eb042b6c045e0a2238e90d79b6da19e1c7ab474c32c321133e7f02a",
+    "crossing_reservations": [85, 86, 87, 88],
+    "retained_all": true,
+    "steady_n": 72,
+    "cold_n": 24,
+    "distinct_replies": 12,
+    "distinct_trios": 4,
+    "values": ["mean_ms", "nearest_rank_p95_ms"],
+    "first_published": [160.9338, 320.143],
+    "first_audible_proxy": [207.6005, 350.143],
+    "full": [224.8159, 384.2188],
+    "process_cpu": [364.0853, 615.583],
+    "lazy_launch": [802.6011, 946.6116],
+    "prepared_launch": [792.1486, 954.6234],
+    "prepared_after_ready": [415.2565, 568.7759],
+    "paired_cold_against_accelerate": {
+      "pairs": 24,
+      "slower": 20,
+      "paired_delta_p95_ms": 156.7034,
+      "marginal_p95_difference_ms": -82.3979,
+      "short_marginal_p95_ratio": 1.33554,
+      "max_penalty_on_split_block_ms": 357.9855
+    },
+    "limitation": ["no_token_clock", "no_word_alignment"],
+    "continuation_peak_combined_rss_mib": 757.703125,
+    "initial_peak_combined_rss_mib": null,
+    "origin": {"steady": "phrase_dispatch", "launch": "new_process", "after_ready": "prepare_return"}
+  },
+  "prior_observations": {
+    "windowing": {
+      "path": "experiments/synthesis/stream_results.json",
+      "subset": "runs.probe4.arms",
+      "n": 16,
+      "word_error_counts": {"current": 10, "quick": 13, "context": 11, "restore": 11},
+      "max_duration_change_ms": {"quick": 64, "context": 64, "restore": 85.3333}
+    },
+    "schedule": {
+      "path": "experiments/synthesis/stream_protocol.json",
+      "controls": 110,
+      "acknowledgement_first": 43,
+      "p50_first_token_ms": 344.219,
+      "p50_first_confirmed_ms": 671.139,
+      "median_preview_lead_ms": 46.804,
+      "p95_first_token_ms": 456.265,
+      "p95_first_confirmed_ms": 1030.394
+    },
+    "older_held": {
+      "path": "experiments/synthesis/stream_results.json",
+      "subset": "runs.pacedheld4.arms",
+      "n": 89,
+      "ready_ms_p50_p95": [836.393, 1318.778],
+      "content_word_ms_p50_p95": [1462, 1939.533],
+      "over_80ms_gap_turns": {"current": 0, "reuse": 2, "combined": 3},
+      "origin": "decode_request",
+      "values": ["median_ms", "p95_ms"],
+      "gap_threshold_ms": 80
+    },
+    "margins": {
+      "path": "experiments/synthesis/margin/development.json",
+      "both_failed": ["lost_reference_samples", "median_spectral_distance"]
+    },
+    "temporal_partition": {
+      "path": "experiments/synthesis/m5.json",
+      "pairs": 28,
+      "exact": 28,
+      "wall_ratio": 1.039,
+      "cpu_ratio": 1.05,
+      "minimum_case_stock3_vs_stock4_snr_db": 28.4204,
+      "selector": "minimum_SNR_public_clip_stock4.snr_to.stock3"
+    },
+    "installed_point_of_entry": "src/inkling_duplex/synthesis_fourier.py",
+    "earlier_controls_are_not_comparable_endpoint_estimates": true
+  },
+  "experiment": {
+    "method": "parallel_sibling_convolutions",
+    "unchanged": [
+      "utterance_graph", "harmonic_source", "timesteps", "48_full_length_normalizers", "Snake", "conv_tiles",
+      "Fourier_threshold_1921", "weight_precision", "parenthesized_residual_adds", "inverse_STFT", "trim",
+      "style_speed", "voice", "splitter", "preview_and_commit_rules"
+    ],
+    "layer_order": ["convs1.0", "convs2.0", "convs1.1", "convs2.1", "convs1.2", "convs2.2"],
+    "ungrouped": ["noise_res.0"],
+    "groups_at_each_depth": [
+      {"stage": 0, "branches": ["resblocks.0", "resblocks.1", "resblocks.2", "noise_res.1"]},
+      {"stage": 1, "branches": ["resblocks.3", "resblocks.4", "resblocks.5"]}
+    ],
+    "required_before_rewrite": [
+      "check_graph_hashes", "recover_data_dependencies", "reject_any_lane_to_lane_path_within_a_group",
+      "validate_intermediate_consumers_shapes_dilations_and_fanout",
+      "retain_original_output_names_and_all_add_nodes", "topologically_sort_and_recheck"
+    ],
+    "operators": {"original": 48, "grouped": 42, "groups": 12, "serial_convolutions": 6, "context_omission": [0, 0]},
+    "execution": {
+      "global_mode": "ORT_SEQUENTIAL",
+      "provider": "CPUExecutionProvider",
+      "intra_op": 4,
+      "inter_op": 1,
+      "parallelism": "KernelContext_ParallelFor",
+      "tasks_per_group": [4, 3],
+      "blas_threads_per_task": 1,
+      "save_and_restore_blas_mode_per_worker": true,
+      "output_allocation": "caller_before_dispatch",
+      "scratch": "disjoint_per_lane",
+      "spin": false,
+      "profiling_in_timed_jobs": false,
+      "num_batch": 0,
+      "nested_pools": false
+    },
+    "bounded_workspace": {
+      "extra_weight_copies": 0,
+      "simultaneous_float_workspaces_mib": [15.875, 9.875],
+      "direct_floats_per_lane": "min(384,L)*C*K",
+      "fourier_floats_per_lane_max": "2*32*128*256",
+      "stage_one_inputs_and_outputs_mib_at_F448": 78.753,
+      "excludes": ["live_tensor_arena", "resident_weights", "session", "allocator", "blas_internal_storage", "span_metadata"],
+      "measure_process_group_including_controller": true
+    },
+    "boundaries": {
+      "shared_RunOptions": true,
+      "join_before_return": true,
+      "per_lane_status_check": true,
+      "no_partial_output": true,
+      "original_revision_guard": true,
+      "no_generated_audio_cache": true
+    },
+    "principal_risks": [
+      "shared_matrix_unit", "extra_simultaneously_live_activations", "scheduling_barriers",
+      "fewer_ORT_termination_points", "scheduler_drift_exceeding_queue_deadline"
+    ],
+    "arms": {"A": "installed_verified_Fourier", "B": "same_rewritten_groups_called_serially", "C": "same_groups_using_existing_ORT_pool"},
+    "eligible": "C_only",
+    "group_order": ["stage_0_depths_0_to_5", "original_sum", "upsample_and_add_noise_res.1", "stage_1_depths_0_to_5", "original_sum"],
+    "hoist_inputs": {"noise_res.1": ["harmonic_spectrum", "style"]}
+  },
+  "sensitivity": {
+    "purpose": "hypotheses_only_no_current_Fourier_profile",
+    "trace": "out/synthesis/native/wide:2:off:prof_2026-12-26_02-41-12_451.json",
+    "trace_provenance": "experiments/synthesis/fast/audit.json",
+    "archived_trace_sha256": "bbe009cf81c4f567a4d849b30c19b5388dceeec937329047c76a6c8c52d56d97",
+    "historical": {
+      "threads": 2,
+      "architecture": "direct_convolutions",
+      "calls": 5,
+      "frames": [108, 118, 214, 108, 204],
+      "events": 240,
+      "unit": "microseconds",
+      "total_node_time": 983750,
+      "all_48": 480748,
+      "eligible_42": 439328,
+      "sum_of_60_group_maxima": 212353,
+      "zero_overhead_fraction_saved": 0.230724,
+      "group_reduction": "sum_over_calls_and_stages_and_depths(max_us_over_siblings)"
+    },
+    "proxy": {
+      "source": "experiments/synthesis/fourier/primary.json",
+      "field": "instrumentation.ratio_by_dilation.*.wall_ms",
+      "scale_only": ["noise_res.1", "resblocks.5"],
+      "scale_in_depth_order": [0.6468704474, 0.6468704474, 0.7446159143, 0.6468704474, 0.7871254767, 0.6468704474],
+      "total_node_us": 918174.655,
+      "eligible_us": 373752.655,
+      "sum_of_60_group_maxima_us": 155099.064,
+      "zero_overhead_fraction_saved": 0.238139,
+      "f": 0.40706052245643803,
+      "s": "f*(1-1/G)",
+      "G": "sum_serial_eligible_us/sum_elapsed_group_us",
+      "G_required_for_10pct": 1.32567,
+      "inputs": "candidate_rows_including_split_block",
+      "warm": "first_ms*(1-s)",
+      "cold": "cold_ms - s * first_ms[arm=candidate,phase=steady,same reservation and position]",
+      "columns": ["G", "warm_mean_ms", "warm_p95_ms", "cold_mean_ms", "cold_p95_ms"],
+      "cases": [
+        [0.9, 168.213, 334.623, 809.94, 953.987],
+        [1, 160.934, 320.143, 802.601, 946.612],
+        [1.1, 154.978, 308.296, 796.597, 942.135],
+        [1.33, 144.679, 287.809, 786.213, 919.844],
+        [1.5, 139.097, 276.704, 780.585, 915.523]
+      ],
+      "assumptions": [
+        "old_node_time_fractions_transfer_to_first_publish", "no_other_slowdowns", "equal_launch_cost",
+        "one_warm_inference_cost_within_cold", "no_content_onset_or_playback_prediction"
+      ],
+      "f_definition": "eligible_us/total_node_us"
+    },
+    "shared_matrix_risk": {
+      "source": "M4_shared_unit",
+      "processor": "M4",
+      "metric": "FP32_FMOPA_GFLOPS",
+      "performance_threads": [1, 4],
+      "values": [2009, 1983],
+      "transfer_to_M5": false
+    },
+    "trace_extraction": "generator/(noise_res[.][01]|resblocks[.][0-5])/(convs[12][.][012])/Conv_kernel_time"
+  },
+  "pilot": {
+    "clearance": ["separate_window", "locked_build_and_schedule"],
+    "reserve_s": 240,
+    "build_setup_additional_s": 150,
+    "synthetic_inputs_voice_style_text": [
+      ["af_heart", 1.15, "A spare key."],
+      ["bm_george", 1.06, "Which platform is covered?"],
+      ["bf_emma", 0.94, "You can return the telescope on Friday afternoon."],
+      ["am_michael", 0.85, "Take the next bus past the library and get off at the clock tower."],
+      ["af_heart", 1, "The workshop starts at nine, but the side entrance opens half an hour earlier."],
+      [
+        "bf_emma", 1.15,
+        "If the blue lamp starts blinking while the kettle is still full, unplug the cord and wait for it to cool."
+      ]
+    ],
+    "block_order": ["ABC", "BCA", "CAB", "CBA", "ACB", "BAC"],
+    "allocation": {"process_per_block_arm": 1, "cold_case": "i", "warm_case": "(i+1+j)%6", "i": "zero_based_block", "j": [0, 1, 2, 3, 4, 5]},
+    "per_arm": {"cold": 6, "steady": 36, "separate_instrumented_passes": 1},
+    "diagnostics": {
+      "denominator": "sum_of_C_group_wall_times_including_barrier",
+      "numerator": "sum_of_B_group_wall_times",
+      "per_lane_timer_sums": false,
+      "separate_from_timing": true
+    },
+    "timing": {"verify_bundles": true, "prepare": false, "counters": false, "fallback": false, "cache": false},
+    "equality": [
+      "raw_PCM_bytes", "returned_PCM_bytes", "published_PCM_bytes", "sample_count", "phrase_text_and_order",
+      "voice", "token_ids", "calibrated_style_speed"
+    ],
+    "cancellation": {
+      "arms": ["A", "C"],
+      "source": "scripts/synthesis_fourier_bundle/validation.json#/disruption",
+      "modes": ["direct_cancel", "invalidate_running_and_queued", "supersede_in_flight_preview"],
+      "delays_from_native_entry_ms": [5, 45, 115, 260],
+      "additional_probe": "synchronize_on_group_entry_for_C"
+    },
+    "safety": {
+      "all_probes_hit_live_inference": true,
+      "confirm_direct_group_overlap": true,
+      "stale_return_or_publication": 0,
+      "stale_queue_starts": 0,
+      "recovery_exact": true,
+      "max_exit_ms": 50,
+      "max_exit_increase_ms": 15,
+      "direct_cancel_queued_and_preview": true
+    },
+    "gates_all_required": {
+      "group_ratio_B_over_C_min": 1.33,
+      "warm_first_mean_C_over_A_max": 0.9,
+      "warm_first_p95_C_over_A_max": 0.93,
+      "warm_full_mean_C_over_A_max": 1,
+      "warm_cpu_mean_C_over_A_max": 1.05,
+      "cold_mean_C_over_A_max": 1.02,
+      "safety": true,
+      "equality": true,
+      "guard": true
+    },
+    "on_failure": "stop_and_retain_every_record",
+    "scope": "screen_only",
+    "retries": 0,
+    "pending_verification": [
+      "ORT_ParallelFor_on_installed_runtime", "no_dependency_cycle_on_pinned_graph", "CPU_thread_and_memory_budget",
+      "unchanged_Fourier_path_and_source_precision"
+    ]
+  },
+  "proof_if_cleared": {
+    "on_pass_only": true,
+    "extra_reservation_minutes": [15, 22],
+    "requires_new_lock": true,
+    "arms": ["A", "C"],
+    "complete_clauses": {
+      "synthetic_cases": 48,
+      "strata": ["length", "voice", "speed"],
+      "balanced_order": ["AC", "CA"],
+      "per_case_per_arm": {"cold": 1, "warm": 3}
+    },
+    "historical_playback": {
+      "source": "experiments/synthesis/stream_protocol.json#/data/panels/development",
+      "cases": 31,
+      "paired_passes": ["AC", "CA"],
+      "seen_before": true,
+      "new_held_access": false,
+      "user_audio": false
+    },
+    "historical_digest_from_stream_protocol": "6063996f82be998285240e69537a72676aaea434a3e35af78daa6d126a598fa4",
+    "trigger": {"zip_strict": ["pieces", "token_times"], "EOS": "total_s", "clock": "monotonic", "record_dispatch_lag": true},
+    "token_origin": "first_committed_nonblank_ThinkingStripper_output",
+    "clause_origin": "PhraseSplitter_confirmation_for_content_bearing_clause",
+    "exclude_as_origin": ["preview", "live.py:first_token_recorded_on_phrase"],
+    "endpoint": {
+      "callback": "Player.pull",
+      "samples": 768,
+      "rate_hz": 24000,
+      "offsets": ["word_start", "word_end"],
+      "mode": "device_free_replay",
+      "replay_lag": "record_actual_callback_and_token_deadline_miss"
+    },
+    "alignment": {
+      "skip": "scripts/synthesis_schedule.py:anchor",
+      "match": "scripts/evaluate_synthesis_stream.py:voice_anchor",
+      "include_end": true,
+      "source": "frozen_reference_ASR",
+      "transfer_on_equal_pcm_only": true,
+      "word_boundaries": "per_phrase_unpadded_original_PCM"
+    },
+    "primary": "each_origin_to_first_nonfiller_word_end_playout",
+    "secondary": [
+      "first_nonempty_publication", "first_onset", "first_lexical_block", "queue_gap", "maximum_quiet",
+      "all_thread_CPU", "fresh_process_launch_to_content_including_integrity_checks", "post_ready",
+      "preview_hit_miss_and_supersession"
+    ],
+    "unmatched": "retain_and_fail_claim",
+    "estimates": {
+      "metrics": ["mean", "nearest_rank_p95", "paired_delta_p95", "marginal_p95_difference"],
+      "CI": "paired_cluster_bootstrap_95pct",
+      "cluster": ["case_with_repeats", "schedule_group_with_repeats"]
+    },
+    "decision": {
+      "repeat": ["warm_first_and_full_C_vs_A", "safety", "equality", "cpu"],
+      "both_origins_content_mean_and_p95": "lower",
+      "new_gaps_over_80ms": 0,
+      "cold_mean_ratio_max": 1.02,
+      "cold_and_short_p95_ratio_max": 1.02
+    },
+    "limitation": ["no_human_judgment", "no_device_output", "no_concurrent_LM"]
+  },
+  "guard": {
+    "source": "experiments/synthesis/fourier_bundle/external.json#/continuation_guard/settings",
+    "preflight": ["explicit_window", "colab-pool status", "colab-gpu-offload", "offline_assets", "isolated_single_worker", "6s_stable"],
+    "process_tree_cap_mib": 900,
+    "launch_min_gib": 9.6,
+    "launch_file_backed_min_gib": 5.3,
+    "run_min_gib": 7,
+    "swap_free_min_mib_launch_run": [800, 580],
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "pressure": 1,
+    "poll_s": 0.06,
+    "retain_earlier_stop_on_any_more_restrictive_limits": true,
+    "no_gpu": true,
+    "no_cloud": true,
+    "no_downloads": true
+  },
+  "primary_sources": {
+    "generator": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L280-L303",
+    "normalization": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L17-L70",
+    "kernels": "https://huggingface.co/hexgrad/Kokoro-82M/blob/main/config.json",
+    "existing_op_pool": "https://github.com/microsoft/onnxruntime/blob/v1.32.0/onnxruntime/core/session/custom_ops.cc#L244-L267",
+    "per_thread_limit": "https://developer.apple.com/documentation/accelerate/blassetthreading%28_%3A%29",
+    "GPU_scheduling_precedent_only": "https://mlsys.org/2021/papers/17a013bb-f318-5ece-af32-f0b4193c9af5",
+    "first_audio_and_stall_metrics": "https://arxiv.org/abs/2602.00269",
+    "M4_shared_unit": "https://scalable.uni-jena.de/opt/sme/micro.html",
+    "trained_causal_speech_state": "https://arxiv.org/abs/2608.18661"
+  }
+}
