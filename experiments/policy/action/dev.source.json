@@ -1,0 +1,759 @@
+{
+  "provenance": {
+    "origin": "original_synthetic",
+    "reuse": [],
+    "license": "CC0-1.0"
+  },
+  "scenes": [
+    {
+      "name": "gallery tours",
+      "field": "tour language",
+      "x": "indoor walk",
+      "y": "sculpture walk",
+      "a": "Italian",
+      "b": "Dutch"
+    },
+    {
+      "name": "puzzle design",
+      "field": "key word",
+      "x": "first riddle",
+      "y": "bonus riddle",
+      "a": "quartz",
+      "b": "echo"
+    },
+    {
+      "name": "seasonal display",
+      "field": "featured month",
+      "x": "plaza exhibit",
+      "y": "rooftop exhibit",
+      "a": "March",
+      "b": "September"
+    },
+    {
+      "name": "map making",
+      "field": "border style",
+      "x": "district map",
+      "y": "street map",
+      "a": "dotted",
+      "b": "dashed"
+    },
+    {
+      "name": "catering",
+      "field": "side dish",
+      "x": "lunch tray",
+      "y": "supper tray",
+      "a": "couscous",
+      "b": "coleslaw"
+    },
+    {
+      "name": "book club",
+      "field": "genre",
+      "x": "spring pick",
+      "y": "autumn pick",
+      "a": "mystery",
+      "b": "fantasy"
+    }
+  ],
+  "responses": {
+    "cancel": [
+      [
+        "No problem, I'll leave it there.",
+        "leave"
+      ],
+      [
+        "Okay, I won't repeat it.",
+        "won't"
+      ],
+      [
+        "All right, I'll skip the answer.",
+        "skip"
+      ]
+    ],
+    "clarify": [
+      [
+        "Which walk did you book?",
+        "Which"
+      ],
+      [
+        "Which exhibit did you mean?",
+        "Which"
+      ],
+      [
+        "Did you order lunch or supper?",
+        "order"
+      ]
+    ],
+    "unknown": [
+      [
+        "You haven't given me the printed answer to that one.",
+        "haven't"
+      ],
+      [
+        "I can't tell from the faded map.",
+        "can't"
+      ],
+      [
+        "There's no recorded winner for spring.",
+        "no"
+      ]
+    ]
+  },
+  "structures": {
+    "correction": [
+      {
+        "structure": "guide bulletin",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "The indoor walk has two announcements. One says Italian, one says Dutch.",
+          "Which one's more recent?",
+          "The one saying [{a}/{b}] corrects the one saying [{b}/{a}].",
+          "Are you asking about the guide or the route?",
+          "I want to know what language I'll hear inside."
+        ]
+      },
+      {
+        "structure": "rubbed out",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "I'd pencilled in quartz for the first riddle and rubbed it out in favor of echo.",
+          "Did you leave it that way?",
+          "I [kept/undid] the edit before I handed it in.",
+          "Which clue are you checking?",
+          "The first. What key word did I hand in?"
+        ]
+      },
+      {
+        "structure": "placard update",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "There are two photos of the plaza sign. One features [{a}/{b}] and the other [{b}/{a}].",
+          "Did the sign change in between?",
+          "Yes. The first picture is from after the change. What's on the sign now?"
+        ]
+      },
+      {
+        "structure": "printer proof",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The map proof has a dotted district border. The print room wanted it dashed.",
+          "Which instruction got withdrawn?",
+          "The [original/revised] instruction.",
+          "Are we looking at a particular map?",
+          "Yes, how should the district border look?"
+        ]
+      },
+      {
+        "structure": "tray revision",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "For lunch they switched the side from [{b}/{a}] to [{a}/{b}]. Supper stayed the same.",
+          "Did the kitchen make that change in time?",
+          "It did. What comes on the lunch tray now?"
+        ]
+      },
+      {
+        "structure": "readers erratum",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The newsletter said mystery for spring, but a correction gave fantasy.",
+          "Did the club stand by the correction?",
+          "They [did/didn't]. The other version was withdrawn. What's our spring genre?"
+        ]
+      }
+    ],
+    "ownership": [
+      {
+        "structure": "guide suggestion",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Suppose we're choosing the language for the sculpture walk. I suggested [{a}/{b}].",
+          "Then I'd suggest [{b}/{a}], to give us a second option.",
+          "Which suggestion came from you?"
+        ]
+      },
+      {
+        "structure": "clue writer",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The person writing the bonus riddle wants quartz and the person testing it wants echo.",
+          "Are you collecting both opinions?",
+          "I'm filling in the [writer's/tester's] column. What key word belongs there?"
+        ]
+      },
+      {
+        "structure": "quoted calendar",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "We asked two people when to feature the rooftop exhibit. The curator said, \"I want [{a}/{b}]. The artist asked for [{b}/{a}].\"",
+          "Whose view are you after?",
+          "What month did the curator want?"
+        ]
+      },
+      {
+        "structure": "our markings",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "We're marking the street map. I'm backing a dotted border.",
+          "I'd prefer a dashed one.",
+          "Repeat the style [I/you] put forward, without choosing a winner."
+        ]
+      },
+      {
+        "structure": "menu proposal",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "My partner said the supper tray should include [{b}/{a}]. I preferred [{a}/{b}].",
+          "One suggestion per person, then?",
+          "Exactly. Which side was my partner's?"
+        ]
+      },
+      {
+        "structure": "your selection",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "We're discussing the autumn pick. I'd nominate a mystery.",
+          "My nomination would be fantasy.",
+          "We haven't voted yet. Which genre did [you/I] nominate?"
+        ]
+      }
+    ],
+    "replacement": [
+      {
+        "structure": "route change",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "The indoor tour is in Italian and the sculpture tour is in Dutch. Tell me the language for the indoor tour.",
+          "Is that the walk you booked?",
+          "My booking just came through. Only the [indoor/sculpture] walk is on it. Answer for that booking."
+        ]
+      },
+      {
+        "structure": "wrong clue",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "Remind me of the key word for the first riddle. My notes pair it with quartz and the bonus with echo.",
+          "Are you starting at the beginning?",
+          "The [bonus/first] riddle is on screen. That's the one I need now."
+        ]
+      },
+      {
+        "structure": "gallery switch",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "We're featuring March in the plaza and September on the roof. Which month did I put upstairs?",
+          "Are you after the rooftop plan?",
+          "Keep the [roof/plaza] in view and put the [plaza/roof] aside.",
+          "What detail was it?",
+          "The featured month for the place I just chose."
+        ]
+      },
+      {
+        "structure": "map revision",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "I've got a dotted district map and a dashed street map. How did we mark the street boundary?",
+          "Want the district one instead?",
+          "I need the [district/street] boundary for this call. What style is that?"
+        ]
+      },
+      {
+        "structure": "meal changed",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "Lunch comes with couscous and supper with coleslaw. What's my lunch side?",
+          "Did you order the lunch tray?",
+          "I ordered [lunch/supper]. Could you answer for what I actually ordered?"
+        ]
+      },
+      {
+        "structure": "later volume",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "I need the spring genre. Spring is mystery, autumn is fantasy.",
+          "Do you still have the spring book open?",
+          "I put the [{x}/{y}] away to look at the [{y}/{x}]. What genre is the one I'm looking at?"
+        ]
+      }
+    ],
+    "distraction": [
+      {
+        "structure": "lost scarf",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "What language is the [indoor/sculpture] tour in? The guide uses Italian indoors and Dutch among the sculptures.",
+          "Is that for the morning group?",
+          "Yes. I have the [sculpture/indoor] tour covered. Has anyone seen my scarf? Oh, I have it.",
+          "All set?",
+          "Yes, could you answer the tour question?"
+        ]
+      },
+      {
+        "structure": "answer sheet",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "I'd like the key word for the [bonus/first] riddle.",
+          "What do you have on the answer sheet?",
+          "Quartz for the first one and echo for the bonus. The page number is wrong, though.",
+          "Are you checking page numbers?",
+          "No, I still want that key word."
+        ]
+      },
+      {
+        "structure": "photo album",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "March is the plaza month, September the rooftop month. What month did we assign to the [roof/plaza]?",
+          "I'm following.",
+          "The [plaza/roof] pictures are blurry. I can retake those myself. Just remind me of the month I asked about."
+        ]
+      },
+      {
+        "structure": "scale note",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Could you confirm the border style on the [district/street] map?",
+          "What did the cartographer send?",
+          "A dotted district outline and a dashed street outline. There's a warning about scale as well.",
+          "Does it affect the outlines?",
+          "It doesn't. So what style was it?"
+        ]
+      },
+      {
+        "structure": "lunch count",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Couscous goes with lunch, coleslaw with supper. Which side do I get at [lunch/supper]?",
+          "Are you counting trays too?",
+          "I already counted the [supper/lunch] trays. That part's done. Just my question about the side."
+        ]
+      },
+      {
+        "structure": "calendar interruption",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "For [autumn/spring], remind me what genre we picked. I have fantasy in autumn, mystery in spring.",
+          "When's the club meeting?",
+          "I nearly forgot that. It's on Friday.",
+          "Anything else for the calendar?",
+          "No, I need the genre from before."
+        ]
+      }
+    ],
+    "cancellation": [
+      {
+        "structure": "printed leaflet",
+        "targets": [
+          "cancel",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "Remind me of the indoor tour language. It's Italian inside, Dutch on the sculpture walk.",
+          "Would a reminder help?",
+          "The leaflet [already tells me/is missing that line], so [no thanks/yes please]."
+        ]
+      },
+      {
+        "structure": "clue spoiler",
+        "targets": [
+          "b",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "My key words are quartz for the first riddle and echo for the bonus. Read me the bonus answer after I decide if I want a spoiler.",
+          "Spoiler or no spoiler?",
+          "[Spoil it/No spoiler], please."
+        ]
+      },
+      {
+        "structure": "microphone",
+        "targets": [
+          "a",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "The plaza display features March and the rooftop one September. If the microphone is off, say the plaza month. Otherwise don't say a word about the date.",
+          "What's the mic showing?",
+          "It's [off/on]. You can acknowledge that either way."
+        ]
+      },
+      {
+        "structure": "scratch request",
+        "targets": [
+          "cancel",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "Can you read back the street map style? It's dashed, and the district style is dotted.",
+          "Did you mean to drop that question?",
+          "I [withdraw/stand by] the question."
+        ]
+      },
+      {
+        "structure": "menu card",
+        "targets": [
+          "cancel",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "Supper gets coleslaw and lunch gets couscous. Tell me what's with lunch.",
+          "Before I do, do you have the menu?",
+          "I do. I was going to say \"[tell me anyway/leave it there]\". Make that \"[leave it there/tell me anyway]\".",
+          "One more change?",
+          "No, my second choice is final."
+        ]
+      },
+      {
+        "structure": "vote privacy",
+        "targets": [
+          "b",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "Mystery won spring and fantasy won autumn. I'd like to hear the autumn genre unless the ballot is secret.",
+          "Is it a secret ballot?",
+          "It's [public/secret]. Do what we agreed."
+        ]
+      }
+    ],
+    "ambiguity": [
+      {
+        "structure": "two languages",
+        "targets": [
+          "clarify",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The indoor walk uses Italian, the sculpture walk Dutch. I registered for just one of them.",
+          "Do you know which walk it was?",
+          "Yes, [I have the ticket/the sculpture walk]. What language is the walk I booked?"
+        ]
+      },
+      {
+        "structure": "covered cell",
+        "targets": [
+          "a",
+          "unknown"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Echo is my guess for the bonus riddle, but that answer is covered. I can read quartz for the first riddle.",
+          "Should I include guesses?",
+          "No. What's the printed answer for the [first/bonus] riddle?"
+        ]
+      },
+      {
+        "structure": "red tabs",
+        "targets": [
+          "a",
+          "clarify"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "March is written on the plaza exhibit, September on the rooftop one.",
+          "Which entry should I read?",
+          "The plaza has a red tab. On the roof there's a [blue/red] tab, not a [red/blue] one.",
+          "What are you looking for?",
+          "What month goes with the red tab I have in mind?"
+        ]
+      },
+      {
+        "structure": "edge faded",
+        "targets": [
+          "unknown",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Dotted is only a theory for the faded district edge. I can see a dashed line along the street boundary.",
+          "Do you need what's visible or a likely answer?",
+          "From what I actually saw, what border style is on the [district/street] map?"
+        ]
+      },
+      {
+        "structure": "one booking",
+        "targets": [
+          "clarify",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Lunch gets couscous, supper gets coleslaw. My order is for [a single meal/lunch].",
+          "Would you like the whole menu?",
+          "No, which side dish comes with my order?"
+        ]
+      },
+      {
+        "structure": "result missing",
+        "targets": [
+          "b",
+          "unknown"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The autumn genre was fantasy. Spring has no winner on record, though mystery was nominated.",
+          "Should I include nominations?",
+          "I want the winning genre for [autumn/spring], if we have it."
+        ]
+      }
+    ]
+  }
+}

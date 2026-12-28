@@ -1,0 +1,40 @@
+{
+  "files": {
+    "audit.json": "b7b4663d971f239b8361bbd14ecdab77376a94b7777a09d07a6a48aec2c575f3",
+    "dev.inputs.jsonl": "150312e557fbfcb9536bbdb809c9479ea109d61ed6c22d8f9763ff33ead5a7f1",
+    "dev.references.jsonl": "68b71d08a44752d8b0de7743bbbc6d8cc721bb2de399f59089e7a954583d651b",
+    "stress.inputs.jsonl": "16b7e4eadd82cee9bd55745b53e764cf26396f3e1926f2bc8ef4e9f3ac1081f0",
+    "stress.references.jsonl": "e2fc3021930ad152e5d2e661a933cbabc9e58e6fbdd66e396900012dce05b1c4",
+    "train.inputs.jsonl": "2bb898f30e27ed571989d992cfd04435832504d7fa61d6f22621c2acc2bffb34",
+    "train.references.jsonl": "13dee612f708c9243fc12274613a931bc8b267d21c312a935fa0088ce8fa505f"
+  },
+  "input_schema": {
+    "id": "join_only",
+    "messages": [
+      "role",
+      "content"
+    ]
+  },
+  "private": [
+    "*.source.json",
+    "stress.references.jsonl"
+  ],
+  "score": {
+    "correct": "normalized_complete_surface_action_and_value",
+    "failed_or_truncated": "included_incorrect",
+    "primary": "both_correct_distinct_in_pair",
+    "stale": "recognized_superseded_or_cancelled_value",
+    "unparsed": "incorrect_pending_masked_review",
+    "unsupported": "recognized_assertion_without_determinate_evidence_or_explicit_novel_field_value"
+  },
+  "sources": {
+    "experiments/policy/action/dev.source.json": "b02f81ba2f19af7ed968bb46f5ef96b5f71b865c1a13036a7dcb46dbba3b80f6",
+    "experiments/policy/action/stress.source.json": "042ba4537edda23c20d13234fd37c2d49dccd2990a37e8795812cd7d72a46868",
+    "experiments/policy/action/train.source.json": "6cab030ca3d6869c7b5a1cde5e557eb33470d98888ac7105f137e2ec0b68cd6b",
+    "scripts/policy_action_pairs.py": "09fa8265b811ee514744e8d1e4fb3672913390036730b2d684f15f1eb9902e61",
+    "tests/test_policy_action_pairs.py": "82187f356225312ad881bdb30f0fbcce27befc59a261a99c7bddf74211e03d0d"
+  },
+  "span": "reply_unicode_codepoints_half_open",
+  "stress_model_input": "stress.inputs.jsonl:messages",
+  "version": 1
+}

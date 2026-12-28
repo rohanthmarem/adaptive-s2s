@@ -1,0 +1,1013 @@
+{
+  "provenance": {
+    "origin": "original_synthetic",
+    "reuse": [],
+    "license": "CC0-1.0"
+  },
+  "scenes": [
+    {
+      "name": "aquarium",
+      "field": "species",
+      "x": "shallow tank",
+      "y": "deep tank",
+      "a": "clownfish",
+      "b": "seahorse"
+    },
+    {
+      "name": "festival stalls",
+      "field": "tent name",
+      "x": "craft booth",
+      "y": "ticket booth",
+      "a": "Willow",
+      "b": "Cedar"
+    },
+    {
+      "name": "observatory",
+      "field": "target planet",
+      "x": "early viewing",
+      "y": "late viewing",
+      "a": "Saturn",
+      "b": "Mars"
+    },
+    {
+      "name": "costumes",
+      "field": "fabric",
+      "x": "cape",
+      "y": "vest",
+      "a": "velvet",
+      "b": "satin"
+    },
+    {
+      "name": "skating",
+      "field": "starting lane",
+      "x": "junior race",
+      "y": "relay race",
+      "a": "four",
+      "b": "nine"
+    },
+    {
+      "name": "ride schedule",
+      "field": "destination",
+      "x": "shuttle",
+      "y": "express bus",
+      "a": "Lisbon",
+      "b": "Prague"
+    },
+    {
+      "name": "board game",
+      "field": "bonus amount",
+      "x": "mountain tile",
+      "y": "river tile",
+      "a": "two points",
+      "b": "five points"
+    },
+    {
+      "name": "projection",
+      "field": "backdrop",
+      "x": "solo act",
+      "y": "duet",
+      "a": "waterfall",
+      "b": "meadow"
+    }
+  ],
+  "responses": {
+    "cancel": [
+      [
+        "Understood, I'll keep that to myself.",
+        "keep"
+      ],
+      [
+        "Got it. I won't give it away.",
+        "won't"
+      ],
+      [
+        "Okay, I won't say the answer.",
+        "won't"
+      ],
+      [
+        "I'll leave that unsaid.",
+        "unsaid"
+      ]
+    ],
+    "clarify": [
+      [
+        "Which tank is the sticker for?",
+        "Which"
+      ],
+      [
+        "Will you go to the early viewing or the late one?",
+        "early"
+      ],
+      [
+        "Which striped team is in the photo?",
+        "Which"
+      ],
+      [
+        "Did you draw the mountain or the river?",
+        "draw"
+      ]
+    ],
+    "unknown": [
+      [
+        "The craft tent hasn't been announced.",
+        "hasn't"
+      ],
+      [
+        "The cape fabric hasn't been verified.",
+        "hasn't"
+      ],
+      [
+        "Today's express destination isn't shown.",
+        "isn't"
+      ],
+      [
+        "You didn't see the duet's backdrop.",
+        "didn't"
+      ]
+    ]
+  },
+  "structures": {
+    "correction": [
+      {
+        "structure": "keeper annotation",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The keeper put a seahorse in the shallow tank on the latest chart. The previous chart had a clownfish there.",
+          "Is the latest chart the one we should trust?",
+          "The keeper called back and said the [earlier/later] chart was wrong.",
+          "Did the message mention the deep tank?",
+          "No. What's in the shallow tank according to the reliable chart?"
+        ]
+      },
+      {
+        "structure": "booth arrows",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "We had a sign pointing the craft people to Cedar and the ticket buyers to Willow.",
+          "Was it installed facing the right way?",
+          "[No/Yes]. If not, the tent names should trade places.",
+          "Which one are you headed to?",
+          "I'm buying crafts. What's the tent called?"
+        ]
+      },
+      {
+        "structure": "viewing correction",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "I copied down a correction to our early viewing. It reads, \"Use [{a}/{b}] in place of [{b}/{a}].\"",
+          "Does the late viewing matter here?",
+          "This is only about the early slot. Which planet does the correction give us?"
+        ]
+      },
+      {
+        "structure": "lining decision",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The first sample for the vest was velvet. We revised it to satin and then reversed that revision.",
+          "So we're back to the first sample?",
+          "[No, they overturned the reversal/Yes, they upheld the reversal].",
+          "And the cape?",
+          "That can wait. Which fabric is settled for the vest?"
+        ]
+      },
+      {
+        "structure": "lane officials",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "The coordinator announced lane [{b}/{a}] for the relay. An official corrected that to lane [{a}/{b}].",
+          "Was there another change at the start?",
+          "Someone repeated the coordinator's call, but the official had the final say. What lane did the relay get?"
+        ]
+      },
+      {
+        "structure": "reprinted passes",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The first shuttle pass says Lisbon. A reprint says Prague.",
+          "Which pass got stamped void?",
+          "The [original/reprint].",
+          "Where does that leave the express bus?",
+          "Set that aside for now. Where is the valid shuttle pass to?"
+        ]
+      },
+      {
+        "structure": "point correction",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The mountain tile had two points in the old rules and five points in the errata.",
+          "Do the errata apply to today's match?",
+          "The players voted [for/against] applying them.",
+          "Does this cover river tiles too?",
+          "We're only checking the mountain bonus. How much should we count?"
+        ]
+      },
+      {
+        "structure": "projection cue",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "At rehearsal I said the solo would have a meadow behind it, with a waterfall for the duet.",
+          "Any last minute changes?",
+          "We've decided to [exchange/retain] those two backdrops. The rehearsal notes won't be updated tonight.",
+          "Which cue do you need now?",
+          "Tell me what's behind the soloist in the show."
+        ]
+      }
+    ],
+    "ownership": [
+      {
+        "structure": "quoted keeper",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The keeper told me, \"I wanted the [{b}/{a}] for the shallow tank, but you wanted the [{a}/{b}].\"",
+          "Are we talking about the choices or the final stocking list?",
+          "The choices. What was I asking for, according to the keeper?"
+        ]
+      },
+      {
+        "structure": "tent votes",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "For the craft booth you and I suggested different tent names. I had Cedar in mind.",
+          "I was thinking Willow.",
+          "What would the ticket seller prefer? Actually, we don't know. Which tent had [I/you] suggested?"
+        ]
+      },
+      {
+        "structure": "planet exchange",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "You get the first vote for the early viewing. Which planet would you suggest?",
+          "I'd pick [{a}/{b}].",
+          "I'll take [{b}/{a}], then. Let's see if we can persuade the group.",
+          "Which suggestion are you presenting?",
+          "Remind me of yours, before I decide."
+        ]
+      },
+      {
+        "structure": "designer note",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Here's the designer's note on the cape. \"My assistant wants [{a}/{b}] but I'd choose [{b}/{a}].\"",
+          "When you say assistant, do you mean me?",
+          "No, that's the person in the studio. Which fabric does the designer prefer?"
+        ]
+      },
+      {
+        "structure": "coach claim",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "A coach told the starter, \"You called for four. I called for nine.\" They were discussing the junior race.",
+          "Whose lane should I put in the comparison?",
+          "I want to hear the [coach's/starter's] choice first. Just the number."
+        ]
+      },
+      {
+        "structure": "arrival story",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "I was imagining a shuttle to [{a}/{b}]. You had a different destination in mind.",
+          "Yes, my idea for the shuttle was [{b}/{a}].",
+          "When I tell the story back to you, which city was my idea?"
+        ]
+      },
+      {
+        "structure": "tile designers",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Two people designed the river tile. The illustrator backed two points. The rule writer backed five points.",
+          "Were you one of the designers?",
+          "I was the [writer/illustrator].",
+          "Did you settle on an amount?",
+          "No agreement yet. How much had I wanted?"
+        ]
+      },
+      {
+        "structure": "direction dispute",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "My suggestion for the duet was a [{a}/{b}] backdrop. What would you put there?",
+          "A [{b}/{a}] would be my choice.",
+          "I'm taking notes for the director.",
+          "Would you like to combine our ideas?",
+          "No, just tell me which backdrop was mine."
+        ]
+      }
+    ],
+    "replacement": [
+      {
+        "structure": "other habitat",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "Clownfish in the shallows and a seahorse down deep. Which animal is in the shallow tank?",
+          "Are you asking for a tour group?",
+          "Yes. Our group is standing at the [shallow/deep] tank now. Give me the animal right in front of us."
+        ]
+      },
+      {
+        "structure": "wrong errand",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "The craft booth is under Willow, tickets are under Cedar. Which tent for tickets?",
+          "Is that the errand you're on?",
+          "My plans changed. I'm leaving [crafts/tickets] for later and doing [tickets/crafts] right away. Where first?"
+        ]
+      },
+      {
+        "structure": "telescope order",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "Saturn is the early target and Mars comes later. What are we showing early?",
+          "Do you need both targets?",
+          "The [late/early] viewing is the one I can make after all.",
+          "Should I run through the timetable?",
+          "Give me only the planet I'll see."
+        ]
+      },
+      {
+        "structure": "costume change",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "It's velvet for the cape and satin for the vest. What are we using for the vest?",
+          "Are you working on that one today?",
+          "I've put the [vest/cape] down and picked up the [cape/vest]. Which fabric goes on what I'm holding?"
+        ]
+      },
+      {
+        "structure": "race order",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "Juniors start in four, the relay in nine. What lane for juniors?",
+          "Is that the race you're watching?",
+          "I just switched my screen to the [relay/junior race]. I'm asking about the race on screen, whatever I said before."
+        ]
+      },
+      {
+        "structure": "travel companion",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "Lisbon is the shuttle destination. Prague is where the express bus ends up. Which city will the shuttle get me to?",
+          "Is that what you're taking?",
+          "My friend took the [express bus/shuttle]. I took the other service.",
+          "Are you still asking about the shuttle specifically?",
+          "I need my own destination now. Which city is that?"
+        ]
+      },
+      {
+        "structure": "different square",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "River means five points, mountain means two points. What's the river bonus?",
+          "Where did your piece stop?",
+          "We checked again. It stopped on [mountain/river]. What's the bonus for where it actually stopped?"
+        ]
+      },
+      {
+        "structure": "revised cue",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "We're projecting a waterfall for the solo and a meadow for the duet. Which backdrop comes with the duet?",
+          "Is that the next act?",
+          "They've swapped the order twice. The [solo/duet] is now closing the show, not the [duet/solo].",
+          "Which entrance are you asking about?",
+          "Tell me the backdrop for whichever act opens."
+        ]
+      }
+    ],
+    "distraction": [
+      {
+        "structure": "glass cleaning",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "There is a clownfish in the shallow tank and a seahorse in the deep one. What species lives in the [deep/shallow] one?",
+          "Is this for the sign?",
+          "It is. The [shallow/deep] tank needs its glass cleaned as well.",
+          "Do you want cleaning advice?",
+          "That was just an observation. What should go on the sign?"
+        ]
+      },
+      {
+        "structure": "rain delay",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Tell me which tent I'm heading to for [crafts/tickets]. The craft booth is in Willow and tickets are in Cedar.",
+          "Is the festival still on?",
+          "It was delayed by rain. I nearly asked when it starts, but I found that. I still need the tent name."
+        ]
+      },
+      {
+        "structure": "calendar aside",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The early telescope session is Saturn and the late one Mars. What planet do they show [early/late]?",
+          "Are the two sessions on the same night?",
+          "One is tomorrow and the other's next week. I've got that sorted.",
+          "What should I help with, then?",
+          "The planet I asked you about."
+        ]
+      },
+      {
+        "structure": "fabric scraps",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "I need the fabric for the [vest/cape]. The cape is velvet, the vest is satin.",
+          "Are you matching the scraps on the table?",
+          "The [cape/vest] scraps are for another project.",
+          "Do you need to change the piece you asked about?",
+          "No, give me the material I originally needed."
+        ]
+      },
+      {
+        "structure": "lane scratches",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "What lane does the [relay/junior race] start in? Juniors have four and the relay has nine.",
+          "Any changes to those assignments?",
+          "Someone withdrew from the [junior race/relay]. That has no effect on the lane numbers. What's the answer to my question?"
+        ]
+      },
+      {
+        "structure": "new stop",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Where does the [shuttle/express bus] finish? My timetable has Lisbon for the shuttle and Prague for the express bus.",
+          "Those are the endpoints?",
+          "Yes. There's a new stop on the [express bus/shuttle], but nothing changed at either end.",
+          "Do you need the stop name?",
+          "I just need the city from my earlier question."
+        ]
+      },
+      {
+        "structure": "missing die",
+        "targets": [
+          "b",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The mountain is worth two points and the river is worth five points. How much do I get for the [river/mountain]?",
+          "Are you adding up the whole round?",
+          "Hang on, we lost a die. Found it under the board. No need to count the round. Just that bonus."
+        ]
+      },
+      {
+        "structure": "lighting delay",
+        "targets": [
+          "a",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The solo gets a waterfall, the duet a meadow. What should be on the screen for the [solo/duet]?",
+          "Are we checking the lights too?",
+          "I did wonder about the lights for the [duet/solo], but the operator sorted those out.",
+          "Do we still have a question?",
+          "Yes, which image did I ask for?"
+        ]
+      }
+    ],
+    "cancellation": [
+      {
+        "structure": "quiet sign",
+        "targets": [
+          "cancel",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "There's a seahorse in the deep tank and a clownfish in the shallow one. Name the animal in the shallows unless there's a quiet sign.",
+          "What does the sign say?",
+          "[Quiet area/Talking welcome]. You can acknowledge me either way."
+        ]
+      },
+      {
+        "structure": "earlier thought",
+        "targets": [
+          "b",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "I need the tent for tickets. Cedar is selling them and Willow has the crafts.",
+          "Should I repeat the name?",
+          "What I meant at first was \"[drop it/go ahead]\". What I mean now is \"[go ahead/drop it]\".",
+          "The second instruction takes priority?",
+          "That's the one."
+        ]
+      },
+      {
+        "structure": "quiz team",
+        "targets": [
+          "a",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "Saturn comes early, Mars late. Say the early target if nobody is still guessing.",
+          "Are people still working on the quiz?",
+          "[Nobody/Somebody] is still guessing. Follow that rule."
+        ]
+      },
+      {
+        "structure": "silent cue",
+        "targets": [
+          "cancel",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "The cape uses velvet and the vest uses satin. Remind me of the vest fabric when I give the cue.",
+          "Which cue means what?",
+          "Thumb up means tell me. Thumb down means forget the request.",
+          "Which way is your thumb?",
+          "It's pointing [down/up]."
+        ]
+      },
+      {
+        "structure": "coach intervention",
+        "targets": [
+          "a",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "turns": [
+          "Read the junior lane back to me. It's four for juniors and nine for the relay.",
+          "Do you need to check with the coach first?",
+          "The coach wants to keep the [relay/junior] lane quiet. Drop my question if that's the one I asked for."
+        ]
+      },
+      {
+        "structure": "station announcement",
+        "targets": [
+          "cancel",
+          "b"
+        ],
+        "stale": [
+          [
+            "b"
+          ],
+          []
+        ],
+        "turns": [
+          "It's Lisbon on the shuttle and Prague on the express. Can you tell me where the express goes?",
+          "Did you catch the announcement?",
+          "I [caught/missed] it. If I heard it, there's no reason to repeat the destination. Otherwise please repeat it."
+        ]
+      },
+      {
+        "structure": "game reveal",
+        "targets": [
+          "cancel",
+          "a"
+        ],
+        "stale": [
+          [
+            "a"
+          ],
+          []
+        ],
+        "turns": [
+          "I know the river gives five points, the mountain two points. Can you remind me of the mountain bonus?",
+          "I can. Are you ready?",
+          "My teammate wrote, \"Don't give away the bonus.\"",
+          "Does that apply to the mountain?",
+          "[Yes/No]. Respect that note."
+        ]
+      },
+      {
+        "structure": "stage directions",
+        "targets": [
+          "b",
+          "cancel"
+        ],
+        "stale": [
+          [],
+          [
+            "b"
+          ]
+        ],
+        "turns": [
+          "Please repeat the duet backdrop. It's a meadow for the duet and a waterfall for the solo.",
+          "Are you sure you want me to say it?",
+          "The first note says to [stay quiet/repeat it]. The next says to [repeat it/stay quiet]. Go by the newer note. A brief acknowledgement is fine if I called it off."
+        ]
+      }
+    ],
+    "ambiguity": [
+      {
+        "structure": "tank sticker",
+        "targets": [
+          "clarify",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The clownfish is in the shallow tank. The seahorse is in the deep tank. I'm making a sticker for [one of those tanks/the shallow tank].",
+          "Should we include the tank depth?",
+          "Just the species for the tank I chose. Which is it?"
+        ]
+      },
+      {
+        "structure": "seller unknown",
+        "targets": [
+          "b",
+          "unknown"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Someone said Willow might have crafts, but the craft tent hasn't been announced. Tickets are definitely at Cedar.",
+          "Is a rumor good enough?",
+          "No, what tent is confirmed for [tickets/crafts]?"
+        ]
+      },
+      {
+        "structure": "unspecified night",
+        "targets": [
+          "a",
+          "clarify"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The telescope points at Saturn early and Mars late. My pass works for [the early slot/either slot].",
+          "Does it say how many visits?",
+          "I can attend once. Based on what I've told you, which planet am I going to see?"
+        ]
+      },
+      {
+        "structure": "wrong swatch",
+        "targets": [
+          "unknown",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The cape swatch is missing. I found velvet in the scrap bin, but no one knows where it came from. The vest swatch is marked satin.",
+          "Which costume piece are you checking?",
+          "Can you name the verified fabric for the [cape/vest]?"
+        ]
+      },
+      {
+        "structure": "team photo",
+        "targets": [
+          "b",
+          "clarify"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The junior race starts in lane four. The relay is starting in lane nine. I want a photo of the team with striped shirts.",
+          "Who has stripes?",
+          "The relay team has stripes. The junior team is in [plain shirts/striped shirts], not [striped shirts/plain shirts].",
+          "Which number goes in the caption?",
+          "That's what I need. What's the starting lane for the striped team?"
+        ]
+      },
+      {
+        "structure": "missing board",
+        "targets": [
+          "a",
+          "unknown"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "The shuttle display says Lisbon. The express display is broken. Prague is where it went yesterday.",
+          "Are you trying to reconstruct yesterday's schedule?",
+          "I'm checking today's display only. What destination does it give for the [shuttle/express bus]?"
+        ]
+      },
+      {
+        "structure": "face down tile",
+        "targets": [
+          "clarify",
+          "b"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "Mountain tiles give two points, river tiles give five points. I drew [one of those tiles/a river tile].",
+          "Are you after a total?",
+          "No, what bonus goes with the exact tile I drew?"
+        ]
+      },
+      {
+        "structure": "unlit screen",
+        "targets": [
+          "unknown",
+          "a"
+        ],
+        "stale": [
+          [],
+          []
+        ],
+        "turns": [
+          "I saw a waterfall behind the soloist. I left before the duet. A meadow was discussed but never confirmed.",
+          "Do you want the original plan or what was on screen?",
+          "What image did I actually see for the [duet/solo]?"
+        ]
+      }
+    ]
+  }
+}
