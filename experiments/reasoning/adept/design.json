@@ -1,0 +1,431 @@
+{
+  "protocol": "adept_v1_frozen_transfer",
+  "phase": "A_before_archive",
+  "release": {
+    "title": "ADEPT: A Dataset for Evaluating Prosody Transfer",
+    "doi": "10.5281/zenodo.5117102",
+    "concept_doi": "10.5281/zenodo.4637810",
+    "record": 5117102,
+    "version": "1",
+    "revision": 3,
+    "publication_date": "2021-06-14",
+    "access": "open",
+    "license": "CC-BY-4.0",
+    "metadata": "https://zenodo.org/api/records/5117102",
+    "url": "https://zenodo.org/records/5117102/files/ADEPT.zip?download=1",
+    "bytes": 37766215,
+    "md5": "9c5078e11bbaa77ed95ea25e13c3a995",
+    "api_content": "https://zenodo.org/api/records/5117102/files/ADEPT.zip/content"
+  },
+  "references": {
+    "source": "https://www.research.ed.ac.uk/en/datasets/adept-a-dataset-for-evaluating-prosody-transfer/",
+    "structure": "https://lhotse.readthedocs.io/en/v1.25.0/_modules/lhotse/recipes/adept.html",
+    "task": "https://doi.org/10.21437/Interspeech.2021-1610",
+    "selection": "https://www.isca-archive.org/interspeech_2021/torresquintero21_interspeech.pdf#page=3",
+    "listener_target": "https://arxiv.org/abs/2310.08464",
+    "pause_cues": "https://doi.org/10.3390/languages8030157",
+    "contrast": "https://compling.cis.cornell.edu/mr249/papers/rooth-2016-alternative.pdf",
+    "related_closed_action_task": "https://www.isca-archive.org/interspeech_2025/sasu25b_interspeech.html",
+    "flac_streaminfo": "https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2"
+  },
+  "stage_a": {
+    "execution": ".venv/bin/python -B -S -u scripts/adept_stage.py --pin <design_sha256> --freeze <design_commit>",
+    "window_utc": [
+      "2026-12-28T04:22:00Z",
+      "2026-12-28T04:25:55Z"
+    ],
+    "child_order": [
+      "stdlib_synthetic_unittests",
+      "archive_integrity_inventory_overlap_blind_export"
+    ],
+    "process_limits": {
+      "serial": 1,
+      "threads": 1,
+      "preflight_s_each": 5,
+      "minimum_launch_gib": 9,
+      "minimum_live_gib": 5.5,
+      "pressure": 1,
+      "maximum_swap_growth_mib": 0,
+      "maximum_swapouts": 0,
+      "maximum_combined_mib": 480
+    },
+    "archive_gate": [
+      "anonymous_https_zenodo_only",
+      "exact_size",
+      "publisher_md5",
+      "local_sha256",
+      "no_unzip",
+      "one_api_fallback_before_body_only_for_404_500_502_503_504"
+    ],
+    "body_scope": [
+      "wav_44khz_and_txt_only",
+      "syntactic_phrasing_and_marked_tonicity_only",
+      "no_adept_prompts_json",
+      "no_other_corpus_items_from_archive"
+    ],
+    "quarantine": [
+      "sealed_original_local_only",
+      "structural_pair_paths_in_memory_only",
+      "no_answer_export",
+      "no_manual_review",
+      "no_per_item_prompt_or_rule",
+      "no_inference_or_fitting"
+    ],
+    "blind_export": [
+      "sha256_domain_separated_pcm_key_order",
+      "no_actor_topic_ordinal_path_or_header",
+      "unmodified_interleaved_little_endian_samples",
+      "canonical_text_and_decoding_geometry"
+    ],
+    "git": [
+      "source",
+      "synthetic_tests",
+      "aggregate_counts_and_digests_only"
+    ]
+  },
+  "pairs_per_actor_and_topic": 5,
+  "eligibility": {
+    "expected_clips": 40,
+    "actors": [
+      "ad00",
+      "ad01"
+    ],
+    "topics": [
+      "syntax",
+      "tonicity"
+    ],
+    "authors_selection": "highest_recognition_per_actor_and_phenomenon",
+    "grouping": [
+      "topic",
+      "actor",
+      "sha256_canonical_script"
+    ],
+    "canonical": "NFKC_casefold_curly_apostrophe_fold_then_alphanumeric_runs_internal_apostrophes_single_space",
+    "exclusions_propagated_to_whole_script": [
+      "different_text_under_repeated_stem",
+      "not_exactly_two_readings_in_distinct_folders",
+      "duplicate_pcm",
+      "published_example",
+      "any_prior_exact_canonical_or_compact_alnum_script",
+      "any_prior_exact_pcm_data_chunk",
+      "unsupported_text_or_quantity_symbols",
+      "nonzero_prior_flac_streaminfo_md5_match"
+    ],
+    "matching": "source_pcm_bytes_without_riff_metadata_at_original_encoding_no_resampling",
+    "overlap_recording": [
+      "separate_script_and_pcm_hit_counts",
+      "sha256_public_input_sets",
+      "libri_mono_int16_exact_length_elimination",
+      "missing_and_encoded_inputs_separate",
+      "flac_header_md5_separate_from_decoded_sha256"
+    ],
+    "unknowns": [
+      "changed_gain_trim_rate_bit_depth_or_background",
+      "participant_identity_across_collections",
+      "unindexed_corpora_or_pretraining",
+      "private_material_and_HCRC_out_of_scope",
+      "nonexact_paraphrases_and_embedded_clauses",
+      "source_item_listener_votes"
+    ],
+    "enumeration": "never_backfill_report_each_exclusion_and_original_denominator"
+  },
+  "published_example_sha256": [
+    "bf46006bad99c21a81cd609866d07bb7ee07e506698f500f9e44a9c762751f9e",
+    "7e3db61c50ada16253f6914e36f506eb74835b9fbd57a384d7045f1ad98ac7b5"
+  ],
+  "prior_sha256": {
+    "stress": {
+      "manifest": "18e99ac407d2ef70c3a687c0de796786c9fe3a56eb7810fd1c63c9a045267021",
+      "neutral": "948daa8ca5e34fcbe49a31eb06914bf653136779a5c271ce72624e39e76411ab"
+    },
+    "epd": {
+      "manifest": "f670f4104c78aa8780ec9b634e2ca91cfae2cffa082f3e6bc6e70a7c4c3cecae",
+      "neutral": "92029581381485fa5375348420820a113e55893e6d929467c81e5b729d9d6170"
+    },
+    "expresso": "10246cc3c8a9affbc2d6435d142b79f58088b559252ce3071f2fcb9a206f045c",
+    "alignment": "3f7f0e88cb32739c71f13e8178b2732c0e12292f4649e54d1a3ce71d9f55107e",
+    "libri": {
+      "samples": "9a78015e06a3e4c31f7d9b3418db86161db5e107afb506a785bab31d8ff56650",
+      "annotations": "2ac47d395465e68fe6ba6a1641acc04c560049ab88c7c9c7a13bafd59cb11fbc"
+    },
+    "iud": {
+      "words": "a9d0368abf47459a2ebffa1d6ed4911fea40ffc6167055d5b2df137d52a0ec3c",
+      "audio": "6fcdefabd1934274562c361f1acfcab103f1d522c79436167aa0d5224109c64f"
+    },
+    "cast_and_contraprost": "scripts/stress_understanding_source.py:RESOURCES"
+  },
+  "stage_b": {
+    "authorization": "separate_before_inference",
+    "scope": "offline_complete_utterance_closed_pair_diagnostic",
+    "estimand": "incremental_value_of_the_frozen_listener_head_given_words_and_a_shared_alignment",
+    "decisions_before_unsealing": [
+      "verify_design_code_archive_manifest_and_pcm_digests",
+      "commit_runtime_and_scorer_pins_with_synthetic_end_to_end_tests",
+      "no_adept_training_selection_or_direction_flip",
+      "one_clip_at_a_time_no_topics_paths_labels_partners_prompts_or_speaker_metadata",
+      "check_mono_sha256_against_compatible_frozen_16k_float32_clock_training_hashes_stop_on_overlap",
+      "repeat_four_lowest_digest_keys_after_main_pass_with_fresh_state_check_identical_words_and_uint8_ids",
+      "predict_both_phenomena_all_arms_and_all_conditions",
+      "commit_per_condition_input_and_score_vector_hashes_before_opening_options",
+      "isolated_extractor_validates_same_two_normalized_published_paraphrases_and_opposite_unique_targets",
+      "blind_option_bank_hash_order_then_reverse_no_gold_ordinals_label_strings_or_source_ids",
+      "candidate_reader_sees_one_record_at_a_time_no_other_clips_or_gold",
+      "seal_predictions_for_both_orders_before_single_isolated_label_join",
+      "only_aggregate_counts_metrics_and_hashes_leave_quarantine"
+    ],
+    "join": "recompute_from_verified_archive_by_sha256_pcm_key_and_blind_manifest_hash_exact_bijection_no_order_joins",
+    "missing_or_collapsed_options": "count_explicitly_as_no_decision_in_all_eligible_pair_denominators",
+    "malformed_integrity": "abort_without_selection_or_unblinding",
+    "transfer": {
+      "justification": "deployed_gamma232_listener_profile_on_an_existing_word_clock",
+      "external_reused_ivie_macro_word_ap": {
+        "gamma232": 0.722660450378621,
+        "alpha157": 0.7196077755319075,
+        "timing": 0.6758274707374632,
+        "duration": 0.6765572779289636
+      },
+      "selection_limit": "compatible_frozen_runtime_no_established_advantage_over_alpha157",
+      "negative_prior": "stress_epd_negative.json_noncontinuation_mapping_can_fail_even_with_oracle_prominence",
+      "excluded_route": "IUDvPP_requires_supplied_entity_and_goal_roles_absent_here",
+      "assets_sha256": {
+        "out/encoder_v6/alignment/fit_gamma232/ami.npz": "e02abf7158a7eeff8a0e0a16bb27ecfdcf0d308a3f3679586faf16bf7aa0904b",
+        "out/encoder_v6/gamma232/readout.pt": "655cd0ce5f4bba3f1f5a19e141cd23f62478624642d83a6277cc878e61607871",
+        "out/encoder_v6/gamma232/ticks.onnx": "4945786501ed495eb39702c1e08961b756b6419ad54031ba4be6eae01f64b644",
+        "out/encoder_v6/libri_prom/profiles/gamma232/focus.npz": "25c3ed69d38d5bbc61f2ab921cfd9e370af3e94342d4537778971fd26e7ffa91",
+        "out/encoder_v6/libri_prom/profiles/gamma232/timing.npz": "6213c443f77660d98543be91a4c6483d8bc6daaaf2894ced2b65207654339b65"
+      },
+      "asr": {
+        "align_ctc": false,
+        "beam_size": 5,
+        "class": "WhisperWordRecognizer",
+        "compute_type": "int8",
+        "condition_on_previous_text": false,
+        "device": "cpu",
+        "language": "en",
+        "model_name": "base.en",
+        "model_sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+        "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+        "sample_rate": 16000,
+        "temperature": 0
+      },
+      "asr_files_sha256": {
+        "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+        "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+        "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df",
+        "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+      }
+    },
+    "observations": {
+      "audio": "samples_to_float32_channel_mean_soxr_16k_sha256_cross_arm_identity_and_no_duplicate_mono",
+      "reset": "fresh_state_per_recording_complete_80ms_ticks_only_no_tail_padding_no_reference_boundaries",
+      "frontend": "extract_causal_frames_20ms_42_channels_first_4_times_floor_samples_over_1280_frames",
+      "encoder": "AffectRuntime_gamma232_int8_onnx_cpu_encode_once_per_recording",
+      "head": "WordFocus.attach_lag_2_uint8_1_to_255_missing_None_all_positions_no_selective_event_gate",
+      "timing": "same_geometry_timing_npz_assert_zero_weights_after_first_11_columns",
+      "primary": "canonical_common_words_TickAlignment_ami_20ms_both_arms_share_learned_timebase",
+      "equal": "same_words_equal_width_spans_over_total_duration_explicit_audio_control_without_learned_alignment",
+      "heard": "WhisperWordRecognizer_recognize_speech_numeric_spacing_false_normalize_heard_only_then_TickAlignment_ami",
+      "heard_rules": [
+        "no_word_correction_or_catalog_retrieval",
+        "no_canonical_script_in_audio_or_heard_feature_call",
+        "same_utterance_published_options_only_at_closed_choice",
+        "report_WER_and_identical_heard_text_pair_subset"
+      ],
+      "unavailable": "invalid_or_missing_alignment_over_15s_one_or_zero_words_or_unscored_region_abstain_zero_pair_credit"
+    },
+    "contrasts": {
+      "implementation": "scripts/adept_contrast.py",
+      "base_positions": "all_word_occurrences_for_tonicity_all_internal_word_junctions_for_syntax",
+      "ranks": "within_clip_observed_1_to_255_midranks_neutral_128",
+      "explicit": "mean_ranked_microseconds_per_character_peak_energy_32_peak_abs_relative_pitch_34_when_voiced_36_missing_pitch_128_centers_in_word",
+      "syntax": "round_mean_two_copies_ranked_gap_us_plus_one_ranked_preboundary_score",
+      "heads": [
+        "learned",
+        "timing",
+        "explicit",
+        "explicit_matched",
+        "duration"
+      ],
+      "controls": [
+        "gap_only_syntax",
+        "shift_focus_fixed_gap_syntax",
+        "one_step_cyclic_shift_available_combined_profile",
+        "position",
+        "constant",
+        "first_choice",
+        "transcript_only_unigram_set_Jaccard",
+        "same_audio_duplicate",
+        "paired_audio_exchange"
+      ],
+      "transformations": "reindex_frozen_per_clip_outputs_to_duplicate_each_reading_and_swap_both_label_targets_preserve_all_denominators",
+      "mapping": "both_choice_orders_same_function_no_label_position_selector_or_prompt_optimization",
+      "tonicity": "EPD_changed_unigram_all_optimal_LCS",
+      "syntax_map": "EPD_preservation_over_adjacent_word_pairs_all_optimal_LCS",
+      "rank_rule": "prefer_option_losing_the_stronger_element_retained_in_every_optimal_alignment_of_the_other_option",
+      "abstain": [
+        "tie",
+        "both_signs_not_observed",
+        "ambiguous_alignment_does_not_vote",
+        "identical_normalized_options"
+      ]
+    },
+    "metrics": {
+      "primary": "equal_script_mean_learned_minus_explicit_localization_canonical_condition",
+      "localization": {
+        "mask": "nonzero_contrasts_determined_from_unordered_text_only_including_one_sided",
+        "support": "positions_observed_in_both_recordings_for_each_arm",
+        "change": "absolute_difference_of_midranks_recomputed_on_support",
+        "value": "sum_change_marked_divided_by_sum_change_minus_fraction_of_positions_marked",
+        "missing": "zero_change_no_marked_no_unmarked_or_missing_input_zero_in_primary_count_separately",
+        "checks": [
+          "rotate_mask_over_all_offsets_expect_zero_mean",
+          "invariant_to_recording_and_option_swap",
+          "common_support_explicit_matched",
+          "same_audio_expect_undefined_zero_credit"
+        ],
+        "interpretation": "relative_concentration_at_edit_locations_not_ground_truth_boundary_detection_or_understanding"
+      },
+      "directional": {
+        "endpoint": "count_pairs_both_recordings_correct_in_both_orders_out_of_all_eligible_actor_script_pairs",
+        "target": "author_intended_interpretation_no_item_level_listener_ground_truth",
+        "report": [
+          "both_correct",
+          "both_wrong",
+          "one_correct",
+          "missing_or_abstaining",
+          "order_disagreement",
+          "decided_coverage",
+          "conditional_accuracy",
+          "accuracy_with_missing_zero",
+          "paired_wins_and_losses",
+          "published_nominal_denominator",
+          "target_choice_and_order_invariance_per_single_waveform"
+        ],
+        "checks": [
+          "constant_text_and_replayed_audio_cannot_solve_a_pair",
+          "exchange_audio_transposes_strict_correct_and_wrong",
+          "swapping_options_must_reverse_nonmissing_LCS_predictions"
+        ],
+        "conditions": [
+          "primary",
+          "equal",
+          "heard"
+        ]
+      },
+      "agreement": {
+        "scope": "shared_canonical_script_with_both_actors_and_identical_unordered_meaning_set_only",
+        "value": "cosine_of_between_reading_rank_differences_at_shared_positions_ordered_by_meaning_digest",
+        "missing": "report_NA_if_less_than_two_common_positions_zero_norm_or_no_shared_scripts",
+        "check": "flipping_one_actor_sign_negates_cosine"
+      },
+      "strata": [
+        "topic",
+        "actor",
+        "all",
+        "both_actor_script",
+        "identical_heard_text",
+        "aligned",
+        "option_mask_support"
+      ],
+      "dependence": "equal_weight_unique_normalized_script_clusters_average_all_actor_and_topic_repeats_within_cluster",
+      "uncertainty": "two_sided_exact_sign_flip_of_cluster_differences_for_primary_only_plus_leave_one_script_out_range",
+      "secondary": "timing_gap_matched_support_and_placebos_report_all_no_winner_selection",
+      "limits": [
+        "tiny_preselected_read_speech",
+        "two_source_actors",
+        "proxy_regions",
+        "two_orders_not_independent",
+        "paired_changes_not_single_clip_predictions",
+        "no_live_event_parity",
+        "no_open_generation_or_factuality_inference"
+      ]
+    },
+    "resources": {
+      "reference_clips": 1540,
+      "reference_seconds": {
+        "front_plus_v5": 10.033263,
+        "gamma": 37.122027,
+        "whisper": 1142.262055
+      },
+      "previous_peaks_mib": {
+        "gamma": 418.141,
+        "whisper": 547.516
+      },
+      "projection": "offline_prior_IUD_rates_with_cold_start_preflight_and_sealing_reserve_not_ADEPT_measurements",
+      "requested_seconds": {
+        "encoder_alignment_and_profiles": 60,
+        "secondary_whisper": 90,
+        "independent_join_and_checks": 60
+      },
+      "requested_cap_mib": 760,
+      "threads": 1,
+      "device": "cpu",
+      "network": false,
+      "lightweight_storage_mib": 64,
+      "measure": [
+        "cold_setup_seconds",
+        "per_clip_median_p95_seconds_by_step",
+        "paired_elapsed",
+        "peak_combined_mib",
+        "swap_growth",
+        "audio_seconds",
+        "frame_count",
+        "missing_coverage"
+      ]
+    }
+  },
+  "independent_future_transfer": {
+    "active": false,
+    "scope": "separate_registration_and_authorization_before_any_adept_readout_no_adept_feedback",
+    "fit_only": {
+      "tonicity": "ContraProST_399_frozen_training_pairs_binary_marked_word_positions",
+      "syntax": "IUDvPP_280_frozen_fit_pairs_shared_words_no_role_labels_or_author_times"
+    },
+    "model": "separate_antisymmetric_L2_logistic_no_intercept_penalty_0.05_existing_stress_rank_64_step_optimizer",
+    "candidates": "normalized_alternative_text_against_shared_utterance",
+    "features": "candidate_difference_of_word_and_bigram_edit_indicators_at_offsets_minus_one_zero_plus_one_pooled_with_centered_prominence_or_gap_profiles",
+    "controls": [
+      "same_text_and_timing",
+      "explicit",
+      "shifted",
+      "constant_profile",
+      "reversed_choice_order"
+    ],
+    "exclusions": [
+      "any_whole_script_or_option_collision_before_fit",
+      "no_names_source_ordinals_or_actor_features",
+      "no_training_on_adept"
+    ],
+    "release": "separate_unseen_corpus_required_for_confirmation_if_any_adept_scores_already_known"
+  },
+  "reference_sha256": {
+    "experiments/encoder_v6/ivie_gamma232.json": "f8b53755724864e7777c5e90eb9bdd117fe90c3e8931fa4f3fe46222143555ec",
+    "experiments/encoder_v6/gamma232_focus.json": "52a8dff911eb4dedebef0396d5bb18f90efa48e3d00fc60b46550693d0ae7bbb",
+    "experiments/encoder_v6/gamma232_alignment.json": "ddd5905c652264109ac0b38fe471c4350bb7664c7c95552c0a67d58604289069",
+    "experiments/encoder_v6/libri_protocol.json": "55330373cf8706e51f8ec9b2e2e1324065376d5cf332e33c69bbabb17eb8f83d",
+    "experiments/encoder_v6/stress_protocol.json": "a5185bd63b8755a8b8df936868cfcc70ca944ad7b52c38dbae9cf72556857908",
+    "experiments/reasoning/stress_epd_integrity.json": "59859a7a01cdd9cb28802e65f8e3f58e6cc0809e040cc47acce32a5a4d48823a",
+    "experiments/reasoning/stress_epd_negative.json": "b56ae4279a0aad8740d00f74bdd3787a5438d6f014023d6247aecdd0e994338d",
+    "experiments/reasoning/stress_rank_protocol.json": "334acdede39aabb7a031135fa42ed9dfc43f1a475f103a36c54d58192aec198d",
+    "experiments/policy/iud/lock.json": "b92da075b5b52841185a45d3245334ee86083ee3a81a317b9b26f77d1de094af",
+    "experiments/policy/iud/compute.json": "15d52f198939c887f2e7a5695463a430d6e7e5e88de33cd931d04554bd741b13",
+    "experiments/policy/iud/split.json": "63f64c148e9059ded7b7181667ba4d3ec56af0e822430d812c38a4f95d9c5093",
+    "experiments/policy/iud/audio.json": "668a5385e23a51b8546dae977d29861b7286aa65100bc725e91586a21f32ba0a"
+  },
+  "file_sha256": {
+    "scripts/adept_contrast.py": "b6c57859feb279ee0adf06796b790f498c6bdabecea580c9aab165510c3f4461",
+    "scripts/adept_inventory.py": "e71565fef5b8b9867a9fb8d3886a1ccde045ea2d7179d410e2e372c561ec5a0b",
+    "scripts/adept_overlap.py": "0ab8bb4fcf75a77ea49975cb1e84f4621ea3b3e211d780a2cf8aff9a31df58d3",
+    "scripts/adept_stage.py": "e2d4f3c46f1be413000fa9fa4c27578a8e6274a4d3fdd7c37a499e494e23c1de",
+    "tests/test_adept.py": "43480b9729c48a94a3e87e9c0b84ddb33a5176c4348e0ee487eaae08695d34da",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/stress_understanding.py": "1d22ddaa1ccef988d85e9c77f4a73c8dfe1b898e74bf36bf5b2e78cb7c617459",
+    "scripts/stress_understanding_continuation.py": "95cc51347209794c30af4db537a6c9e1148d359b556dab54f44038cf5c51f407",
+    "scripts/stress_understanding_source.py": "a24f11d3ea6a74c74fce24a3bc8eb96853ce19ea4a583208f02c9139219d77fe"
+  }
+}
