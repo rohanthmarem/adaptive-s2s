@@ -12,7 +12,7 @@ from scripts import v6_reference_score as ref
 from scripts import v6_reference_vectors as src
 from scripts.v6_cache import cached, digest, save
 from scripts.v6_nv_hold import write_once
-from scripts.v6_prosem import committed as sha
+from scripts.v6_prosem import committed as repository_sha
 from scripts.v6_rav_ratings_data import committed
 
 PLAN = job.PLAN.with_name("innovation_listener_plan.json")
@@ -21,6 +21,10 @@ FIT = PLAN.with_name("innovation_listener_dev.json")
 PRED = PLAN.with_name("innovation_listener_predictions.json")
 OUT = PLAN.with_name("innovation_listener_test.json")
 DEV = "development"
+
+
+def sha(path):
+    return repository_sha(path.resolve().relative_to(Path.cwd().resolve()))
 
 
 def protocol():

@@ -12,6 +12,13 @@ from scripts import v6_reference_score as ref
 
 
 class ListenerParityTests(unittest.TestCase):
+    def test_import_paths_resolve_against_the_committed_study(self):
+        target = Path(study.bank.__file__).resolve()
+        self.assertEqual(study.sha(target), study.digest(target))
+        self.assertEqual(study.sha(target.relative_to(Path.cwd())), study.digest(target))
+        with self.assertRaises(ValueError):
+            study.sha(Path.cwd().parent / "scripts/v6_innovation_bank.py")
+
     def setUp(self):
         self.rng = np.random.default_rng(82)
         self.features = self.rng.normal(size=(5, 1280)).astype("f4")

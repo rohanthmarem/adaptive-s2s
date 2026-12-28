@@ -8,7 +8,6 @@ from scripts import v6_innovation_listener as study
 from scripts import v6_reference_score as ref
 from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
-from scripts.v6_prosem import committed as sha
 from scripts.v6_rav_ratings_data import committed
 
 
@@ -118,7 +117,7 @@ def score():
     checks = criteria(controls, plan)
     return {
         "plan": digest(study.PLAN),
-        "reader": sha(Path(__file__)),
+        "reader": study.sha(Path(__file__)),
         "packet": digest(study.PRED),
         "reference": digest(ref.OUT),
         "support": pin["trajectory"],
