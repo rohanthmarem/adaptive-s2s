@@ -1,0 +1,47 @@
+{
+  "study": "first_audio_v6",
+  "supersedes": "account_preflight_and_runtime_window_only",
+  "prior_commit": "2242fd4",
+  "prior_lock_sha256": "0b16dc37ac772968ec996ee38c88b4512a77da1018ba3d89e1c2c184a1cc2d77",
+  "prior_stop_sha256": "7d1a28d5924d7e359bb35f9668eb45643fcb3a2f1626956b0ec4ca4bfc38de5c",
+  "prior_workload_processes": 0,
+  "prior_rows": 0,
+  "registered_spec_sha256": "a01651a45b6e59cf887e7de8c59b8cb1f2af3d979a953834cb1c7aa1a5bc7ac7",
+  "schedule_sha256": "776f30850fb1dbe8bd4c369a1b5a48efea32eb172eb4c8448d7fa20e12a9fea4",
+  "guard_commit": "dc4afc1",
+  "only_source_change": {
+    "scripts/synthesis_first_audio_v6/guard.py": "4d54bf239d46cbba6025f6ed5c6a79caf660f999f610afb60c0ebb888c355609"
+  },
+  "account_probe": {
+    "argv": [
+      "colab-pool",
+      "status"
+    ],
+    "once": true,
+    "before_workload_guard": true,
+    "receipt": "accounts.json",
+    "deadline_s": 15
+  },
+  "workload_registration": {
+    "time_utc": [
+      "2026-12-28T07:36:30+00:00",
+      "2026-12-28T07:41:00+00:00"
+    ],
+    "max_mib": 1024,
+    "preflight_gib": 9,
+    "running_gib": 8,
+    "thermal_max": 1,
+    "pressure": 1,
+    "swapout_delta": 0,
+    "swap_growth_mib": 0,
+    "ort_intra": 4,
+    "blas_threads": 1,
+    "renderer_processes": 1,
+    "model": "cached_kokoro_only",
+    "network": false,
+    "hardware_audio": false
+  },
+  "prior_checks": "unchanged",
+  "attempts": 1,
+  "after_any_workload_retry": false
+}
