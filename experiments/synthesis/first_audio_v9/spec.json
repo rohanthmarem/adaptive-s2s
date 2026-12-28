@@ -1,0 +1,205 @@
+{
+  "study": "first_audio_v9",
+  "development": true,
+  "promotion": false,
+  "defaults_changed": false,
+  "live_hardware": false,
+  "external_assets": false,
+  "reference": {
+    "prior": "82fdc5b",
+    "prior_failed": [
+      "gap_turns",
+      "gap_samples"
+    ],
+    "git_blobs": {
+      "result.json": "09c761beff07c85846419e31ead50238f9a4ef0b",
+      "measure.json": "aee69001a2a9c520e53c7c1366837390ecb920ad"
+    },
+    "sha256": {
+      "lock.json": "bfec21b974fe48399d76eb8dc2c2b1d9bc45018e2b6d05a64fe217e507dc2c86",
+      "records.jsonl": "b10ee523fdfb8b5277377a3b2309dc0c1ef0308b702a4ad118b0dc598b5deab3",
+      "workers.jsonl": "f54a1a8e55504577746a0ef3c0bfcace40fa0f52629482e648bf9ce8afd508e1"
+    },
+    "inherit": "first_audio_v8/spec.json",
+    "sources": {
+      "conditions": "https://docs.python.org/3.12/library/threading.html#condition-objects",
+      "clock": "https://portaudio.com/docs/v19-doxydocs/structPaStreamCallbackTimeInfo.html",
+      "callbacks": "https://portaudio.com/docs/v19-doxydocs/writing_a_callback.html",
+      "stream": "https://python-sounddevice.readthedocs.io/en/latest/api/streams.html",
+      "timing": "https://aclanthology.org/2020.findings-emnlp.346/",
+      "duration": "https://www.isca-archive.org/interspeech_2022/liu22u_interspeech.pdf"
+    }
+  },
+  "arms": {
+    "L": "V8_L_current_warm_and_FrameInbox_Publications",
+    "I": "V8_I_prepared_voice_and_FrameInbox_Publications",
+    "W": "V8_I_prepared_voice_and_ContinuationPublications"
+  },
+  "intervention": {
+    "require": [
+      "wake_enabled",
+      "same_latest_revision_and_reply",
+      "short_head_below_21600",
+      "nonempty_head_dequeued",
+      "nonempty_continuation",
+      "no_end_marker_for_key"
+    ],
+    "unchanged": [
+      "long_head_notification",
+      "pending_input_priority",
+      "dequeued_item_order",
+      "live_authorization_and_held_audio_gates",
+      "PCM",
+      "voice",
+      "style",
+      "chunking",
+      "warm_count",
+      "cpu_limits"
+    ],
+    "authorization": "consumer_claim_does_not_authorize_playback"
+  },
+  "schedule": {
+    "development": "frozen_V8_Q2_all_31_trace_indices",
+    "cases": 31,
+    "workers": 93,
+    "order": [
+      "LIW",
+      "IWL",
+      "WLI",
+      "WIL",
+      "ILW",
+      "LWI"
+    ],
+    "primary": "V8_turns_per_start_cases_positions_phases_and_measures",
+    "primary_first": 93,
+    "primary_steady": 186,
+    "secondary": {
+      "position": 3,
+      "case": "same_first_case",
+      "phase_ms": 24,
+      "mic_lead_ms": [
+        8,
+        16,
+        24
+      ],
+      "index": "pair_mod_3",
+      "role": "stress_after_primary_excluded_from_primary_effects_and_decision"
+    },
+    "total": 372,
+    "exclusions": [],
+    "reruns": 0
+  },
+  "observations": {
+    "clock": "monotonic_paced_simulated_callbacks_no_device_no_new_decoder",
+    "demand": "under_output_lock_immediately_before_pull",
+    "boundary": "first_actual_block_reaching_a_transition_with_remaining_demand_in_that_block",
+    "unobserved": "audio_already_queued_at_offline_drain_no_synthetic_callback",
+    "gap": "V8_unfilled_after_first_transfer_before_final_sample_only",
+    "partition_by": "first_incomplete_stage_at_actual_callback_for_every_missing_block",
+    "stages": [
+      "authorization",
+      "scheduler",
+      "synthesis",
+      "post_render",
+      "publication",
+      "input_backlog",
+      "consumer_wait",
+      "player_enqueue"
+    ],
+    "buffer": "samples_available_at_actual_demand_in_player_after_publication_and_after_render",
+    "counterfactual": "instant_render_to_player_only_no_change_to_engine_or_clock",
+    "input_backlog": "mic_items_pending_at_demand_not_claim_of_cause",
+    "first_handoff_ms": "ready_minus_render_end",
+    "tail_wait_ms": "claim_minus_publication",
+    "opportunity": "short_head_already_claimed_no_pending_publication_or_input_no_signal_at_continuation_put",
+    "scope": "matched_same_pair_position_phrase_opportunities_in_both_I_and_W"
+  },
+  "contrast": {
+    "primary": "W_minus_L",
+    "mechanism": "W_minus_I",
+    "diagnostic": "I_minus_L",
+    "intervals": "V8_paired_process_and_first_prompt_group_cluster_seed_825001_5000_draws",
+    "invariance": "W_minus_I_first_handoff_separately_short_and_long_over_primary_positions_report_CIs_and_point_gate_no_equivalence_claim",
+    "natural_support": "requires_at_least_one_matched_I_consumer_wait_gap_and_fewer_missing_samples_on_corresponding_W_boundary",
+    "mechanism_limits": "zero_matched_wait_gaps_cannot_establish_gap_rescue_even_if_queue_delay_improves"
+  },
+  "gates": {
+    "inherit": "V8_first_and_steady_criteria_W_minus_L",
+    "exact": "all_repeats_against_immutable_V8_phrase_PCM_text_engine_voice_style_samples_speed_and_confirmation",
+    "first_handoff_abs_mean_delta_ms": 8,
+    "unexpected_notification_count": 0,
+    "mechanism": "matched_primary_opportunities_nonempty_and_W_minus_I_mean_tail_wait_below_zero",
+    "no_added_paired_gap_turns_or_total_gap_samples_vs_I_each_primary_stratum": true,
+    "callbacks_attributed": true,
+    "native_cancels": 36,
+    "exact_native_recovery": true,
+    "stale_samples": 0,
+    "gap_rescue_claim_only": "natural_support_not_required_for_development_safety_gate"
+  },
+  "probes": {
+    "after_all_turns_in_pairs": [
+      0,
+      9,
+      18,
+      27
+    ],
+    "native": "V8_interruption_modes_queued_preview_after_transfer_all_arms",
+    "queue": "unit_challenges_with_frame_priority_retired_revision_cut_and_exact_new_audio",
+    "negative_controls": [
+      "unchanged_queue_shortfall",
+      "late_producer_both_short",
+      "mic_priority_both_short",
+      "unclaimed_head_no_early_wake"
+    ]
+  },
+  "confirmation": {
+    "contingent_on": "all_development_gates_only",
+    "required_for_promotion": true,
+    "unseen": "independent_new_upstream_public_trace_manifest_sealed_after_development_success_before_confirmation",
+    "disjoint_by": [
+      "upstream_group",
+      "source",
+      "normalized_full_text"
+    ],
+    "prohibit": [
+      "reusing_previous_held_panels",
+      "screening_by_latency_or_answer",
+      "retuning",
+      "new_live_default"
+    ],
+    "additional_lock": [
+      "all_new_inputs_and_groups",
+      "all_three_arms",
+      "same_primary_measures_and_gates",
+      "separate_confirmatory_schedule_and_guard_window"
+    ],
+    "if_unavailable": "unconfirmed"
+  },
+  "limits": {
+    "inherit": "V8_no_account_work_independent_status_before_model",
+    "available_gib": [
+      9,
+      8
+    ],
+    "pressure": 1,
+    "max_thermal": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "blas": 1,
+    "ort": 4,
+    "spin": 0,
+    "model_workers": 1,
+    "attempts": 1,
+    "max_mib": {
+      "green": 200,
+      "measure": 1024
+    },
+    "max_seconds": {
+      "green": 45,
+      "measure": 900
+    },
+    "windows": "parent_approved_UTC_only_separate_window_files_pin_registration",
+    "green": "targeted_unittest_with_negative_controls_panel_and_schedule_integrity_no_inference",
+    "measure": "one_fresh_process_per_arm_per_pair_single_attempt_including_any_stops"
+  }
+}
