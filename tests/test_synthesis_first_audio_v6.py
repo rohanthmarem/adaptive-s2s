@@ -1,0 +1,259 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from types import SimpleNamespace
+from unittest import TestCase
+
+import numpy as np
+
+from inkling_duplex.endpoint_audio import EndpointAudio
+from inkling_duplex.interruption import ClipKey
+from inkling_duplex.synthesis_head import trim_leading_quiet
+from scripts.synthesis_first_audio_v6.speaker import Speaker
+
+
+FIRST = "Lift the handle with both hands."
+SECOND = "Turn the wheel."
+TEXT = FIRST + " " + SECOND
+HEAD = np.full(40001, 0.125, np.float32)
+HEAD[:800] = 0
+GAP = np.zeros(4320, np.float32)
+TAIL = np.full(22000, -0.25, np.float32)
+WHOLE = np.concatenate((HEAD, GAP, TAIL))
+KEY = ClipKey(1, 0, 0, 0)
+NEXT = ClipKey(2, 1, 0, 0)
+STYLE = SimpleNamespace(speed=1.05)
+
+
+class Voice:
+    voice = "af_heart"
+    speed = 1.0
+
+    def __init__(self):
+        self.signals = {FIRST: HEAD, SECOND: TAIL, TEXT: WHOLE}
+        self.calls = []
+        self.block = self.throw = None
+        self.entered = Event()
+        self.resume = Event()
+        self.cancels = 0
+        self.during_cancel = None
+
+    def synthesize(self, text, style=None):
+        self.calls.append((text, style))
+        if text == self.block:
+            self.entered.set()
+            if not self.resume.wait(3):
+                raise TimeoutError("Blocked synthesis was never released")
+        if text == self.throw:
+            raise RuntimeError("Lost suffix")
+        return self.signals.get(text, TAIL).copy()
+
+    def cancel(self):
+        self.cancels += 1
+        self.resume.set()
+        if self.during_cancel:
+            self.during_cancel()
+
+
+class SpeakerTests(TestCase):
+    def setUp(self):
+        self.voice = Voice()
+        self.tts = ThreadPoolExecutor(1)
+        self.reply = ThreadPoolExecutor(1)
+        self.addCleanup(self.tts.shutdown)
+        self.addCleanup(self.reply.shutdown)
+        self.addCleanup(self.voice.resume.set)
+        self.speaker = Speaker(self.voice, self.tts, early=True)
+
+    def pull(self, size=768):
+        audio = np.full(size, np.nan, np.float32)
+        n = self.speaker.transfer(audio)
+        self.assertTrue(np.isfinite(audio).all())
+        self.assertFalse(audio[n:].any())
+        return audio, n
+
+    def begin_blocked(self, at, *, allow=True):
+        self.voice.block = at
+        turn = self.speaker.start(KEY, style=STYLE)
+        if allow:
+            self.assertTrue(turn.authorize())
+        task = self.reply.submit(turn.confirm, TEXT)
+        self.assertTrue(self.voice.entered.wait(2))
+        return turn, task
+
+    def test_endpoint_requires_confirmation_and_separate_permission_to_play(self):
+        source = EndpointAudio.capture(np.ones(1600, np.float32), "How?", ())
+        turn = self.speaker.start(KEY, style=STYLE)
+        turn.deliver(source, lambda request, current: TEXT if current() else None)
+        self.assertEqual(self.voice.calls, [(FIRST, STYLE), (SECOND, STYLE)])
+        self.assertTrue(turn.early)
+        self.assertTrue(turn.done)
+        self.assertEqual(self.pull()[1], 0)
+        self.assertTrue(turn.authorize())
+        audio, n = self.pull(len(WHOLE) + 1)
+        self.assertEqual(n, len(WHOLE))
+        self.assertEqual(audio[:-1].tobytes(), WHOLE.tobytes())
+        self.assertEqual(turn.cancel(), TEXT)
+        self.assertEqual(turn.handed, len(WHOLE))
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_abstention_cannot_publish_and_duplicate_submission_is_rejected(self):
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        turn.deliver(EndpointAudio.capture(HEAD, "How?", ()), lambda request, current: None)
+        self.assertFalse(self.voice.calls)
+        self.assertEqual(self.pull()[1], 0)
+        fresh = self.speaker.start(NEXT)
+        fresh.confirm(TEXT)
+        with self.assertRaises(RuntimeError):
+            fresh.confirm(TEXT)
+        self.assertEqual(len(self.voice.calls), 2)
+
+    def test_blocking_default_keeps_one_voice_call_and_unchanged_trim(self):
+        speaker = Speaker(self.voice, self.tts)
+        turn = speaker.start(KEY, style=STYLE, trim=True)
+        turn.authorize()
+        turn.confirm(TEXT)
+        expected = trim_leading_quiet(TEXT, WHOLE)
+        self.assertEqual(self.voice.calls, [(TEXT, STYLE)])
+        self.assertFalse(turn.early)
+        block = np.empty(len(expected), np.float32)
+        self.assertEqual(speaker.transfer(block), len(expected))
+        self.assertEqual(block.tobytes(), expected.tobytes())
+
+    def test_existing_sentence_cut_preserves_trim_pause_and_crossing_block_exactly(self):
+        turn = self.speaker.start(KEY, trim=True)
+        turn.authorize()
+        turn.confirm(TEXT)
+        blocks = []
+        while True:
+            block, n = self.pull()
+            if not n:
+                break
+            blocks.append(block[:n])
+        self.assertEqual(np.concatenate(blocks).tobytes(), trim_leading_quiet(TEXT, WHOLE).tobytes())
+        self.assertEqual(turn.stalls, 0)
+        self.assertEqual(turn.cancel(), TEXT)
+
+    def test_short_ambiguous_and_single_replies_stay_whole(self):
+        for i, text in enumerate((
+            "Wait. Open the gate.", "I can ask Dr. Quinn to join.",
+            "Take the second exit after the bridge.", "Got it. Turn the wheel.",
+            "Fold it. Wrap it. Tie it.",
+        )):
+            turn = self.speaker.start(ClipKey(i, i, 0, 0), style=STYLE)
+            turn.authorize()
+            turn.confirm(text)
+            self.assertEqual(self.voice.calls[-1], (text, STYLE))
+            self.assertFalse(turn.early)
+            self.assertEqual(self.pull()[1], 768)
+            turn.cancel()
+        self.assertEqual(len(self.voice.calls), 5)
+
+    def test_short_render_falls_back_without_repeating_inference(self):
+        self.voice.signals[FIRST] = HEAD[:35000]
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        turn.confirm(TEXT)
+        self.assertFalse(turn.early)
+        expected = np.concatenate((HEAD[:35000], GAP, TAIL))
+        self.assertEqual(self.pull(len(expected))[0].tobytes(), expected.tobytes())
+        self.assertEqual(len(self.voice.calls), 2)
+
+    def test_speech_resumption_before_publication_requires_fresh_floor_approval(self):
+        turn, task = self.begin_blocked(FIRST)
+        epoch = turn.hold()
+        self.voice.resume.set()
+        task.result(timeout=2)
+        self.assertFalse(turn.authorize())
+        self.assertEqual(self.pull()[1], 0)
+        self.assertTrue(turn.authorize(epoch))
+        self.assertEqual(self.pull(2048)[0].tobytes(), HEAD[:2048].tobytes())
+        self.assertEqual(turn.stalls, 0)
+
+    def test_takeover_after_queue_before_first_pull_revokes_before_engine_cancel(self):
+        turn, task = self.begin_blocked(SECOND)
+        self.assertTrue(turn.ready.is_set())
+        observed = []
+        self.voice.during_cancel = lambda: observed.append(self.pull()[1])
+        turn.hold()
+        self.assertEqual(turn.cancel(), "")
+        task.result(timeout=2)
+        self.assertEqual(observed, [0])
+        self.assertFalse(turn.authorize())
+        self.assertEqual(turn.handed, 0)
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_revoked_first_call_cannot_publish_even_if_native_returns_audio(self):
+        turn, task = self.begin_blocked(FIRST)
+        self.assertEqual(turn.cancel(), "")
+        task.result(timeout=2)
+        self.assertEqual(self.voice.calls, [(FIRST, STYLE)])
+        self.assertFalse(turn.ready.is_set())
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_partial_suffix_turn_keeps_only_completed_calls_and_never_replays(self):
+        turn, task = self.begin_blocked(SECOND)
+        block, n = self.pull(len(HEAD) + 103)
+        self.assertEqual(n, len(block))
+        self.assertEqual(block.tobytes(), WHOLE[:n].tobytes())
+        self.voice.resume.set()
+        task.result(timeout=2)
+        size = len(GAP) - 103 + len(TAIL) - 1
+        self.assertEqual(self.pull(size)[0].tobytes(), WHOLE[n:-1].tobytes())
+        self.assertEqual(turn.cancel(), FIRST)
+        self.assertEqual(turn.handed, len(WHOLE) - 1)
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_discard_one_sample_short_of_last_word_is_conservative(self):
+        turn, task = self.begin_blocked(SECOND)
+        self.pull(len(HEAD) - 1)
+        self.assertEqual(turn.cancel(), "")
+        task.result(timeout=2)
+        self.assertIsNone(turn.cancel())
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_post_commit_failure_stops_without_replaying_prefix(self):
+        self.voice.throw = SECOND
+        turn, task = self.begin_blocked(SECOND)
+        self.assertEqual(self.pull(2048)[1], 2048)
+        self.voice.resume.set()
+        with self.assertRaisesRegex(RuntimeError, "Lost suffix"):
+            task.result(timeout=2)
+        self.assertTrue(turn.failed)
+        self.assertEqual(turn.handed, 2048)
+        self.assertEqual(self.pull()[1], 0)
+        self.assertEqual(len(self.voice.calls), 2)
+
+    def test_delayed_suffix_marks_stall_and_release_never_duplicates_audio(self):
+        turn, task = self.begin_blocked(SECOND)
+        self.pull(len(HEAD) + len(GAP))
+        self.assertEqual(self.pull()[1], 0)
+        self.assertEqual(turn.stalls, 1)
+        self.voice.resume.set()
+        task.result(timeout=2)
+        self.assertEqual(self.pull(len(TAIL))[0].tobytes(), TAIL.tobytes())
+        self.assertEqual(turn.cancel(), TEXT)
+
+    def test_revision_rejects_stale_cancel_publish_and_release_for_identical_text(self):
+        old, task = self.begin_blocked(SECOND)
+        fresh = self.speaker.start(NEXT)
+        task.result(timeout=2)
+        self.assertFalse(old.authorize())
+        self.assertIsNone(old.cancel())
+        self.assertFalse(old.confirm(TEXT))
+        self.assertEqual(self.pull()[1], 0)
+        fresh.authorize()
+        fresh.confirm(TEXT)
+        self.assertEqual(self.voice.cancels, 1)
+        self.assertEqual(self.pull(len(WHOLE))[0].tobytes(), WHOLE.tobytes())
+        with self.assertRaises(ValueError):
+            self.speaker.start(KEY)
+
+    def test_nonfinite_suffix_cannot_leave_unpulled_samples_in_the_player(self):
+        self.voice.signals[SECOND] = np.array([0.5, np.nan], np.float32)
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        with self.assertRaises(ValueError):
+            turn.confirm(TEXT)
+        self.assertTrue(turn.failed)
+        self.assertEqual(self.pull()[1], 0)
