@@ -1,0 +1,430 @@
+{
+  "id": "fixed608-ami-paired-cadence-development-2",
+  "state": "proposal_only_unscheduled_no_new_inference_or_audio_authorized",
+  "question": "same_online_cadence_effect_on_paced_end_to_end_ASR_after_natural_endpoint_frames",
+  "previous_trials": [
+    {
+      "commit": "d8a0265",
+      "disposition": "blocked_before_stability_period",
+      "disposition_sha256": "9e329661b5712ea38d9d45d46149915cf27ad551734ca2fee1e5cdc0f23d2def",
+      "scored_pairs": 0,
+      "terminal": true
+    },
+    {
+      "commit": "c323f06",
+      "disposition": "terminal_insufficient_eligible_material",
+      "disposition_sha256": "dc649dce9f665811c72170a9666e563d89ac83c25d6d6dd8ef18ce55b0a688ff",
+      "scored_pairs": 0,
+      "terminal": true
+    }
+  ],
+  "basis": {
+    "census_commit": "beb978a8ed3c535f27afc86508f96ac5e1d5551f",
+    "census_sha256": "f487aa7dfa0735afd7be84ff74d71f21872a1689930d06b981d715211becdc50",
+    "census_utc": "2026-12-28T04:18:16.264073+00:00",
+    "policy_sha256": "91be3cae66db66e82adaf7fc9a33790ca3777c8063096261f70dfe7532cb1e30",
+    "private_catalog_sha256": "d9a82ecf518b9b2d0bd0892167ed3b617af66a372daa7828d9f386a27c929e7a",
+    "source": "AMI Meeting Corpus, AMI Consortium",
+    "license": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+    "annotation_times": "https://groups.inf.ed.ac.uk/ami/corpus/overview.shtml",
+    "split": "project_nonscenario_train_only_EN_IN",
+    "joint_capacity_long_regular_brief": {
+      "original": [
+        17,
+        52,
+        165
+      ],
+      "gap512": [
+        17,
+        49,
+        146
+      ],
+      "gap608": [
+        16,
+        49,
+        137
+      ]
+    },
+    "choice": "strictest_feasible_lookback_preserves_original_cuts_12_per_length_and_all_nine_eligible_long_speakers",
+    "other_source": "not_needed_no_ICSI_inventory_read",
+    "evidence_limits": [
+      "annotation_timing_approximate",
+      "zero_audio_or_endpoint_observations",
+      "file_identity_from_existing_metadata",
+      "PCM_alias_recheck_pending",
+      "all_selected_audio_seen_in_gamma_SSL",
+      "five_speakers_shared_with_timing_fit"
+    ],
+    "exposure": {
+      "gamma_ssl": {
+        "overlapping_s": 156.128,
+        "overlapping_windows": 36,
+        "shared_recordings": 18,
+        "shared_speakers": 29
+      },
+      "gamma_timing_train": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 5
+      },
+      "gamma_timing_validation": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      },
+      "prior_asr": {
+        "overlapping_s": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      }
+    },
+    "census_policy": "experiments/decode/live_asr/gamma/cadence_feasibility/census_policy.json",
+    "census": "experiments/decode/live_asr/gamma/cadence_feasibility/census.json"
+  },
+  "freeze": {
+    "reference_registration": "experiments/decode/live_asr/gamma/cadence_secondary/registration.json",
+    "reference_registration_sha256": "1326fac464a5be9923e4cea9eab9cfdc745e47d8cb6f7f158178e176c3b23355",
+    "pinned_source_sha256": {
+      "experiments/decode/live_asr/gamma/cadence/proposal.json": "1367ba144f3cc2d6b230805f90a56eae769f6857b2d2f2d5fcdb7cc8fe01cbef",
+      "scripts/decode_live_asr_gamma/cadence/analysis.py": "e6d731d9f997351245b97dda7ab1bf3bf3224bc38d09051c0255eb483e7ff9bc",
+      "scripts/decode_live_asr_gamma/cadence/cohort.py": "5f0816e06a3f1700257c59f049f26f10dfded44e3957a1c2028a2ab985462d92",
+      "scripts/decode_live_asr_gamma/cadence/run.py": "059c85066a33d8ad6b4c6b85e795c91e421e37603ff7e745daadfe2dfd937902",
+      "scripts/decode_live_asr_gamma/cadence/schedule.py": "e15a247351757f88b8fb1aaa786d250d499661ecb43605dc50c341729b2054a6",
+      "scripts/decode_live_asr_gamma/cadence/worker.py": "74d5425d5007179161c1bbd4994854b54802b12e8963d650739e025684231c86",
+      "scripts/decode_live_asr_gamma/efficient/vctk/secondary/limits.py": "f3f4bb8297931c3eb8f90c3b1c5f5c83feeb0b7d6714ef9362e53e6aec257cc1",
+      "scripts/decode_live_asr_gamma/empty/analysis.py": "f6bbbc34f359f4a2cbf673806d23e9bfe507ae8ec5c01ad52ff089328c2b6f6d",
+      "scripts/decode_live_asr_gamma/zero/resources.py": "c25ce2fc05e5f1c09517196b1c0dc77b3b64dec63c1bbe36961734e8f0206404"
+    },
+    "inherit_from_proposal": [
+      "control",
+      "intervention",
+      "proposal.each_partition",
+      "proposal.gate",
+      "proposal.paired_controls",
+      "proposal.negative_control_if_screen_passes"
+    ],
+    "new_code_if_authorized": [
+      "separate_entry_point_and_stage_paths",
+      "sealed_ID_extraction_in_place_of_site_quota_selection",
+      "replace_region_prefix_validation_with_exact_mixed_block_assignment",
+      "report_A_B_order_blocks_separately_from_EN_IN"
+    ],
+    "unchanged": [
+      "production_default",
+      "earlier_paths_and_results",
+      "candidate_boundaries",
+      "VAD_and_endpoint_logic",
+      "cadence_and_credit",
+      "actual_fallback",
+      "worker_measurements",
+      "analysis_formulas_and_gates",
+      "resource_enforcement"
+    ],
+    "future_registration": "verify_previous_receipts_and_full_runtime_pins_then_seal_new_code_protocol_timing_and_panel_hashes_before_native_worker_access"
+  },
+  "panel": {
+    "membership": "ami.witness_ids.gap608",
+    "sorted_ids_sha256": "38b72e2cf56eb3cb903bd826c9063be2c659e016d1b59f86315c93e589333c3e",
+    "regeneration": "future_authorized_preparation_use_pinned_eligibility_helpers_verify_frozen_ID_set_before_extracting_PCM",
+    "source_guard": "exclude_all_protected_HCRC_prior_ASR_names_aliases_and_participants_recheck_file_and_PCM_digests_against_prior_measurements_no_replacements",
+    "cut": "original_16000Hz_mono_PCM16_384ms_lead_1024ms_trail_plus_right_rounding_to_512_samples_no_padding",
+    "lookback": "608ms_minimum_annotation_gap_before_first_word_no_extra_lead_audio",
+    "anchor": "single_speaker_no_truncation_or_other_annotated_activity_in_recorded_window",
+    "samples_per_arm": 2498048,
+    "packets_per_arm": 4879,
+    "expected": {
+      "at_least_608ms_before": 36,
+      "by_site": {
+        "EN": 18,
+        "IN": 18
+      },
+      "distinct_normalized_texts": 36,
+      "fillers": 14,
+      "input_s": 156.128,
+      "internal_pauses": 0,
+      "max_per_recording": 3,
+      "max_per_speaker": 2,
+      "max_span_s": 5.86,
+      "min_span_s": 0.21,
+      "recordings": 18,
+      "short_words": 86,
+      "speakers": 29,
+      "speech_span_s": 104.83,
+      "windows": 36,
+      "windows_with_internal_pause": 0,
+      "words": 300
+    },
+    "by_length": {
+      "brief": {
+        "words": 20,
+        "by_site": {
+          "EN": 7,
+          "IN": 5
+        },
+        "speakers": 12,
+        "recordings": 11,
+        "input_s": 23.84
+      },
+      "long": {
+        "words": 176,
+        "by_site": {
+          "EN": 8,
+          "IN": 4
+        },
+        "speakers": 9,
+        "recordings": 9,
+        "input_s": 81.056
+      },
+      "regular": {
+        "words": 104,
+        "by_site": {
+          "EN": 3,
+          "IN": 9
+        },
+        "speakers": 12,
+        "recordings": 10,
+        "input_s": 51.232
+      }
+    },
+    "rechecks": [
+      "all_sample_intervals_exact",
+      "unique_nonoverlapping_PCM",
+      "no_new_ASR_history_overlap",
+      "timing_and_pretraining_exposure",
+      "identical_sealed_rows_and_order_both_arms"
+    ],
+    "on_mismatch": "terminal_invalid_keep_every_receipt_no_reselection",
+    "private_catalog": "out/decode/live_asr/gamma/cadence_feasibility/catalog.json"
+  },
+  "pairing": {
+    "seed": "ami-gap608-20261228-paired-v2",
+    "slots_per_block": {
+      "brief": {
+        "count": 6,
+        "words": [
+          1,
+          3
+        ],
+        "seconds": [
+          0.2,
+          1.4
+        ]
+      },
+      "regular": {
+        "count": 6,
+        "min_words": 4,
+        "seconds": [
+          1.8,
+          3.5
+        ]
+      },
+      "long": {
+        "count": 6,
+        "min_words": 8,
+        "seconds": [
+          4.5,
+          6
+        ]
+      }
+    },
+    "block_counts": {
+      "A": {
+        "brief": {
+          "EN": 4,
+          "IN": 2
+        },
+        "regular": {
+          "EN": 1,
+          "IN": 5
+        },
+        "long": {
+          "EN": 4,
+          "IN": 2
+        }
+      },
+      "B": {
+        "brief": {
+          "EN": 3,
+          "IN": 3
+        },
+        "regular": {
+          "EN": 2,
+          "IN": 4
+        },
+        "long": {
+          "EN": 4,
+          "IN": 2
+        }
+      }
+    },
+    "hash": "eligibility.digest_UTF8_compact_JSON_array_SHA256",
+    "allocation": [
+      "group_by_length_and_site_sort_each_group_by_samples_then_id",
+      "odd_group_assign_median_row_to_block_with_one_extra_seat_then_remove_that_row",
+      "pair_adjacent_remaining_rows_in_order",
+      "assign_first_to_A_if_final_hex_digit_of_pair_hash_is_even_else_B_second_to_opposite_block",
+      "sort_by_order_hash_then_id_within_block_use_same_order_in_both_arms"
+    ],
+    "order": [
+      [
+        "A",
+        "stock"
+      ],
+      [
+        "A",
+        "cadence"
+      ],
+      [
+        "B",
+        "cadence"
+      ],
+      [
+        "B",
+        "stock"
+      ]
+    ],
+    "unit": "same_36_paired_recording_intervals_72_paced_replays",
+    "execution": "fresh_serial_process_per_block_arm_identical_one_second_stream_and_Whisper_warmup_full_512_sample_arrivals_no_reference_or_partial_text_in_control",
+    "comparison": "one_software_change_only_Moonshine_incomplete_update_schedule",
+    "production_integration": false,
+    "pair_hash_inputs": [
+      "seed",
+      "pair",
+      "first_id",
+      "second_id"
+    ],
+    "order_hash_inputs": [
+      "seed",
+      "order",
+      "block",
+      "id"
+    ]
+  },
+  "endpoint_and_quality": {
+    "primary_ms": "checked_SharedASR_return_minus_scheduled_due_time_of_each_actual_endpoint_frame_including_queue_VAD_alignment_fallback",
+    "population": "all_natural_endpoints_per_arm_including_multiple_per_window_keep_empty_split_missing_unfinished_and_abandoned_counts",
+    "quantiles": "linear_interpolation_at_p_times_n_minus_one_in_each_arm_pooled_across_blocks",
+    "accuracy": "all_300_reference_words_per_arm_concatenate_endpoint_outputs_within_each_window_zero_outputs_all_deletions_report_exact_S_D_I_and_WER",
+    "controls": [
+      "same_PCM_digest_and_endpoint_spans",
+      "status_and_fallback_counts",
+      "recoveries_and_new_word_losses_by_reference_position",
+      "first_and_last_word",
+      "short_words_at_most_160ms",
+      "fillers",
+      "trailing_edits",
+      "word_time_edges",
+      "all_final_output_and_word_time_changes",
+      "partial_count_and_revisions",
+      "internal_pause_resume_and_abandoned_work"
+    ],
+    "diagnostics": [
+      "last_voice_to_return",
+      "last_annotated_word_to_last_return",
+      "adapter_wait",
+      "flush",
+      "alignment",
+      "callback_service",
+      "input_queue",
+      "slowest_push",
+      "peak_pending_samples",
+      "drain",
+      "warmup",
+      "process_cpu_wall",
+      "threads",
+      "combined_peak_rss"
+    ],
+    "report": [
+      "paired_endpoint_deltas",
+      "p50_p95_max",
+      "all_edit_counts_and_trailing_hypotheses",
+      "lost_and_recovered_positions_by_length",
+      "process_exit_CPU_wall_startup_threads_peak_RSS",
+      "per_window_CPU",
+      "arrival_lag_callback_32ms_overruns",
+      "fallback_calls_errors_and_timeouts",
+      "observed_pause_updates_resumptions_and_wasted_work",
+      "speaker_and_meeting_concentration",
+      "order_site_and_length_breakdowns_descriptive_only"
+    ],
+    "opportunity": "count_only_actual_pause_updates_on_completed_endpoints_no_credits_for_annotations_or_abandoned_calls",
+    "internal_gap_256ms_or_longer": {
+      "raw_candidates": 0,
+      "selected": 0,
+      "scope": "terminal_quiet_refresh_screen_no_pause_resumption_or_barge_in_safety_claim"
+    },
+    "gate": {
+      "min_natural_endpoints": 30,
+      "min_endpoint_windows_per_length": 8,
+      "min_actual_pause_refreshes": 6,
+      "primary_p95_max_ratio": 0.9,
+      "primary_p95_min_improvement_ms": 15,
+      "primary_p50_max_ratio": 1,
+      "max_aggregate_process_cpu_ratio": 1,
+      "max_primary_work_cpu_ratio": 1,
+      "no_increase": [
+        "total_word_edits",
+        "edits_per_length",
+        "trailing_deletions",
+        "fallback_calls",
+        "32ms_callback_overruns",
+        "timeouts"
+      ],
+      "forbid": [
+        "new_empty_turn",
+        "lost_previously_correct_brief_short_or_final_word",
+        "changed_VAD_decisions",
+        "missing_or_reordered_samples",
+        "invalid_word_times",
+        "unretired_capture",
+        "native_error",
+        "additional_total_partial_updates"
+      ],
+      "decision": "advance_to_independent_confirmation_only_if_every_gate_passes_no_production_promotion",
+      "underpowered": "inconclusive_if_minimum_opportunities_unmet"
+    },
+    "on_advance": "separate_approval_and_fresh_material_compare_same_40_packet_speaking_period_without_quiet_refresh",
+    "interpretation": "single_host_development_screen_only_no_held_generalization_no_independent_pretraining_or_production_claim"
+  },
+  "resources": {
+    "status": "separate_explicit_approval_required_before_implementation_and_any_model_work",
+    "local": "CPU_only_serial_offline_pinned_isolated_HOME_and_HF_HOME",
+    "stages_s": {
+      "register": 60,
+      "prepare": 120,
+      "paired": 780
+    },
+    "resident_limits_mib": {
+      "register": 80,
+      "prepare": 400,
+      "paired": 2016
+    },
+    "paired_budget_s": {
+      "four_times_37": 148,
+      "seventy_two_times_3": 216,
+      "two_input_passes": 312.256,
+      "scoring": 20,
+      "remaining_before_first_worker": 696.256,
+      "minimum_with_stability": 706.256
+    },
+    "guard": {
+      "check_colab_pool_status": true,
+      "pressure": 1,
+      "stability_s": 10,
+      "launch_available_gib": 10.6,
+      "live_available_gib": 8.9,
+      "launch_file_backed_gib": 5.3,
+      "live_file_backed_gib": 4,
+      "swap_free_mib": 800,
+      "max_growth_mib": 0,
+      "max_new_swapouts": 0,
+      "nice": 19
+    },
+    "metadata_slot_is_native_clearance": false,
+    "on_abort": "preserve_first_read_partial_outputs_and_all_receipts_no_retry",
+    "metadata_preflight_minimum_gib": 10.547348022460938
+  }
+}
