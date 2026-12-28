@@ -14,14 +14,15 @@ from scripts.policy_grounded_author import (
     compile_rows,
     context_id,
     digest,
-    open_tokenizer,
     parse,
     records,
     require,
     sentence,
 )
 
-SOURCES = (Path("scripts/policy_grounded_targets.py"), Path("tests/test_policy_grounded_targets.py"))
+from scripts.policy_grounded_tokens import open_tokenizer
+
+SOURCES = (Path("scripts/policy_grounded_targets.py"), Path("tests/test_policy_grounded_targets.py"), Path("scripts/policy_grounded_tokens.py"), Path("tests/test_policy_grounded_tokens.py"))
 TRAIN_LANGUAGE = Path("out/encoder_v6/replies/inputs/train_language.npz")
 FIELDS = ("id", "delivery", "core", "tail_grounded", "first_natural", "last_natural", "first_fit", "last_fit")
 
