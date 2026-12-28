@@ -1,0 +1,169 @@
+{
+  "attempt": "96c368d4b4faa64fc6e80c6d02d5d1f4d106d82fddba50264819cbf5302c8b50",
+  "data": {
+    "abi": 200,
+    "build": {
+      "build": [
+        "cmake",
+        "--build",
+        "out/decode/live_asr/gamma/pool_continuation/build",
+        "--target",
+        "moonshine",
+        "--parallel",
+        "1"
+      ],
+      "build_s": 77.61812395800371,
+      "cmake": "cmake version 4.5.1",
+      "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "configure": [
+        "cmake",
+        "-S",
+        "out/decode/live_asr/gamma/pool_continuation/src",
+        "-B",
+        "out/decode/live_asr/gamma/pool_continuation/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_OSX_ARCHITECTURES=arm64",
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+      ],
+      "dependencies": [
+        "\t@rpath/libmoonshine.dylib (compatibility version 0.0.0, current version 0.0.0)",
+        "\t@rpath/libonnxruntime.1.23.2.dylib (compatibility version 0.0.0, current version 1.23.2)",
+        "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)"
+      ],
+      "library": "4e59df92ab64a9c8e1da6ec7a5b9f8cddba7f5c6a74ba8653ab84f9f610a6dd3",
+      "modified": {
+        "meter.hpp": "682b86e973acf0abc00bd5caa42e39675bcadbb7293083f424c391c9044c4991",
+        "moonshine-streaming-model.cpp": "8dc91e910a9af6fc61d45d119f42054b0b99892111dd97d0fbd10a420eebdc70",
+        "session.hpp": "ea517147c27812db1c0d05463a1b312844e6d67ede0ce6e2a581f24cf067dd46"
+      },
+      "offline_blobs": 725,
+      "ort": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4",
+      "source": {
+        "commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+        "jobs": 1,
+        "mode": "Release",
+        "ort": "libonnxruntime.1.23.2.dylib",
+        "platform": "Darwin-arm64",
+        "repository": "https://github.com/moonshine-ai/moonshine.git",
+        "tag": "v0.1.6",
+        "target": "moonshine"
+      },
+      "stock": "cbfcfb593cd265a59a070f15f8062e643e74e5524700683c45b76c61d4d2103b"
+    },
+    "child_peak": 619331584,
+    "inference": false,
+    "native_unit": [
+      {
+        "command": [
+          "clang++",
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-Werror",
+          "-O2",
+          "scripts/decode_live_asr_gamma/pool/test_meter.cpp",
+          "-o",
+          "out/decode/live_asr/gamma/pool_continuation/test_meter"
+        ],
+        "runs": [
+          []
+        ],
+        "sha256": "872fba0bbaa99ebf7053e46aab75e9c8896c2db3b74ccf99293422a3f1e9d5ae"
+      },
+      {
+        "command": [
+          "clang++",
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-Werror",
+          "-O2",
+          "scripts/decode_live_asr_gamma/pool/test_session.cpp",
+          "-o",
+          "out/decode/live_asr/gamma/pool_continuation/test_session"
+        ],
+        "runs": [
+          [
+            "invalid"
+          ],
+          [
+            "native"
+          ],
+          [
+            "shared"
+          ]
+        ],
+        "sha256": "6f3500b3da9d126464469b8e257446ff1f67e8b718f57b3f96df7431eac75cc9"
+      }
+    ],
+    "peak": 52789248,
+    "tests": 12
+  },
+  "logs": [
+    {
+      "arm": "compile",
+      "block": -1,
+      "cpu_s": 77.80000000000001,
+      "deadline": "2026-12-28T08:28:00+00:00",
+      "end": "2026-12-28T08:24:34.328753+00:00",
+      "peak_mib": 205.656275,
+      "processes": 4,
+      "resource": {
+        "available_gib": 9.688751220703125,
+        "growth_mib": 0,
+        "initial_swapouts": 45032088,
+        "launch_available_gib": 10.13909912109375,
+        "launch_file_backed_gib": 7.51190185546875,
+        "launch_number": 1,
+        "launch_sample": 15,
+        "min_file_backed_gib": 7.4819183349609375,
+        "min_free_mib": 1624.6875,
+        "pressure": 1,
+        "samples": 1958,
+        "stable_s": 10.035758167039603,
+        "swapouts": 45032088
+      },
+      "rss_at_peak_bytes": [
+        17334272,
+        46792704,
+        115425280
+      ],
+      "sampled_peak_mib": 171.2344,
+      "start": "2026-12-28T08:23:14.943961+00:00",
+      "status": 0,
+      "stop": null,
+      "sum_rss_bytes": 179552256,
+      "supervisor_bytes": 36093952,
+      "wall_s": 79.38444575,
+      "worker_sha256": "219da1a5f92b32aebedbe5fb1d33ecad28999b12891ba24272d1a7d4fd872b2f"
+    }
+  ],
+  "panel": {},
+  "preflight": {
+    "available_gib": 10.08978271484375,
+    "growth_mib": 0,
+    "initial_swapouts": 45032088,
+    "launch_file_backed_gib": 7.511871337890625,
+    "min_file_backed_gib": 7.4819183349609375,
+    "min_free_mib": 1624.6875,
+    "pressure": 1,
+    "samples": 14,
+    "stable_s": 10.035758167039603,
+    "swapouts": 45032088
+  },
+  "slot": [
+    "2026-12-28T08:23:00Z",
+    "2026-12-28T08:28:00Z"
+  ],
+  "stage": "build",
+  "utc": "2026-12-28T08:23:14.943482+00:00",
+  "worker_budgets_s": [
+    200
+  ]
+}
