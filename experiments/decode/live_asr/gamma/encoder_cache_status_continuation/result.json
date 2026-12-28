@@ -1,0 +1,151 @@
+{
+  "clocks": {},
+  "cpu_s": 0.161924,
+  "eligible": false,
+  "graph": {
+    "dynamic_on_data_path": {
+      "DynamicQuantizeLinear": 14,
+      "DynamicQuantizeMatMul": 42
+    },
+    "graph_inputs": {
+      "features": [
+        1,
+        "s65",
+        768
+      ]
+    },
+    "graph_outputs": {
+      "encoded": [
+        1,
+        "s65",
+        768
+      ]
+    },
+    "metadata_sha256": "bef7e20ce730b8a8ee44b2c75f078a9ae5db469ec13ab6cc8285d7504d476b85",
+    "nodes": 580,
+    "operators": {
+      "ai.onnx.Add": 55,
+      "ai.onnx.And": 2,
+      "ai.onnx.Concat": 30,
+      "ai.onnx.Div": 14,
+      "ai.onnx.DynamicQuantizeLinear": 14,
+      "ai.onnx.Erf": 14,
+      "ai.onnx.Gather": 14,
+      "ai.onnx.GreaterOrEqual": 2,
+      "ai.onnx.LayerNormalization": 28,
+      "ai.onnx.LessOrEqual": 1,
+      "ai.onnx.MatMul": 14,
+      "ai.onnx.Mul": 57,
+      "ai.onnx.Range": 1,
+      "ai.onnx.Reshape": 84,
+      "ai.onnx.Shape": 15,
+      "ai.onnx.Slice": 42,
+      "ai.onnx.Softmax": 14,
+      "ai.onnx.Squeeze": 1,
+      "ai.onnx.Sub": 1,
+      "ai.onnx.Transpose": 70,
+      "ai.onnx.Unsqueeze": 6,
+      "ai.onnx.Where": 2,
+      "com.microsoft.DynamicQuantizeMatMul": 42,
+      "com.microsoft.FusedMatMul": 14,
+      "com.microsoft.MatMulIntegerToFloat": 42,
+      "com.microsoft.SkipLayerNormalization": 1
+    },
+    "ort_format": "6",
+    "requested_bytes": 362859,
+    "requests": 105209,
+    "size_bytes": 94705336,
+    "witness": {
+      "consumers": [
+        [
+          "MatMulIntegerToFloat"
+        ],
+        [
+          "MatMulIntegerToFloat"
+        ],
+        [
+          "MatMulIntegerToFloat"
+        ]
+      ],
+      "domain": "ai.onnx",
+      "index": 7,
+      "input_shape": [
+        1,
+        "s65",
+        768
+      ],
+      "operator": "DynamicQuantizeLinear",
+      "output_shapes": [
+        [
+          1,
+          "s65",
+          768
+        ],
+        [],
+        []
+      ],
+      "path_from_features": [
+        "LayerNormalization",
+        "Mul"
+      ],
+      "shape_preserving_from_features": true,
+      "version": 11
+    }
+  },
+  "guard": {
+    "combined_peak_bytes": 134807552,
+    "growth_mib": 0,
+    "initial_swap_used_mib": 11475.625,
+    "initial_swapouts": 46844183,
+    "max_pressure": 1,
+    "min_file_backed_gib": 8.706787109375,
+    "min_free_inactive_gib": 13.442123413085938,
+    "min_free_swap_mib": 812.375,
+    "preflight": {
+      "combined_peak_bytes": 134037504,
+      "growth_mib": 0,
+      "initial_swap_used_mib": 11475.625,
+      "initial_swapouts": 46844183,
+      "max_pressure": 1,
+      "min_file_backed_gib": 8.706787109375,
+      "min_free_inactive_gib": 13.442123413085938,
+      "min_free_swap_mib": 812.375,
+      "samples": 131,
+      "stable_s": 10.001125499955378,
+      "status_available_gb": 13.9,
+      "status_exit": 0,
+      "status_monitor": {
+        "child_high_water_bytes": 1835008,
+        "eperm": 1,
+        "group_rss_peak_bytes": 75218944,
+        "peak_members": 2,
+        "ps_calls": 12,
+        "ps_reserve_bytes": 33554432,
+        "reaped": 0
+      },
+      "status_peak_bytes": 108773376,
+      "status_wall_s": 0.6659675830742344,
+      "swapouts": 46844183
+    },
+    "samples": 340,
+    "stable_s": 10.001125499955378,
+    "status_available_gb": 13.9,
+    "status_exit": 0,
+    "status_monitor": {
+      "child_high_water_bytes": 1835008,
+      "eperm": 1,
+      "group_rss_peak_bytes": 75218944,
+      "peak_members": 2,
+      "ps_calls": 12,
+      "ps_reserve_bytes": 33554432,
+      "reaped": 0
+    },
+    "status_peak_bytes": 108773376,
+    "status_wall_s": 0.6659675830742344,
+    "swapouts": 46844183
+  },
+  "protocol_sha256": "e85cd4c3c02c51c6de1f999f2d88f8cae31e16448a53ba1ca7c60e9aa6a9ba96",
+  "stop": "whole_window_dynamic_quantization",
+  "utc": "2026-12-28T14:14:16.742848+00:00",
+  "wall_s": 10.781313332961872
+}
