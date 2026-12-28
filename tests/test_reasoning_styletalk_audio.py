@@ -27,7 +27,7 @@ def archive(entries):
     with tarfile.open(fileobj=buffer, mode="w:gz") as stream:
         for name, value in entries:
             info = tarfile.TarInfo(name)
-            if isinstance(value, bytes):
+            if value not in (tarfile.LNKTYPE, tarfile.SYMTYPE, tarfile.FIFOTYPE):
                 info.size = len(value)
                 stream.addfile(info, io.BytesIO(value))
             else:
