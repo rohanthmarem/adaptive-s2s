@@ -268,3 +268,35 @@ def test_sealed_job_rejects_any_drift_before_language_loading(tmp_path, monkeypa
     runner.check_stats("small_shuffled", stats, net, cfg)
     with pytest.raises(ValueError):
         runner.check_stats("small", stats, net, cfg)
+
+
+@pytest.mark.parametrize("part", ["training", "val", "override"])
+def test_firm_history_renders_prior_in_the_native_audio_prompt(part):
+    from inkling_duplex.qwen_audio_runtime import render_audio_prompt
+    from scripts import v6_firm_data as data
+
+    class Tokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            self.messages = messages
+            return "\n".join(item["content"] for item in messages)
+
+        def encode(self, text, *, add_special_tokens):
+            return list(text.encode())
+
+    tokenizer = Tokenizer()
+    rows = data.public.examples()
+    parts, selected = data.panel(rows, part)
+    for clip, i in zip(parts["clips"], selected, strict=True):
+        row = rows[int(i)]
+        for n in (0, 3, 8):
+            ids = render_audio_prompt(
+                tokenizer,
+                system_prompt=clip["system_prompt"],
+                history=clip["history"],
+                user_text=clip["script_text"],
+                num_audio_tokens=n,
+                audio_ids=(248075, 248076, 248077),
+            )
+            assert tokenizer.messages[1] == {"role": "assistant", "content": row["prior"]}
+            assert tokenizer.messages[-1]["content"].endswith(row["text"])
+            assert ids.count(248076) == n

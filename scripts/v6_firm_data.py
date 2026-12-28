@@ -50,7 +50,7 @@ def panel(rows, part):
             {
                 "script_id": r["script_id"],
                 "delivery": r["delivery"],
-                "history": [{"role": "assistant", "content": r["prior"]}],
+                "history": [{"role": "assistant", "text": r["prior"]}],
                 "system_prompt": SYSTEM,
                 "script_text": r["text"],
                 "target_reply": approaches["plain" if r["override"] else r["delivery"]],
