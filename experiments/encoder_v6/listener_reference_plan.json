@@ -1,0 +1,145 @@
+{
+  "id": "listener_reference_v1",
+  "population": {
+    "sources": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "train": 10144,
+    "dev": 2530,
+    "held": 3110,
+    "targets": "local_listener_vote_distributions",
+    "status": "reused_held_diagnostic",
+    "sequence": "speaker_separated_simulation",
+    "prior": "speaker_history_plan.json",
+    "history": 8,
+    "order_seeds": [
+      71653,
+      77647,
+      6353,
+      92389
+    ]
+  },
+  "embeddings": {
+    "models": [
+      "ordered",
+      "mean",
+      "shuffled",
+      "wide",
+      "continued",
+      "guided_medium232",
+      "causal42"
+    ],
+    "backbone": "frozen",
+    "input": "causal42",
+    "summary": [
+      "mean",
+      "standard_deviation"
+    ],
+    "min_scale": 0.00001,
+    "pad": "exclude_all_padded_ticks"
+  },
+  "training": {
+    "seeds": [
+      81237,
+      81238,
+      81239
+    ],
+    "epochs": 18,
+    "batch": 256,
+    "history": "each_epoch_new_order_within_training_speaker",
+    "network": [
+      "current_only",
+      "relative"
+    ],
+    "features": "train_only_zscore_clip_6",
+    "transform": "concatenate_current_and_difference",
+    "controls": "current_only_repeats_current_in_second_half",
+    "confidence": "n_over_n_plus_two",
+    "history_drop_probability": 0.2,
+    "same_clip_stress_probability": 0.15,
+    "hidden": 192,
+    "activation": "gelu",
+    "dropout": 0.25,
+    "optimizer": "AdamW",
+    "lr": 0.0015,
+    "weight_decay": 0.02,
+    "loss": "domain_balanced_soft_cross_entropy_on_visible_support",
+    "neutral": "italian_merge_calm",
+    "selection": "earliest_min_equal_domain_dev_listener_ce",
+    "scale": "one_dev_inverse_temperature_in_0.25_to_3_on_visible_probabilities",
+    "device": "cpu",
+    "threads": 1,
+    "classes": {
+      "6": "indices_0_through_5",
+      "7": "merge_4_6_into_4",
+      "8": "no_merge"
+    },
+    "feature_std": "population",
+    "missing_vote": "train_uniform_via_prior_loader_and_drop_missing_in_held_score",
+    "normalization": "std_floor_1e-5_train_only"
+  },
+  "conditions": [
+    "baseline",
+    "self",
+    "foreign",
+    "empty",
+    "repeated_current"
+  ],
+  "analysis": {
+    "primary": "ordered.self",
+    "contrasts": [
+      "ordered.baseline",
+      "ordered.foreign",
+      "ordered.empty",
+      "mean.self",
+      "shuffled.self",
+      "wide.self",
+      "continued.self",
+      "guided_medium232.self",
+      "causal42.self"
+    ],
+    "metric": "listener_ce",
+    "direction": "lower",
+    "aggregation": "average_metric_over_seeds_and_salts_per_row_then_equal_corpora",
+    "uncertainty": "paired_speaker_bootstrap",
+    "seed": 278010,
+    "repeats": 10000,
+    "level": 0.95,
+    "stress": [
+      "first",
+      "second_to_fifth",
+      "sixth_or_later",
+      "majority_switch",
+      "majority_stable",
+      "same_clip_reference"
+    ],
+    "gate": {
+      "history_min_ce_gain": 0.02,
+      "capacity_min_ce_gain": 0.02,
+      "negative_upper_all_primary": true,
+      "every_corpus_better_than_baseline": true,
+      "majority_min_change": -0.01,
+      "switch_min_change": -0.01,
+      "repeat_ce_max_penalty": 0.03
+    },
+    "scope": [
+      "no_chronology",
+      "known_speaker_reset",
+      "cross_speaker_dependency_in_foreign",
+      "class_balance_in_simulated_histories",
+      "no_current_turn_reference_at_deployment",
+      "no_promotion_from_reused_panels"
+    ],
+    "secondary": "unrestricted_eight_classes_before_any_support_mapping",
+    "additional_metrics": [
+      "top1_agreement",
+      "plurality_with_argmax_ties",
+      "eight_class_listener_ce"
+    ],
+    "switch": "listener_strict_majority_exists_on_current_and_immediately_preceding_distinct_item",
+    "controls": "same_relative_head_foreign_or_absent_or_saturating_8_repeats_of_current"
+  },
+  "sequence": "reuse_four_speaker_history_salts_and_eight_past_turns_exactly"
+}
