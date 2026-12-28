@@ -83,11 +83,11 @@ class VerifiedEncoder:
 def sources():
     return {
         "design": ps.committed(DESIGN),
-        "extractor": ps.committed(Path(__file__)),
+        "extractor": ps.committed(Path("scripts/v6_resolution_slots.py")),
         "inputs": ps.committed(corpus.receipt("inputs")),
         "base": ps.committed(corpus.DESIGN),
         "weights": ps.committed(seal.job.LOCK),
-        "loader": ps.committed(Path(seal.__file__)),
+        "loader": ps.committed(Path("scripts/v6_resolution_seal.py")),
         "detail": ps.committed(Path("src/adaptive_s2s/resolution.py")),
     }
 
