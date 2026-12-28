@@ -1,0 +1,92 @@
+{
+  "study": "styletalk_blind_v1",
+  "phase": "capture",
+  "created_utc": "2026-12-28T08:59:29Z",
+  "code_commit": "99359c0f435f1203e310bfed28f646ce7e20ae17",
+  "files": {
+    "tests/test_reasoning_styletalk_blind.py": "ef2fe5a7927849309a4011046a652b06b3183a53c555fa189ba7fae5919f0e59",
+    "scripts/reasoning_styletalk_blind.py": "e0a02f70520b232e29bcc9275b159157cd197a0d6ff076df8f5873f5f0dabce1",
+    "scripts/reasoning_styletalk_blind_stage.py": "6fd85223e345a47a782a85e11cb1408e222634eaf34b08d8ded62399ae5db092",
+    "scripts/v6_style_handoff.py": "6185ef44944e8bad664a55719c9279e8ae49aba5886ffb3f5e37609b801aad11"
+  },
+  "tests": 10,
+  "recovery": "c3c66bb3cb4194cc0ad75777db29c41dba78e80097fb4f3124dd262dbe66db77",
+  "fit": "bf1b8c2fcaec9a22b1ba9d866ef1207910381ec348be3ddcdd782071d18f6d63",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T09:12:50Z",
+      "2026-12-28T09:16:00Z"
+    ],
+    "combined_mib": 1550,
+    "minimum_gib": {
+      "launch": 10,
+      "live": 9
+    },
+    "threads": 1,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stable_preflight_seconds": 5,
+    "maximum_seconds": 120,
+    "minimum_remaining": 90,
+    "cleanup_seconds": 5
+  },
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_blind_stage.py capture --pin <lock-sha256> --freeze <lock-commit> --status-utc <fresh-status-epoch>",
+  "scope": [
+    "read-only colab-pool status first",
+    "guarded parent, one offline CPU child, one attempt",
+    "input files exclusively under out/encoder_v6/styletalk/blind_release/blind plus published pins, frozen training proof and two encoder releases",
+    "no source metadata, response audio, annotation fields, ledger, or sibling reads",
+    "no answer join, selection, threshold change, training, new exclusions or retry"
+  ],
+  "publication": [
+    "sealed/predictions.jsonl remains private",
+    "guarded aggregate counts, timings and hashes only",
+    "save all failures and interrupts under out/reasoning/styletalk/blind_capture",
+    "no join before committed prediction digest",
+    "independent custodian keeps original 342 dyad and 18 triple denominators"
+  ],
+  "check_receipt": "be297440003bc4e94101a5dd4ef4893791f3cfda9cc982d8c59191cb928dedcf",
+  "custody": "f38f7a4b167f4ae56c8f3c0383ce42a3f1cb2c1604b9a4e3dfce8deffa33156f",
+  "blind": {
+    "kept": {
+      "1": 110,
+      "2": 324,
+      "3": 18
+    },
+    "manifest": "a713cc7fa23226646257faf9db7bb1db2ea3ea0c4a5cc2a25d80f9aef958e5a6",
+    "queries": 812,
+    "roster": "3011ef9535e4a9c72168233308fae9aa315c9c787ed1f52d46090d7e8e52f770",
+    "ticks": 39258
+  },
+  "expected": {
+    "queries": 812,
+    "coverage_only": 110,
+    "ranked_queries": 702,
+    "permutations": 1620,
+    "primary_orders": 1296,
+    "triple_orders": 324,
+    "distinct_query_options_ranked": 1458,
+    "distinct_query_options_including_singletons": 1568,
+    "arms": 116
+  },
+  "procedure": [
+    "SHA256 check each current before use and after inference",
+    "crop to complete 1280-sample 16kHz ticks, same frontend and controls as fit",
+    "one recording per encoder call, float16 compact states pooled in float32, single synthetic warm-up per arm",
+    "same shared compact frames, checkpoints loaded serially, fixed training predictor, all permutations",
+    "runtime lower-median and nearest-rank p95 by complete turn, recorded per-tick ratios are amortized, no live latency claim",
+    "exact roster, options, posterior shapes, order counts, mapped winners, rotations and serialized equality required"
+  ],
+  "check_commit": "333fdeca345913c328670aea8388dd420faf1865",
+  "frozen_decisions": {
+    "primary": "small_soft",
+    "selected": "causal42_soft",
+    "predictor": "872d57366aef8a7ece6e48baa3607511eeb878afca4a6b8860f6518ccd8155ae",
+    "solver": "89842d82fff22bb81d64f3c91beea5ddfd2a83688a3d549365c00f8f26286922",
+    "checkpoints": {
+      "small": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "wide": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938"
+    }
+  }
+}
