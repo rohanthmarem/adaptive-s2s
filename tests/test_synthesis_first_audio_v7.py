@@ -89,6 +89,7 @@ class WarmWorkerTests(TestCase):
         self.assertEqual(voice.calls, [(get_native_id(), "Ready.", None)])
 
     def test_lifecycle_controls_have_one_identical_warmup_and_no_prefetch(self):
+        from scripts.synthesis_first_audio_v7.render import check_thread
         from scripts.synthesis_first_audio_v7.session import prepare
 
         for arm in "LPW":
@@ -99,6 +100,9 @@ class WarmWorkerTests(TestCase):
                 self.assertEqual(worker.warm_thread == get_native_id(), arm != "W")
                 self.assertEqual(worker.started_thread is None, arm == "L")
                 actual = worker.pool.submit(get_native_id).result(timeout=1)
+                check_thread(worker, arm, actual)
+                with self.assertRaises(ValueError):
+                    check_thread(worker, arm, get_native_id())
                 self.assertEqual(worker.warm_thread == actual, arm == "W")
                 if arm != "L":
                     self.assertEqual(actual, worker.started_thread)
@@ -178,6 +182,7 @@ class ScheduleTests(TestCase):
                     setup_ms=setup, setup_cpu_ms=setup, warm_ms=400, idle_ms=500, cold_ms=setup + 500 + active,
                     cold_cpu_ms=setup + active, cold_render_ms=setup + 470 + active, first_ready_ms=active - 32,
                     first_transfer_ms=active - 16, first_nonquiet_ms=active, render_ms=active - 30, cpu_ms=350,
+                    queue_ms=1, synthesis_ms=active - 33,
                     missed_ticks=0 if candidate or not first else 2, idle_missed_ticks=0, max_late_ms=1,
                 ))
         result = compare(rows, "pooled", "W", "L")
@@ -186,17 +191,56 @@ class ScheduleTests(TestCase):
         self.assertEqual(result["first"]["first_nonquiet_ms"]["mean_delta_ms"], -200)
         self.assertEqual(result["startup"]["cold_ms"]["mean_delta_ms"], 300)
         self.assertEqual(result["first_interval_ms"], [-200, -200])
+        self.assertEqual(result["steady_intervals_ms"]["cpu_ms"], [0, 0])
+        self.assertEqual(result["startup_intervals_ms"]["cold_ms"], [300, 300])
         self.assertFalse(result["criteria"]["steady_tail"])
         self.assertFalse(result["passed"])
 
     def test_source_registration_includes_real_loop_and_reusable_helper(self):
-        from scripts.synthesis_first_audio_v7.study import sources
+        from scripts.synthesis_first_audio_v7.study import seal
 
-        hashes = sources()
+        lock = seal()
+        self.assertEqual(lock["rows"], 288)
+        hashes = lock["sources"]
         for path in ("src/inkling_duplex/synthesis_worker.py", "src/inkling_duplex/live.py",
                      "scripts/v6_audio_call.py", "scripts/synthesis_first_audio_v7/render.py",
                      "src/inkling_duplex/handoff.py", "src/adaptive_s2s/tts.py"):
             self.assertEqual(len(hashes[path]), 64)
+
+    def test_changed_audio_worker_or_recovery_invalidates_the_readout(self):
+        from scripts.synthesis_first_audio_v7.score import audit
+        from scripts.synthesis_first_audio_v7.study import PLAN, starts, turns
+
+        reference = []
+        workers = []
+        rows = []
+        for worker in starts():
+            events = [
+                dict(mode=mode, verified=True, in_c_run=True, muted=True, stale=0, recovered=True,
+                     call_ms=0.1, released_ms=1.5) for mode in PLAN["cancellation"]["modes"]
+            ] if not worker["group"] else []
+            workers.append(worker | dict(
+                thread=2, main_thread=1, warm_thread=2 if worker["arm"] == "W" else 1,
+                started_thread=None if worker["arm"] == "L" else 2, interruptions=events, completed=4,
+            ))
+            for job in turns(worker):
+                signal = dict(voice="test", kind="test", style_speed=None, engine_speed=1.0, samples=1000,
+                              sha256=f"{job['backend']}-{job['case']}")
+                reference.append(signal | dict(case=job["case"], arm=worker["backend"], repeat=0))
+                rows.append(job | signal | dict(
+                    thread=2, queue_ms=0.1, render_ms=6, cpu_ms=9, first_ready_ms=6,
+                    first_transfer_ms=9, first_nonquiet_ms=41, setup_ms=100, cold_ms=200, stalls=0,
+                ))
+        self.assertTrue(all(audit(rows, workers, reference)["checks"].values()))
+        workers[0]["interruptions"][0]["recovered"] = False
+        rows[2]["sha256"] = "replaced"
+        rows[3]["thread"] = 42
+        changed = audit(rows, workers, reference)
+        self.assertEqual(changed["matched"], 287)
+        self.assertEqual(changed["verified"], 17)
+        self.assertEqual(changed["wrong_threads"], [[0, 3]])
+        for key in ("same_worker", "native_cancellations", "pcm_and_speed"):
+            self.assertFalse(changed["checks"][key])
 
 
 class PacingTests(TestCase):
