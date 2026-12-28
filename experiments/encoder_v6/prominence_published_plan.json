@@ -1,0 +1,100 @@
+{
+  "id": "prominence_reference_1",
+  "scope": "same_spoken_words_saved_test_split_comparison_no_promotions",
+  "checkpoints": {
+    "url": "https://huggingface.co/maxrmorrison/emphases/resolve/64f7a36f420bd3c6cba48503e2d30b25adb70a7a/model.pt",
+    "digest": "b58612c761e4dcddb839d6e50f30a1436dd573f15ad1647ef774e9be700fa3a3",
+    "bytes": 3043987,
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "creator": "Max Morrison",
+    "upstream": "https://github.com/interactiveaudiolab/emphases/tree/25de3cbc7896c67d1925149efb427abd0d27f4da",
+    "paper": "https://arxiv.org/pdf/2310.08464#page=4",
+    "authorship": [
+      "Max Morrison",
+      "Pranav Pawar",
+      "Nathan Pruyne",
+      "Jennifer Cole",
+      "Bryan Pardo"
+    ],
+    "trained_partition_unverified": true,
+    "loader": "torch_weights_only_cpu_model_exact_keys",
+    "weights": "model.pt",
+    "epoch": 20,
+    "step": 1100
+  },
+  "dependencies": [
+    "torch==2.8.0",
+    "torchaudio==2.8.0",
+    "librosa==1.0.1",
+    "pypar==0.0.6"
+  ],
+  "input": {
+    "alignment": "published_word_times_add_positive_gaps_over_one_sample_as_distinct_silence_intervals_including_edges",
+    "realignment": false,
+    "main": "same_6717_spoken_words_in_364_author_test_turns",
+    "added_silence": 1406,
+    "signal": "mono_24k_signed_int16_div_32768_torchaudio_default_16k_resample",
+    "boundaries": "pypar_floor_100hz_start_end_train_all_occupied_units_zero_if_no_frame",
+    "context": "turn_level_bidirectional",
+    "trimming": "floor_total_duration_10ms",
+    "alternative": "no_silence_units_context_sensitivity_only",
+    "splits_seen": true
+  },
+  "reference": {
+    "input": "80_mel_160_hop_1024_fft_half_frame_center_reflect_hann_sqrt_energy_eps_1e-6_log_1e-5",
+    "architecture": "input_conv_six_relu_frame_convs_sum_each_interval_six_relu_word_convs_output_conv_sigmoid",
+    "parity": "test_synthetic_forward_against_naive_sum_then_all_364_test_turns_against_published_modules_at_pinned_revision",
+    "expected_width": 80,
+    "probability_tolerance": 0.00001,
+    "padding": "drop_fractional_terminal_frame_use_length_from_input_wav"
+  },
+  "controls": [
+    "clock",
+    "raw",
+    "guided_medium232_fused",
+    "joint_fused",
+    "continued_fused",
+    "wide_fused",
+    "wide_final",
+    "wide_now"
+  ],
+  "score": {
+    "primary": "pearson_spoken_words_individual_respondents_mean_within_then_across_listener",
+    "bce": "mean_nats_over_words",
+    "secondary": [
+      "all_response_weights",
+      "all_response_weights_add_silences_for_reference_only",
+      "top1_credit_any_max_when_any_vote"
+    ],
+    "unit": "paired_resample_readers_pooled_sufficient_stats",
+    "seed": 292055,
+    "n": 10000,
+    "ci": [
+      0.025,
+      0.975
+    ],
+    "reuse": "probe_selection_sealed_prior_to_reference_no_validation_updates",
+    "fresh_holdout": false
+  },
+  "seals": {
+    "prediction": "10531c76b38af11d6dce747c95d9f7c5ab2b60b528304695fc581c67a50354a8",
+    "original": "7cd561babc5143919acce9b8976044a60d6c3d7b23c6249f7d628b437a9e99e3",
+    "unit_audit": "f03775ad6af4bdbcab5158da9c4d4cf8c210e1dc9778f2183c1409ddeb53972c",
+    "audio": "9a78015e06a3e4c31f7d9b3418db86161db5e107afb506a785bab31d8ff56650"
+  },
+  "modules": {
+    "convert.py": "3bc371d6a23a9f5e4cb8c0f7c8d02c3a0bb15fd302cf5b8540e0fb981091cd05",
+    "core.py": "ba460798e1c3e7fd376fd39fce80e146f076a0712476b36a6df512d47e33c62c",
+    "data_preprocess_mels.py": "c101d52a0f4cca359c8ef4f725d043e3061a979174e5c2a9c49d8ace8441a1b1",
+    "model_core.py": "8d45e3d4f5c53c7e2e69be72e076bf058e78de4c1d740f3cc6719207b8c5a98c",
+    "model_layers_convolution.py": "b7c04abfb40ce8a220aad219eecf5fda8d009d0bf20dd0d06e76af179c738327"
+  },
+  "release_adapter": "independent_inference_with_separate_implementation_replay_aggregate_on_held_lexical_and_silence_logits_without_tuning",
+  "environment": {
+    "setup": "uv pip install --python .venv/bin/python --only-binary :all: --no-deps --target out/encoder_v6/emphasis_release/lib torch==2.8.0 torchaudio==2.8.0 pypar==0.0.6",
+    "extras": "uv pip install --python .venv/bin/python --only-binary :all: --no-deps --target out/encoder_v6/emphasis_release/lib decorator==5.2.1 msgpack==1.1.0 pooch==1.8.2 audioread==3.0.1 soundfile==0.13.1",
+    "packages": "out/encoder_v6/emphasis_release/lib:out/e2v_study/lib:src:scripts",
+    "assets": "out/encoder_v6/emphasis_release"
+  },
+  "corpus_citation": "https://zenodo.org/records/10402793"
+}
