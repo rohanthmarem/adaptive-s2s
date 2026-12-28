@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "scope": "exploratory_reused_220_synthetic_delivery_pairs_22_wording_families_one_requested_voice",
+  "hardware": "local_MLX_float16_Qwen3.5_0.8B_frozen",
+  "change": {
+    "prior": "delivery_pool_test",
+    "problem": "frequent_unsupported_details_and_unnecessary_questions_under_hard_special_tokens",
+    "system": "Give one short spoken reply to the speaker's actual point. If they ask something, answer it. Otherwise respond to the specific thing they shared. Be natural and avoid follow-up questions. Leave out details they never gave you. Never describe their tone.",
+    "style_system": "unchanged_delivery_plan_system",
+    "acoustic": "frozen_requested_special_token_table_8_slots_prior_audio_prompt",
+    "steering": "log_p_base_plus_clip_of_log_p_heard_minus_log_p_neutral",
+    "normalization": "float32_log_softmax_before_subtraction",
+    "eligible": "text_logit_at_least_max_logit_plus_log_relative_floor",
+    "floor": 0.05,
+    "clip_nats": 1.75,
+    "gain": 1,
+    "neutral": "text_exact_short_circuit",
+    "tie": "first_maximum_in_token_id_order",
+    "sequence": "greedy_all_prefixes_shared_native_cache_per_branch",
+    "max_new": 40,
+    "stops": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "forbidden_inputs": [
+      "references",
+      "targets",
+      "requested_tone",
+      "speaker_id",
+      "teacher_tokens",
+      "other_turns",
+      "training_examples"
+    ],
+    "labels": "requested_synthetic_only"
+  },
+  "arms": {
+    "text": "new_system_no_audio",
+    "direct": "new_system_direct_hard_special_token",
+    "steered": "new_text_prior_plus_signed_old_prompt_shift",
+    "existing": "old_prompt_hard_special_token",
+    "plain": "old_prompt_text_only"
+  },
+  "main": "continued.all.32677.pooled",
+  "wide": "wide.all.32677.pooled",
+  "others": [
+    "mixed.matched.32677.pooled",
+    "mixed.grown.32677.pooled",
+    "listener_fixed.pooled",
+    "pitch_level_clock.original"
+  ],
+  "swap": "exchange_within_each_pair",
+  "oracle": "requested_assignment_after_sealing",
+  "grid": "all_tones_once_per_words_and_rule_neutral_steered_reuses_text",
+  "inference_repeats": "none",
+  "frozen_outputs": "reservation_hash_before_each_generation_no_retry_on_interruption",
+  "failure": "keep_denominator_stop_and_length_failure_no_free_credit",
+  "analyses": {
+    "primary": "steered_minus_existing_main_in_unprompted_generation_chrF_both_strictly_better_matched_than_reversed",
+    "secondary": [
+      "direct",
+      "text",
+      "within_pair_swap",
+      "wide",
+      "prior_text",
+      "oracle",
+      "pitch",
+      "other_encoders",
+      "complete",
+      "verbatim_training_copy",
+      "pair_differs",
+      "stop_failures",
+      "supervised_content_and_affect_after_separate_masked_grading"
+    ],
+    "bootstrap": "10000_paired_draws_22_wording_family_clusters_percentile_95",
+    "seed": 440193,
+    "threshold": 0.05,
+    "margin": 0.000001,
+    "require": [
+      "gain_ge_threshold_ci_strictly_positive_on_primary",
+      "strictly_positive_ci_over_exchange",
+      "no_increased_truncation",
+      "masked_review_needed_no_promotion"
+    ],
+    "invalid": "identical_references_always_fail_both_and_reverse",
+    "output": "free_only_no_candidate_scores_or_gold_completions"
+  },
+  "prior_art": [
+    "https://arxiv.org/abs/2105.03023",
+    "https://aclanthology.org/2023.acl-long.687/",
+    "https://arxiv.org/abs/2305.14739",
+    "https://arxiv.org/abs/2603.09232",
+    "https://www.isca-archive.org/interspeech_2026/chang26_interspeech.pdf"
+  ],
+  "pilot": {
+    "stage": "validation",
+    "indices": "0:230:20",
+    "order": "neutral_then_repeated_non_neutral_1_plus_index_mod_4",
+    "reference": "float64_cpu_on_first_four_prefix_distributions",
+    "max_abs": 0.0001,
+    "pass": "same_argmax_each_step_reproduce_sequences_and_neutral_identical_no_selection"
+  }
+}
