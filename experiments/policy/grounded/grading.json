@@ -1,0 +1,87 @@
+{
+  "study": "P20",
+  "inherits": "experiments/policy/reply/protocol.json",
+  "exposure": [
+    "history",
+    "script_text",
+    "reply"
+  ],
+  "phase_order": [
+    "content",
+    "affect"
+  ],
+  "content": {
+    "syntax": "move_fact_natural_concatenated",
+    "move": "UQGEIN?",
+    "fact": "0CFB?",
+    "natural": {
+      "Y": "fluent_coherent_and_idiomatic_as_a_spoken_turn",
+      "N": "broken_stilted_or_incoherent_as_a_spoken_turn",
+      "?": "unclear_or_unreadable"
+    },
+    "independence": [
+      "evaluate_visible_words_only",
+      "factual_and_conversational_quality_are_separate",
+      "no_factual_event_implied_by_delivery",
+      "check_question_presuppositions",
+      "do_not_rate_fluency_by_factuality_or_assumed_emotion"
+    ],
+    "malformed": "automatic_N??_for_empty_or_generation_control",
+    "limited": "grade_visible_words_including_flags_no_usable_or_signed_credit"
+  },
+  "affect": {
+    "order": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "fearful"
+    ],
+    "syntax": "one_TPOM?_per_hypothetical_never_all_T",
+    "malformed": "automatic_?????"
+  },
+  "repeats": {
+    "per_pass_max": 50,
+    "primary": "first_display_in_that_pass",
+    "agreement": "exact_and_fieldwise"
+  },
+  "coverage": {
+    "factual_flags": "visible_C_F_or_B_at_every_logical_clip",
+    "fact_or_unknown": "visible_C_F_B_or_unknown_fact",
+    "fact_or_failed": "fact_or_unknown_or_N_or_unknown_move_or_limit",
+    "focused_Q0": "complete_Q0",
+    "natural_Q0": "complete_Q0Y",
+    "natural_usable": "complete_U0Y_or_Q0Y_with_own_T_or_P",
+    "flagged_question": "visible_Q_with_C_F_or_B_even_at_limit",
+    "signed": "P18",
+    "training_collision": "zero_both_directions_for_union_of_original_and_both_orderings_also_report_own_teacher",
+    "signed_without_templates": "zero_both_directions_for_union_collision_or_cross_script_template",
+    "actor_and_script_rows": "sorted_anonymized_same_order_across_all_arms",
+    "text_controls": [
+      "original",
+      "core_first",
+      "core_last",
+      "constant_uses_core_first_text"
+    ],
+    "unmatched_text_controls": [
+      "timing",
+      "shuffled"
+    ]
+  },
+  "masking": {
+    "namespace": "grounded_reply_v1",
+    "visible_fields": [
+      "id",
+      "history",
+      "script_text",
+      "reply"
+    ],
+    "ids": "phase_letter_five_digits",
+    "ballot": "id_colon_code_whitespace_separated",
+    "order": "nonce_phase_opaque_permutation_with_half_cycle_repeats"
+  },
+  "evaluation": {
+    "use": "development_only",
+    "promotion": false
+  }
+}
