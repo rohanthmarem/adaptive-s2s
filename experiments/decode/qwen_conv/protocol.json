@@ -1,0 +1,277 @@
+{
+  "id": "D13",
+  "phase": "synthetic_cpu_feasibility",
+  "utc": [
+    "2026-12-28T20:55:00+00:00",
+    "2026-12-28T21:00:00+00:00"
+  ],
+  "command": "exec env PYTHONPATH=scripts /usr/bin/nice -n 19 .venv/bin/python -B -S -u -m decode_qwen_guard <protocol_sha256> </dev/null",
+  "worker": "scripts/decode_qwen_trial.py",
+  "init_output": "experiments/decode/qwen_conv/attempt.json",
+  "aggregate": "experiments/decode/qwen_conv/result.json",
+  "invocations": 1,
+  "retries": 0,
+  "guard": {
+    "combined_mib": 960,
+    "free_inactive_gib": [
+      9,
+      7
+    ],
+    "file_backed_gib": [
+      4,
+      0
+    ],
+    "free_swap_mib": 800,
+    "stable_s": 10,
+    "pressure": 1,
+    "thermal_state": 0,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "priority": 19,
+    "worker_timeout_s": 265,
+    "hard_stop_margin_s": 3,
+    "poll_ms": 40,
+    "preflight_poll_ms": 100,
+    "child_peak_and_group": true,
+    "ps_reserve_mib": 32,
+    "ps_fallback_restricted_to": [
+      "status",
+      "ps",
+      "ps_final"
+    ],
+    "active_local_heavy_cutoff_pct": 15,
+    "require_idle_verified_controllers_pct": 0,
+    "allow_fully_retired_chain": true,
+    "post_worker_phase": "active"
+  },
+  "controllers": [
+    {
+      "parent": 24555,
+      "child": 24789,
+      "client": 25821,
+      "command": ".venv/bin/python -B -u -m scripts.run_v6_assignment third --launch",
+      "child_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab-pool run --account auto --gpu T4 --session assignment-0a46e4e6",
+      "client_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab",
+      "session": "assignment-0a46e4e6",
+      "retired_at_registration": false
+    },
+    {
+      "parent": 23413,
+      "child": 23540,
+      "client": 24215,
+      "command": ".venv/bin/python -B -u -m scripts.run_v6_scope --launch",
+      "child_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab-pool run --account auto --gpu T4 --session scope-b74342ad",
+      "client_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab",
+      "session": "scope-b74342ad",
+      "retired_at_registration": true
+    }
+  ],
+  "colab_pool": "/Users/rohanth/.local/bin/colab-pool",
+  "status_sha256": "0c81cdcce45ac137f74a87eb8e4c94e2a9e7722e770b6ca3ade4332c3b3d779e",
+  "status": "colab-pool status --json",
+  "remote_allocation": false,
+  "machine": {
+    "arch": "arm64",
+    "host": "Apple M5",
+    "device": "cpu",
+    "intraop": 1,
+    "interop": 1,
+    "max_sampled_process_to_thread_cpu": 1.02,
+    "slack_per_sweep_per_arm_ns": 1000000
+  },
+  "packages": {
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "kernels": "0.19.3"
+  },
+  "torch_git": "3136e671b6655d0fc6b0ac390914ce030fdb473c",
+  "transformers_source": ".venv/lib/python3.12/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py",
+  "data_access": {
+    "inputs": "in_memory_synthetic_only",
+    "model_files": false,
+    "local_data": false,
+    "audio": false,
+    "prompt_files": false,
+    "network_except_status": false,
+    "real_inference": false,
+    "production_edits": false
+  },
+  "lineage": {
+    "loader": "2a9ff0243f70bb43ada54db69ec1de2240bc8448",
+    "generation": "e426a66a232a066f028762c13fe4b07feee23805",
+    "benchmark": "1195da03b30b0f11806cb7d4a63432f127e4c819",
+    "prior_summary_only": {
+      "small": {
+        "commit": "c1f458f89226d4f7fed3d8fbcb19b76340ca7c92",
+        "audio_count": 50,
+        "reported_tokens": 732,
+        "mean_cpu_ms": 3610.57254,
+        "full_ms": 3624.985400873702,
+        "first_ms": 1873.990835796576
+      },
+      "ordered": {
+        "commit": "fedd263060ed9e36184f357de3c7eb9d5140c90d",
+        "audio_count": 50,
+        "reported_tokens": 850,
+        "mean_cpu_ms": 3927.3368600000003,
+        "full_ms": 3940.8273865957744,
+        "first_ms": 1880.1551165874116
+      }
+    }
+  },
+  "sources": [
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/config.json",
+    "https://arxiv.org/html/2412.06464v2",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L204-L220",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/Convolution.cpp#L1637-L1657",
+    "https://github.com/pytorch/pytorch/blob/v2.16.0/aten/src/ATen/native/LinearAlgebra.cpp#L1519-L1532"
+  ],
+  "channels": 6144,
+  "batch": 1,
+  "step": 1,
+  "taps": 4,
+  "activation": "silu",
+  "bias": false,
+  "dtype": "float16",
+  "arithmetic": "stock_final_half_bitwise",
+  "cache": "transformers.Cache.LinearAttentionLayer",
+  "geometry": "Qwen3.5-0.8B",
+  "estimated_calls_per_generated_token_after_first": 18,
+  "arms": [
+    "stock",
+    "dot",
+    "crop"
+  ],
+  "primary": "dot",
+  "secondary": "crop",
+  "stock": "installed_cached_causal_conv1d_forward",
+  "dot": "shift_four_then_bmm_6144x1x4_6144x4x1",
+  "crop": "same_shift_then_grouped_conv1d_length_four",
+  "attribution": {
+    "baseline": "cached_forward_including_counter_shift_and_silu",
+    "stock_minus_crop": "shorter_input_and_cache_shift_including_wrapper_change",
+    "crop_minus_dot": "matched_shift_grouped_convolution_replaced_by_batched_dot",
+    "exclusions": [
+      "context_creation",
+      "dispatch_probes",
+      "patch_installation",
+      "fixtures",
+      "state_copies_for_verification",
+      "parity_comparisons",
+      "first_token",
+      "prefill",
+      "other_layers"
+    ]
+  },
+  "unit_tests": 8,
+  "dispatch": {
+    "widths": [
+      7,
+      6144
+    ],
+    "seed": 293,
+    "expected_columns": {
+      "stock": 2,
+      "dot": 1,
+      "crop": 1
+    },
+    "check_backend": "torch._C._select_conv_backend",
+    "stock_must_fail_single_column": true,
+    "corrupt_state_negative_control": true
+  },
+  "validation_cases": [
+    "random_None",
+    "random_silu",
+    "small_None",
+    "small_silu",
+    "cancel_None",
+    "cancel_silu",
+    "edge_None",
+    "edge_silu"
+  ],
+  "validation": {
+    "seed": 19287,
+    "widths": [
+      7,
+      6144
+    ],
+    "sequence_length": 16,
+    "activation": [
+      null,
+      "silu"
+    ],
+    "input_cases": [
+      "normal",
+      "near_subnormal",
+      "cancellation",
+      "signed_zero_extrema"
+    ],
+    "bitwise": [
+      "output",
+      "state"
+    ],
+    "check_source_integrity": true,
+    "check_state_identity_and_count": true,
+    "reject_mismatch_before_timing_per_arm": true
+  },
+  "timing": {
+    "clock_probe_calls": 128,
+    "warm_seed": 1237,
+    "warm_steps": 12,
+    "passes": 2,
+    "blocks_per_pass": 48,
+    "steps_per_block": 8,
+    "seed_start": 372119,
+    "order": "all_six_permutations_rotated_then_reverse_blocks_and_arms",
+    "each_order_per_pass": 8,
+    "exact_arms_only": true,
+    "updates_per_arm_per_pass": 384,
+    "compare_every_timed_step": true,
+    "abort_on_timed_mismatch": true,
+    "clock_units": "ns",
+    "clocks": [
+      "perf_counter",
+      "process_time",
+      "thread_time"
+    ],
+    "p50": "median",
+    "p95": "nearest_rank",
+    "subtract_overhead": false
+  },
+  "break_even_ns": 3680000,
+  "bar_basis": "ceil_to_0.01ms(max_over_panels(mean_cpu_ms*0.25*audio_count/((reported_tokens-audio_count)*18)))",
+  "decision": "positive_if_bitwise_and_paired_mean_process_cpu_ns_saved_at_least_break_even_in_each_pass",
+  "eligibility_scope": "separately_authorized_real_validation_only",
+  "deployment": false,
+  "source_sha256": {
+    "scripts/decode_qwen_conv.py": "4fc726bb743dd0807f8841912d35264e9940c51c8976efc466b3c2c776db7f43",
+    "scripts/decode_qwen_trial.py": "92d2666daaeb14ad0067c2612ca36f3488f4a76434cd18dc840bad6f043111fa",
+    "scripts/decode_qwen_guard.py": "d378ded2e54ea58e360c31d8dd14f00f7e2ea0155d389c948373f8874a66fe6a",
+    "tests/test_decode_qwen_conv.py": "3714db4218c71d9e28f60912ffb08487a3edd5fc0ddc339f4bc255e3e65f9768",
+    "scripts/decode_kernels/__main__.py": "c0b8f69ec4bc736cdc546e4f15d35812bd78f2f95ddc045a630b65ea3e2ff6f4",
+    "scripts/decode_kernels/analysis.py": "2a9947555476dfb896ea285f189bcdcab15be11fffe16866c16611df87cb6668",
+    "scripts/decode_kernels/host.py": "3eb2c228144f8b2449728f5654316a762dda7cff3d70d97cf8676b93db4f0e80",
+    "scripts/decode_kernels/isa.py": "bcd21afc817d56b7f5cec4c24acbf4d5a079e2cf33c6eb73eb4c71051436460e",
+    "scripts/decode_kernels/readmission.py": "6241dd67fb7df9f18c47a8b191b0992d03a305bcb68fb3fd7e29d5f397fa27da",
+    "scripts/decode_kernels/continuation.py": "c6e494ec3373e0e81a65676cc8a5aaeaca846b4096165810ec265715335a633e",
+    "scripts/decode_kernels/streaming.py": "6b24e05d86f7343cdae2e2ace33ff12b7dd1e51c817750fe081cd49c14962060",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "857a6599bad6a47b5bebd5514fe881d533b0bd46105bb8ab0482bad40d27452f",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    ".venv/lib/python3.12/site-packages/transformers/models/qwen3_5/modeling_qwen3_5.py": "b80d2f47135677c64482d49fd6d580bfc94ce3b4a64871bae955dea6d94f8be5",
+    ".venv/lib/python3.12/site-packages/transformers/cache_utils.py": "ecba41a19b244632e40e74569747deaa3128ea3ac16c1271dd07da6e0dfb6a2f",
+    ".venv/lib/python3.12/site-packages/transformers/integrations/hub_kernels.py": "9f67008718621a19e45c2d52f6ded0ad37182f2e29628cd36cfee3db08fec590",
+    ".venv/lib/python3.12/site-packages/transformers/activations.py": "5b20c0a3625edc0001a98f09ce3c6b5baa1100e1d7ad8dee649e4d45c8468665",
+    ".venv/lib/python3.12/site-packages/torch/version.py": "37194c795b2edc83156fa681f9c7789ff8b049ab89e6117ebcaad5a2dd605b86",
+    ".venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py": "b5de12e051eec8cad6bc23f74b1e8ce11cba7c21acbce360a284d654f6a6903b"
+  }
+}
