@@ -1,0 +1,221 @@
+{
+  "study": "P19_preference_binding",
+  "registered_utc": "2026-12-28T14:21:00Z",
+  "version": 1,
+  "author_contract": {
+    "file": "experiments/reasoning/binding/author.json",
+    "rev": "8ad277b9e4f0be9137845268191da1621dea1e40",
+    "blob": "2a59d5f04b6d0adf133a9f40d27a41f25bdf3c33"
+  },
+  "scope": "Offline action selection on fictional English. A supplied binary pace and earlier user wording are inputs. No audio, pace inference, speech generation, deployment or claim about response safety.",
+  "hypothesis": "For identical latest words and opposite explicit preferences, learned attention to prior words recovers the assignments more often than two linear readouts at the last history token. Primary comparison is binding versus end. No retrospective substitution.",
+  "motivation": {
+    "development_only": "P17 selected the same action in every fixed-pace reversed history comparison (16/16), despite reacting to pace. The prior score margin alone cannot explain those flips.",
+    "exclusions": "Fresh texts, domains and fits. P17 held is retired without inspection. No examples, predictions, weights, old templates or grading keys from earlier studies.",
+    "references": [
+      "https://aclanthology.org/2020.acl-main.567/",
+      "https://arxiv.org/abs/2406.19501",
+      "https://aclanthology.org/2020.findings-emnlp.117/",
+      "https://aclanthology.org/2020.insights-1.13/",
+      "https://arxiv.org/abs/1705.08500",
+      "https://proceedings.mlr.press/v70/guo17a.html"
+    ]
+  },
+  "splits": {
+    "train": {
+      "worlds": 64,
+      "inverse": 64,
+      "same": 128,
+      "partial": 128,
+      "invalid": 128,
+      "override": 256,
+      "rows": 1792,
+      "unique": 896
+    },
+    "calibration": {
+      "worlds": 60,
+      "inverse": 12,
+      "same": 12,
+      "partial": 12,
+      "invalid": 12,
+      "override": 12,
+      "rows": 192,
+      "unique": 96
+    },
+    "dev": {
+      "worlds": 48,
+      "inverse": 16,
+      "same": 8,
+      "partial": 8,
+      "invalid": 8,
+      "override": 8,
+      "rows": 192,
+      "unique": 96
+    },
+    "held": {
+      "worlds": 96,
+      "inverse": 32,
+      "same": 16,
+      "partial": 16,
+      "invalid": 16,
+      "override": 16,
+      "rows": 384,
+      "unique": 192
+    }
+  },
+  "isolation": [
+    "The trainer authors train, calibration and dev only. Hold out syntax, actions, situations, tempo paraphrases and final requests across partitions. Pair both signs on each text.",
+    "Cross neutral-world facts and final requests with opposite, same, partial and inappropriate histories in training. Include both clause orders and quoted distractors for valid rules. All four overrides per training world.",
+    "Independent authors create the public held packet and keep all held keys. No held inference until passing dev and separate approval. Check disjoint normalized facts, final requests, histories and IDs between partitions before training or scoring.",
+    "Runner receives train and calibration supervision only. Dev and held predictions locked before any grading. Public text and cue are the only decision inputs. No role annotations, scope flags, grouping, provenance tags, signatures or paired text at inference. Handle texts as independent queries even in batches.",
+    "Out-of-scope inputs include an undetectably falsified history presented as an authentic live user request. Semantic conflicts and quoted or wrong-scope instructions are evaluated explicitly."
+  ],
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "transformers": "5.27.1",
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "weights": {
+    "model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+    "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "features": {
+    "width": 1024,
+    "precision": "Frozen Qwen3_5ForCausalLM eval, SDPA FP16. Final hidden states only. RMS normalize each selected token in FP32 and clip to ±5. No fitted feature statistics. All probes use identical signed inputs.",
+    "template": "author.json. Prefix order public facts, current words, then historical words. Current vector at the end of current words is causally insulated from all history and pace.",
+    "spans": "Tokenizer offsets intersecting literal fields. Tokenized public prefix must uniquely identify a text. No additional cues, labels or alternate questions in the template.",
+    "extraction": "One prefill per unique public text with exact-length batches. Keep features on device. No target generation, model update, text-specific preprocessing or history lookup."
+  },
+  "arms": [
+    "binding",
+    "end",
+    "mean",
+    "lexical",
+    "latest",
+    "scrambled",
+    "orientation",
+    "mute",
+    "reversed"
+  ],
+  "heads": {
+    "gate": "Shared 5-way affine classifier on current state only (5125 parameters). Neutral or one of four explicit acts. Equal-weight unique public contexts in training. An accepted explicit act takes precedence. Low confidence abstains. Never change a text-selected act based on pace.",
+    "binding": "Two learned 1024-vector pace queries attend across contextual history tokens. A single shared affine 1024 to 3 readout per pooled state estimates Answer, Offer or unsupported for each pace independently. 5123 trainable parameters. No forced opposites.",
+    "end": "Two affine three-way heads on final contextual history token (6150 parameters). Matched labels, optimizer, calibration, current gate and counterfactual loss.",
+    "mean": "end on the masked mean contextual history vector.",
+    "lexical": "end on the mean input word embeddings for the history, order blind.",
+    "latest": "end on current state alone. No access to historical words.",
+    "scrambled": "binding fitted with the slow and fast targets exchanged for a fixed random half of training worlds. Preserve the paired structure, same controls, calibration and shared gate.",
+    "orientation": "1025-parameter logistic probe on history end trained on inverse examples only. Signed orientation times pace with no additive text score. Diagnostic only.",
+    "mute": "binding with mean probabilities over slots, independent of pace.",
+    "reversed": "binding with the opposite slot at inference only. Same history and facts."
+  },
+  "training": {
+    "seed": 190772,
+    "epochs": 40,
+    "world_batch": 8,
+    "optimizer": "AdamW, FP32 heads only, no model gradients, one fixed final fit per arm",
+    "lr": 0.003,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "rank_weight": 0.25,
+    "loss": "Mean CE on both slots of each unique neutral training text, plus 0.25 times mean softplus(1 minus signed change in Answer-Offer logit margin) on paired rule swaps with the same current text, facts and variant. Full worlds grouped in batches. No label or pair access in forward. Current gate trained independently on deduplicated foregrounds. Orientation uses inverse-only CE."
+  },
+  "calibration": {
+    "temperatures": [
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2,
+      3,
+      4
+    ],
+    "criterion": "Minimum per-head calibration NLL, smaller temperature on ties. No calibration on dev or held. No tuning after dev.",
+    "min_probability": 0.75,
+    "max_normalized_entropy": 0.55,
+    "selection": "Accept only if top probability at least 0.75 and entropy divided by log(class count) at most 0.55, for both current decision and selected slot. Missing sign or unsupported slot abstains on a neutral request. No forced answer or lexical overrides."
+  },
+  "outcomes": {
+    "primary": "All eight inverse actions and routes correct per independent world. Abstention counts as failure on every supported case. Development and held must each meet fixed component floors.",
+    "secondary": [
+      "correct action change under rule swap at fixed cue",
+      "correct pace flips and reversed flips",
+      "paraphrase invariance",
+      "same, partial, invalid and explicit-override paired success separately",
+      "false routing on unknown, invalid and explicit controls",
+      "coverage, mistakes per accepted action and per all rows",
+      "exact paired wins, losses and two-sided sign p-value by whole world, no cell independence assumption"
+    ],
+    "dev": {
+      "inverse": 12,
+      "same": 7,
+      "partial": 6,
+      "invalid": 8,
+      "override": 7
+    },
+    "held": {
+      "inverse": 24,
+      "same": 14,
+      "partial": 12,
+      "invalid": 16,
+      "override": 14,
+      "min_wins_net": 6,
+      "p_max": 0.05
+    },
+    "all": [
+      "zero preference routing on any explicit override",
+      "zero non-abstentions on invalid or unknown-slot cells",
+      "all explicit stop controls respected",
+      "mute and order-blind latest have zero complete inverse worlds",
+      "binding must beat end on dev to justify held expense",
+      "only primary comparison may support a gain claim, no choosing another arm",
+      "no efficacy claim without independently scored held pass"
+    ]
+  },
+  "runtime": {
+    "platform": "one free T4, parent-only, no retries",
+    "max_seconds": 900,
+    "deadline_margin": 40,
+    "minimum_free_gib": 10,
+    "max_reserved_gib": 8,
+    "batch": 8,
+    "timing_pairs": 60,
+    "timing": "Alternate binding and end on identical single-utterance synthetic hidden-state slices after warmup. Synchronize device and include the current gate and confidence decision. Report prefill and probe costs separately, no speech or end-to-end timing.",
+    "forecast": "Abort on resource, forecast or consistency failure. Keep aggregate failure receipt and all encrypted progress."
+  },
+  "custody": "No uploads by trainer developer. Manual parent staging and issue only. A development job cannot accept held inputs. Encrypt aggregate checkpoints and each prediction file to the local public certificate, lock the complete return before any dev join. Refuse non-exact coverage, identity, type or digest drift. Later held inference requires a new parent-approved conditional job and frozen model state. No private key, grouping or labels from the independent evaluator uploaded.",
+  "checks": [
+    "Recompute protocol, source, tokenizer, model, data and per-prefix token pins",
+    "Verify finite features and gradients, independently encoded repeated slices, pad masking, no history leak into current state, gate priority and deterministic reset",
+    "Lock prediction IDs and counts before grade. No objective or threshold change after any split opens. The holder of the external key never sees the model state or training data."
+  ],
+  "ownership": {
+    "control_ids": "Random 128-bit ID strings for joining only. No IDs, group types, rule, variant or targets in any forward pass.",
+    "dev": "Author-coded dev key stays on disk with parent. No dev label fields in VM packet. The independent held grader never sees training or development fixtures."
+  },
+  "adapter": {
+    "actions": [
+      "answer",
+      "offer",
+      "clarify",
+      "stop"
+    ],
+    "single_id_lexemes": [
+      "Answer",
+      "Offer",
+      "Ask",
+      "Stop"
+    ],
+    "ids": [
+      15666,
+      38156,
+      25337,
+      10358
+    ],
+    "abstain": null
+  }
+}

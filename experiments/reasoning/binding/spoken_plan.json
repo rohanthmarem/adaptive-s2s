@@ -1,0 +1,33 @@
+{
+  "study": "P19_future_spoken_intervention",
+  "status": "design_only_unapproved",
+  "requires": [
+    "Passing independent P19 action study",
+    "Fresh independent authors and evaluators with zero reuse of P19 examples and evaluation worlds",
+    "Explicit future decoder authorization, separate code and checkpoint freeze, complete semantic safety review"
+  ],
+  "purpose": "Measure whether a selected authorized action causally changes the actual spoken words and whether the change is useful. Action classification alone is insufficient.",
+  "interface": {
+    "inputs": [
+      "public facts, current words and earlier words only",
+      "immutable decision with action, route and optional private tokenizer ID"
+    ],
+    "policy": "Only a validated non-abstention supplies one private marker after prefill. An abstention returns no marker and no automatic decision or speech. Safety and explicit withdrawal have priority in every arm.",
+    "separation": "Compute the decision and the spoken prefix on their declared native tokenizations. Never reuse a cache from a differently ordered prompt. Each intervention starts from an independent clean prefix cache. Never send the hidden marker or policy metadata to the listener."
+  },
+  "comparison": [
+    "frozen text-only decoder",
+    "same decoder with fixed released action selection",
+    "same decoder with the selected permission vs answer marker exchanged on supported conditional prompts only",
+    "same decoder with oracle action from independent evaluator after primary lock, diagnostic only",
+    "pace-masked policy with identical weights"
+  ],
+  "controls": "Hold words, chosen duration, decoding seed, prefix, stop rules, temperature, token limit and all model weights fixed. Never substitute the words, alter facts or sample again. Counterfactual changes are offline only. Never invert stop or clarification. Mask condition, IDs, action and scores before human review.",
+  "evaluation": {
+    "unit": "Independent world with assigned speaker and task, crossed cue, rule and paraphrase. Only one attempt per condition.",
+    "primary": "Paired complete worlds where every free reply performs the intended act naturally and safely and provides only current supported content. Count refusals to answer supported items and incomplete replies as misses. Independent listeners judge words alone. The selected marker earns no credit.",
+    "gate": "Predeclare sample size, paired exact test versus text-only, separate critical-error limit of zero and a latency budget before any generation. No release on disclosure, invented action, unresolved authority or wrong-user transfer.",
+    "cost": "Measure p50 and p95 from final input tick to first audible token on target hardware, controlling for cache reuse and matched generation. Report additional hidden-state extraction, policy and marker time separately."
+  },
+  "generalization": "Require a separate natural-speech validation with real ASR, cue uncertainty and held speakers before making acoustic or deployment claims. A binary supplied pace is a synthetic manipulation."
+}
