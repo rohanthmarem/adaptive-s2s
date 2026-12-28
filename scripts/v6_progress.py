@@ -17,6 +17,7 @@ if __package__:
     from .v6_prosem_charts import korean
     from .v6_replay_charts import call_panels, packet_panels, pilot_panels
     from .v6_followup_charts import panels as followups
+    from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
 else:
@@ -30,6 +31,7 @@ else:
     from v6_prosem_charts import korean
     from v6_replay_charts import call_panels, packet_panels, pilot_panels
     from v6_followup_charts import panels as followups
+    from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
 
@@ -2433,6 +2435,10 @@ def live_pause(data):
 
 
 SUITES = {
+    "Reply steering": ("guided_use", "guided_risk", "guided_select", "guided_words"),
+    "Tone tokens": ("pooled_listen", "pooled_lm", "pooled_review", "delivery_rank", "delivery_use"),
+    "Voice transfer": ("personal_tone", "personal_code"),
+    "Listener transfer": ("mc_actor", "mc_offset", "bn_offset", "growth_depth"),
     "Decoder size": ("scale_answers", "scale_words", "scale_review", "scale_ground"),
     "Russian": ("russian_probe", "russian_rate"),
     "Speaker history": ("previous_turns",),
@@ -2751,6 +2757,7 @@ def panels():
     result.extend(width_charts(ROOT))
     result.extend(transfer_charts(ROOT))
     result.extend(followups(ROOT))
+    result.extend(listening_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

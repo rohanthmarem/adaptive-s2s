@@ -269,5 +269,20 @@
   "scale_answers": "This exploratory Qwen3.5-9B run exceeded its time limit by 650 s. The model ranked the intended answer first for both recordings in 27 of 71 same-word pairs, while timing and level alone reached 25.",
   "scale_words": "Exploratory chrF scores measure lexical similarity between generated replies and two references. Both replies landed closer to their references on 13 of 71 pairs for 9B and 28 of 71 pairs for 0.8B.",
   "scale_review": "One masked AI reviewer judged 110 clips with no human ratings and found 5 usable 9B replies. It flagged 27 clips for overreading tone and 12 for inventing causes.",
-  "scale_ground": "In this exploratory check of 71 pairs, one blinded model reviewer found zero supported tone-sensitive contrasts for matched 9B. All four timing-only successes came from a single script."
+  "scale_ground": "In this exploratory check of 71 pairs, one blinded model reviewer found zero supported tone-sensitive contrasts for matched 9B. All four timing-only successes came from a single script.",
+  "mc_actor": "Across 6,675 acted Mandarin clips weighted equally across six actors, the 72M model matches the strict listener majority on 37.7% of clips with a majority, compared to 45.7% for the mixed 10M model.",
+  "mc_offset": "Calibrating with 64 unlabeled Mandarin clips from other actors lifts 72M accuracy from 37.7% to 45.2%. This check is exploratory because these recordings were already evaluated.",
+  "bn_offset": "Calibrating with 64 unlabeled Bengali clips from other actors lowers 72M accuracy from 53.3% to 50.2%. This check is exploratory because these recordings were already evaluated.",
+  "growth_depth": "Added blocks (39M to 76M) started as identities, kept in all 12 runs. Listener cross entropy averages 3 corpora, while German uses a binary score.",
+  "personal_tone": "Sixteen pairs span eight scripts from one previously evaluated speaker. Scoring a pair right requires classifying the firm and tentative recordings independently, which is harder than ranking them.",
+  "personal_code": "Using the same speaker and 16 pairs, two fixed candidate replies are scored independently per reading without free generation. The code table was learned from requested synthetic styles.",
+  "delivery_rank": "In 220 synthetic pairs (22 families, 1 voice, requested tones), target preference and chrF need each reading right. Neither measures usefulness.",
+  "delivery_use": "One masked AI reviewer, with zero human ratings, judged both 72M replies usable on 19 of the 220 pairs with hard tone choice versus 11 with blended tones.",
+  "pooled_listen": "Reading directly from pooled acoustic features raises 72M pairs with both requested tones right from 90 to 114 out of 220. All recordings come from one synthetic voice.",
+  "pooled_lm": "On 220 paired scripts, the 18M model prefers both intended replies on 87 pairs with pooled features, up from 64. Wording tracks character overlap, and neither measure assesses usefulness.",
+  "pooled_review": "One masked AI reviewer, with zero human ratings, marked both 72M replies usable on 20 of 220 pairs versus 19 before. Requested-tone input reached 16 pairs.",
+  "guided_words": "Across 220 pairs, the new prompt and guided decoding are compared against the original setup. Passing requires each reply to score higher chrF against its own reference than the opposite one.",
+  "guided_use": "In this exploratory check, one masked AI reviewer judged both 18M replies usable on 20, 26, and 11 of the same 220 synthetic pairs.",
+  "guided_risk": "Across 440 synthetic clips judged by the same AI reviewer, guided 18M lowers overreading relative to the initial prompt while unsupported claims rise from 65 to 77. Flags can overlap.",
+  "guided_select": "One masked AI reviewer scored 220 pairs of requested tones from one synthetic voice. Support requires both answers to be usable and tone-specific, while reversal marks the opposite mapping."
 }
