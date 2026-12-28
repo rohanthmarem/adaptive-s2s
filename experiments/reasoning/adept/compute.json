@@ -1,0 +1,361 @@
+{
+  "stage": "B",
+  "scope": "offline_closed_pair_diagnostic",
+  "design": "fe75656dd835d605fe43483f8747d90806bd3b9d",
+  "riff": "ca7e7e33a192783252eadfe4248dcaaf484b3ea5",
+  "inventory": "c768245ac886ac0166b5dcd1e3c259ded657ac6e",
+  "implementation": "879291b788a989c221dc4886223e3aec77d49faa",
+  "status_retry": {
+    "stop": "child_memory",
+    "child": "status",
+    "model_launched": false,
+    "change": "recheck_process_group_on_denied_or_vanished_child",
+    "commit": "0fcfbfd51e69a40761a776cf65fcd230a41a846a",
+    "guard_limits_changed": false,
+    "study_changed": false
+  },
+  "locks": [
+    {
+      "file": "vectors.json",
+      "git_commit": "2eca0314483e0f24ee384a69afbb24a9bba16fa3",
+      "git_blob": "7be2d074548261ac0e36ee017854f55a92f50642",
+      "before": "extract"
+    },
+    {
+      "file": "decisions.json",
+      "git_commit": "1268c80c346aab75214c119ec3e747c060276b9a",
+      "git_blob": "36b525e3593ade6fc6394081d4948bc5ad7b11b8",
+      "before": "score"
+    }
+  ],
+  "scored": {
+    "file": "score.json",
+    "git_blob": "65c8709693476fbf55012d6764544239e465f5ef",
+    "full_aggregate_sha256": "6c1c9022a3cfefd759ebc46a3f99637b4551ce4ebafe4648e97c606b1054f7d1",
+    "joins": 1
+  },
+  "tests": {
+    "attempt": "20261228T043138516741Z",
+    "pattern": "test_adept*.py",
+    "passed": 30,
+    "skipped": 0,
+    "seconds": 0.03,
+    "aggregates_checked": {
+      "conditions": 3,
+      "fully_reported_methods": 96,
+      "partially_reported_methods": 48,
+      "paired_counts_checked": 180,
+      "monitors": 4
+    }
+  },
+  "timing": {
+    "units": "seconds",
+    "clock": "perf_counter",
+    "clip_samples": 34,
+    "repeats_excluded_from_clip_quantiles": 4,
+    "elapsed_includes_repeats": true,
+    "features": "shared_encoder_alignment_and_profiles_for_all_three_conditions_excludes_asr",
+    "phase_sum": 74.7513,
+    "total_monitored": 79.9728,
+    "wall_including_retry_and_locks": 124.084
+  },
+  "attempts": [
+    {
+      "id": "20261228T043103607610Z",
+      "phase": "features",
+      "command": "exec .venv/bin/python -B -S -u scripts/adept_guard.py features --pin 2386ec4bbb3455444043f04c1cfc9c7f749c809a --freeze 72c187c841b1975e86a9596869ff5de29c98ba9d",
+      "design": "2386ec4bbb3455444043f04c1cfc9c7f749c809a",
+      "end": "2026-12-28T04:31:08.835+00:00",
+      "freeze": "72c187c841b1975e86a9596869ff5de29c98ba9d",
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.31268310546875,
+      "min_swap_free_mib": 1712.75,
+      "ok": false,
+      "peak_mib": 88.03125,
+      "samples": 99,
+      "seconds": 5.2215,
+      "stages": [
+        {
+          "preflight": {
+            "available_gib": 11.522430419921875,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.4375,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "status",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:08.668+00:00"
+          },
+          "task": "status"
+        }
+      ],
+      "start": "2026-12-28T04:31:03.613+00:00",
+      "stop": "child_memory",
+      "swapouts": 0,
+      "trace": "c69aa6603f62b225692f23a534a6bea499cc8aab8f675b442efd6d344b6c835b"
+    },
+    {
+      "id": "20261228T043138516741Z",
+      "phase": "features",
+      "command": "exec .venv/bin/python -B -S -u scripts/adept_guard.py features --pin 7a08927933ac61f4fedf3dc843aa22e196cdec14 --freeze 1032216662357ae44d1f175f296734a43e1c7c44",
+      "design": "7a08927933ac61f4fedf3dc843aa22e196cdec14",
+      "end": "2026-12-28T04:32:37.680+00:00",
+      "freeze": "1032216662357ae44d1f175f296734a43e1c7c44",
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.028335571289062,
+      "min_swap_free_mib": 1712.75,
+      "ok": true,
+      "peak_mib": 557.078125,
+      "samples": 1337,
+      "seconds": 59.1602,
+      "stages": [
+        {
+          "end": {
+            "available_gib": 11.551971435546875,
+            "child_mib": 72.3125,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.515625,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "status",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:44.394+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.4813232421875,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.4375,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "status",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:43.525+00:00"
+          },
+          "status": 0,
+          "status_checked": true,
+          "task": "status"
+        },
+        {
+          "end": {
+            "available_gib": 11.566482543945312,
+            "child_mib": 72.3125,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.546875,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "tests",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:49.525+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.566482543945312,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.546875,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "tests",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:49.396+00:00"
+          },
+          "status": 0,
+          "task": "tests"
+        },
+        {
+          "end": {
+            "available_gib": 11.028335571289062,
+            "child_mib": 510.125,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.578125,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "heard",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:30.596+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.561569213867188,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.546875,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "heard",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:31:54.549+00:00"
+          },
+          "status": 0,
+          "task": "heard"
+        },
+        {
+          "end": {
+            "available_gib": 11.27392578125,
+            "child_mib": 510.125,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.578125,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "encode",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:37.680+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.57391357421875,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.578125,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "encode",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:35.636+00:00"
+          },
+          "status": 0,
+          "task": "encode"
+        }
+      ],
+      "start": "2026-12-28T04:31:38.520+00:00",
+      "swapouts": 0,
+      "trace": "30c776737f6aea39e5b56a9ec677074ec4f5e04b6615b11f56571a36149ccfb0"
+    },
+    {
+      "id": "20261228T043246792382Z",
+      "phase": "choices",
+      "command": "exec .venv/bin/python -B -S -u scripts/adept_guard.py choices --pin 7a08927933ac61f4fedf3dc843aa22e196cdec14 --freeze 1032216662357ae44d1f175f296734a43e1c7c44 --vectors 7be2d074548261ac0e36ee017854f55a92f50642",
+      "design": "7a08927933ac61f4fedf3dc843aa22e196cdec14",
+      "end": "2026-12-28T04:32:57.187+00:00",
+      "freeze": "1032216662357ae44d1f175f296734a43e1c7c44",
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.188262939453125,
+      "min_swap_free_mib": 1712.75,
+      "ok": true,
+      "peak_mib": 80.53125,
+      "samples": 200,
+      "seconds": 10.3914,
+      "stages": [
+        {
+          "end": {
+            "available_gib": 11.222503662109375,
+            "child_mib": 50.9375,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.5625,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "extract",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:51.964+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.2540283203125,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.546875,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "extract",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:51.801+00:00"
+          },
+          "status": 0,
+          "task": "extract"
+        },
+        {
+          "end": {
+            "available_gib": 11.3330078125,
+            "child_mib": 50.9375,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.59375,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "decide",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:57.187+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.188262939453125,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.59375,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "decide",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:32:57.012+00:00"
+          },
+          "status": 0,
+          "task": "decide"
+        }
+      ],
+      "start": "2026-12-28T04:32:46.795+00:00",
+      "swapouts": 0,
+      "trace": "08f251c4d25b9ccf58e231e0d679e7147f89025967e81ad4e5c612887db3e99d"
+    },
+    {
+      "id": "20261228T043302494390Z",
+      "phase": "score",
+      "command": "exec .venv/bin/python -B -S -u scripts/adept_guard.py score --pin 7a08927933ac61f4fedf3dc843aa22e196cdec14 --freeze 1032216662357ae44d1f175f296734a43e1c7c44 --vectors 7be2d074548261ac0e36ee017854f55a92f50642 --decisions 36b525e3593ade6fc6394081d4948bc5ad7b11b8",
+      "design": "7a08927933ac61f4fedf3dc843aa22e196cdec14",
+      "end": "2026-12-28T04:33:07.697+00:00",
+      "freeze": "1032216662357ae44d1f175f296734a43e1c7c44",
+      "max_growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.169219970703125,
+      "min_swap_free_mib": 1712.75,
+      "ok": true,
+      "peak_mib": 63.359375,
+      "samples": 101,
+      "seconds": 5.1997,
+      "stages": [
+        {
+          "end": {
+            "available_gib": 11.339370727539062,
+            "child_mib": 33.765625,
+            "free_mib": 1712.75,
+            "launch": false,
+            "own_mib": 29.59375,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "score",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:33:07.697+00:00"
+          },
+          "preflight": {
+            "available_gib": 11.339370727539062,
+            "child_mib": 0,
+            "free_mib": 1712.75,
+            "launch": true,
+            "own_mib": 29.53125,
+            "pressure": 1,
+            "swapouts": 0,
+            "task": "score",
+            "used_mib": 8527.25,
+            "utc": "2026-12-28T04:33:07.533+00:00"
+          },
+          "status": 0,
+          "task": "score"
+        }
+      ],
+      "start": "2026-12-28T04:33:02.498+00:00",
+      "swapouts": 0,
+      "trace": "4fde8d2730676bb04dc1fadc8ecd1c42b7e1a3b4e3c6b6f04fb630e3dc970be0"
+    }
+  ]
+}
