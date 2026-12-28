@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "name": "paired_action",
+  "purpose": "text_only_mechanism_matched_history_action_changes_free_spoken_replies",
+  "dataset": "experiments/policy/action",
+  "population": "new_synthetic_author_pilot",
+  "training_pairs": 180,
+  "validation_pairs": 36,
+  "stress_pairs": 48,
+  "annotation": [
+    "correction",
+    "ownership",
+    "replacement",
+    "distraction",
+    "cancellation",
+    "ambiguity"
+  ],
+  "split": "disjoint_scenes_entities_template_structures",
+  "references": [
+    "https://arxiv.org/pdf/2406.00222#page=12",
+    "https://aclanthology.org/2022.findings-naacl.182.pdf#page=6",
+    "https://arxiv.org/pdf/2402.13228#page=2",
+    "https://arxiv.org/pdf/2405.19737",
+    "https://arxiv.org/abs/2106.09685"
+  ],
+  "input": "native_tokenizer_chat_template_alternating_public_user_assistant_ending_user_add_generation_prompt_no_thinking_no_extra_instruction",
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "adapter": {
+    "rank": 4,
+    "alpha": 8,
+    "seed": 25104,
+    "targets": {
+      "linear_attention": [
+        "linear_attn.in_proj_qkv",
+        "linear_attn.in_proj_z",
+        "linear_attn.out_proj",
+        "mlp.down_proj"
+      ],
+      "full_attention": [
+        "self_attn.q_proj",
+        "self_attn.v_proj",
+        "self_attn.o_proj",
+        "mlp.down_proj"
+      ]
+    },
+    "dropout": 0,
+    "bias": false,
+    "lr": 0.00004,
+    "weight_decay": 0.01
+  },
+  "training": {
+    "epochs": 4,
+    "selection": "fixed_last",
+    "seed": 25104,
+    "optimizer": "AdamW",
+    "batch_pairs": 12,
+    "micro_pairs": 2,
+    "clip_grad": 1,
+    "beta": 4,
+    "nll_weight": 0.25,
+    "metrics": [
+      "mean_positive_target_ce_per_utterance",
+      "original_paired_softplus",
+      "first_mismatch_conditional_logit_margin",
+      "strictly_positive_margin_rate"
+    ],
+    "all_logits": "all_members_score_own_and_alternate_replies_per_history_including_im_end",
+    "token": "first_different_reply_token_id_including_eos_given_identical_reply_prefix_and_same_context",
+    "checkpoint_parity": 0.005,
+    "shuffle": "swap_exactly_half_pairs_each_epoch_by_seed_9091_plus_epoch",
+    "max_prompt": 384,
+    "max_reply": 64,
+    "vocab_chunk": 48,
+    "wiring": {
+      "pairs": 6,
+      "steps": 5
+    }
+  },
+  "arms": {
+    "ce": "0.25_positive_ce",
+    "whole": "0.25_positive_ce_plus_softplus_neg4_length_normalized_likelihood_difference_over4",
+    "token": "0.25_positive_ce_plus_softplus_neg4_first_mismatch_positive_minus_foil_logit_over4",
+    "shuffled": "token_with_balanced_random_within_pair_assignment"
+  },
+  "generation": [
+    "base",
+    "ce",
+    "whole",
+    "token",
+    "shuffled"
+  ],
+  "contexts": [
+    "full",
+    "last"
+  ],
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 40,
+    "batch": 8,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001
+  },
+  "dedup": "identical_tokenized_prompt_same_model_only",
+  "control": "disable_between_fits_and_reload_on_all_development_pairs",
+  "decision": {
+    "set": "stress",
+    "metric": "both_strict_distinct_useful_correct_action_value",
+    "primary": [
+      "token.full",
+      "whole.full"
+    ],
+    "also": [
+      "ce.full",
+      "shuffled.full",
+      "base.full",
+      "token.last"
+    ],
+    "units": "pair_within_family",
+    "seed": 70793,
+    "draws": 10000,
+    "report": [
+      "strict",
+      "exact",
+      "truncated",
+      "unsupported",
+      "role_error",
+      "stale",
+      "unparsed",
+      "same_reply",
+      "per_family",
+      "same_final_turn",
+      "single_full_vs_last",
+      "paired_wins_losses",
+      "two_sided_exact_sign",
+      "masked_qualitative_grade_secondary"
+    ],
+    "gate": {
+      "both_min": 24,
+      "over_whole_min": 4,
+      "positive_lower95": true,
+      "over_others_min": 2,
+      "each_family_min": 1,
+      "new_detected_unsupported_max": 0,
+      "new_detected_stale_max": 0,
+      "missing_max": 0
+    },
+    "no_production": true
+  },
+  "accelerator": "T4",
+  "wall_bound": 7800,
+  "locks": [
+    "commit_plan_before_examples_or_tokenization",
+    "stress_references_excluded_until_committed_predictions",
+    "no_scoring_stress_before_sealing_all_outputs",
+    "no_reroll"
+  ]
+}
