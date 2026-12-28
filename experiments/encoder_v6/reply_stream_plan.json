@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "goal": "opt_in_duplex_reply_inference",
+  "deployment": "none",
+  "models": {
+    "small": {
+      "source": "reply_lora_small_predictions.json",
+      "job": "ed683b6d7e754c918270d3bfc5653155",
+      "arm": "paired",
+      "width": 320
+    },
+    "ordered": {
+      "source": "resolution_reply_predictions.json",
+      "job": "37b34e9c00e6422cb666f3f30bf7d695",
+      "arm": "ordered",
+      "width": 768
+    }
+  },
+  "language": "reply_plan.json",
+  "adapter": "reply_lora_plan.json",
+  "input": "reply_inputs.json",
+  "source_order": "all_50_validation_clips_with_reference_prompts_and_native_clock",
+  "test": "no_scoring_or_selection_on_held",
+  "frames": {
+    "block_samples": 1280,
+    "stream_ticks_per_push": [
+      1,
+      5,
+      2,
+      3,
+      1
+    ],
+    "slot_stride": 4,
+    "columns": [
+      "hidden",
+      "elapsed",
+      "duration",
+      "energy",
+      "quality"
+    ],
+    "identity": "same_pcm_order_same_slot_count_max_abs_0.00015_all_float32",
+    "endpoint": "omit_incomplete_final_80ms_as_in_training",
+    "max_abs": 0.00015
+  },
+  "generation": {
+    "stops": "unchanged",
+    "format": "unlabeled_continuous_current_audio_span_before_current_user_text",
+    "history": "at_most_previous_spoken_assistant_plain_text",
+    "modes": [
+      "torch",
+      "mlx",
+      "folded"
+    ],
+    "precision": "mlx_untouched_base_and_updates_cast_to_projection_input_dtype_torch_fp16_lm",
+    "fold": "round_float16_once_after_base_plus_fp32_low_rank_product",
+    "words": "greedy_no_rerolls_per_row_reset_kv",
+    "order": "backend_per_process_in_list_order_first_prompt_warmup_then_all_50_in_canonical_order_then_every_fifth_without_audio",
+    "checks": "original_projections_restored_and_exact_disable_on_first_two_validation_prompts",
+    "claim": "descriptive_backend_diagnostic_on_reused_development_prompts",
+    "approximate_if": "any_token_change",
+    "latency": "separate_single_token_pass_and_complete_pass_excluding_load_and_audio_preparation",
+    "denominators": "50_audio_and_10_plain_text_every_fifth_from_zero",
+    "timing_limits": "no_absolute_gate_and_no_default_replacement",
+    "cold": "record_setup_separately_including_adapter_materialization"
+  },
+  "streams": "independent_causal_state_and_alignment_clock_or_validated_endpoint_replay",
+  "controls": "text_only_adapter_present_for_ten_and_disabled_audio_adapter_off_for_the_first_two",
+  "privacy": "no_audio_language_content_or_row_tokens_in_repository",
+  "verification": "each_committed_aggregate_replayed_from_local_predictions",
+  "status": "local_technical_validation_no_deployment_evidence"
+}
