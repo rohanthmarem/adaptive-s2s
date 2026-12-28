@@ -10,7 +10,8 @@ import numpy as np
 from scripts.reasoning_direct_store import read, sha
 from scripts.reasoning_styletalk_audio import key_for
 from scripts.reasoning_styletalk_fit import (
-    PLAN, Challenge, bind, challenges, choose, circular, fold_index, partitions, predict, summarize,
+    PLAN, Challenge, bind, challenges, choose, circular, cross_validate, fold_index, partitions,
+    predict, predictions, summarize, train, validate_plan,
 )
 from scripts.reasoning_styletalk_model import (
     AXES, BLOCKS, PRIORITY, Choice, Listening, Predictor, TextBlock, Words, compare, features, fit_model,
@@ -151,6 +152,14 @@ class ScoringTests(unittest.TestCase):
         np.testing.assert_allclose(values.mean(0), 0, atol=1e-14)
         self.assertEqual(values[:, block.vocab[("R", "same")]].max(), 0)
 
+    def test_header_metadata_stays_out_of_all_text_heads(self):
+        words = Words("A (wrong, tag): What's next?", "B (sad, slow, quiet): The bus.")
+        expected = Words("A: What's next?", "The bus.")
+        self.assertEqual(features(words), features(expected))
+        self.assertEqual(features("A [cheerful, fast, loud]: Catch it!"), features("Catch it!"))
+        self.assertEqual(features("B: Catch it!"), features("Catch it!"))
+        self.assertIn(("R", "quiet"), features("The bus is quiet."))
+
     def test_ties_do_not_count(self):
         for values in ([], [1.0], [0.0, 0.0], [0.0, 1e-10], [0.0, -1e-11, -0.1]):
             self.assertIsNone(winner(values))
@@ -212,7 +221,7 @@ class PipelineTests(unittest.TestCase):
         signals = {k: v[1] for k, v in audio.items()}
         before = self.model.listen(words[1], signals)
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
+            folder = Path(tmp).resolve()
             pins = self.model.write(folder)
             loaded = Predictor.load(folder, pins)
             other = loaded.listen(words[1], signals)
@@ -253,9 +262,70 @@ class PipelineTests(unittest.TestCase):
             summarize(results[:-1], items, 5)
         with self.assertRaises(ValueError):
             summarize(results + results[:1], items, 5)
+        first = results[0]
+        incorrect = first | {
+            "scores": first["scores"] | {"small_soft": [0., 0.]},
+            "picks": first["picks"] | {"small_soft": first["candidates"][0]},
+        }
+        with self.assertRaisesRegex(ValueError, "winner_mismatch"):
+            summarize([incorrect, *results[1:]], items, 5)
+        with self.assertRaisesRegex(ValueError, "arm_set"):
+            summarize([first | {"scores": {}}, *results[1:]], items, 5)
+        self.assertIn("text_prior", outcome["style_correct"])
+        self.assertIn("text_gold_diagnostic", outcome["style_correct"])
+
+    def test_perturbing_sibling_and_options_preserves_single_recording_scores(self):
+        items = bind(*source([row(str(i), j) for i in range(4) for j in range(2)])).items
+        requests = challenges(items)
+        sounds = {i.key: {k: a[n] for k, a in self.args[2].items()} for n, i in enumerate(items)}
+        requests = [replace(x, options=("Here's option 1.", "Here's option 2.")) for x in requests]
+        first = requests[0]
+        sibling = next(x for x in requests if x.group == first.group and x != first)
+        base = predict(self.model, requests, sounds)[0]
+        sounds[sibling.key] = {k: np.zeros_like(v) for k, v in sounds[sibling.key].items()}
+        flipped = [replace(x, options=x.options[::-1]) for x in requests[::-1]]
+        changed = predict(self.model, flipped, sounds)[-1]
+        for arm in ("small_soft", "wide_hard", "small_wide_mean_soft", *PRIORITY):
+            self.assertEqual(base["scores"][arm], changed["scores"][arm][::-1])
+            self.assertEqual(base["picks"][arm], changed["picks"][arm])
+        heard = self.model.listen(first.words, sounds[first.key])
+        choices = [self.model.candidate(first.words, option) for option in (*first.options, "Another reply!")]
+        scores = compare(heard, choices)[0]
+        self.assertEqual(base["scores"]["small_soft"], scores["small_soft"][:2])
+
+    def test_training_transform_and_acoustic_head_known_signal(self):
+        contexts, _, audio, labels, _ = self.args
+        for i in (1, 3, 10):
+            heard = self.model.listen(contexts[i], {k: v[i] for k, v in audio.items()})
+            self.assertEqual([int(np.argmax(p)) for p in heard.audio["small"]], labels[i].tolist())
+        self.assertEqual(self.model.arrays["small_scale"][-1], 0)
+        np.testing.assert_array_equal(self.model.arrays["small_mean"], audio["small"].mean(0))
+
+    def test_end_to_end_grouped_seals_and_no_validation_features_in_training(self):
+        rows = [row(str(i), j) for i in range(60) for j in range(1 + i % 2)]
+        cohort = bind(*source(rows))
+        cohort.items = [replace(x, labels=tags(i)) for i, x in enumerate(cohort.items)]
+        audio = sample(len(rows))[2]
+        signals = {x.key: {k: v[i] for k, v in audio.items()} for i, x in enumerate(cohort.items)}
+        training, _ = next(partitions(cohort.items))
+        with self.assertRaises(ValueError):
+            train(training, signals)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            folds = cross_validate(folder, cohort, signals)
+            self.assertEqual(sum(f["validation_rows"] for f in folds), len(rows))
+            result = summarize(predictions(folder, folds), cohort.items, 30)
+            self.assertEqual(result["scored_pairs"], 30)
+            self.assertEqual(result["orders"], 120)
+            self.assertEqual(result["order_effects"], 0)
+            self.assertEqual(result["prior_ties"], 60)
+            (folder / folds[0]["file"]).write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "prediction_digest"):
+                list(predictions(folder, folds))
 
     def test_locked_runtime(self):
         config = read(PLAN)
+        validate_plan(config)
         self.assertEqual(config["population"]["priority"], list(PRIORITY))
         self.assertEqual(config["model"]["classes"], [list(axis) for axis in AXES])
         limits = config["schema"]
