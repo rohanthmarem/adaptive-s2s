@@ -1,0 +1,46 @@
+{
+  "scope": "exact_repeatability_not_effect_size",
+  "study": "reply_repeat",
+  "reference": "ed683b6d7e754c918270d3bfc5653155",
+  "partial": "28cce12ed15f4685abce69640f7cf3db",
+  "software": {
+    "device": "T4",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.27.1"
+  },
+  "body": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+  "bridge": "dffc53239da02514f6f330fa1aeaa3943cf1615a2560b3fffbf4f794297c3428",
+  "arm": "paired",
+  "recipe": "native_scores_torch_deterministic_algorithms_and_cublas_workspace_4096_8_no_fallback",
+  "partitions": [
+    "train",
+    "val"
+  ],
+  "replicates": 2,
+  "epochs": 4,
+  "seed": 25104,
+  "batch_pairs": 12,
+  "micro_pairs": 2,
+  "train_pairs": 405,
+  "val_pairs": 30,
+  "drop_last": false,
+  "order": "two_fresh_processes_one_T4_no_smoke_original_seed_and_schedule",
+  "goal": "exact_same_train_and_validation_objective_every_epoch_all_dev_logits_and_best_restored_trainable_weights_at_registered_selection",
+  "selection": "first_min_dev_objective",
+  "outputs": "training_and_dev_aggregate_losses_digests_and_resource_measurements_only",
+  "skip": [
+    "test",
+    "private_inputs",
+    "generation",
+    "checkpoint_release",
+    "hyperparameter_search"
+  ],
+  "no_promotion": true,
+  "timeout": 4400,
+  "workspace": ":4096:8",
+  "references": [
+    "https://docs.pytorch.org/docs/stable/notes/randomness.html",
+    "https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html",
+    "https://github.com/pytorch/docs/blob/site/main/notes/randomness.md"
+  ]
+}
