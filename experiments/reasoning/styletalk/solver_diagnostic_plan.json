@@ -1,0 +1,43 @@
+{
+  "study": "styletalk_release_training_solver_diagnostic",
+  "prior_lock_sha256": "ad04f655e798473daadcb8a666e2a0b1f57547fc33d4aff2d1438ba066692933",
+  "prior_commit": "49da1ba401ba66506aa1ea9f4f273dcc8f32fb81",
+  "failure_sha256": "2e7a3a685e0c479b231164e3a5ccbab8e9c62ea4ada5763d710cbc663c3eecd0",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T08:10:06Z",
+      "2026-12-28T08:10:48Z"
+    ],
+    "stable_preflight_seconds": 5,
+    "maximum_seconds": 40,
+    "cleanup_seconds": 3,
+    "combined_mib": 850,
+    "minimum_gib": {
+      "launch": 9.8,
+      "live": 8.8
+    },
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "threads": 1
+  },
+  "procedure": [
+    "fresh pool status, same single CPU and memory guard",
+    "verify original implementation and plan",
+    "unchanged 21 synthetic tests",
+    "unchanged first training fold in original estimator order with status telemetry only",
+    "same solve call and arguments. Stop on first failure and never accept the result",
+    "central finite differences at starting state before solve, unit gradient direction with step 0.0001",
+    "no grade, predictions, refit, export, held access or fallback"
+  ],
+  "redacted": [
+    "head",
+    "axis",
+    "solver status category",
+    "finite checks",
+    "iterations and calls",
+    "gradient norm",
+    "directional derivative agreement",
+    "software versions"
+  ]
+}
