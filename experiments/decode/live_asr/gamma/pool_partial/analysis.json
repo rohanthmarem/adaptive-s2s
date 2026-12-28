@@ -1,0 +1,51 @@
+{
+  "study": "pool_continuation_partial",
+  "source": "3f4481b",
+  "status": "post_interruption_descriptive_analysis",
+  "primary_decision": null,
+  "selection": null,
+  "authorized_utc": [
+    "2026-12-28T10:06:00Z",
+    "2026-12-28T10:08:30Z"
+  ],
+  "guard": {
+    "threads": 1,
+    "subprocesses": 0,
+    "stdlib_only": true,
+    "stable_s": 10,
+    "sample_s": 0.04,
+    "pressure": 1,
+    "max_rss_mib_exclusive": 180,
+    "swap_growth_mib": 0,
+    "swapouts": 0
+  },
+  "inputs": "only_completed_private_worker_receipts_and_journals_matched_by_bound_digests",
+  "no_audio": true,
+  "no_models": true,
+  "no_live_changes": true,
+  "no_held": true,
+  "pairs": {
+    "wheel_shared": 36,
+    "wheel_native_A": 18,
+    "native_A_shared_A": 18,
+    "native_B": 0
+  },
+  "overlapping_slices": [
+    "wheel_A_shared_A",
+    "wheel_B_shared_B"
+  ],
+  "no_imputation": true,
+  "primary_time_origin": "scheduled_frame_end_to_checked_transcript_return_including_queue",
+  "quantile": "linear p*(n-1)",
+  "cpu": "process_ms_per_window_and_worker_s_including_startup",
+  "threads": "process_total_after_warmup_after_each_window_and_before_close",
+  "stage_times": "per_update_ms_including_no_graph_work_and_concurrent_process_cpu",
+  "deltas": "right_minus_left",
+  "constraints": [
+    "all_shared_pairs_later",
+    "no_reverse_order",
+    "native_B_stopped_after_warmup_due_to_unattributed_process_thread_count",
+    "previously_exposed_AMI_development_only",
+    "not_conclusive"
+  ]
+}
