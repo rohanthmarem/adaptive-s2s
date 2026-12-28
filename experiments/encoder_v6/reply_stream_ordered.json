@@ -1,0 +1,272 @@
+{
+  "benchmark": "separate_backend_processes_descriptive",
+  "comparisons": {
+    "mlx_to_folded": {
+      "audio": {
+        "exact": 48,
+        "exact_subset_full_ratio": {
+          "mean": 1.0710853652938002,
+          "median": 1.066076827090601,
+          "p95": 1.2115264640120256
+        },
+        "first_exact": 50,
+        "full_speedups": 43,
+        "n": 50
+      },
+      "exact": false,
+      "text": {
+        "exact": 10,
+        "exact_subset_full_ratio": {
+          "mean": 1.0737498971544321,
+          "median": 1.076691878515513,
+          "p95": 1.1732093369821754
+        },
+        "first_exact": 10,
+        "full_speedups": 8,
+        "n": 10
+      }
+    },
+    "torch_to_folded": {
+      "audio": {
+        "exact": 46,
+        "exact_subset_full_ratio": {
+          "mean": 14.758647327476176,
+          "median": 14.559182302109026,
+          "p95": 17.340410211641093
+        },
+        "first_exact": 49,
+        "full_speedups": 50,
+        "n": 50
+      },
+      "exact": false,
+      "text": {
+        "exact": 10,
+        "exact_subset_full_ratio": {
+          "mean": 13.388839968574667,
+          "median": 13.366894443538499,
+          "p95": 15.081182151178158
+        },
+        "first_exact": 10,
+        "full_speedups": 10,
+        "n": 10
+      }
+    },
+    "torch_to_mlx": {
+      "audio": {
+        "exact": 48,
+        "exact_subset_full_ratio": {
+          "mean": 13.775745784785443,
+          "median": 13.620609803997958,
+          "p95": 15.932657168771469
+        },
+        "first_exact": 49,
+        "full_speedups": 50,
+        "n": 50
+      },
+      "exact": false,
+      "text": {
+        "exact": 10,
+        "exact_subset_full_ratio": {
+          "mean": 12.494898010996858,
+          "median": 12.524717263072771,
+          "p95": 13.682019753179851
+        },
+        "first_exact": 10,
+        "full_speedups": 10,
+        "n": 10
+      }
+    }
+  },
+  "encoder": "ordered",
+  "metrics": {
+    "folded": {
+      "attach_s": 0.21292662504129112,
+      "audio": {
+        "cpu_ms": {
+          "mean": 51.15455999999998,
+          "median": 49.4614999999996,
+          "p95": 71.71555000000076
+        },
+        "first_ms": {
+          "mean": 26.674002551008016,
+          "median": 26.153958518989384,
+          "p95": 31.354283145628866
+        },
+        "full_ms": {
+          "mean": 274.28440921008587,
+          "median": 262.98747956752777,
+          "p95": 377.285510126967
+        },
+        "limited": 0,
+        "n": 50,
+        "speakable": 50,
+        "tokens_per_s": 61.97946157041318,
+        "total_tokens": 850
+      },
+      "changed_when_active": 2,
+      "load_s": 1.055697875097394,
+      "max_slot_error": 4.76837158203125e-06,
+      "restored": 2,
+      "sha256": "d711bb724fe438543b706601871ff8ec769c201de162b8ef4a53d0da5fb2df27",
+      "text": {
+        "cpu_ms": {
+          "mean": 51.00709999999982,
+          "median": 49.73649999999985,
+          "p95": 61.896649999999546
+        },
+        "first_ms": {
+          "mean": 25.14722082996741,
+          "median": 25.205375044606626,
+          "p95": 26.361875323345885
+        },
+        "full_ms": {
+          "mean": 283.5575456963852,
+          "median": 283.1515204743482,
+          "p95": 314.0374079695903
+        },
+        "limited": 0,
+        "n": 10,
+        "speakable": 10,
+        "tokens_per_s": 62.068529887915325,
+        "total_tokens": 176
+      },
+      "validation_s": 7.855905750067905
+    },
+    "mlx": {
+      "attach_s": 0.008903375011868775,
+      "audio": {
+        "cpu_ms": {
+          "mean": 84.98847999999992,
+          "median": 82.29499999999933,
+          "p95": 119.82519999999974
+        },
+        "first_ms": {
+          "mean": 32.12392415385693,
+          "median": 31.381020962726325,
+          "p95": 35.87993990513496
+        },
+        "full_ms": {
+          "mean": 291.2236883654259,
+          "median": 280.0243540550582,
+          "p95": 388.51051483652554
+        },
+        "limited": 0,
+        "n": 50,
+        "speakable": 50,
+        "tokens_per_s": 58.44304800728777,
+        "total_tokens": 851
+      },
+      "changed_when_active": 2,
+      "load_s": 1.4175367499701679,
+      "max_slot_error": 4.76837158203125e-06,
+      "restored": 2,
+      "sha256": "6e147005ba4d3682dc1f68583d97f7c0f793b5bf65aee04fd99e52dfbfd33a83",
+      "text": {
+        "cpu_ms": {
+          "mean": 90.42989999999982,
+          "median": 86.82499999999926,
+          "p95": 111.80329999999987
+        },
+        "first_ms": {
+          "mean": 30.766891804523766,
+          "median": 30.28702101437375,
+          "p95": 33.73233763268217
+        },
+        "full_ms": {
+          "mean": 303.628495906014,
+          "median": 301.56537500442937,
+          "p95": 335.53871706244536
+        },
+        "limited": 0,
+        "n": 10,
+        "speakable": 10,
+        "tokens_per_s": 57.96557384208086,
+        "total_tokens": 176
+      },
+      "validation_s": 7.533758374978788
+    },
+    "torch": {
+      "attach_s": 0.007789874915033579,
+      "audio": {
+        "cpu_ms": {
+          "mean": 3927.3368600000003,
+          "median": 3854.3319999999994,
+          "p95": 4766.6646999999975
+        },
+        "first_ms": {
+          "mean": 1880.1551165874116,
+          "median": 1870.009291509632,
+          "p95": 2010.4085728584323
+        },
+        "full_ms": {
+          "mean": 3940.8273865957744,
+          "median": 3867.915457987692,
+          "p95": 4779.470670828596
+        },
+        "limited": 0,
+        "n": 50,
+        "speakable": 50,
+        "tokens_per_s": 4.313814925724316,
+        "total_tokens": 850
+      },
+      "changed_when_active": 2,
+      "load_s": 1.9228607499971986,
+      "max_slot_error": 4.76837158203125e-06,
+      "restored": 2,
+      "sha256": "e4721826024b4225cfcd9c3ebe5fd60a2f2e4eb37cdc074af6a44bc325973032",
+      "text": {
+        "cpu_ms": {
+          "mean": 3766.6684999999975,
+          "median": 3775.406500000003,
+          "p95": 3862.5062000000125
+        },
+        "first_ms": {
+          "mean": 1727.5182956946082,
+          "median": 1723.4187914873473,
+          "p95": 1785.0220293505117
+        },
+        "full_ms": {
+          "mean": 3775.608775089495,
+          "median": 3788.760145951528,
+          "p95": 3873.806064686505
+        },
+        "limited": 0,
+        "n": 10,
+        "speakable": 10,
+        "tokens_per_s": 4.6614999191972215,
+        "total_tokens": 176
+      },
+      "validation_s": 7.650325707974844
+    }
+  },
+  "pins": {
+    "experiments/encoder_v6/reply_inputs.json": "36713dfc129695d9aeadee49f7260d3124debf79b4b7b278bcfd3773318560ce",
+    "experiments/encoder_v6/reply_stream_plan.json": "82e3cf75364ed9da89039d0c6bcf1faf15634fd2633318f7ba7789e8db18c7cc",
+    "experiments/encoder_v6/resolution_reply_predictions.json": "7bd783efbd11ffb91a21dacda4ed498dacd5049d208b7154401eda90da465f93",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_reply_stream_benchmark.py": "9a1ef86f4d8223847b74080a8d1405f4bcaafcae52dad15a6aff318135428967",
+    "scripts/v6_reply_stream_score.py": "f5dac0de7acf950e28b95acf2376d2e73ec539882c98a2f4ee2c757e0bd4dec5",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/inkling_duplex/acoustic_generation.py": "93fd7f8c2e1f293fa1c75e8caa6b9fa7eb6e5c72ac07d1ee9119654e7d989630",
+    "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+    "src/inkling_duplex/apple_reply_adapter.py": "92ca303f88a34c2ccaa9bc6547e950967b7d210d6914bf3c34676e88a4571256",
+    "src/inkling_duplex/reply_lora.py": "5653284dbb79f534c7df36ea419e69c758d1258f89622003a1a12466bbf4ab39",
+    "src/inkling_duplex/timed_bridge.py": "cc888e8bf9bbea8b26b6d1b4b46f8abebf74eec20036eb2fedfc6827d54d7337",
+    "src/inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348"
+  },
+  "runtime": {
+    "host": [
+      "arm64",
+      "27.3"
+    ],
+    "packages": {
+      "mlx": "0.33.0",
+      "mlx-lm": "0.32.2",
+      "torch": "2.16.0",
+      "transformers": "5.27.1"
+    }
+  },
+  "split": "val",
+  "weights": "ec0f9f88912e2a7a7b75022d8afa45599ccdbed80057a6444a1bb161a91694b6"
+}
