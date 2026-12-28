@@ -1,0 +1,158 @@
+{
+  "study": "moonshine_gamma_ort_pool_v1",
+  "status": "preregistered_development_only",
+  "authority_utc": {
+    "build": [
+      "2026-12-28T08:21:00Z",
+      "2026-12-28T08:26:00Z"
+    ],
+    "pilot": [
+      "2026-12-28T08:28:00Z",
+      "2026-12-28T08:46:00Z"
+    ]
+  },
+  "inherit": {
+    "sources": "experiments/decode/live_asr/gamma/prefix/protocol.json",
+    "guard": "cadence_paired_exploratory.GUARD",
+    "exclusions": "cadence_paired.protocol.exclude",
+    "design": "same_frozen_ami_development_panel_including_prior_exposure",
+    "intervention": "one_cpu_intra_op_pool_per_native_ort_environment_instead_of_five_session_pools",
+    "unchanged": [
+      "cpu_ep",
+      "ort_1.23.2",
+      "intra_threads_0_default",
+      "permitted_spinning",
+      "sequential_execution",
+      "native_greedy_speculation",
+      "prepack_off",
+      "cpu_arena_off",
+      "vad",
+      "gamma",
+      "silero",
+      "refresh_interval_1s",
+      "partial_and_final_native_passes",
+      "fallback",
+      "cancel_and_drain",
+      "live_code"
+    ]
+  },
+  "runtime": {
+    "intra_op": 0,
+    "global_inter_op": 1,
+    "spin": 1,
+    "graphs": [
+      "frontend",
+      "encoder",
+      "adapter",
+      "cross_kv",
+      "decoder_kv"
+    ],
+    "expected_startup_threads": {
+      "wheel": 26,
+      "native": 26,
+      "shared": 10
+    },
+    "failure": "abort_on_startup_count_or_mode_mismatch",
+    "thread_basis": "five pools times four additional workers per pool plus six process threads in prior pinned run",
+    "prior": "5e9228c"
+  },
+  "design": {
+    "pilot": [
+      [
+        "AB",
+        "wheel"
+      ],
+      [
+        "A",
+        "native"
+      ],
+      [
+        "AB",
+        "shared"
+      ],
+      [
+        "B",
+        "native"
+      ]
+    ],
+    "windows": 36,
+    "words": 300,
+    "speakers": 29,
+    "meetings": 18,
+    "frames": 4879,
+    "samples": 2498048,
+    "rate": 16000,
+    "frame_samples": 512,
+    "per_arm_seconds": 156.128,
+    "expected_endpoints": 46,
+    "expected_abandoned": 2,
+    "expected_updates": 156,
+    "reserve_s": 20,
+    "time_origin": "scheduled endpoint frame end to checked result return, including blocking, final decode and gamma",
+    "quantile": "linear p*(n-1)",
+    "observation_unit": "all natural endpoints, all 36 windows for transcript and timing scores",
+    "exposure": {
+      "prior_pilot": 36,
+      "gamma_ssl": 36,
+      "timing_fit_speakers": 5,
+      "new_held": 0
+    },
+    "interruption_scope": "two natural abandoned captures and synthetic retirement negatives only, no speaker playback or physical barge-in"
+  },
+  "decision": {
+    "compare_each": [
+      "wheel",
+      "native"
+    ],
+    "p95_ratio_at_most": 0.8,
+    "p50_ratio_at_most": 1,
+    "work_cpu_ratio_at_most": 1,
+    "worker_cpu_ratio_at_most": 1,
+    "wall_schedule_ms": 32,
+    "no_more_overruns": [
+      "callback",
+      "arrival",
+      "blocking"
+    ],
+    "max_pending_samples_no_increase": true,
+    "require_exact": [
+      "native_line_signature_every_pass",
+      "text",
+      "timing",
+      "partial",
+      "word_edges",
+      "vad",
+      "capture_clock",
+      "trace_retirement",
+      "fallback",
+      "native_stage_call_counts_per_update_between_rebuilds"
+    ],
+    "no_errors_timeouts_invalid_or_fallback": true,
+    "gate_all": true,
+    "promotion": false,
+    "ordering_limit": "wheel first and two native starts versus one shared start; replicate any positive result before live use"
+  },
+  "safety": {
+    "cpu_only": true,
+    "mib_exclusive": 2016,
+    "preflight_stable_s": 10,
+    "preflight_and_launch_gib": 9.9,
+    "active_gib": 8.9,
+    "preflight_file_gib": 5.3,
+    "active_file_gib": 4,
+    "pressure": 1,
+    "min_free_swap_mib": 800,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "retry": false,
+    "on_failure": "preserve_and_stop"
+  },
+  "references": [
+    "https://onnxruntime.ai/docs/performance/tune-performance/threading.html",
+    "https://onnxruntime.ai/docs/api/c/struct_ort_api.html",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L384-L471",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/util/thread_utils.cc#L84-L146",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/ort_env.cc#L45-L79",
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp"
+  ]
+}
