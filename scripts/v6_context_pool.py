@@ -42,7 +42,7 @@ def protocol():
     if (
         committed(SPEC) != PLAN
         or config["layers"] != [4, 8, 12]
-        or config["chunk"] != "adapted"
+        or config["chunk"] != "adapted_only"
         or config["anchor"] != previous.bank.SMALL
         or config["second"] != ["wide_delta", "continued_delta"]
         or config["subspace"] != "last"

@@ -98,3 +98,14 @@ def test_test_features_require_all_development_models_and_stop_after_sealing(tmp
     task.require("ravdess", False)
     with pytest.raises(ValueError):
         task.require("test", True)
+
+
+def test_frozen_protocol_requires_an_adapted_only_pass(monkeypatch):
+    assert task.protocol()["chunk"] == "adapted_only"
+    for unsupported in ("converted", "adapted", "both"):
+        params = task.PLAN["extraction"] | {"chunk": unsupported}
+        with monkeypatch.context() as m:
+            m.setitem(task.PLAN, "extraction", params)
+            m.setattr(task, "committed", lambda path: task.PLAN)
+            with pytest.raises(ValueError):
+                task.protocol()
