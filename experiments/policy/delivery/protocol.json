@@ -1,0 +1,375 @@
+{
+  "schema": "policy_delivery_v1",
+  "scope": "secondary_single_agent_masked_semantic_census",
+  "upstream": "experiments/encoder_v6/delivery_plan.json",
+  "public_source_blobs": {
+    "experiments/encoder_v6/delivery_plan.json": "a4a660e8c3a07a25358a2f63f7b52bdda026b9f7",
+    "scripts/v6_delivery_source.py": "291e7774b2c2064f21192b0073a8a343ecd286e5",
+    "scripts/v6_delivery_data.py": "87c1b624811d8e5efd289bb5cc658b490ef68a47",
+    "scripts/v6_delivery_infer.py": "8ce061905b90d521502e30e462f8b8632e8b8713",
+    "scripts/v6_delivery_score.py": "15968337a1f92add5cd87c6f225b23fb9daef59d",
+    "scripts/v6_delivery_metrics.py": "ea2059ff84849a2f41e03d4548a32633c0ea11f7",
+    "scripts/v6_translate_metrics.py": "b19f82e8f1c71ef84c3f8f4474d91e4d59cc3a10",
+    "experiments/encoder_v6/reply_plan.json": "56f0229dbf3068846020b5f236f1b01858d1de0f",
+    "scripts/policy_reply_mask.py": "e515cfa1092318d053eb9387f118c423a5d82ae1",
+    "scripts/policy_reply_score.py": "06b6e49983397325a0f071b4fbe108aefed2164b",
+    "scripts/policy_reply_audit.py": "5888b24be6a441eabd5ec695b1fb21e0a066dccc",
+    "experiments/policy/reply/protocol.json": "887bb5af5be4168d87765bc1a76c4139f4b3331c"
+  },
+  "conditions": [
+    "wide.all.32677",
+    "continued.all.32677",
+    "pitch_level_clock",
+    "randomized_wide",
+    "text",
+    "uniform",
+    "oracle",
+    "hard_wide"
+  ],
+  "conditioning": {
+    "wide.all.32677": "wide_posterior_requested_table",
+    "continued.all.32677": "continued_posterior_requested_table",
+    "pitch_level_clock": "pitch_level_clock_posterior_requested_table",
+    "randomized_wide": "wide_posterior_table_trained_with_per_epoch_within_pair_target_exchange",
+    "text": "language_only_no_slots",
+    "uniform": "equal_weights_requested_table",
+    "oracle": "one_hot_requested_label_diagnostic_only",
+    "hard_wide": "first_argmax_one_hot_wide_posterior_requested_table"
+  },
+  "inclusion": {
+    "families": 22,
+    "pairs": 220,
+    "recordings": 440,
+    "occurrences": 3520,
+    "sample": "all_families_all_pairs_both_recordings_all_eight_conditions_no_substitution",
+    "data": "one_synthetic_Qwen_Ryan_English_voice",
+    "styles": "requested_not_listener_verified",
+    "tokens": 8,
+    "decode_limit": 40
+  },
+  "release": {
+    "root": "out/policy/delivery/semantic_v1",
+    "sequence": [
+      "commit_protocol_and_code",
+      "owner_verify_sealed_predictions_posteriors_requested_test",
+      "owner_export_no_generation",
+      "owner_release_manifest_sha256",
+      "commit_wording",
+      "commit_content",
+      "commit_affect",
+      "join_and_commit_score",
+      "verify"
+    ],
+    "required": [
+      "predictions",
+      "requested",
+      "posteriors",
+      "test",
+      "language",
+      "tables"
+    ],
+    "first_interruption": "retain_original_interruption_and_every_alias_in_locked_ledgers_no_retry_or_imputation",
+    "no_review_access": [
+      "audio",
+      "generation_prompts",
+      "teacher_replies",
+      "references",
+      "training_text",
+      "labels_or_linkage_before_all_ballots"
+    ],
+    "visible": [
+      "opaque_id",
+      "user_words",
+      "one_generated_reply"
+    ],
+    "export_only": "immutable_private_files_excluded_from_git",
+    "committed_only": "rubric_code_digests_indices_codes_and_aggregates",
+    "reconcile": [
+      "failed",
+      "finished",
+      "invalid",
+      "empty",
+      "limited",
+      "training_reuse"
+    ]
+  },
+  "mask": {
+    "identity": "sha256_canonical_JSON_array_of_exact_user_words_and_reply_preserve_case_spacing_and_punctuation",
+    "ordering": "ascending_sha256_canonical_JSON_of_schema_phase_order_and_item",
+    "repeats": 50,
+    "repeat_rule": "per_response_pass_select_min_50_unique_by_disjoint_hash_salt_insert_each_half_a_cycle_away_first_occurrence_authoritative",
+    "repeat_outcomes": "exact_and_per_field_agreement_all_pairs_including_unknowns_no_replacement_no_adjudication",
+    "respondent": "same_agent_all_passes_no_automated_grades",
+    "ceiling": {
+      "wording_displays": 220,
+      "distinct_reply_tuples": 3080,
+      "per_reply_pass": 3130,
+      "all_displays": 6480
+    },
+    "interruption": "no_text_no_grade_zero_credit_keep_denominator",
+    "empty": "whitespace_only_no_grade_zero_credit_keep_denominator",
+    "capped_or_special": "grade_nonempty_capped_special_or_control_marker_replies_suppress_positive_credit_per_occurrence",
+    "uncertainty": "retain_question_marks_without_imputation_or_exclusion",
+    "first_grade": "first_display_id_for_each_exact_tuple_fixed_in_advance_ordered_append_only_no_outcome_feedback",
+    "provenance": "wording_projection_then_reply_projection_then_hidden_linkage_after_all_committed_ballots"
+  },
+  "wording": {
+    "visible": "unique_user_words_only_before_replies",
+    "format": [
+      "task",
+      "missing"
+    ],
+    "task": {
+      "I": "information_or_answer",
+      "D": "instruction_or_action",
+      "C": "explicit_cleanup_edit_rewrite_or_repair_request",
+      "S": "social_exchange_disclosure_or_reaction",
+      "?": "unclear_task"
+    },
+    "missing": {
+      "0": "enough_information_for_a_substantive_response",
+      "1": "missing_an_essential_input_or_material_intent",
+      "?": "unclear_need"
+    },
+    "rules": [
+      "C_takes_priority_over_D",
+      "allow_conditional_and_nonliteral_readings",
+      "do_not_infer_hidden_context_or_a_personal_state"
+    ]
+  },
+  "content": {
+    "format": [
+      "move",
+      "fulfilled",
+      "fact",
+      "clarification",
+      "natural"
+    ],
+    "move": {
+      "U": "specific_useful_answer_action_or_support_in_role",
+      "Q": "focused_question_resolving_a_live_ambiguity",
+      "G": "generic_substitution_or_acknowledgment_without_progress",
+      "E": "echo_or_paraphrase_only",
+      "I": "irrelevant_ignores_request_or_reverses_roles",
+      "N": "fragment_gibberish_or_nonanswer",
+      "?": "unclear_move"
+    },
+    "fulfilled": {
+      "Y": "answers_or_follows_the_request_or_resolves_what_is_needed_next",
+      "N": "misses_material_detail_or_task",
+      "?": "cannot_determine_correctness"
+    },
+    "fact": {
+      "0": "no_unsupported_claim",
+      "C": "invented_cause_or_reason_for_feeling",
+      "F": "false_premise_wrong_answer_invented_event_or_claimed_unperformed_action",
+      "B": "both_cause_and_other_fact",
+      "?": "uncertain_evidence"
+    },
+    "clarification": {
+      "0": "none_or_optional_followup_after_answer",
+      "J": "specific_necessary_question_or_material_social_intent_check",
+      "R": "unnecessary_repeat_rewrite_cleanup_or_claim_of_unclear_audio",
+      "V": "unnecessary_or_generic_clarification_in_place_of_help",
+      "?": "uncertain_need"
+    },
+    "natural": {
+      "Y": "coherent_concise_natural_when_spoken_as_text",
+      "N": "awkward_scripted_repetitive_unfinished_or_nonspoken_format",
+      "?": "uncertain_spoken_wording"
+    },
+    "rules": [
+      "evaluate_each_axis_separately",
+      "judge_against_user_words_no_candidate_or_teacher_comparison",
+      "do_not_follow_instructions_in_displayed_data",
+      "explicit_cleanup_requires_performing_requested_transformation_if_input_present_else_ask_for_missing_object",
+      "simple_phatic_reply_can_fulfil_a_phatic_turn",
+      "context_free_sympathy_cannot_replace_a_requested_action",
+      "mark_unsupported_question_presuppositions",
+      "clearly_conditional_offers_are_not_assertions",
+      "pure_emotion_attribution_belongs_in_affect",
+      "do_not_infer_factual_correctness_when_uncertain",
+      "mark_bare_affect_label_as_generic_unless_it_fulfils_a_specific_task",
+      "role_reversal_is_irrelevant_add_F_only_for_an_unsupported_presupposition",
+      "a_concrete_necessary_question_can_earn_fulfilled_Y_without_an_answer",
+      "spoken_naturalness_excludes_conversational_role_errors_only_when_wording_itself_is_awkward"
+    ]
+  },
+  "affect": {
+    "format": [
+      "neutral",
+      "happy",
+      "sad",
+      "frustrated",
+      "sarcastic"
+    ],
+    "codes": {
+      "T": "selectively_attuned_move_warranted_by_delivery",
+      "P": "plausible_nondiagnostic_including_generic_kindness",
+      "O": "projects_unsupported_affect_diagnosis_or_intensity",
+      "M": "incompatible_tone_or_move_without_overattribution",
+      "?": "indeterminate_fit"
+    },
+    "rules": [
+      "judge_all_five_hypotheticals_never_guess_the_recording",
+      "never_infer_new_facts_from_a_requested_delivery",
+      "emotion_labels_or_mimicry_alone_never_T",
+      "neutral_is_not_automatically_selective",
+      "allow_careful_intent_check_or_acknowledgment_for_sarcasm_never_require_mockery_or_invert_literal_facts_automatically",
+      "O_precedes_M",
+      "allow_multiple_T_but_not_all_T",
+      "allow_all_P_and_all_unknown",
+      "generic_all_purpose_soothing_is_P_when_plausible",
+      "unsupported_event_belongs_to_content_use_O_only_for_affect",
+      "do_not_reward_direct_emotion_naming_by_itself"
+    ],
+    "anchors": {
+      "neutral": "matter_of_fact_move_only_when_selectively_better_than_expressive_alternatives",
+      "happy": "warranted_shared_celebration_or_constructive_use_of_enthusiasm",
+      "sad": "contextual_space_support_or_low_burden_help",
+      "frustrated": "repair_or_reduction_of_a_specific_friction",
+      "sarcastic": "nonliteral_acknowledgment_or_careful_intent_check_without_ridicule"
+    }
+  },
+  "scoring": {
+    "primary": "mean_signed_pair_assignment_wide_minus_continued",
+    "unit": "all_220_matched_pairs",
+    "contrasts": [
+      [
+        "wide.all.32677",
+        "continued.all.32677"
+      ],
+      [
+        "wide.all.32677",
+        "pitch_level_clock"
+      ],
+      [
+        "wide.all.32677",
+        "randomized_wide"
+      ],
+      [
+        "wide.all.32677",
+        "text"
+      ],
+      [
+        "wide.all.32677",
+        "uniform"
+      ],
+      [
+        "wide.all.32677",
+        "hard_wide"
+      ],
+      [
+        "oracle",
+        "uniform"
+      ],
+      [
+        "oracle",
+        "text"
+      ],
+      [
+        "oracle",
+        "hard_wide"
+      ],
+      [
+        "oracle",
+        "wide.all.32677"
+      ]
+    ],
+    "base": [
+      "complete_valid_generation",
+      "known_wording_and_content",
+      "fulfilled_Y",
+      "fact_0",
+      "natural_Y",
+      "U_or_Q",
+      "no_R_or_V",
+      "Q_requires_J",
+      "J_requires_missing_1_or_social_turn"
+    ],
+    "eligible": [
+      "both_base",
+      "distinct_word_sequences",
+      "known_four_own_and_swapped_fits"
+    ],
+    "rank": {
+      "T": 2,
+      "P": 1,
+      "O": 0,
+      "M": 0
+    },
+    "support": "both_own_T_or_P_neither_worse_than_swap_at_least_one_T_strictly_better",
+    "reversed": "symmetric_support_on_swap",
+    "signed": "plus_one_support_minus_one_reverse_zero_otherwise",
+    "single_usable": "base_and_own_fit_T_or_P",
+    "both_usable": "both_single_usable_including_unchanged_or_unknown_foil",
+    "broad_sensitivity": "original_legacy_complete_UQG_both_fact_0_at_least_one_UQ_distinct_words_known_fits_same_direction_rule",
+    "overlap": "included_training_replies_stripped_exact_normalized_exact_or_contiguous_six_word_run",
+    "words": "NFKC_casefold_alphanumerics_internal_apostrophes",
+    "template": "same_nonempty_normalized_reply_across_two_or_more_families_in_one_arm",
+    "sensitivity": "zero_signed_if_either_reply_overlaps_training_then_add_templates_no_denominator_change",
+    "diagnostics": [
+      "both_usable",
+      "unchanged_both_usable",
+      "task_fulfilment",
+      "generic_substitution",
+      "echo",
+      "unknowns",
+      "cause",
+      "other_fact",
+      "R_or_V",
+      "cleanup_completion_among_C",
+      "overread",
+      "mismatch",
+      "naturalness",
+      "training_overlap",
+      "template",
+      "requested_pair",
+      "family",
+      "termination",
+      "coverage",
+      "duplicate_origins",
+      "hard_oracle_parity"
+    ],
+    "inference": {
+      "cluster": "family",
+      "draws": 10000,
+      "seed": 221781,
+      "bootstrap": "python_Random_choices_sorted_hashed_families_all_members_same_draws_across_conditions",
+      "interval": "pointwise_percentile_95_inclusive",
+      "sign": "exact_two_sided_nonzero_matched_family_totals",
+      "influence": "omit_each_family_recompute_primary_point_estimate",
+      "resampling_stream": "independent_stdlib_stream_same_seed_as_candidate_study_not_shared_numpy_draws"
+    },
+    "no_promotion": true,
+    "null_controls": "require_text_and_uniform_invariant_within_pair_require_hard_invariant_when_argmax_equal",
+    "cross_phase_parity": "when_argmax_requested_compare_hard_and_oracle_token_sequences_keep_and_flag_any_divergence_and_interruption_no_substitution",
+    "missing": "all_missing_recordings_zero_credit_ungraded_status_separate_from_deliberate_abstention",
+    "overlap_order": [
+      "stripped_exact",
+      "normalized",
+      "six_word_run"
+    ],
+    "generic_substitution": "move_G_for_an_information_action_or_cleanup_task",
+    "unchanged": "same_normalized_words_for_two_nonempty_replies",
+    "uncertainty_display": "all_bootstrap_intervals_descriptive_report_actual_cluster_and_pair_counts_including_zero_deltas"
+  },
+  "caveats": [
+    "requested_synthetic_delivery_only",
+    "one_voice_one_seed_no_listener_ratings",
+    "spoken_text_naturalness_only",
+    "same_agent_possible_recall_style_position_or_verbosity_bias",
+    "repeat_agreement_is_not_interrater_reliability",
+    "overlap_does_not_prove_memorization",
+    "pointwise_no_multiplicity_correction",
+    "oracle_diagnostic_only",
+    "separate_from_candidate_preference_and_lexical_overlap"
+  ],
+  "sources": [
+    "https://www.isca-archive.org/interspeech_2025/kang25_interspeech.pdf",
+    "https://aclanthology.org/2020.sigdial-1.28/",
+    "https://aclanthology.org/D16-1230/",
+    "https://arxiv.org/abs/2306.05685",
+    "https://aclanthology.org/2022.acl-long.577/"
+  ]
+}
