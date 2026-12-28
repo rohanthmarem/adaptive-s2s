@@ -1,0 +1,230 @@
+{
+  "study": "styletalk_release_training_only_v1",
+  "phase": "prospective_grouped_fit",
+  "registered_utc": "2026-12-28T07:43:48Z",
+  "inherits": {
+    "design": "013b7b82d345dfac9f1b65a2d2213f5f3881b3f3117b6f5787d8daac04c89d7d",
+    "release_blob": "97033dfea2ec435e192bc197e501759e4adea83d",
+    "cache_plan": "8e3491a7ee5debf961fd09d513e3e88ac732519c2fbabef0a04d6f9ab8ff58a8",
+    "cache_commit": "8b1b8e722a25295b01283624e30e94ce912bf324",
+    "cache_receipt": "acf16515f7084048bec45d108b37d7dfd46aeaffb269130eb0888a38e3e02efd"
+  },
+  "scope": {
+    "allowed": [
+      "verified train.csv and license",
+      "sealed train current PCM manifest only",
+      "two sealed training feature arrays",
+      "training aggregate receipts",
+      "synthetic tests"
+    ],
+    "excluded": [
+      "held split or census reads",
+      "unsealed inputs",
+      "response audio",
+      "response style fields as targets or features",
+      "encoder loads",
+      "primary selection",
+      "network except separate status"
+    ]
+  },
+  "schema": {
+    "window_utc": [
+      "2026-12-28T08:46:30Z",
+      "2026-12-28T08:50:25Z"
+    ],
+    "stable_preflight_seconds": 5,
+    "maximum_seconds": 210,
+    "cleanup_seconds": 5,
+    "combined_mib": 850,
+    "minimum_gib": {
+      "launch": 9.8,
+      "live": 8.8
+    },
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "threads": 1
+  },
+  "population": {
+    "release": 1838,
+    "singletons": 1672,
+    "pairs": 83,
+    "repeated_rows": 6,
+    "cached": 1832,
+    "ticks": 88683,
+    "quarantine": "Check exact manifest and cache key sets. Remove all occurrences and every connected ancestor component of any repeated PCM, short or structural failure from every estimator, control and vocabulary. All 83 original dyads count. Quarantined dyads receive zero.",
+    "folds": 5,
+    "fold": "int(sha256(utf8('styletalk_v1' + NUL + least component diag_id)), 16) mod 5",
+    "unit": "release.examine on all groups before exclusions, no same-field or path ancestor crosses folds. Only complete training components may train. Equal weight per retained row, including singletons.",
+    "selection": "all-axis OOF complete dyad count across five folds. Tie-break by feature then soft. No tuning or model changes.",
+    "priority": [
+      "timing_soft",
+      "timing_hard",
+      "explicit_contour_soft",
+      "explicit_contour_hard",
+      "causal42_soft",
+      "causal42_hard"
+    ]
+  },
+  "model": {
+    "classes": [
+      [
+        "neutral",
+        "cheerful",
+        "sad",
+        "friendly",
+        "unfriendly"
+      ],
+      [
+        "slow",
+        "normal",
+        "fast"
+      ],
+      [
+        "quiet",
+        "normal",
+        "loud"
+      ]
+    ],
+    "regularization": "fixed for every fold, estimator, class and final refit, no search",
+    "loss": "sum negative multinomial log likelihood plus half squared coefficient norm, unpenalized intercept initialized from training frequencies",
+    "solver": {
+      "method": "L-BFGS-B",
+      "maxiter": 2400,
+      "maxcor": 5,
+      "ftol": 1e-9,
+      "gtol": 0.000001,
+      "success_required": true
+    },
+    "float": "float64",
+    "text": "canonical NFC and whitespace. Keep history turn roles A and B where marked, discard speaker header annotations. Use generic history role otherwise. C and R have separate roles. Casefold Unicode word runs and individual punctuation, raw unigram and within-turn bigram counts. Minimum training document frequency two. No cross-turn bigrams.",
+    "standardization": "HC, R, and each acoustic block independently centered with training population SD then divided by sqrt(block width). Mask constants. No selection by axis. Both lexical and acoustic parameters refit independently per fold.",
+    "heads": {
+      "p": "HC",
+      "t": "HC and one R",
+      "q": "HC and one acoustic feature block",
+      "shuffled": "same small input. Shift training style target tuples across contexts before fitting this acoustic head only."
+    },
+    "features": {
+      "timing": 1,
+      "pitch_level_clock": 9,
+      "explicit_contour": 16,
+      "causal42": 84,
+      "static32": 32,
+      "small": 640,
+      "wide": 1536
+    },
+    "smoothing": 0.01,
+    "fusion": "mean of smoothed posteriors",
+    "hard": "one-hot argmax of smoothed q, first registered class on equality. Reverse axes before hardening.",
+    "soft": "smoothed probabilities",
+    "score": "sum over axes log(sum over classes q*t/p) with matched lexical heads, also emit each axis alone",
+    "selection": "independent argmax over all candidate permutations, strict margin >1e-10. Ties and missing always lose. Singletons contribute only to coverage and style accuracy.",
+    "tie_abs": 1e-10
+  },
+  "controls": {
+    "required": [
+      "missing",
+      "uniform",
+      "reversed_style",
+      "reversed_audio_in_context",
+      "reversed_option_order",
+      "lexical_only",
+      "reply_only",
+      "timing",
+      "explicit_contour",
+      "causal42",
+      "voice_only",
+      "small",
+      "wide",
+      "small_wide_mean",
+      "circular_audio",
+      "circular_train_labels",
+      "fixed_input",
+      "postlock_oracle"
+    ],
+    "voice_only": "unavailable. No authenticated voice key, no identity inference. static32 is a diagnostic.",
+    "simple_extra": [
+      "static32",
+      "pitch_level_clock"
+    ],
+    "circular": "sort contexts by hash of canonical H,C with group as final tie-break, within by hash of opaque recording key. Rotate flattened records by maximum dialogue arity. Fail if a donor shares the recipient dialogue. Permute only fit rows for acoustic targets and only within each validation fold for donor audio. Recompute q with recipient words.",
+    "small_diagnostics": "reversed_style, circular_train_labels, circular_audio, reversed_audio_in_context and fixed_input use small. Copy first hashed audio for fixed input and advance by one within context for reversed audio after individual prediction.",
+    "reverse": [
+      [
+        0,
+        2,
+        1,
+        4,
+        3
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        0
+      ]
+    ],
+    "missing": "no coverage. Verify q=p soft always ties.",
+    "lexical_only": "TF-IDF cosine on casefolded word and punctuation unigrams. HC and R are separate training documents. IDF=1+ln((1+2N)/(1+df)), raw term counts, omit unseen, zero on empty.",
+    "reply_only": "mean natural log Laplace-smoothed training reply unigram probability including one OOV bin",
+    "uniform": "uniform q in both modes",
+    "order": "SHA256 of UTF-8 canonical candidate text, independent of current recording. Check mapped scores for every permutation with independent single-candidate scoring. No answer order, group ID, pair flag, paired audio, answer, role file path, external label or style tag enters a predictor.",
+    "oracle": "only after locking predictions. True current style one-hot with frozen p,t. Never a predictor or selection candidate."
+  },
+  "seals": {
+    "before_fit": [
+      "protocol",
+      "tests",
+      "code",
+      "pins"
+    ],
+    "private": [
+      "full fold membership and component exclusions",
+      "OOF posterior and mapped prediction records before grading",
+      "fold software and coefficient fingerprints",
+      "final estimator arrays and text vocabularies",
+      "baseline and fit rules"
+    ],
+    "public": [
+      "artifact digests",
+      "test and guard results",
+      "all denominators and control metrics",
+      "selected comparator and final model hash"
+    ],
+    "stop": [
+      "changed pin or shape",
+      "failed or skipped test",
+      "component crossing",
+      "unconverged head",
+      "nonfinite",
+      "unexpected option-order effect",
+      "non-tie q=p",
+      "fixed or text-only complete dyad",
+      "changed source before final seal",
+      "reload mismatch"
+    ]
+  },
+  "custodian": {
+    "roles": [
+      "independent annotation and current-only audio custodian",
+      "frozen scorer with no mappings or labels",
+      "independent join after prediction and control digest commit"
+    ],
+    "population": {
+      "rows": 858,
+      "singletons": 120,
+      "dyads": 342,
+      "triples": 18,
+      "prior_blocked_dyads": 18,
+      "prior_clean_dyads": 324
+    },
+    "inputs": "one opaque challenge per current, equal H,C and candidate multiset for all readings. Random opaque keys independent of source order. No response audio. Separate diagnostics store for group rotations.",
+    "quarantine": "Verify census, exact release and PCM linkage, prior usage, cross-split content, all train PCM including quarantined rows. Block entire affected components, preserve every raw denominator and report each reason. No test-informed refit.",
+    "decision": "retain release.json decision unchanged. At least 307 effective unaffected dyads before and after audit. Both 8pp and 36 net complete dyads on all 342. Both exact tests, component bootstrap and every original gate. All simple controls including reported extras are vetoes. No voice-generalization, generation or factual claim."
+  }
+}
