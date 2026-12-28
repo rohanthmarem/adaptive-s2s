@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "id": "first_audio_v3",
+  "status": "design_only",
+  "base": "202569632375d64072043d62f3d1ce27147ddbae",
+  "scope": {
+    "input": "synthetic_only",
+    "outputs": ["timings", "hashes", "counters"],
+    "live": false,
+    "devices": false,
+    "held": false,
+    "cache": false,
+    "promotion": false,
+    "reservation": null
+  },
+  "prior": {
+    "source": "experiments/synthesis/fourier_groups/pilot.json#/per_case_first",
+    "arm": "A",
+    "warm_repeats_per_sentence": 6,
+    "publication_means_ms": [85.4082, 126.8412, 218.2185, 329.5323, 285.5234, 310.9737],
+    "measured_word_or_device_latency": false,
+    "eligible_traffic_fraction": null
+  },
+  "arms": {
+    "A": "installed_fourier_whole_phrase",
+    "B": "installed_fourier_publish_completed_call",
+    "shared": ["original_phrase", "SENTENCE_GAP", "tokens", "voice", "engine_speed", "model.create", "lang", "run_options", "order"],
+    "candidate": {
+      "route": ["confirmed_direct", "confirmed_endpoint_audio"],
+      "calls": 2,
+      "first_words_min": 4,
+      "first_requires": ["eligible_opening", "finite", "peak_ge_0.001"],
+      "sentence_fullmatch": "[A-Za-z]+(?: [A-Za-z]+)*[.!?]",
+      "exclude": ["AMBIGUOUS_END", "preview", "streaming_lm", "focus", "contour", "fallback_backend"],
+      "second_ascii_chars_max": 90,
+      "head_text": "original_phrase",
+      "trim_passes_max": 1,
+      "first_post_trim_samples_min": 36000,
+      "pause_samples": "round(rate*cfg.base_pause_ms*voice.pause_scale/1000)",
+      "packet_order": ["first", "pause_without_word_credit", "second", "done"],
+      "owner_key": ["reply", "revision", "phrase", "sequence"],
+      "current_checks": ["render", "publish", "owner_release", "enqueue", "pull"],
+      "barriers": ["phrase_confirmed", "endpoint_released", "floor_owned", "mic_priority"],
+      "fallback": "A",
+      "midplay_failure": "stop_and_record_partial_no_replay"
+    }
+  },
+  "fixture_fields": ["class", "voice", "style_speed", "text", "target"],
+  "fixtures": [
+    ["two", "af_heart", 1.15, "Slide the brass latch to the left before lifting the lid. Turn the dial.", "Slide"],
+    ["two", "bm_george", 1.06, "Pack the dry boots in the large canvas bag. Leave the wet ones beside the door.", "Pack"],
+    ["two", "bf_emma", 0.94, "Keep the glass beads away from the edge of the table. Sort them by size before choosing a thread.", "Keep"],
+    ["two", "am_michael", 0.85, "Fold the paper along the dotted line at the bottom. Press the corners together and smooth the crease with your thumb.", "Fold"],
+    ["single", "af_heart", 1.0, "Carry the blue basket to the other side of the courtyard.", "Carry"],
+    ["ack", "bm_george", 1.0, "Got it. Choose the wider path beside the lake.", "Choose"],
+    ["short", "bf_emma", 1.15, "Wait. Open the gate after the bell.", "Wait"],
+    ["ambiguous", "am_michael", 1.0, "Ask Dr. Morgan about the new chart.", "Ask"]
+  ],
+  "design": {
+    "orders_per_fixture": ["AB", "BA", "BA", "AB"],
+    "trim_by_pair": [false, false, true, true],
+    "warm_pairs": 32,
+    "normal_model_calls_max": 120,
+    "rate": 24000,
+    "callback_samples": 768,
+    "virtual_phase_samples": [0, 192, 384, 576],
+    "owner_modes": ["poll32", "wake32"],
+    "release_ms_from_submit": {
+      "before_first": "0",
+      "between": "(max(A.first_call_ms,B.first_call_ms)+min(A.both_calls_ms,B.both_calls_ms))/2",
+      "after_second": "max(A.both_calls_ms,B.both_calls_ms)+32"
+    },
+    "between_if_no_overlap": "report_missing",
+    "phase_unit": "within_pair",
+    "inference_unit": "fixture",
+    "keep_fallbacks_and_failures": true
+  },
+  "readout": {
+    "anchor": "endpoint_release",
+    "single_call_clock": "both_calls_ms=first_call_ms",
+    "target_samples": ["first_content_phone", "first_content_word_end"],
+    "clock": "virtual_callback_plus_sample_offset",
+    "shift_formula_ms": "first_pcm_callback_A_ms-first_pcm_callback_B_ms+1000*(in_buffer_A-in_buffer_B)/rate",
+    "paired_timing": "independent_A_B_renders",
+    "schedule_check": "replay_both_policies_on_each_identical_trace",
+    "difference": "A_minus_B",
+    "offset_cancellation_requires": ["same_pcm", "same_target", "no_stall", "same_rate", "same_gain"],
+    "absolute_word_clock": "unmeasured",
+    "hardware_clock": "unmeasured",
+    "per_fixture": ["eligible", "first_ms", "suffix_ms", "target_shift_ms", "min_runway_ms", "full_wall_ms", "full_cpu_ms", "peak_tree_mib"],
+    "separate": ["two", "controls", "late_release", "interruptions"],
+    "coverage_model": "eligible_fraction*mean_conditional_target_shift_ms"
+  },
+  "faults": {
+    "scheduling": ["preview_only", "preview_changed", "endpoint_withheld", "cancel_before_first", "cancel_in_second", "revise_after_queue", "mic_at_release", "shutdown", "same_text_new_revision"],
+    "media": ["silent_first", "empty_second", "nonfinite", "wrong_rate", "suffix_exception", "late_suffix", "duplicate", "out_of_order"],
+    "cuts": ["first_phone", "last_first_word", "pause", "second_phone", "duck", "recovery"],
+    "cut_offsets": "synthetic_word_span_markers",
+    "injected_failure_scope": "virtual_only",
+    "irreversible": "already_submitted_samples"
+  },
+  "checks": {
+    "exact": ["inputs", "model_call_count", "raw_pcm", "trimmed_pcm", "pause", "delivered_pcm", "final_history", "recovery"],
+    "zero": ["premature_pull", "stale_after_cut", "unplayed_word_credit_at_markers", "double_trim", "normal_run_stall", "undetected_fault", "suffix_replay", "identical_trace_control_shift"],
+    "report_separately": ["injected_stall", "partial_on_suffix_failure", "already_submitted_after_cut"],
+    "mean_full_cpu_ratio_max": 1.0,
+    "normal_two_mean_target_shift_ms_min": 64,
+    "normal_release": "before_first"
+  },
+  "future_budget": {
+    "guard_ref": "experiments/synthesis/fourier_groups/design.json#/guard",
+    "worker_count": 1,
+    "ort_intra_max": 4,
+    "blas_threads": 1,
+    "tree_mib_max": 900,
+    "estimated_window_s": 120,
+    "retries": 0
+  },
+  "sources": [
+    "https://github.com/hexgrad/kokoro/blob/main/kokoro/modules.py#L84-L89",
+    "https://github.com/hexgrad/kokoro/blob/main/kokoro/model.py#L95-L111",
+    "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py#L17-L24",
+    "https://arxiv.org/abs/1911.02750",
+    "https://arxiv.org/abs/2602.00269",
+    "https://www.portaudio.com/docs/v19-doxydocs/structPaStreamCallbackTimeInfo.html"
+  ]
+}
