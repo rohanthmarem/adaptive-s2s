@@ -1,0 +1,153 @@
+{
+  "study": "synthesis_first_audio_v10",
+  "date_utc": "2026-12-28",
+  "classification": "development_only_passive_timing_feasibility",
+  "prior": "experiments/decode/live_asr/gamma/cadence_paired_exploratory/paired.json",
+  "prior_sha256": "f838384930a3e4420a028bc75c8035c8f4ed4c490a0b0f07700e14d1c307a318",
+  "audio": {
+    "source": "AMI Meeting Corpus, AMI Consortium",
+    "license": "CC BY 4.0",
+    "url": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+    "subset": "EN_IN_nonscenario_train_prepared_clips_mono_16k",
+    "windows": 36,
+    "recordings": 18,
+    "speakers": 29,
+    "samples": 2498048,
+    "words": 300,
+    "panel_sha256": "29ab6b5483a4f6024c3c80f01e14c966507a05576e9aa9686f3ce462abd95560",
+    "overlap": {
+      "gamma_ssl_windows": 36,
+      "gamma_timing_fit_speakers": 5,
+      "previously_observed_windows": 36
+    },
+    "timing": "approximate_annotation_end"
+  },
+  "order": [
+    [
+      0,
+      "stock"
+    ],
+    [
+      0,
+      "tap"
+    ],
+    [
+      1,
+      "tap"
+    ],
+    [
+      1,
+      "stock"
+    ]
+  ],
+  "controls": {
+    "real_time": true,
+    "recognizer": "unchanged_stock_English_Moonshine_quantized_26_11_02_gamma232_clock_Whisper_base_en_fallback",
+    "native_partial_update_interval_s": 1,
+    "extra_ASR_updates": 0,
+    "vad_samples": 512,
+    "hold_frames": 19,
+    "speculate": false,
+    "live_device": false,
+    "ground_truth_for_dispatch": false,
+    "reply_or_TTS": false
+  },
+  "clocks": {
+    "units": "ms",
+    "timing": "monotonic_ns_physical_cross_thread_relative_to_first_voiced_VAD_return",
+    "availability": "after_existing_partial_update_and_audio_push_return_under_shared_lock",
+    "dispatch": "after_second_adjacent_quiet_VAD_frame_and_candidate_read_under_lock",
+    "terminal": "after_original_SharedASR_recognition_returns_before_bookkeeping",
+    "abandoned_terminal": "after_original_capture_cancellation_and_drain",
+    "alignment": "final_return_relative_to_annotated_last_word_as_in_paired_stock_clock_includes_tap_return_overhead",
+    "gate": "first_run_of_two_adjacent_quiet_frames_after_at_least_four_voiced_frames_per_open_turn",
+    "snapshot": "latest_natural_partial_published_at_gate_nonempty_after_whitespace_collapse_only",
+    "no_late_selection": true,
+    "max_candidates_per_capture": 1,
+    "invalidations": [
+      "any_changed_normalized_text_even_if_reverted",
+      "voiced_resume",
+      "terminal_text_difference",
+      "abandonment"
+    ],
+    "no_retry": true
+  },
+  "analysis": {
+    "primary": "mean_over_all_36_of_final_return_minus_dispatch_ms_for_eligible_exact_turns",
+    "zero": [
+      "split",
+      "no_endpoint",
+      "abandoned",
+      "unfinished",
+      "no_gate",
+      "no_partial",
+      "any_invalidation"
+    ],
+    "word_timing_sensitivity": "exact_normalized_text_and_every_word_surface_start_end_joined_segment_when_present_at_both_ends_report_observed_n_and_missing_as_zero",
+    "style_policy_prompt_state": "unavailable_no_claim",
+    "overshoot_sensitivity": "subtract_positive_paired_endpoint_delay_floor_at_zero",
+    "rejection": "sum_dispatch_until_invalidation_or_return_including_split_and_abandoned_turns",
+    "work": "all_worker_CPU_and_wall_including_startup_and_rejected_paths_no_actual_reply_compute",
+    "limitations": [
+      "no_measured_reply_gain",
+      "no_actual_playback",
+      "no_held_claim",
+      "no_new_lexical_or_human_assessment"
+    ]
+  },
+  "gates": {
+    "threshold_ms_inclusive": 200,
+    "denominator": 36,
+    "fail_on": [
+      "different_PCM_or_sample_order",
+      "any_changed_VAD_history_endpoint_spans_text_words_word_times_counts_positions_status_or_partial_sequence",
+      "changed_prior_geometry_46_endpoints_10_split_2_missing_2_unfinished_2_abandoned",
+      "any_fallback_timeout_native_error_drain_reorder_incomplete_or_noncausal_ledger",
+      "source_drift",
+      "resource_stop"
+    ],
+    "pass": "consider_separately_authorized_active_pilot_only",
+    "fail": "stop",
+    "promotion": false
+  },
+  "privacy": {
+    "window_key": "ephemeral_run_HMAC_SHA256",
+    "stable_public_rows": false,
+    "private_journal": "timings_counts_and_keyed_parity_only",
+    "persist_key": false,
+    "persist_transcripts": false,
+    "persist_audio": false
+  },
+  "guards": {
+    "max_seconds": {
+      "synthetic": 195,
+      "measure": 540
+    },
+    "cap_mib": {
+      "synthetic": 200,
+      "measure": 1920
+    },
+    "worker_attempts": 1,
+    "simultaneous_workers": 1,
+    "priority": 19,
+    "torch_threads": 1,
+    "blas_threads": 1,
+    "native_threads": "stock_log_actual",
+    "launch_gib": 9,
+    "live_gib": 8,
+    "pressure": 1,
+    "max_thermal": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "preflight_s": {
+      "synthetic": 1,
+      "measure": 6
+    },
+    "exclusive_parent_grant": true,
+    "offline": true,
+    "downloads": 0,
+    "restart": false,
+    "guard_failure": "retain_partial_unscored",
+    "account_status_before_native": true
+  }
+}
