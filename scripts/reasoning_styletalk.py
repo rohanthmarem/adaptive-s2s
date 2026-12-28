@@ -25,7 +25,7 @@ SOUND = re.compile(r"\.(?:wav|mp3|flac|ogg|m4a)$", re.I)
 
 def read_pinned(path: Path, limit: int, expected: str) -> bytes:
     require(path.resolve(strict=True) == path, "source_symlink")
-    with path.open("rb", opener=safe_open) as source:
+    with open(path, "rb", opener=safe_open) as source:
         info = os.fstat(source.fileno())
         require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit, "source_size")
         data = source.read(info.st_size)
