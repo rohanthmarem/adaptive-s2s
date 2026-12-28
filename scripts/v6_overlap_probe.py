@@ -97,7 +97,7 @@ def choose(pool, count):
     return sorted([by_pair[s, k] for s in speakers[:count] for k in KINDS], key=rank)
 
 
-def development(count):
+def select_sequences(count):
     from scripts import decode_live_asr_panel as panel
 
     candidates = {}
@@ -108,14 +108,21 @@ def development(count):
                 start, _, speaker, _ = seq[0]
                 if kind and start >= PAST and start + VOICED <= meeting["samples"]:
                     key = (meeting["meeting"], speaker, kind, start)
-                    candidates[key] = " ".join(t[3] for t in seq)
+                    candidates[key] = seq
     selected = choose(candidates, count)
+    return [(key, candidates[key]) for key in selected], panel.signature(selected)
+
+
+def development(count):
+    from scripts import decode_live_asr_panel as panel
+
+    selected, identity = select_sequences(count)
     items = []
-    for meeting, speaker, kind, start in selected:
+    for (meeting, speaker, kind, start), seq in selected:
         data = panel.pcm({"meeting": meeting, "start": start - PAST, "stop": start + VOICED})
         probe = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768
-        items.append((probe, candidates[(meeting, speaker, kind, start)], kind))
-    return items, panel.signature(selected)
+        items.append((probe, " ".join(t[3] for t in seq), kind))
+    return items, identity
 
 
 def run(args):
