@@ -8,8 +8,10 @@ from pathlib import Path
 import torch
 
 if __package__:
+    from scripts import v6_decoder_device as hardware
     from scripts import v6_reply_gpu as gpu
 else:
+    import v6_decoder_device as hardware
     import v6_reply_gpu as gpu
 
 
@@ -69,7 +71,7 @@ def check_snapshot(folder, spec, tokens):
     return expected
 
 
-def quantized_model(spec, tokens):
+def quantized_model(spec, tokens, compute):
     from bitsandbytes.nn import Linear4bit
     from huggingface_hub import snapshot_download
     from transformers import BitsAndBytesConfig, Qwen3_5ForCausalLM
@@ -83,9 +85,10 @@ def quantized_model(spec, tokens):
         )
     )
     evidence = check_snapshot(folder, spec, tokens)
+    dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16}[compute]
     quant = BitsAndBytesConfig(
         load_in_4bit=True,
-        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_compute_dtype=dtype,
         bnb_4bit_quant_type="nf4",
         bnb_4bit_use_double_quant=True,
     )
@@ -93,7 +96,7 @@ def quantized_model(spec, tokens):
         folder,
         local_files_only=True,
         attn_implementation=spec["attention"],
-        dtype=torch.bfloat16,
+        dtype=dtype,
         quantization_config=quant,
         device_map={"": 0},
         output_loading_info=True,
@@ -105,7 +108,8 @@ def quantized_model(spec, tokens):
     matrix = model.get_input_embeddings().weight
     if (
         matrix.shape != (spec["vocabulary"], spec["embedding_dimension"])
-        or matrix.dtype != torch.bfloat16
+        or matrix.dtype != dtype
+        or any(layer.compute_dtype != dtype for layer in modules)
         or len(modules) < spec["blocks"]
         or any(p.device.type != "cuda" for p in model.parameters())
         or any(
@@ -149,6 +153,7 @@ def run(job, study, root, out, source):
     settings = configure(base, plan)
     spec = plan["backbone"]
     device = torch.cuda.get_device_name()
+    compute = hardware.check(signature["hardware"], device, torch.cuda.is_bf16_supported())
     versions = {
         "transformers": transformers.__version__,
         "accelerate": accelerate.__version__,
@@ -156,8 +161,6 @@ def run(job, study, root, out, source):
     }
     if (
         study != plan["study"]
-        or spec["device"] not in device
-        or not torch.cuda.is_bf16_supported()
         or versions != spec["libraries"]
         or hashes["plan.json"] != manifest["design"]
         or hashes["scale.json"] != tokens["design"]
@@ -175,12 +178,13 @@ def run(job, study, root, out, source):
         "versions": versions,
         "torch": str(torch.__version__),
         "device": device,
+        "hardware": signature["hardware"],
     }
     print(info, flush=True)
     out.mkdir(exist_ok=True)
     if any(out.iterdir()):
         raise FileExistsError("Run requires a new output folder")
-    model, info["model"] = quantized_model(spec, tokens)
+    model, info["model"] = quantized_model(spec, tokens, compute)
     info["load_seconds"] = time.perf_counter() - started
     print("loaded", info["model"]["bytes"], round(info["load_seconds"], 1), flush=True)
     info.update(gpu.experiment(model, settings, manifest, root, out, study))

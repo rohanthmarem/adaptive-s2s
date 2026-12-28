@@ -5,6 +5,7 @@ import uuid
 from pathlib import Path
 
 from scripts import run_v6_decoder_scale as earlier
+from scripts import v6_decoder_device as hardware
 from scripts import v6_decoder_scale as scale
 from scripts import v6_frozen_job as remote
 from scripts import v6_prosem as ps
@@ -45,8 +46,18 @@ def files(stamp):
     }
 
 
-def source(study, payload):
-    signature = earlier.source(payload)
+def accelerator_for(study, preview=False):
+    if study == "small":
+        return STUDIES["small"]["device"]
+    if study != "large":
+        raise ValueError("Unregistered adapter size")
+    if preview and not scale.receipt("predictions").exists():
+        return STUDIES["large"]["device"]
+    return hardware.matched(scale.read("predictions"))
+
+
+def source(study, payload, accelerator):
+    signature = earlier.source(payload, accelerator)
     checks = {
         name: ps.committed(Path("scripts") / name)
         for name in ("run_v6_decoder_scale.py", "v6_decoder_scale.py", "v6_reply_lora_report.py")
@@ -59,17 +70,18 @@ def source(study, payload):
     }
 
 
-def runtime(command, study):
+def runtime(command, study, accelerator=None):
+    target = STUDIES[study]
+    accelerator = target["device"] if accelerator is None else accelerator
     if (
         command[command.index("--account") + 1] != "auto"
         or command[command.index("--gpu") + 1] != "T4"
         or command[command.index("--study") + 1] != study
     ):
         raise ValueError("Unexpected Colab request")
-    args = earlier.runtime(command) if study == "large" else list(command)
-    target = STUDIES[study]
+    args = earlier.runtime(command, accelerator) if study == "large" else list(command)
     if (
-        args[args.index("--gpu") + 1] != target["device"]
+        args[args.index("--gpu") + 1] != accelerator
         or int(args[args.index("--timeout") + 1]) != target["timeout"]
     ):
         raise ValueError("Incompatible resource request")
@@ -79,7 +91,8 @@ def runtime(command, study):
 def outputs(study, job, stamp):
     root = result(study, job)
     marker = root / "source.json"
-    if json.loads(marker.read_bytes()) != source(study, files(stamp)):
+    accelerator = accelerator_for(study)
+    if json.loads(marker.read_bytes()) != source(study, files(stamp), accelerator):
         raise ValueError("Adapter inputs changed")
     verify_download(root, job)
     record = json.loads((root / "complete.json").read_bytes())
@@ -95,7 +108,7 @@ def outputs(study, job, stamp):
         or record["plan"] != ps.committed(DESIGN)
         or record["versions"] != libs
         or record["inputs"] != ps.committed(scale.corpus.receipt("inputs"))
-        or runtime["device"] not in record["device"]
+        or hardware.matched(record) != accelerator
         or not 0 < record["load_seconds"] < record["seconds"] <= runtime["timeout"]
     ):
         raise ValueError("Adapter provenance or runtime mismatch")
@@ -120,7 +133,8 @@ def launch(study, preview):
         raise FileExistsError("Adapter comparison is locked")
     stamp = scale.base()
     payload = files(stamp)
-    signature = source(study, payload)
+    accelerator = accelerator_for(study, preview)
+    signature = source(study, payload, accelerator)
     job = uuid.uuid4().hex
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
@@ -138,6 +152,7 @@ def launch(study, preview):
                 STUDIES[study]["timeout"],
             ),
             study,
+            accelerator,
         )
         print(
             "replylora",

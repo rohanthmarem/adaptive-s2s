@@ -254,9 +254,10 @@ def run(job, study, root, out, source):
     settings = configure(base, scale, plan, study)
     runtime = plan["studies"][study]
     device = torch.cuda.get_device_name()
+    compute = decoder.hardware.check(signature["hardware"], device, torch.cuda.is_bf16_supported())
     versions = {"transformers": transformers.__version__}
     if (
-        runtime["device"] not in device
+        (study == "small" and runtime["device"] not in device)
         or transformers.__version__ != base["frozen"]["transformers"]
         or hashes["plan.json"] != manifest["design"]
         or hashes["scale.json"] != tokens["design"]
@@ -276,6 +277,7 @@ def run(job, study, root, out, source):
         "versions": versions,
         "torch": str(torch.__version__),
         "device": device,
+        "hardware": signature["hardware"],
     }
     print(info, flush=True)
     if study == "large":
@@ -284,13 +286,9 @@ def run(job, study, root, out, source):
 
         versions.update(accelerate=accelerate.__version__, bitsandbytes=bitsandbytes.__version__)
         cfg = scale["backbone"]
-        if (
-            not torch.cuda.is_bf16_supported()
-            or versions != cfg["libraries"]
-            or tokens["tokenizer"] != cfg["tokenizer_sha256"]
-        ):
+        if versions != cfg["libraries"] or tokens["tokenizer"] != cfg["tokenizer_sha256"]:
             raise ValueError("Incompatible QLoRA environment")
-        model, info["model"] = decoder.quantized_model(cfg, tokens)
+        model, info["model"] = decoder.quantized_model(cfg, tokens, compute)
     else:
         model = gpu.qa.load_model(base["frozen"], manifest)
         info["model"] = {"parameters": sum(p.numel() for p in model.parameters())}

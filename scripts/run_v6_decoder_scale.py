@@ -5,6 +5,7 @@ import uuid
 from pathlib import Path
 
 from scripts import run_v6_reply as previous
+from scripts import v6_decoder_device as hardware
 from scripts import v6_decoder_scale as scale
 from scripts import v6_frozen_job as remote
 from scripts import v6_prosem as ps
@@ -43,6 +44,7 @@ def files(stamp):
     modules = {name: path for name, path in sources.items() if path.suffix == ".py"}
     modules["v6_reply_gpu.py"] = Path("scripts/v6_reply_gpu.py")
     modules[TRAINER.name] = TRAINER
+    modules["v6_decoder_device.py"] = Path("scripts/v6_decoder_device.py")
     return (
         data
         | modules
@@ -55,8 +57,14 @@ def files(stamp):
     )
 
 
-def source(payload):
+def source(payload, accelerator="L4"):
+    path = ps.RESULTS / "decoder_device_plan.json"
+    policy = ps.committed(path)
+    if ps.checked(path, policy)["profiles"] != hardware.PROFILES:
+        raise ValueError("Unregistered accelerator policy")
     return {
+        "hardware": hardware.profile(accelerator),
+        "policy": policy,
         "trainer": ps.committed(TRAINER),
         "study": STUDY,
         "runner": ps.committed(Path("scripts/run_v6_decoder_scale.py")),
@@ -80,7 +88,7 @@ def source(payload):
     }
 
 
-def runtime(command):
+def runtime(command, accelerator="L4"):
     args = list(command)
     pos = args.index("--gpu") + 1
     packages = args.index("--pip") + 1
@@ -90,7 +98,7 @@ def runtime(command):
         or args[packages] != "transformers==" + scale.MODEL["libraries"]["transformers"]
     ):
         raise ValueError("Changed launcher assumptions")
-    args[pos] = scale.MODEL["device"]
+    args[pos] = hardware.profile(accelerator)["requested"]
     args[packages] = " ".join(
         name + "==" + version for name, version in scale.MODEL["libraries"].items()
     )
@@ -100,7 +108,9 @@ def runtime(command):
 def outputs(job, stamp):
     root = result(job)
     marker = root / "source.json"
-    if json.loads(marker.read_bytes()) != source(files(stamp)):
+    manifest = json.loads(marker.read_bytes())
+    requested = manifest["hardware"]["requested"]
+    if manifest != source(files(stamp), requested):
         raise ValueError("Decoder inputs changed")
     verify_download(root, job)
     record = json.loads((root / "complete.json").read_bytes())
@@ -115,7 +125,8 @@ def outputs(job, stamp):
         or record["plan"] != ps.committed(scale.DESIGN)
         or record["versions"] != target["libraries"]
         or record["inputs"] != ps.committed(scale.corpus.receipt("inputs"))
-        or target["device"] not in record["device"]
+        or record["hardware"] != manifest["hardware"]
+        or hardware.matched(record) != requested
         or model["hashes"] != expected
         or model["four_bit_layers"] < target["blocks"]
         or model["bytes"] <= 0
@@ -125,12 +136,12 @@ def outputs(job, stamp):
     return record
 
 
-def launch(preview):
+def launch(preview, accelerator):
     if scale.receipt("predictions").exists() and not preview:
         raise FileExistsError("Decoder comparison is already locked")
     stamp = scale.base()
     payload = files(stamp)
-    signature = source(payload)
+    signature = source(payload, accelerator)
     job = uuid.uuid4().hex
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
@@ -146,7 +157,8 @@ def launch(preview):
                 signature,
                 scale.MODEL["libraries"]["transformers"],
                 scale.PLAN["deadline_seconds"],
-            )
+            ),
+            accelerator,
         )
         print(
             "decoder",
@@ -172,4 +184,8 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--preview", action="store_true")
     group.add_argument("--launch", action="store_true")
-    launch(parser.parse_args().preview)
+    parser.add_argument(
+        "--accelerator", choices=list(hardware.PROFILES), default=scale.MODEL["device"]
+    )
+    args = parser.parse_args()
+    launch(args.preview, args.accelerator)
