@@ -1,0 +1,123 @@
+{
+  "study": "P20",
+  "scope": "development_only_free_english_native_current_turn_audio_and_reference_transcript",
+  "pins": {
+    "experiments/encoder_v6/qwen_lock.json": "b63f734e58da009e4f19cb13985b2a5e567e0f6d",
+    "experiments/encoder_v6/reply_inputs.json": "e96cbd9b372e4c9fd8c3ed89cce7bd02486f5307",
+    "experiments/encoder_v6/reply_lora_plan.json": "4959b90bdd5fddc334cd98f81812a13a6cf57a58",
+    "experiments/encoder_v6/reply_lora_small_predictions.json": "3faaa23b20f5a5816c65f1c47303dc002a9ec947",
+    "experiments/encoder_v6/reply_plan.json": "56f0229dbf3068846020b5f236f1b01858d1de0f",
+    "experiments/policy/reply/protocol.json": "887bb5af5be4168d87765bc1a76c4139f4b3331c",
+    "experiments/policy/reply_small/protocol.json": "80aaa1ac30b9c19882e63bf550eaec72b627b254",
+    "scripts/v6_reply_corpus.py": "a86ee0465d5f7b0af064ce5d49186393cac18f3f",
+    "scripts/v6_prosem.py": "0f3bbd8a4b9e93ed6f019a5657ddc218abdab4ab",
+    "scripts/v6_cache.py": "4057d626e21679cb7d65eb5286e85a2a199d57ed",
+    "scripts/v6_reply_data.py": "606d18fa33cea3082aa2fd91a860691df38f90e8",
+    "scripts/v6_reply_gpu.py": "90313d748477e2a88d6ac651f3f7578b76d6aaa9",
+    "scripts/v6_reply_lora_gpu.py": "02d16ec32c6cc7c9c099571a2d7f5d8bf2ba5bb7",
+    "src/inkling_duplex/acoustic_generation.py": "dd789a3d051b897ebe907bde8554cefd46ef1517",
+    "scripts/policy_reply_mask.py": "e515cfa1092318d053eb9387f118c423a5d82ae1",
+    "scripts/policy_reply_score.py": "06b6e49983397325a0f071b4fbe108aefed2164b"
+  },
+  "private_root": "out/policy/grounded",
+  "splits": {
+    "train": {
+      "size": 750075,
+      "sha256": "a8d8a3cbd79994b882d9e74c958954fb8800be7fcf3b949dc6e0b47978183bac",
+      "exposures": 810,
+      "pairs": 405,
+      "clips": 647,
+      "scripts": 7,
+      "speakers": 59,
+      "replies": 34
+    },
+    "val": {
+      "size": 55005,
+      "sha256": "6694118995c23f4169881e50ae7c8a8b5a94ddcced67eb4ddbba9b28a9008931",
+      "exposures": 60,
+      "pairs": 30,
+      "clips": 50,
+      "scripts": 2,
+      "speakers": 13,
+      "replies": 9,
+      "expressive_pairs": 11
+    }
+  },
+  "selection": {
+    "only": ["source/train.jsonl", "source/val.jsonl"],
+    "match": "exact_split_sha256_and_original_reply_inputs_order_with_script_delivery_and_pair_identity",
+    "baseline": "verified_small_paired_pt_receipt_epoch_2_replay_error_zero",
+    "author_input": ["id", "system_prompt", "history", "script_text", "deliveries"],
+    "context_id": "sha256_of_compact_ensure_ascii_false_sorted_utf8_json_list_system_prompt_history_script_text",
+    "author_order": "ascending_context_id_delivery_order_from_reply_plan",
+    "audit_input": ["id", "history", "script_text", "reply"],
+    "audit_order": "one_per_train_context_and_reply_secret_nonce_opaque_permutation_without_delivery_or_frequency",
+    "forbidden": ["test_material", "mixed_source", "waveforms", "training_material_for_dev_grader", "original_replies_for_author_or_signoff", "dev_for_author_auditor_or_signoff"]
+  },
+  "audit": {
+    "original": "independent_before_reveal_no_filtering_or_repair_from_audit_outcomes",
+    "schema": ["id", "move", "fact", "natural", "issues"],
+    "move_fact": "P18_content_rubric_including_unsupported_question_presuppositions",
+    "issues": "exact_nonempty_reply_substrings_for_each_unsupported_or_uncertain_claim_empty_iff_fact_zero",
+    "evidence": "visible_words_only_check_speaker_polarity_modality_questions_and_offers_are_not_evidence_of_events",
+    "denominators": ["context_reply_cells", "unique_clips", "positive_pair_exposures_including_repeated_neutrals"],
+    "interpretation": "zero_observed_bad_targets_does_not_exclude_generation_drift"
+  },
+  "author": {
+    "schema": ["id", "core", "tails"],
+    "core": "one_complete_context_specific_grounded_useful_move_or_focused_open_question_common_to_all_deliveries",
+    "tails": "one_distinct_complete_natural_continuation_per_represented_delivery_without_new_claims_premises_diagnoses_or_filler",
+    "join": "one_ASCII_space_between_unmodified_sentences_both_orders",
+    "length": "one_shared_total_token_count_per_context_across_deliveries_and_both_orders_including_im_end_at_most_40",
+    "prefix": "complete_core_token_ids_are_the_exact_shared_prefix_in_core_first",
+    "encode": "pinned_tokenizer_json_no_special_tokens_no_truncation_no_implicit_padding_then_im_end",
+    "proof": "reproduce_every_train_target_and_pair_index_against_frozen_train_language_before_release",
+    "approval": "independent_per_context_delivery_both_orders_natural_grounded_and_plausible_clean_core_and_tail_no_extra_claims",
+    "failure": "preserve_failed_signoff_stop_before_fit_no_relaxation_unless_explicitly_reregistered",
+    "targets": ["core_first", "core_last"],
+    "format": "npz_int32_right_pad_248044_same_shape_in_original_train_clip_order"
+  },
+  "training": {
+    "recipe": "P18_small_identical_start_and_optimizer_batch_order_loss_auxiliary_likelihood_and_audio_input",
+    "epoch": 2,
+    "selection": "fixed_all_arms_no_dev_scoring_tuning_or_early_stopping",
+    "original": "reuse_paired_epoch_2_historically_chosen_on_same_dev_objective",
+    "fits": {
+      "core_first": ["core_first", "paired"],
+      "core_last": ["core_last", "paired"],
+      "shuffled": ["core_first", "shuffled"],
+      "timing": ["core_first", "timing"]
+    },
+    "main_steps": 272,
+    "main_sequences": 12960,
+    "wiring": "separate_P18_16_pair_16_step_smoke_reset_before_fit",
+    "forbidden_payload": ["original_targets", "dev_targets", "reply_inventory", "test_split", "delivery_labels", "action_labels", "authored_text_in_prompt"]
+  },
+  "evaluation": {
+    "arms": ["original", "original_text", "core_first", "core_first_text", "core_last", "core_last_text", "shuffled", "timing", "constant"],
+    "text": "same_tuned_model_remove_audio_markers_and_slots",
+    "constant": "core_first_paired_constant_projected_content_retain_slot_count",
+    "decoding": "P18_greedy_40_tokens_two_stop_ids_no_ranking_steering_or_filter",
+    "logical": 450,
+    "grading": "fresh_masked_unique_exact_history_script_reply_two_pass_content_plus_natural_then_five_hypothetical_fits",
+    "repeats": "up_to_50_hidden_per_pass_half_cycle_offset_first_authoritative",
+    "failures": "all_denominators_retained_unknowns_limits_empty_failed_or_unreadable_no_usable_or_signed_credit_visible_harms_counted",
+    "primary": "any_C_F_B_core_first_minus_original_on_all_50_lower_better",
+    "mechanism": "same_contrast_core_first_minus_core_last_same_words_opposite_order",
+    "check": "each_arm_audio_minus_own_text_risk_do_not_credit_text_deterioration",
+    "sound": "P18_signed_support_minus_reversal_on_all_30_neutral_expressive_pairs_and_separately_11_expressive_pairs",
+    "progress": "P18_usable_and_natural_complete_U0_Q0_with_own_T_or_P",
+    "questions": ["focused_Q0", "flagged_Q", "natural_Q0", "support_unmeasurable_if_no_examples"],
+    "sensitivity": ["by_script", "by_actor", "expressive_neutral", "unknown_as_failure", "zero_training_collision_and_template_signed_with_denominators"],
+    "uncertainty": "paired_transitions_and_pointwise_actor_cluster_percentile_95_with_10000_draws_seed_2684",
+    "evidence": [
+      "fewer_flags_than_original_without_script_regression",
+      "fewer_flags_than_reversed_required_to_support_order",
+      "no_loss_natural_usable_or_focused_Q0_and_no_gain_flagged_Q_vs_original",
+      "positive_signed_above_shuffled_timing_and_constant_and_at_least_original"
+    ],
+    "limitations": ["only_two_dev_scripts", "historical_dev_reuse", "single_seed", "acted_english", "hypothetical_fit_not_listener_preference", "order_also_changes_discourse", "no_claim_if_original_dev_has_zero_errors"],
+    "promotion": false
+  },
+  "locks": ["protocol", "selection_code_and_tests", "selection", "independent_audit_and_author", "approval", "numeric_targets", "training_and_grading_code", "predictions", "masked_content", "masked_affect", "inventory", "reveal", "score"]
+}
