@@ -1,0 +1,223 @@
+{
+  "id": "moonshine-prefix-rollback-ami-development-1",
+  "registered_before": "tests_build_and_inference",
+  "phase": "development_only",
+  "production_promotion": false,
+  "sources": {
+    "pinned_ref": "11fb639",
+    "source_commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "source_tag": "v0.1.6",
+    "upstream_sha256": "a30c1e159ca806e055ff0086ab1da5b6b1c5a11f644d347fc8eb40078bf80f49",
+    "ort_sha256": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4",
+    "inputs": "experiments/decode/live_asr/gamma/efficient/replication/implementation.json",
+    "historical_registry": "experiments/decode/live_asr/gamma/cadence_paired_exploratory/registration.json",
+    "historical_registry_sha256": "69e9f25707a326031570d70f7dddb8df59a48cfa444f2befdde033b1f93ace79",
+    "preparation": "experiments/decode/live_asr/gamma/cadence_paired_exploratory/prepare.json",
+    "preparation_sha256": "cc178603cf9ab14d88d074d05e4ec231258a607f912ac1c14b54fe5416a0754a",
+    "panel": "out/decode/live_asr/gamma/cadence_paired_exploratory/prepare/panel.json",
+    "panel_sha256": "29ab6b5483a4f6024c3c80f01e14c966507a05576e9aa9686f3ce462abd95560",
+    "pcm_order_sha256": "b5663b5001d41de15518786b691d6c04f7044748a345cf9c03fa3a8a25d2aa2a",
+    "scope": "AMI_train_prepared_clips_only_no_other_corpora_no_prior_journals_no_test",
+    "prior_exposure": [
+      "all_36_gamma_SSL",
+      "all_36_previous_cadence_development",
+      "18_secondary_stock_unscored",
+      "5_shared_timing_fit_speakers",
+      "no_annotated_internal_gap_ge_256ms"
+    ],
+    "prior_approaches": [
+      "deferred_partial_decode",
+      "thread_count",
+      "prepacking",
+      "first_blank",
+      "cadence",
+      "shared_gamma_ticks"
+    ],
+    "references": [
+      "https://proceedings.mlr.press/v202/leviathan23a.html",
+      "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html",
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp"
+    ]
+  },
+  "runtime": {
+    "device": "CPU",
+    "native": "isolated_copy_of_verified_existing_offline_Moonshine_sources",
+    "variant": "one_release_dylib_and_pinned_ORT_separate_fresh_worker_per_arm",
+    "session": "native_default_unchanged",
+    "timed_difference": "stock_replay_vs_crop_of_current_verification_self_KV_plus_verifier_prediction_at_first_mismatch",
+    "allowed": "same_decode_full_call_same_encoder_memory_and_cross_KV_generation_no_biaser_no_native_timestamps_only",
+    "exclude": "no_cross_update_self_KV_reuse_no_biased_or_attention_emitting_cache_crop",
+    "fallback": "stock_on_unexpected_layout_state_or_unsupported_mode_and_report",
+    "stale_cache": "invalidate_on_every_encoder_append_or_segment_reset_detect_bad_ownership_or_shapes_and_reject",
+    "unchanged": [
+      "waveform",
+      "streaming_gamma_text",
+      "vad",
+      "fixed608",
+      "natural_endpoints",
+      "refresh_schedule",
+      "Whisper_fallback",
+      "CTC_alignment",
+      "word_placement",
+      "cancellation",
+      "native_encoder_and_decoder_graphs"
+    ]
+  },
+  "guard": {
+    "available_gib": 9.9,
+    "each_launch_gib": 9.9,
+    "live_gib": 8.9,
+    "launch_file_backed_gib": 5.3,
+    "live_file_backed_gib": 4,
+    "swap_free_mib": 800,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stable_s": 10,
+    "nice": 19,
+    "peak_combined_mib": 2016,
+    "poll_s": 0.04,
+    "deadline_margin_s": 3,
+    "jobs": 1,
+    "check": "colab-pool status",
+    "metal": false,
+    "cloud": false,
+    "downloads": false,
+    "exclusive": true,
+    "requires_explicit_slot": true,
+    "failed_worker": "preserve_receipts_stop_no_inference_retry_no_partial_decision"
+  },
+  "tests_build": {
+    "approved_utc": [
+      "2026-12-28T06:43:00+00:00",
+      "2026-12-28T06:50:00+00:00"
+    ],
+    "allowed": [
+      "stdlib_synthetic_checks",
+      "scoped_native_unit_checks",
+      "single_job_isolated_offline_build_and_dependency_verification"
+    ],
+    "inference": false,
+    "tests": [
+      "prefix_length_zero_partial_full_and_malformed",
+      "all_layers_heads_and_both_self_cache_tensors",
+      "cache_mismatch_and_staleness",
+      "all_mismatch_positions",
+      "AA_noise_and_ceiling",
+      "exact_output_and_partial_comparison",
+      "guard_edges_and_slot_binding"
+    ]
+  },
+  "design": {
+    "pilot_approved": false,
+    "paired_approved": false,
+    "standalone_no_live_change": true,
+    "windows": 36,
+    "blocks": [
+      "A",
+      "B"
+    ],
+    "speakers": 29,
+    "meetings": 18,
+    "words": 300,
+    "frames": 4879,
+    "samples": 2498048,
+    "rate": 16000,
+    "frame_samples": 512,
+    "endpoint_s": 0.608,
+    "update_interval_s": 1,
+    "per_arm_seconds": 156.128,
+    "seed": "inherit_prepared_order_no_reselection",
+    "pilot": [
+      [
+        "AB",
+        "wheel_a"
+      ],
+      [
+        "AB",
+        "shadow"
+      ],
+      [
+        "AB",
+        "wheel_b"
+      ]
+    ],
+    "conditional_timing": [
+      [
+        "A",
+        "native"
+      ],
+      [
+        "A",
+        "compact"
+      ],
+      [
+        "B",
+        "compact"
+      ],
+      [
+        "B",
+        "native"
+      ]
+    ],
+    "worker_budget": "37+input_seconds+3*windows",
+    "reserve_s": 20,
+    "warmup": "identical_preregistered_stock_cadence_worker",
+    "primary_ms": "checked_SharedASR_return_minus_scheduled_endpoint_frame_end_includes_queue_VAD_recognition_and_alignment",
+    "quantiles": "p_times_n_minus_one_linear_interpolation",
+    "accounting": "all_36_windows_and_300_words_even_if_no_endpoint_all_natural_endpoints_for_latency_separate_abandoned_captures_and_unconsumed_samples"
+  },
+  "probe": {
+    "wheel_aa": "paired_endpoint_deltas_and_arm_p50_p95_max_cpu_and_wall_no_selection",
+    "shadow": "keep_stock_replay_and_outputs_compare_current_verification_crop_to_actual_replay_before_continuation_no_timing_ranking",
+    "native_events": [
+      "full_or_greedy",
+      "segment_or_audio_memory_change",
+      "draft_len",
+      "all_mismatching_positions_zero_based_excluding_BOS",
+      "accepted_count",
+      "replayed_rows_including_BOS",
+      "verification_and_replay_wall_and_process_CPU",
+      "all_K_and_V_bytes_and_max_absolute_difference",
+      "divergence_argmax_and_logit_equality",
+      "native_partial_and_final_token_identity",
+      "skips_errors_draining_and_cache_identity"
+    ],
+    "timed_arms": "identical_event_capture_in_one_build_no_shadow_copy_or_additional_validation_run_in_either_lane",
+    "share": "replay_wall_and_process_CPU_divided_by_full_decode_and_total_worker_cost_separate_partials_and_final_stop",
+    "ceiling": "paired_per_endpoint_recompute_quantiles_after_subtracting_replay_wall_clamped_to_zero_final_stop_only_and_optimistic_all_capture_replays_no_claim_of_observed_savings",
+    "identity": "all_wheel_AA_and_shadow_exact_per_pass_hypotheses_final_text_word_times_and_VAD_spans_no_new_missing_or_abandoned_turn_no_new_fallback",
+    "advance_if": [
+      "every_input_and_identity_check_successful",
+      "at_least_one_divergence",
+      "all_applicable_prefix_K_and_V_bytes_and_next_predictions_match_stock",
+      "no_stale_or_unsafe_reuse",
+      "optimistic_p95_gain_at_least_15ms_and_10pct_and_exceeds_absolute_wheel_AA_p95_gap"
+    ],
+    "unknowns": "dynamic_quantization_can_change_activations_and_KV_with_sequence_length",
+    "decision": "if_ineligible_do_not_run_timing_keep_all_evidence"
+  },
+  "timing": {
+    "requires": "separate_explicit_clearance_after_eligible_pilot",
+    "quality": "same_all_pass_and_endpoint_checks_as_pilot_plus_exact_native_tokens_no_word_or_time_differences_no_new_fallback_or_cancellation_defect",
+    "benefit": "p95_improves_at_least_15ms_and_10pct_and_exceeds_absolute_AA_p95_gap_p50_and_both_work_and_worker_CPU_do_not_increase",
+    "report": [
+      "callback_overruns",
+      "endpoint_p50_p95_max",
+      "startup",
+      "threads",
+      "wall",
+      "CPU",
+      "peak_memory",
+      "short_words",
+      "fillers",
+      "trailing_errors",
+      "VAD_resumption",
+      "length_blocks",
+      "spikes",
+      "cancellations",
+      "failures"
+    ],
+    "inference": "no_held_or_interruption_safety_claim"
+  }
+}
