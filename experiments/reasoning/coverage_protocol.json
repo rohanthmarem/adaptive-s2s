@@ -1,0 +1,200 @@
+{
+  "study": "selective_spoken_evidence_v1",
+  "stage": "coverage",
+  "n": 18,
+  "design_commit": "3502650c3d522a8b396fd5e5def0b2109b7c1471",
+  "sources": [
+    "scripts/reasoning_coverage.py",
+    "scripts/reasoning_coverage_ranges.py",
+    "scripts/reasoning_coverage_search.py",
+    "scripts/reasoning_coverage_guard.py",
+    "tests/test_reasoning_coverage.py",
+    "scripts/reasoning_direct_groups.py",
+    "scripts/reasoning_direct_store.py",
+    "scripts/guard_spoken_reasoning.py",
+    "scripts/spoken_reasoning.py",
+    "scripts/spoken_reasoning_numbers.py",
+    "scripts/synthesis_focus_guard.py",
+    "scripts/synthesis_focus_slot.py"
+  ],
+  "scope": [
+    "validation_only",
+    "first_six_ranked_readers",
+    "one_fixed_selection",
+    "independent_snapshot",
+    "vocabulary_only",
+    "offline_ASR",
+    "no_automatic_progression"
+  ],
+  "prohibited": [
+    "reader_weights",
+    "Q2",
+    "external_queries",
+    "remote_code",
+    "credential_use",
+    "held_files",
+    "paired_documents",
+    "other_splits",
+    "tuning",
+    "replacement",
+    "deployment",
+    "redistribution"
+  ],
+  "resources": {
+    "start_utc": "2026-12-28T02:10:00Z",
+    "stop_utc": "2026-12-28T02:31:55Z",
+    "minimum_gib": 8.5,
+    "minimum_free_swap_mib": 800,
+    "maximum_combined_mib_exclusive": 1650,
+    "pressure": 1,
+    "stable_seconds": 10,
+    "swap_growth": 0,
+    "new_swapouts": 0,
+    "cpu_threads": 1,
+    "preflight": [
+      "colab-pool",
+      "status"
+    ]
+  },
+  "distribution": {
+    "schema": "https://huggingface.co/datasets/asapp/slue-phase-2/blob/ef08ca102b44d682e69e00d98362dc53d4f2f424/README.md",
+    "question_license": {
+      "triviaqa": "Apache-2.0",
+      "wq": "CC-BY-SA-4.0",
+      "trec": "CC-BY-SA-4.0"
+    },
+    "wikipedia": "https://huggingface.co/datasets/wikimedia/wikipedia/blob/cf26be8eef6bc935da5d2281be5aad4813e49e90/README.md",
+    "article_url": "retained_per_article_locally",
+    "wikipedia_attribution": "Simple English Wikipedia contributors",
+    "wikipedia_license": "CC-BY-SA-3.0",
+    "tokenizer": "https://huggingface.co/deepset/minilm-uncased-squad2/tree/934656cdda79824eabf503ed56e15c01ddbdbe3f",
+    "tokenizer_license": "CC-BY-4.0",
+    "tokenizer_binding": "pinned_revision_vocab.txt_verify_git_blob_and_byte_count_then_lock_sha256_before_questions",
+    "tokenizer_runtime": "tokenizers_0.23.3_BertWordPieceTokenizer_lowercase_true_no_added_special_tokens_plus_three_special_token_budget",
+    "transfer": "anonymous_HTTPS_public_huggingface_revision_metadata_and_pinned_resolve_paths",
+    "slue_cap_bytes": 536870912,
+    "charge": "reserve_validation_HTTP_ranges_before_request_including_retries_no_refunds",
+    "receipt": "sha256_returned_ranges_only_whole_shard_SHA256_not_verified",
+    "metadata": [
+      "header",
+      "footer_length_and_magic",
+      "footer_structure_and_sha256_only_no_statistics_access"
+    ],
+    "range_whitelist": {
+      "metadata": [
+        "question_id",
+        "question_speaker_id",
+        "raw_question_text"
+      ],
+      "audio": [
+        "question_audio.bytes"
+      ],
+      "answers": [
+        "answer_spans.answer"
+      ]
+    },
+    "shared_pages": [
+      "validation_only",
+      "exact_206_column_chunks_only",
+      "ephemeral_in_memory",
+      "no_raw_payload_cache",
+      "no_document_or_time_column_requests",
+      "no_sibling_field_materialization",
+      "Arrow_take_only_selected_indices_before_Python_audio_or_reference_values",
+      "no_other_row_waveform_decode_or_scoring",
+      "no_extra_splits"
+    ],
+    "release": "hashes_timings_counts_only",
+    "resumption": "reuse_hash_verified_selected_PCM_only_commit_selection_before_first_audio"
+  },
+  "partition": {
+    "eligibility": "paper_1939_and_41_required_report_actual_source_counts",
+    "exposure": "no_prior_SLUE_question_exposure_known_exclude_recognized_prompts_in_question_only_review",
+    "prior_locks": "never_open_held_material_full_prior_fingerprints_and_semantic_cross_partition_audit_required_separately_before_confirmation",
+    "machine_review": "id_normalized_exact_and_number_masked_bigram_transitive_graph_all_validation_metadata_quarantine_cross_split_or_ineligible_component",
+    "reviewer_access": "opaque_ordinal_and_raw_question_text_only_for_remaining_coverage_candidates",
+    "labels": {
+      "h": "hard",
+      "e": "easy",
+      "x": "exclude_including_ambiguity_or_uncertain_difficulty",
+      "p": "prior_exposure"
+    },
+    "cross_review": "same_fact_and_paraphrase_edges_within_masked_coverage_before_selection_reject_conflicting_or_excluded_components",
+    "tie_break": "minimum_question_rank_then_clip_hash_of_shard_ordinal_slash_row_ordinal",
+    "allocation": "reader_rank_round_robin_per_stratum_then_sort_by_opaque_clip_hash_with_no_labels_to_ASR_or_retriever",
+    "selection_lock": "commit_aggregate_before_audio_download",
+    "pcm": "mono_mean_16k_HQ_soxr_float32_little_endian_sha256_require_18_distinct_before_ASR",
+    "predictions_lock": "commit_aggregate_of_all_ASR_transcripts_probabilities_and_visible_offsets_before_selected_reference_download"
+  },
+  "asr": {
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "model": "Systran/faster-whisper-base.en",
+    "local_files_only": true,
+    "sha256": {
+      "model.bin": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
+      "vocabulary.txt": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf",
+      "config.json": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb",
+      "tokenizer.json": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+    },
+    "packages": {
+      "ctranslate2": "4.9.4",
+      "faster-whisper": "1.2.1",
+      "numpy": "2.5.5",
+      "soundfile": "0.14.0",
+      "soxr": "1.2.0",
+      "tokenizers": "0.23.3"
+    },
+    "policy": "single_pass_join_nonempty_stripped_words_or_same_pass_joined_segment_text_no_numeric_spacing_no_repeat"
+  },
+  "index": {
+    "binding": "verify_full_lfs_snapshot_and_index_and_vocabulary_before_metadata_under_frozen_implementation",
+    "recipe": "96_whitespace_words_stride_64_end_at_first_window_reaching_end_original_offsets",
+    "df": "unicode61_fts5vocab_row_docs_over_all_windows",
+    "tie": "numeric_article_id_then_original_unicode_character_offset",
+    "budget": "192_pieces_including_3_specials_unchanged_question_title_newline_body_prefix_drop_partial_whitespace_word",
+    "input": "unchanged_one_best_ASR_only"
+  },
+  "coverage": {
+    "denominator": {
+      "hard": 12,
+      "easy": 6
+    },
+    "minimum_hard_matches": 4,
+    "match": "any_listed_normalized_contiguous_answer_in_anchor_qualified_visible_body_max_8_alphanumeric_words_and_12_wordpieces_at_complete_word_boundaries",
+    "anchors": "both_rarest_in_visible_title_or_body_at_least_one_in_body",
+    "secondary_only": [
+      "body_match_without_anchors",
+      "strict_match_adds_digit_polarity_markup_query_copy_and_all_anchor_probabilities",
+      "lookup_over_300_ms_without_reader_or_scheduler"
+    ],
+    "claims_excluded": [
+      "entailment",
+      "reader_accuracy",
+      "repair",
+      "unlisted_aliases",
+      "live_latency",
+      "generalization_beyond_sample",
+      "emotion_adaptation"
+    ],
+    "failure": "count_missing_and_empty_ASR_in_denominator_shortfall_or_incomplete_joins_inconclusive_never_replace",
+    "next": "stop_even_if_pass_pending_independent_approval"
+  },
+  "commands": {
+    "prefix": ".venv/bin/python -B -S -u scripts/reasoning_coverage_guard.py",
+    "order": [
+      "tests",
+      "review",
+      "select --packet SHA256 --labels DECISIONS [--same ORDINAL,ORDINAL]",
+      "commit_only_coverage_selection.json",
+      "predict",
+      "commit_only_coverage_predictions.json",
+      "score",
+      "commit_only_coverage_score.json"
+    ],
+    "masked_packet": "out/reasoning/coverage/packet.json"
+  },
+  "libraries": {
+    "tokenizers": "0.23.3",
+    "pyarrow": "26.0.1"
+  }
+}
