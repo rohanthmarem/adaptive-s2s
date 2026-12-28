@@ -1,0 +1,112 @@
+{
+  "study": "verb_first_v1",
+  "scope": "train_dev_only",
+  "protocol_commit": "8c51ebee6ddaf4487d02aada5861ae9d2a06df39",
+  "base_commit": "927dadfcf2f3d76375a9e42737bc7e06dfafd7ea",
+  "slots": {
+    "fixture_check": [
+      "2026-12-28T13:47:00Z",
+      "2026-12-28T13:48:10Z"
+    ],
+    "toy": [
+      "2026-12-28T13:48:20Z",
+      "2026-12-28T13:50:10Z"
+    ],
+    "tokenizer": [
+      "2026-12-28T13:50:20Z",
+      "2026-12-28T13:52:15Z"
+    ]
+  },
+  "tests_min": 30,
+  "caps_mib": {
+    "fixture_check": 155,
+    "toy": 600,
+    "tokenizer": 950
+  },
+  "stable_seconds": 5,
+  "pressure": 1,
+  "swap_growth_mib": 0,
+  "new_swapouts": 0,
+  "minimum_gib": {
+    "launch": 9,
+    "live": 7
+  },
+  "threads": 1,
+  "fixture_check": {
+    "stdlib_only": true,
+    "train_rows": 512,
+    "dev_rows": 64,
+    "duplicate_grades": false,
+    "manual_grading_only": true
+  },
+  "toy": {
+    "cpu_only": true,
+    "temporary_openssl_recipients": 2,
+    "model_size": "three synthetic layers, 16 hidden units",
+    "checks": [
+      "loss parity",
+      "frozen base",
+      "masked positions",
+      "repeated fit",
+      "recurrent replay",
+      "reversal and gate",
+      "wrong certificate rejection"
+    ]
+  },
+  "tokenizer": {
+    "local_files_only": true,
+    "offline": true,
+    "load_weights": false
+  },
+  "launch_allowed": false,
+  "held_reads_allowed": false,
+  "automatic_retries": 0,
+  "guard_argv": [
+    ".venv/bin/python",
+    "-B",
+    "-S",
+    "scripts/reasoning_verbs_guard.py",
+    "<stage>",
+    "--pin",
+    "<checks.json git blob>",
+    "--freeze",
+    "<checks.json commit>"
+  ],
+  "parent_only": {
+    "guarded_public_packet": "stage",
+    "print_manual_command": "issue",
+    "record_encrypted_return": "lock",
+    "mask_development": "open-dev",
+    "review_join": "grade",
+    "manual_release": "open-held",
+    "requires_later_approval": true
+  },
+  "source_git_blobs": {
+    "experiments/reasoning/verbs/fixture.json": "99d5e33eb89e8fb2d5365c138f6c9f930c527d00",
+    "experiments/reasoning/verbs/protocol.json": "1254b927f9b4ad651092e35655e45d3b04ac3563",
+    "scripts/reasoning_verbs_wire.py": "6a9da6a447e63c6ae0577f2fb0f098764a0d29ba",
+    "scripts/reasoning_verbs_data.py": "9278b9cbfe58ef6592bb1efd895cabec949aa4ff",
+    "scripts/reasoning_verbs_model.py": "6684e17750ae88df097746c7756188b71dc985a0",
+    "scripts/reasoning_verbs_train.py": "3e2052649454561f4174c6de13de382b7a4d8699",
+    "scripts/reasoning_verbs_job.py": "2ea2ffe906c8ef28c9675f3baae7dda457c13189",
+    "scripts/reasoning_verbs_mock.py": "7fbf5e8e1bdfc17afe22b0886c77148a24eca47b",
+    "scripts/reasoning_verbs_guard.py": "1b627e4de9a6c2d534eadc05dcee1572a5f4a054",
+    "tests/test_reasoning_verbs.py": "509ef41a45a124c9724c6b14f5921c3c729ae815",
+    "scripts/reasoning_verbs_review.py": "5f14a31d6fb42c518006297eabc1e7bfa8ddc54b",
+    "scripts/reasoning_verbs_proof.py": "6d6bdb02c9f2ab3d8bf838832e82434d02f863d6",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904"
+  },
+  "code_commit": "579f3ef9c24508faaf2bfad960c061dff04901c4"
+}
