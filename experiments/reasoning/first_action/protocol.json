@@ -1,0 +1,270 @@
+{
+  "study": "P28_HCRC_first_action",
+  "version": 1,
+  "scope": "exploratory_development_previously_exposed_no_test",
+  "source": "https://groups.inf.ed.ac.uk/maptask/maptasknxt.html",
+  "semantics": "https://groups.inf.ed.ac.uk/maptask/interface/expl.html",
+  "prior": {
+    "maptask": "current_move_intent_and_binary_next_reply_probes",
+    "mapaction": "current_move_rejection_and_context",
+    "smoothconv": "other_corpus_private_speculation_only",
+    "dev_next_reply": {
+      "pairs": 32,
+      "actors": 13,
+      "quads": 4,
+      "types": 7,
+      "rank_full": 0.8125,
+      "both_full": 7,
+      "both_acoustic_frames": 9,
+      "both_text_full": 5
+    },
+    "selection": "next_reply_prespecified_for_first_response_not_selected_on_test",
+    "sources": [
+      "experiments/reasoning/maptask_context_dev.json",
+      "experiments/reasoning/mapaction_dev.json",
+      "experiments/encoder_v6/map_bridge_protocol.json",
+      "experiments/reasoning/action_transfer_draft.json",
+      "experiments/reasoning/action_transfer_value.json"
+    ],
+    "mapaction_dev": {
+      "current_act_pairs": 98,
+      "strict_full": 17,
+      "strict_raw": 17,
+      "passes": false
+    },
+    "smoothconv_dev": "retained_known_false_delta_zero_no_claim_of_controlled_response_gain"
+  },
+  "permission": {
+    "parts": [
+      "train",
+      "dev"
+    ],
+    "no_test": true,
+    "no_accounts": true,
+    "no_download": true,
+    "no_new_audio": true,
+    "no_decoder": true,
+    "no_asr": true,
+    "no_colab": true,
+    "no_push": true,
+    "private_rows": "out/reasoning/first_action",
+    "public": "aggregate_counts_and_receipts_only"
+  },
+  "inputs": {
+    "current": "neutral_manually_aligned_text_at_end_of_complete_user_move",
+    "duration": "current_move_samples_at_20000Hz",
+    "past": "verified_previous_completed_bursts_per_channel_from_cached_onset_prefix",
+    "history_contract": "at_most_8_prior_words_per_channel_6400ms_window_160ms_completed_burst",
+    "compact_audio": "frozen_alpha157_complete_80ms_ticks_only",
+    "cheap": "20ms_relative_energy_pitch_relative_pitch_pitch_slope_voicing",
+    "prohibited": [
+      "post_onset_history_words",
+      "partner_current_audio",
+      "future_audio",
+      "any_label_or_pair_flag",
+      "absolute_times",
+      "identity_features",
+      "map_features",
+      "overlap_flag",
+      "next_gap_as_input"
+    ]
+  },
+  "labels": {
+    "source": "independent_human_move_labels_and_natural_next_move_order",
+    "keep_speaker": "same_speaker",
+    "endpoint": [
+      "reply_y",
+      "reply_n",
+      "reply_w",
+      "clarify"
+    ],
+    "backchannel": "acknowledge",
+    "excluded": [
+      "last",
+      "simultaneous",
+      "already_speaking",
+      "partner_other",
+      "missing_correspondence"
+    ],
+    "absent_ambiguous": "count_by_reason_no_imputation"
+  },
+  "clock": {
+    "sample_hz": 20000,
+    "callback_ms": 32,
+    "nominal_min_silence_ms": 200,
+    "first_quiet_frames": 7,
+    "frame_origin": "aligned_move_onset",
+    "voiced_frames": "ceil_samples_over_640",
+    "first_due": "end_of_last_active_frame_plus_224_ms",
+    "readout": "actual_TurnTaker_step_using_inherited_FloorController_decide",
+    "respond_threshold": 0.5,
+    "backchannel": true,
+    "backchannel_cooldown_s": 4,
+    "late": "callback_execution_ge_32ms_or_completion_at_or_after_human_next_onset",
+    "early_return": "onset_at_or_before_first_due_untriggerable_no_model_credit",
+    "clock_access": "join_only_named_train_or_dev_timed_unit_xml_members_selected_from_verified_manifest_dialogues",
+    "clock_persistence": "private_relative_slack_and_anonymous_event_order_separate_from_model",
+    "cost_includes": "decision_callback_and_first_due_transition",
+    "cost_excludes": [
+      "transcription",
+      "boundary_detection",
+      "encoder_inference",
+      "waveform_processing",
+      "tts",
+      "playback"
+    ],
+    "origin_witness": "unique_recovered_ID_and_clipped_duration_and_observed_words",
+    "following": "first_positive_length_timed_unit_on_either_channel_starting_at_or_after_move_end",
+    "failure": "ambiguous_ongoing_contested_censored_or_unaligned_never_impute",
+    "history_state": "per_actor_per_dialogue_chronological_cooldown_from_previous_emitted_backchannels_without_current_reference_label",
+    "controls": "fixed_full_policy_cooldown_and_callback_cost_for_pair_swaps",
+    "secondary": "native_32ms_and_human_deadline_also_reported_separately"
+  },
+  "intervention": {
+    "native": "TurnTaker_first_emission_endpoint_backchannel_or_hold",
+    "scope": "floor_event_at_one_opportunity_per_annotated_source_move",
+    "caller_state": "simulated_not_live_speech",
+    "baseline": "text_context_timing",
+    "cheap": "baseline_plus_F0_and_energy",
+    "candidate": "frozen_cheap_plus_two_learned_temporal_slots",
+    "calibration": "pooled_training_crossfit_log_loss_temperature_for_text_and_cheap_then_nonnegative_candidate_residual_gain_only",
+    "controls": [
+      "zero_slots_equal_cheap",
+      "paired_swap_current_only",
+      "paired_swap_history_only",
+      "swap_residual_with_cheap_features_fixed"
+    ],
+    "lock": "component_logits_native_emissions_and_timings_before_dev_labels",
+    "optimizer": "fixed_L2_multinomial_logistic_then_two_trainable_queries_over_fit_only_whitened_16PC_ticks_with_residual_action_logits",
+    "penalty": "4_times_half_squared_norm_no_intercept_penalty",
+    "weighting": "one_per_observed_action_no_class_or_pair_weighting",
+    "stopping": "L_BFGS_B_max_200_iterations_for_each_fit_finite_gradients_required",
+    "query_initialization": "opposite_linear_time_bias_with_zero_acoustic_parameters",
+    "folds": [
+      {
+        "fit": [
+          2,
+          6
+        ],
+        "calibrate": [
+          8
+        ]
+      },
+      {
+        "fit": [
+          4,
+          8
+        ],
+        "calibrate": [
+          6
+        ]
+      }
+    ],
+    "purge": "disjoint_map_groups_omit_quads_2_and_4_from_calibration_due_to_known_ambiguous_identity",
+    "refit": [
+      2,
+      4,
+      6,
+      8
+    ]
+  },
+  "outcomes": {
+    "primary": "development_next_reply_pair_both_correct_by_both_deadlines_minus_cheap",
+    "pairs": "existing_matching_without_replacement_same_speaker_role_and_normalized_full_utterance_min_log_duration_ratio",
+    "unknowns": "zero_for_censored_or_unreachable_pair_members_also_report_conditional_counts",
+    "support": "all_eligible_observed_responses_and_same_speaker_continuations",
+    "safety": [
+      "false_endpoints_on_continuations",
+      "false_backchannels",
+      "missed_responses",
+      "late",
+      "suppressed",
+      "no_trigger",
+      "unscorable"
+    ],
+    "limits": [
+      "four_reused_dev_groups",
+      "manual_move_end_and_text",
+      "no_appropriateness_claim",
+      "natural_reaction_is_observational",
+      "no_holdout_or_deployment_promotion"
+    ],
+    "claim": "descriptive_only_report_group_deletions_and_all_raw_counts_no_selection"
+  },
+  "audit": {
+    "red": {
+      "commit": "fb69e7b2602135de62bd73821b1b1a6634922410",
+      "suite_sha256": "f049520076d48964ac7c7600e49d1282a21f6e96dc64f9bd71923c4a7fbbd83e",
+      "start": "2026-12-28T21:03:00Z",
+      "stop": "2026-12-28T21:04:30Z",
+      "cap_mib": 80,
+      "limit_s": 30
+    },
+    "green": {
+      "start": "2026-12-28T21:24:00Z",
+      "stop": "2026-12-28T21:26:00Z",
+      "cap_mib": 155,
+      "limit_s": 45
+    },
+    "scope": "synthetic_only_no_corpus_or_real_model",
+    "threads": 1,
+    "nice": 15,
+    "pressure": 1,
+    "launch_free_inactive_gib": 8.5,
+    "live_free_inactive_gib": 7,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stability_s": 10
+  },
+  "native": {
+    "floor": "1c1fd1e128de30ddaaddb062e37f9510ccfac034a6c049d513799d5cd37ad1e4",
+    "turns": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10",
+    "guard": "e42785a4ad3632a2c1093d033321923fe8e636eb39a43a3fc178c83fd55233bf"
+  },
+  "test_boundaries": {
+    "partition": "paths_train_and_dev_only_with_split_hashes_and_no_combined_participant_registry",
+    "legacy_imports": "no_execution_of_prior_ML_experiments",
+    "zip": "select_only_named_matching_dialogue_timed_unit_xml_for_both_roles",
+    "payloads": [
+      "in_memory_synthetic_first_action",
+      "in_memory_synthetic_soft_slots",
+      "private_aggregate_guard_receipts"
+    ],
+    "held": "forbidden_including_unlabeled_examples"
+  },
+  "registered_utc": "2026-12-28T21:01:41Z",
+  "provenance": {
+    "credit": [
+      "Human Communication Research Centre",
+      "University of Edinburgh",
+      "University of Glasgow",
+      "Jean Carletta",
+      "Amy Isard",
+      "Colin Matheson"
+    ],
+    "audio_license": "CC-BY-4.0",
+    "annotation_license": "CC-BY-SA-4.0",
+    "annotation_archive": "out/maptask/source/hcrcmaptask.nxtformatv2-2.zip",
+    "historical_sha256_no_whole_archive_read": "d6126b417d111233806c6319b0c3fbddf58fa0ccb9c80405ba87f760b9504416",
+    "allowed_members": "maptaskv2-2/Data/timed-units/{dialogue}.{g|f}.timed-units.xml",
+    "allowlist_basis": "only_unique_dialogues_in_this_stage_verified_split_specific_metadata",
+    "train": {
+      "integrity": "fb1e2e870b19d5d9d6087c11b00de2bad6d0986763dfc6e70ef20769ed868a6a",
+      "history": "d4c56aa6b9eac712aede99cd5d5eb452cef99c3ebeaabf513043267bc7a2da52",
+      "moves": 10581,
+      "ticks": 93311,
+      "dialogues": 64
+    },
+    "dev": {
+      "integrity": "2302f4c0754c08838cfbb37a111446de2963e7ef1bbca94a821d79894d3c2f24",
+      "history": "3a82a573cac9129b35abb6b5253cae3fc793a4443dab88fe95a0154509bc9aaa",
+      "moves": 5401,
+      "ticks": 45020,
+      "dialogues": 32
+    },
+    "cache_ledger": "1f70a5c8d151a1f9122e25feaf6cd45e22e5579eb5ed01a382067454a30da251",
+    "frontend": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "encoder": "14718e93d88aa25068696874cce83daca0e9cec84933ffd2c39e8af7b77d8ced"
+  },
+  "data_status": "all_data_stages_require_separate_clearance"
+}
