@@ -1,0 +1,48 @@
+{
+  "study": "styletalk_blind_v1",
+  "phase": "checks",
+  "created_utc": "2026-12-28T08:56:44Z",
+  "code_commit": "99359c0f435f1203e310bfed28f646ce7e20ae17",
+  "files": {
+    "tests/test_reasoning_styletalk_blind.py": "ef2fe5a7927849309a4011046a652b06b3183a53c555fa189ba7fae5919f0e59",
+    "scripts/reasoning_styletalk_blind.py": "e0a02f70520b232e29bcc9275b159157cd197a0d6ff076df8f5873f5f0dabce1",
+    "scripts/reasoning_styletalk_blind_stage.py": "6fd85223e345a47a782a85e11cb1408e222634eaf34b08d8ded62399ae5db092",
+    "scripts/v6_style_handoff.py": "6185ef44944e8bad664a55719c9279e8ae49aba5886ffb3f5e37609b801aad11"
+  },
+  "tests": 10,
+  "recovery": "c3c66bb3cb4194cc0ad75777db29c41dba78e80097fb4f3124dd262dbe66db77",
+  "fit": "bf1b8c2fcaec9a22b1ba9d866ef1207910381ec348be3ddcdd782071d18f6d63",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T08:59:00Z",
+      "2026-12-28T09:00:30Z"
+    ],
+    "combined_mib": 250,
+    "minimum_gib": {
+      "launch": 10,
+      "live": 9
+    },
+    "threads": 1,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stable_preflight_seconds": 5,
+    "maximum_seconds": 85,
+    "minimum_remaining": 12,
+    "cleanup_seconds": 5
+  },
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_blind_stage.py checks --pin <lock-sha256> --freeze <lock-commit> --status-utc <fresh-status-epoch>",
+  "scope": [
+    "read-only colab-pool status first",
+    "synthetic fixtures only",
+    "no real assets or checkpoints",
+    "no train or held release reads",
+    "no fitting or inference",
+    "no independent retries"
+  ],
+  "publication": [
+    "guard must pass",
+    "ten tests must pass without skip",
+    "preserve the unique attempt under out/reasoning/styletalk/blind_checks"
+  ]
+}
