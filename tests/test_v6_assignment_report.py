@@ -134,3 +134,73 @@ class GateTest(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 grade.check_fit(info | change, chosen, "joint", "a", "b", "first")
+
+
+def test_join_three_starts_two_directions_and_one_historical_reference(monkeypatch):
+    from types import SimpleNamespace
+
+    speakers = grade.ps.SPEAKERS
+    assignments = {s: (s, {}) for s in grade.STUDIES}
+    history = {a: ("old", {}) for a in grade.HISTORICAL}
+    records = []
+
+    def synthetic(study, record, speaker, arm, rows, tokenizer, stamp, specials):
+        records.append((study, speaker, arm))
+        win = arm == "joint" and (speaker == speakers[0] or study != "third")
+        decisions = [
+            {
+                "predicate": i,
+                "key": (speaker, i),
+                "global": win,
+                "words": win,
+                "direction": win,
+                "likelihood": win,
+            }
+            for i in range(2)
+        ]
+        stats = {
+            "rows": 4,
+            "pairs": 2,
+            "phrases": 2,
+            "likelihood": {"global": 2 * win},
+            "free": {
+                "global": 2 * win,
+                "shared_rows": 2 if speaker == speakers[0] else 3,
+                "shared_recall": float(speaker == speakers[0]),
+                "mean_chrf": 0.5,
+            },
+        }
+        return stats, decisions
+
+    summary = {
+        s: {a: synthetic("old", {}, s, a, None, None, None, None)[0] for a in history}
+        for s in speakers
+    }
+    records.clear()
+    monkeypatch.setitem(grade.PLAN, "data", {"held_rows": 8, "held_pairs": 4, "held_predicates": 2})
+    monkeypatch.setattr(grade.runner, "inputs", lambda: {"tokenizer": {}, "stops": [3]})
+    monkeypatch.setattr(grade, "archives", lambda stamp: assignments)
+    monkeypatch.setattr(grade.previous.data, "inputs", dict)
+    monkeypatch.setattr(grade.previous, "archives", lambda stamp: history)
+    monkeypatch.setattr(grade.previous.data, "sealed", lambda kind: {"speakers": summary})
+    monkeypatch.setattr(grade.qd, "vocabulary_pins", dict)
+    monkeypatch.setattr(grade.ps, "committed", lambda path: path.name)
+    monkeypatch.setattr(grade, "ground_truth", lambda text: [(s, None) for s in speakers])
+    monkeypatch.setattr(grade, "evaluate", synthetic)
+    with patch(
+        "transformers.AutoTokenizer.from_pretrained",
+        return_value=SimpleNamespace(all_special_ids=[3]),
+    ):
+        result = grade.score()
+
+    assert len(set(records)) == len(records) == 2 * (3 * len(grade.PLAN["arms"]) + len(history))
+    assert result["pooled"]["joint"]["free"]["global"] == 10
+    assert result["pooled"]["joint"]["free"]["shared_recall"] == 0.4
+    assert result["studies"]["third"]["pooled"]["joint"]["free"]["global"] == 2
+    assert [result["speakers"][s]["joint"]["free"]["global"] for s in speakers] == [6, 4]
+    assert result["gate"]["capacity"]
+    for effect in result["comparisons"].values():
+        assert effect["predicates"] == 2
+        assert effect["pairs"] == 12
+        assert effect["global"]["delta"] == 10 / 12
+    assert result["unique_pairs"] == 4
