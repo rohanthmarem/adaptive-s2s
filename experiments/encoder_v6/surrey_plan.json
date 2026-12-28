@@ -1,0 +1,147 @@
+{
+  "study": "surrey_same_prompts_v1",
+  "type": "exploratory_local_research_reused_corpus",
+  "policy": "no_public_audio_no_model_or_transcript_distribution_no_uploaded_rows",
+  "sources": {
+    "corpus": "https://cvssp.org/savee/Database.html",
+    "mirror": "AbstractTTS/SAVEE",
+    "rev": "e9fdcb16523f5ade2fdf02c9b1aeecbdbcf7a547",
+    "file": "data/train-00000-of-00001.parquet",
+    "size": 55792004,
+    "sha": "79831414febcae5edf7dc42781b51e6c480902f6fa690cac35b5c2ee11347fe8",
+    "paper": "https://arxiv.org/pdf/2312.15185#page=7",
+    "table": 3,
+    "source_model": "emotion2vec",
+    "paper_percent": {
+      "WA": 84.38,
+      "UA": 82.3,
+      "WF1": 84.45
+    },
+    "reference_only": "unmatched_source_shards_splits_frontend_and_optimization",
+    "prior_use": [
+      "ears_vocal_reference",
+      "v5_supervision"
+    ],
+    "exclude": [
+      "v5",
+      "prior_heads",
+      "transcriptions_as_features"
+    ]
+  },
+  "speakers": [
+    "DC",
+    "JE",
+    "JK",
+    "KL"
+  ],
+  "classes": {
+    "a": "anger",
+    "d": "disgust",
+    "f": "fear",
+    "h": "happiness",
+    "n": "neutral",
+    "sa": "sadness",
+    "su": "surprise"
+  },
+  "rows": 480,
+  "structure": {
+    "neutral": 30,
+    "each_emotion": 15,
+    "common": [
+      1,
+      2,
+      3
+    ],
+    "matched_drop": [
+      6,
+      7,
+      8
+    ],
+    "check": "reject_common_prompts_if_no_lexical_majority_match_to_same_index_after_lowercase_alphanumeric_word_normalization",
+    "shared_clips": 84,
+    "contrasts": 252
+  },
+  "arms": [
+    "causal42",
+    "guided_medium232",
+    "continued",
+    "wide",
+    "ordered",
+    "wide_delta",
+    "wide_level",
+    "continued_delta",
+    "emotion2vec_base"
+  ],
+  "representation": {
+    "base": "innovation_training.json",
+    "features": "untruncated_native_states_float32_at_readout",
+    "teacher": "bidirectional_full_clip_base",
+    "max_causal_disagreement": 0.00015,
+    "causal": "carry_1_2_3_5_11_complete_ticks_vs_one_shot_per_padded_batch"
+  },
+  "head": {
+    "type": "frame_linear_relu_masked_mean_linear",
+    "hidden": 256,
+    "optimizer": "RMSprop",
+    "lr": 0.0005,
+    "max_lr": 0.001,
+    "momentum": 0.9,
+    "cyclic_step_up_epochs": 10,
+    "epochs": 100,
+    "selection": "first_max_valid_correct",
+    "batch": 128,
+    "init": 42
+  },
+  "protocols": {
+    "clip": "random_repeated_actor_10fold_prior_multilingual_recipe_next_fold_dev",
+    "speaker": "all_12_distinct_test_validation_actors_remaining_two_fit",
+    "unseen": "speaker_remove_first_three_ordinals_from_fit_and_validation_only",
+    "matched": "speaker_remove_six_through_eight_from_fit_and_validation_only"
+  },
+  "seeds": [
+    20261226,
+    20261227,
+    20261228
+  ],
+  "ordering": "sort_by_actor_then_class_then_ordinal_test_actor_validation_offset_1_to_3_by_seed",
+  "primary": "unseen_shared_balanced_accuracy_wide_delta_minus_guided_medium232",
+  "contrast": [
+    "guided_medium232",
+    "wide",
+    "wide_level",
+    "continued_delta",
+    "emotion2vec_base"
+  ],
+  "summary": [
+    "all",
+    "shared",
+    "other",
+    "per_speaker",
+    "exposure",
+    "WA",
+    "UA",
+    "WF1",
+    "mean_strict_both_correct",
+    "paired_log_assignment_correct",
+    "all_teacher_and_paper_deltas_descriptive"
+  ],
+  "weight": "average_predictions_as_individual_trials_equal_weight_per_repetition_no_ensemble",
+  "uncertainty": "per_actor_paired_differences_and_exact_two_sided_sign_flip_across_four_test_actors_only",
+  "limits": [
+    "four_male_actors",
+    "three_common_lines",
+    "no_human_perception_inference",
+    "no_promotion",
+    "matched_is_not_a_pure_exposure_effect",
+    "epochs_and_heads_equal_input_widths_differ",
+    "no_claim_of_causal_lexical_bias_from_clip_to_speaker"
+  ],
+  "order": [
+    "freeze_protocol",
+    "verify_local_inventory",
+    "freeze_representations_and_splits",
+    "train_readouts_and_commit_predictions",
+    "validate_and_score",
+    "verify"
+  ]
+}
