@@ -1,0 +1,134 @@
+{
+  "id": "v6_prominence_cross_reader_1",
+  "fixed": {
+    "experiments/encoder_v6/libri.json": "acadbe5a0fa097d0d3a2d35364d829f90ce19d3cb32a11b5523f5cb966cb3e94",
+    "experiments/encoder_v6/libri_protocol.json": "55330373cf8706e51f8ec9b2e2e1324065376d5cf332e33c69bbabb17eb8f83d",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "scripts/v6_libri_features.py": "aacf23ac2071bd14c11e2f12182c0cc058e3c3f89de15563df29b8c4add9ffc1",
+    "scripts/v6_libri_data.py": "dcadd0c68169f35fdf945c5fc6d4f33a2a8befd5ec8e8aac16578c84e70cedf8",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "src/adaptive_s2s/word_focus.py": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504"
+  },
+  "root": "out/encoder_v6/prominence",
+  "arms": {
+    "guided_medium232": {
+      "hash": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "width": 320,
+      "parameters": 9773265,
+      "taps": [
+        3,
+        6,
+        9
+      ]
+    },
+    "joint": {
+      "hash": "6b66f9c872419dc4273af6222589df5c5533d67b55ad69e5f6d220ff69b69081",
+      "width": 384,
+      "parameters": 18143249,
+      "taps": [
+        4,
+        8,
+        12
+      ]
+    },
+    "continued": {
+      "hash": "b68b24e86aaf7fb4617aa7e605e0b5fc7e71d1d453f36165a6cd23db6f1ac832",
+      "width": 384,
+      "parameters": 18143249,
+      "taps": [
+        4,
+        8,
+        12
+      ]
+    },
+    "wide": {
+      "hash": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938",
+      "width": 768,
+      "parameters": 72339473,
+      "taps": [
+        4,
+        8,
+        12
+      ]
+    }
+  },
+  "features": {
+    "ticks": 287488,
+    "turns": 3626,
+    "readers": 17,
+    "words": 69809,
+    "batch": 16,
+    "raw_step_ms": 20,
+    "tick_step_ms": 80,
+    "fields": "duration_gap_support_and_42_causal_frame_moments",
+    "pool": "overlap_normalized_mean_per_tap",
+    "tap_norm": "unit_layer_norm_eps1e-5_no_affine",
+    "lag_ticks": [
+      0,
+      2
+    ],
+    "missing": "all_zeros_plus_explicit_coverage",
+    "order": "sorted_reader_then_stem_then_word",
+    "uses_lexical_identity": false,
+    "reference_times": true,
+    "post_turn": true
+  },
+  "evaluation": {
+    "sources": [
+      "https://arxiv.org/abs/2310.08464",
+      "https://zenodo.org/records/10402793"
+    ],
+    "paper": "libritts_table2",
+    "paper_pearson": 0.534,
+    "paper_bce": 0.358,
+    "author_split": {
+      "train": 2900,
+      "valid": 362,
+      "test": 364
+    },
+    "speaker_split": "five_outer_folds_balanced_by_utterance_count_one_rotating_inner_fold_for_dev",
+    "primary": "held_reader_macro_pearson",
+    "candidate": "wide_fused",
+    "references": [
+      "continued_fused",
+      "guided_medium232_fused",
+      "raw",
+      "clock"
+    ],
+    "secondary": [
+      "author_split_pooled_pearson_bce",
+      "reader_top1_hit",
+      "cross_sentence_reader_bootstrap",
+      "one_word_rotation",
+      "joint_fused",
+      "wide_final",
+      "no_delay"
+    ],
+    "rotation": "all_acoustic_evidence_one_word_forward_per_utterance_timing_fixed",
+    "thresholds": {
+      "minimum_pearson_gain": 0.02,
+      "lower95above": 0,
+      "minimum_wins": 12,
+      "require_all_references": true,
+      "require_author_pearson_above_paper": true
+    },
+    "seeds": [
+      32677,
+      51701,
+      92531
+    ],
+    "bootstrap": {
+      "seed": 92159,
+      "draws": 10000,
+      "unit": "held_out_reader",
+      "paired": true
+    },
+    "protocol": "parameter_matched_neural_readout_frozen_before_fit",
+    "prior_access": "all_prominence_targets_used_for_previous_benchmarks",
+    "user_recordings": false
+  }
+}
