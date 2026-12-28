@@ -12,7 +12,7 @@ from decode_kernels.analysis import valid
 from decode_kernels.readmission import Pinned
 
 ROOT = Path("experiments/decode/qwen_conv/d13b")
-PLAN = ROOT / "protocol.json"
+PLAN = ROOT / "schedule.json"
 
 
 def freeze(name, value):
