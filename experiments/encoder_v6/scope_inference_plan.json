@@ -1,0 +1,166 @@
+{
+  "version": "v6_scope_language_1",
+  "word_plan": "416627d81ea58d3d988ee5d0d1288d0cd9cc121de53b240db2835d0383fdf819",
+  "reader": "bdc168f738d543fd480bb19a605f6540daff9df1482c648db220fb2e91921d92",
+  "contract": "before_external_panel_download_or_key_inspection_or_training",
+  "pins": {
+    "experiments/encoder_v6/scope_words_plan.json": "416627d81ea58d3d988ee5d0d1288d0cd9cc121de53b240db2835d0383fdf819",
+    "scripts/v6_scope_source.py": "bdc168f738d543fd480bb19a605f6540daff9df1482c648db220fb2e91921d92",
+    "scripts/v6_scope_worlds.py": "90535d8306af2afc8c08fe70a44598ff800a3681cf7c501998594f3eb9cf0128",
+    "src/inkling_duplex/word_bridge.py": "0e8600c6b9a2844c40accb995f199dae1e36cfdfe2d94e7929b7e87996293f41",
+    "scripts/v6_scope_train.py": "cfe925f08c653dc2ea69ec43bfbd9f673eb8e52d4e1683cdee365d64ac8f94ff",
+    "scripts/v6_scope_speech.py": "83f3e1a8b42c6730414a26fced3abe2d4e002c9a878b499ad995b85261a7ae92",
+    "src/adaptive_s2s/word_salience.py": "0aa6b9c6b8c7be4a5ca5f1df0d355d7aa59fd747db22eba834db82a68a918157",
+    "experiments/encoder_v6/scope_speech_fit.json": "fb760e7c42d92327f930f040dc94bdfdbea6d142a822560e7dc90fbd8b99fda4",
+    "src/inkling_duplex/reply_lora.py": "5653284dbb79f534c7df36ea419e69c758d1258f89622003a1a12466bbf4ab39",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52"
+  },
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "choices": [
+      32,
+      33,
+      34
+    ],
+    "prefix": "Use the spoken emphasis to decide if the second sentence follows. A yes, B unknown, C contradicted.\nFirst:",
+    "separate": ".\nSecond:",
+    "finish": ".\nAnswer:\n",
+    "maximum": 96,
+    "hidden": 128,
+    "scale": 0.035,
+    "seed": 4173
+  },
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "synthesis": {
+    "train": 384,
+    "dev": 48,
+    "queries_per_group": 12,
+    "alternatives": 2,
+    "order": "recipient_then_object_contrast_same_text_with_paired_invariant_queries",
+    "objects": "invented_training_scenarios_original_unambiguous_only_sentences",
+    "acoustic": "simulated_continuous_equal_location_prior_no_external_clips_or_cues",
+    "split": "no_shared_name_object_or_main_verb",
+    "training_targets": "enumerate_all_consistent_event_sets_apply_affirmed_and_denied_claims"
+  },
+  "train": {
+    "arms": [
+      "salience",
+      "text"
+    ],
+    "epochs": 4,
+    "batch_groups": 2,
+    "micro_groups": 1,
+    "bridge_lr": 0.002,
+    "lr": 0.00015,
+    "weight_decay": 0.01,
+    "optimizer": "AdamW",
+    "clip": 1,
+    "seed": 4173,
+    "rank": 8,
+    "alpha": 16,
+    "targets": {
+      "linear_attention": [
+        "linear_attn.in_proj_qkv",
+        "linear_attn.in_proj_z",
+        "linear_attn.out_proj",
+        "mlp.down_proj"
+      ],
+      "full_attention": [
+        "self_attn.q_proj",
+        "self_attn.v_proj",
+        "self_attn.o_proj",
+        "mlp.down_proj"
+      ]
+    },
+    "loss": "full_vocabulary_next_letter_cross_entropy_plus_symmetric_first_differing_choice_softplus",
+    "assignment_weight": 0.35,
+    "invariants": "full_vocabulary_term_only",
+    "text": "identical_slots_optimizer_order_loss_but_all_zero_signals",
+    "select": "first_minimum_synthetic_dev_full_ce",
+    "checks": [
+      "all_96_projections_receive_finite_gradient",
+      "new_adapters_each_arm",
+      "frozen_language_base",
+      "fresh_reload_reproduces_synthetic_dev_greedy_tokens_and_restricted_letters"
+    ],
+    "hardware": "T4",
+    "workspace": ":4096:8",
+    "timeout": 15200
+  },
+  "evaluation": {
+    "primary": "wide_delta",
+    "controls": [
+      "guided_medium232",
+      "wide_level",
+      "wide_static",
+      "continued_delta",
+      "wide",
+      "continued",
+      "signal",
+      "clock",
+      "text",
+      "muted",
+      "shuffled",
+      "reversed",
+      "swap"
+    ],
+    "text": "text_checkpoint_zero",
+    "muted": "salience_checkpoint_zero",
+    "shuffled": "cycle_the_primary_vectors_by_one_within_exact_first_words_in_original_order_singletons_unchanged",
+    "reversed": "reverse_order_of_all_five_primary_readings",
+    "swap": "swap_only_the_two_final_readings",
+    "ceiling": "after_seal_oracle_one_peak_height_3p25_zero_centered_from_reference_focus_on_salience_network",
+    "native": "argmax_over_full_vocabulary_invalid_is_wrong",
+    "secondary": "forced_choice_argmax_over_A_B_C",
+    "primary_panel": "main",
+    "secondary_panels": [
+      "repeat",
+      "transfer"
+    ],
+    "uncertainty": {
+      "unit": "first_sentence_lowercase_word_sequence",
+      "n": 10000,
+      "seed": 4174,
+      "interval": [
+        0.025,
+        0.975
+      ],
+      "aggregation": "resample_clusters_with_replacement_ratio_of_correct_to_all_items_disclose_unchanged_shuffle_groups"
+    },
+    "matched": "both_correct_on_16_repeated_word_pairs_disclose_equal_label_and_missing_audio_cases",
+    "grounding": "signed_assignment_own_reference_logit_contrast_over_changed_label_pairs_tie_half",
+    "gate": {
+      "measure": "native_accuracy",
+      "gain_vs_each": [
+        "text",
+        "muted",
+        "shuffled"
+      ],
+      "min_gain": 0.08,
+      "lower_bound_gt": 0,
+      "minimum_both": 8,
+      "larger": "separately_require_gain_ge_0p03_and_lower_gt_zero_vs_10M_72M_signal_and_wide_static_for_width_claim"
+    },
+    "policy": "evaluation_only_no_promotion_no_refitting_log_every_predeclared_arm_and_failures",
+    "limits": "single_primary_voice_challenge_set_clean_words_offline_forced_alignment_generated_situations_explicit_only_no_free_reply_or_style_or_unseen_language_claim",
+    "published": "Hardt_table_2_speaker_0_reference_only_different_modality_prompts_pretraining_and_test_protocol"
+  }
+}
