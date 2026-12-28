@@ -46,7 +46,20 @@
     "parity": "test_synthetic_forward_against_naive_sum_then_all_364_test_turns_against_published_modules_at_pinned_revision",
     "expected_width": 80,
     "probability_tolerance": 0.00001,
-    "padding": "drop_fractional_terminal_frame_use_length_from_input_wav"
+    "padding": "published_core_preprocess_zero_pad_432_per_side_then_slice_alignment_at_floored_end_then_mel_reflect_432",
+    "context_alignment": "preserve_published_word_times_apply_pypar_word_bounds_silences_true_without_adjustment",
+    "original_partition_unconfirmed": true,
+    "original_code_paths": [
+      "preprocess",
+      "resample",
+      "convert",
+      "word_bounds",
+      "from_audio",
+      "Convolution",
+      "Model",
+      "downsample",
+      "postprocess"
+    ]
   },
   "controls": [
     "clock",
