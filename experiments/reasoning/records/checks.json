@@ -1,0 +1,155 @@
+{
+  "study": "P23_directive_records",
+  "stage": "local_evidence",
+  "protocol_git_blob": "89fe58202559dd1d1cddd2b4d413b2fc945522f0",
+  "tested_baseline": {
+    "gate": "reversal_vocabulary",
+    "case": "test_reasoning_records_study.Counterfactual.test_reject_extra_word_in_same_word_reversal",
+    "failed_as_expected": true,
+    "unchanged_locks": true
+  },
+  "slots": {
+    "fixture_check": [
+      "2026-12-28T19:02:00Z",
+      "2026-12-28T19:04:00Z"
+    ],
+    "toy": [
+      "2026-12-28T19:05:00Z",
+      "2026-12-28T19:08:00Z"
+    ],
+    "tokenizer": [
+      "2026-12-28T19:09:00Z",
+      "2026-12-28T19:12:00Z"
+    ]
+  },
+  "tests": 39,
+  "scope": {
+    "fixture_check": [
+      "stdlib",
+      "synthetic_public",
+      "train_audit_risk_calibration_supervision",
+      "development_inputs_without_key",
+      "toy_answer_keys_only_for_scoring_tests"
+    ],
+    "toy": [
+      "abstract_symbols",
+      "random_frozen_cpu_standin_16",
+      "two_dummy_updates_twice",
+      "frozen_weights_replay",
+      "local_disposable_recipients",
+      "no_study_rows"
+    ],
+    "tokenizer": [
+      "local_snapshot_four_SHA256",
+      "no_backbone",
+      "no_network",
+      "offsets",
+      "inverse_token_bags",
+      "public_identity"
+    ]
+  },
+  "limits": {
+    "combined_mib": {
+      "fixture_check": 155,
+      "toy": 600,
+      "tokenizer": 950
+    },
+    "launch_gib": 9,
+    "live_gib": 7,
+    "pressure": 1,
+    "stable_seconds": 5,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "threads": 1,
+    "attempts_per_stage": 1,
+    "worker_timeout_seconds": 105,
+    "current_status_read_only": true,
+    "stop_first_failure": true,
+    "private_data": false,
+    "uploads": false,
+    "held": false,
+    "remote": false,
+    "paid": false
+  },
+  "command": ".venv/bin/python -B -S scripts/reasoning_records_guard.py STAGE --pin REGISTRATION_BLOB --freeze CHECKS_COMMIT",
+  "anchor_policy": {
+    "train": "soft directive likelihood and supervised span end",
+    "inference": "predicted directive span ends only plus learned null",
+    "audit_only": "gold spans, pointer substitution, reversed inactive directive values and block-aligned interchanges"
+  },
+  "audits": [
+    "disjoint condition action speaker revision syntax and current request",
+    "cross first action and first pace within each family on risk and calibration",
+    "counterbalanced active block in partials with opposite decoy action",
+    "source and role consistency on train and internal audit",
+    "no held or development key in packet",
+    "matched repeated destinations",
+    "absolute and paired read p95",
+    "joint explicit and neutral risk gates"
+  ],
+  "clocks": {
+    "same_history_same_query": "write, read and recompute on all seven heads",
+    "synchronized_actual": "24 internal audit prefixes with tokenizer, history prefill, current prefill, record write and decision, then paired head costs",
+    "synchronized_synthetic": "60 rotating trials on each head after eight warmups with fixed 48-token history",
+    "excludes": [
+      "audio",
+      "generated words",
+      "decoder sampling"
+    ]
+  },
+  "prerequisites": [
+    "all three local receipt files committed",
+    "separate authorization for staging",
+    "single private stage",
+    "one parent-owned free T4 issue",
+    "encrypted checkpoint before development features",
+    "encrypted forecasts before local lock",
+    "committed development receipt before answer derivation",
+    "preserve failures"
+  ],
+  "registered_utc": "2026-12-28T18:51:22Z",
+  "source_revision": "bb23540729594e78b84ddc65937b6264128c5c85",
+  "source_git_blobs": {
+    "experiments/reasoning/records/protocol.json": "89fe58202559dd1d1cddd2b4d413b2fc945522f0",
+    "experiments/reasoning/records/red.json": "5bb41098f1cb6a87de1b6b55ae985c393c82e95e",
+    "experiments/reasoning/records/red_checks.json": "fe711f1591974255edcd56a1614f2508b249769b",
+    "experiments/reasoning/records/red_continuation.json": "ac319bf2ef8622869becabdff76373a688e008eb",
+    "experiments/reasoning/records/red_continuation_checks.json": "7803ec7775cf58836919142b5c77966a4ab5a65d",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_binding_model.py": "2de26392a96e365f6a786a617522a0c7e415684d",
+    "scripts/reasoning_binding_score.py": "e70cb8a39d9680f599d0566bf5f0cf1cf3fe9a3d",
+    "scripts/reasoning_binding_toy.py": "c4a67c86b4b63f334acb1e668b6bfec44c6ffce6",
+    "scripts/reasoning_binding_wire.py": "04dad606e58740033c4bce5f8b9c7218a85e84b8",
+    "scripts/reasoning_direct_fifo_guard.py": "4c523b78fbb41192dc8c60308c5574e1c1a5f6c0",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_links_decoder.py": "98507952b68d8992f4552d86463518821eafb14d",
+    "scripts/reasoning_links_model.py": "31148617d28c785cc2b877dce5f35e952f5c0d91",
+    "scripts/reasoning_links_train.py": "d0512e9efc1fd107603f9cc243394a231d615e10",
+    "scripts/reasoning_links_wire.py": "1b6a67abee275a47c3ed0d8e7cf78bd0a83b0330",
+    "scripts/reasoning_records_data.py": "6068e84fec0ba5cb2fadffb568d335832314b8d3",
+    "scripts/reasoning_records_decoder.py": "a0bec002f26d2ea9c84d36e0e37603331e6ab250",
+    "scripts/reasoning_records_guard.py": "d75fb7e75534ae98fff5f6d493fa1994fdc92b28",
+    "scripts/reasoning_records_job.py": "bcf629a0238a540202183a1751fdd7b21b5add86",
+    "scripts/reasoning_records_model.py": "2fc057f430f77f2a0f0afbf4199593997d275ccb",
+    "scripts/reasoning_records_readout.py": "4a2c3c4acade76b9540bc3067c148b682e8cabbc",
+    "scripts/reasoning_records_score.py": "ab26b089abe074aa938962cbf5904a4742b4be02",
+    "scripts/reasoning_records_toy.py": "21513221c9ee866b099d35665804e1774afb7fc6",
+    "scripts/reasoning_records_train.py": "ba43b2fcce7a27386a71852f5e124de690307f1e",
+    "scripts/reasoning_records_wire.py": "b5e48dbae10771a87e7e2caea61ec98e4e4a8dba",
+    "scripts/reasoning_requests.py": "4c78bc0c309f2a2b924e667a411006216a9ced52",
+    "scripts/reasoning_requests_guard.py": "a086020a7ef3dc40d2fe2a16f4be2eaa5b47ab37",
+    "scripts/reasoning_requests_job.py": "9ff3eff15402c71f9487810655b0b5c7f3ca0cc4",
+    "scripts/reasoning_requests_score.py": "a26eb630ccf471ab8a67cdce442ae80f1724ed6f",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_verbs_proof.py": "6d6bdb02c9f2ab3d8bf838832e82434d02f863d6",
+    "scripts/reasoning_verbs_review.py": "5f14a31d6fb42c518006297eabc1e7bfa8ddc54b",
+    "scripts/reasoning_verbs_train.py": "3e2052649454561f4174c6de13de382b7a4d8699",
+    "scripts/reasoning_verbs_wire.py": "6a9da6a447e63c6ae0577f2fb0f098764a0d29ba",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "tests/test_reasoning_records_study.py": "353ad4721d8446b97d3d6bc4617faf8a29b1de7a"
+  }
+}
