@@ -145,6 +145,8 @@ def controlled(torch, model, plan):
                          [0, 1], [1, 1], [2, 1], [3, 1]], "policy")
     check(decide("raw")[2:4] == [[1, 0], [0, 0]] and decide("gate_only")[2:4] == [[4, 2], [0, 0]]
           and decide("slot_only")[2:4] == [[1, 0], [4, 2]] and decide("slot")[-1] == [1, 0], "threshold_paths")
+    gate[0] = torch.tensor([.32, .02, .03, .08, .55])
+    check(decide("")[0] == [4, 2] and decide("raw")[0] == [3, 1], "uncertain_override")
     role = torch.randn(1, 4, 5)
     polarity = torch.randn(1, 4, 2)
     negated = torch.randn(1, 4)

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 import unittest
 from datetime import UTC, datetime
@@ -146,7 +147,9 @@ def supervised(guard, args, *, script=__file__):
     flags = ["-B", "-S"] if args.stage == "fixture_check" else ["-B"]
     command = [sys.executable, *flags, script, *sys.argv[1:], "--worker"]
     begin = time.monotonic()
-    value = supervise(guard, command, env, 75 if args.stage in ("tokenizer", "stage") else 45)
+    with tempfile.TemporaryDirectory(prefix="p21-") as scratch:
+        env["TMPDIR"] = scratch
+        value = supervise(guard, command, env, 75 if args.stage in ("tokenizer", "stage") else 45)
     guard.log.update(worker_seconds=time.monotonic() - begin, result=value)
     wire.check("failed" not in value, "worker_failure")
     guard.check()

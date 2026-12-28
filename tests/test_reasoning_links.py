@@ -93,6 +93,15 @@ class Construction(unittest.TestCase):
         self.assertEqual(set(contract["prediction_keys"]), {"id", "arm", "action", "route"})
         self.assertEqual(len(PLAN["arms"]), len(set(PLAN["arms"])))
 
+    def test_reserved_condition_and_action_wordings(self):
+        for family in ((data.PACE, data.NEGATIVE_PACE), (data.MOVES, data.NEGATED)):
+            prior = set()
+            for split in ("train", "calibration", "dev"):
+                phrases = {wire.normalize(surface(item)) for bank in family for pair in bank[split] for item in pair}
+                self.assertTrue(phrases)
+                self.assertFalse(prior.intersection(phrases))
+                prior.update(phrases)
+
     def test_graph_matches_all_train_rules(self):
         conditions = vocabulary((data.PACE, data.NEGATIVE_PACE), (1, -1))
         actions = vocabulary((data.MOVES, data.NEGATED), wire.SLOTS[:2])
