@@ -1,0 +1,151 @@
+{
+  "study": "moonshine_finalized_encoder_rows",
+  "phase": "metadata_feasibility_only",
+  "utc": [
+    "2026-12-28T14:14:00+00:00",
+    "2026-12-28T14:16:00+00:00"
+  ],
+  "command": "PYTHONPATH=scripts nice -n 19 .venv/bin/python -B -u -S -m decode_live_asr_encoder_cache.continuation </dev/null",
+  "attempts": 1,
+  "guard": {
+    "pressure": 1,
+    "stable_s": 10,
+    "combined_mib": 400,
+    "free_inactive_gib": [
+      9,
+      8
+    ],
+    "file_backed_gib": [
+      4.9,
+      4
+    ],
+    "free_swap_mib": 800,
+    "max_swap_growth_mib": 0,
+    "max_new_swapouts": 0,
+    "parallel_readers": 1,
+    "status_only": true
+  },
+  "graph": "out/decode/live_asr_pinned_55b601ea/medium-streaming-en/quantized_26_11_02/encoder.ort",
+  "pinned": "out/decode/live_asr_pinned_55b601ea",
+  "graph_declared_sha256": "29ceb7c83876b44a2c47200f5f864c602e4a91d80fd8a09b17246b5b64f2341d",
+  "graph_whole_file_hash_recomputed": false,
+  "graph_metadata": [
+    "ORTM",
+    "InferenceSession.ort_version",
+    "Graph.inputs",
+    "Graph.outputs",
+    "Graph.nodes.domain_since_version_index_op_inputs_outputs",
+    "Graph.node_args.name_type_shape",
+    "normalization_axis_attribute_integer"
+  ],
+  "excluded": [
+    "initializer_values",
+    "tensor_values",
+    "media",
+    "examples",
+    "model_execution",
+    "held",
+    "training",
+    "test"
+  ],
+  "stop_order": [
+    "guard",
+    "opaque_graph",
+    "activation_quantization_across_window",
+    "unresolved_dynamic_scale",
+    "normalization_across_window",
+    "no_reproducible_layer_state_boundary",
+    "insufficient_optimistic_headroom_first",
+    "insufficient_optimistic_headroom_second"
+  ],
+  "clocks": [
+    [
+      "width_replication",
+      "first",
+      "bf4e3ec206a56ac0e6c12b3e04c1f9e0c5c6882c499dcd52ef334e8056577cea"
+    ],
+    [
+      "width_replication_b",
+      "second",
+      "768e3af5164fe3115b6d8d11405d63bfcefcfb1b418030633d67d8f29739b2ce"
+    ]
+  ],
+  "controls": [
+    "zero",
+    "wheel"
+  ],
+  "corpus": "AMI_reused_development_only",
+  "windows_per_arm": 36,
+  "endpoints": 46,
+  "partial_updates": 110,
+  "encoder_invocations": 153,
+  "denominator": "per_pass_stronger_control_no_pooling",
+  "estimate": "zero_cost_all_encoder_invocations_after_first_per_capture_including_prior_partials",
+  "clock_origin": "scheduled_endpoint_frame_end_to_checked_return",
+  "p95_estimator": "linear_n_minus_one",
+  "cpu_fraction": 0.1,
+  "p95_ms": 15,
+  "unchanged_downstream": [
+    "all_encoder_slices",
+    "partial_token_hashes",
+    "partial_sample_cuts",
+    "final_text",
+    "word_times",
+    "edits",
+    "trailing_misses",
+    "abandonments",
+    "errors",
+    "missed_deadlines"
+  ],
+  "max_regression_ms": {
+    "p50": 5,
+    "partial_ready_p95": 5
+  },
+  "sources": [
+    "https://arxiv.org/abs/2602.12241",
+    "https://arxiv.org/abs/2312.17279",
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp#L822-L986",
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/scripts/quantize-streaming-model.sh",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/flatbuffers/schema/ort.fbs",
+    "https://onnx.ai/onnx/operators/onnx__DynamicQuantizeLinear.html",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/contrib_ops/cpu/quantization/dynamic_quantize_matmul.cc",
+    "https://onnx.ai/onnx/operators/onnx__LayerNormalization.html"
+  ],
+  "source_sha256": {
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925"
+  },
+  "manifest_sha256": "c908b482a3cf1bf39c46d748aa86f027dc5aa11a2695cb5afcd429db3db4be19",
+  "manifest": "experiments/decode/live_asr/assets.json",
+  "max_metadata_bytes": 8388608,
+  "continuation": {
+    "primary_registration": "2ef0e8f",
+    "primary_failure": "aae6a20",
+    "receipts": {
+      "protocol.json": "7f1a56f885663a848583c3c6907feec1b1aa390e9414191c6278b451d5d2069e",
+      "attempt.json": "d1e0651ac15aeb1e9c0db2ceef07b0650062fc0959f124e40b7eb1fb179af19c",
+      "result.json": "ff7ff73c3ff133029857168b688e48ce11479cb6f1e88ec848583e643678953e",
+      "interruption.json": "4b18463a858ee61ab548db3998fa63886f71e3e66013e8a6377aa6e641afc2e0"
+    },
+    "only_delta": "colab_pool_status_process_group_eperm_rss_fallback",
+    "ps_reserve_bytes": 33554432,
+    "ps_timeout_s": 2,
+    "ps_fields": [
+      "pid",
+      "pgid",
+      "rss",
+      "state"
+    ],
+    "peak": "max_previous_or_group_rss_plus_max_ps_reserve_or_reaped_child_high_water",
+    "max_status_launches": 1
+  }
+}
