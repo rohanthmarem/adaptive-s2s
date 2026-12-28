@@ -1,0 +1,48 @@
+{
+  "study": "exploratory_metric_sensitivity",
+  "protocol": "prominence_units_v1",
+  "baseline": "7cd561babc5143919acce9b8976044a60d6c3d7b23c6249f7d628b437a9e99e3",
+  "predictions": "10531c76b38af11d6dce747c95d9f7c5ab2b60b528304695fc581c67a50354a8",
+  "article": "https://arxiv.org/pdf/2310.08464#page=4",
+  "upstream": "https://github.com/interactiveaudiolab/emphases/blob/25de3cbc7896c67d1925149efb427abd0d27f4da/emphases/",
+  "implementation": [
+    "data/download/core.py#L475-L507",
+    "data/download/core.py#L520-L549",
+    "data/dataset.py#L38-L45",
+    "data/collate.py#L13-L17",
+    "evaluate/core.py#L74-L104",
+    "evaluate/metrics.py#L31-L41"
+  ],
+  "scope": "test_author_utterances_only_frozen_predictions_all_aligned_conditions",
+  "targets": [
+    "mean_of_votes_per_listener",
+    "mean_all_submitted_scores"
+  ],
+  "gaps": {
+    "all": "all_positive_nonlexical_ranges_over_one_pcm_sample_at_24k",
+    "thresholds_ms": [
+      0,
+      10,
+      40,
+      100
+    ],
+    "include_edges": true,
+    "include_internal": true,
+    "labels": 0,
+    "forecasts": [
+      0,
+      0.05,
+      0.2
+    ],
+    "origins": "positive_gaps_between_annotation_words_and_recording_limits",
+    "duration_tolerance_s": 0.08
+  },
+  "claims": {
+    "reran_authors_model": false,
+    "reconstructed_authors_alignment": false,
+    "synthetic_gap_probabilities": true,
+    "existing_results_unchanged": true,
+    "matched_paper": false,
+    "used_for_ranking": false
+  }
+}
