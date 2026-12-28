@@ -1,0 +1,191 @@
+{
+  "version": "RESD-1",
+  "scope": "fixed_public_split_no_speaker_generalization",
+  "source": "https://huggingface.co/datasets/Aniemore/resd",
+  "revision": "8db7068a7717e48d829c2baa32e4908972611138",
+  "license": "mit",
+  "split": {
+    "test": {
+      "path": "data/test-00000-of-00001-5b28f46e6b0805ba.parquet",
+      "bytes": 94631750,
+      "sha": "05b4cec0eb7f2f2a51fa7ad9d08d8cfc6bbc2ef9b0987254acfa88d5c39c521d",
+      "rows": 280
+    },
+    "train": {
+      "path": "data/train-00000-of-00001-d2e27fcc104fa56a.parquet",
+      "bytes": 390835482,
+      "sha": "711e9dd676646a3e788b5e03b7700af5e2ffcf1600243ad9f50e1fffd2415add",
+      "rows": 1116
+    }
+  },
+  "reference": {
+    "source": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+    "model": "emotion2vec",
+    "table": 4,
+    "as_printed_percent": {
+      "WA": 64.75,
+      "UA": 65.04,
+      "WF1": 64.53
+    },
+    "actors_table_2": 200,
+    "actors_card": 20,
+    "linkage": "unverified",
+    "match": "original_partition_and_validation_fraction",
+    "approximate": [
+      "validation_IDs",
+      "random_states",
+      "training_hyperparameters",
+      "model_release",
+      "length_trimming"
+    ],
+    "readout": "https://github.com/ddlBoJack/emotion2vec/blob/main/iemocap_downstream/model.py"
+  },
+  "audio": {
+    "read_columns": [
+      "speech"
+    ],
+    "rate": 16000,
+    "batch": 64,
+    "mix": "mean_channel",
+    "sample_rates": [
+      16000,
+      44100
+    ],
+    "maximum_seconds": 120,
+    "length": "full_float32_soxr_HQ",
+    "storage": "normalized_pcm_sha256_and_local_16k_audio_only",
+    "metadata_controls": [
+      "original_hz",
+      "duration",
+      "rms"
+    ],
+    "tail": "complete_1280_sample_student_ticks_or_400_sample_teacher_frames_at_320_sample_stride",
+    "rate_controls": "within_rate_train_mode_fallback_overall_train_mode"
+  },
+  "labels": {
+    "train_columns": [
+      "emotion"
+    ],
+    "classes": 7,
+    "order": "sorted_exact_training_labels",
+    "test": "only_after_committed_predictions"
+  },
+  "overlap": {
+    "key": "normalized_pcm_float32_sha256",
+    "primary": "all_rows_with_unchanged_order",
+    "sensitivity": "omit_training_overlap_keep_first_test_copy",
+    "report": "within_and_across_duplicates"
+  },
+  "features": [
+    "duration_rms",
+    "causal42",
+    "emotion2vec_base",
+    "v5",
+    "guided_medium232",
+    "joint",
+    "continued",
+    "wide"
+  ],
+  "models": {
+    "emotion2vec_base": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+    "v5": "6523e14ea3a4ff16fdf01d20f9255929464f867595a0efdb8f6f58080f10bfb1",
+    "guided_medium232": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+    "joint": "6b66f9c872419dc4273af6222589df5c5533d67b55ad69e5f6d220ff69b69081",
+    "continued": "b68b24e86aaf7fb4617aa7e605e0b5fc7e71d1d453f36165a6cd23db6f1ac832",
+    "wide": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938"
+  },
+  "baselines": [
+    "train_mode",
+    "rate_mode"
+  ],
+  "validation": {
+    "seeds": [
+      20261226,
+      20261227,
+      20261228,
+      20261229,
+      20261230
+    ],
+    "rows": 112,
+    "selection": "first_112_of_numpy_default_rng_permutation_per_seed",
+    "fixed_order": "original_split_row_number",
+    "all_labels_required_in_training": true,
+    "order": "preserve_permutation_for_fit_and_validation_then_train_shuffle"
+  },
+  "fit": {
+    "type": "frame_linear_relu_masked_mean_linear",
+    "hidden": 256,
+    "optimizer": "RMSprop",
+    "lr": 0.0005,
+    "max_lr": 0.001,
+    "momentum": 0.9,
+    "cyclic_step_up_epochs": 10,
+    "epochs": 100,
+    "selection": "first_max_valid_correct",
+    "batch": 128,
+    "init": 42
+  },
+  "training": "independent_frozen_features_new_head_per_split_shared_seed_and_batch_order",
+  "test": {
+    "rows": 280,
+    "primary": "mean_across_five_fits_WA",
+    "primary_contrast": [
+      "wide",
+      "continued"
+    ],
+    "secondary": [
+      "guided_medium232",
+      "v5",
+      "joint",
+      "causal42",
+      "duration_rms",
+      "emotion2vec_base",
+      "train_mode",
+      "rate_mode"
+    ],
+    "metrics": [
+      "WA",
+      "UA",
+      "WF1"
+    ],
+    "reports": [
+      "all",
+      "without_exact_overlap",
+      "per_original_rate",
+      "per_class",
+      "seed_ranges",
+      "paired_wins_losses_by_fraction_correct"
+    ],
+    "threshold": "at_least_3_points_above_continued_lower95_positive_and_no_reversal_after_dedup",
+    "uncertainty": {
+      "draws": 10000,
+      "seed": 928251,
+      "unit": "test_pcm_identity_keep_fits_together",
+      "scope": "descriptive_not_speaker_or_dialogue_disjoint"
+    },
+    "rules": {
+      "mean_gain": 0.03,
+      "lower_bound": 0,
+      "minimum_dedup_gain": 0,
+      "positive_strict": true
+    },
+    "reference_identity": "numerical_context_only"
+  },
+  "sources": {
+    "scripts/v6_language_data.py": "396959f62521da47ccfcf6d76be3332298a40639bb1f6d87b5a08bf7b1e8ca1d",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/v6_language_fit.py": "416d8035cd67e81ff4a8df933624ca354daa78bd98b8a8d3f0cd80b5bf16a23a",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/e2v_features.py": "01980fcca077ce66c24ca42afa3d0066729f3e65994b256f144b2fb067a556ad",
+    "scripts/v6_language_score.py": "c85b9a0763a07d5f513d88d5827fec037b98e1dff863b3dc8d5fc7b5f02a4fff",
+    "experiments/encoder_v6/multilingual_plan.json": "1bc0e7abfe2c1b95f8ca92a75f4f7af7e5456726ecdca2fe9e6f9faaad8c4aa6",
+    "experiments/encoder_v6/release_continued_dev.json": "db05841ea5c7caa7de69a15db2e337981978583f26f12f4814fc8f00f8eaf5c2",
+    "experiments/encoder_v6/release_wide_dev.json": "09d60e8e00f7cdd12e19470e53c1c29692133b08a48c745f59f95a0eab3b018f",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/streaming_affect.py": "33294fead75e79ecfa8e2b8d11f869c12030ebeec6804d76c00fb0e39440d04a",
+    "src/adaptive_s2s/attribute_paths.py": "6367dc387d9aa1dbfd0b2463fdebbe12cd14242c1f4ea364125c73bd22e5a565",
+    "src/adaptive_s2s/wider_affect.py": "624117f2bd528d0bdcc2e62ffd071062408645332b545bf1cead89829c17e5b0",
+    "out/e2v_study/config.yaml": "844e4728d4ca9ab355a2f77b905c7a2e74fe21ed3294444e88d1e52fd874f4ef"
+  }
+}
