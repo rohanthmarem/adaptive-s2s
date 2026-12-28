@@ -1,0 +1,307 @@
+{
+  "study": "P21_condition_directive_links",
+  "version": 1,
+  "author_contract": {
+    "file": "experiments/reasoning/links/author.json",
+    "rev": "0ffbae6433f12842c426a2028a8d13e4d1224004",
+    "blob": "1e5013f12f411189f7e0ee0a7266a8f97daae699"
+  },
+  "scope": "Offline action and route selection on newly written English with the same supplied binary pace in every applicable arm. No model generation, audio inference, emotion interpretation, correctness of an answer or live change is tested.",
+  "motivation": {
+    "P19_development_only": {
+      "n": 192,
+      "correct_including_abstain": 61,
+      "accepted": 44,
+      "wrong_accepted": 6,
+      "override_correct": 16,
+      "whole_inverse": 0,
+      "correct_fixed_cue_swaps": 0,
+      "missed_supported": 125,
+      "unsupported_accepted": 1,
+      "unthresholded": "unknown",
+      "calibration_nll": {
+        "binding": 0.76558,
+        "end": 0.83407,
+        "lexical": 0.93564,
+        "scrambled": 0.96801
+      }
+    },
+    "critique": "The two P19 queries selected weighted averages of causal token states. Their common affine readout had no learned relationship across tokens unless already encoded by the backbone. Rejection can obscure learned distinctions. Assess candidate decisions before and after the frozen confidence rule.",
+    "references": {
+      "binding": "https://arxiv.org/abs/2406.19501",
+      "directional_edges": "https://arxiv.org/abs/1812.11275",
+      "conditional_extraction": "https://aclanthology.org/2020.acl-main.136/",
+      "heuristics": "https://aclanthology.org/P19-1334/",
+      "scope": "https://aclanthology.org/2023.findings-acl.379/",
+      "structural_holdout": "https://aclanthology.org/2020.emnlp-main.731/",
+      "counterfactuals": "https://aclanthology.org/2020.findings-emnlp.117/",
+      "abstention": "https://aclanthology.org/2020.acl-main.503/",
+      "prosody": "https://aclanthology.org/2025.findings-naacl.471/"
+    }
+  },
+  "hypothesis": "Condition-specific access to directive tokens supports the mandated change when only the history assignment changes. Primary contrast is links versus retrained P19 binding. The mechanism claim additionally requires a paired gain over the matched arm that suppresses condition-specific links.",
+  "splits": {
+    "train": {
+      "worlds": 128,
+      "inverse": 128,
+      "same": 256,
+      "partial": 256,
+      "invalid": 256,
+      "override": 512,
+      "rows": 3584,
+      "unique": 1792
+    },
+    "calibration": {
+      "worlds": 60,
+      "inverse": 12,
+      "same": 12,
+      "partial": 12,
+      "invalid": 12,
+      "override": 12,
+      "rows": 192,
+      "unique": 96
+    },
+    "dev": {
+      "worlds": 48,
+      "inverse": 16,
+      "same": 8,
+      "partial": 8,
+      "invalid": 8,
+      "override": 8,
+      "rows": 192,
+      "unique": 96
+    },
+    "held": {
+      "worlds": 96,
+      "inverse": 32,
+      "same": 16,
+      "partial": 16,
+      "invalid": 16,
+      "override": 16,
+      "rows": 384,
+      "unique": 192
+    }
+  },
+  "families": [
+    "order",
+    "negation",
+    "speaker",
+    "revision"
+  ],
+  "isolation": [
+    "Independent train, calibration and development situations, requests, pace wording, directive wording and syntactic realizations. Mixed topics, clause-first and consequence-first word orders, negation, wrong speakers and earlier revisions. Exact reversal of bindings within each paraphrase with identical public words counting repetitions.",
+    "No P17, P19, P20 cases, outputs, credentials or weights. P19 public source functions supply the exact baseline. Every comparison sees identical words and world supervision. Hold out calibration and evaluation annotation from the forward pass. The remote process receives training annotations and calibration labels only. No private IDs, group, targets or word offsets as model features.",
+    "The new independent evaluation is conditional on a development pass and further approval. A separate author and auditor handwrite all held prompts with no trainer access to held inputs or labels. No selection after the development lock."
+  ],
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "transformers": "5.27.1",
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "weights": {
+    "model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+    "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "adapter": {
+    "actions": [
+      "answer",
+      "offer",
+      "clarify",
+      "stop"
+    ],
+    "single_id_lexemes": [
+      "Answer",
+      "Offer",
+      "Ask",
+      "Stop"
+    ],
+    "ids": [
+      15666,
+      38156,
+      25337,
+      10358
+    ],
+    "abstain": null
+  },
+  "features": {
+    "width": 1024,
+    "precision": "One eval-only Qwen3_5ForCausalLM SDPA FP16 prefill per distinct public input. Exact-length batches. RMS normalize in FP32 and clip each token to plus or minus 5. One additional hook at the output of block floor(depth/2) using one-based numbering. Keep history-only middle and final activations and the unconditioned current endpoint.",
+    "mask": "Locate history and current via literal tokenizer offsets. Test final and middle vectors against independent single-row prefills, cosine at least 0.98, and current against shorter prefixes. No gold segmentation at evaluation."
+  },
+  "arms": [
+    "links",
+    "unlinked",
+    "binding",
+    "end",
+    "lexical",
+    "latest",
+    "nearest",
+    "mute",
+    "reversed",
+    "links_raw",
+    "unlinked_raw",
+    "binding_raw",
+    "links_slot",
+    "unlinked_slot",
+    "binding_slot",
+    "links_gate_only",
+    "binding_gate_only",
+    "links_slot_only",
+    "binding_slot_only"
+  ],
+  "heads": {
+    "gate": "The same 5-way P19 affine head on the final current endpoint for every arm. Cross-entropy on unique current turns. Accepted explicit acts take priority, uncertain gates abstain.",
+    "binding": "P19 two learned pace queries, masked average of final states, shared 3-way affine head. Same words, supervised current and paired action labels, world sampling, calibration and decision rule. Retain P19 seed, hyperparameters and initialization order for gate and binding.",
+    "links": "A projected middle and final history, two bidirectional attention blocks with learned signed relative distance biases. Auxiliary structural roles, condition polarity and negation. Learn a directed affinity from each condition token to its directive tokens with a bilinear map, a relative bias and the predicted directive role. Each sign selects a distribution of condition tokens. Use those weights to marginalize the corresponding directive rows. Combine this proposal with a direct sign-specific unary readout over tokens. Concatenate the condition, directive and mention-confidence features and use one shared three-way classifier.",
+    "unlinked": "Independent training from identical initial weights, same capacity and all auxiliary objectives, including the edge objective. Replace condition probabilities only in the message to directives by their mean over pace signs. Preserve sign-specific condition pooling and sign-specific directive unary scores. Can still learn associations via bidirectional states.",
+    "nearest": "Diagnostic substitution of absolute token distance for learned link affinity on the fitted links arm. Uses predicted directive roles without annotations.",
+    "mute": "Same links probabilities averaged over pace slots for both signs. The model receives no observation of speaking pace.",
+    "reversed": "Same links probabilities with selected slot exchanged at inference only.",
+    "end": "P19 two three-way affine readouts on the history endpoint.",
+    "latest": "Same affine readouts on the current state, with no historical context.",
+    "lexical": "Same readouts on mean history input embeddings.",
+    "diagnostics": {
+      "raw": "Argmax current and slot without confidence thresholds.",
+      "slot": "Neutral slot argmax without current gate. Assess only on actually neutral subsets after locking.",
+      "gate_only": "Confidence rule on current gate only.",
+      "slot_only": "Confidence rule on slot only, argmax for current."
+    }
+  },
+  "structure": {
+    "hidden": 96,
+    "heads": 4,
+    "depth": 2,
+    "edge_width": 32,
+    "relative": 20,
+    "roles": [
+      "context",
+      "condition",
+      "directive",
+      "source",
+      "scope"
+    ],
+    "labels": "Only train annotations. Same structural labels for both answers and both orientations. Local untyped edges connect conditions to directives even in displaced and quoted rules. Cue polarity is the binary semantic meaning of a condition, independent of the requested action. Mark grammatical negators separately. No action labels, current authority, validity, group, clause index or source identity as forward inputs.",
+    "parser": "Create character spans as clauses are authored, then map to train-only token targets by offsets. Require exact coverage, legal pairing and no privileged input at inference. No test metadata or grammar available on the remote runner.",
+    "details": "Project concatenated middle and final tokens into width 96, then use pre-normalized residual attention with twofold GELU feed-forwards. Score condition tokens with log role, log cue polarity and a learned applicability logit. Normalize directional affinities over directive positions with log role and signed distance bias. The nearest control replaces learned affinity and bias with negative absolute token distance. The result of conditioning is mixed with a unary sign-specific directive score and pooled. No lexicon, instruction pattern, punctuation rule or gold location at inference."
+  },
+  "training": {
+    "seed": 190772,
+    "epochs": 40,
+    "world_batch": 8,
+    "lr": 0.003,
+    "link_lr": 0.001,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "rank_weight": 0.25,
+    "role_weight": 0.25,
+    "polarity_weight": 0.2,
+    "negation_weight": 0.1,
+    "edge_weight": 0.2,
+    "optimizer": "AdamW FP32 heads, gradient norm clipping separately per arm, fixed final epoch. One deterministic world order per epoch shared across arms. No backbone gradients.",
+    "loss": "Paired P19 slot cross-entropy and orientation-aware margin softplus on opposite assignments at fixed wording and sign. Links and unlinked also receive identical token role CE, condition polarity CE, negator BCE and CE on the matched directive span. No sign-conditioned action label in the auxiliary objectives.",
+    "step_count": 640
+  },
+  "calibration": {
+    "temperatures": [
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2,
+      3,
+      4
+    ],
+    "min_probability": 0.75,
+    "max_normalized_entropy": 0.55,
+    "criterion": "P19 calibration-only NLL, smaller wins ties. Every real arm is independently calibrated, all use the identical frozen selective rule, and diagnostics preserve the same logits. Both gate and selected slot must clear the probability and normalized entropy cutoffs."
+  },
+  "outcomes": {
+    "primary": "All eight paired inverse actions and routes correct in a complete world, links versus binding. Rejection on supported cases fails the cell. Missing assignments must abstain. Only a passing held result supports generalization.",
+    "families": "Balanced inverse counts by private order, negation, speaker and revision categories. Apply a minimum within each category.",
+    "dev": {
+      "inverse": 12,
+      "same": 7,
+      "partial": 6,
+      "invalid": 8,
+      "override": 8,
+      "family": 2,
+      "min_wins_net": 1
+    },
+    "held": {
+      "inverse": 24,
+      "same": 14,
+      "partial": 12,
+      "invalid": 16,
+      "override": 16,
+      "family": 5,
+      "min_wins_net": 6,
+      "p_max": 0.05
+    },
+    "all": [
+      "No unsupported accept, explicit routing error, stop miss or preference routing on an override. Every explicit action correct on both signs. Mute and latest must obtain zero complete inverse worlds.",
+      "At least three quarters correct fixed-pace paired swaps before and after confidence filtering for links. Report each ablation and which confidence decision blocks correct pairs. No outcome-selected fallback or reruns.",
+      "Held primary two-sided exact sign test on discordant independent worlds. Attribute a gain specifically to condition-specific links only if the primary passes, links also wins against unlinked in development and the held net and sign criteria also hold against unlinked. This ordered mechanism test is secondary.",
+      "Training, calibration, development and held stay disjoint. No untemplated held creation or inference until passing development, separate authorization and independent author custody. No claim about human speech or answer generation from a binary pace."
+    ],
+    "secondary": [
+      "accepted and unsupported errors",
+      "coverage and misses",
+      "pre-threshold slot-only binary reversals",
+      "pre-threshold end-to-end flips",
+      "post-threshold errors",
+      "control group completeness",
+      "pre/post gate counts by arm",
+      "paired sign tests",
+      "paraphrase invariance"
+    ]
+  },
+  "runtime": {
+    "platform": "Parent-only free T4, no retries",
+    "max_seconds": 900,
+    "deadline_margin": 40,
+    "minimum_free_gib": 10,
+    "max_reserved_gib": 8,
+    "batch": 8,
+    "timing_pairs": 60,
+    "timing": "Warm eight triplets, rotate the order of links, unlinked and binding on a common single-query input with 48 synthetic history tokens. Synchronize before and after each measurement including the common gate, confidence and CPU result. Save paired latency deltas, p50 and p95, parameters and separate batched prefill time. No speech latency claim."
+  },
+  "custody": "Transport only approved synthetic public inputs plus train and calibration keys and train-only structural targets. Sealed predictions, calibration record and learned checkpoint under local recipient. Return and source pins before scoring. For authorized held inference pass only the frozen state and new public prompts, never the key. No model or data upload by developer.",
+  "followup": "If the independent text gate passes, preregister fresh real speaker pairs, matching words at two measured speeds. Quantify pace detection including absent cues and uncertain estimates. Compare measured, muted, sign-reversed and gold pace with the policy locked. Keep ASR quality, decision accuracy, grounded free speech, disclosure errors and first audible latency separate. No prosody or emotion claim from text-only manipulations.",
+  "alternatives": [
+    {
+      "method": "post-hoc confidence relaxation",
+      "status": "diagnostic only",
+      "reason": "Could increase unsafe activation without changing any latent associations. Report forced outputs and both confidence components at frozen thresholds.",
+      "source": "https://aclanthology.org/2020.acl-main.503/"
+    },
+    {
+      "method": "endpoint or pooled probe",
+      "status": "matched baseline",
+      "reason": "Tests how much the shared frozen model already encodes. An expressive learned head must be separated from the representation claim.",
+      "source": "https://arxiv.org/abs/1909.03368"
+    },
+    {
+      "method": "detector then second encoder pass over marked spans",
+      "status": "deferred",
+      "reason": "Requires serial span selection before re-encoding and can propagate missed mentions.",
+      "source": "https://aclanthology.org/2021.naacl-main.5/"
+    },
+    {
+      "method": "condition memory",
+      "status": "informs the explicit edge comparison",
+      "reason": "The condition can belong to a different speaker or a superseded instruction. Keep competing mentions available and evaluate authority changes.",
+      "source": "https://aclanthology.org/2020.acl-main.88/"
+    },
+    {
+      "method": "low-rank backbone adaptation",
+      "status": "deferred",
+      "reason": "May change the source representation but requires repeated language-model training passes and a separate causal experiment.",
+      "source": "https://arxiv.org/abs/2106.09685"
+    }
+  ],
+  "registered_utc": "2026-12-28T15:57:18Z"
+}
