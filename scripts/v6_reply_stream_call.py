@@ -13,6 +13,19 @@ from scripts import v6_reply_stream as stream
 reply = stream.reply
 
 
+class InterruptibleReplies(voice.VoiceReplies):
+    def __init__(self, worker, complete, initial):
+        super().__init__(worker, complete, initial)
+        self._session = object()
+
+    def invalidate(self):
+        self._session = object()
+
+    def __call__(self, turn, current):
+        session = self._session
+        return super().__call__(turn, lambda: session is self._session and current())
+
+
 class Responder:
     def __init__(self, args, stack):
         from inkling_duplex.turn_encoder import TurnEncoder
@@ -80,13 +93,15 @@ def serving(args):
         stack = ExitStack()
         try:
             complete = worker.submit(Responder, args, stack).result()
-            agent = voice.VoiceReplies(worker, complete, None)
+            agent = InterruptibleReplies(worker, complete, None)
             yield agent, None if args.replay else complete.source
         finally:
             worker.submit(stack.close).result()
 
 
 def arguments(argv=None):
+    from scripts.v6_dialogue_asr import FALLBACKS
+
     parser = argparse.ArgumentParser(
         description="Experimental streaming speech-conditioned Qwen replies"
     )
@@ -98,6 +113,12 @@ def arguments(argv=None):
     parser.add_argument("--backend", choices=("mlx", "folded"), default="mlx")
     parser.add_argument("--control", choices=("audio", "text", "disabled"), default="audio")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument(
+        "--fallback",
+        choices=FALLBACKS,
+        default="whisper",
+        help="Recognizer for overlap checks and final ASR fallback",
+    )
     args = parser.parse_args(argv)
     if args.mic and args.out is not None:
         parser.error("Only file mode permits recording")
@@ -108,11 +129,14 @@ def arguments(argv=None):
 
 
 def converse(args, record):
+    from scripts.v6_dialogue_call import run_dialogue
+
     output = voice.calls.log_path(args)
     with serving(args) as (agent, source), voice.calls.speech_environment():
-        summary = voice.run_call(args, record, agent, output, source)
+        summary = run_dialogue(args, record, agent, output, source)
     result = {
         "asr": args.asr,
+        "fallback": args.fallback,
         "encoder": args.encoder,
         "backend": args.backend,
         "control": args.control,

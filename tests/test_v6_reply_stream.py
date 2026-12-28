@@ -146,3 +146,44 @@ class Call(unittest.TestCase):
         self.assertEqual(result["tick_source"], "stream")
         self.assertEqual(result["audio_tokens"], 2)
         self.assertEqual(result["text"], "Good morning.")
+
+
+class InterruptionASR(unittest.TestCase):
+    def test_recognizer_is_optional_and_defaults_to_whisper(self):
+        from scripts import v6_reply_stream_call as call
+
+        opts = ["--file", "input.wav", "--encoder", "small"]
+        self.assertEqual(call.arguments(opts).fallback, "whisper")
+        for fallback in ("single", "bounded", "moonshine"):
+            args = call.arguments(opts + ["--fallback", fallback])
+            self.assertEqual((args.asr, args.fallback), ("stream", fallback))
+
+    def test_cancel_revokes_pending_and_running_replies_once(self):
+        from unittest.mock import Mock
+
+        from scripts import v6_reply_stream_call as call
+
+        worker = Mock()
+        agent = call.InterruptibleReplies(worker, Mock(), None)
+        turn = SimpleNamespace(samples=np.ones(3840, np.float32), text="hello", previous=None)
+
+        def dispatch(fn, *args):
+            agent.invalidate()
+            return SimpleNamespace(result=lambda: fn(*args))
+
+        worker.submit.side_effect = dispatch
+        self.assertIsNone(agent(turn, lambda: True))
+        agent.complete.assert_not_called()
+        worker.submit.side_effect = lambda fn, *args: SimpleNamespace(result=lambda: fn(*args))
+
+        def cancel(*args):
+            agent.invalidate()
+            return {"control": "audio", "text": "too late", "speakable": True}
+
+        agent.complete.side_effect = cancel
+        self.assertIsNone(agent(turn, lambda: True))
+        self.assertEqual(agent.measurements[-1]["status"], "revoked")
+        agent.complete.side_effect = None
+        agent.complete.return_value = {"control": "audio", "text": "new turn", "speakable": True}
+        self.assertEqual(agent(turn, lambda: True), "new turn")
+        self.assertEqual(agent.measurements[-1]["status"], "spoken_candidate")
