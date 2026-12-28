@@ -81,6 +81,7 @@ class Window:
         self.peak = self.growth = self.rss = 0.0
         self.checks = 0
         self.work = []
+        self.status_exits = []
         self.env = os.environ | dict.fromkeys(THREAD_LIMITS, "1") | dict(
             PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{ROOT / 'src'}:{ROOT}",
             HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", TRANSFORMERS_OFFLINE="1",
@@ -90,7 +91,7 @@ class Window:
         )
         self.env.pop("INKLING_KOKORO_CPU", None)
 
-    def check(self, child=None, *, launch=False):
+    def check(self, child=None, *, launch=False, accounts=False):
         self.checks += 1
         self.last = s = self.device.sample()
         self.available = min(self.available, s.available_gib)
@@ -103,7 +104,12 @@ class Window:
         self.rss = max(self.rss, rss)
         if child is not None and child.poll() is None:
             try:
-                rss, physical = self.device.memory(child.pid)
+                if accounts:
+                    from scripts.synthesis_first_audio_v3.secondary import status_memory
+
+                    rss, physical = status_memory(self.device, child, self.status_exits)
+                else:
+                    rss, physical = self.device.memory(child.pid)
                 self.rss = max(self.rss, rss)
                 self.peak = max(self.peak, physical)
             except OSError:
@@ -140,7 +146,7 @@ class Window:
         )
         try:
             while child.poll() is None:
-                self.check(child)
+                self.check(child, accounts=capture)
                 if capture and perf_counter_ns() - begin >= 15e9:
                     raise SystemExit("Status probe timeout")
                 with suppress(subprocess.TimeoutExpired):
@@ -168,6 +174,7 @@ class Window:
             maximum_thermal_state=self.hottest, peak_rss_mib=self.rss, peak_physical_mib=self.peak,
             combined_cap_mib=self.cap, minimum_available_gib=self.available,
             swap_growth_mib=self.growth, swapouts=self.last.swapouts - self.first.swapouts,
+            status_helper_exits=self.status_exits,
         )
         write(self.path, record)
         print("V6 release", json.dumps(record), flush=True)
