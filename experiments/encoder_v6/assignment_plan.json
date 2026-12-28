@@ -1,0 +1,263 @@
+{
+  "name": "matched_assignment",
+  "scope": "secondary_after_observing_both_intonation_and_contrast_outcomes_two_acted_speakers_unseen_predicates_no_human_judgment",
+  "references": [
+    "https://aclanthology.org/2024.findings-eacl.46/",
+    "https://aclanthology.org/2024.wmt-1.119/",
+    "https://aclanthology.org/2021.acl-long.505/",
+    "https://aclanthology.org/2024.findings-naacl.174/"
+  ],
+  "inputs": "exact_contrast_codes_tables_prompts_answer_and_disjoint_splits_reuse_greedy_and_likelihood_readers",
+  "approach": "paired_first_disagreement_binary_assignment_within_same_text",
+  "training": {
+    "epochs": 3,
+    "permutation": 77821,
+    "batch": 24,
+    "lr": 0.00025,
+    "weight_decay": 0.01,
+    "optimizer": "AdamW",
+    "criterion": "(1-lambda)*contrast_Fork+lambda*mean_bidirectional_assignment_logloss",
+    "clip_grad": 1,
+    "selection": "min_dev_gold_loss_then_earliest_epoch_without_test_generation",
+    "prompt_tokens_max": 128,
+    "target_tokens_max": 64,
+    "freeze": "all_but_utterance_bridge",
+    "vocab_chunk": 96,
+    "duplicates": "include_im_end_and_skip_padding_full_target_mean_only_if_no_branch",
+    "weight": 0.5,
+    "development": "original_unweighted_CE_every_arm_no_held_labels",
+    "microbatch": 8,
+    "margin": "((logit_i[t_i]-logit_i[t_j])+(logit_j[t_j]-logit_j[t_i]))/2_under_shared_prefix",
+    "pairs": "all_nonidentical_translation_pairs_within_script_first_differing_token_only_including_stop_disregard_padding",
+    "reduction": "fork_mass_half_standard_plus_half_fork_nll_then_lerp_assignment_0.25_except_base_and_fallback",
+    "grouping": "seed_plus_zero_based_epoch_randperm_sorted_group_ids_batches_of_eight_groups_greedy_pack_complete_groups_into_microbatches_at_most_eight_recordings_without_reordering",
+    "weighted": 0.25,
+    "group_batch": 8,
+    "batch_use": "validation_rows_only",
+    "seeds": [
+      8441,
+      9029,
+      11213
+    ],
+    "seed_design": "identical_seed_pair_within_every_arm_and_reader",
+    "permutation_design": "independent_uniform_permutation_group_seed_plus_epoch_fixed_across_starts_applies_to_training_only",
+    "precision": "same_frozen_half_base_fp32_bridge_fp32_logits_for_margin",
+    "batch_order": "sorted_unique_group_ids_permutation_group_batch_unchanged_source_order_inside_group",
+    "pair_normalization": "mean_over_each_rows_distinct_recording_foils_with_nonidentical_translation_then_mean_rows_per_full_group_batch"
+  },
+  "frozen": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "prompt": "Translate the Korean speech into English. Preserve the speaker's intent and meaning. Reply with the translation only.",
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "acoustics": {
+    "slots": 8,
+    "blocks": 8,
+    "centers": 128,
+    "bytes": 64,
+    "widths": {
+      "small": 320,
+      "continued": 384,
+      "wide": 768
+    },
+    "code": "first_four_learned_groups_plus_four_explicit_pitch_tracks_or_original_eight_learned_groups",
+    "timing": "endpoint_only",
+    "pitch_only": "use_same_width_768_bridge_and_zero_first_four_codebook_vectors_and_their_offsets"
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 32,
+    "batch": 32,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "compare": "exact_token_buckets_no_other_translations_in_prompt",
+    "candidate": "mean_token_log_probability_of_reference_without_im_end",
+    "ties": "strict_failure",
+    "margin": 0.000001
+  },
+  "arms": {
+    "joint": [
+      "wide",
+      "mix",
+      "paired"
+    ],
+    "base": [
+      "wide",
+      "mix",
+      "focus"
+    ],
+    "shuffled": [
+      "wide",
+      "mix",
+      "paired_shuffle_all_in_script"
+    ],
+    "pitch": [
+      "wide",
+      "pitch",
+      "paired"
+    ],
+    "permute": [
+      "wide",
+      "mix",
+      "paired_shuffle_first_four_in_script"
+    ],
+    "continued": [
+      "continued",
+      "mix",
+      "paired"
+    ],
+    "small": [
+      "small",
+      "mix",
+      "paired"
+    ]
+  },
+  "studies": {
+    "first": [
+      "joint",
+      "base",
+      "shuffled",
+      "pitch",
+      "permute",
+      "continued",
+      "small"
+    ],
+    "second": [
+      "joint",
+      "base",
+      "shuffled",
+      "pitch",
+      "permute",
+      "continued",
+      "small"
+    ],
+    "third": [
+      "joint",
+      "base",
+      "shuffled",
+      "pitch",
+      "permute",
+      "continued",
+      "small"
+    ]
+  },
+  "measure": {
+    "primary": "joint_minus_base_strict_both_closer_after_greedy_generation",
+    "quality": "chrF_beta2_order6_casefold_remove_whitespace_punctuation_retained_skip_n_above_shorter_text",
+    "negative": "same_both_sentences_but_exchanged_audio",
+    "controls": [
+      "exact",
+      "empty",
+      "limit",
+      "average_own_chrf",
+      "shared_content_retention",
+      "text_only",
+      "hand_contour",
+      "both_speakers_separately",
+      "identical_translations",
+      "word_only_no_punctuation",
+      "strict_all_options",
+      "teacher_forced_length_normalized",
+      "directional_ties_fail",
+      "wh_vs_yn_greedy_first_word"
+    ],
+    "secondary": [
+      "joint_minus_pitch",
+      "joint_minus_permute",
+      "joint_minus_continued",
+      "joint_minus_small",
+      "joint_minus_wide",
+      "joint_minus_focus",
+      "joint_minus_contour"
+    ],
+    "sampling": "paired_references_within_predicate_cluster_across_both_readers_and_all_training_starts",
+    "draws": 10000,
+    "seed": 71026,
+    "multiple": "pointwise_exploratory",
+    "scope": "two_acted_speakers_with_correct_transcript_and_in_domain_training_different_from_all_7104_direct_ST_not_human_judgment",
+    "required": [
+      "joint_minus_base",
+      "joint_minus_shuffled"
+    ],
+    "guards": [
+      "both_required_global_lower95_above_zero",
+      "both_required_words_delta_positive",
+      "no_loss_mean_own_chrf_gt_0.01_vs_base",
+      "positive_vs_shuffled_each_reader"
+    ],
+    "prior_arms": [
+      "wide",
+      "focus",
+      "text",
+      "contour"
+    ],
+    "comparison_scope": "paired_same_prompts_same_recordings_and_same_reference_tokens",
+    "promotion": false,
+    "capacity": "lower95_above_zero_vs_pitch_permute_continued_small",
+    "starts": "report_separate_and_mean_fixed_three_starts_not_population_inference",
+    "gate_stability": "positive_base_and_shuffled_global_in_at_least_two_of_three_starts",
+    "ceiling": "not_measured_outside_two_readers_no_population_claim",
+    "historical": "same_frozen_inputs_previous_single_seed_for_context_only",
+    "training": "no_generated_output_feedback"
+  },
+  "default": false,
+  "data": {
+    "source": "https://github.com/warnikchow/prosem",
+    "license": "CC-BY-SA-4.0",
+    "reference": "original_english_column_D_sheet3_trim_only",
+    "deduplicate": false,
+    "duplicates": "retain_equal_translation_ties_as_failures",
+    "input": "identical_korean_gold_transcript_per_phrase_plus_eight_fixed_prefix_slots",
+    "truth": "held_english_options_sorted_by_sha_without_row_mapping_before_score",
+    "speakers": "two_independent_models_fit_one_assess_other_both_directions",
+    "held_rows": 2552,
+    "held_pairs": 2528,
+    "held_predicates": 39,
+    "counts": "same_as_parent",
+    "private": false
+  },
+  "version": 1,
+  "pins": {
+    "experiments/encoder_v6/contrast_plan.json": "722ae91f1e46a7501b8b5b203f5eb8c3b8f615e3abd736d4920d4605f509368c",
+    "experiments/encoder_v6/contrast_inputs.json": "ce516433115d0bc01ed5e12860710e1e87878a96656773d8c534a49f0c46fa76",
+    "experiments/encoder_v6/contrast_objective_predictions.json": "36d74ae042a1a693b4010978b56fea6f646bb9c57d8a580185571e0e4f74abef",
+    "experiments/encoder_v6/contrast_representation_predictions.json": "85273a3d3f45d4d5e8942f04ff57579abc983daf22e0237a82e3b77daf6e8a31",
+    "experiments/encoder_v6/contrast_test.json": "13a78f44f4689a3241c33fde825581f380dca6b700900b198c4e37fe731d964b",
+    "scripts/v6_contrast_data.py": "87944077fe810bcecf07eebfcadf3b9ad15a08a148f9cf2ac28e1573dad2a95c",
+    "scripts/v6_contrast_gpu.py": "6f7c6fe750cc31dd347bdc7c9964d4cd1eda34bb904f314296e937458d0aee0b",
+    "scripts/v6_contrast_loss.py": "5341edbc76ee039d303395e31a8e5e7a8ecad1dc188517fb5e6ac360b3564ee3",
+    "scripts/run_v6_contrast.py": "2a48f1e74ef717263a366a41bc568ce2728ef5a20d50702a2205eedf34a26c34",
+    "scripts/v6_contrast_report.py": "dcf2f6612560458f974d10b46f98861e2fd021829da8ffb52b532aa1bf316642",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "scripts/v6_translate_report.py": "a3b5800194bde5d42baf3efa1c409c03962ddce0a0e734e8e741a5b74dd1bf8d",
+    "scripts/v6_translate_gpu.py": "4e5b3e3b2c9246d817c700ce51f486752532b895b887d4ad0672f7efc16a17b8",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400"
+  },
+  "locks": [
+    "inputs",
+    "first_predictions",
+    "second_predictions",
+    "third_predictions",
+    "test"
+  ],
+  "selection": "no_inspection_of_task_scores_before_all_three_runs_locked",
+  "study_seeds": {
+    "first": 8441,
+    "second": 9029,
+    "third": 11213
+  }
+}
