@@ -68,7 +68,9 @@ def test_training_and_inference_restore_frozen_language_model(tmp_path):
 
 
 @pytest.mark.parametrize("study", ["small", "large"])
-def test_predeclared_runtime_and_untouched_comparison(study):
+def test_predeclared_runtime_and_untouched_comparison(study, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.late, "FORECAST", tmp_path / "predictions.json")
+    monkeypatch.setattr(runner.late, "SCORE", tmp_path / "test.json")
     base = deepcopy(data.PLAN)
     settings = worker.configure(base, scale.PLAN, runner.PLAN, study)
     assert base == data.PLAN

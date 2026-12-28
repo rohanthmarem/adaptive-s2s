@@ -15,9 +15,11 @@ from inkling_duplex.timed_bridge import TimedBridge
 if __package__:
     from scripts import v6_decoder_scale_gpu as decoder
     from scripts import v6_reply_gpu as gpu
+    from scripts import v6_reply_reduction as audit
 else:
     import v6_decoder_scale_gpu as decoder
     import v6_reply_gpu as gpu
+    import v6_reply_reduction as audit
 
 
 class Joint(nn.Module):
@@ -64,11 +66,17 @@ def smoke(model, train, cfg, options):
     def outputs():
         return gpu.paired_predictions(model, joint, train, arm, cfg, indices)
 
-    control = outputs()
+    answers = gpu.examples(train, indices, arm, swap)[1]
+
+    def readout():
+        return audit.trace(model.get_output_embeddings(), answers, cfg["pad"], outputs)
+
+    body = audit.model_hash(model)
+    start_bridge = audit.hash_tensors(joint.bridge.state_dict().items())
+    control = readout()
     with joint.adapters.connected(model):
-        if not torch.equal(control, outputs()):
-            raise ValueError("Nonzero adapter at initialization")
-        start = float(gpu.objective(control, cfg).mean())
+        zero = audit.compare(control, readout(), "zero")
+        start = float(gpu.objective(control.raw, cfg).mean())
         for _ in range(cfg["wiring"]["steps"]):
             gpu.train_step(model, joint, train, indices, swap, arm, cfg, optimizer)
         end = float(gpu.objective(outputs(), cfg).mean())
@@ -80,8 +88,11 @@ def smoke(model, train, cfg, options):
         ):
             raise ValueError("Projection or full-block adapter wiring failure")
     joint.bridge.load_state_dict(gpu.initialize(model, train, cfg, arm).state_dict())
-    if not torch.equal(control, outputs()):
-        raise ValueError("Frozen language path changed")
+    if start_bridge != audit.hash_tensors(joint.bridge.state_dict().items()):
+        raise ValueError("Projection initialization changed")
+    if body != audit.model_hash(model):
+        raise ValueError("Frozen parameters changed")
+    disabled = audit.compare(control, readout(), "disabled")
     print("wiring", start, end, len(coverage), flush=True)
     return {
         "initial": start,
@@ -89,6 +100,10 @@ def smoke(model, train, cfg, options):
         "arm": arm,
         "gradient_paths": len(coverage),
         "exact_disable": True,
+        "body": body,
+        "bridge": start_bridge,
+        "legacy_exact": zero["legacy_exact"] and disabled["legacy_exact"],
+        "checks": {"zero": zero, "disabled": disabled},
     }
 
 
@@ -227,7 +242,14 @@ def experiment(model, settings, manifest, plan, root, out, study):
         p.grad is not None for p in model.parameters()
     ):
         raise ValueError("Missing comparison or changed backbone")
-    return {"wiring": wiring, "arms": results, "layout": kinds}
+    result = {
+        "wiring": wiring,
+        "arms": results,
+        "layout": kinds,
+        "body_after": audit.model_hash(model),
+    }
+    audit.verify(result, cfg["wiring"]["pairs"])
+    return result
 
 
 def run(job, study, root, out, source):

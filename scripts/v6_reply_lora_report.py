@@ -154,11 +154,12 @@ def gate(summary, effects):
     return {"conditions": decisions, "passed": all(decisions.values())}
 
 
-def disposition(study, quality, elapsed):
-    secondary = runner.baseline(study) == late.FORECAST
+def disposition(study, quality, elapsed, legacy_exact=True):
+    secondary = runner.baseline(study) == late.FORECAST or not legacy_exact
     within = 0 < elapsed <= runner.STUDIES[study]["timeout"]
     return {
         "quality": quality,
+        "legacy_wiring_exact": legacy_exact,
         "exploratory": secondary,
         "within_original_time": within,
         "elapsed_seconds": elapsed,
@@ -211,7 +212,9 @@ def score(study):
             effects.setdefault(name, {})[part] = metrics.compare(
                 details["paired"][part], details[name][part]
             )
-    decision = disposition(study, gate(summary, effects), record["seconds"])
+    decision = disposition(
+        study, gate(summary, effects), record["seconds"], record["wiring"]["legacy_exact"]
+    )
     ps.write_json(
         runner.receipt(study, "test"),
         {
@@ -219,6 +222,8 @@ def score(study):
             "lock": ps.committed(runner.receipt(study, "predictions")),
             "reference": ps.committed(runner.baseline(study)),
             "runtime": ps.committed(runner.POLICY),
+            "wiring_protocol": ps.committed(runner.AUDIT),
+            "interrupted_run": ps.committed(runner.STOPPED),
             "arms": summary,
             "effects": effects,
             "gate": decision,

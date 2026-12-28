@@ -20,6 +20,9 @@ STUDIES = PLAN["studies"]
 POLICY = ps.RESULTS / "reply_lora_runtime.json"
 CLOCK = json.loads(POLICY.read_bytes())
 EXTENSION = CLOCK["secondary"]
+AUDIT = ps.RESULTS / "reply_lora_wiring.json"
+STOPPED = ps.RESULTS / "reply_lora_interrupted.json"
+GUARD = Path("scripts/v6_reply_reduction.py")
 
 
 def result(study, job):
@@ -45,6 +48,7 @@ def read(study):
 def files(stamp):
     return earlier.files(stamp) | {
         TRAINER.name: TRAINER,
+        GUARD.name: GUARD,
         "adapters.json": DESIGN,
         "inkling_duplex/reply_lora.py": Path("src/inkling_duplex/reply_lora.py"),
     }
@@ -89,6 +93,35 @@ def accelerator_for(study, preview=False):
     return hardware.matched(scale.read("predictions"))
 
 
+def reduction_sources():
+    settings = ps.checked(AUDIT, ps.committed(AUDIT))
+    failure = ps.checked(STOPPED, ps.committed(STOPPED))
+    original = CLOCK["inputs"][str(TRAINER)]
+    if (
+        settings["original_worker"] != original
+        or failure["trainer_sha256"] != original
+        or settings["failed"] != ps.digest(STOPPED)
+        or settings["prior_policy"] != ps.committed(POLICY)
+        or failure["job"] != settings["failed_job"]
+        or failure["completed_arms"] != 0
+        or failure["held_evaluation"] is not False
+        or settings["inputs"].keys()
+        != {
+            str(p)
+            for p in (
+                TRAINER,
+                GUARD,
+                Path("scripts/run_v6_reply_lora.py"),
+                Path("scripts/v6_reply_lora_report.py"),
+            )
+        }
+        or any(ps.committed(Path(k)) != v for k, v in settings["inputs"].items())
+        or any(ps.committed(Path(k)) != v for k, v in CLOCK["inputs"].items() if k != str(TRAINER))
+    ):
+        raise ValueError("Changed correction or previous wiring receipt")
+    return {"original_worker": original, "replay": ps.digest(AUDIT), "failure": ps.digest(STOPPED)}
+
+
 def source(study, payload, accelerator):
     signature = earlier.source(payload, accelerator)
     checks = {
@@ -96,8 +129,7 @@ def source(study, payload, accelerator):
         for name in ("run_v6_decoder_scale.py", "v6_decoder_scale.py", "v6_reply_lora_report.py")
     }
     plan = ps.committed(POLICY)
-    if any(ps.committed(Path(key)) != value for key, value in CLOCK["inputs"].items()):
-        raise ValueError("Changed registered adapter or decoder")
+    checks.update(reduction_sources())
     checks["clock"] = plan
     if baseline(study) == late.FORECAST:
         checks["reference"] = ps.committed(late.FORECAST)
@@ -153,6 +185,9 @@ def outputs(study, job, stamp):
         or not 0 < record["load_seconds"] < record["seconds"] <= budget(study)
     ):
         raise ValueError("Adapter provenance or runtime mismatch")
+    from scripts import v6_reply_reduction as audit
+
+    audit.verify(record, scale.corpus.PLAN["training"]["wiring"]["pairs"])
     model = record["model"]
     if study == "large":
         expected = scale.MODEL["model_files"] | {

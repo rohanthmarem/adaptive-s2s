@@ -1,0 +1,69 @@
+{
+  "eligibility": {
+    "continue_if": "exact_body_and_projection_weights_and_exact_logits_and_token_losses_and_canonical_scores",
+    "large": "separate_exploratory_after_pretraining_stop",
+    "metric": "unchanged_record_raw_and_canonical",
+    "never_promote": true,
+    "one_attempt_per_size": true,
+    "small": "prior_to_first_small_trial_must_also_pass_legacy_equality_for_primary"
+  },
+  "failed": "dec61596873dbd813133ee6e293fa56e509817413818680c8a04afab28317ad6",
+  "failed_job": "57f3a5db802e40a7af3c06e420ef060b",
+  "fixed_functions": "fbaa1d37798c1a3a67ec9c17bbaa2552bba716c71bbea6962b17fd8075b15fd0",
+  "inputs": {
+    "scripts/run_v6_reply_lora.py": "27f871c06d5030ede01a033a198efe4c5b35f2190b8f05a1169abc66b42e16f4",
+    "scripts/v6_reply_lora_gpu.py": "6ea70eafce468421d5a778e682f4b7291c82ef9bcc703f27e8b2cce4fe3958a7",
+    "scripts/v6_reply_lora_report.py": "7a45f4d07dc0f3f13cd3bba2b799bee5fe251a9dd6c9931a08007d1da6afc2f8",
+    "scripts/v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d"
+  },
+  "original_worker": "70206f82dcebf37609c4c8e0964346ff76cd44bc109c080863734b63e5817322",
+  "preserve": [
+    "original_failure",
+    "original_time_budgets",
+    "language_weights",
+    "bridge_initialization",
+    "adapter_rank",
+    "adapter_targets",
+    "optimizer",
+    "seed",
+    "batch_order",
+    "training_loss",
+    "training_path",
+    "original_validation_and_held_checks",
+    "all_panels_and_gates"
+  ],
+  "prior_policy": "39b9f5f1d63ff9955438ab6917e7781efc119b0f44fa8ffd3bc51fa472ea8463",
+  "prohibited": [
+    "retry_on_any_model_difference",
+    "update_from_held",
+    "new_examples",
+    "shuffle_change",
+    "replace_failed_job",
+    "change_default"
+  ],
+  "purpose": "distinguish_forward_changes_from_floating_point_reduction_order",
+  "reference": "https://docs.pytorch.org/docs/2.16/generated/torch.use_deterministic_algorithms.html",
+  "replay": {
+    "failure": "reply_lora_interrupted.json",
+    "large": "T4",
+    "large_primary": false,
+    "new_inputs": "wiring_test_only",
+    "registered_old": "reply_lora_runtime.json",
+    "reroll": false,
+    "small": "T4"
+  },
+  "status": "exploratory_large_after_wiring_failure_small_before_first_attempt",
+  "verification": {
+    "body": "all_named_parameters_before_after_smoke_and_after_panel",
+    "bridge": "all_state_inputs_match_recreated_bridge_after_disable",
+    "canonical": "cpu_float64_python_math_fsum_per_answer_in_target_order",
+    "changed_preferences": 0,
+    "inputs": "all_correct_and_foil_tokens_including_stop",
+    "legacy": "original_index_add_scores_unchanged_log_max_abs_error_and_preference_changes",
+    "limit": 1e-05,
+    "logits": "sha256_entire_native_lm_head_output_cpu_bytes_each_forward_in_evaluation_order",
+    "stop_on_any_drift": true,
+    "token_loss": "float32_cross_entropy_each_target_bitwise"
+  },
+  "version": 1
+}
