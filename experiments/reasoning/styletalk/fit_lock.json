@@ -1,0 +1,110 @@
+{
+  "study": "styletalk_release_training_only_v1",
+  "phase": "train_only_code_lock",
+  "plan_commit": "75f0a7340118517eca091b43ab9cdd210d2a31c7",
+  "plan_sha256": "e8a4b3bb370eb82b3464cf5790fdd26dade4fa03a6bbdc6c01598bc0b1fef18e",
+  "tests_commit": "c396f1ac5fb40b8d957374dd20b7f30213ba9b57",
+  "code_commit": "977e4d95df3020cef66636cb33ecb500ebbf5ab2",
+  "test_count": 21,
+  "git_blobs": {
+    "scripts/reasoning_styletalk_model.py": "ef24cbbddb1d0e7b62b694ee4399b7faff01575c",
+    "scripts/reasoning_styletalk_fit.py": "3bdf113ba14b727fcaeb9f1fbf1e74e22b69392b",
+    "scripts/reasoning_styletalk_fit_stage.py": "f7bdaef09d5c2849dea4dd6484a3d968d5d6565a",
+    "tests/test_reasoning_styletalk_fit.py": "ac09a402e0262ac96cb59ac27ebbb678ad8d6e06",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_release.py": "afea3f510e2de31cfd8924a71176f8b6d58a2f83",
+    "scripts/reasoning_styletalk_audio.py": "fb94b74138c4cee264a78dafa122de32466a262d",
+    "scripts/reasoning_styletalk_cache.py": "8939e543fd72fab9c71727529617a4edcaf2d991",
+    "scripts/reasoning_styletalk_pilot.py": "fcea86c683e7de96d0ea104fc5666eb7bff6dad8",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904"
+  },
+  "invocation": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_fit_stage.py --pin <SHA256 of this lock> --freeze <lock commit> --status-utc <fresh colab-pool status epoch>",
+  "publication": {
+    "required": [
+      "passing guard",
+      "all synthetic tests passed",
+      "SHA256 of training.json, checks.json, oof_lock.json, comparison.json and predictor.json",
+      "complete control counts and coverage",
+      "matching artifact hashes, model reload and source checks"
+    ],
+    "private_only": [
+      "dictionary.json",
+      "weights.npz",
+      "fold_*.jsonl",
+      "partition.json",
+      "text, IDs and mappings",
+      "current features"
+    ],
+    "raw_result": "out/reasoning/styletalk/train_fit/<UTC attempt>"
+  },
+  "separate_held_custodian": {
+    "authorization": "future procedure only, no release or access in this phase. Require separate authorization after successful committed predictor seal.",
+    "custodian": [
+      "Verify release.json, census, exact annotation Git blob and length, full train ancestry, all 1838 train PCM fingerprints including blocked rows, previous exposure and archive seal. Use release.examine, never split a released group.",
+      "Verify 858 rows in 480 groups, 342 dyads, 18 triples, 120 singles. Keep 18 metadata-blocked dyads blocked and all 342 in the primary denominator. Do not infer a voice from role tags.",
+      "Use only allowlisted current members with canonical PCM and full path role checks. No response audio. Check both role paths against existing metadata, document any missing cross-role digest evidence, quarantine unresolved current identities. Keep all style targets, correct options, raw IDs and path mappings private.",
+      "Block whole connected components for a duplicate, contamination, incomplete identity, broken audio, inconsistency or collision. Recheck Kish effective clean dyads >=307 after the PCM and prior-use audits, else stop confirmatory evaluation.",
+      "Produce fresh random independent opaque recording and group keys. Canonicalize NFC and whitespace. Sort the common option multiset by text_hash. Export only whole clean groups with opaque IDs, common history and current, same options and one current per query. Keep a separate complete private missed-group ledger.",
+      "Commit raw denominators, exclusions by reason, input digests and the isolated answer-map commitment before blind predictions. No payloads in Git."
+    ],
+    "scorer": {
+      "imports": [
+        "from scripts.reasoning_styletalk_model import Predictor, Words",
+        "from scripts.reasoning_styletalk_fit import Challenge, predict, query_order, text_hash, write_rows"
+      ],
+      "verify": [
+        "guard ok and receipt committed",
+        "SHA256 of predictor.json equals guard.predictor",
+        "sealed registration, software and source pins",
+        "original cache_plan.json checkpoints and controls unchanged",
+        "frozen primary and selected baseline copied verbatim from predictor.json"
+      ],
+      "load": "model = Predictor.load(attempt / 'final', seal['pins'])",
+      "identity": "model.fingerprint() == seal['proof']['model']",
+      "request": "Challenge(key, group, Words(history, current), tuple(sorted(options, key=text_hash)))",
+      "features": {
+        "timing": 1,
+        "pitch_level_clock": 9,
+        "explicit_contour": 16,
+        "causal42": 84,
+        "static32": 32,
+        "small": 640,
+        "wide": 1536
+      },
+      "features_rule": "One vector per block for each opaque key. Original complete 1280-sample ticks, identical baselines and pooling, no row or group summaries. explicit_contour maps to contour. Encoder pooled vectors are mean then population SD.",
+      "predict": "rows = predict(model, sorted(requests, key=query_order), signals)",
+      "signals": "dict[opaque_key, dict[feature_name, finite one-dimensional vector]]",
+      "output": "Private list of opaque records. Each primary score has an independent check before sibling diagnostics. Record per-query counters, tie states, mapped candidate digests, posteriors and all controls. Keep missing rows in the separate custodian ledger.",
+      "seal": "write_rows(new_path, rows) returns SHA256. Commit the digest and counts before any answers, style tags or per-query exclusion ledger are released. No selection or refit."
+    },
+    "join": {
+      "operator": "Separate custodian after commitments. The training summarize function is dyad-only, never use it to grade released triples.",
+      "verification": [
+        "Recheck predictor, blind output and answer digests",
+        "one-to-one opaque join with predeclared misses",
+        "recompute winners using strict >1e-10 margin and verify against picks",
+        "retain every group as registered",
+        "postlock true-style oracle only"
+      ],
+      "endpoints": {
+        "primary": "all 342 complete dyads, two independent wins under both option orders",
+        "triples": "all 18 complete triples, three independent wins under every permutation",
+        "singles": "120 coverage only",
+        "unfiltered_unique_option_scores_including_singletons": 1650,
+        "unfiltered_unique_option_scores_excluding_singletons": 1530
+      },
+      "decision": "Use release.json decision unchanged. At least 8 pp and 36 net complete dyads. Require both two-sided exact tests below .05 and positive 95% lower paired component bootstrap bound. Require all superiority and leakage gates, including reported simple controls. Never tune on a held result.",
+      "component_test": "Equal-probability sign flips on component sums of signed discordances. Exact integer convolution, count both tails at least as extreme in absolute value.",
+      "interval": "Resample whole components retaining raw dialogue weights, including blocked misses. Paired percentage-point difference, 10000 replicates seeded 60281.",
+      "withhold": [
+        "voice-disjoint and independent polarity claims absent authenticated identity",
+        "generalization beyond this release",
+        "free generation and factual accuracy"
+      ]
+    }
+  }
+}
