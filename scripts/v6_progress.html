@@ -93,6 +93,9 @@ a { color:var(--base); text-underline-offset:3px }
 <script>
 const panels = %%REPORT%%
 const citations = [
+  [['russian_probe'], 'Ma et al. · Table 4', 'https://aclanthology.org/2024.findings-acl.931.pdf#page=6'],
+  [['russian_rate'], 'RESD · Data card', 'https://huggingface.co/datasets/Aniemore/resd/blob/main/README.md'],
+  [['Decoder size'], 'Qwen3.5-9B', 'https://huggingface.co/Qwen/Qwen3.5-9B'],
   [['width_paper_clip','width_paper_speaker'], 'Ma et al. · Table 3', 'https://aclanthology.org/2024.findings-acl.931.pdf#page=6'],
   [['width_hold','width_dev','width_time'], 'NaturalVoices', 'https://huggingface.co/datasets/JHU-SmileLab/NaturalVoices_VC_870h'],
   [['Recorded calls'], 'VoiceBench · SD-QA', 'https://huggingface.co/datasets/hlt-lab/voicebench'],
@@ -141,6 +144,7 @@ const primary = [
   ['width_paper_speaker', 'RAVDESS'],
   ['stream_ami', 'Conversations'],
   ['qwen_test', 'Audio tokens'],
+  ['scale_answers', '9B replies'],
   ['ami_asr_time', 'Recognition']
 ].filter(([key]) => panels.some(p => p.id === key))
 const group = byId('groups')
@@ -201,8 +205,9 @@ query.onkeydown = event => {
     list.children[0].onclick()
   }
 }
-function render(i, metric) {
+function render(i, metric, updateHash = true) {
   const {id, metrics, rows} = panels[i]
+  if (updateHash) rememberPanel(id, metric)
   const visible = rows.filter(row => row.values[metric] !== null)
   const label = metrics[metric]
   const unit = panels[i].unit
@@ -284,6 +289,27 @@ function render(i, metric) {
   select((students.length ? students : visible).reduce((a,b) => direction*(a.values[metric]-b.values[metric])>=0?a:b))
 }
 const initial = Math.max(0, panels.findIndex(p => p.id === primary[0]?.[0]))
-render(initial,0)
+function restorePanel() {
+  const [key, index, ...extra] = (globalThis.location?.hash || '').slice(1).split('/')
+  const selected = panels.findIndex(p => p.id === key)
+  if (selected < 0) {
+    clearQuery()
+    return render(initial,0)
+  }
+  const known = !extra.length && /^\d+$/.test(index) && Number(index) < panels[selected].metrics.length
+  clearQuery()
+  render(selected, known ? Number(index) : 0, false)
+}
+function rememberPanel(id, metric) {
+  if (!globalThis.history?.replaceState) return
+  const hash = '#' + id + (metric ? '/' + metric : '')
+  try {
+    history.replaceState(history.state, '', hash)
+  } catch (error) {
+    if (error.name !== 'SecurityError') throw error
+  }
+}
+globalThis.addEventListener?.('hashchange', restorePanel)
+restorePanel()
 </script>
 </html>

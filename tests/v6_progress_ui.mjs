@@ -24,7 +24,14 @@ const document = {
 }
 const page = fs.readFileSync(process.argv[2], 'utf8')
 const code = page.split('<script>')[1].split('</script>')[0]
-const state = {document}
+const listeners = {}
+const location = {hash: '#scale_review/2'}
+const history = {
+  replaceState(_, title, hash) {
+    location.hash = hash
+  }
+}
+const state = {document, location, history, addEventListener(event, fn) {listeners[event] = fn}}
 vm.runInNewContext(code, state)
 const data = vm.runInNewContext('panels', state)
 const active = el => el.children.filter(button => button.attrs['aria-pressed'] === 'true')
@@ -32,6 +39,31 @@ const search = value => {
   ids.query.value = value
   ids.query.oninput()
 }
+const reviewed = data.find(p => p.id === 'scale_review')
+assert.equal(ids.groups.value, reviewed.group)
+assert.deepEqual(active(ids.metrics).map(b=>b.textContent), [reviewed.metrics[2]])
+ids.metrics.children[0].onclick()
+assert.equal(location.hash, '#scale_review')
+search('Russian')
+location.hash = '#russian_probe/1'
+listeners.hashchange()
+assert.equal(ids.groups.value, 'Russian')
+assert.equal(ids.query.value, '')
+assert(ids.results.hidden)
+assert.deepEqual(active(ids.metrics).map(b=>b.textContent), ['Mean recall ↑'])
+for (const hash of ['#russian_probe/0.5', '#russian_probe/1000','#russian_probe/1/more', '#russian_probe/-1']) {
+  location.hash = hash
+  listeners.hashchange()
+  assert.deepEqual(active(ids.metrics).map(b=>b.textContent), ['Accuracy ↑'])
+}
+const original = history.replaceState
+history.replaceState = () => {throw Object.assign(new Error('sandbox'), {name:'SecurityError'})}
+ids.metrics.children[1].onclick()
+assert.deepEqual(active(ids.metrics).map(b=>b.textContent), ['Mean recall ↑'])
+history.replaceState = original
+location.hash = '#bad%ZZ'
+listeners.hashchange()
+assert.equal(active(ids.quick)[0].textContent, 'Spoken answers')
 const groupNames = new Set(data.map(p => p.group))
 assert.equal(ids.groups.children.length, groupNames.size)
 assert.equal(typeof ids.groups.onchange, 'function')
