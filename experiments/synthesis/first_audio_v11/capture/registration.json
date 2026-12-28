@@ -1,0 +1,266 @@
+{
+  "study": "synthesis_first_audio_v11",
+  "stage": "validation_capture_only",
+  "window": [
+    "2026-12-28T15:27:00+00:00",
+    "2026-12-28T15:42:30+00:00"
+  ],
+  "text_registration": "8784dcd1398da0ab4d0244d39d116c9c1dc21786f15371ea73a6debb5d31573a",
+  "text_commits": {
+    "spec": "a0f1938",
+    "code": "526bf19",
+    "first_preflight": "9aa7456",
+    "continuation": "27ad98c",
+    "tests": "3e709eb"
+  },
+  "input": {
+    "split": "validation",
+    "local_source": "BertilBraun/qwen-paired-emotional-speech",
+    "source_url": "https://huggingface.co/datasets/BertilBraun/qwen-paired-emotional-speech",
+    "revision": "40c0538dec46602a8f751998c69988ae9a3f5642",
+    "license": "cc-by-4.0",
+    "author": "Bertil Braun, qwen-paired-emotional-speech",
+    "files": [
+      {
+        "path": "data/validation-00000.parquet",
+        "split": "validation",
+        "examples": 250,
+        "bytes": 145039089,
+        "sha256": "50b526e6e4ad2c689853c9a83873e26a2bb85de24caba65a80c154ec995038d5"
+      },
+      {
+        "path": "data/validation-00001.parquet",
+        "split": "validation",
+        "examples": 210,
+        "bytes": 125800722,
+        "sha256": "26d1524ac9b4c573038176c15b568bcea629062bdedb317a7e70b893cb26926c"
+      }
+    ],
+    "source_columns": [
+      "utterance_id",
+      "audio_sha256",
+      "family_id",
+      "text",
+      "split"
+    ],
+    "storage": "out/encoder_v6/delivery",
+    "pairs": 230,
+    "turns": 460,
+    "order": "920d1cf7b5969278efc8dd2a4eea36b7dc23236af5efb38694fb41c76fa69bdc",
+    "decoder": {
+      "path": "scripts.v6_dialogue_call.respond",
+      "mode": "audio",
+      "prior": [],
+      "control": "hard",
+      "arm": "continued.all.32677.pooled",
+      "backend": "mlx",
+      "decoding": "greedy",
+      "max_new_tokens": 40,
+      "stops": [
+        248046,
+        248044
+      ],
+      "table_sha256": "0f72faede4d4862352174f8f23e70c52f1ddef04fcaf6c49d207943b8ee65cea",
+      "classifier_sha256": "41bf24c34fb1047470ed4fd4da2178d80ad5edbaf450aa359b36ec8229463f8d",
+      "features_sha256": "b7fe1ca8ebffd19d185c5b9192096ca7ac41348a929704317cc678068228f8e1",
+      "prompt_archive_sha256": "e069d6e532396c04aa193241bd793068e89ed8fbbf7d04516ecd8a1e4258b030",
+      "physical_duplicates": "count_each_turn_never_treat_as_independent",
+      "prompts": "validation_text_only_no_template_or_style_changes",
+      "code": "same_frozen_readout_argmax_no_oracle",
+      "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "model_revision": "2fc06364715b967f1860aea9cf38778875588b17"
+    },
+    "features": {
+      "dim": 768,
+      "sha256": "b7fe1ca8ebffd19d185c5b9192096ca7ac41348a929704317cc678068228f8e1"
+    },
+    "readout": "41bf24c34fb1047470ed4fd4da2178d80ad5edbaf450aa359b36ec8229463f8d",
+    "bridge": {
+      "job": "bdf2aa2ea4854014b2ffae62e4a78a92",
+      "sha256": "0f72faede4d4862352174f8f23e70c52f1ddef04fcaf6c49d207943b8ee65cea"
+    },
+    "prompts": {
+      "duplicates": 5,
+      "max_prompt": 99,
+      "max_reply": 55,
+      "max_tokens": 267,
+      "over_limit": [],
+      "pairs": 230,
+      "sha256": "e069d6e532396c04aa193241bd793068e89ed8fbbf7d04516ecd8a1e4258b030"
+    },
+    "tokenizer": {
+      "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+      "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+      "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+      "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+    },
+    "stops": [
+      248046,
+      248044
+    ],
+    "runtime": {
+      "mlx": "0.33.0",
+      "mlx-lm": "0.32.2",
+      "torch": "2.16.0",
+      "transformers": "5.27.1",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "pyarrow": "26.0.1",
+      "tokenizers": "0.23.3",
+      "safetensors": "0.8.0",
+      "huggingface_hub": "2.8.0"
+    },
+    "weights": {
+      "model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+      "model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e"
+    }
+  },
+  "python_path": [
+    "src",
+    "scripts",
+    "out/e2v_study/lib",
+    "out/encoder_v6/lib",
+    "out/encoder_v6/apple_inference/lib",
+    "."
+  ],
+  "selection": {
+    "split": "validation",
+    "unit": "every_recording_in_order",
+    "order": [
+      "utterance_id",
+      "audio_sha256"
+    ],
+    "projection": "five_registered_columns_only_no_audio_decode",
+    "code": "frozen_pooled_hidden_row_from_validation_only_then_native_classifier_probabilities_and_hard_argmax",
+    "verification": "every_packed_prompt_id_and_right_pad_against_validation_language_audio_array",
+    "exclusions": [
+      "held_test_rows",
+      "synthetic_probes",
+      "target_array",
+      "delivery_label_array",
+      "waveforms",
+      "teacher_responses"
+    ]
+  },
+  "capture": {
+    "generation": "unmodified_v6_dialogue_call_respond_DialogueDecoder_load_frozen_requested_table_no_prompt_changes",
+    "key": "sha256_json_common_digest_exact_packed_ids_hard_code",
+    "common": [
+      "decoder",
+      "tokenizer",
+      "weights",
+      "runtime",
+      "special_ids"
+    ],
+    "schedule": "first_occurrence_in_registered_order_one_forward_sequence_per_distinct_key_then_expand_duplicates",
+    "timing": "monotonic_ns_from_respond_entry_through_each_native_greedy_step_return_forward_end_and_respond_return",
+    "decode": "unmodified_native_final_then_cumulative_nonterminal_id_prefixes_after_respond",
+    "prewarm": 0,
+    "retries": 0,
+    "batch": 1,
+    "recoverable": [
+      "FloatingPointError",
+      "InvalidTurn"
+    ],
+    "retry_policy": "reserve_durable_start_before_forward_one_failure_for_all_matching_turns_never_retry",
+    "abort_policy": "record_all_logical_resolved_failed_unfinished_unstarted_counts_without_resuming_or_scoring"
+  },
+  "limits": {
+    "attempts": 1,
+    "workers": 1,
+    "cpu_threads": 1,
+    "nice": 19,
+    "cap_mib": 5120,
+    "launch_available_gib": 12,
+    "live_available_gib": 9,
+    "headroom": "inherited_synthesis_fast_Darwin_free_inactive_purgeable",
+    "pressure": 1,
+    "max_thermal": 1,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "stable_s": 6,
+    "stop_reserving_s_before_end": 6,
+    "kill_s_before_end": 3,
+    "status": "read_only_colab_pool_status_prior_guarded_EPERM_ps_fallback_with_32MiB_reserve",
+    "locks": [
+      "experiments/decode/live_asr/implementation.json",
+      "~/.cache/adaptive-s2s/local-llm-gpu.lock"
+    ],
+    "local_mlx_only": true,
+    "offline_worker": true,
+    "downloads": 0,
+    "uploads": 0
+  },
+  "seal": {
+    "output": "out/synthesis/first_audio_v11/development.json",
+    "private_dir": "out/synthesis/first_audio_v11",
+    "private_digests": [
+      "development.json",
+      "reservations.jsonl",
+      "schedule.json",
+      "sealed.json"
+    ],
+    "receipts": "experiments/synthesis/first_audio_v11/capture",
+    "archive_limit_bytes": 8388608,
+    "coverage": null,
+    "analysis": "requires_separate_parent_authorization_after_committed_seal",
+    "promotion": false,
+    "latency_claim": false,
+    "quality_claim": false,
+    "live_modified": false
+  },
+  "command": "PYTHONPATH=scripts:src:. SYNTHESIS_V11_REGISTRATION=<text_registration> SYNTHESIS_V11_CAPTURE=<sha256_this_file> nice -n 19 .venv/bin/python -B -S -m scripts.synthesis_first_audio_v11.capture_guard </dev/null",
+  "pins": {
+    "experiments/encoder_v6/apple_dev.json": "171f615349f2b8ea7b2c96b2cf32a1a1058f93ff8779aa20c822da449395108e",
+    "experiments/encoder_v6/apple_plan.json": "80dd756f4cc8bc2490165fdeaeaa5947ff1c53b35b253c34320daf0432f3a12c",
+    "experiments/encoder_v6/delivery_pool_plan.json": "938c9ee0c0da44b58864fcf7f0a7663fb9c7653578dee571de42e44378568ef2",
+    "experiments/encoder_v6/prosem_plan.json": "76163fc953d141d0a5b928e478b4182d011cd1af04fc1084517d8ff6bd6965e3",
+    "experiments/encoder_v6/prosem_translation_plan.json": "c3b0bc9a228569493eea424580a3b0e98c0feab8036528a11aef21c653ee64c3",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "experiments/synthesis/first_audio_v11/continuation/synthetic_summary.json": "4d5be8a629e7625701d898d46eb4887945cd3c427237e476b86f689df34edf36",
+    "experiments/synthesis/first_audio_v11/continuation/test.json": "b4f5461040561615ad6ddc02fcc3956d225e022a7a75670709aad739dbbc22d8",
+    "experiments/synthesis/first_audio_v11/continuation/test_start.json": "b44b31e86a904b5c86b6df2ddfac66555f19d2cdd403dbd05e9c5fc6df0ce633",
+    "experiments/synthesis/first_audio_v11/continuation/test_window.json": "ce9affd9db17877997977f25000a0f545d49ad13aaf347e09cc053647f192df4",
+    "experiments/synthesis/first_audio_v11/test.json": "f9c5e1157c5b5516188d55c5818f4b65f6341cb2c784a11088dbd09e1eea3e4d",
+    "experiments/synthesis/first_audio_v11/test_start.json": "7769b2e151880c55d1ec0516921f5b7e3b06ea6ab49d02c69ac9fa4378bc2f43",
+    "experiments/synthesis/first_audio_v11/test_window.json": "3c3b7ff11e85ee95f4df133f4d5c0a37bed77da9efc6d4458df042a705b698bf",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/base.py": "63d8e58a4b6f8c0902719499c693647fbf486bbd5d22b09868a07d37e08c83d6",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/cache.py": "c96cb169fd5e0ec4584a162dd61dc62ab08ccdca03a9850f8a491ce6809145e6",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/gated_delta.py": "f69e837ea68641dbb06fdb5dcc024a9a7e1d9353f08ae58c05275253a0c39428",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/pipeline.py": "5897f414f550584442594c766fc91ca53d72a8eb1e242ffbc5bababcd7a4ae35",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/qwen3_5.py": "851449fd9989d6bf4b3c4fed92ddc3be5f1e781eb2246f89c54d7eff2518d9c6",
+    "out/encoder_v6/apple_inference/lib/mlx_lm/models/qwen3_next.py": "67ca08a4d08cb7be124965e95399735e556f1eaeb21a16bc23cb88d1ac035e11",
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0",
+    "scripts/synthesis_first_audio_v11/capture.py": "555787f4427be53e3702c23c3efee8cc19029953c960b74b12fb17f0903d5b17",
+    "scripts/synthesis_first_audio_v11/capture_data.py": "3d19ea3c989fe94e7b4be012bde702f07dd778b97a4459efb15883bedb9ac902",
+    "scripts/synthesis_first_audio_v11/capture_guard.py": "971b070b2ee5f0c6af18cc033efbe93425af3503ea2ac32db6516b06cfee8ecc",
+    "scripts/synthesis_first_audio_v11/capture_io.py": "4e7b93522f4785d2676b9b1f0c004c4276db591b82ed80e34ed802cab31a0e54",
+    "scripts/synthesis_first_audio_v11/continuation.py": "a5e769b37cf94c5566da13a834095442edb2ef0cf12edab6fa243f8333f9dbb8",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_call.py": "15ebc15e921ebc31764b8d6f753a1d3b79a12376e10b7b14f43facfd4583f3f4",
+    "scripts/v6_call_host.py": "79d2b050bba3e3de8fe148adef37d3d1c0a02f9a45e42e46080d37bff74d84ea",
+    "scripts/v6_delivery_call.py": "b235d923b4ecdd81ed2d842a2c6d0bc1cf0bfea40339ac6648a2c3d362b40f22",
+    "scripts/v6_delivery_report.py": "b3f1251c50e955fa5f019eaa578c031e761d2a92d01a9dbdd95c3f21e96894c4",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_prosem_audio.py": "ceac5a2f8a94760941c2d8ebfc24fc334959a4df80f02ff74e871d286bff03ed",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/v6_prosem_slots.py": "38b849dba6a0d595b7472704e205e1ea32199fac454e0b5acd97af5487093176",
+    "scripts/v6_reply_corpus.py": "37cf482ee219b3b76849b09136def2e4b8d9c398789e69224a88cfeee5dc9c9d",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_translate_corpus.py": "73cb6b12a9ef1f2a60fa040b83dd31916b2ab0f8b16b92ed4ce1450f7684cea9",
+    "scripts/v6_translate_data.py": "6383adcb67c0a67aafe2e44c95250482c636c919ed228bff0ab284ad4ebf64b8",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1"
+  }
+}
