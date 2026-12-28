@@ -1,0 +1,40 @@
+{
+  "scope": "delivery_test",
+  "failed": "scripts.v6_delivery_score",
+  "error": "A duplicate reference changed likelihood",
+  "stage": "grade_before_aggregate_or_recognition_publication",
+  "precision": "MLX_float16_mean_fp32_logp",
+  "distinct_margin": 0.000001,
+  "reported_condition": "held identically printed and tokenized replies count as strict failures",
+  "trial_counts": [
+    {
+      "physical": 3896,
+      "interrupted": 1,
+      "duplicates": 71,
+      "duplicate_above_margin": 1,
+      "duplicate_max": 0.000001204641241758786,
+      "closest_distinct": 0.00010957389042287602
+    },
+    {
+      "physical": 440,
+      "interrupted": 0,
+      "duplicates": 8,
+      "duplicate_above_margin": 0,
+      "duplicate_max": 0,
+      "closest_distinct": 0.005818391457582006
+    }
+  ],
+  "revision": "post_capture_validation_repair_before_aggregate",
+  "scope_of_change": "tie_only_exact_same_strings_and_token_sequences_keep_slot_zero_as_in_original_own_score",
+  "require": [
+    "do_not_recompute_model_or_edit_archives",
+    "no_change_to_margin_or_distinct_records",
+    "preserve_all_four_duplicate_pairs_and_the_interrupted_response_as_failures_for_strict_preference",
+    "max_abs_duplicate_gap_at_most_eight_times_margin",
+    "closest_distinct_gap_over_32_times_max_duplicate_gap",
+    "verify_every_metric_and_contrast_unchanged_under_duplicate_slot_one_instead_of_zero",
+    "no_inference_about_cause"
+  ],
+  "original_output": "no_delivery_test_written",
+  "promotion": false
+}
