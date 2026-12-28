@@ -1,0 +1,269 @@
+{
+  "study": "first_audio_v6",
+  "scope": "isolated_speaker_after_validated_reply",
+  "defaults_changed": false,
+  "promotion": false,
+  "registration": {
+    "time_utc": [
+      "2026-12-28T07:28:00+00:00",
+      "2026-12-28T07:33:00+00:00"
+    ],
+    "max_mib": 1024,
+    "preflight_gib": 9,
+    "running_gib": 8,
+    "thermal_max": 1,
+    "pressure": 1,
+    "swapout_delta": 0,
+    "swap_growth_mib": 0,
+    "ort_intra": 4,
+    "blas_threads": 1,
+    "renderer_processes": 1,
+    "model": "cached_kokoro_only",
+    "network": false,
+    "hardware_audio": false
+  },
+  "references": {
+    "deployed": "scripts/v6_call.py#KOKORO",
+    "entry": "scripts/v6_audio_call.py#run_call",
+    "permission": "src/inkling_duplex/endpoint_audio.py#EndpointAudio.deliver",
+    "blocked": "experiments/synthesis/fourier_bundle/external.json",
+    "schedule": "experiments/synthesis/first_audio_v3/design.json",
+    "prior_failed": [
+      "first_audio_v3_cpu",
+      "first_audio_v3_unverified_history",
+      "fourier_groups",
+      "margin_compaction",
+      "earlier_windowed_asr"
+    ],
+    "normalization": "https://github.com/hexgrad/kokoro/blob/main/kokoro/istftnet.py",
+    "cancellation": "https://onnxruntime.ai/docs/api/python/api_summary.html#onnxruntime.RunOptions.terminate",
+    "scheduling": "https://aclanthology.org/2020.findings-emnlp.346/"
+  },
+  "bundle": "out/synthesis/fourier-v1/fourier.json",
+  "current": "out/synthesis/accelerate",
+  "arms": {
+    "A": "accelerate_blocking",
+    "B": "accelerate_early",
+    "C": "fourier_blocking",
+    "D": "fourier_early"
+  },
+  "fixtures": [
+    [
+      "single",
+      "af_heart",
+      null,
+      "The parcel should arrive before the office closes."
+    ],
+    [
+      "single",
+      "am_michael",
+      1.06,
+      "Would you like me to check the other dates as well?"
+    ],
+    [
+      "single",
+      "bf_emma",
+      0.94,
+      "The last train from the main station leaves at half past seven."
+    ],
+    [
+      "single",
+      "bm_george",
+      1.15,
+      "You can switch the setting back whenever you want to hear the original recording."
+    ],
+    [
+      "multi",
+      "af_heart",
+      null,
+      "Set the large bowl on a level surface. Pour in the milk slowly."
+    ],
+    [
+      "multi",
+      "am_michael",
+      0.85,
+      "The nearest bus stop is across the street from the library. Take the next bus to the park."
+    ],
+    [
+      "multi",
+      "bf_emma",
+      1.06,
+      "We can move the discussion to the start of the afternoon. Would half past one work better for you?"
+    ],
+    [
+      "multi",
+      "bm_george",
+      0.94,
+      "Keep the blue folder in the top drawer of the desk. Leave the other copies on the shelf near the window."
+    ],
+    [
+      "control",
+      "af_heart",
+      null,
+      "Got it. The repair team will call you this evening."
+    ],
+    [
+      "control",
+      "am_michael",
+      1.15,
+      "Could you please ask Dr. Green about the meeting?"
+    ],
+    [
+      "control",
+      "bf_emma",
+      0.85,
+      "Hold on. I can check the departure time for you."
+    ],
+    [
+      "control",
+      "bm_george",
+      1.06,
+      "Unfold the map. Find the river. Follow the path to the east."
+    ]
+  ],
+  "fields": [
+    "stratum",
+    "voice",
+    "style_speed_or_none",
+    "text"
+  ],
+  "style": "real_KokoroOnnxVoice_and_engine_speed_with_None_or_structural_speed_only_to_exclude_torch",
+  "order": {
+    "backend": [
+      "AC",
+      "CA",
+      "CA",
+      "AC"
+    ],
+    "blocking_first": "even_case_plus_repeat",
+    "cases": "rotate_by_three_per_repeat_reverse_odd",
+    "repeats": 4,
+    "warm": 192,
+    "workers": 8,
+    "cold": "process_to_production_voice_warm_Ready",
+    "same_voice_per_pair": true,
+    "phase_ms": [
+      0,
+      8,
+      16,
+      24
+    ],
+    "trim": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "routing": {
+    "submit": "EndpointAudio.deliver_complete_authorized_text_only",
+    "pool": "PhraseSynthesis_single_renderer",
+    "first": "existing_Sentence_gap_only_using_v3_rules_and_full_normalization",
+    "call_invariant": "same_voice_calibration_speed_sentence_order_plain_text",
+    "fallback": "all_unqualified_included_and_recorded",
+    "interrupted_history": "fully_pulled_packets_only_no_acoustic_or_model_endpoints",
+    "authorization": "release_current_epoch_only_hold_on_user_resume_cancel_on_takeover",
+    "irreversible": "copy_under_same_owner_lock_to_callback_output",
+    "future": "no_retraction_of_prior_output"
+  },
+  "measurement": {
+    "rate": 24000,
+    "block": 768,
+    "origin": "validated_reply_available",
+    "destination": "first_actual_speaker_transfer_with_a_nonquiet_block",
+    "nonquiet_dbfs": -45,
+    "callback": "wall_paced_until_render_complete_and_first_nonquiet_block_then_drain_queued_samples_offline",
+    "cpu": "process_to_full_render_return_including_pacing_during_render",
+    "kept": [
+      "first_publish",
+      "first_transfer",
+      "first_nonquiet",
+      "full_render",
+      "cpu",
+      "playback_underruns",
+      "fallback",
+      "cold",
+      "threading",
+      "failure",
+      "deadline_lateness"
+    ],
+    "exclude": [
+      "ASR",
+      "decoder",
+      "device",
+      "human_word_timing"
+    ],
+    "timed_profile": false
+  },
+  "cancellation": {
+    "probes": [
+      "during_first",
+      "suffix_before_transfer",
+      "suffix_after_transfer"
+    ],
+    "repeats_per_backend": 1,
+    "delay_ms": 45,
+    "real_pause_before_cut": true,
+    "recovery_case": 0,
+    "probe_case": 5,
+    "observe": "worker_thread_python_profiler_no_patches_on_ORT_run_only_during_separate_cancel_trials",
+    "required": [
+      "active_run",
+      "no_future_pcm",
+      "no_unconfirmed_completion",
+      "recovery_byte_identical"
+    ],
+    "previously_delivered_reported": true
+  },
+  "quality": {
+    "same_backend": "all_early_blocking_and_repeats_exact_float32",
+    "cross_backend": "A_vs_C",
+    "same_length": true,
+    "max_edge_shift_samples": 24,
+    "edge_peak": 0.001,
+    "minimum_snr_db": 75,
+    "additional_overrange": 0,
+    "finite_nonempty": true,
+    "no_normal_stall": true,
+    "asr_or_listener_claim": false
+  },
+  "contrasts": {
+    "primary": [
+      "D",
+      "A"
+    ],
+    "backend_only": [
+      "C",
+      "A"
+    ],
+    "within_fourier": [
+      "D",
+      "C"
+    ],
+    "within_accelerate": [
+      "B",
+      "A"
+    ],
+    "ratio": "sum_candidate_over_sum_reference",
+    "bootstrap": "paired_resample_whole_text_with_repeats_stratified_by_reply_class",
+    "draws": 5000,
+    "seed": 67521,
+    "interval": [
+      2.5,
+      97.5
+    ],
+    "tail": "nearest_rank_p95",
+    "include_all_fallbacks": true
+  },
+  "gates": {
+    "first_nonquiet_ratio_max": 0.85,
+    "first_nonquiet_interval_upper_below": 1,
+    "first_nonquiet_p95_ratio_max": 1,
+    "first_nonquiet_stratum_ratio_max": 1,
+    "cpu_ratio_max": 1,
+    "full_render_ratio_max": 1,
+    "backend_only": "independent_same_speed_and_quality_gates_vs_A",
+    "early_increment": "also_require_multi_mean_improvement_at_least_64ms_vs_same_backend_and_no_missed_multi_prefix",
+    "mark_all_failed_arms": true
+  }
+}

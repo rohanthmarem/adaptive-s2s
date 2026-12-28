@@ -257,3 +257,73 @@ class SpeakerTests(TestCase):
             turn.confirm(TEXT)
         self.assertTrue(turn.failed)
         self.assertEqual(self.pull()[1], 0)
+
+    def test_only_latest_floor_decision_can_unblock_an_already_queued_turn(self):
+        turn = self.speaker.start(KEY)
+        turn.confirm(TEXT)
+        old = turn.hold()
+        new = turn.hold()
+        self.assertFalse(turn.authorize(old))
+        self.assertEqual(self.pull()[1], 0)
+        self.assertTrue(turn.authorize(new))
+        self.assertEqual(self.pull()[1], 768)
+        self.assertEqual(turn.handed, 768)
+
+    def test_inflight_decoder_return_after_abstention_or_takeover_is_ignored(self):
+        entered, resume = Event(), Event()
+        self.addCleanup(resume.set)
+
+        def reply(request, current):
+            entered.set()
+            self.assertTrue(resume.wait(2))
+            self.assertFalse(current())
+            return TEXT
+
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        job = self.reply.submit(turn.deliver, EndpointAudio.capture(HEAD, "How?", ()), reply)
+        self.assertTrue(entered.wait(2))
+        self.assertEqual(turn.cancel(), "")
+        resume.set()
+        job.result(timeout=2)
+        self.assertFalse(self.voice.calls)
+        self.assertEqual(self.pull()[1], 0)
+
+    def test_guarded_output_rejects_incompatible_block_without_moving_cursor(self):
+        turn = self.speaker.start(KEY)
+        turn.authorize()
+        turn.confirm(TEXT)
+        for bad in (np.empty(0, np.float32), np.empty(768, np.int16), np.empty((768, 2), np.float32)):
+            with self.assertRaises(ValueError):
+                self.speaker.transfer(bad)
+        self.assertEqual(turn.handed, 0)
+        self.assertEqual(self.pull(2048)[0].tobytes(), HEAD[:2048].tobytes())
+
+
+class ReadoutTests(TestCase):
+    def test_shortening_or_substituting_silence_fails_even_with_matching_onset(self):
+        from scripts.synthesis_first_audio_v6.score import compare_audio
+
+        self.assertTrue(compare_audio(WHOLE, WHOLE)["pass"])
+        self.assertFalse(compare_audio(WHOLE, WHOLE[:-1])["pass"])
+        self.assertFalse(compare_audio(WHOLE, np.zeros_like(WHOLE))["pass"])
+        self.assertFalse(compare_audio(WHOLE, np.roll(WHOLE, 25))["pass"])
+        clipped = WHOLE.copy()
+        clipped[1000] = np.inf
+        self.assertFalse(compare_audio(WHOLE, clipped)["pass"])
+
+    def test_all_arms_per_case_and_repeat_are_required_and_abstentions_stay_in_scope(self):
+        from scripts.synthesis_first_audio_v6.study import schedule
+
+        rows = list(schedule())
+        self.assertEqual(len(rows), 192)
+        self.assertEqual(len({(r["case"], r["repeat"], r["arm"]) for r in rows}), 192)
+        for index in range(12):
+            case = [r for r in rows if r["case"] == index]
+            self.assertEqual(len(case), 16)
+            for repeat in range(4):
+                current = [r for r in case if r["repeat"] == repeat]
+                self.assertEqual({r["arm"] for r in current}, set("ABCD"))
+                self.assertEqual({r["phase_ms"] for r in current}, {8 * repeat})
+            for a, b in (("A", "B"), ("C", "D")):
+                self.assertEqual([r["arm"] for r in case if r["arm"] in (a, b)][::2].count(a), 2)
