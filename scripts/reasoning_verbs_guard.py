@@ -1,0 +1,171 @@
+import argparse
+import io
+import json
+import os
+import re
+import sys
+import time
+import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+
+from scripts import reasoning_verbs_wire as wire
+from scripts.reasoning_requests_guard import Guard, THREAD_LIMITS, supervise
+from scripts.reasoning_styletalk_stage import code, window
+from scripts.reasoning_verbs_data import fixtures
+
+REGISTRY = ROOT / "experiments/reasoning/verbs"
+WORK = ROOT / "out/reasoning/verbs"
+STAGES = ("fixture_check", "toy", "tokenizer")
+CAPS = dict(zip(STAGES, (155, 600, 950), strict=True))
+
+
+def now():
+    return datetime.now(UTC).isoformat(timespec="milliseconds")
+
+
+def save(path, obj):
+    with path.open("xb") as out:
+        out.write(json.dumps(obj, sort_keys=True, indent=2, allow_nan=False).encode() + b"\n")
+
+
+def read(path):
+    wire.check(path.resolve() == path and path.is_file(), "path")
+    return path.read_bytes()
+
+
+def blob(data):
+    return wire.hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+
+
+def registered(pin):
+    data = read(REGISTRY / "checks.json")
+    wire.check(blob(data) == pin, "registration")
+    spec = wire.parse(data)
+    sources = {}
+    for name, expected in spec["source_git_blobs"].items():
+        contents = read(ROOT / name)
+        wire.check(blob(contents) == expected, "changed_source")
+        sources[name] = wire.sha(contents)
+    plan = wire.parse(read(REGISTRY / "protocol.json"))
+    contract = wire.parse(read(REGISTRY / "fixture.json"))
+    wire.check(blob(read(REGISTRY / "fixture.json")) == plan["fixture"]["git_blob"], "fixture_contract")
+    return spec, plan, contract, sources
+
+
+def receipt(stage, pin, freeze=None):
+    obj = wire.parse(read(REGISTRY / (stage + ".json")))
+    wire.check(obj["pin"] == pin and obj["stage"] == stage and obj["ok"] is True, "receipt")
+    wire.check(freeze is None or obj["freeze"] == freeze, "wrong_freeze")
+    wire.check(obj["max_pressure"] == 1 and obj["growth_mib"] == obj["new_swapouts"] == 0
+               and obj["min_gib"] >= 7 and obj["peak_mib"] <= CAPS[stage] and obj["samples"] >= 5,
+               "guard_receipt")
+    return obj["result"]
+
+
+def authorized_splits():
+    return {name: fixtures(name) for name in ("train", "dev")}
+
+
+def worker(args):
+    wire.check(os.environ.get("VERBS_PARENT") == str(os.getppid()), "supervisor")
+    spec, plan, contract, hashes = registered(args.pin)
+    for previous in STAGES[:STAGES.index(args.stage)]:
+        receipt(previous, args.pin, args.freeze)
+    if args.stage == "fixture_check":
+        sys.path.insert(0, str(ROOT / "tests"))
+        suite = unittest.defaultTestLoader.loadTestsFromName("test_reasoning_verbs")
+        result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+        wire.check("torch" not in sys.modules and "transformers" not in sys.modules, "import")
+        wire.check(result.testsRun >= spec["tests_min"] and not result.skipped, "test_count")
+        if not result.wasSuccessful():
+            return {"failed": sorted(str(case.id()) for case, _ in result.errors + result.failures)}
+        return {"passed": result.testsRun, "source_sha256": hashes, "fixtures": wire.audit(authorized_splits(), plan)}
+    from scripts import reasoning_verbs_mock as mock
+
+    wire.check(receipt("fixture_check", args.pin)["source_sha256"] == hashes, "source_sha256")
+    if args.stage == "toy":
+        return mock.diagnostic(plan)
+    tok = mock.local_tokenizer(plan)
+    report, _ = wire.encode(tok, contract["prompt"], authorized_splits(), plan)
+    wire.check(report["data"] == receipt("fixture_check", args.pin)["fixtures"], "fixture_change")
+    return report
+
+
+def supervised(guard, args):
+    env = os.environ | dict.fromkeys(THREAD_LIMITS, "1")
+    env.update(VERBS_PARENT=str(os.getpid()), PYTHONDONTWRITEBYTECODE="1", CUDA_VISIBLE_DEVICES="",
+               OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1",
+               HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
+               HF_HUB_DISABLE_TELEMETRY="1", TOKENIZERS_PARALLELISM="false")
+    status = supervise(guard, ["colab-pool", "status", "--json"], env, 18)
+    wire.check("host" in status and "accounts" in status, "pool_status")
+    guard.log.update(pool_checked_utc=now(), accounts_checked=len(status["accounts"]))
+    stable = time.monotonic() + 5
+    while time.monotonic() < stable:
+        guard.check(launch=True)
+        time.sleep(.05)
+    wire.check(guard.stop - time.monotonic() > 12, "remaining")
+    flags = ["-B", "-S"] if args.stage == "fixture_check" else ["-B"]
+    command = [sys.executable, *flags, __file__, *sys.argv[1:], "--worker"]
+    begin = time.monotonic()
+    value = supervise(guard, command, env, 75 if args.stage == "tokenizer" else 45)
+    guard.log.update(worker_seconds=time.monotonic() - begin, result=value)
+    wire.check("failed" not in value, "test_failure")
+    guard.check()
+    return value
+
+
+def execute(args):
+    spec = registered(args.pin)[0]
+    wire.check(re.fullmatch("[a-f0-9]{40}", args.freeze), "freeze")
+    limits = dict(window_utc=spec["slots"][args.stage], pressure=1, minimum_gib={"launch": 9, "live": 7},
+                  combined_mib=CAPS[args.stage])
+    start, end = window(limits)
+    wire.check(start <= time.time() < end - 15, "slot")
+    for previous in STAGES[:STAGES.index(args.stage)]:
+        receipt(previous, args.pin, args.freeze)
+    path = REGISTRY / (args.stage + ".json")
+    wire.check(not path.exists() and WORK.resolve() == WORK, "attempt")
+    folder = WORK / args.pin / args.stage
+    folder.mkdir(parents=True, exist_ok=False)
+    guard = Guard({"schema": limits}, args.pin, args.freeze)
+    guard.log.update(stage=args.stage, limits=limits)
+    try:
+        supervised(guard, args)
+        registered(args.pin)
+        guard.check()
+        guard.log["ok"] = True
+    except Exception as exc:
+        guard.log["stop"] = code(exc)
+    guard.log["end_utc"] = now()
+    save(folder / "guard.json", guard.log)
+    save(path, guard.log)
+    print(json.dumps({k: v for k, v in guard.log.items() if k != "result"}))
+    result = {k: v for k, v in guard.log.get("result", {}).items() if k != "source_sha256"}
+    print(json.dumps(result))
+    return int(not guard.log["ok"])
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stage", choices=STAGES)
+    parser.add_argument("--pin", required=True)
+    parser.add_argument("--freeze", required=True)
+    parser.add_argument("--worker", action="store_true")
+    args = parser.parse_args()
+    if args.worker:
+        try:
+            print(json.dumps(worker(args)))
+        except Exception as exc:
+            print(json.dumps({"failed": [code(exc)]}))
+        return 0
+    return execute(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
