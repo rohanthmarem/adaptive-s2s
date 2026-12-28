@@ -1,0 +1,138 @@
+{
+  "attempt": "3dae57f5e43a26f7cf31347021091bde4cb0065f6389d4ce93bb209a7d81cf25",
+  "data": {
+    "abi": 8632,
+    "build": {
+      "build": [
+        "cmake",
+        "--build",
+        "out/decode/live_asr/gamma/prefix/build",
+        "--target",
+        "moonshine",
+        "--parallel",
+        "1"
+      ],
+      "build_s": 77.43900424998719,
+      "cmake": "cmake version 4.5.1",
+      "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "configure": [
+        "cmake",
+        "-S",
+        "out/decode/live_asr/gamma/prefix/src",
+        "-B",
+        "out/decode/live_asr/gamma/prefix/build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_OSX_ARCHITECTURES=arm64",
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0",
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+      ],
+      "dependencies": [
+        "\t@rpath/libmoonshine.dylib (compatibility version 0.0.0, current version 0.0.0)",
+        "\t@rpath/libonnxruntime.1.23.2.dylib (compatibility version 0.0.0, current version 1.23.2)",
+        "\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)",
+        "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)"
+      ],
+      "library": "e86e302c6899d1971274f098679c9a728f81a9c9e184d72c1b797afc600224d4",
+      "modified": {
+        "moonshine-streaming-model.cpp": "c8184a9f859a4b205a7a1e642114270f95f606a3cc1182730f8ee791ccd0c0c5",
+        "native.hpp": "a9d52d22fb1f1c4bbdf74314c9449feae9598fb03a684e8de1235ec944af2d57",
+        "prefix.hpp": "ff41994d3e7b42ea2173a4ca54884bb502f0fc20c2eb067bcc8a6d09c4b810f1",
+        "transcriber.cpp": "56e043625e51d6637813452f1a40c4575a1a88f3a1ca885bbeef8bc45765740c"
+      },
+      "offline_blobs": 725,
+      "ort": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4",
+      "source": {
+        "commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+        "jobs": 1,
+        "mode": "Release",
+        "ort": "libonnxruntime.1.23.2.dylib",
+        "platform": "Darwin-arm64",
+        "repository": "https://github.com/moonshine-ai/moonshine.git",
+        "tag": "v0.1.6",
+        "target": "moonshine"
+      },
+      "stock": "cbfcfb593cd265a59a070f15f8062e643e74e5524700683c45b76c61d4d2103b"
+    },
+    "child_peak": 619282432,
+    "inference": false,
+    "native_unit": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-pedantic",
+      "-Werror",
+      "-O2",
+      "scripts/decode_live_asr_gamma/prefix/test_prefix.cpp",
+      "scripts/decode_live_asr_gamma/prefix/test_session.cpp",
+      "-o",
+      "out/decode/live_asr/gamma/prefix/unit"
+    ],
+    "peak": 42483712,
+    "tests": 16,
+    "unit_sha256": "3a27af70b46ebe315681ee98a2344f5bf7e95dde12cd74aaedb35a3e58ba6511"
+  },
+  "logs": [
+    {
+      "arm": "compile",
+      "block": -1,
+      "cpu_s": 77.72,
+      "deadline": "2026-12-28T06:50:00+00:00",
+      "end": "2026-12-28T06:44:37.699733+00:00",
+      "peak_mib": 221.0625,
+      "processes": 4,
+      "resource": {
+        "available_gib": 10.477813720703125,
+        "growth_mib": 0,
+        "initial_swapouts": 45032088,
+        "launch_available_gib": 11.330413818359375,
+        "launch_file_backed_gib": 6.419464111328125,
+        "launch_number": 1,
+        "launch_sample": 15,
+        "min_file_backed_gib": 6.0888671875,
+        "min_free_mib": 1504.6875,
+        "pressure": 1,
+        "samples": 1957,
+        "stable_s": 10.042981249978766,
+        "swapouts": 45032088
+      },
+      "rss_at_peak_bytes": [
+        17416192,
+        37257216,
+        141557760
+      ],
+      "sampled_peak_mib": 187.1406,
+      "start": "2026-12-28T06:43:18.358023+00:00",
+      "status": 0,
+      "stop": null,
+      "sum_rss_bytes": 196231168,
+      "supervisor_bytes": 35569664,
+      "wall_s": 79.341352292,
+      "worker_sha256": "bffbebc41dc7ec1d49743931dc31b6af083c182144f3dbc1bb6f68fa08d65ffe"
+    }
+  ],
+  "panel": {},
+  "preflight": {
+    "available_gib": 11.190414428710938,
+    "growth_mib": 0,
+    "initial_swapouts": 45032088,
+    "launch_file_backed_gib": 6.419464111328125,
+    "min_file_backed_gib": 6.0888671875,
+    "min_free_mib": 1504.6875,
+    "pressure": 1,
+    "samples": 14,
+    "stable_s": 10.042981249978766,
+    "swapouts": 45032088
+  },
+  "slot": [
+    "2026-12-28T06:43:00+00:00",
+    "2026-12-28T06:50:00+00:00"
+  ],
+  "stage": "build",
+  "utc": "2026-12-28T06:43:18.356900+00:00",
+  "worker_budgets_s": [
+    200
+  ]
+}
