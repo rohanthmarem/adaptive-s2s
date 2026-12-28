@@ -168,6 +168,12 @@ def arguments(argv=None):
         "--replay", action="store_true", help="Compute all audio features at the endpoint"
     )
     parser.add_argument("--memory", choices=("off", "words", "audio"), default="audio")
+    parser.add_argument(
+        "--fallback",
+        choices=("whisper", "bounded", "moonshine", "single"),
+        default="whisper",
+        help="Recognizer for overlap checks and endpoint fallback",
+    )
     args = parser.parse_args(argv)
     if args.mic and args.out is not None:
         parser.error("Recordings can only be saved with --file")
@@ -186,33 +192,31 @@ def dialogue_voice(voice_type, discard, **kwargs):
 
 
 def run_dialogue(args, record, agent, output, shared):
-    import numpy as np
-
     from inkling_duplex.live import MicSource, wake_on_audio
     from scripts import v6_live as live
+    from scripts.v6_dialogue_asr import warmed
 
     settings = live.Settings(
         speculate=False, end_silence_s=record["profiles"]["batch"]["end_silence_s"]
     )
     source = live.FileSource(args.file, tail_s=12) if args.file else MicSource()
     voice = dialogue_voice(live.KokoroOnnxVoice, agent.invalidate, voice="af_heart", speed=1.0)
-    recognizer = live.WhisperWordRecognizer(model_name="base.en", align_ctc=False)
-    recognizer.words(np.zeros(16000, np.float32))
-    voice.warm()
-    parts = live.LiveComponents(
-        recognizer, live.SileroStream(), live.StaticTurnEnd(), voice, None, audio_reply=agent
-    )
-    handoff = {"audio_handoff": wake_on_audio} if args.mic else {}
-    with call.voice.calls.open_source(source):
-        return live.converse(
-            source,
-            settings,
-            "",
-            output,
-            parts,
-            **handoff,
-            **call.voice.alignment(live, call.voice.streams(args, record), shared),
+    with warmed(args.fallback) as recognizer:
+        voice.warm()
+        parts = live.LiveComponents(
+            recognizer, live.SileroStream(), live.StaticTurnEnd(), voice, None, audio_reply=agent
         )
+        handoff = {"audio_handoff": wake_on_audio} if args.mic else {}
+        with call.voice.calls.open_source(source):
+            return live.converse(
+                source,
+                settings,
+                "",
+                output,
+                parts,
+                **handoff,
+                **call.voice.alignment(live, call.voice.streams(args, record), shared),
+            )
 
 
 def converse(args, record):
@@ -222,6 +226,7 @@ def converse(args, record):
     result = {
         "asr": args.asr,
         "memory": args.memory,
+        "fallback": args.fallback,
         "requests": agent.measurements,
         "latency": summary["latency"],
     }
