@@ -1,0 +1,63 @@
+{
+  "protocol": "1c8878076675bd42756a48b58f42b3534f2e7e537c085e2a60cd03151322a437",
+  "source": "975677fa5fdbe37b6ca3bebef2d8d0039695b098",
+  "window_amendment": "f9d28f88",
+  "input_access": "synthetic_only",
+  "controlled": [
+    "pressure",
+    "memory",
+    "swap_growth",
+    "swapouts",
+    "time",
+    "priority"
+  ],
+  "red": {
+    "command": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u scripts/reasoning_first_guard.py red",
+    "elapsed_s": 10.0091,
+    "ended": "2026-12-28T21:03:14.681+00:00",
+    "errors": 1,
+    "failed": 0,
+    "guard": {
+      "max_pressure": 1,
+      "min_free_inactive_gib": 9.367568969726562,
+      "nice": 15,
+      "peak_rss_mib": 29.6875,
+      "samples": 203,
+      "swap_growth_mib": 0,
+      "swapouts": 0
+    },
+    "passed": false,
+    "skipped": 0,
+    "stable_seconds": 10,
+    "stage": "red",
+    "started": "2026-12-28T21:03:04.677+00:00",
+    "suite": "f049520076d48964ac7c7600e49d1282a21f6e96dc64f9bd71923c4a7fbbd83e",
+    "total": 1,
+    "expected_failure": "ModuleNotFoundError scripts.reasoning_first_action"
+  },
+  "green": {
+    "command": "/usr/bin/nice -n 15 /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -I -B -S -u -c 'import sys;sys.path.insert(0,\"scripts\");import reasoning_first_guard as g;g.RUNS[\"green\"]=(\"21:26:00\",\"21:27:30\",*g.RUNS[\"green\"][2:]);sys.exit(g.main(\"green\"))'",
+    "elapsed_s": 10.1453,
+    "ended": "2026-12-28T21:26:10.390+00:00",
+    "errors": 0,
+    "failed": 0,
+    "guard": {
+      "max_pressure": 1,
+      "min_free_inactive_gib": 9.099090576171875,
+      "nice": 15,
+      "peak_rss_mib": 49.5625,
+      "samples": 204,
+      "swap_growth_mib": 0,
+      "swapouts": 0
+    },
+    "passed": true,
+    "skipped": 0,
+    "stable_seconds": 10.001,
+    "stage": "green",
+    "started": "2026-12-28T21:26:00.249+00:00",
+    "suite": "18918101064ae1a672af2f37828eb58e56a255d07a9399b612e1d2a75224f096",
+    "total": 18,
+    "test_seconds": 0.124,
+    "preflight_sleeping_controllers": 3
+  }
+}
