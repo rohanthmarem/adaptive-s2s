@@ -72,6 +72,7 @@ def test_english_selection_requires_identical_order_train_mask_and_lengths():
 
 
 def test_held_read_rejected_even_if_partial_fit_file_appears(tmp_path, monkeypatch):
+    monkeypatch.setattr(bank, "PRED", tmp_path / "locked.json")
     monkeypatch.setattr(bank, "FIT", tmp_path / "fit.json")
     with pytest.raises(ValueError):
         bank.require_split("cremad", True)
@@ -86,7 +87,6 @@ def test_held_read_rejected_even_if_partial_fit_file_appears(tmp_path, monkeypat
         bank.require_split("ravdess", True)
     monkeypatch.setattr(bank, "committed", lambda path: {"heads": {a: {} for a in bank.ARMS}})
     bank.require_split("italian", True)
-    monkeypatch.setattr(bank, "PRED", tmp_path / "locked.json")
     bank.PRED.touch()
     with pytest.raises(ValueError):
         bank.require_split("italian", True)
