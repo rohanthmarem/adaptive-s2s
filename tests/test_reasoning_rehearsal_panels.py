@@ -76,6 +76,31 @@ class Design(unittest.TestCase):
             self.assertIsNone(contrast[split]["token_bags"])
             self.assertEqual(contrast[split]["counts"]["core"], 8 * worlds)
 
+    def test_remote_scoring_code_cannot_import_the_answer_generator(self):
+        from scripts import reasoning_rehearsal_train as train
+
+        self.assertNotIn("reasoning_rehearsal_data.py", train.SOURCE)
+        self.assertNotIn("reasoning_rehearsal_language.py", train.SOURCE)
+        self.assertNotIn("reasoning_rehearsal_job.py", train.SOURCE)
+        packet = dict(job="1" * 32, lock="2" * 40, plan=PLAN, recipients={"dev": "3" * 64}, target="dev",
+                      splits=self.public, supervision=self.keys, wire=dict(public={}, tokens={}))
+        with self.assertRaises(r.wire.Rejected):
+            train.packet_valid(packet | {"annotations": []})
+        with self.assertRaises(r.wire.Rejected):
+            train.packet_valid(packet | {"target": "test"})
+        with self.assertRaises(r.wire.Rejected):
+            train.packet_valid(packet | {"recipients": {"dev": "4" * 64, "test": "5" * 64}})
+
+    def test_timing_replay_keeps_each_request_paired(self):
+        from scripts import reasoning_rehearsal_job as job
+
+        self.assertEqual(job.timings([100., 2., 3., 4.]), dict(median_ms=3., max_ms=100., n=4, p95_ms=100.))
+        expected = job.expected_counts(PLAN)
+        self.assertEqual(set(expected), set(PLAN["learners"]))
+        self.assertEqual(expected["links"], expected["unlinked"])
+        self.assertEqual(expected["edits"], expected["lexical"])
+        self.assertLessEqual(max(expected.values()), PLAN["runtime"]["max_reader_parameters"])
+
     def test_no_dev_key_in_remote_packet(self):
         with self.assertRaises(r.wire.Rejected):
             r.validate_splits(self.public, self.keys | {"dev": []}, PLAN)
@@ -158,6 +183,8 @@ class Design(unittest.TestCase):
         self.assertEqual(full["complete"], len(rows) // 16)
         self.assertEqual(full["risk"], 0.)
         self.assertEqual(full["coverage"], 1.)
+        self.assertEqual(full["strata"]["direct_request"]["exact_pairs"], len(rows) // 16)
+        self.assertEqual(full["strata"]["same_role"]["unchanged_read"], len(rows) // 16)
         omitted = score.measure(rows, labels, info, [r.abstain()] * len(rows))
         self.assertEqual(omitted["complete"], 0)
         self.assertIsNone(omitted["risk"])
@@ -180,6 +207,32 @@ class Design(unittest.TestCase):
         keys = [{"expected": v} for v in [answer, r.abstain(), answer]]
         self.assertEqual(score.calibrate(records, keys, PLAN)["cut"], .8)
         self.assertIsNone(score.calibrate(records[:2], keys[:2], PLAN)["cut"])
+
+    def test_gates_enforce_pairings_and_reject_empty_selection(self):
+        controls = PLAN["gates"]["controls"]
+        core = dict(worlds=4, complete=3, coverage=.75, risk=.05, direct_errors=0, opt_out_errors=0,
+                    unsupported_reads=0)
+        rivals = {arm: {"complete": 2} for arm in controls}
+        counts = {"edits": 20} | {arm: 19 for arm in controls}
+        cuts = {"edits": {"cut": .5}}
+        results = dict(raw={"edits": core}, selected={"edits": core} | rivals, matched={"correct": counts}, cuts=cuts)
+        timing = dict(cached_read={"edits": {"p95_ms": 5.}}, state_bytes=4096, parameters={"edits": 500000},
+                      delta_ms={arm: {"p95_ms": 1.} for arm in controls})
+        self.assertTrue(score.gates(results, timing, PLAN)["passed"])
+        for field, value in (("complete", 2), ("coverage", .74), ("risk", None), ("risk", .051),
+                             ("unsupported_reads", 1), ("direct_errors", 1), ("opt_out_errors", 1)):
+            changed = copy.deepcopy(results)
+            changed["selected"]["edits"][field] = value
+            self.assertFalse(score.gates(changed, timing, PLAN)["passed"])
+        for arm in controls:
+            changed = copy.deepcopy(timing)
+            changed["delta_ms"][arm]["p95_ms"] = 1.01
+            self.assertFalse(score.gates(results, changed, PLAN)["passed"])
+            changed = copy.deepcopy(results)
+            changed["matched"]["correct"][arm] = 20
+            self.assertFalse(score.gates(changed, timing, PLAN)["passed"])
+        cuts["edits"]["cut"] = None
+        self.assertFalse(score.gates(results, timing, PLAN)["passed"])
 
     def test_grade_requires_one_lock_per_id(self):
         rows, keys, info = data.build("audit", PLAN, labels=True)

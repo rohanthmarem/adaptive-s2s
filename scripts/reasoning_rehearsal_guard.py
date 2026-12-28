@@ -35,6 +35,9 @@ def host_scope(lines, permit):
         if len(parts) != 6:
             continue
         ident, parent, state, cpu, rss, command = parts
+        if not ident.isdecimal():
+            continue
+        command = command.strip()
         pid = int(ident)
         if pid == os.getpid():
             continue
@@ -45,9 +48,10 @@ def host_scope(lines, permit):
                 check(command.endswith(" -B -u -m " + permit["module"] + " --launch"), "controller_parent")
             elif pid == chain[1]:
                 check("colab-pool run --account auto --gpu T4" in command and
-                      "--session " + permit["session"] in command, "controller_job")
+                      ("--session " + permit["session"] + " ") in command + " ", "controller_job")
             else:
-                check("colab" in command and "exec" in command and permit["session"] in command, "controller_exec")
+                check("colab" in command and "exec" in command and permit["session"] in command.split(),
+                      "controller_exec")
             found.add(pid)
             continue
         name = Path(command.split()[0]).name.lower()

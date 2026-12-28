@@ -76,6 +76,7 @@ def cuts(rows, keys, records, plan):
 def measure(rows, labels, info, answers):
     core = defaultdict(dict)
     family = {}
+    controls = defaultdict(list)
     by_kind = defaultdict(Counter)
     totals = Counter()
     for row, label, raw in zip(rows, labels, answers, strict=True):
@@ -91,6 +92,8 @@ def measure(rows, labels, info, answers):
             key = (meta["b"] << 2) | (meta["v"] << 1) | meta["cue"]
             check(key not in core[gid], "duplicate_cell")
             core[gid][key] = hit
+        else:
+            controls[meta["group"], kind].append((hit, raw))
         direct = expected["route"] == "direct"
         silent = expected["route"] == "abstain"
         supported = expected["route"] == "conditional"
@@ -107,6 +110,10 @@ def measure(rows, labels, info, answers):
             totals.update(correct_role=raw["role"] == expected["role"], correct_provenance=src == expected["source"],
                           correct_words=raw["text"] == expected["text"], correct_rule=raw["rule"] == expected["rule"],
                           stale_source=previous)
+    for (_, kind), pair in controls.items():
+        check(len(pair) == 2, "control_count")
+        same_read = all(pair[0][1][k] == pair[1][1][k] for k in ("route", "role", "source", "text"))
+        by_kind[kind].update(pairs=1, exact_pairs=all(v[0] for v in pair), unchanged_read=same_read)
     groups = defaultdict(Counter)
     contrasts = {}
     for gid, values in core.items():
@@ -129,9 +136,16 @@ def measure(rows, labels, info, answers):
 def state_metrics(rows, keys, records, plan):
     by_slot, by_edit, by_authority, by_turn = (defaultdict(Counter) for _ in range(4))
     corrections = defaultdict(Counter)
+    histories, repeated, changes = {}, 0, 0
     names = plan["design"]["labels"]["authorization"]
     for row, label, pred in zip(rows, keys, records, strict=True):
         truth = r.supervision(row, label, plan)
+        identity = tuple(row["turns"])
+        if identity in histories:
+            repeated += 1
+            changes += int(pred["trace"] != histories[identity])
+        else:
+            histories[identity] = pred["trace"]
         for i, (expected, (ops, state, auth)) in enumerate(zip(truth, pred["trace"], strict=True)):
             kind = label["authority"][i]
             by_authority[kind].update(trials=1, label=names[auth] == kind, exact=expected == state)
@@ -150,7 +164,8 @@ def state_metrics(rows, keys, records, plan):
                     location = actual is not None and actual[1:] == wanted[1:]
                     corrections[slot].update(stats, location=location)
     return dict(slot=dict(by_slot), edit=dict(by_edit), authority=dict(by_authority),
-                corrections=dict(corrections), turn=dict(by_turn))
+                corrections=dict(corrections), turn=dict(by_turn),
+                repeated_writes=dict(comparisons=repeated, disagreements=changes))
 
 
 def matched_coverage(rows, labels, outputs, controls):

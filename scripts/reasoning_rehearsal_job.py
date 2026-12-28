@@ -306,6 +306,9 @@ def timings(values):
 def verify_timing(timing, plan):
     runtime = plan["runtime"]
     names = set(plan["learners"])
+    parity = timing["replay_last_and_current"]
+    check(parity["n"] == runtime["prefill_pairs"] and 0 <= parity["state_equal"] <= parity["n"]
+          and 0 <= parity["raw_equal"] <= parity["n"] and 0 <= parity["max_score_gap"] <= 1., "cold_replay")
     records = timing["raw_ms"]
     cold = timing["cold_ms"]
     check(timing["parameters"] == expected_counts(plan) and timing["warmups"] == runtime["warmups"]

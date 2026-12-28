@@ -72,6 +72,14 @@ def diagnostic(original):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(original["training"]["seed"])
+    lengths = (1, 7, 8, 9, 36)
+    mask = torch.arange(36)[None] < torch.tensor(lengths)[:, None]
+    values = torch.zeros(len(lengths), 4, 36)
+    scores = model.spans(values, values, mask, torch.zeros(4, 8))
+    for i, n in enumerate(lengths):
+        expected = {a * 8 + b - a - 1 for a in range(n) for b in range(a + 1, min(n, a + 8) + 1)}
+        for row in scores[i]:
+            check(set(torch.where(row > -1e3)[0].tolist()) == expected, "contiguous_support")
     fake = miniature(original)
     tok, lm, plan = Tokenizer(), base.tiny(), fake["plan"]
     public, labels = fake["splits"], fake["supervision"]
@@ -112,4 +120,5 @@ def diagnostic(original):
     check(set(rows[0]["arms"]) == set(original["arms"]), "controls")
     custody(state, rows)
     return dict(custody=True, replay=True, deterministic_fit=True, local_replay=True, callable_reader=True, controls=True,
-                steps=fit["steps"], output_rows=len(rows), fake_width=16, toy_checkpoint=wire.pin(state))
+                steps=fit["steps"], output_rows=len(rows), fake_width=16, toy_checkpoint=wire.pin(state),
+                span_positions_verified=scores.numel())

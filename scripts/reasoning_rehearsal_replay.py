@@ -159,6 +159,7 @@ def timing(heads, bank, rows, order, plan, guard, lm=None, tokenizer=None):
     phases = {name: [] for name in ("turn_tokens", "turn_prefill", "incremental_write",
                                     "current_tokens", "current_prefill", "read_and_copy", "cold_total")}
     nbytes = {arm: 0 for arm in plan["learners"]}
+    parity = dict(n=0, raw_equal=0, state_equal=0, max_score_gap=0.)
     ranked = sorted(range(len(rows)), key=lambda i: rows[i]["id"])
     turns = 0
     for tick in range(-spec["warmups"], spec["timing_pairs"]):
@@ -186,6 +187,9 @@ def timing(heads, bank, rows, order, plan, guard, lm=None, tokenizer=None):
             full, c = elapsed(device, lambda: read(write()))
             _, d = elapsed(device, lambda: complete(answer, row, plan))
             check(full[0] == answer[0] and abs(full[1] - answer[1]) <= 1e-5, "cached_parity")
+            if arm == "edits":
+                batch_result = answer
+                batch_state = cache[0].trace()
             stored = len(cache[0].pack())
             if cache[1] is not None:
                 stored += len(r.wire.raw([[vars(e.item) if e.item else None, e.score, e.missing] for e in cache[1]]))
@@ -206,7 +210,9 @@ def timing(heads, bank, rows, order, plan, guard, lm=None, tokenizer=None):
                 prefix.write(turn, model.instructions(heads.writer(turn_features))[0], plan)
 
             def readback():
-                return complete(read_current((prefix, None), heads, query_features, batch.log_rate, eligible), row, plan)
+                result = read_current((prefix, None), heads, query_features, batch.log_rate, eligible)
+                complete(result, row, plan)
+                return result
 
             turn_frame, a = elapsed(device, lambda: r.tokenize(tokenizer, turn, plan))
             turn_features, b = elapsed(device, lambda: prefill(turn_frame))
@@ -214,14 +220,18 @@ def timing(heads, bank, rows, order, plan, guard, lm=None, tokenizer=None):
             guard()
             query_frame, d = elapsed(device, lambda: r.tokenize(tokenizer, row["current"], plan))
             query_features, e = elapsed(device, lambda: prefill(query_frame))
-            _, f = elapsed(device, readback)
+            single, f = elapsed(device, readback)
+            parity["n"] += 1
+            parity["raw_equal"] += int(single[0] == batch_result[0])
+            parity["state_equal"] += int(prefix.trace() == batch_state)
+            parity["max_score_gap"] = max(parity["max_score_gap"], abs(single[1] - batch_result[1]))
             nbytes["edits"] = max(nbytes["edits"], prefix.nbytes())
             for key, value in zip(phases, (a, b, c, d, e, f, a + b + c + d + e + f), strict=True):
                 phases[key].append(value)
     delta = {arm: stats([a - b for a, b in zip(table["cached_read"]["edits"], samples, strict=True)])
              for arm, samples in table["cached_read"].items() if arm != "edits"}
     return (dict(state_bytes=nbytes["edits"], arm_state_bytes=nbytes, parameters=heads.sizes(), history_turns=turns,
-                 warmups=spec["warmups"], raw_ms=table, cold_ms=phases, delta_ms=delta,
+                 warmups=spec["warmups"], raw_ms=table, cold_ms=phases, delta_ms=delta, replay_last_and_current=parity,
                  cold_scope="last_confirmed_turn_and_current_readback_excluding_stored_prefix",
                  write_scope="complete_history_from_frozen_features",
                  uncached_scope="write_and_read_from_frozen_features",
