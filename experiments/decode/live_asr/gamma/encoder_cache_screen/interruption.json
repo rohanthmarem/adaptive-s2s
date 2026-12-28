@@ -1,0 +1,58 @@
+{
+  "classification": "preflight_process_memory_observation_failed",
+  "registration_commit": "2ef0e8f",
+  "attempt_sha256": "d1e0651ac15aeb1e9c0db2ceef07b0650062fc0959f124e40b7eb1fb179af19c",
+  "result_sha256": "ff7ff73c3ff133029857168b688e48ce11479cb6f1e88ec848583e643678953e",
+  "guarded_command_exit": 1,
+  "phase": "colab-pool status",
+  "sampling_interval_s": 0.04,
+  "status_deadline_s": 15,
+  "exception": {
+    "type": "PermissionError",
+    "errno": 1,
+    "message": "Cannot read process memory",
+    "api": "proc_pid_rusage",
+    "trace": [
+      [
+        "scripts/decode_live_asr_encoder_cache/__main__.py",
+        81
+      ],
+      [
+        "scripts/decode_live_asr_encoder_cache/__main__.py",
+        45
+      ],
+      [
+        "scripts/decode_live_asr_encoder_cache/guard.py",
+        123
+      ],
+      [
+        "scripts/decode_live_asr_encoder_cache/guard.py",
+        104
+      ],
+      [
+        "scripts/decode_live_asr_encoder_cache/guard.py",
+        73
+      ],
+      [
+        "scripts/guard_spoken_reasoning.py",
+        52
+      ]
+    ]
+  },
+  "at_exception": {
+    "status_parent_poll": null,
+    "member_present_on_recheck": true,
+    "failing_member_pid_recorded": false,
+    "member_running_or_zombie": "unknown"
+  },
+  "cleanup": {
+    "status_parent_exit": -9,
+    "guard_requested_process_group_kill": true
+  },
+  "stable_preflight_completed": false,
+  "graph_reads": 0,
+  "clock_receipts_read": 0,
+  "inference_calls": 0,
+  "retries": 0,
+  "cache_feasibility": null
+}
