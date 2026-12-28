@@ -215,6 +215,19 @@ class Conversation(Session):
 
 
 class ConversationTests(unittest.TestCase):
+    def test_resuming_input_invalidates_held_audio_and_a_late_body(self):
+        with Conversation(patience=0.105) as session:
+            session.release(0)
+            session.source.feed()
+            self.assertTrue(session.head_claimed.wait(1))
+            session.source.feed(1.0)
+            self.assertTrue(session.voice.cancelling.wait(1))
+            session.release(1)
+            self.assertTrue(session.complete.wait(1))
+            self.assertFalse(session.enqueued.is_set())
+            self.assertFalse(session.source.pull(BLOCK).any())
+        self.assertFalse(session.result.result()["history"])
+
     def test_held_continuation_cannot_start_speech_before_authorization(self):
         with Conversation(patience=0.105) as session:
             session.release(0)
@@ -256,12 +269,12 @@ def entry(samples, **overrides):
 class DemandTests(unittest.TestCase):
     def test_identifies_first_unfinished_stage_at_actual_pull(self):
         first = entry(17920)
-        for stage, keys in (
-            ("authorization", ["confirm_ms"]), ("scheduler", ["start_ms"]), ("synthesis", ["end_ms"]),
-            ("post_render", ["put_start_ms"]), ("publication", ["put_ms"]), ("consumer_wait", ["claim_ms"]),
-            ("player_enqueue", ["ready_ms"]), ("input_backlog", ["claim_ms"]),
+        for stage, unfinished in (
+            ("authorization", "confirm_ms"), ("scheduler", "start_ms"), ("synthesis", "end_ms"),
+            ("post_render", "put_start_ms"), ("publication", "put_ms"), ("consumer_wait", "claim_ms"),
+            ("player_enqueue", "ready_ms"), ("input_backlog", "claim_ms"),
         ):
-            keys = list(first)[list(first).index(keys[0]):]
+            keys = list(first)[list(first).index(unfinished):]
             later = entry(920, **{key: 52 + i for i, key in enumerate(keys)})
             tick = Tick(49, 50, 51, 17664, 256, 256, int(stage == "input_backlog"), 0)
             boundary, = boundaries([first, later], [tick])
@@ -269,6 +282,13 @@ class DemandTests(unittest.TestCase):
             self.assertEqual(boundary["gap_samples"], 512)
             self.assertEqual(boundary["producer_shortfall"], 512 if later["end_ms"] > 50 else 0)
             self.assertEqual(boundary["demand"]["cut_ms"], 50)
+
+    def test_new_mic_tick_cannot_explain_wait_that_started_before_it(self):
+        packets = [entry(17920), entry(1000, claim_ms=55, ready_ms=56)]
+        tick = Tick(49, 50, 51, 17664, 256, 256, 1, 1, 49.99)
+        edge, = boundaries(packets, [tick])
+        self.assertEqual(edge["stage"], "consumer_wait")
+        self.assertEqual(edge["demand"]["input_waiting"], 1)
 
     def test_exact_boundary_is_charged_to_next_callback_including_repeated_silence(self):
         packets = [entry(BLOCK), entry(1700, claim_ms=120, ready_ms=121)]
@@ -327,6 +347,22 @@ class RegistrationTests(unittest.TestCase):
         self.assertIsNone(probe["wait_ms"])
         self.assertEqual(probe["matched"], 0)
         self.assertFalse(probe["natural_rescue_observed"])
+
+    def test_faster_claims_need_natural_wait_gaps_to_support_gap_recovery(self):
+        from scripts.synthesis_first_audio_v9.score import wake_effect
+
+        def row(wait, stage, gap):
+            return dict(pair=3, position=2,
+                        phrases=[dict(samples=17920), dict(wait_ms=wait, enqueue_ms=1, opportunity=True)],
+                        boundaries=[dict(index=1, stage=stage, gap_samples=gap)])
+
+        candidate = row(1, "available", 0)
+        earlier = wake_effect([(candidate, row(28, "synthesis", 512))])
+        self.assertTrue(earlier["passed"])
+        self.assertFalse(earlier["natural_rescue_observed"])
+        waited = wake_effect([(candidate, row(28, "consumer_wait", 512))])
+        self.assertTrue(waited["natural_rescue_observed"])
+        self.assertEqual(waited["rescues"][0]["difference"], -512)
 
     def test_replay_all_three_paths_with_real_scheduler_and_no_model(self):
         class Recorder:
