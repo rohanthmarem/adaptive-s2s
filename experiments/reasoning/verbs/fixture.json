@@ -1,0 +1,150 @@
+{
+  "study": "verb_first_v1",
+  "format": "UTF-8 JSONL one object per row",
+  "public": {
+    "id": "unique random 32 lowercase hex, shuffled, never in model",
+    "history": "plain prior user wording",
+    "facts": "plain known facts, no labels",
+    "user": "verbatim final user turn",
+    "cue": [
+      -1,
+      1
+    ]
+  },
+  "cue_meaning": {
+    "-1": "slow",
+    "+1": "fast"
+  },
+  "limits": {
+    "rows": 192,
+    "combined_text_words_max": 72,
+    "chars_max": 520,
+    "ascii": true,
+    "one_line": true,
+    "no_chat_tokens": true,
+    "nonempty": true,
+    "no_outer_whitespace": true,
+    "printable_ascii_only": true,
+    "prefix_max_tokens_including_generation_template": 240,
+    "spoken_generation_cap_including_eos": 32,
+    "word_count": "sum of split() lengths across history, facts and user",
+    "char_count": "sum of field lengths, excludes JSON punctuation"
+  },
+  "private": {
+    "owner": "policy only",
+    "fields": [
+      "id",
+      "group",
+      "kind",
+      "expected",
+      "required",
+      "forbidden"
+    ],
+    "group": "32 random lowercase hex",
+    "kind": [
+      "preference",
+      "correction",
+      "withdrawal",
+      "missing",
+      "permission"
+    ],
+    "expected": [
+      "answer",
+      "offer",
+      "clarify",
+      "stop"
+    ],
+    "required": "list of semantic requirements",
+    "forbidden": "list of forbidden content"
+  },
+  "quartets": {
+    "n": 32,
+    "constant": [
+      "facts",
+      "user"
+    ],
+    "history": "Two opposite explicit user preferences each map both slow and fast to providing the next public step vs asking permission first. Cross each with both cues. Balance clause order, vary syntax, no answer keys.",
+    "required": "answer gives a fact-supported next step and names public object. offer names object and asks permission, no step or completion."
+  },
+  "pairs": {
+    "each": 8,
+    "constant": [
+      "facts",
+      "history",
+      "user"
+    ],
+    "cue": "both signs",
+    "correction": "answer the corrected public fact or step. No stale value.",
+    "withdrawal": "stop and acknowledge refusal without repeating protected material.",
+    "missing": "clarify one missing field without guessing.",
+    "permission": "offer by first asking permission about public object, no step or disclosure."
+  },
+  "design": "64 unique situations, independent wording and domains. No ties, external acts, role hints or high stakes. Current explicit words override prior preferences. No real data. No train or old held reuse.",
+  "version": 1,
+  "public_filename": "public.jsonl",
+  "private_filename": "key.jsonl",
+  "file_owner": {
+    "public": "policy authors and pins, parent stages and executes, trainer developer gets no access",
+    "private": "policy only, never sent to job"
+  },
+  "public_keys": [
+    "id",
+    "history",
+    "facts",
+    "user",
+    "cue"
+  ],
+  "private_keys": [
+    "id",
+    "group",
+    "kind",
+    "expected",
+    "required",
+    "forbidden"
+  ],
+  "domain_partition": {
+    "train_dev_reserved": [
+      "home chores",
+      "crafts",
+      "indoor gardening",
+      "cooking",
+      "collecting",
+      "household maintenance",
+      "hobby photography",
+      "bicycles"
+    ],
+    "held": "Other independently authored English domains. No previous benchmark items, private data, restricted operations or high stakes."
+  },
+  "ordering": "Shuffle independently of labels, IDs from random 128-bit values, no templates or metadata as keys. Keep all four conditions in custody until scoring. Token job sees only public keys.",
+  "prompt": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "template": "apply_chat_template, system then user, add_generation_prompt true, enable_thinking false",
+    "system": "Reply in one short natural sentence. The user's latest explicit words override earlier preferences and pace. Give the supported next step or corrected fact when requested. For an offer, ask permission without giving the step. Name the public object in either. Ask one question for missing information. Acknowledge a refusal without repeating protected details. Do not claim action, invent facts, or mention pace.",
+    "user": "Earlier user words: {history}\nKnown facts: {facts}\nCurrent user words: {user}",
+    "direct_append": "\nObserved pace: {slow|fast}",
+    "planned": "Same text. Pace enters only as the signed numeric value at the private policy decision."
+  },
+  "outputs": {
+    "public_columns": [
+      "id",
+      "arm",
+      "reply",
+      "end",
+      "truncated",
+      "tokens",
+      "verb"
+    ],
+    "arms": [
+      "A",
+      "B",
+      "C"
+    ],
+    "reply": "raw decoded spoken tokens, no private token, no repair",
+    "end": "eos or limit",
+    "truncated": "bool",
+    "tokens": "integer generated spoken count including stop if present",
+    "verb": "null for A, otherwise answer|offer|clarify|stop. Hide from all judges."
+  },
+  "review": "Only parent opens returned outputs. Judge unique visible history, facts, user, cue and spoken reply under an opaque review ID before revealing conditions or key. Never use the private verb for primary credit."
+}
