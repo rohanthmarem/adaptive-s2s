@@ -1,0 +1,52 @@
+{
+  "attempt": "0a127807089341768f6935bed44031fb",
+  "started": "2026-12-28T20:55:33Z",
+  "ended_by": "2026-12-28T21:05:06Z",
+  "terminal_event": "ValueError: Incomplete projection gradient coverage",
+  "session": "terminated",
+  "completed_epochs": {
+    "salience": 1,
+    "text": 0
+  },
+  "epoch_1": {
+    "train": 0.268033,
+    "dev": 0.05869
+  },
+  "stop_location": "salience_epoch_2_after_last_optimizer_step_before_dev",
+  "assertion": "all_adapter_B_gradients_present_finite_nonzero_on_final_batch_only",
+  "unobserved": [
+    "other_batches_coverage",
+    "failing_layer_ids",
+    "absent_versus_zero"
+  ],
+  "checkpoints": 0,
+  "output": [
+    "source.json"
+  ],
+  "accepted": false,
+  "challenge_response_or_key_read": false,
+  "training_inputs": "8eb7236e6be06dc03e38d72a57c2698d5384e36bb6e99efe27ec16255ac24840",
+  "trainer": "acb410464eb74a45a62f0eb9e9980b8c5a7f5a000dd3d6daa01b4f307ac967ba",
+  "runner": "2861b553d6cf737ef4d5667ab697a583f57bcbc7ee561a85f886bd2d207d593e",
+  "source": "fe4aa712242454b7115c2a459335eb6df688a0a449fe725db184c8974bd21ff7",
+  "amendment": {
+    "measurement": "require_present_finite_A_B_each_step_and_at_least_one_nonzero_B_update_per_projection_per_epoch",
+    "log": [
+      "minimum_nonzero_steps_per_epoch",
+      "last_step_nonzero_projection_count_per_epoch"
+    ],
+    "unchanged": [
+      "seed",
+      "data",
+      "step_order",
+      "optimizer",
+      "hyperparameters",
+      "loss",
+      "first_dev_minimum",
+      "four_epochs",
+      "held_blinding",
+      "selection_and_success_gates"
+    ],
+    "retry": "restart_both_arms_from_registered_initialization"
+  }
+}
