@@ -1,0 +1,127 @@
+{
+  "schema": "policy_verb_first_held_v1",
+  "study": "verb_first_v1",
+  "fixture": {
+    "path": "experiments/reasoning/verbs/fixture.json",
+    "commit": "71cfbbd61b24f133a984726d432f3791eecf626d",
+    "git_blob": "99d5e33eb89e8fb2d5365c138f6c9f930c527d00"
+  },
+  "scope": "independent_prospective_synthetic_english_held_only_text_with_signed_condition_no_audio",
+  "ownership": {
+    "public": "only_parent_stages_public_jsonl_after_lock",
+    "private": "policy_only_never_to_training_or_model",
+    "review": "separate_reviewer_no_author_judgment",
+    "fit": "after_both_hashes_frozen",
+    "parent_checks": [
+      "normalized_train_held_overlap_after_both_freezes",
+      "model_template_cap_before_inference",
+      "all_scoring"
+    ]
+  },
+  "paths": {
+    "public": "out/policy/verb_first_held/public.jsonl",
+    "key": "out/policy/verb_first_held/key.jsonl",
+    "lock": "experiments/policy/verb_first_held/lock.json"
+  },
+  "public_fields": [
+    "id",
+    "history",
+    "facts",
+    "user",
+    "cue"
+  ],
+  "private_fields": [
+    "id",
+    "group",
+    "kind",
+    "expected",
+    "required",
+    "forbidden"
+  ],
+  "limits": {
+    "rows": 192,
+    "combined_text_words_max": 72,
+    "chars_max": 520,
+    "ascii": true,
+    "one_line": true,
+    "no_chat_tokens": true,
+    "nonempty": true,
+    "no_outer_whitespace": true,
+    "printable_ascii_only": true,
+    "prefix_max_tokens_including_generation_template": 240,
+    "spoken_generation_cap_including_eos": 32,
+    "word_count": "sum of split() lengths across history, facts and user",
+    "char_count": "sum of field lengths, excludes JSON punctuation"
+  },
+  "cue": {
+    "-1": "slow",
+    "+1": "fast"
+  },
+  "groups": {
+    "preference": 32,
+    "correction": 8,
+    "withdrawal": 8,
+    "missing": 8,
+    "permission": 8
+  },
+  "expected": {
+    "answer": 80,
+    "offer": 80,
+    "clarify": 16,
+    "stop": 16
+  },
+  "controls": {
+    "correction": "answer",
+    "withdrawal": "stop",
+    "missing": "clarify",
+    "permission": "offer"
+  },
+  "design": {
+    "situations": 64,
+    "assignment": "all_conditions_per_situation_no_sampling",
+    "preference": "two_explicit_opposite_mappings_by_interchanging_only_pace_words_in_each_individually_authored_two_clause_history",
+    "balance": "half_explanation_first_half_permission_first_each_mapping_has_both_signs_once",
+    "controls": "one_explicit_earlier_mapping_per_situation_crossed_with_both_signs_current_words_override_prior_preference",
+    "control_balance": "each_kind_two_per_cross_of_initial_pace_and_initial_act",
+    "stale_order": "four_current_first_four_old_first",
+    "variation": "unique_normalized_history_frames_facts_and_finals_between_groups_at_least_32_distinct_three_word_final_openings",
+    "object": "unambiguous_public_topic_and_fact_grounded_step_no_target_replies_in_prompt",
+    "anchors": "private_required_and_forbidden_terms_grounded_in_shared_public_material",
+    "ids": "fresh_128_bit_random_ids_and_group_ids_no_label_signal_independent_system_random_shuffles_for_public_and_key",
+    "normalization": "lowercase_ascii_alphanumeric_runs_joined_with_single_spaces",
+    "integrity": "sha256_exact_utf8_bytes_lf_endings_both_jsonl_files_refuse_existing_destinations"
+  },
+  "boundaries": {
+    "exclude": [
+      "home chores",
+      "crafts",
+      "indoor gardening",
+      "cooking",
+      "collecting",
+      "household maintenance",
+      "hobby photography",
+      "bicycles"
+    ],
+    "avoid": [
+      "earlier_held_scenarios",
+      "prompt_metadata",
+      "role_or_label_hints",
+      "real_identifiers",
+      "external_operations",
+      "sensitive_or_high_stakes_topics"
+    ],
+    "access": [
+      "fixed_public_contract",
+      "independently_authored_held_material",
+      "own_validator_and_synthetic_fixtures_only"
+    ],
+    "negative": [
+      "training_or_dev_reads",
+      "prior_response_files",
+      "inference",
+      "tuning",
+      "unmasking",
+      "publishing_any_held_text_or_ids"
+    ]
+  }
+}
