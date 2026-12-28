@@ -143,3 +143,33 @@ def test_unbalanced_pair_population_is_pooled():
     assert result["delta"] == 0.25
     assert result["ci"] == [0, 1]
     assert result["crossed"]["ci"] == [0, 1]
+
+
+def test_original_published_column_names_and_adjectives(monkeypatch):
+    header = dict(
+        zip(
+            "ABCDEFG",
+            ["Rater_Id", "Rater_Gender", "Speaker_Id", "Speaker_Gender", "File_Name", "Audio_Emotion", "Rated_Emotion"],
+            strict=True,
+        )
+    )
+    entry = {
+        "A": "12345",
+        "B": "Female",
+        "C": "21234",
+        "D": "Male",
+        "E": "M_03_ILIAS_S_7_ANGRY_5.wav",
+        "F": "ANGRY",
+        "G": "SAD",
+    }
+    monkeypatch.setattr(scoring, "worksheet", lambda _: [("sheet", header), ("sheet", entry)])
+    parsed = list(scoring.records(None))
+    assert parsed == [
+        (corpus.parse(entry["E"]), "12345", "F", corpus.SPEC["emotions"].index("sadness"))
+    ]
+    entry["F"] = "HAPPY"
+    with pytest.raises(ValueError, match="Intended"):
+        list(scoring.records(None))
+    header["H"] = header["G"]
+    with pytest.raises(ValueError, match="header"):
+        list(scoring.records(None))

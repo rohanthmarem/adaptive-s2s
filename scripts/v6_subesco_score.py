@@ -115,29 +115,34 @@ def records(path):
         "file": {"filename", "stimulus", "file", "audiofilename", "audiofile"},
         "rater": {"raterid", "evaluatorid", "listenerid", "rater"},
         "sex": {"ratergender", "genderofrater", "evaluatorgender", "listenergender"},
-        "intended": {"intendedemotion", "expressedemotion", "targetemotion"},
+        "intended": {"audioemotion", "intendedemotion", "expressedemotion", "targetemotion"},
         "heard": {"ratedemotion", "perceivedemotion", "response", "recognizedemotion"},
     }
     columns = {}
     for sheet, row in worksheet(path):
         if sheet not in columns:
-            found = {
-                name: k
+            matches = [
+                (name, k)
                 for k, v in row.items()
                 for name, choices in fields.items()
                 if normalize(v) in choices
-            }
-            if set(found) != set(fields) or len(set(found.values())) != len(fields):
+            ]
+            found = dict(matches)
+            if (
+                len(matches) != len(fields)
+                or set(found) != set(fields)
+                or len(set(found.values())) != len(fields)
+            ):
                 raise ValueError("Unrecognized listener header " + repr(row)[:320])
             columns[sheet] = found
             continue
         raw = {name: row[key] for name, key in columns[sheet].items()}
         filename = raw["file"]
         parsed = data.parse(filename if filename.lower().endswith(".wav") else filename + ".wav")
-        if SPEC["emotions"][parsed.emotion] != normalize(raw["intended"]):
+        if SPEC["emotions"][parsed.emotion] != data.canonical_emotion(normalize(raw["intended"])):
             raise ValueError("Intended label disagrees with filename")
         gender = {"m": "M", "f": "F", "male": "M", "female": "F"}[normalize(raw["sex"])]
-        label = SPEC["emotions"].index(normalize(raw["heard"]))
+        label = SPEC["emotions"].index(data.canonical_emotion(normalize(raw["heard"])))
         yield parsed, raw["rater"], gender, label
 
 
