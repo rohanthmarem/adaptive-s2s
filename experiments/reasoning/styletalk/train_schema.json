@@ -1,0 +1,351 @@
+{
+  "study": "styletalk_response_selection_v1",
+  "phase": "train_annotation_schema",
+  "state": "stopped",
+  "stop": "inconsistent release counts",
+  "pre_annotation": {
+    "initial_freeze": "f3109fb8da4f86b4d08e2afe3b39c419df7bc522",
+    "verified_freeze": "4988809e1ac82aa62398936af86d595a508c358e",
+    "register_sha256": "013b7b82d345dfac9f1b65a2d2213f5f3881b3f3117b6f5787d8daac04c89d7d",
+    "change": "builtins.open instead of Path.open for custom opener",
+    "analysis_changes": 0
+  },
+  "command": ".venv/bin/python -B -S -u scripts/reasoning_styletalk_stage.py --pin 013b7b82d345dfac9f1b65a2d2213f5f3881b3f3117b6f5787d8daac04c89d7d --freeze 4988809e1ac82aa62398936af86d595a508c358e",
+  "first_attempt": {
+    "guard": {
+      "end": "2026-12-28T05:26:09.592+00:00",
+      "freeze": "f3109fb8da4f86b4d08e2afe3b39c419df7bc522",
+      "growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.125808715820312,
+      "new_swapouts": 0,
+      "ok": false,
+      "peak_mib": 50.796875,
+      "pin": "7f9870352a4589a59381726cc0fa9ee53bfcb7bd9888de281eb9704260106850",
+      "samples": 97,
+      "seconds": 5.0619,
+      "start": "2026-12-28T05:26:04.530+00:00",
+      "stop": "worker_failed"
+    },
+    "guard_sha256": "a5d682bcd792088a0bf82b7b67fc8ad09717c07e4af395f9ccb421a8b33ae0b3",
+    "test_log_sha256": "ba420da28e3e950f8e2b854f775ba07af95ade2ab219ea4c432821b065b03e19",
+    "synthetic_checks": 13,
+    "errors": 5,
+    "failure": "Path.open rejected opener",
+    "source_reads": 0
+  },
+  "second_attempt": {
+    "guard": {
+      "end": "2026-12-28T05:26:34.974+00:00",
+      "freeze": "4988809e1ac82aa62398936af86d595a508c358e",
+      "growth_mib": 0,
+      "max_pressure": 1,
+      "min_gib": 11.185577392578125,
+      "new_swapouts": 0,
+      "ok": true,
+      "peak_mib": 61.75,
+      "pin": "013b7b82d345dfac9f1b65a2d2213f5f3881b3f3117b6f5787d8daac04c89d7d",
+      "samples": 99,
+      "schema": "7c4815b0c28dc8bf99a5c2c17ec47d45ef300072dc5b0e60a52d6fb2cdbf71e4",
+      "seconds": 5.1069,
+      "start": "2026-12-28T05:26:29.867+00:00",
+      "tests": "458d01789dd5c25a77027eb4994c1799864885987f9201afaac7532c32ca1827"
+    },
+    "guard_sha256": "ac4e4298bc06be2ed63d4e060e2f73c3a99021689add147670e9b774cd9be2f8",
+    "test_log_sha256": "26e4fc70ea6b6384bf46375bf00ad2ce38024aabcad5482770bd95e72ba6bbc6",
+    "synthetic_checks": 13,
+    "errors": 0,
+    "source_reads": [
+      "LICENSE",
+      "train.csv"
+    ]
+  },
+  "expected": {
+    "samples": 1986,
+    "contexts": 1878,
+    "sizes": {
+      "1": 1770,
+      "2": 108,
+      "3": 0
+    }
+  },
+  "observed": {
+    "samples": 1838,
+    "contexts_by_diag_id": 1755,
+    "contexts_by_text": 1755,
+    "sizes_by_diag_id": {
+      "1": 1672,
+      "2": 83,
+      "3": 0,
+      "4+": 0
+    },
+    "same_cardinality_does_not_prove_same_groups": true,
+    "identified_voice_column": false,
+    "recognized_paper_emotion_categories": 5,
+    "recognized_paper_speed_categories": 2,
+    "recognized_paper_volume_categories": 2,
+    "unresolved_speed_rows": 948,
+    "unresolved_volume_rows": 1081
+  },
+  "differences_vs_paper": {
+    "samples": -148,
+    "contexts": -123,
+    "singletons": -98,
+    "dyads": -25
+  },
+  "raw_profile": {
+    "bytes": {
+      "LICENSE": 1079,
+      "train.csv": 844855
+    },
+    "profile": {
+      "fields": {
+        "context": {
+          "distinct": 1755,
+          "empty": 0,
+          "max_chars": 369,
+          "multiplicity": {
+            "1": 1672,
+            "2": 83,
+            "3": 0,
+            "4+": 0
+          },
+          "simple_styles": [],
+          "types": {
+            "other": 1838
+          },
+          "unique_without_case": 1755
+        },
+        "curr_audio_id": {
+          "distinct": 1838,
+          "empty": 0,
+          "max_chars": 25,
+          "multiplicity": {
+            "1": 1838,
+            "2": 0,
+            "3": 0,
+            "4+": 0
+          },
+          "simple_styles": [],
+          "types": {
+            "audio_path": 1838
+          },
+          "unique_without_case": 1838
+        },
+        "curr_emotion": {
+          "distinct": 5,
+          "empty": 0,
+          "max_chars": 10,
+          "multiplicity": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4+": 5
+          },
+          "simple_styles": [
+            "cheerful",
+            "friendly",
+            "neutral",
+            "sad",
+            "unfriendly"
+          ],
+          "types": {
+            "style": 1838
+          },
+          "unique_without_case": 5
+        },
+        "curr_speed": {
+          "distinct": 3,
+          "empty": 0,
+          "max_chars": 6,
+          "multiplicity": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4+": 3
+          },
+          "simple_styles": [
+            "fast",
+            "slow"
+          ],
+          "types": {
+            "other": 948,
+            "style": 890
+          },
+          "unique_without_case": 3
+        },
+        "curr_text": {
+          "distinct": 1700,
+          "empty": 0,
+          "max_chars": 104,
+          "multiplicity": {
+            "1": 1581,
+            "2": 108,
+            "3": 9,
+            "4+": 2
+          },
+          "simple_styles": [],
+          "types": {
+            "other": 1838
+          },
+          "unique_without_case": 1700
+        },
+        "curr_volume": {
+          "distinct": 3,
+          "empty": 0,
+          "max_chars": 6,
+          "multiplicity": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4+": 3
+          },
+          "simple_styles": [
+            "loud",
+            "quiet"
+          ],
+          "types": {
+            "other": 1081,
+            "style": 757
+          },
+          "unique_without_case": 3
+        },
+        "diag_id": {
+          "distinct": 1755,
+          "empty": 0,
+          "max_chars": 17,
+          "multiplicity": {
+            "1": 1672,
+            "2": 83,
+            "3": 0,
+            "4+": 0
+          },
+          "simple_styles": [],
+          "types": {
+            "other": 1838
+          },
+          "unique_without_case": 1755
+        },
+        "res_audio_id": {
+          "distinct": 1838,
+          "empty": 0,
+          "max_chars": 25,
+          "multiplicity": {
+            "1": 1838,
+            "2": 0,
+            "3": 0,
+            "4+": 0
+          },
+          "simple_styles": [],
+          "types": {
+            "audio_path": 1838
+          },
+          "unique_without_case": 1838
+        },
+        "res_emotion": {
+          "distinct": 6,
+          "empty": 0,
+          "max_chars": 10,
+          "multiplicity": {
+            "1": 0,
+            "2": 1,
+            "3": 0,
+            "4+": 5
+          },
+          "simple_styles": [
+            "cheerful",
+            "friendly",
+            "neutral",
+            "sad",
+            "unfriendly"
+          ],
+          "types": {
+            "other": 2,
+            "style": 1836
+          },
+          "unique_without_case": 6
+        },
+        "res_speed": {
+          "distinct": 3,
+          "empty": 0,
+          "max_chars": 6,
+          "multiplicity": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4+": 3
+          },
+          "simple_styles": [
+            "fast",
+            "slow"
+          ],
+          "types": {
+            "other": 1445,
+            "style": 393
+          },
+          "unique_without_case": 3
+        },
+        "res_text": {
+          "distinct": 1837,
+          "empty": 0,
+          "max_chars": 158,
+          "multiplicity": {
+            "1": 1836,
+            "2": 1,
+            "3": 0,
+            "4+": 0
+          },
+          "simple_styles": [],
+          "types": {
+            "other": 1838
+          },
+          "unique_without_case": 1837
+        },
+        "res_volume": {
+          "distinct": 3,
+          "empty": 0,
+          "max_chars": 6,
+          "multiplicity": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4+": 3
+          },
+          "simple_styles": [
+            "loud",
+            "quiet"
+          ],
+          "types": {
+            "other": 1580,
+            "style": 258
+          },
+          "unique_without_case": 3
+        }
+      },
+      "matches_context_count": false,
+      "matches_sample_count": false,
+      "role_binding": "pending",
+      "rows": 1838,
+      "single_key_matches": [],
+      "two_key_matches": []
+    },
+    "verified": {
+      "LICENSE": "7c0958e5e628eb418defb73ada05ec8839fc15edbfc476b106a01609d329bde5",
+      "train.csv": "7e400bee6a27d65a4249698b7836b2f0efccee1048e7be5e96d4386ed5175b01"
+    }
+  },
+  "not_accessed": [
+    "audio.tar.gz",
+    "eval.csv",
+    "models",
+    "external_services"
+  ],
+  "unverified": [
+    "per-group identical history and current text",
+    "role to member identity",
+    "voice assignment",
+    "medium category alias",
+    "held counts",
+    "response selection"
+  ]
+}
