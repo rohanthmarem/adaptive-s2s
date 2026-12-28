@@ -1,0 +1,119 @@
+{
+  "study": "P22",
+  "scope": "single_development_only_supervision_rewrite",
+  "predecessor": "P20",
+  "failed_approval_commit": "315f696d488734e2fb48f7441b9b251b9fe42cf6",
+  "failed_approval": {
+    "accepted": false,
+    "cells": 34,
+    "first_natural": 6,
+    "last_natural": 6
+  },
+  "pins": {
+    "experiments/policy/grounded/approval.json": "9f8fe83649257fa19ecc496d09764c6e022bba59",
+    "experiments/policy/grounded/audit.json": "473728820bcbcd9d7251a06981dd5c0e6f527806",
+    "experiments/policy/grounded/author.json": "c5afea952ecf16f40e209d80b66462e709019649",
+    "experiments/policy/grounded/grading.json": "b0279f1f250db1bfc8b4ab0385aa9dec8a0e8ef7",
+    "experiments/policy/grounded/protocol.json": "0d6b5e9610f757ef216b4a1fd07db455e7ddc04e",
+    "experiments/policy/grounded/selection.json": "dcd2c548a4f8e3ebebe53b4ad19dfb74307a14e7",
+    "scripts/policy_grounded.py": "6544308fe35850594863397abbe74f7c5715b015",
+    "scripts/policy_grounded_author.py": "fdb5579f2f553674115c98f6c64419b56915aaf4",
+    "scripts/policy_grounded_targets.py": "2f171789b8cf6124000292a231bb491ce7cae0d6",
+    "scripts/policy_grounded_tokens.py": "be9c7824cd45f2e2baba2cf0a675b7df3f703c8f",
+    "scripts/policy_grounded_grade.py": "feedb57b11f2fbbe27f00358dbc9da9345647c72",
+    "scripts/policy_grounded_mask.py": "926d3eee96ffc4b7d1857ea36cd0fa61f54ce796",
+    "scripts/policy_grounded_metrics.py": "3816c764f4dd9d5b397e04b70f23f5c8ae62fe1e",
+    "tests/test_policy_grounded.py": "87a10c5637a1170d3607ae14b8fb9acd182ecfa0",
+    "tests/test_policy_grounded_mask.py": "bff66dd2fd3c1c99bd2589b9fccbb3010c3bccca",
+    "tests/test_policy_grounded_metrics.py": "30d77d48102e0c5519e1decc6e6ff5632b5808bd",
+    "tests/test_policy_grounded_targets.py": "11a3c23ebf714b394d2950ecb82d3c2f56ba3734",
+    "tests/test_policy_grounded_tokens.py": "4653f9799032a7090e47ad81d38f6993504be07a"
+  },
+  "selection": "ec08651e358825dfced14bea04c5469cd3ded995444d5ec26c2b18652f5f2464",
+  "author_input": "0da1cb5952bfa8327206a23444f2c09d507db423ccd4f8fd9502bfc3b31adb35",
+  "tokenizer_commit": "dfd8067577b9581c8ff30e55f80d6efe913e0ac7",
+  "frozen": [
+    "train_val_panels",
+    "author_packet",
+    "original_audit",
+    "grounded_protocol",
+    "approval_schema_and_all_pass_rule",
+    "equal_length_both_orders_within_context",
+    "train_language_alignment",
+    "epoch_two_all_models",
+    "nine_arm_evaluation",
+    "masked_content_then_affect",
+    "no_test_or_promotion"
+  ],
+  "private": {
+    "author": "revised_author.jsonl",
+    "approval": "revised_approval.json",
+    "package": "targets.npz"
+  },
+  "receipts": [
+    "revision",
+    "revision_author",
+    "revision_approval",
+    "targets"
+  ],
+  "new_sources": [
+    "scripts/policy_grounded_revision.py",
+    "tests/test_policy_grounded_revision.py"
+  ],
+  "author": {
+    "rounds": 1,
+    "contexts": 7,
+    "cells": 34,
+    "independent": true,
+    "allowed_material": [
+      "author_input.jsonl",
+      "pinned_tokenizer_and_checker"
+    ],
+    "exclude": [
+      "prior_drafts",
+      "prior_results",
+      "prior_review",
+      "all_dev_and_test",
+      "original_targets"
+    ],
+    "reuse": "reject_same_context_normalized_core_or_any_normalized_full_P20_reply_in_either_order_using_P18_words",
+    "shared_short_phrases": "allowed"
+  },
+  "review": {
+    "independent": true,
+    "allowed_material": [
+      "author_input.jsonl",
+      "revised_author.jsonl"
+    ],
+    "exclude": [
+      "prior_drafts",
+      "prior_results",
+      "prior_review",
+      "all_dev_and_test",
+      "original_targets"
+    ],
+    "fields": [
+      "id",
+      "delivery",
+      "core",
+      "tail_grounded",
+      "first_natural",
+      "last_natural",
+      "first_fit",
+      "last_fit"
+    ],
+    "threshold": "unchanged_P20_all_34_pass_both_orders",
+    "failure": "seal_first_decision_and_stop_no_training_no_reroll"
+  },
+  "overwrite": "immutable_after_lock_exact_replay_only",
+  "targets_binding": [
+    "selection",
+    "audit",
+    "p20_author",
+    "p20_approval",
+    "revision",
+    "revision_author",
+    "revision_approval",
+    "code"
+  ]
+}
