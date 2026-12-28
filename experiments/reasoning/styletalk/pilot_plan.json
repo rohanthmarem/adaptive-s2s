@@ -1,0 +1,81 @@
+{
+  "study": "styletalk_train_encoder_pilot",
+  "phase": "train_only_no_labels",
+  "train_seal": "7fc66bd25f511af24e6c021d60d0b3e995d8bd2683a59f9742c42d2d2fb4323c",
+  "schema": {
+    "window_utc": [
+      "2026-12-28T06:53:00Z",
+      "2026-12-28T06:55:00Z"
+    ],
+    "cleanup_seconds": 4,
+    "caps": {
+      "checks": 250,
+      "small": 1100,
+      "wide": 2200
+    },
+    "combined_mib": 250,
+    "minimum_gib": {
+      "launch": 9.8,
+      "live": 8.8
+    },
+    "pressure": 1,
+    "stable_preflight_seconds": 5,
+    "threads": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0
+  },
+  "models": {
+    "small": {
+      "release": "guided_medium232",
+      "width": 320,
+      "sha256": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "max_state": 0.01,
+      "max_pool": 0.001
+    },
+    "wide": {
+      "release": "wide",
+      "width": 768,
+      "sha256": "6066d709e98130f38cb86304dc6dd821973d126c4a614f5cc2d18ed8aa127938",
+      "max_state": 0.01,
+      "max_pool": 0.001
+    }
+  },
+  "sampling": "first 32 unique complete training PCM by sorted SHA256 of styletalk_pilot_v1: plus opaque key",
+  "pairing": "same 32 in both arms, complete ticks only, sorted batches of four, independent checks at length ranks 0,10,21,31",
+  "tail_test": "replace residual with 1279 full-scale samples, assert exact retained causal frames and compact tick counts",
+  "precision": "float32 inputs, local_states float16 bank, float32 mean and population SD, max absolute tolerances, fail closed",
+  "cost": "CPU single thread, separate process per checkpoint. No account allocations, read-only colab-pool status before ML",
+  "prohibited": [
+    "held files",
+    "style labels",
+    "reply members",
+    "ASR",
+    "prompting",
+    "training",
+    "selection",
+    "production edits",
+    "network except status"
+  ],
+  "git_blobs": {
+    "scripts/v6_firm_features.py": "402c6f5f94e5ded792371cccab882822f8ac552b",
+    "scripts/v6_map_audio.py": "13e58e5d42e8bb7fe329527287b78b2b47d1ce7c",
+    "scripts/v6_language_features.py": "4e98d5500df8a67dd27f09facd0eb00bab30dc91",
+    "scripts/v6_subesco_predict.py": "bc9f5c3984ecefd6b08ba5c2f464673a9de963dd",
+    "scripts/v6_language_data.py": "f0f14b71a3efa0d7dd7fc2bd475dc4fa1c2b976a",
+    "scripts/v6_firm_rank.py": "5ed484aab68f441c206029e9b6d648cf5e16de3a",
+    "scripts/v6_firm_source.py": "cf2eb7f57c04e203651e74bed54162704e3c235a",
+    "src/adaptive_s2s/causal_prosody.py": "87e87a6e1d86fb3d95ccb7adede669faa2cd4a93",
+    "src/adaptive_s2s/affect_runtime.py": "f4193ad265cc3630c4bee3f4e2f5a5a3202bb559",
+    "src/adaptive_s2s/streaming_affect.py": "e3ee8fb616bf799364cc1737675ea73d0e3882ae",
+    "src/adaptive_s2s/wider_affect.py": "be685ab9645a9d70f08a866554c50346dd922d5d",
+    "scripts/reasoning_styletalk_audio.py": "fb94b74138c4cee264a78dafa122de32466a262d",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/reasoning_styletalk_pilot.py": "fcea86c683e7de96d0ea104fc5666eb7bff6dad8",
+    "scripts/reasoning_styletalk_pilot_stage.py": "8870f84484b9cac9f65a64dbcd5b7d17a15ae609",
+    "tests/test_reasoning_styletalk_pilot.py": "bf12a695f7ab5e07226f040b3d05b91381030c0c"
+  }
+}
