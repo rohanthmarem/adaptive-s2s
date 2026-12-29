@@ -1,0 +1,273 @@
+{
+  "study": "polyglot_stream",
+  "stage": "synthetic_unadapted_cpu_development",
+  "device": "colab_cpu",
+  "seed": 296109,
+  "ticks": 16,
+  "signals": 2,
+  "taps": [
+    4,
+    8,
+    12
+  ],
+  "weights": "whisper_small_original",
+  "threads": 1,
+  "gate": {
+    "seed": 296109,
+    "oracle": "HuggingFace_WhisperEncoder_matching_unpadded_logmel_and_exact_frozen_tensor_subset",
+    "offline_float32_abs": 0.003,
+    "stream_float32_abs": 0.003,
+    "merged_float32_abs": 0.003,
+    "logmel_abs": 0.0001,
+    "ticks": 16,
+    "signals": 2,
+    "atol_double": 1e-07,
+    "reset_exact": true,
+    "future_exact": true,
+    "cache": "prefixes_only",
+    "required": [
+      "frontend",
+      "teacher",
+      "padding",
+      "merged",
+      "batch",
+      "step",
+      "future",
+      "reset",
+      "reload"
+    ]
+  },
+  "initial": {
+    "launcher": "f5144bf7c958d1d87b10281590809868496524f00a538cf1df40cd0df31bd453",
+    "previous": {
+      "tests/test_v6_polyglot_parity.py": "55ad538650ef85a431ce41094e48f664ff4bf7544b4a4dc7f4b38f3c792f4516",
+      "scripts/v6_polyglot_parity.py": "aa898196df860497f34508cce57e4f34aa61c2e91c282eab1f255282ae61079d"
+    },
+    "mkldnn": true,
+    "passed": false,
+    "stopped": "teacher_padding",
+    "tap": 8,
+    "error": 0.0040283203125
+  },
+  "diagnostics": {
+    "launcher": "f23e5c0899497cc1c6f87a5effd07daae4773fcd70706b066bd7a1eed9f18365",
+    "previous": {
+      "tests/test_v6_polyglot_parity.py": "55ad538650ef85a431ce41094e48f664ff4bf7544b4a4dc7f4b38f3c792f4516",
+      "scripts/v6_polyglot_parity.py": "aa898196df860497f34508cce57e4f34aa61c2e91c282eab1f255282ae61079d"
+    },
+    "original": {
+      "teacher_padding": [
+        1.5020370483398438e-05,
+        0.0040283203125,
+        0.0005159378051757812
+      ],
+      "teacher_oracle": [
+        5.9604644775390625e-06,
+        0.0015869140625,
+        6.389617919921875e-05
+      ],
+      "causal_padding": [
+        8.821487426757812e-06,
+        0.005401611328125,
+        0.0003094673156738281
+      ],
+      "causal_online": [
+        6.67572021484375e-06,
+        0.001708984375,
+        0.00030422210693359375
+      ]
+    },
+    "native": {
+      "teacher_padding": [
+        1.3113021850585938e-05,
+        0.00079345703125,
+        4.1961669921875e-05
+      ],
+      "teacher_oracle": [
+        7.3909759521484375e-06,
+        0.00152587890625,
+        0.0006189346313476562
+      ],
+      "causal_padding": [
+        2.86102294921875e-06,
+        0.00042724609375,
+        5.7220458984375e-05
+      ],
+      "causal_online": [
+        1.3828277587890625e-05,
+        0.00215911865234375,
+        0.0007162094116210938
+      ]
+    },
+    "flat_conv": {
+      "teacher_padding": [
+        8.344650268554688e-06,
+        0.001922607421875,
+        3.4332275390625e-05
+      ],
+      "teacher_oracle": [
+        7.62939453125e-06,
+        0.003814697265625,
+        0.0007758140563964844
+      ],
+      "causal_padding": [
+        4.76837158203125e-06,
+        0.000701904296875,
+        0.00011444091796875
+      ],
+      "causal_online": [
+        6.67572021484375e-06,
+        0.001800537109375,
+        0.00035381317138671875
+      ]
+    },
+    "accurate_conv": {
+      "teacher_padding": [
+        8.58306884765625e-06,
+        0.00128173828125,
+        5.817413330078125e-05
+      ],
+      "teacher_oracle": [
+        1.0013580322265625e-05,
+        0.0018310546875,
+        0.0007495880126953125
+      ],
+      "causal_padding": [
+        3.337860107421875e-06,
+        0.0003662109375,
+        7.009506225585938e-05
+      ],
+      "causal_online": [
+        5.7220458984375e-06,
+        0.001922607421875,
+        0.0002512931823730469
+      ]
+    }
+  },
+  "final": {
+    "launcher": "f1deb98b2f609c66234628b2a6f5d760ab0edc42c126c1bdd45977073c602a10",
+    "pins": {
+      "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+      "src/adaptive_s2s/polyglot.py": "1e4f85fef934bc4b70c4063e77eb43f0c00fe3bf8dc51a0f3f6bebf5126d7637",
+      "tests/test_polyglot.py": "853238ca307dda2625bf59830ffb185d7a8019ad1d97554e9a45e03dead78709",
+      "tests/test_polyglot_mel.py": "4ec8817e55c5d3dbac90fd8ff3ece2cdb30de2303b8ddb6a974d6d7d1c4556a7",
+      "src/adaptive_s2s/polyglot_mel.py": "8e9f3b2e3eae35bf55f720ec6cd1dfde2d9f2f6590417fa316c1f9ab3a95c52b",
+      "scripts/v6_polyglot_inputs.py": "471c27673085a02458842f891ed490751c3231ef3f2c39436672ce05ad2b0992",
+      "tests/test_v6_polyglot_inputs.py": "f06ecf90c9c1f8123682a599713c1321d97cb09fef56178e972dd652b178d04f",
+      "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+      "scripts/v6_chunk_gpu.py": "31232780afcbf3b004af290d2d394485d3477e19ce98cbf0aa37ce9683341546",
+      "experiments/encoder_v6/polyglot_plan.json": "ebdc74caca35b8cd44f6d669c7e8a1f9c389b10cc5944c392b81bb7b2fe88bcd",
+      "scripts/v6_polyglot_gpu.py": "dea881129400e648e67b3f2932eb76f4f090c97cff29b79494472ceb0f812180",
+      "tests/test_v6_polyglot_gpu.py": "e42e801874ebcec6a2f4cb2dd233d4221ef2f79729576e02c63bc56f4c0cea44",
+      "tests/test_v6_polyglot_parity.py": "58acf25139ddc74697a3e321647019f9c5490d72c29886942c69e5f25e35f0f0",
+      "scripts/v6_polyglot_parity.py": "e122043b1af1b14d1d37463338900e6232f0300dd6f16fe2c6b015dd482bc884"
+    },
+    "torch": "2.14.1+cpu",
+    "transformers": "5.24.1",
+    "mkldnn": false,
+    "tests": 35,
+    "subtests": 77,
+    "frontend": {
+      "reference": 0.0,
+      "online": 0.0,
+      "future": 0.0,
+      "reset": 0.0
+    },
+    "teacher": [
+      7.3909759521484375e-06,
+      0.00152587890625,
+      0.0006189346313476562
+    ],
+    "teacher_padding": [
+      1.3113021850585938e-05,
+      0.00079345703125,
+      4.1961669921875e-05
+    ],
+    "causal_float32": {
+      "merged": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "future": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "prefix": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "padding": [
+        2.86102294921875e-06,
+        0.00042724609375,
+        5.7220458984375e-05
+      ],
+      "online": [
+        1.3828277587890625e-05,
+        0.00215911865234375,
+        0.0007162094116210938
+      ],
+      "split": [
+        9.059906005859375e-06,
+        0.0025634765625,
+        0.0003523826599121094
+      ],
+      "reset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reload": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "causal_float64": {
+      "merged": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "future": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "prefix": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "padding": [
+        1.6653345369377348e-15,
+        5.329070518200751e-15,
+        2.042810365310288e-14
+      ],
+      "online": [
+        1.4654943925052066e-14,
+        4.774847184307873e-12,
+        7.389644451905042e-13
+      ],
+      "split": [
+        8.43769498715119e-15,
+        5.4285465012071654e-12,
+        7.540634783254063e-13
+      ],
+      "reset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "reload": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "adaptation_checked": false,
+  "quality_scored": false
+}
