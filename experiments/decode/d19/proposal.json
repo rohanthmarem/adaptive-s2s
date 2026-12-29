@@ -1,0 +1,541 @@
+{
+  "study": "D19",
+  "stage": "source_only",
+  "revision": 1,
+  "question": "native_system_checkpoint_after_verified_tail_compaction",
+  "at_freeze": {
+    "execution_authorized": false,
+    "benchmark_inputs": 0,
+    "tests_executed": 0,
+    "runtime_probes": 0,
+    "model_loads": 0,
+    "production_changes": 0,
+    "reported_speedup": null,
+    "assigned_windows": []
+  },
+  "scope": {
+    "priority": "D18b",
+    "unchanged": [
+      "D18b",
+      "D16",
+      "live",
+      "runner",
+      "guards",
+      "default_paths",
+      "published_pins"
+    ],
+    "drivers": "separate_preregistration_and_explicit_go_per_stage",
+    "allowed_data": [],
+    "allowed_models": [],
+    "allowed_remote_jobs": [],
+    "max_attempts_per_separately_authorized_stage": 1,
+    "retry": false,
+    "stop": "first_guard_error_or_failed_gate_retain_all_evidence"
+  },
+  "sha256": {
+    "scripts/decode_d19.py": "5b5cb55e11fb7ae556b9432b0562f7298157aaae4b323d988df4186258747594",
+    "scripts/decode_d19_memory.py": "a21e3a02cf3b38b2eabf07c6519cd3ccdc83173ddb5b5b5a52cfa421177556ad",
+    "scripts/decode_d19_audit.py": "1c5da32a95332801b01864f36c03fc85e3de0635ca62fe82ba8e9499fdeabec5",
+    "tests/test_decode_d19.py": "c316c0c342b725a18913b0f7a2edb3293dc6bcda577c9ca4568504364967f17b",
+    "scripts/v6_native_code_map.py": "12a1595351eb6dd74b0cb668ca63f9db0be7b6c987b5d90d34a27191d80aeffd",
+    "scripts/v6_native_code_live.py": "99b615512bf5d4ba0f57fc1b70d8d65c8c29d6a5d3035dd525fbc742979e35dd",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_reply_stream_call.py": "4da8c7e17836492824979ed92a1987d0ccefaebc7109bad6a880ae7679921c3c",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+    "src/inkling_duplex/affect_tokens.py": "c904351b66e09df48dec77244905f24afbdd75332b96d5e5adb5694c3ee0eee5",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
+    "scripts/v6_audio_call.py": "90ace5eb907759f9c0d8cc45aece62d16d6f368506fdab61ad719305e4cd119d",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560"
+  },
+  "mlx_lm": {
+    "version": "0.32.2",
+    "scope": "reviewed_python_sources",
+    "directory": "out/encoder_v6/apple_inference/lib",
+    "sha256": {
+      "mlx_lm/models/qwen3_5.py": "851449fd9989d6bf4b3c4fed92ddc3be5f1e781eb2246f89c54d7eff2518d9c6",
+      "mlx_lm/models/qwen3_next.py": "67ca08a4d08cb7be124965e95399735e556f1eaeb21a16bc23cb88d1ac035e11",
+      "mlx_lm/models/gated_delta.py": "f69e837ea68641dbb06fdb5dcc024a9a7e1d9353f08ae58c05275253a0c39428",
+      "mlx_lm/models/cache.py": "c96cb169fd5e0ec4584a162dd61dc62ab08ccdca03a9850f8a491ce6809145e6",
+      "mlx_lm/models/base.py": "63d8e58a4b6f8c0902719499c693647fbf486bbd5d22b09868a07d37e08c83d6",
+      "mlx_lm/models/pipeline.py": "5897f414f550584442594c766fc91ca53d72a8eb1e242ffbc5bababcd7a4ae35",
+      "mlx_lm/_version.py": "9ad796f37e1ae5fe46c67d5237346f2b1abd6389cdd6ab09a0ce6e6e26fbf6d2"
+    },
+    "core_binary_pin": "required_separately_before_synthetic_allocation",
+    "packed_switch": "MLX_GDN_PACKED",
+    "packed_policy": "record_and_preserve_original_for_all_arms",
+    "contiguous_aliasing": "unknown_until_measured"
+  },
+  "architecture": {
+    "backend": "mlx",
+    "path": [
+      "v6_reply_stream_call",
+      "v6_native_code_live.Weights",
+      "AppleDecoder.generate"
+    ],
+    "owner_threads": 1,
+    "native": [
+      "native-wide",
+      "native-gated"
+    ],
+    "native_lora": false,
+    "affect_codes": 5,
+    "soft_rows": 8,
+    "slot_layout": [
+      248070,
+      248076,
+      248076,
+      248076,
+      248076,
+      248076,
+      248076,
+      248076,
+      248076,
+      248071
+    ],
+    "embedding_dtype": "float16",
+    "hidden_width": 1024,
+    "ffn_width": 3584,
+    "vocab": 248320,
+    "blocks": 24,
+    "gated_delta_blocks": 18,
+    "attention_blocks_one_based": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "attention_q_heads": 8,
+    "attention_kv_heads": 2,
+    "attention_head_dim": 256,
+    "linear_k_heads": 16,
+    "linear_v_heads": 16,
+    "linear_k_dim": 128,
+    "linear_v_dim": 128,
+    "conv_kernel": 4,
+    "conv_channels": 6144,
+    "prefix_origin": "scripts.v6_reply.SYSTEM",
+    "estimate_only": {
+      "whitespace_words": 57,
+      "qwen2_regex_pieces": 66,
+      "actual_tokenizer_measured": false
+    },
+    "canonical": {
+      "system": "v6_reply.SYSTEM",
+      "history": [],
+      "user_text": ".",
+      "num_audio_tokens": 8,
+      "first_im_end_min_index": 64,
+      "rows_from_system_template": 64,
+      "values_allowed": "exact_canonical_first_64_ids",
+      "disallowed": [
+        "audio_span",
+        "user",
+        "assistant_history",
+        "partial_asr",
+        "prior_generated_ids"
+      ]
+    },
+    "eligibility": {
+      "batch": 1,
+      "unpadded": true,
+      "one_native_span": true,
+      "first_64_ids_equal": true,
+      "owner_and_model_lifetime_fixed": true,
+      "bridge_identity_fixed": true,
+      "tokens_inclusive": [
+        104,
+        160
+      ],
+      "limit_inclusive": [
+        1,
+        96
+      ],
+      "max_active_rows": 256,
+      "table_page": 256,
+      "restored_offset": 64,
+      "restored_step": 192,
+      "on_miss": "clear_and_delegate_stock_including_overhead",
+      "on_error": "clear_and_raise",
+      "on_context_teardown": "discard"
+    },
+    "rejected_alternatives": [
+      "conditional_mlp_without_cross_turn_state",
+      "adapter_linears_absent_in_native_path",
+      "attention_only_prefix_missing_recurrence",
+      "response_or_audio_reuse"
+    ]
+  },
+  "analytic_bounds": {
+    "dense_macs_per_row": {
+      "gated_delta_projections": 189333504,
+      "attention_projections": 44040192,
+      "swiglu": 264241152,
+      "total": 497614848
+    },
+    "saved_dense_macs_per_hit": 31847350272,
+    "dense_row_fraction_per_hit": [
+      0.4,
+      0.6153846153846154
+    ],
+    "saved_dense_macs_on_miss": 0,
+    "saved_dense_macs_first_build": 0,
+    "excluded_from_projection": [
+      "attention_scores",
+      "recurrence",
+      "normalization",
+      "convolution",
+      "slot_injection",
+      "classifier",
+      "greedy_steps",
+      "asr",
+      "transfer",
+      "tts",
+      "scheduling",
+      "checkpoint_creation",
+      "allocator_peak",
+      "cache_lookup"
+    ],
+    "speed_projection_seconds": null,
+    "checkpoint_bytes": {
+      "recurrent_fp32": 18874368,
+      "conv_tail_fp16": 663552,
+      "kv_fp16": 786432,
+      "total": 20324352,
+      "reserve": 2097152,
+      "required_recovery": 22421504
+    },
+    "recoverable_conv_backing_bytes_upper_bound": [
+      {
+        "tokens": 104,
+        "bytes": 23003136
+      },
+      {
+        "tokens": 128,
+        "bytes": 28311552
+      },
+      {
+        "tokens": 160,
+        "bytes": 35389440
+      }
+    ],
+    "lifetime_costs": [
+      "resident_checkpoint_between_turns",
+      "separate_active_recurrent_state",
+      "transient_prefix_build",
+      "suffix_expansion",
+      "per_turn_compact_copy",
+      "canonical_tokenization",
+      "fresh_cache_containers",
+      "release_on_miss_or_close"
+    ],
+    "retention_horizon": {
+      "recovery_scope": "end_of_prefill_before_first_feedback_only",
+      "stock_next_step_extra_tail_bytes_upper_bound": 221184,
+      "compaction_during_single_token_steps": false,
+      "incremental_checkpoint_payload_after_feedback_bytes": 20324352,
+      "incremental_checkpoint_payload_between_hits_bytes": 20324352,
+      "incremental_checkpoint_payload_after_close_bytes": 0,
+      "allocator_overhead_bytes": null,
+      "sustained_memory_neutral": false,
+      "credit_against_idle_bytes": 0
+    }
+  },
+  "prerequisites_in_order": [
+    "separate_guarded_stdlib_synthetic",
+    "separate_review_and_freeze_loaded_release_identity",
+    "separate_guarded_mlx_synthetic_retention",
+    "separate_tokenizer_prefix_and_eligibility_audit",
+    "separate_matched_exact_replay",
+    "separate_matched_unaudited_timing",
+    "separate_paced_speech_replay"
+  ],
+  "synthetic": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "tests.test_decode_d19"
+    ],
+    "required_tests": 29,
+    "required_skips": 0,
+    "stdlib_only": true,
+    "imports_excluded": [
+      "mlx",
+      "mlx_lm",
+      "torch",
+      "numpy",
+      "transformers"
+    ],
+    "receipt": [
+      "sources_sha256",
+      "exit",
+      "counts",
+      "stdout_stderr_sha256",
+      "wall",
+      "process_tree_peak",
+      "guards"
+    ]
+  },
+  "release_identity": {
+    "call": "scripts.decode_d19_memory.release",
+    "required": [
+      "reviewed_source_hashes",
+      "recorded_installed_version",
+      "installed_mlx_core_sha256",
+      "installed_mlx_metal_asset_hashes_if_packaged",
+      "loaded_paths_match",
+      "macos",
+      "arm64",
+      "python",
+      "packed_switch",
+      "worker_environment",
+      "launcher_matches_registration_and_prior_receipt_digests"
+    ],
+    "reject": "any_change_before_or_between_arms"
+  },
+  "retention": {
+    "function": "scripts.decode_d19_memory.measure",
+    "models": 0,
+    "tokenizers": 0,
+    "examples": 0,
+    "real_weights": 0,
+    "download": false,
+    "device": "local_metal_only",
+    "needs": [
+      "colab_gpu_offload_skill",
+      "colab-pool status",
+      "local_gpu.acquire_gpu",
+      "isolated_fresh_process",
+      "pinned_release",
+      "no_other_experiment_or_controller",
+      "separate_approved_time_memory_swap_and_watchdog_limits"
+    ],
+    "shapes": [
+      104,
+      128,
+      160
+    ],
+    "order_per_shape": [
+      "original",
+      "compact",
+      "compact",
+      "original"
+    ],
+    "layers_live": 18,
+    "prior": [
+      1,
+      3,
+      6144
+    ],
+    "appended": [
+      1,
+      "T",
+      6144
+    ],
+    "dtype": "float16",
+    "pattern": "row_major_plus_layer_mod_251",
+    "source": "concatenate_prior_appended_axis_1",
+    "secondary_consumer": "max_source",
+    "original": "mx.contiguous_last_three_rows",
+    "compact": "mx.take_original_axis_1_indices_0_1_2",
+    "fence": "synchronize_before_after_and_after_release",
+    "exact": "all_uint16_bits_against_analytic_sequence",
+    "clock": "process_time_ns_and_perf_counter_ns_include_materialize_exclude_equality_and_release",
+    "metrics": [
+      "retained_active_delta_bytes",
+      "peak_active_delta_bytes",
+      "released_active_delta_bytes",
+      "cpu_ns",
+      "wall_ns",
+      "exact",
+      "rss_and_guard_ledger"
+    ],
+    "retained_credit_per_shape": "min(18*T*6144*2,min(original_1,original_2)-max(compact_1,compact_2))",
+    "min_every_shape_bytes": 22421504,
+    "required_release_delta": 0,
+    "action": "stop_on_first_failed_row_or_first_unfunded_quartet",
+    "insufficient_credit": "veto_all_model_stages",
+    "sufficient_credit": "necessary_only_requires_independent_model_peak_and_residency_audit"
+  },
+  "later_design": {
+    "executable_now": false,
+    "freeze_before_access": [
+      "guard",
+      "launcher",
+      "asset_identities",
+      "prompt_and_slot_ids",
+      "input_hashes",
+      "cohort",
+      "sampling_unit",
+      "seeds",
+      "sample_size",
+      "thread_count",
+      "measured_clock_origins",
+      "stopping_rules",
+      "cutoffs",
+      "all_trial_order"
+    ],
+    "arms": {
+      "A": "unmodified_AppleDecoder_generate",
+      "B": "compact_only",
+      "C": "compact_and_rebuild_prefix_each_request",
+      "D": "compact_and_reuse_system_only_within_session"
+    },
+    "primary": "D_vs_A",
+    "secondary": [
+      "B_vs_A",
+      "C_vs_B",
+      "D_vs_C"
+    ],
+    "matched_order": [
+      "ABDC",
+      "BCAD",
+      "CDBA",
+      "DACB"
+    ],
+    "load": "one_model_and_one_worker_at_a_time",
+    "cold": "fresh_worker_no_prime",
+    "warm": "repeat_within_fixed_model_and_session",
+    "cases": [
+      "native_audio",
+      "native_zero",
+      "text_miss",
+      "all_five_codes",
+      "changed_current_slots",
+      "changed_history",
+      "changed_prefix_miss",
+      "out_of_range_miss",
+      "changed_bridge_miss",
+      "cold_build",
+      "hit",
+      "post_miss_rebuild",
+      "early_stop",
+      "token_limit",
+      "simultaneous_mic",
+      "held",
+      "revision",
+      "interruption",
+      "revocation"
+    ],
+    "audit_only": {
+      "per_step": [
+        "feedback_id",
+        "all_logits_dtype_shape_sha256",
+        "logical_offset",
+        "all_48_active_state_members_dtype_shape_sha256",
+        "finite"
+      ],
+      "per_turn": [
+        "all_greedy_ids_including_stop",
+        "limit",
+        "stop_reason",
+        "speech_status",
+        "unchanged_snapshot_before_after",
+        "fresh_containers",
+        "no_state_leakage",
+        "no_stale_output_after_barge_in"
+      ],
+      "tolerance": 0,
+      "first_mismatch": "veto_no_timing",
+      "export": "aggregate_only_no_user_or_hidden_content",
+      "bypass_cases": "unmodified_stock_advance_observer_within_256_active_rows"
+    },
+    "timing": {
+      "audit_disabled": true,
+      "include": [
+        "worker_load",
+        "canonical_render",
+        "prompt_render",
+        "asset_verification",
+        "encoder_seconds",
+        "setup",
+        "eligibility",
+        "slot_injection",
+        "checkpoint_build",
+        "copy_and_page_growth",
+        "first_token_seconds",
+        "forward_seconds",
+        "total_seconds",
+        "asr",
+        "synthesis",
+        "playout",
+        "teardown"
+      ],
+      "denominators": [
+        "all_attempted",
+        "cold",
+        "warm",
+        "eligible",
+        "hits",
+        "misses",
+        "rebuilds",
+        "blocked",
+        "revoked",
+        "late",
+        "failures",
+        "spoken"
+      ],
+      "clocks": [
+        "wall",
+        "aggregate_process_cpu",
+        "endpoint_to_audio_s",
+        "last_voice_to_audio_s"
+      ],
+      "audio_origin": "existing_written_sample_clock_first_audio_minus_corresponding_endpoint_or_last_voice",
+      "summaries": [
+        "paired_deltas",
+        "p50",
+        "p95",
+        "max",
+        "total",
+        "count"
+      ],
+      "resources": [
+        "active_bytes_pre_turn_during_idle_after_close",
+        "peak_active_bytes",
+        "combined_peak_rss",
+        "threads",
+        "pressure",
+        "swap_growth",
+        "swapouts",
+        "overruns",
+        "active_bytes_after_first_feedback",
+        "retained_difference_vs_stock_during_decode_and_idle"
+      ],
+      "veto": [
+        "any_guard_breach",
+        "any_parity_failure",
+        "any_extra_audio",
+        "higher_peak",
+        "unaccounted_cold_or_miss_cost",
+        "missing_denominator",
+        "unmeasured_tail_regression",
+        "idle_allocations_above_payload_plus_reserve",
+        "active_residual_after_close",
+        "cold_cost_hidden_by_warm_pooling"
+      ],
+      "automatic_promotion": false
+    }
+  },
+  "primary_sources": [
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/raw/main/config.json",
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/tokenizer_config.json",
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/chat_template.jinja",
+    "https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen2/tokenization_qwen2.py",
+    "https://github.com/ml-explore/mlx-lm/blob/aa4f880fb35007359fdbe8c0168e1c558994d99c/mlx_lm/models/qwen3_5.py",
+    "https://github.com/ml-explore/mlx-lm/blob/aa4f880fb35007359fdbe8c0168e1c558994d99c/mlx_lm/models/gated_delta.py",
+    "https://github.com/ml-explore/mlx-lm/blob/aa4f880fb35007359fdbe8c0168e1c558994d99c/mlx_lm/models/cache.py",
+    "https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.get_active_memory.html",
+    "https://arxiv.org/abs/2411.19379",
+    "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/"
+  ]
+}
