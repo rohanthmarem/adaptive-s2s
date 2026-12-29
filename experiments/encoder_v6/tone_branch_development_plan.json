@@ -1,0 +1,149 @@
+{
+  "study": "tone_branch_development",
+  "protocol": "tone_branch_plan.json",
+  "stage": "predictions_before_order_restore",
+  "training_job": "da1210d3d6054330964787284ac9a54a",
+  "frozen_models": [
+    "branch",
+    "rotated"
+  ],
+  "anchor": {
+    "job": "50d9d16be9774eb49e1cac81d23a466f",
+    "plan": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "arm": "context",
+    "state": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+    "training_prompts": 271,
+    "held_prompts_sent": 0,
+    "selected_using_dev": false,
+    "selection": "predesignated_primary_of_original_study"
+  },
+  "development": {
+    "file": "dev_tone.npz",
+    "sha": "3dde47cd3d472bf4474bdbd597f25dc10688d6b10cf968259c96b8a8caeda372",
+    "shapes": {
+      "prompts": [
+        73,
+        224
+      ],
+      "targets": [
+        73,
+        4,
+        192
+      ]
+    }
+  },
+  "initialization": {
+    "file": "initial_tone.npz",
+    "sha": "b13c161774517181b1f6e2944340b51a4e8fde492c38579a8763a3bff1084bff",
+    "shapes": {
+      "support": [
+        4096
+      ],
+      "A": [
+        8,
+        1024
+      ],
+      "b": [
+        8
+      ],
+      "G": [
+        4,
+        8
+      ],
+      "B": [
+        4096,
+        8
+      ]
+    }
+  },
+  "hardware": {
+    "account": "auto",
+    "gpu": "T4",
+    "timeout": 7200,
+    "model": {
+      "model": "Qwen/Qwen3.5-0.8B",
+      "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "embedding_dimension": 1024,
+      "audio_start_pad_end": [
+        248070,
+        248076,
+        248071
+      ],
+      "pad": 248044,
+      "transformers": "5.27.1",
+      "projector_hidden": 256,
+      "body": "Qwen3_5ForCausalLM",
+      "weights": "float16",
+      "dropout": false
+    },
+    "allow_private": false,
+    "release_after_download": true
+  },
+  "public_artifacts": [
+    "settings.json",
+    "inputs.json",
+    "context.pt",
+    "branch.pt",
+    "rotated.pt",
+    "dev_tone.npz",
+    "initial_tone.npz"
+  ],
+  "blocked": [
+    "keys",
+    "components",
+    "train_inputs",
+    "train_paths",
+    "answer_order",
+    "audio",
+    "raw_text",
+    "development_labels",
+    "votes"
+  ],
+  "decode": {
+    "rows_per_query": 17,
+    "blocks": [
+      "context",
+      "branch",
+      "rotated",
+      "context_duplicate"
+    ],
+    "last": "unmodified_language_anchor_padding_only",
+    "codes": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry"
+    ],
+    "tied_embedding": true,
+    "selection": "first_eligible_from_frozen_anchor_per_code_reuse_until_commit",
+    "counterfactuals": false,
+    "generated_full_replies": 876,
+    "eligibility_window": 8,
+    "cap": 192
+  },
+  "teacher": {
+    "permuted": true,
+    "head_chunk": 128,
+    "queries_per_correction": 4,
+    "window": 8,
+    "absolute_mean_tolerance": 0.0001,
+    "dense_logp_limit": 0.0001
+  },
+  "checks": {
+    "model_identity": true,
+    "strict_controller_reload": true,
+    "identical_anchor_generation": true,
+    "aligned_teacher_means": true,
+    "untouched_pre_pivot_tokens": true,
+    "single_decision_including_if_unchanged": true,
+    "reference_slot_outside_candidates_gets_full_normalizer": true,
+    "compare_slot_actions_exactly": true,
+    "recompute_float32_controller_max_abs": 0.0001,
+    "score_only_after_freeze": true,
+    "include_unactivated": true
+  },
+  "reference": "susameddin/Sympatheia-18k",
+  "release": true,
+  "promote": false
+}
