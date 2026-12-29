@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import os
 import re
-import wave
 from collections import defaultdict
 from contextlib import contextmanager
 from itertools import islice
@@ -14,13 +12,14 @@ from . import footer
 from .common import (
     SOURCE, WORK, Rejected, check_id, checkpoint, load, offline, rank, require, seal, sha, show, write_once,
 )
+from .pcm import MAX_AUDIO_BYTES, inventory, wav_info
+from .riff import Summary
 from .transfer import ARCHIVE, RESERVE, SOURCE_LOCK, WAVE_BUDGET, available
 
 
 INDEX = WORK / "inventory.json"
 PREPARED = WORK / "prepared.json"
 RUBRICS = WORK / "criteria.json"
-MAX_AUDIO_BYTES = 64 * 1024**2
 FIRST, LAST = SOURCE["user_turns"]
 
 
@@ -147,20 +146,10 @@ def history(users, assistant):
     return {"reference": users, "prior": prior}
 
 
-def wav_info(data):
-    require(type(data) is bytes and len(data) <= MAX_AUDIO_BYTES, "audio_size")
-    with wave.open(io.BytesIO(data), "rb") as handle:
-        require(handle.getcomptype() == "NONE" and handle.getnchannels() == 1
-                and handle.getsampwidth() == 2 and handle.getframerate() == 48000, "unexpected_pcm")
-        frames = handle.getnframes()
-        require(0 < frames <= MAX_AUDIO_BYTES // 2, "frames")
-        handle.setpos(frames - 1)
-        require(len(handle.readframes(1)) == 2, "truncated_pcm")
-    return {"sha256": sha(data), "frames": frames}
-
-
 def audio_path(digest):
-    return WORK / "waves" / (check_id(digest) + ".wav")
+    path = WORK / "waves" / (check_id(digest) + ".wav")
+    require(path.resolve() == WORK.resolve() / "waves" / path.name, "wave_path")
+    return path
 
 
 def embedded(scalar):
@@ -176,12 +165,13 @@ def embedded(scalar):
     return buffer.to_pybytes()
 
 
-def prepare(archive, summary, index):
+def prepare(archive, summary, index, expected):
     names = fields(summary)
     user = turns(names, "user", "transcript")
     prior = turns(names, "assistant", "transcript")
     audio = turns(names, "user", "audio")
-    records, written = {}, set()
+    records, written, slots = {}, set(), set()
+    observed = Summary()
     stored = 0
     for group, offsets in selected_groups(index).items():
         for i, batch in batches(archive, group, user + prior):
@@ -189,24 +179,40 @@ def prepare(archive, summary, index):
                 record = history((batch[c][0].as_py() for c in user), (batch[c][0].as_py() for c in prior))
                 records[offsets[i]] = {**record, "audio": []}
         for turn, column in enumerate(audio):
-            wanted = {i: key for i, key in offsets.items() if len(records[key]["reference"]) > turn}
-            if not wanted:
-                break
             for i, batch in batches(archive, group, [column + ".bytes"]):
-                if i in wanted:
-                    data = embedded(batch[column][0])
-                    info = wav_info(data)
-                    digest = info["sha256"]
-                    if digest not in written:
-                        stored += len(data)
-                        require(stored <= WAVE_BUDGET, "wave_budget")
-                        available(WORK, RESERVE + len(data))
-                        write_once(audio_path(digest), data)
-                        written.add(digest)
-                    records[wanted[i]]["audio"].append(info)
-                    del data
+                if i not in offsets:
+                    continue
+                key = offsets[i]
+                require((key, turn) not in slots, "duplicate_slot")
+                slots.add((key, turn))
+                row = batch[column][0]
+                require([field.name for field in row.type] == ["bytes"], "unrequested_audio_path")
+                present = row.is_valid and row["bytes"].is_valid
+                task = records[key]
+                require(present == (turn < len(task["reference"])), "audio_turn_mismatch")
+                if not present:
+                    observed.add(None)
+                    continue
+                require(len(task["audio"]) == turn, "turn_order")
+                data = embedded(row)
+                info = wav_info(data)
+                observed.add(memoryview(data))
+                digest = info["sha256"]
+                if digest not in written:
+                    stored += len(data)
+                    require(stored <= WAVE_BUDGET, "wave_budget")
+                    available(WORK, RESERVE + len(data))
+                    destination = audio_path(digest)
+                    write_once(destination, data)
+                    require(checkpoint(destination) == digest, "wave_write_mismatch")
+                    written.add(digest)
+                task["audio"].append(info)
+                del data
+    require(len(slots) == len(index) * len(audio), "slot_coverage")
     require(len(records) == len(index) and all(len(r["audio"]) == len(r["reference"]) for r in records.values()),
             "missing_turn_audio")
+    actual = {"tasks": len(records), "slots": len(slots), **observed.report()}
+    require(actual == expected, "layout_drift")
     return records, stored
 
 
@@ -237,6 +243,7 @@ def main():
     parser.add_argument("--footer-pin", required=True)
     parser.add_argument("--index-pin")
     parser.add_argument("--generation-pin")
+    parser.add_argument("--bounds-pin")
     args = parser.parse_args()
     offline()
     source = load(SOURCE_LOCK, "source", check_id(args.source_pin))
@@ -246,6 +253,10 @@ def main():
     if args.stage != "census":
         index = load(INDEX, "index", check_id(args.index_pin))
         require(index["footer"] == args.footer_pin and index["source"] == args.source_pin, "wrong_footer")
+    if args.stage == "prepare":
+        expected = load(WORK / "riff.json", "bounds", check_id(args.bounds_pin))
+        require(expected.pop("index") == args.index_pin and len(index["rows"]) == SOURCE["target_rows"],
+                "bounds_binding")
     if args.stage == "criteria":
         from .generation import frozen
 
@@ -258,10 +269,9 @@ def main():
             report = {"tasks": len(selected), "estimates": costs}
             path, kind = INDEX, "index"
         elif args.stage == "prepare":
-            records, stored = prepare(archive, summary, index["rows"])
-            record = {"index": args.index_pin, "tasks": records}
-            report = {"tasks": len(records), "stored": stored, "turns": sum(len(v["audio"]) for v in records.values()),
-                      "frames": sum(i["frames"] for v in records.values() for i in v["audio"])}
+            records, stored = prepare(archive, summary, index["rows"], expected)
+            record = {"index": args.index_pin, "bounds": args.bounds_pin, "tasks": records}
+            report = {"tasks": len(records), "stored": stored, "slots": expected["slots"], **inventory(records)}
             path, kind = PREPARED, "prepared"
         else:
             records = read_criteria(archive, summary, index["rows"])

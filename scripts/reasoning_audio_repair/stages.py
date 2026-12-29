@@ -12,12 +12,35 @@ from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, 
 from .guard import git_blob, supervise, window
 
 
-STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550, "headers": 550,
-         "check-riff": 150, "riff": 550}
-PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census", "headers": "census",
-            "riff": "check-riff"}
+STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
+         "check-riff": 150, "riff": 550, "check-pcm": 550, "prepare-pcm": 550}
+PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
+            "riff": "check-riff", "prepare-pcm": "check-pcm"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
+
+
+def guard_receipt(stage, pin, key):
+    require(re.fullmatch(r"[0-9a-f]{40}", pin), "previous_pin")
+    receipt = WORK / "checks" / pin / stage / "receipt.json"
+    require(receipt.resolve() == receipt, "previous_path")
+    evidence = load(receipt, "guard", check_id(key))
+    require(evidence["pin"] == pin and evidence["stage"] == stage and evidence["ok"], "prior_failure")
+    return evidence
+
+
+def input_history(record):
+    chain = record["receipts"]
+    evidence = {}
+    for stage in ("check-footer", "footer", "check-inputs", "transfer", "census", "check-riff", "riff"):
+        entry = chain[stage]
+        evidence[stage] = guard_receipt(stage, entry["pin"], entry["receipt"])
+    for before, after in (("check-inputs", "transfer"), ("transfer", "census"), ("check-riff", "riff")):
+        require(evidence[after]["previous"] == chain[before]["receipt"], "broken_receipt_chain")
+    require(chain["check-footer"]["pin"] == chain["footer"]["pin"], "footer_test")
+    for stage, field in (("footer", "footer"), ("transfer", "source"), ("census", "index"), ("riff", "bounds")):
+        require(evidence[stage]["report"]["pin"] == record[field], "changed_input")
+    require(evidence["riff"]["report"]["counts"] == {"read": 600, "null": 336}, "changed_slots")
 
 
 def registered(name, digest, stage, receipt_pin):
@@ -34,16 +57,14 @@ def registered(name, digest, stage, receipt_pin):
         parent = record["previous"]
         previous = PREVIOUS[stage]
         require(parent["stage"] == previous, "previous_stage")
-        receipt = WORK / "checks" / parent["pin"] / previous / "receipt.json"
-        require(re.fullmatch(r"[0-9a-f]{40}", parent["pin"]) and receipt.resolve() == receipt, "previous_path")
-        evidence = load(receipt, "guard", check_id(receipt_pin))
-        require(evidence["pin"] == parent["pin"] and evidence["stage"] == previous and evidence["ok"],
-                "prior_failure")
-        if previous == "check-riff":
-            spec = CONFIG.with_name("riff_check.json")
+        evidence = guard_receipt(previous, parent["pin"], receipt_pin)
+        if previous in ("check-riff", "check-pcm"):
+            spec = CONFIG.with_name(previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
             require(git_blob(spec) == parent["pin"] and tests["files"] == record["files"]
-                    and tests["tests"] == evidence["report"]["tests"], "missing_riff_test")
+                    and tests["tests"] == evidence["report"]["tests"], "missing_checks")
+        if previous == "check-pcm":
+            input_history(record)
         if previous == "transfer":
             require(record["source"] == evidence["report"]["pin"], "missing_source")
         if previous == "census":
@@ -53,6 +74,9 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
+    if stage == "check-pcm":
+        units = ("test_riff", "test_pcm", "test_inputs.IngestionTest.test_pcm_integrity")
+        return ["-m", "unittest", "-f", *[MODULE + unit for unit in units]]
     if stage == "check-riff":
         return ["-S", "-m", "unittest", "-f", MODULE + "test_riff"]
     if stage == "check-inputs":
@@ -68,10 +92,11 @@ def arguments(record):
     if stage in ("headers", "riff"):
         return ["-m", MODULE + stage, *footer, "--source-pin", check_id(record["source"]),
                 "--index-pin", check_id(record["index"])]
-    require(stage in ("census", "prepare"), "unsupported_stage")
-    command = ["-m", MODULE + "archive", stage, *footer, "--source-pin", check_id(record["source"])]
-    if stage == "prepare":
-        command.extend(["--index-pin", check_id(record["index"])])
+    require(stage in ("census", "prepare-pcm"), "unsupported_stage")
+    action = "prepare" if stage == "prepare-pcm" else "census"
+    command = ["-m", MODULE + "archive", action, *footer, "--source-pin", check_id(record["source"])]
+    if stage == "prepare-pcm":
+        command.extend(["--index-pin", check_id(record["index"]), "--bounds-pin", check_id(record["bounds"])])
     return command
 
 
@@ -79,7 +104,7 @@ def aggregate(record, output):
     require(output.stat().st_size < 65536, "oversized_report")
     raw = output.read_bytes()
     stage = record["stage"]
-    if stage in ("check-inputs", "check-riff"):
+    if stage in ("check-inputs", "check-riff", "check-pcm"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -125,10 +150,14 @@ def aggregate(record, output):
                     and all(type(x) is int for x in item.values()), "bad_header_summary")
         require(all(re.fullmatch(r"[a-z_]{1,32}", k) and type(v) is int
                     for k, v in info["failures"].items()), "bad_header_failure")
-    elif stage == "prepare":
-        require(set(info) == {"pin", "tasks", "stored", "turns", "frames"}
-                and info["tasks"] == SOURCE["target_rows"]
-                and all(type(info[k]) is int and info[k] > 0 for k in ("stored", "turns", "frames")),
+    elif stage == "prepare-pcm":
+        expected = record["expected"]
+        require(set(info) == {"pin", "stored", "unique", "unique_duration_ms", *expected}
+                and all(info[key] == value for key, value in expected.items())
+                and type(info["stored"]) is int and 0 < info["stored"] <= record["access"]["wave_storage_mib"] * 1024**2
+                and type(info["unique"]) is int and 0 < info["unique"] <= info["turns"]
+                and info["stored"] <= 44 * info["turns"] + 2 * info["frames"]
+                and type(info["unique_duration_ms"]) is int and 0 < info["unique_duration_ms"] <= info["duration_ms"],
                 "bad_preparation")
     else:
         raise ValueError("unsupported_stage")
@@ -145,8 +174,8 @@ def main():
     record = registered(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*record["window"], STEPS[args.stage])
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
-    if args.stage == "transfer":
-        limits["disk_gib"] = {"launch": 25, "live": 18}
+    if args.stage in ("transfer", "prepare-pcm"):
+        limits["disk_gib"] = {"launch": 25, "live": 18} if args.stage == "transfer" else {"launch": 2, "live": 2}
         require(record["limits"]["disk_gib"] == limits["disk_gib"], "disk_limits")
     os.umask(0o077)
     local = {k: os.environ[k] for k in ("LANG", "LC_ALL", "PATH", "TZ", "TMPDIR") if k in os.environ}

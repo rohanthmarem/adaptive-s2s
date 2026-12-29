@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import argparse
-import io
 import time
-import wave
 from importlib.metadata import version
 from pathlib import Path
 
-from .archive import PREPARED, audio_path, wav_info
+from .archive import PREPARED, audio_path
 from .common import (
     PLAN, SOURCE, WORK, check_id, checkpoint, load, offline, ordered, pin, require, seal, show, subset, verify_files,
 )
+from .pcm import resample16
 
 
 def snapshot(model):
@@ -33,15 +32,7 @@ def speech_refs(tasks, keys):
 
 
 def speech16(clip):
-    import numpy as np
-    import soxr
-
-    raw = audio_path(clip["sha256"]).read_bytes()
-    require(wav_info(raw) == clip, "changed_wav")
-    with wave.open(io.BytesIO(raw), "rb") as stream:
-        samples = np.frombuffer(stream.readframes(clip["frames"]), dtype="<i2")
-    require(len(samples) == clip["frames"], "incomplete_waveform")
-    return soxr.resample(samples.astype(np.float32) / 32768, 48000, 16000, quality="HQ")
+    return resample16(audio_path(clip["sha256"]).read_bytes(), clip)
 
 
 def recognizer(config):
@@ -92,7 +83,8 @@ def run(prepared_pin, pilot, pilot_pin):
     tasks = load(PREPARED, "prepared", check_id(prepared_pin))["tasks"]
     clips = speech_refs(tasks, keys_for(tasks, pilot))
     engine = {"settings": config, "software": {p: version(p) for p in ("faster-whisper", "ctranslate2", "soxr")},
-              "source": checkpoint(Path(__file__))}
+              "source": checkpoint(Path(__file__)), "pcm": checkpoint(Path(__file__).with_name("pcm.py")),
+              "riff": checkpoint(Path(__file__).with_name("riff.py"))}
     digest = pin(engine)
     if not pilot:
         previous = read_asr(tasks, prepared_pin, pilot_pin, True)

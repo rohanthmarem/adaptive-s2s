@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from . import archive, footer
+from . import archive, footer, riff
 from .common import Rejected, rank, sha
 
 
@@ -20,7 +20,7 @@ def waveform(tick):
     return stream.getvalue()
 
 
-def parquet():
+def parquet(audio=waveform, fault=None, with_criteria=True):
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -32,9 +32,14 @@ def parquet():
                "axis": ["voice_editing" if chosen else "other" for chosen in selected]}
     for number in range(1, 9):
         name = f"user_turn_{number}"
-        data = waveform(number)
+        data = audio(number)
+        values = [data if n >= number else None if n else b"bad" for n in lengths]
+        if fault == "extra" and number == 4:
+            values[0] = data
+        if fault == "missing" and number == 1:
+            values[0] = None
         columns[name + "_audio"] = pa.array(
-            [{"bytes": data if n >= number else b"bad", "path": "/invalid/never.wav"} for n in lengths],
+            [{"bytes": value, "path": "/invalid/never.wav"} for value in values],
             type=pa.struct([("bytes", pa.binary()), ("path", pa.string())]),
         )
         columns[name + "_transcript"] = [f"question {i}/{number}" if n >= number else None
@@ -43,7 +48,8 @@ def parquet():
             columns[f"assistant_turn_{number}_transcript"] = [
                 f"answer {i}/{number}" if n > number else "future" for i, n in enumerate(lengths)
             ]
-    columns["rubric"] = ['["expected one","expected two"]' if chosen else "invalid" for chosen in selected]
+    if with_criteria:
+        columns["rubric"] = ['["expected one","expected two"]' if chosen else "invalid" for chosen in selected]
     sink = io.BytesIO()
     pq.write_table(pa.table(columns), sink, row_group_size=10, compression=None)
     return sink.getvalue()
@@ -81,7 +87,8 @@ class ArchiveTest(unittest.TestCase):
                 self.assertEqual(index[-1], [34, 8, rank("task", "x348")])
                 costs = archive.projection_cost(summary, index)
                 self.assertEqual(costs["audio_upper"]["groups"], 35)
-                records, stored = archive.prepare(projected, summary, index)
+                expected = riff.inspect(projected, summary, index)
+                records, stored = archive.prepare(projected, summary, index, expected)
                 self.assertEqual(len(records), 117)
                 self.assertEqual(stored, sum(len(waveform(i)) for i in range(1, 9)))
                 self.assertEqual(len(list((folder / "waves").iterdir())), 8)
