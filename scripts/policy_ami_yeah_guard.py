@@ -72,6 +72,11 @@ def output(*command):
 def audit_host(listing, policy):
     helpers = policy["meetings_helpers"]
     groups = policy["remote_groups"]
+    allowance = policy.get("remote_parent")
+    if allowance is not None:
+        study.require(allowance["maximum_mib"] == 390 and
+                      sum(allowance["identity"] in group[:-1] for group in groups) == 1, "invalid remote allowance")
+    remote_kib = 0
     expected = {row[0]: row for row in helpers}
     for group in groups:
         root = group[0][0]
@@ -97,7 +102,12 @@ def audit_host(listing, policy):
             name = Path(command.split()[0]).name.lower()
             fingerprint = hashlib.sha256(command.encode()).hexdigest()
             study.require(expected[pid] == [pid, parent, pgid, name, fingerprint], f"changed_process_{pid}")
-            study.require(state[0] in "SI" and re.fullmatch(r"0(?:\.0+)?", cpu) and int(rss) < 100 * 1024,
+            if allowance is not None and expected[pid] == allowance["identity"]:
+                remote_kib = int(rss)
+                fits = remote_kib <= allowance["maximum_mib"] * 1024
+            else:
+                fits = int(rss) < 100 * 1024
+            study.require(state[0] in "SI" and re.fullmatch(r"0(?:\.0+)?", cpu) and fits,
                           f"active_process_{pid}")
         else:
             study.require(not occupied(command, int(rss)), f"other_controller_{pid}")
@@ -111,7 +121,10 @@ def audit_host(listing, policy):
         study.require(not present or present == members, f"changed_group_{root}")
         if present:
             complete.append(root)
-    return {"helpers": sum(pin[0] in seen for pin in helpers), "groups": complete}
+    status = {"helpers": sum(pin[0] in seen for pin in helpers), "groups": complete}
+    if allowance is not None:
+        status["remote_parent_kib"] = remote_kib
+    return status
 
 
 def check_host(policy):

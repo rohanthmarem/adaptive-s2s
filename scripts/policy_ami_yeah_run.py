@@ -21,7 +21,9 @@ CENSUS = "6b9a4153ebbe1f47978334426b541018c0062535"
 LIMITS = {"checks": (180, 90), "seal": (380, 300), "score": (200, 120)}
 DIRECTORY = study.PLAN.parent.relative_to(floor.ROOT)
 PERMIT = DIRECTORY / "execution.json"
+HOST = "scripts/policy_ami_yeah_guard.py"
 SOURCES = [
+    HOST,
     "scripts/policy_ami_yeah_features.py",
     "scripts/policy_ami_yeah_model.py",
     "scripts/policy_ami_yeah_score.py",
@@ -51,7 +53,8 @@ def committed(commit, names):
 
 
 def sources(freeze):
-    baseline = guard.verify(BASE)
+    baseline = committed(BASE, [path for path in guard.SOURCES if path != HOST])
+    baseline[HOST] = hashlib.sha256(guard.output("git", "show", f"{BASE}:{HOST}").encode()).hexdigest()
     evidence = committed(CENSUS, [DIRECTORY / name for name in
                                   ("synthetic.json", "synthetic.host3.json", "join.host3.json")])
     for name in ("synthetic.host3.json", "join.host3.json"):
@@ -76,7 +79,7 @@ def checks():
     sys.path.insert(0, str(floor.ROOT / "tests"))
     suite = unittest.defaultTestLoader.loadTestsFromNames(["test_policy_ami_yeah", "test_policy_ami_yeah_heads"])
     result = unittest.TextTestRunner(failfast=True).run(suite)
-    require(result.wasSuccessful() and result.testsRun == 43 and not result.skipped, "synthetic checks failed")
+    require(result.wasSuccessful() and result.testsRun == 44 and not result.skipped, "synthetic checks failed")
     return {"passed": result.testsRun}
 
 
@@ -84,7 +87,7 @@ def dispatch(stage, record, test_proof, seal_proof):
     if stage == "checks":
         return checks()
     checked = previous(test_proof, "checks", record)
-    require(checked["result"]["passed"] == 43, "incomplete tests")
+    require(checked["result"]["passed"] == 44, "incomplete tests")
     from scripts import policy_ami_yeah_seal as analysis
 
     if stage == "score":

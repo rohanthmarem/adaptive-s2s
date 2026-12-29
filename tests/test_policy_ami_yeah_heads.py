@@ -300,6 +300,27 @@ def fixture(root):
 
 
 class Custody(unittest.TestCase):
+    def test_only_the_pinned_sleeping_remote_parent_has_a_separate_budget(self):
+        group = []
+        rows = ["1 0 1 S 0.0 50 init"]
+        for pid, parent, rss in ((812, 1, 390 * 1024), (813, 812, 90)):
+            command = f"python scripts.remote_{pid}"
+            group.append([pid, parent, 812, "python", hashlib.sha256(command.encode()).hexdigest()])
+            rows.append(f"{pid} {parent} 812 S 0.0 {rss} {command}")
+        policy = {"meetings_helpers": [], "remote_groups": [group],
+                  "remote_parent": {"identity": group[0], "maximum_mib": 390}}
+        listing = "\n".join(rows)
+        with patch.object(runner.os, "getpid", return_value=501):
+            self.assertEqual(runner.guard.audit_host(listing, policy)["remote_parent_kib"], 390 * 1024)
+            self.assertEqual(runner.guard.audit_host(rows[0], policy)["remote_parent_kib"], 0)
+            for change in (
+                listing.replace("399360", "399361"), listing.replace(" 90 ", " 102400 "),
+                listing.replace("0.0 399360", "0.1 399360"), listing.replace(" S ", " R "),
+                listing.replace("remote_812", "different"), "\n".join(rows[:2]),
+            ):
+                with self.assertRaises(ValueError):
+                    runner.guard.audit_host(change, policy)
+
     def test_proof_must_match_stage_frozen_sources_and_prior_resource_safety(self):
         current = {"freeze": "123", "sources": {"value": "pin"}}
         receipt = {**current, "pressure": 1, "peak_mib": 70, "growth_mib": 0, "swapouts": 0,
