@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "study": "persian_frozen_transfer",
+  "main": "gated.self",
+  "reference": "mv_wide.self",
+  "policy": "exploratory_reused_radio_plays_academic_local_only_frozen_no_target_fit_no_promotion",
+  "prior": {
+    "plan": "listener_mix_plan.json",
+    "keep": "listener_mix_subset_inputs.json",
+    "receipt": "listener_mix_subset_test.json",
+    "eligibility": "earlier_study_stopped_on_duplicates_secondary_arms_known_all_members_of_duplicate_pair_excluded",
+    "expected": {
+      "rows": 3000,
+      "excluded": 2,
+      "usable": 2998,
+      "speakers": 87,
+      "training_matches": 0
+    }
+  },
+  "source": {
+    "paper": "https://arxiv.org/pdf/1906.01155#page=9",
+    "release": "https://github.com/mansourehk/ShEMO/tree/0db1b9343e08794d66ca2f5c3faa9533c923abcd",
+    "archives": "listener_mix_plan.json.transfer.shemo.archives",
+    "expected": {
+      "A": 1059,
+      "F": 38,
+      "H": 201,
+      "N": 1028,
+      "S": 449,
+      "W": 225
+    },
+    "groups": {
+      "female": 31,
+      "male": 56
+    },
+    "ages": "unknown",
+    "labels": "audio_filename_only",
+    "speaker_manifest": "https://huggingface.co/datasets/tahatehrani/ShEMO/resolve/4f4ccec14c8dac10b8fd0b02a590220937a1dd33/speaker_independent_split.csv",
+    "roster_sha256": "43d7117b4402e928b1a4e0f5db05e344f10aecbdaa3dacc1c1c841e34210c025",
+    "roster_bytes": 137952,
+    "transcript_metadata": "https://huggingface.co/datasets/pariajm/sharif_emotional_speech_dataset/resolve/34264380029d9aca8c6031b072d6fab6e1f97d10/shemo.json",
+    "transcript_sha256": "99805008860e7550b0381f222ff65ff1c6480b65d7810c40dac27ab0657f6685",
+    "transcript_bytes": 1620019,
+    "matching_transcript_ids": 2838,
+    "transcripts": "identity_audit_only_never_labels_or_model_inputs",
+    "states": "unknown_scene_overlap_and_unverified_pretraining_no_utterance_history_order_claim"
+  },
+  "encoding": {
+    "order": "original_archive_index_and_mask",
+    "format": "mono_PCM16_22050_or_44100",
+    "normalize": "scripts.v6_language_features.normalize",
+    "cropping": "keep_all_complete_1280_sample_ticks_at_16000_hz",
+    "integrity": "repeat_existing_float32_42_feature_extraction_and_require_array_equality_across_full_2998_and_no_duplicate_kept_signals",
+    "labels": {
+      "anger": 0,
+      "fear": 2,
+      "happiness": 3,
+      "neutral": 4,
+      "sadness": 5,
+      "surprise": 7
+    },
+    "previous_axis": "discard_disgust_and_calm_no_merging_reindex_old_seven_class_surprise_6_to_7",
+    "slots": "80ms_no_lookahead_keep_original_stem_half_boundary",
+    "models": {
+      "gated": [
+        "small",
+        "wide_delta",
+        "wf4",
+        "wf8",
+        "wf16"
+      ],
+      "shallow": [
+        "small",
+        "wide_delta",
+        "wf4",
+        "wf8",
+        "wf12"
+      ],
+      "late": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf12",
+        "wf16"
+      ],
+      "raw": [
+        "small",
+        "wide_delta",
+        "raw4",
+        "raw8",
+        "raw16"
+      ],
+      "project": [
+        "small",
+        "small",
+        "wf4",
+        "wf8",
+        "wf16"
+      ],
+      "isolated": [
+        "wf4",
+        "wf4",
+        "wf8",
+        "wf12",
+        "wf16"
+      ],
+      "hybrid": [
+        "small",
+        "early",
+        "middle",
+        "wf8",
+        "wf16"
+      ]
+    },
+    "baselines": [
+      "mv_small",
+      "mv_dual",
+      "mv_top",
+      "mv_speech",
+      "mv_continued",
+      "mv_wide",
+      "guided_medium232",
+      "wide_delta"
+    ],
+    "controls": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "calibration": "three_frozen_seeds_and_temperatures_per_arm",
+    "remote": false
+  },
+  "history": {
+    "labels_blind": true,
+    "prior_turns_max": 8,
+    "rng": "numpy_PCG64",
+    "seeds": [
+      38807,
+      99191,
+      45047,
+      13759,
+      64951,
+      25837,
+      55813,
+      94771
+    ],
+    "actors": "ascii_sorted_code",
+    "ordering": "one_uniform_permutation_per_actor_per_draw",
+    "foreign": "sample_one_different_donor_per_actor_per_draw_among_actors_with_at_least_eight_recordings_use_equal_prior_count_last_eight_at_same_round_or_last_available_round",
+    "ablation": "report_empty_foreign_repeated_current_and_first_turn_controls",
+    "interpretation": "known_speaker_enrollment_never_natural_chronology"
+  },
+  "score": {
+    "freeze": "replay_predictions_before_joining_labels",
+    "always_show": [
+      "six_class_uar",
+      "six_class_accuracy",
+      "six_class_weighted_f1",
+      "six_class_nll",
+      "unrestricted_accuracy",
+      "six_class_confusion",
+      "per_label_recall",
+      "per_seed_uar",
+      "speaker_mean_accuracy",
+      "earlier_overlap_count"
+    ],
+    "aggregation": "argmax_each_seed_and_order_then_average_metrics_no_ensemble",
+    "uncertainty": {
+      "method": "paired_speaker_percentile_bootstrap_all_utterances_per_sampled_speaker_resample_missing_classes",
+      "draws": 10000,
+      "seed": 290388,
+      "percentiles": [
+        0.025,
+        0.975
+      ],
+      "posthoc": "secondary_unadjusted_diagnostic_contrasts"
+    },
+    "gate": {
+      "primary": "gated.self_six_class_UAR_minus_mv_wide.self",
+      "minimum": 0.02,
+      "lower_above": 0,
+      "all_three_seeds_positive": true,
+      "require_no_full_eight_accuracy_loss": true
+    },
+    "other": [
+      "mv_small",
+      "mv_dual",
+      "mv_top",
+      "mv_speech",
+      "mv_continued",
+      "mv_wide",
+      "guided_medium232",
+      "wide_delta",
+      "shallow",
+      "late",
+      "raw",
+      "project",
+      "isolated",
+      "hybrid",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "scale_claim": false,
+    "claims": "performance_on_source_filename_labels_only",
+    "paper": {
+      "url": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+      "wa": 79.97,
+      "ua": 66.04,
+      "wf1": 79.56,
+      "comparison": "context_only_supervised_random_utterance_10_fold_n3000_differs_from_frozen_n2998"
+    }
+  }
+}
