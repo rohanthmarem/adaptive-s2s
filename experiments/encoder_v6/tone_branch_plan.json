@@ -1,0 +1,265 @@
+{
+  "study": "tone_branch",
+  "version": 1,
+  "stage": "P37",
+  "scope": "synthetic_text_strategy_conditioning_reused_internal_development_only",
+  "status": "prospective_source_only",
+  "prior": "experiments/encoder_v6/tone_readout_plan.json",
+  "references": [
+    {
+      "method": "prefix reward and generation mismatch",
+      "url": "https://aclanthology.org/2026.findings-acl.713/",
+      "doi": "10.18653/v1/2026.findings-acl.713"
+    },
+    {
+      "method": "training decisions on completed continuations",
+      "url": "https://arxiv.org/abs/1706.04499"
+    },
+    {
+      "method": "bounded plausible alternatives",
+      "url": "https://aclanthology.org/2023.acl-long.687/",
+      "doi": "10.18653/v1/2023.acl-long.687"
+    },
+    {
+      "method": "prefix guidance of a frozen generator",
+      "url": "https://proceedings.mlr.press/v235/mudgal24a.html"
+    },
+    {
+      "method": "structured margin with multiple admissible targets",
+      "url": "https://www.cs.cornell.edu/~tj/publications/yu_joachims_09a.pdf"
+    }
+  ],
+  "population": {
+    "source": "susameddin/Sympatheia-18k",
+    "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+    "partition": "Neutral/metadata/text_pairs_train.jsonl",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "reuse the original grouped split and four reference answers per query, collect bounded token alternatives on train only",
+    "order": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry"
+    ],
+    "train": 271,
+    "dev": 73,
+    "split": "unchanged tone_readout retained queries and pretoken connected components",
+    "new_queries": 0,
+    "held_access": false,
+    "acoustic_evidence": false,
+    "source_url": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "attribution": "susameddin, Sympatheia-18k, CC BY 4.0"
+  },
+  "anchor": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "readout": "tone_readout",
+    "arm": "context",
+    "epoch": 12,
+    "selection": "predetermined final epoch independent of scores",
+    "frozen": [
+      "tokenizer",
+      "input templates",
+      "body",
+      "output embeddings",
+      "full vocabulary head",
+      "context intervention",
+      "support",
+      "stop IDs",
+      "reply cap"
+    ],
+    "preflight": "Pin implementation, tokenizer, train and permuted dev manifests, grouped split, serialized context checkpoint and cap digests before collection. Replay the frozen anchor with a zero controller on train before any fit.",
+    "retrain": false,
+    "stops": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ]
+  },
+  "collection": {
+    "device": "one T4 16 GiB",
+    "mode": "microbatched inference without gradients, then controller training on frozen features",
+    "prompt_cap": 224,
+    "cap": "exact sealed tone_readout maximum_reply from sympatheia_lengths.cap",
+    "cap_includes_stop": true,
+    "extend_or_crop": false,
+    "max_train_queries": 271,
+    "max_codes_per_query": 4,
+    "max_actions_per_code": 4,
+    "max_train_paths": 4336,
+    "max_train_decoded_tokens": "4336 * cap including prefixes and stops",
+    "max_joint_actions_per_query": 256,
+    "max_teacher_paths": 4336,
+    "policy": "At each step compute anchor logits over the entire vocabulary. Only the earliest eligible live decision can change. Consume the intervention even if the winner stays unchanged. Finish with frozen anchor greedy decoding under the same code.",
+    "oracle_scope": "train only",
+    "candidate_completion": "for each train query and code replay every eligible token once from the same anchor prefix, including the original greedy choice, and finish with the same frozen policy and original remaining budget",
+    "no_site": "one unchanged greedy continuation in virtual slot zero, including empty and capped replies",
+    "padding": "-1 for absent ID, zero for invalid stored features, logp and chrF",
+    "outcomes": "100 * scripts.v6_translate_metrics.chrf on stripped decoded content against each reference, excluding stop and pad, zero for decoded blank or empty",
+    "identical_bank_for_both_fits": true,
+    "rerolls": 0,
+    "quality": "Count zero-length, decoded blanks, capped, repetitive and identical outputs in every denominator. No text, order key or sealed dev outcomes in controller input.",
+    "replay": "A repeated anchor path must reproduce the unmodified greedy IDs, stop and content length. Fail closed on malformed or missing rows, out-of-range scores, changed digests, nonfinite tensors or replay disagreement.",
+    "cache": "Keep only pivot hidden vectors, candidate output embedding rows, candidate log probabilities under the full normalizer, masks, reference slots and lengths, anchor mean log probabilities and train-only chrF. Do not retain a dense vocabulary trajectory.",
+    "max_extra_train_paths": 3252,
+    "max_joint_actions_total": 69376,
+    "max_train_outcome_scores": 17344,
+    "max_prompt_plus_reply_tokens": "224 + sealed cap, including stop. Require exact tone_readout cap, no cropping, extending or retrying.",
+    "paths": "271 * 4 anchors, 0..3 additional continuations per anchor, at most 4 per query and code including the original. Count the first unchanged path once even if the anchor emits an immediate stop.",
+    "live": "true before a live reply prediction, including the one that predicts stop, false after stop, padding, previously consumed choice or cap. In the stepwise API pass absolute reply index as offset."
+  },
+  "controller": {
+    "name": "ToneBranch",
+    "features": 1024,
+    "rank": 8,
+    "parameters": 16416,
+    "classes": 4,
+    "vocab": 248320,
+    "reserved_start": 248044,
+    "first_n_steps": 8,
+    "step_indexing": "0..7 from the first reply prediction, causally reached, no future token, arm outcome or reference used in site selection",
+    "selection": "global top four sorted by descending frozen anchor logit then ascending ID. Filter within those four, do not refill from fifth place. Keep only ordinary IDs with logit gap <= ln(2). Require the global winner ordinary and at least one other survivor.",
+    "exclusions": "union of tokenizer.all_special_ids, every added token marked special, both stops and every ID >=248044, before gathering frozen embeddings. Supply ordinary_mask with all special IDs and both distinct stop IDs.",
+    "ids": "retained IDs packed in rank order, unused slots -1, no site gives step -1, all IDs -1 and only slot zero valid",
+    "input_normalization": "per vector x * sqrt(1024) / max(norm2(x),1e-6) on detached hidden and output embeddings, no batch statistics",
+    "hidden": "anchor final normalized decoder state immediately before the choice",
+    "token": "frozen output embedding for the candidate",
+    "posterior": "logD(c|h,v)=log_softmax(code @ ((state @ h) * (token @ e_v)))[c], with state and token [8,1024], code [4,8]",
+    "correction": "b(v)=clip(logD(c|h,v)-logD(c|h,winner),-ln(2),ln(2)) for kept IDs, zero elsewhere",
+    "winner_shift": 0,
+    "max_applications_per_path": 1,
+    "greedy": "argmax of adjusted logits, smallest ID on ties, no oracle or reference at inference",
+    "exact_change": "b(gold)-log1p(sum_a p_anchor(a) * expm1(b(a)))",
+    "outside_gold": "slot=-1, numerator shift zero, preserve normalizer change",
+    "no_site_change": 0,
+    "max_abs_sequence_logp_change": "ln(4)",
+    "teacher": "independently apply the identical causal selector on each teacher-forced history through its stop token. Add exact_change divided by target length including stop to the raw anchor mean logp.",
+    "dtypes": "fp32 projections and log_softmax without autocast, fp64 candidate log probabilities, shifts, full-normalizer corrections and loss reductions. No entropy threshold or temperature in decoding.",
+    "no_site": "choose returns virtual slot zero with no replacement ID. Keep actual anchor token. Set hidden and embedding padding, all logp and shifts to zero, teacher slot to -1. A real no-site training reply still has its own slot-zero outcome.",
+    "normalizer": "Full frozen vocabulary including all special and inaccessible alternatives. Never apply shortlist softmax or remove logits from the normalizer.",
+    "bound_scope": "For any identical teacher token history, only one log probability can change. The same bound does not apply to a different sequence generated after a fork."
+  },
+  "objective": {
+    "likelihood": "S_ij is the full-vocabulary mean log probability for condition i and reference j including stop",
+    "weak": "mean over all six unordered pairs and all queries of softplus(-min(Sii-Sij,Sjj-Sji)/0.04)",
+    "temperature": 0.04,
+    "alternatives": "Cartesian product of valid slots, repeated indices allowed. No permutation constraint.",
+    "reward": "G(a) is the fraction of the six unordered pairs i,j with F[i,a_i,i]-F[i,a_i,j]>1e-6 and F[j,a_j,j]-F[j,a_j,i]>1e-6",
+    "margin": 0.000001,
+    "score": "Z(a) = sum_i [logp_i(a_i)-logp_i(0)+b_i(a_i)]",
+    "free": "mean_q (max_a [Z(a)+max_b G(b)-G(a)] - max_{a:G(a)=max_b G(b)} Z(a))",
+    "ties": "all maximizers eligible, uniform subgradient over exact maximum ties",
+    "no_signal": "all tied outcomes yield zero free loss",
+    "loss": "weak + free",
+    "weights": [
+      1,
+      1
+    ],
+    "rotation": "Rotate completed outcome rows by exactly one successor among valid actions within each training query and code, wrapping to slot 0. Singleton unchanged. Keep teacher inputs, model initialization, order, action features, masks, budgets, labels and schedule identical. Do not rotate at inference.",
+    "oracle_report": "Report unrotated train-only mean max G, G of the all-winner tuple and their difference before fit. This upper bound on training gains covers only the fixed candidate bank."
+  },
+  "training": {
+    "seed": 291947,
+    "initialization": "private CPU torch generator with seed 291947. Draw state then token from standard normal and divide by 32. Set code to zero for exact identity. Repeat identically for both arms.",
+    "train_only": true,
+    "steps": 48,
+    "batch": "all 271 training queries each step, no subsampling",
+    "optimizer": "normalized full-batch gradient descent with feasibility backtracking",
+    "normalization_floor": 1e-12,
+    "step": 0.05,
+    "constraint": "NLL = negative mean diagonal S over all training queries and codes. Every accepted state must have NLL <= fixed anchor NLL and nonpositive separately computed mean NLL change, no slack. The initial state must exactly equal the anchor.",
+    "trials": "Try the unit loss gradient u with step .05. If infeasible or loss increases, let n be the unit gradient of NLL change. Retry along u + max(0,.05-dot(u,n))*n with rates .05*2^-k for k=0..7. Subtract the direction. First feasible nonincreasing loss wins. Restore the previous state on exhaustion. A zero gradient leaves parameters unchanged.",
+    "fixed_budget": "record all 48 steps including blocked steps, preserve both last states, no score-based restarts, best checkpoint or arm selection",
+    "smoke": {
+      "queries": "first two training queries in sealed order",
+      "steps": 8,
+      "rotate": false,
+      "checks": [
+        "exact initial replay",
+        "finite losses and gradients",
+        "nonincreasing training loss",
+        "anchor NLL constraint at every accepted state",
+        "no changes to frozen inputs"
+      ],
+      "no_signal": "report no opportunities, never resample",
+      "reset": "discard smoke state and restart both fits from identical seed initialization",
+      "failure": "Halt the trial on a violated check. If all steps are blocked by the hard constraint, record this outcome and retain the fixed comparison without retuning."
+    },
+    "determinism": "Fixed precision, no dropout, no TF32, deterministic kernels with CUBLAS_WORKSPACE_CONFIG=:4096:8, unchanged train order. Record runtime versions and peak memory.",
+    "validation_selection": false,
+    "trace": [
+      "accepted",
+      "blocked",
+      "backtracked",
+      "max_nll_excess",
+      "initial",
+      "final",
+      "trace"
+    ]
+  },
+  "evaluation": {
+    "arms": [
+      "tone_readout.context",
+      "tone_branch",
+      "tone_branch.rotated"
+    ],
+    "dev_queries": 73,
+    "custody": "Use exactly the reused permuted development reference columns. Seal both final controllers and prediction digests before restoring the local order key. No development outcomes in training, pivot selection, oracle enumeration, checkpoint selection or retries.",
+    "generation": "one deterministic greedy reply per arm, query and code, no alternate rollout bank, no search over responses",
+    "max_dev_greedy_paths": 876,
+    "measures": "same strict crossed metrics, casefolded nonwhitespace character F2, empty, capped, within-reply pooled content ID trigram repetition and stop-inclusive full-support mean log probabilities as tone_readout",
+    "primary": [
+      "likelihood.both",
+      "overlap.both"
+    ],
+    "contrast": "tone_branch minus frozen context in both primaries, tone_branch minus rotation in overlap.both. Report all other deltas descriptively.",
+    "uncertainty": {
+      "unit": "retained query",
+      "cluster": "original pretoken connected component",
+      "draws": 10000,
+      "seed": 291780,
+      "method": "paired component resampling with replacement, same draws for all arms, query-weighted means, pointwise 2.5 and 97.5 linear percentiles"
+    },
+    "checks": {
+      "strictly_positive_lower_bounds": [
+        "likelihood.both vs frozen context",
+        "overlap.both vs frozen context",
+        "overlap.both vs rotation"
+      ],
+      "max_increase_empty_or_capped_vs_frozen_context": 0.05,
+      "max_increase_trigram_repetition_vs_frozen_context": 0.05
+    },
+    "quality": "Report absolute diagonal chrF and mean logp, reference length, generated lengths, degeneracy and branch coverage on all retained queries. Automated checks cannot establish fluency or content fidelity.",
+    "reuse": "development comparison only, no independent held-out or acoustic claim",
+    "promote": false,
+    "max_dev_teacher_paths": 3504,
+    "pairs_per_query": 6,
+    "total_pairs_per_arm": 438,
+    "strict_difference": 0.000001,
+    "rule": "For every query and unordered pair i,j, count success only if diagonal minus off-diagonal exceeds 1e-6 in both rows. Apply separately to raw mean log probabilities and chrF on a 0..100 scale. Ties fail. Average pair fractions equally over all queries.",
+    "failures": "A malformed export fails the trial. Retain all valid empty and capped generations. Never rescue an incomplete query by excluding it from scoring.",
+    "empty_or_capped": "Fraction of 292 replies per arm with empty decoded content or no stop through cap, counting their union once. A stop at the last position counts as stopped.",
+    "trigram_repetition": "Within each reply count content ID trigram occurrences beyond the first, divide summed repeats by summed trigram counts across the arm. Exclude padding and stop. Zero if the denominator is zero.",
+    "interpretation": "Require every positive lower bound and both quality limits for an encouraging exploratory result. Report the rotation and the frozen anchor regardless of sign. No selection, promotion or claim of independent confirmation."
+  },
+  "interface": {
+    "symbols": {
+      "B": "paths",
+      "T": "live reply span",
+      "V": "248320",
+      "Q": "queries",
+      "C": "condition, 4",
+      "R": "reference, 4",
+      "A": "action, 4"
+    },
+    "selector": "first_eligible(logits[B,T,V], ordinary[V], live[B,T], offset=int) -> Selection(step[B], ids[B,A], logp[B,A], valid[B,A])",
+    "controller": "ToneBranch()(hidden[...,1024], embeddings[...,A,1024], codes[...], valid[...,A]) -> delta[...,A]",
+    "choose": "choose(ids, logp, delta, valid) -> slot[...]",
+    "cache": "Sites(hidden, embeddings, logp, valid), teacher leading [Q,C,R], rollout leading [Q,C]",
+    "batch": "TrainBatch(teacher, anchor[Q,C,R], lengths[Q,R], slot[Q,C,R], rollout, chrf[Q,C,A,R])",
+    "dtypes": "bool masks, int64 code, IDs, positions, lengths and slots, finite floating-point features, fp64 anchor, logp and chrF. Use one shared device, no gradients into the anchor.",
+    "inputs": "Retained references require at least one content ID and one stop. Empty generation is retained. Zero-query inference returns an empty selection. Empty training raises ValueError.",
+    "teacher": "adjust_scores(anchor, lengths, slot, logp, delta, valid) -> S[Q,C,R]",
+    "training": "smoke(batch) then fit(ToneBranch().to(device), batch, rotate=False) and fit(fresh_controller, batch, rotate=True). Instantiate and train outside inference_mode. Require exactly 271 train queries for the trial.",
+    "report": "objective(model, batch, rotate=False) returns differentiable scalar metrics. fit updates the supplied controller and returns initial, final and per-step diagnostics. Under rotation the reported anchor_free refers to the rotated training table."
+  }
+}
