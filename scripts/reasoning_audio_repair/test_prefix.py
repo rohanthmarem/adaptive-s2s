@@ -219,3 +219,51 @@ class GuardTest(unittest.TestCase):
                     altered = {**record, "files": {**files, worker + key: "altered"}}
                     with self.assertRaisesRegex(Rejected, "prefix_drift"):
                         stages.prefix_binding(altered)
+
+
+class ControllerGroupsTest(unittest.TestCase):
+    def setUp(self):
+        self.first = ["10 9 10 Ss+ 0.0 python /bin/colab-pool run --account mac",
+                      "11 10 10 S+ 0.0 python coordinator"]
+        self.second = ["21 20 21 Ss 0.0 /bin/zsh -c python -m scripts.run_v6_toy --launch",
+                       "22 21 21 S 0.0 python -m scripts.run_v6_toy --launch",
+                       "23 22 21 S 0.0 python /bin/colab-pool run --account vm",
+                       "24 23 21 S 0.0 python /bin/colab exec --session synthetic"]
+        self.chain = []
+        for line in self.first + self.second:
+            pid, parent, group, _, _, body = line.split(None, 5)
+            self.chain.append({"pid": int(pid), "parent": int(parent), "group": int(group),
+                               "bytes": len(body.encode()), "sha256": sha(body.encode())})
+
+    def check(self, lines):
+        return stages.check_controllers(lines, self.chain, idle_or_absent=True, independent=True)
+
+    def test_each_complete_idle_group_may_exit(self):
+        unrelated = ["95 1 95 R 12.5 editor"]
+        for group in ([], self.first, self.second, self.first + self.second):
+            self.assertEqual(self.check(group + unrelated), len(group))
+        with self.assertRaisesRegex(Rejected, "missing_controller"):
+            stages.check_controllers(self.first, self.chain, idle_or_absent=True)
+        with self.assertRaisesRegex(Rejected, "controller_policy"):
+            stages.check_controllers(self.first, self.chain, independent=True)
+
+    def test_every_incomplete_combination_rejected(self):
+        lines = self.first + self.second
+        for mask in range(1 << len(lines)):
+            group = [row for index, row in enumerate(lines) if mask & (1 << index)]
+            if group in ([], self.first, self.second, lines):
+                continue
+            with self.assertRaisesRegex(Rejected, "partial_controller"):
+                self.check(group)
+
+    def test_unknown_active_and_changed_processes_block(self):
+        lines = self.first + self.second
+        for index, row in enumerate(lines):
+            for change in (row.replace("0.0", "0.1"), row.replace(" S", " R"), row + " changed"):
+                with self.assertRaises(Rejected):
+                    self.check([*lines[:index], change, *lines[index + 1:]])
+        for unknown in ("91 9 91 S 0.0 python /bin/colab-pool run --account auto",
+                        "92 9 92 S 0.0 python /bin/colab exec --session different",
+                        "93 9 21 S 0.0 unknown", "94 11 94 S 0.0 unknown"):
+            with self.assertRaisesRegex(Rejected, "unknown_controller"):
+                self.check([unknown])

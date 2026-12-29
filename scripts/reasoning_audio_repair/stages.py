@@ -27,7 +27,8 @@ TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
 
-def check_controllers(lines, expected, *, idle_or_absent=False):
+def check_controllers(lines, expected, *, idle_or_absent=False, independent=False):
+    require(not independent or idle_or_absent, "controller_policy")
     allowed = {item["pid"]: item for item in expected}
     require(len(allowed) == len(expected), "duplicate_controller")
     groups = {item["group"] for item in expected}
@@ -57,16 +58,21 @@ def check_controllers(lines, expected, *, idle_or_absent=False):
         body = command.encode()
         require(len(body) == item["bytes"] and sha(body) == item["sha256"], "changed_controller_identity")
         seen.add(pid)
-    require(seen == set(allowed) or (idle_or_absent and not seen), "missing_controller")
+    if independent:
+        present = {allowed[pid]["group"] for pid in seen}
+        require(seen == {pid for pid, item in allowed.items() if item["group"] in present}, "partial_controller")
+    else:
+        require(seen == set(allowed) or (idle_or_absent and not seen), "missing_controller")
     return len(seen)
 
 
-def inspect_controllers(expected, *, idle_or_absent=False):
+def inspect_controllers(expected, *, idle_or_absent=False, independent=False):
     columns = "pid=,ppid=,pgid=,stat=," + ("pcpu=," if idle_or_absent else "") + "command="
     raw = subprocess.run(["/bin/ps", "-axww", "-o", columns], capture_output=True,
                          stdin=subprocess.DEVNULL, timeout=1, check=True).stdout
     require(raw.strip(), "empty_process_table")
-    return check_controllers(raw.decode(errors="replace").splitlines(), expected, idle_or_absent=idle_or_absent)
+    return check_controllers(raw.decode(errors="replace").splitlines(), expected,
+                             idle_or_absent=idle_or_absent, independent=independent)
 
 
 def guard_receipt(stage, pin, key):
@@ -177,9 +183,10 @@ def registered(name, digest, stage, receipt_pin):
     if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr", "check-complete",
                  "complete-asr", "check-prefix", "prefix"):
         require(type(record.get("controllers")) is list, "controller_policy")
-    if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr", "check-prefix", "prefix"):
+    if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr"):
         require(record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu", "controller_policy")
     if stage in ("check-prefix", "prefix"):
+        require(record.get("controller_policy") == "per_group_absent_or_exact_sleeping_zero_cpu", "controller_policy")
         require(record["limits"]["swap_rule"] == "zero_rise_from_running_minimum", "swap_rule")
     if stage in PREVIOUS:
         parent = record["previous"]
@@ -399,8 +406,10 @@ def main():
             if args.stage in ("check-prefix", "prefix"):
                 self.log["swap_fall_mib"] = initial_swap - self.low
             if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
-                idle = record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
-                self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle)
+                independent = record.get("controller_policy") == "per_group_absent_or_exact_sleeping_zero_cpu"
+                idle = independent or record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
+                self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle,
+                                                                   independent=independent)
                 if args.stage == "complete-asr":
                     bound_worker(self, record["worker_seconds"], time.monotonic())
             if "disk_gib" in limits:
