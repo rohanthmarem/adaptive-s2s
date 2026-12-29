@@ -265,3 +265,52 @@ class Limits(unittest.TestCase):
         self.assertEqual(guard.utc("2026-12-29T04:19:30Z") - guard.utc("2026-12-29T04:18:00Z"), 90)
         with self.assertRaises(ValueError):
             guard.utc("2026-12-29T04:18:00")
+
+
+class Host(unittest.TestCase):
+    def setUp(self):
+        self.listing = ["1 0 1 S 0.0 80 /bin/init"]
+        self.policy = {"meetings_helpers": [], "remote_groups": [[], []]}
+        groups = self.policy["remote_groups"]
+        data = [
+            (self.policy["meetings_helpers"], 101, 99, 99, "python /p/scripts/meetings_mcp_entrypoint.py"),
+            (groups[0], 151, 17, 151, "python /x/scripts/run_cremad_l4_remote.py"),
+            (groups[0], 152, 151, 151, "python colab-pool run --account vm"),
+            (groups[1], 251, 24, 251, "zsh /s/start"),
+            (groups[1], 252, 251, 251, "python -m scripts.run_v6_native_code --launch"),
+        ]
+        for group, pid, parent, pgid, command in data:
+            group.append([pid, parent, pgid, command.split()[0], sha256(command.encode()).hexdigest()])
+            self.listing.append(f"{pid} {parent} {pgid} Ss+ 0.0 120 {command}")
+
+    def inspect(self, rows):
+        with patch.object(guard.os, "getpid", return_value=501):
+            return guard.audit_host("\n".join(rows), self.policy)
+
+    def test_groups_are_individually_intact_or_absent(self):
+        self.assertEqual(self.inspect(self.listing), {"helpers": 1, "groups": [151, 251]})
+        self.assertEqual(self.inspect(self.listing[:2]), {"helpers": 1, "groups": []})
+        self.assertEqual(self.inspect(self.listing[:4])["groups"], [151])
+        self.assertEqual(self.inspect(self.listing[:2] + self.listing[4:])["groups"], [251])
+
+    def test_abort_on_pid_reuse_parent_change_transfer_activity_and_new_worker(self):
+        for change in (
+            self.listing[1].replace("meetings_mcp_entrypoint", "different"),
+            self.listing[1].replace("101 99", "101 100"),
+            self.listing[1].replace("0.0", "0.1"),
+            self.listing[1].replace("Ss+", "R+"),
+            self.listing[1].replace("120", "102400"),
+            self.listing[1].replace("101 99", "102 99"),
+        ):
+            with self.assertRaises(ValueError):
+                self.inspect([self.listing[0], change])
+        for rows in (
+            self.listing[:-1],
+            self.listing[:2] + self.listing[3:],
+            self.listing + ["153 152 151 S 0.0 1 /bin/transfer"],
+            self.listing + ["153 152 154 S 0.0 1 /bin/transfer"],
+            self.listing + ["162 155 162 S 0.0 1 python -m scripts.other --launch"],
+            self.listing[:3] + [self.listing[3].replace("0.0", "0.1")],
+        ):
+            with self.assertRaises(ValueError):
+                self.inspect(rows)

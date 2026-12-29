@@ -20,6 +20,7 @@ from scripts import policy_ami_yeah as study
 ROOT = study.floor.ROOT
 CAPS = {"synthetic": (100, 90), "join": (120, 120)}
 TEST = "test_policy_ami_yeah.py"
+ADMISSION = study.PLAN.with_name("admission.json")
 SOURCES = (
     "scripts/policy_ami_yeah.py",
     "scripts/policy_ami_yeah_guard.py",
@@ -31,6 +32,7 @@ SOURCES = (
     "scripts/synthesis_focus_slot.py",
     "tests/" + TEST,
     str(study.PLAN.relative_to(ROOT)),
+    str(ADMISSION.relative_to(ROOT)),
 )
 
 
@@ -55,8 +57,9 @@ def occupied(command, rss_kib=0):
     if "colab" in name and re.search(r"\b(run|exec|launch)\b", command):
         return True
     if "python" in name or "pypy" in name:
-        flags = ("scripts.", "scripts/", "--launch", "colab-pool run", "colab exec", "torch", "mlx",
-                 "train", "infer", "controller", "low_cpu.py", "renderer.py")
+        flags = ("scripts.", "scripts/", "--launch", "colab-pool run", "colab exec", "colab-pool exec",
+                 "torch", "mlx", "train", "infer", "controller", "low_cpu.py", "renderer.py",
+                 "meetings_mcp_entrypoint.py", "run_cremad_l4_remote.py")
         return rss_kib >= 100 * 1024 or any(flag in command for flag in flags)
     return False
 
@@ -66,15 +69,54 @@ def output(*command):
                           timeout=2, text=True, errors="replace").stdout
 
 
-def check_host():
-    listing = output("/bin/ps", "-axww", "-o", "pid=,rss=,command=")
-    scanned = 0
+def audit_host(listing, policy):
+    helpers = policy["meetings_helpers"]
+    groups = policy["remote_groups"]
+    expected = {row[0]: row for row in helpers}
+    for group in groups:
+        root = group[0][0]
+        parent = group[0][1]
+        for pin in group:
+            study.require(pin[0] not in expected and pin[1] == parent and pin[2] == root, "invalid chain")
+            expected[pin[0]] = pin
+            parent = pin[0]
+    seen = {}
     for line in listing.splitlines():
-        parts = line.split(None, 2)
-        if len(parts) == 3 and parts[0].isdecimal() and int(parts[0]) != os.getpid():
-            scanned += 1
-            study.require(not occupied(parts[2], int(parts[1])), "other_controller")
-    study.require(scanned > 0, "missing_process_inventory")
+        parts = line.split(None, 6)
+        if not parts:
+            continue
+        study.require(len(parts) == 7, "incomplete process inventory")
+        study.require(all(piece.isdecimal() for piece in (*parts[:3], parts[5])), "invalid process fields")
+        pid, parent, pgid = map(int, parts[:3])
+        if pid == os.getpid():
+            continue
+        state, cpu, rss, command = parts[3:]
+        study.require(pid not in seen, "repeated process")
+        seen[pid] = parent, pgid
+        if pid in expected:
+            name = Path(command.split()[0]).name.lower()
+            fingerprint = hashlib.sha256(command.encode()).hexdigest()
+            study.require(expected[pid] == [pid, parent, pgid, name, fingerprint], f"changed_process_{pid}")
+            study.require(state[0] in "SI" and re.fullmatch(r"0(?:\.0+)?", cpu) and int(rss) < 100 * 1024,
+                          f"active_process_{pid}")
+        else:
+            study.require(not occupied(command, int(rss)), f"other_controller_{pid}")
+    study.require(seen, "missing_process_inventory")
+    complete = []
+    for group in groups:
+        root = group[0][0]
+        members = {pin[0] for pin in group}
+        present = {pid for pid, (parent, pgid) in seen.items()
+                   if pgid == root or pid in members or parent in members}
+        study.require(not present or present == members, f"changed_group_{root}")
+        if present:
+            complete.append(root)
+    return {"helpers": sum(pin[0] in seen for pin in helpers), "groups": complete}
+
+
+def check_host(policy):
+    listing = output("/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,%cpu=,rss=,command=")
+    return audit_host(listing, policy)
 
 
 def verify(freeze):
@@ -105,7 +147,7 @@ def utc(value):
 
 
 class Guard:
-    def __init__(self, cap, end, record):
+    def __init__(self, cap, end, record, policy):
         sys.path.insert(0, str(ROOT / "scripts"))
         from guard_spoken_reasoning import environment, usage
         from synthesis_focus_slot import Slot
@@ -117,6 +159,7 @@ class Guard:
         self.usage = usage
         self.slot = Slot()
         self.record = record
+        self.policy = policy
         self.active = self.busy = False
         self.next_scan = 0
         self.low = float("inf")
@@ -151,7 +194,10 @@ class Guard:
                 out["stop"] = reason
                 raise SystemExit(reason)
             if time.monotonic() >= self.next_scan:
-                check_host()
+                current = check_host(self.policy)
+                history = out.setdefault("host_states", [])
+                if not history or history[-1] != current:
+                    history.append(current)
                 out["scans"] += 1
                 self.next_scan = time.monotonic() + 1
         finally:
@@ -176,24 +222,42 @@ def synthetic():
     return {"passed": result.testsRun}
 
 
+def prior_stop(policy):
+    previous = (study.OUT / "synthetic.json").read_bytes()
+    data = json.loads(previous)
+    study.require(data["stage"] == "synthetic" and not data["ok"] and "result" not in data
+                  and data["freeze"] == policy["previous_freeze"] and data["stop"] == policy["previous_stop"]
+                  and data["finished"] == policy["previous_finished"], "changed first admission")
+    return hashlib.sha256(previous).hexdigest()
+
+
 def run(stage, freeze, start, end):
     cap, limit = CAPS[stage]
     study.require(Path.cwd() == ROOT and sys.platform == "darwin" and sys.flags.no_site, "Mac stdlib only")
     study.require(start <= time.time() < end - 10 and end - start <= limit, "outside reservation")
     study.OUT.mkdir(parents=True, exist_ok=True)
+    raw = ADMISSION.read_bytes()
+    policy = json.loads(raw)
+    revision = policy["revision"]
+    study.require(re.fullmatch(r"host[0-9]+", revision), "invalid admission")
     record = {"stage": stage, "freeze": freeze, "started": now(), "from": start, "until": end,
-              "cap_mib": cap, "ok": False}
-    with (study.OUT / "study.lock").open("a") as lock, (study.OUT / f"{stage}.json").open("x") as receipt:
+              "cap_mib": cap, "ok": False, "revision": revision}
+    path = study.OUT / f"{stage}.{revision}.json"
+    with (study.OUT / "study.lock").open("a") as lock, path.open("x") as receipt:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            check = Guard(cap, end, record)
+            check = Guard(cap, end, record, policy)
             check.ready()
             signal.signal(signal.SIGALRM, check.check)
             signal.setitimer(signal.ITIMER_REAL, 0.08, 0.08)
             record["sources"] = verify(freeze)
+            study.require(record["sources"][str(ADMISSION.relative_to(ROOT))] == hashlib.sha256(raw).hexdigest(),
+                          "changed admission")
+            record["previous_sha256"] = prior_stop(policy)
             if stage == "join":
-                previous = json.loads((study.OUT / "synthetic.json").read_bytes())
+                previous = json.loads((study.OUT / f"synthetic.{revision}.json").read_bytes())
                 study.require(previous["ok"] and previous["freeze"] == freeze
+                              and previous["previous_sha256"] == record["previous_sha256"]
                               and previous["sources"] == record["sources"], "need successful matching checks")
                 result = study.census()
             else:
