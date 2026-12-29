@@ -133,6 +133,25 @@ def load_waveforms(group):
 
 
 @torch.inference_mode()
+def stems(network, waves):
+    frames = []
+    for w in waves:
+        if (
+            w.ndim != 1
+            or w.dtype != np.float32
+            or len(w) % SAMPLES
+            or not 0 < len(w) <= MAX_TICKS * SAMPLES
+            or not np.isfinite(w).all()
+        ):
+            raise ValueError("Expected complete padded long utterances")
+        latent = bank.audio.stem_features(network, torch.from_numpy(w)[None])
+        if latent.shape != (1, len(w) // 320, 512) or latent.dtype != torch.float32:
+            raise ValueError("Unexpected long utterance frame count")
+        frames.append(latent[0].cpu().numpy().astype(np.float16))
+    return np.concatenate(frames)
+
+
+@torch.inference_mode()
 def capture(build, seconds=None):
     started = time.monotonic()
     protocol()
@@ -169,15 +188,14 @@ def capture(build, seconds=None):
                 print("Paused", len(samples), flush=True)
                 return None
             waves, lengths = load_waveforms(group)
-            ticks = np.array([len(w) // SAMPLES for w in waves], np.int64)
             marker = spec | {
                 "index": j,
                 "sha": hashes[j * GROUP : (j + 1) * GROUP],
                 "samples": lengths,
             }
 
-            def build_part(waves=waves, ticks=ticks, lengths=lengths):
-                frames = bank.audio.convolve(waves, ticks, network(), "cpu", 1)
+            def build_part(waves=waves, lengths=lengths):
+                frames = stems(network(), waves)
                 return {"samples": np.array(lengths, np.int64), "frames": frames}
 
             parts[name] = cache(path, marker, lengths, build_part if build else None)

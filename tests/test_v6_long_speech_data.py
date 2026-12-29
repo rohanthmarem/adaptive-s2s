@@ -177,3 +177,45 @@ def test_only_records_never_uses_label_column():
     assert data.MANIFEST == original.MANIFEST
     assert data.RAW == Path("out/encoder_v6/vab")
     assert "source" in data.PLAN
+
+
+@pytest.mark.parametrize("ticks", [1, 64, 65, 512, 513, 1125])
+def test_long_inputs_keep_stem_tail_at_every_chunk(ticks):
+    import torch
+
+    class Mark:
+        def __init__(self):
+            self.visits = []
+
+        def features(self, pcm, past=None):
+            assert pcm.ndim == 2 and pcm.shape[1] <= 64 * 1280
+            n = pcm.shape[1] // 320
+            index = past if past is not None else 0
+            self.visits.append(index)
+            return torch.arange(index, index + n, dtype=torch.float32)[None, :, None].expand(
+                1, n, 512
+            ), index + n
+
+    marker = Mark()
+    wave = np.ones(ticks * 1280, np.float32)
+    values = data.stems(marker, [wave, wave])
+    assert values.shape == (2 * ticks * 4, 512) and values.dtype == np.float16
+    target = np.arange(ticks * 4).astype(np.float16)
+    np.testing.assert_array_equal(values[:, 0], np.tile(target, 2))
+    assert marker.visits == list(range(0, ticks * 4, 256)) * 2
+
+
+def test_short_stems_match_the_original_builder():
+    import torch
+
+    from adaptive_s2s.causal_frontend import CausalSpeechStem
+
+    with torch.random.fork_rng():
+        torch.manual_seed(9268)
+        stem = CausalSpeechStem().eval()
+        clips = [
+            np.random.default_rng(n).standard_normal(1280 * n, dtype=np.float32) for n in [2, 5]
+        ]
+        got = data.stems(stem, clips)
+        existing = data.bank.audio.convolve(clips, np.array([2, 5], np.int64), stem, "cpu", 1)
+        np.testing.assert_array_equal(got, existing)
