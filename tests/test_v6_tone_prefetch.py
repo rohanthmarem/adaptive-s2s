@@ -354,13 +354,28 @@ class PrefetchTests(unittest.TestCase):
         turn, _, candidate = self.replies()
         observed_reply = ObservedReply(candidate)
         parts = []
-        observed_reply.deliver_phrases(turn, lambda: True, lambda s, t: parts.append(s))
+
+        def accept(text, elapsed):
+            parts.append(text)
+            return True
+
+        observed_reply.deliver_phrases(turn, lambda: True, accept)
         self.assertEqual(observed_reply.decisions.prompt, PROMPT)
         self.assertEqual([event.token_id for event in observed_reply.decisions.events], [42, 7, STOPS[0]])
         self.assertEqual(observed_reply.offers, [("We can begin.", 2), ("This is ready.", 3)])
         self.assertEqual(parts, ["We can begin.", "This is ready."])
         self.assertEqual(candidate.generator.last["submitted"], 4)
         self.assertEqual(candidate.generator.last["published"], 3)
+
+    def test_d27_refusal_does_not_publish_the_pending_stop(self):
+        turn, _, candidate = self.replies()
+        observed_reply = ObservedReply(candidate)
+        observed_reply.deliver_phrases(turn, lambda: True, lambda text, elapsed: False)
+        self.assertEqual([event.token_id for event in observed_reply.decisions.events], [42, 7])
+        self.assertEqual(observed_reply.offers, [])
+        self.assertEqual(candidate.generator.last["submitted"], 3)
+        self.assertEqual(candidate.generator.last["published"], 2)
+        self.assertEqual(candidate.generator.last["discarded"], 1)
 
     def test_parent_invalidation_prevents_publication_and_next_graph(self):
         turn, agent, candidate = self.replies()
