@@ -1,0 +1,106 @@
+{
+  "id": "D18-INPUT-PLAN",
+  "version": 1,
+  "prior_commit": "c45d3c9c",
+  "prior_sha256": {
+    "experiments/decode/d18/pilot.controllers.json": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+    "experiments/decode/d18/pilot.registration.json": "7e91b749793c81d92bf0827af0917554d131e557e72cc7583e8dc68156b0e1c0"
+  },
+  "stage": "source_design_only",
+  "authorized": false,
+  "slot": null,
+  "requires": [
+    "final_worker_and_protocol_pins",
+    "passed_synthetic_checks",
+    "explicit_preparation_go",
+    "single_fresh_admission"
+  ],
+  "preparation": {
+    "cpu_only": true,
+    "wall_s": 120,
+    "rss_mib": 400,
+    "controller_guard": "pilot.controllers.json",
+    "guards": "pilot.registration.json",
+    "prior_exposure": "cadence_paired_exploratory_success_after_preserved_interruptions",
+    "permitted_source_scope_pending_go": [
+      "pinned_ami_development_catalog",
+      "pinned_ami_manifest_and_archive_fingerprint",
+      "only_corresponding_train_annotation_members",
+      "selected_10_train_recording_hashes_and_24_cuts",
+      "prior_ami_witness_pcm_digest_fields_only",
+      "pinned_ami_timing_train_validation_spans_and_known_file_fingerprints",
+      "prior_asr_clip_and_recording_hashes",
+      "ssl_range_index_and_cache_names_for_alias_and_overlap_audit"
+    ],
+    "forbidden": [
+      "outcome_selection",
+      "test_audio_or_annotations",
+      "HCRC",
+      "ICSI",
+      "additional_pcm_cuts",
+      "new_downloads",
+      "models",
+      "synthetic_padding",
+      "persistence_of_content"
+    ],
+    "checks": [
+      "verify_catalog_and_immutable_metadata_receipt",
+      "repeat_selection_verify_all_24_and_block_hashes_before_pcm",
+      "verify_manifest_train_site_and_nonoverlap_with_other_split_actors",
+      "reconstruct_and_check_each_cut_from_approved_corpus_timing",
+      "cross_check_prior_screen_and_exposure_audit",
+      "verify_recording_bytes_and_pcm_identity_including_aliases",
+      "disjoint_within_and_against_previous_36_clip_pcm",
+      "exact_overlap_samples_half_open_by_source_including_margins",
+      "reject_first_discrepancy"
+    ],
+    "zero": [
+      "within_panel_overlaps",
+      "prior_witness_overlaps",
+      "prior_asr_window_overlaps",
+      "timing_fit_or_selection_window_overlaps",
+      "duplicate_clip_pcm",
+      "unresolved_source_aliases"
+    ],
+    "outputs": [
+      "ordered_root_only",
+      "prior_source_pins",
+      "aggregate_counts_and_overlap_samples_seconds_actors_recordings",
+      "resource_receipt"
+    ],
+    "materialization": "reopen_verified_original_selected_cuts_only_during_authorized_pilot_verify_same_ordered_pcm_root_without_persisting_pcm_or_ids"
+  },
+  "measurement": "future_explicit_go_only",
+  "source_snapshot": {
+    "scripts/decode_d18_pilot_guard.py": "afcd6c632c1b3c692ff98399f58feabf428ba4c9e1fee26a87dba835e7feb4ac",
+    "scripts/decode_d18_capture.py": "a61a863169993d12931c73c7d729db6f90a3dbe9727ce3380f9088bb378579a8",
+    "scripts/decode_d18_projection.py": "5c6b3a72748b479124796c3d968e1bb31c574fdb14d7605e897e4f24391e6214",
+    "tests/test_decode_d18_pilot.py": "75323fc454455d2455e5a5bc0bdfd5569f1c8c6648320c838476232cad84cf12",
+    "tests/test_decode_d18_capture.py": "8032f02cabbdc39394902b2ed9e340b21ed40aeb3bb7a20554a6927c73d13c39",
+    "tests/test_decode_d18_projection.py": "c6d9a376c73d88513cc92638e94b13011be64996f954f5b51e067f827de15b0a",
+    "scripts/decode_live_asr_gamma/cadence_feasibility/inventory.py": "58b7ac1e92708ce89f874a41eb7059dee138a2158fc2f888b49788c6208da48c",
+    "scripts/decode_live_asr_gamma/cadence/cohort.py": "5f0816e06a3f1700257c59f049f26f10dfded44e3957a1c2028a2ab985462d92",
+    "scripts/decode_live_asr_gamma/cadence/plan.py": "72cb56ca2bdd326d7beb21afe239332c33f407451defcceecaea9059de5b7cad",
+    "scripts/decode_live_asr_gamma/cadence/schedule.py": "e15a247351757f88b8fb1aaa786d250d499661ecb43605dc50c341729b2054a6",
+    "scripts/decode_live_asr_gamma/exposure.py": "c290ffb34703acdca086cc12785f6680787eb19abacc944452c4415b82a458ed",
+    "scripts/decode_live_asr_gamma/sources.py": "78e815f5492ed36ffcd2dd1c9af3ffa7e5bf805b439d9205e4ba5a38e0a51573",
+    "scripts/decode_live_asr_gamma/zero/session.py": "54233e4d748febebc7bead025b092db108e524790a57e7b59e11a2350fc8c40c",
+    "scripts/decode_live_asr_gamma/zero/worker.py": "3ba391b048b379416b2f09c633e4559a58689c299ca5adf8664d12bd87f9bd9a",
+    "scripts/decode_live_asr_models.py": "a00c3e1a8da73761db05fd7e03c13ab58dbaadd49ba09cbdf2b4a56fd8d2ecee",
+    "scripts/decode_live_asr_panel.py": "3fe7b2bfa3b10fe3ba037acdb9d990286a77dd5cfcd474c9c42566675aa50507",
+    "scripts/decode_live_asr_assets.py": "ac7ef73d6255872648e9bcd4d22fe56b1d26a95a215e0ea995da343b588faf87",
+    "scripts/v6_resolution_slots.py": "35e06324884f28c34efaa78d7b9d1c5a9403e257cccd721cc050a90c7fb450c6",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/turns.py": "388cd396c2ca19cf2372e40ab8c56a854aad648720993314732720cafb0b4e10",
+    "src/inkling_duplex/turn_capture.py": "998a16598d5bbfa89629ac515455e8fc58566efdb6baf5d2dbc5098e3f99f374",
+    "src/inkling_duplex/timed_bridge.py": "cc888e8bf9bbea8b26b6d1b4b46f8abebf74eec20036eb2fedfc6827d54d7337",
+    "src/inkling_duplex/shared_ticks.py": "a2c490e3ec34ea237c9c4beab340e880a53c2786ee6301dbca9c05bad661847f",
+    "experiments/decode/live_asr/gamma/cadence_paired/registration.json": "87328c02105761a960f31f9c3c2ec46374292c76e51bc17d5ccf15c681b49ab9",
+    "experiments/decode/live_asr/gamma/cadence_paired_exploratory/prepare.json": "cc178603cf9ab14d88d074d05e4ec231258a607f912ac1c14b54fe5416a0754a",
+    "experiments/decode/live_asr/gamma/cadence_feasibility/census_policy.json": "91be3cae66db66e82adaf7fc9a33790ca3777c8063096261f70dfe7532cb1e30",
+    "experiments/decode/live_asr/gamma/exposure.json": "d0e1171d65741d1ee4ca24757547885ab11474cae700dd85c0f864f27d202911"
+  }
+}
