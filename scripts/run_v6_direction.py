@@ -127,18 +127,42 @@ def launch(preview):
     print("returned", job, round(outputs(job)["seconds"]), flush=True)
 
 
-def outputs(job):
-    root = folder(job)
+def download(root, job, expected, history):
+    names = {f"{arm}.npz" for arm in PLAN["arms"]}
     marker = root / "source.json"
-    if json.loads(marker.read_bytes()) != source(files()):
+    receipt = root / "complete.json"
+    if (
+        PLAN["execution"]["training"] is not False
+        or {p.name for p in root.iterdir()} != names | {marker.name, receipt.name}
+        or any(not p.is_file() or p.is_symlink() for p in root.iterdir())
+    ):
+        raise ValueError("Expected exactly the frozen prediction files and receipts")
+    source_hash = ps.digest(marker)
+    if history is not None and job == history["job"]:
+        if history["source"] != source_hash or history["completion"] != ps.digest(receipt):
+            raise ValueError("Archived speech inference changed")
+        expected = expected | {"runner": history["runner"]}
+    if json.loads(marker.read_bytes()) != expected:
         raise ValueError("Changed multimodal study")
-    base.verify_download(root, job)
-    record = json.loads((root / "complete.json").read_bytes())
-    model = base.scale.corpus.PLAN
+    record = json.loads(receipt.read_bytes())
     if (
         record["job"] != job
-        or record["source"] != ps.digest(marker)
-        or record["study"] != STUDY
+        or record["source"] != source_hash
+        or set(record["outputs"]) != names
+        or any(ps.digest(root / name) != record["outputs"][name] for name in names)
+    ):
+        raise ValueError("Invalid speech prediction download")
+    return record
+
+
+def outputs(job):
+    root = folder(job)
+    archive = slots.DESIGN.with_name("direction_download.json")
+    history = ps.checked(archive, ps.committed(archive))
+    record = download(root, job, source(files()), history)
+    model = base.scale.corpus.PLAN
+    if (
+        record["study"] != STUDY
         or record["plan"] != ps.committed(slots.DESIGN)
         or record["inputs"] != ps.committed(slots.INPUTS)
         or record["versions"]["transformers"] != model["frozen"]["transformers"]
