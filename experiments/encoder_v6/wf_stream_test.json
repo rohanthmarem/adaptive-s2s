@@ -1,0 +1,556 @@
+{
+  "inputs": {
+    "plan": "8070542f3c37545b498e65dae44f6730f68682ca2fb197c1d916c420465e77b3",
+    "implementation": "0fd6ccda63dc5817eb41583d663b557bc29daaa03c86a1a7232b27c33f6f2d2a",
+    "runner": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "fit": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "predictions": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "baseline": "8e6adf7784e09897d32e6c489acbbd60a473d5400eec7dfa565ad32d75ef6606",
+    "earlier": {
+      "plan": "bf1117d7c177030634910f01b96ab38322d3a04500aa14d88cc7dd337c4786ad",
+      "implementation": "4c93be036c15c63fd925c6ac2d59c286306e3ed21d9d35cd20c0381c5e10a84b",
+      "runner": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+      "fit": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+      "predictions": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+      "reference": {
+        "plan": "bc78eb1bd0c7470974ebd4167abb1d3634cf2a64e7735bb9e7bdc0b175bef13b",
+        "fusion": "080cbeab9289b1381e55d82388a97e1934e7fb8519a8198556b82672ff34f3b4",
+        "runtime": "a5aee3671a00ad58acd4cebab4d1c0888a9482106ab4777c85505215959c0580",
+        "benchmark": "271e29d94eb7552a03b0be2156e8e218f09c8230cbe54e36218176243c4f5804",
+        "encoder": "baf823ba1acf802a89d2f033c3b3493089579e9696b33f86bef4c6465d82de77",
+        "anchor": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+        "fit": "a4f21d73094b75330be46ac0733ed6cf77b5a9d7a2907b0e7ceb1e32298072ba",
+        "predictions": "9d68e154166445be31d8258c357a478cf3f8caa08d265bf92b70674787870880",
+        "torch": "2.16.0"
+      },
+      "context": "af549fdce7d808cb219268c3d9d649469522258df31b58e325a93c4303f14667",
+      "views": {
+        "plan": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+        "inputs": "50ca90fcd86cf0b570f1704fbda15173c40d802c0be03fb5041fd41b7c225938",
+        "source": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+        "reader": {
+          "v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+          "v6_context_pool.py": "860d79ff18c96d9d821ad9dcf8469902374de5adc11e62c029d73ecb6bac3371",
+          "speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+          "v6_reference_fit.py": "44a0c4e06700b8d1e651d710f72953670f6da9e56293479a1d037cb5ea869160",
+          "v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+          "listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181"
+        },
+        "numpy": "2.5.5",
+        "torch": "2.16.0"
+      }
+    },
+    "selection": {
+      "files": {
+        "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+        "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+        "scripts/v6_gated_pca.py": "86454a0c32b7a057bd287a27ba621a0915d3492ba0925af7e1e7106295167855",
+        "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+        "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+        "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+        "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17"
+      },
+      "prior": {
+        "plan": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+        "inputs": "50ca90fcd86cf0b570f1704fbda15173c40d802c0be03fb5041fd41b7c225938",
+        "source": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+        "reader": {
+          "v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+          "v6_context_pool.py": "860d79ff18c96d9d821ad9dcf8469902374de5adc11e62c029d73ecb6bac3371",
+          "speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+          "v6_reference_fit.py": "44a0c4e06700b8d1e651d710f72953670f6da9e56293479a1d037cb5ea869160",
+          "v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+          "listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181"
+        },
+        "numpy": "2.5.5",
+        "torch": "2.16.0"
+      }
+    },
+    "lineage": "9ab14b5bfcdb8fefd6215f107c057d03de479bfe2f882a2d517475ad0f4a1228",
+    "timing": "0cc7be27419fe329815b91114b5f75059a12b3a6fe23f53c750ceafb98ec08ce"
+  },
+  "arms": {
+    "gated": {
+      "records": {
+        "cremad": "04c5adda02fe9caf6c96eb8609c37af5f5ae0bdd868b82a98b9aebc1bac09072",
+        "ravdess": "367f42a39be630afe7f285912a3ba16db4475bde1b701820863d10941d986207",
+        "italian": "3443417af4de6aace4aff65eba47f8161cc3ff570c0765db74825ac97f31f303"
+      },
+      "corpora": {
+        "cremad": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.00036875903606414795,
+          "score_mean_error": 8.44454625621438e-05,
+          "vector_mean_error": 8.447581785731018e-05,
+          "vector_max_error": 0.001219034194946289,
+          "pass": true,
+          "time": {
+            "ticks": 397,
+            "median": 33.545667,
+            "p95": 34.922875,
+            "p99": 36.403583,
+            "maximum": 52.300625,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 32.440146,
+              "p95": 52.300625,
+              "p99": 52.300625,
+              "maximum": 52.300625,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 77,
+              "median": 34.314084,
+              "p95": 35.792458,
+              "p99": 36.403583,
+              "maximum": 36.403583,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "1d59f6841dca35f928fd07819aaa3dc59d9a89f63d776daec542bc5808d876db",
+            "stream": "d432d991e790f4ae03204b7dd8826058c3fec3ebf9f44daec5e6de5916a4287b",
+            "reference_vectors": "4470a084adefa8747c4e2326f6df075235ee06510561168cd9f9e404e508757c",
+            "live_vectors": "8fc91d33158d4d664880fd69bc46e49b1ffe378cfcf6fc01063c96cd212deacf"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60
+          ]
+        },
+        "ravdess": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.0003974437713623047,
+          "score_mean_error": 9.529085218673572e-05,
+          "vector_mean_error": 7.721022120676935e-05,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 446,
+            "median": 33.452458,
+            "p95": 35.05925,
+            "p99": 36.807041,
+            "maximum": 43.002958,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 31.816917,
+              "p95": 34.264417,
+              "p99": 34.264417,
+              "maximum": 34.264417,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 126,
+              "median": 34.1614795,
+              "p95": 35.874333,
+              "p99": 36.807041,
+              "maximum": 43.002958,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "ea577a52c7642d6f54e6c528b282df71dde8394d9c7c36dff19106ec22013868",
+            "stream": "ba4ef80fc7ed9155b31a0cc903d504384b7fd972ef87198f01e777fda6e88269",
+            "reference_vectors": "974db4e4d646b2c7c0c85499801bc3d0b327ab64feb17af97572e4e14a0b02ea",
+            "live_vectors": "ed6b8eab87ceb6c811977595a6c00a70d32aba7d883e9ce8559a5a36d0e3bd76"
+          },
+          "ticks": [
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48
+          ]
+        },
+        "italian": {
+          "comparisons": 6,
+          "top1": 6,
+          "top1_by_head": [
+            2,
+            2,
+            2
+          ],
+          "turns": 2,
+          "score_max_error": 1.430511474609375e-06,
+          "score_mean_error": 4.974814942215744e-07,
+          "vector_mean_error": 4.505239701302344e-07,
+          "vector_max_error": 3.5762786865234375e-06,
+          "pass": true,
+          "time": {
+            "ticks": 109,
+            "median": 33.718792,
+            "p95": 35.565291,
+            "p99": 36.037541,
+            "maximum": 40.769667,
+            "misses": 0,
+            "first": {
+              "ticks": 2,
+              "median": 33.1702505,
+              "p95": 34.286667,
+              "p99": 34.286667,
+              "maximum": 34.286667,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 45,
+              "median": 34.625833,
+              "p95": 35.565291,
+              "p99": 36.037541,
+              "maximum": 36.037541,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "83c2f7cb7595b2cbdea59d5245257c3f443bf58c76510225ad0795a42462755b",
+            "stream": "24163903c242e764771af5924fbc07f60f928183ec8f97de77c98ff8144d9309",
+            "reference_vectors": "fec0fc29595ec5a0a47fa7ebfab4613ab2055ca3da924091645ac9c6119ee967",
+            "live_vectors": "ec336d6317fe7dc470cf6fa6b666124ab4b38af15a3ca2080ff841a60e6f8859"
+          },
+          "ticks": [
+            73,
+            36
+          ]
+        },
+        "all": {
+          "comparisons": 66,
+          "top1": 66,
+          "top1_by_head": [
+            22,
+            22,
+            22
+          ],
+          "turns": 22,
+          "score_max_error": 0.0003974437713623047,
+          "score_mean_error": 8.174355025403202e-05,
+          "vector_mean_error": 7.353461114689708e-05,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 952,
+            "median": 33.52297900000001,
+            "p95": 35.101292,
+            "p99": 36.624917,
+            "maximum": 52.300625,
+            "misses": 0,
+            "first": {
+              "ticks": 22,
+              "median": 32.2509795,
+              "p95": 34.286667,
+              "p99": 52.300625,
+              "maximum": 52.300625,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 248,
+              "median": 34.272604,
+              "p95": 35.792458,
+              "p99": 36.624917,
+              "maximum": 43.002958,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "39a4a548ad24335746b7f2048a25c3c413b15698159ee8c54336348a0d4213ed",
+            "stream": "0cbdea6861487a49bfc7026e9ff9e461f80db18e89f0a5c6b4ce3803f908f097",
+            "reference_vectors": "06b71e7dbdc1c7379e21f0ec1c13e399f7c1d6994af5add647369a7e75895a4e",
+            "live_vectors": "e9405d59b73edb6a388067d6e7c3079928be334815136cad8c297b8d65f22529"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60,
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48,
+            73,
+            36
+          ]
+        }
+      }
+    },
+    "project": {
+      "records": {
+        "cremad": "b95ff2ea17dcab4d7c74802ae8ff971c40558c347798955d20f91baec488ee77",
+        "ravdess": "bf8cb2ae88e6446b5262e08704a47ba93d28b297efb21121c4a4df1d636b415a",
+        "italian": "02ff3104705ce364d75522c6d728a137098ae2f95cdd42064568c28c1c7db113"
+      },
+      "corpora": {
+        "cremad": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.00032970309257507324,
+          "score_mean_error": 9.188301191898063e-05,
+          "vector_mean_error": 7.76673768996261e-05,
+          "vector_max_error": 0.001219034194946289,
+          "pass": true,
+          "time": {
+            "ticks": 397,
+            "median": 27.73725,
+            "p95": 29.413917,
+            "p99": 31.106292,
+            "maximum": 41.360584,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 26.562604,
+              "p95": 28.551834,
+              "p99": 28.551834,
+              "maximum": 28.551834,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 77,
+              "median": 28.725292,
+              "p95": 29.903833,
+              "p99": 41.360584,
+              "maximum": 41.360584,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "e0374d7c4d84bf6953938a50c7eda04bfee85de505164add6fe306b83f8c907d",
+            "stream": "e1ce291f73b411322b1bca68c89e9e7acfd300cad7115a2975d97df30c39eeba",
+            "reference_vectors": "5fb527f2af0a3f8b652824843d82d325389530109ead24a10c26d31b44574ea6",
+            "live_vectors": "f6f654c6164e5a5af08056964942875e0a27a39e129fefad3f6c799d8cf9042f"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60
+          ]
+        },
+        "ravdess": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.000530242919921875,
+          "score_mean_error": 0.0001087496493710205,
+          "vector_mean_error": 8.049080497585237e-05,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 446,
+            "median": 27.8353545,
+            "p95": 28.875833,
+            "p99": 29.490417,
+            "maximum": 37.158458,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 26.520708,
+              "p95": 28.538875,
+              "p99": 28.538875,
+              "maximum": 28.538875,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 126,
+              "median": 28.537833499999998,
+              "p95": 29.158042,
+              "p99": 34.25975,
+              "maximum": 37.158458,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "224f2274b6f724447afd06016346801c4652145653ea4c0c7860d409963390df",
+            "stream": "692d748c653de4dfb0981d86eb18f4a01d3b25dac1ad4a44347ccff5f670ce83",
+            "reference_vectors": "0dfc1565d4ba8f96d5fb075e934cf371a79ef0de5e587ca62c4e289838c3f674",
+            "live_vectors": "b2e8c56ff411c180f3fa71401e7cfe203e9ae097df3050e9d4100ffcf325a01b"
+          },
+          "ticks": [
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48
+          ]
+        },
+        "italian": {
+          "comparisons": 6,
+          "top1": 6,
+          "top1_by_head": [
+            2,
+            2,
+            2
+          ],
+          "turns": 2,
+          "score_max_error": 1.6689300537109375e-06,
+          "score_mean_error": 6.171467248350382e-07,
+          "vector_mean_error": 3.4664572012843564e-07,
+          "vector_max_error": 3.5762786865234375e-06,
+          "pass": true,
+          "time": {
+            "ticks": 109,
+            "median": 28.365625,
+            "p95": 30.756,
+            "p99": 35.940167,
+            "maximum": 36.078375,
+            "misses": 0,
+            "first": {
+              "ticks": 2,
+              "median": 28.1487915,
+              "p95": 28.374083,
+              "p99": 28.374083,
+              "maximum": 28.374083,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 45,
+              "median": 29.671167,
+              "p95": 30.548,
+              "p99": 30.631083,
+              "maximum": 30.631083,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "b07b9b0e005df0414a7a19210b5b3667a916e74c3b888e55df1c8f2711ffb24d",
+            "stream": "9f7c0769ccc16f41427eefc4be707d7be3b9575c270f8518d57045dad113da6e",
+            "reference_vectors": "f9f0c2d9a4c5a0195b3444a2685b78fd6ed8a8fe0760a3f5b00a2753ea56f20e",
+            "live_vectors": "2573dfe60df6c6a21fbec0a8fce011c081a752026787bf233fe71ec0bfcb93d3"
+          },
+          "ticks": [
+            73,
+            36
+          ]
+        },
+        "all": {
+          "comparisons": 66,
+          "top1": 66,
+          "top1_by_head": [
+            22,
+            22,
+            22
+          ],
+          "turns": 22,
+          "score_max_error": 0.000530242919921875,
+          "score_mean_error": 9.125276847044006e-05,
+          "vector_mean_error": 7.192159682745114e-05,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 952,
+            "median": 27.863729499999998,
+            "p95": 29.7975,
+            "p99": 31.078625,
+            "maximum": 41.360584,
+            "misses": 0,
+            "first": {
+              "ticks": 22,
+              "median": 26.562604,
+              "p95": 28.538875,
+              "p99": 28.551834,
+              "maximum": 28.551834,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 248,
+              "median": 28.6082295,
+              "p95": 30.337667,
+              "p99": 34.25975,
+              "maximum": 41.360584,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "2f0da7a4060f8a1c543e6935f324a712cf2b4d1abbc49e559417f27f15ba9ad6",
+            "stream": "d2fe23e4548960179c105037c093d0256465cece5c6b8eeb7821bfdb8bd2ab0c",
+            "reference_vectors": "9fd7e159342bc9372879769101fa6c1c404b79a4ea3cb4433a4f94cb7abe5a7b",
+            "live_vectors": "41432a3f415b4acff256466da222510590fbf2979f79836bba74687177a481f7"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60,
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48,
+            73,
+            36
+          ]
+        }
+      }
+    }
+  }
+}
