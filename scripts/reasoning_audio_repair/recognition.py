@@ -6,6 +6,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from .archive import PREPARED, audio_path
+from .audio_only import read_audio
 from .common import (
     PLAN, SOURCE, WORK, check_id, checkpoint, load, offline, ordered, pin, require, seal, show, subset, verify_files,
 )
@@ -41,8 +42,12 @@ def recognizer(config):
     folder = snapshot(config)
     verify_files(folder, config["files"])
     require({p.name for p in folder.iterdir() if p.is_file()} == set(config["files"]), "asr_snapshot")
-    return WhisperModel(str(folder), device=config["device"], compute_type=config["compute_type"],
-                        cpu_threads=config["threads"], num_workers=1, local_files_only=True)
+    model = WhisperModel(str(folder), device=config["device"], compute_type=config["compute_type"],
+                         cpu_threads=config["threads"], num_workers=1, local_files_only=True)
+    runtime = model.model
+    require(runtime.device == "cpu" and runtime.compute_type in ("int8", "int8_float32")
+            and runtime.num_workers == 1, "unexpected_asr_backend")
+    return model
 
 
 def transcribe(model, signal, config):
@@ -50,16 +55,29 @@ def transcribe(model, signal, config):
     return " ".join(s.text.strip() for s in segments).strip()
 
 
-def cache_entry(path, *, clip, engine, recognize):
+def validate_entry(entry, clip, engine):
+    require(entry["clip"] == clip and entry["engine"] == engine and type(entry["text"]) is str,
+            "asr_cache_identity")
+    require(all(type(entry[k]) is int and entry[k] >= 0 for k in ("input_ns", "recognition_ns", "elapsed_ns"))
+            and entry["elapsed_ns"] == entry["input_ns"] + entry["recognition_ns"], "asr_time")
+
+
+def cache_entry(path, *, clip, engine, recognize, read_signal=None):
     if not path.exists():
         start = time.perf_counter_ns()
-        value = recognize()
-        duration = time.perf_counter_ns() - start
+        if read_signal is None:
+            ready = start
+            value = recognize()
+        else:
+            signal = read_signal()
+            ready = time.perf_counter_ns()
+            value = recognize(signal)
+        end = time.perf_counter_ns()
         require(isinstance(value, str), "missing_final_asr")
-        seal(path, "recognized", {"clip": clip, "engine": engine, "text": value, "elapsed_ns": duration})
+        seal(path, "recognized", {"clip": clip, "engine": engine, "text": value, "elapsed_ns": end - start,
+                                  "input_ns": ready - start, "recognition_ns": end - ready})
     entry = load(path, "recognized")
-    require(entry["clip"] == clip and entry["engine"] == engine
-            and type(entry["text"]) is str and entry["elapsed_ns"] >= 0, "asr_cache_identity")
+    validate_entry(entry, clip, engine)
     return entry
 
 
@@ -74,34 +92,50 @@ def read_asr(tasks, prepared_pin, asr_pin, pilot):
     require(set(source["entries"]) == set(expected), "incomplete_asr")
     for digest, clip in expected.items():
         entry = source["entries"][digest]
-        require(entry["clip"] == clip and entry["engine"] == pin(source["engine"]), "asr_reassignment")
+        validate_entry(entry, clip, pin(source["engine"]))
     return source
 
 
-def run(prepared_pin, pilot, pilot_pin):
+def run(prepared_pin, pilot, pilot_pin, *, fresh=False):
     config = PLAN["asr"]
-    tasks = load(PREPARED, "prepared", check_id(prepared_pin))["tasks"]
+    tasks = read_audio(PREPARED, check_id(prepared_pin))
     clips = speech_refs(tasks, keys_for(tasks, pilot))
-    engine = {"settings": config, "software": {p: version(p) for p in ("faster-whisper", "ctranslate2", "soxr")},
+    engine = {"settings": config, "prepared": prepared_pin,
+              "software": {p: version(p) for p in ("faster-whisper", "ctranslate2", "soxr", "numpy", "tokenizers")},
+              "projection": checkpoint(Path(__file__).with_name("audio_only.py")),
               "source": checkpoint(Path(__file__)), "pcm": checkpoint(Path(__file__).with_name("pcm.py")),
               "riff": checkpoint(Path(__file__).with_name("riff.py"))}
     digest = pin(engine)
     if not pilot:
         previous = read_asr(tasks, prepared_pin, pilot_pin, True)
         require(previous["engine"] == engine, "asr_engine_changed")
+    paths = {key: WORK / "asr" / digest / (key + ".json") for key in clips}
+    cached = {key for key, path in paths.items() if path.exists()}
+    if fresh:
+        require(cached == (set() if pilot else set(previous["entries"]))
+                and not recognition_path(pilot).exists(), "unexpected_cache")
+    if not pilot:
+        for key, expected in previous["entries"].items():
+            require(key in cached and load(paths[key], "recognized") == expected, "changed_pilot")
     entries, model = {}, None
+    load_ns = 0
     start = time.perf_counter_ns()
     for key, clip in clips.items():
-        path = WORK / "asr" / digest / (key + ".json")
-        if not path.exists() and model is None:
+        path = paths[key]
+        if key not in cached and model is None:
+            before = time.perf_counter_ns()
             model = recognizer(config)
-        entries[key] = cache_entry(path, clip=clip, engine=digest,
-                                   recognize=lambda: transcribe(model, speech16(clip), config))
+            load_ns = time.perf_counter_ns() - before
+        require(path.exists() == (key in cached), "cache_changed")
+        entries[key] = cache_entry(path, clip=clip, engine=digest, read_signal=lambda: speech16(clip),
+                                   recognize=lambda signal: transcribe(model, signal, config))
     if not pilot:
         require(all(entries[k] == v for k, v in previous["entries"].items()), "pilot_asr_changed")
     result = {"prepared": prepared_pin, "pilot": pilot, "engine": engine, "entries": entries}
     key = seal(recognition_path(pilot), "asr", result)
     return {"pin": key, "unique_clips": len(clips), "frames": sum(r["frames"] for r in clips.values()),
+            "cached_clips": len(cached), "model_load_ns": load_ns,
+            "computed_ns": sum(row["elapsed_ns"] for k, row in entries.items() if k not in cached),
             "asr_ns": sum(x["elapsed_ns"] for x in entries.values()), "stage_ns": time.perf_counter_ns() - start}
 
 

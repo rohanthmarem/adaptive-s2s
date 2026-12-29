@@ -1,0 +1,154 @@
+{
+  "study": "P30",
+  "scope": "resources_only_fixed_six_speech_transcription_pilot",
+  "protocol": "acd88ffdc68fb9376c644596968129181f579fc7",
+  "preparation": {
+    "pin": "f82e50cd6929b846d9506e100caad2551dd53989",
+    "receipt": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+    "template_receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+    "prepared": "61e7d83060809453948f1be955a84e18d599eeedc4446ca08b57b6d724440af4"
+  },
+  "cohort": {
+    "tasks": 117,
+    "turns": 600,
+    "unique_waveforms": 600,
+    "duration_ms": 18144797,
+    "nominal_seconds": 30,
+    "exact_source_rate": true,
+    "pilot_count": 6,
+    "pilot_selection": "protocol.selection.pilot",
+    "pilot_inputs": "selected_wavs_only",
+    "pilot_cache": "retain_identically_in_full_117",
+    "pilot_reporting": "aggregate_costs_only",
+    "selection_uses_costs_or_outputs": false
+  },
+  "data": {
+    "check_sha256_before_projection": true,
+    "deserialize": [
+      "opaque_task_keys",
+      "wav_descriptors"
+    ],
+    "reference_transcript_decoding": false,
+    "assistant_text_decoding": false,
+    "rubric_access": false,
+    "materialize_full_sealed_bytes_for_verification": true,
+    "check_sealed_inventory": true,
+    "generated_transcripts": "immutable_private_cache",
+    "expose_transcript_text": false
+  },
+  "implementation": {
+    "recognizer": "protocol.asr",
+    "requested_compute_type": "int8",
+    "require_actual_compute_type": [
+      "int8",
+      "int8_float32"
+    ],
+    "require_device": "cpu",
+    "worker_count": 1,
+    "threads": 1,
+    "offline": true,
+    "digest_all_recognizer_files": true,
+    "cache_scope": [
+      "engine",
+      "prepared",
+      "waveform"
+    ],
+    "fresh_pilot": true
+  },
+  "clocks": {
+    "reference": "perf_counter_ns",
+    "units": "ns",
+    "input": [
+      "waveform_read",
+      "digest_check",
+      "pcm_decode",
+      "HQ_resample_16k"
+    ],
+    "recognition": [
+      "transcribe",
+      "materialize_segments",
+      "join_text"
+    ],
+    "separate_cold_load": true,
+    "model_load_includes": [
+      "import",
+      "model_hash_checks",
+      "model_creation"
+    ],
+    "stage_includes": [
+      "model_load",
+      "clip_processing",
+      "cache_write_and_reload",
+      "seal"
+    ],
+    "full_worker_includes": [
+      "stage",
+      "source_checks",
+      "inventory",
+      "cache_revalidation",
+      "timing_summary"
+    ],
+    "rtt_claim": false,
+    "nominal_windows_are_decoder_calls": false,
+    "central": "arithmetic_mean",
+    "median": "midpoint",
+    "p95": "nearest_rank",
+    "final_turn_scope": "one_per_dialogue",
+    "formula_nominal_windows": "sum(ceil(frames / (30 * sample_rate)))"
+  },
+  "forecast": {
+    "target": "remaining_111_dialogues",
+    "multipliers": [
+      "dialogue_count",
+      "clip_count",
+      "exact_audio_seconds",
+      "nominal_30s_windows"
+    ],
+    "mixed_projections": {
+      "input": "source_frames_by_rate_times_observed_input_ns_per_frame",
+      "unobserved_rate": "pooled_ns_per_frame_with_count_disclosed",
+      "recognition": [
+        "audio_seconds",
+        "nominal_30s_windows"
+      ]
+    },
+    "estimated_overhead": "one_cold_load_plus_pilot_remaining_overhead_scaled_by_total_unique_wavs",
+    "confidence_interval": false,
+    "extrapolation_only": true,
+    "measure_full_independently": true,
+    "formula_reserved_seconds": "ceil(1.5 * (max(predicted_work_seconds) + estimated_overhead_seconds)) + 10"
+  },
+  "generation": {
+    "authorized": false,
+    "requests_per_dialogue": 4,
+    "pilot_requests": 24,
+    "total_requests": 468,
+    "measures": [
+      "prompt_tokens",
+      "engine_first_ms",
+      "engine_total_ms",
+      "generated_including_stop",
+      "subsequent_tokens_s"
+    ],
+    "overflow_excluded_only_from_time_samples": true,
+    "paired_differences_after_full_lock_only": true
+  },
+  "grading": {
+    "authorized": false,
+    "only_after_complete_generation": true,
+    "views": [
+      "primary",
+      "audit",
+      "single"
+    ],
+    "max_primary_items": 540,
+    "audit_items": 48,
+    "isolated_items": 48
+  },
+  "references": [
+    "https://github.com/SYSTRAN/faster-whisper",
+    "https://opennmt.net/CTranslate2/quantization.html",
+    "https://opennmt.net/CTranslate2/python/ctranslate2.models.Whisper.html"
+  ],
+  "registered_utc": "2026-12-29T03:17:28Z"
+}
