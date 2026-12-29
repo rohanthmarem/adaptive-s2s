@@ -101,3 +101,26 @@ def test_archived_timing_has_the_same_pcm_order_and_cannot_be_replaced(tmp_path,
         stream.trace.read_trace(path, spec, identity, [2, 1, 3])
     with pytest.raises(ValueError):
         stream.capture(tmp_path / "short.npz", spec, session, order, [1, 2, 4], loader)
+
+
+@torch.inference_mode()
+def test_actual_speech_output_uses_causal_angular_frames():
+    from adaptive_s2s.causal_frontend import CausalSpeechStem
+
+    torch.manual_seed(454)
+    geometry = stream.pool.wave.Geometry(
+        width=12, heads=3, groups=3, kernel=8, buckets=16, distance=48, taps=(8, 16, 20, 24), rank=2
+    )
+    context = stream.pool.wave.GatedContext(geometry, causal=True).eval().requires_grad_(False)
+    speech = stream.directional_speech(CausalSpeechStem(), context)
+    pcm = torch.randn(2, 3 * 1280)
+    latent = speech.stem.features(pcm)[0]
+    raw = context(latent.half().float())
+    assert torch.equal(speech(pcm), torch.nn.functional.normalize(raw[-1], dim=-1))
+    assert speech.layers == (8, 16, 24)
+    chunks = []
+    state = None
+    for chunk in pcm.split(1280, dim=1):
+        y, state = speech.step(chunk, state)
+        chunks.append(y)
+    torch.testing.assert_close(torch.cat(chunks, 1), speech(pcm), rtol=0, atol=5e-5)

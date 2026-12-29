@@ -77,7 +77,7 @@ def reader():
 def waveform():
     folder = job.frozen()
     base = job.data.prior.frozen()
-    evidence = committed(pool.check.CHECK)
+    evidence = pool.check.accepted()
     if digest(base) != evidence["prefix"] or sha(job.FIT) != evidence["fit"]:
         raise ValueError("Model differs from the streaming checks")
     state = pool.check.proof.pretrained()
@@ -89,7 +89,13 @@ def waveform():
     context = pool.deep.extend(teacher, low, 16)
     pool.wave.load_adaptation(context, high)
     del teacher, low, high
-    return live.GatedSpeech(stem, pool.wave.merge(context), LAYERS)
+    return directional_speech(stem, pool.wave.merge(context))
+
+
+def directional_speech(stem, context):
+    speech = live.GatedSpeech(stem, context, LAYERS)
+    speech.context = pool.vectors.Selection(context)
+    return speech.eval()
 
 
 def build(readout):
@@ -164,6 +170,8 @@ def validate():
     return {
         "plan": sha(PLAN),
         "implementation": sha(Path("src/adaptive_s2s/deep_voice.py")),
+        "directions": sha(pool.check.CORE),
+        "fidelity": sha(pool.check.CHECK),
         "runner": sha(Path("scripts/v6_deep_voice_stream.py")),
         "fit": sha(pool.FIT),
         "predictions": sha(pool.PRED),

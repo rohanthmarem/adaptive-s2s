@@ -12,8 +12,9 @@ from torch.nn.utils.rnn import pad_sequence
 
 from adaptive_s2s import deep_voice as deep
 from adaptive_s2s import gated_wave as wave
+from adaptive_s2s import voice_directions as vectors
 from scripts import run_v6_deep_voice as job
-from scripts import v6_deep_voice_check as check
+from scripts import v6_deep_voice_fidelity as check
 from scripts import v6_gated_pool as prior
 from scripts.v6_cache import digest, save
 from scripts.v6_nv_hold import write_once
@@ -103,7 +104,7 @@ def components(teacher, base, updates):
 
 def network():
     root = job.frozen()
-    saved = committed(check.CHECK)
+    saved = check.accepted()
     path = job.data.prior.frozen()
     if digest(path) != saved["prefix"]:
         raise ValueError("Changed frozen base")
@@ -149,7 +150,7 @@ def encode(low, tails, frames, ticks):
         layout = deep.attention(low, last, n)
         states = [first, last]
         for branch in ARMS:
-            states.extend(tails[branch](last, layout))
+            states.extend(vectors.direction(x) for x in tails[branch](last, layout))
         for tag, state in zip(ACOUSTIC, states, strict=True):
             if state.shape != (*x.shape[:2], width // 2) or state.dtype != torch.float32:
                 raise ValueError("Wrong speech feature shape")
@@ -162,22 +163,19 @@ def encode(low, tails, frames, ticks):
 
 def provenance(split):
     protocol()
-    saved = committed(check.CHECK)
-    errors = saved["max_errors"]
-    if (
-        saved["model"] != sha(Path("src/adaptive_s2s/deep_voice.py"))
-        or saved["fit"] != sha(job.FIT)
-        or saved["verification"] != sha(Path("scripts/v6_deep_voice_check.py"))
-        or set(errors) != set(ARMS)
-        or any(
-            any(item[key])
-            for item in errors.values()
-            for key in ("reset", "future", "reader", "split", "low")
-        )
-    ):
-        raise ValueError("Missing verified causal checkpoint")
+    check.accepted()
     before = prior.INPUTS if split == DEV else prior.PRED
-    files = [SPEC, job.PLAN, job.FIT, check.CHECK, before, Path("scripts/v6_deep_voice_pool.py")]
+    files = [
+        SPEC,
+        job.PLAN,
+        job.FIT,
+        check.SPEC,
+        check.MATH,
+        check.CHECK,
+        check.CORE,
+        before,
+        Path("scripts/v6_deep_voice_pool.py"),
+    ]
     if split != DEV:
         files.append(FIT)
     return {"chain": prior.stamp(split, "wf"), "sources": {str(p): sha(p) for p in files}}

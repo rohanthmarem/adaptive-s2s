@@ -76,7 +76,12 @@ def test_valid_frames_input_order_and_shared_lower_stack():
         for i, part in enumerate(pool.audio.sequences(frames, ticks)):
             values = net(torch.from_numpy(part).float()[None])
             for tap, state in zip(("wf8", "wf16", key + "20", key + "24"), values, strict=True):
-                want = pool.audio.src.features.pool(state[0].numpy(), ticks[i : i + 1] * 4)
+                frames_for_pool = state[0]
+                if tap in pool.HIGH:
+                    frames_for_pool = frames_for_pool / torch.linalg.vector_norm(
+                        frames_for_pool, dim=-1, keepdim=True
+                    )
+                want = pool.audio.src.features.pool(frames_for_pool.numpy(), ticks[i : i + 1] * 4)
                 np.testing.assert_allclose(result[tap][i], want[0], atol=2e-5, rtol=1e-5)
     assert not np.array_equal(result["pair24"], result["aligned24"])
 
