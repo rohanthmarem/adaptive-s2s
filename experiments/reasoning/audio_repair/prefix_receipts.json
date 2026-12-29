@@ -1,0 +1,190 @@
+{
+  "study": "P30",
+  "registry_blobs": {
+    "aborted_test": "e2df8b75617a3649e4500d702a87b3be1a4dac0a",
+    "aborted_asr": "f4bb92896f2d6b88d0086fe5d1a85eeadf765d7c"
+  },
+  "decision": "retain_19_pilot_and_160_contiguous_clips",
+  "remaining": 421,
+  "access": {
+    "raw_seals": true,
+    "audio_descriptors": true,
+    "decode_private_text": false,
+    "waveform_payloads": false,
+    "model": false,
+    "judge": false,
+    "rewrite": false
+  },
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-prefix --record prefix_check --pin 34bf1e0141461774f0ae4ec49dd61e1ff7ea24e5",
+      "controller_count": 6,
+      "end_utc": "2026-12-29T05:13:12+00:00",
+      "freeze": "01e049c11a273636d969c668b805f16efee44f91b3fb7dd3698432b030d18f0d",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T05:13:00+00:00",
+          "2026-12-29T05:14:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 10.20245361328125,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "2e4b96c58a42bdb5ca999b15157545b40137ef3999794a87d94970442e88ac3f",
+      "peak_mib": 62.53125,
+      "pin": "34bf1e0141461774f0ae4ec49dd61e1ff7ea24e5",
+      "previous": null,
+      "receipt": "d499c48601372986d6391e1f1d5d841b590ba8773c6ae83cf44f66dbaf278577",
+      "report": {
+        "tests": 19
+      },
+      "samples": 71,
+      "stage": "check-prefix",
+      "start": "2026-12-29T05:13:06.360+00:00",
+      "swap_fall_mib": 0
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages prefix --record prefix_slot --pin 65d91bbbaab055505f0b87a78f673c3ec86ab991 --prior-receipt d499c48601372986d6391e1f1d5d841b590ba8773c6ae83cf44f66dbaf278577",
+      "controller_count": 6,
+      "end_utc": "2026-12-29T05:16:14+00:00",
+      "freeze": "01e049c11a273636d969c668b805f16efee44f91b3fb7dd3698432b030d18f0d",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T05:16:00+00:00",
+          "2026-12-29T05:17:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 12.2999267578125,
+      "minimum_disk_gib": 24.370315551757812,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "69123e163c8bb725cbbb7dc103898e242a0626ada8715bf4dfbd025d6f9bc434",
+      "peak_mib": 58.703125,
+      "pin": "65d91bbbaab055505f0b87a78f673c3ec86ab991",
+      "previous": "d499c48601372986d6391e1f1d5d841b590ba8773c6ae83cf44f66dbaf278577",
+      "receipt": "ce657d63c48a4ab627e0e7a4a23a87552b791a3562e6ae332175036753f03cce",
+      "report": {
+        "coverage": {
+          "new": {
+            "clips": 581,
+            "dialogues": 111,
+            "frames": 994489492
+          },
+          "reused": {
+            "clips": 19,
+            "dialogues": 6,
+            "frames": 16193540
+          },
+          "shared_pcm": 0,
+          "shared_pcm_frames": 0,
+          "unique_pcm": 600
+        },
+        "partial": {
+          "input_ns": 985883255,
+          "recognition_ns": 360161515245,
+          "work": {
+            "frames": 222109465,
+            "nominal_30s_windows": 238,
+            "rates": {
+              "24000": {
+                "frames": 911360,
+                "seconds": 37.973333333333336,
+                "turns": 5,
+                "windows": 5
+              },
+              "44100": {
+                "frames": 10483712,
+                "seconds": 237.72589569160996,
+                "turns": 18,
+                "windows": 19
+              },
+              "48000": {
+                "frames": 210714393,
+                "seconds": 4389.8831875,
+                "turns": 137,
+                "windows": 214
+              }
+            },
+            "seconds": 4665.582416524943,
+            "unique": 160
+          }
+        },
+        "pending": {
+          "frames": 772380027,
+          "nominal_30s_windows": 641,
+          "rates": {
+            "44100": {
+              "frames": 70118982,
+              "seconds": 1589.9995918367347,
+              "turns": 49,
+              "windows": 77
+            },
+            "48000": {
+              "frames": 496886850,
+              "seconds": 10351.809375,
+              "turns": 310,
+              "windows": 495
+            },
+            "96000": {
+              "frames": 25033459,
+              "seconds": 260.7651979166667,
+              "turns": 15,
+              "windows": 17
+            },
+            "192000": {
+              "frames": 180340736,
+              "seconds": 939.2746666666667,
+              "turns": 47,
+              "windows": 52
+            }
+          },
+          "seconds": 13141.84883142007,
+          "unique": 421
+        },
+        "pilot": {
+          "input_ns": 64721291,
+          "recognition_ns": 29890389500,
+          "work": {
+            "frames": 16193540,
+            "nominal_30s_windows": 20,
+            "rates": {
+              "48000": {
+                "frames": 16193540,
+                "seconds": 337.36541666666665,
+                "turns": 19,
+                "windows": 20
+              }
+            },
+            "seconds": 337.36541666666665,
+            "unique": 19
+          }
+        },
+        "pin": "7c3e6c30017ec554e0b46d7bfa997179976611ad00b348f059e9e277935415c6"
+      },
+      "samples": 56,
+      "stage": "prefix",
+      "start": "2026-12-29T05:16:09.204+00:00",
+      "swap_fall_mib": 0
+    }
+  ]
+}
