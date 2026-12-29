@@ -1,0 +1,207 @@
+{
+  "study": "P30",
+  "scope": "six_fixed_dialogues_resource_pilot",
+  "state": "pre_generation_design_individual_gates_required",
+  "acceptance": {
+    "protocol": "acd88ffdc68fb9376c644596968129181f579fc7",
+    "sparse": "77fda8bd51fc1aa7afb19236ea265341c2b31df6",
+    "timing": "47c1f4ec247a725f69e92ea6595d197bda27be64",
+    "preparation": {
+      "pin": "f82e50cd6929b846d9506e100caad2551dd53989",
+      "receipt": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+      "template_receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3"
+    },
+    "prepared": "61e7d83060809453948f1be955a84e18d599eeedc4446ca08b57b6d724440af4",
+    "asr_pilot": {
+      "pin": "2c9b93d62ed7ffd6913c5b131407cf3da3afeb29",
+      "receipt": "ce5624f12d0de061122a00f85ba1eaa409899f2f3796f70cc8dcfbed21fdf771",
+      "asr": "ae78e493793697ce362aeb83bdba86b1a9ecfdafbfc4afee089e71ffef506920"
+    },
+    "asr_completion": {
+      "registry": "0af7566e407ac51e7dd56f5c8532e87f7c5e42f6",
+      "receipt": "68cdfd4a8a4a8e25e5beb9a87d2dfd3d9da06b54ce2a82a6fefe2370d2056f55",
+      "asr": "afa8a20973855c110f9a625a115e31c30ee216f1ee3ef67899b460115b35cb9a",
+      "prefix": "7c3e6c30017ec554e0b46d7bfa997179976611ad00b348f059e9e277935415c6",
+      "completed_clips": 600
+    },
+    "template": {
+      "registry": "e6085b7ba6002e4da8a0a973538b5fd1bc2790c0",
+      "receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+      "sha256": "fb45116bb256ccacf6372a6b16bc782af71e2b5ee087adc7937c29ec525fabee"
+    }
+  },
+  "cohort": {
+    "rule": "protocol.selection.pilot",
+    "count": 6,
+    "asr_user_turns": 19,
+    "arms": [
+      "asr_current",
+      "asr_history",
+      "reference_current",
+      "reference_history"
+    ],
+    "requests": 24,
+    "messages_preserved": true,
+    "history": "sparse_interpretation.history",
+    "pair_condition": "same_final_user_per_view",
+    "order": "pilot_hash_rank_then_per_dialogue_salted_arms",
+    "selection_from_outcomes": false,
+    "replacement": false,
+    "reuse_all_pilot_outputs_in_full_117": true
+  },
+  "visibility": {
+    "access_in_process_only": [
+      "sealed_byte_digest_preparation",
+      "audio_descriptors",
+      "six_selected_references_and_prior_messages",
+      "six_selected_asr_cache",
+      "approved_numeric_tokenizer_and_model_assets"
+    ],
+    "denied": [
+      "manual_text",
+      "unselected_transcript_decode",
+      "rubrics",
+      "current_assistant_answer",
+      "score",
+      "remote_requests",
+      "cloud_upload",
+      "private_log_output"
+    ],
+    "pilot_outputs": [
+      "opaque_manifest_commitments",
+      "pooled_lengths",
+      "pooled_clocks",
+      "hardware_usage"
+    ],
+    "row_and_arm_visibility": false,
+    "paired_costs_after_full_lock_only": true
+  },
+  "cpu_prompt_gate": {
+    "runtime": "pinned_local_tokenizer",
+    "tokenizer_assets": 4,
+    "previous_synthetic_peak_mib": 446.15625,
+    "agreement": "render_then_encode_equals_apply_chat_template_tokenize_true",
+    "role_and_content_check": true,
+    "forbid_control_injection": true,
+    "store_raw_ids": false,
+    "checks": [
+      "history_alignment",
+      "exact_content",
+      "same_final_user",
+      "message_commitment",
+      "token_id_commitment",
+      "stop_ids",
+      "prompt_length",
+      "turn_order"
+    ],
+    "default_cap_mib": 1150,
+    "launch_gib": 9,
+    "live_gib": 7
+  },
+  "decoder": {
+    "method": "protocol.decoder",
+    "backend": "AppleDecoder_MLX_FP16_greedy",
+    "batch": 1,
+    "cache_between_prompts": false,
+    "torch_threads": 1,
+    "thinking": false,
+    "max_prompt_tokens": 8192,
+    "max_new_tokens": 256,
+    "overflow": "empty_failure_retained",
+    "crop": false,
+    "retry": false,
+    "stops": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "offline": true,
+    "store": "local_private_immutable",
+    "on_start": "reserve_each_request_before_decoding",
+    "on_incomplete": "hold_preserve_all_records"
+  },
+  "placement": {
+    "model_parameters_nominal": 800000000,
+    "fp16_weight_gib_nominal": 1.4901161193847656,
+    "hardware": "local_metal",
+    "exclusive_lock": "scripts.local_gpu.acquire_gpu",
+    "cache_mib": 64,
+    "combined_cap_mib": 5120,
+    "minimum_gib": {
+      "launch": 12,
+      "live": 7
+    },
+    "disk_gib": 2,
+    "pressure": 1,
+    "preflight_seconds": 5,
+    "swap_rise_mib": 0,
+    "swap_reference": "running_minimum",
+    "new_swapouts": 0,
+    "controllers": "preapproved_per_group_idle_or_absent",
+    "fresh_colab_status": true,
+    "remote_allocation": false,
+    "worker_cap_s": 300,
+    "planned_slot_s": 360
+  },
+  "estimates": {
+    "status": "scenarios_before_prompt_and_load_overheads",
+    "max_pilot_generated_tokens": 6144,
+    "max_remaining_generated_tokens": 113664,
+    "scenarios": [
+      {
+        "tokens_per_second": 30,
+        "pilot_ceiling_tokens_seconds": 204.8,
+        "remaining_ceiling_tokens_seconds": 3788.8
+      },
+      {
+        "tokens_per_second": 60,
+        "pilot_ceiling_tokens_seconds": 102.4,
+        "remaining_ceiling_tokens_seconds": 1894.4
+      }
+    ],
+    "historical_reference": {
+      "source": "experiments/encoder_v6/apple_dev.json",
+      "rows": 32,
+      "matching_ids": 32,
+      "tokens_per_replay": 162,
+      "median_first_s": {
+        "mlx": 0.017820500012021512,
+        "torch": 0.8503262392769102
+      },
+      "median_whole_s": {
+        "mlx": 0.07350230199517682,
+        "torch": 1.3588122184737585
+      },
+      "implies_long_decode_rate": false
+    }
+  },
+  "timings": {
+    "resource_only": true,
+    "clock": "perf_counter_ns",
+    "pooled": [
+      "prompt_tokens",
+      "generated_tokens_including_stop",
+      "engine_first_ms",
+      "engine_total_ms",
+      "subsequent_tokens_s",
+      "request_ms"
+    ],
+    "first": "AppleDecoder.generate_setup_plus_prefill_plus_first_argmax",
+    "request": "tokenization_engine_and_visible_decode",
+    "model_load_separate": true,
+    "prompt_preflight_separate": true,
+    "stage_includes_cache_seals": true,
+    "process_peak_includes_guard": true,
+    "metal_peak_separate": true,
+    "overflow_excluded_from_timing": true,
+    "quality_results_before_full_response_lock": false
+  },
+  "verification": {
+    "synthetic_only_before_cpu_prompt_gate": true,
+    "material_before_launch": "guard_and_registry_receipts",
+    "crosscheck": "canonical_per_answer_and_manifest_reconstruction",
+    "final_approval": "separate_for_all_remaining_444_generation_and_any_evaluation",
+    "retain_prior_approvals": true
+  },
+  "registered_utc": "2026-12-29T06:29:49Z",
+  "authorized_by_this_file": []
+}
