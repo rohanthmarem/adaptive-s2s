@@ -1,0 +1,182 @@
+import numpy as np
+import pytest
+import torch
+
+from adaptive_s2s import gated_wave as wave
+from scripts import v6_deep_voice_pool as pool
+
+
+@pytest.mark.parametrize("split", ["cremad", "ravdess", "italian", "train", "", "all"])
+def test_lock_before_development(monkeypatch, tmp_path, split):
+    monkeypatch.setattr(pool, "FIT", tmp_path / "missing")
+    with pytest.raises(ValueError):
+        pool.require(split, True)
+
+
+def test_freeze_at_each_boundary(tmp_path, monkeypatch):
+    for name in ["INPUTS", "PRED", "FIT"]:
+        monkeypatch.setattr(pool, name, tmp_path / name)
+    pool.require(pool.DEV, True)
+    pool.INPUTS.touch()
+    pool.require(pool.DEV, False)
+    with pytest.raises(ValueError):
+        pool.require(pool.DEV, True)
+    pool.FIT.touch()
+    monkeypatch.setattr(pool, "committed", lambda _: {"models": pool.PLAN["views"]})
+    pool.require("cremad", True)
+    pool.PRED.touch()
+    pool.require("cremad", False)
+    with pytest.raises(ValueError):
+        pool.require("cremad", True)
+
+
+def network():
+    torch.manual_seed(111)
+    cfg = wave.Geometry(
+        stem=512,
+        width=12,
+        heads=3,
+        groups=3,
+        kernel=8,
+        distance=16,
+        buckets=12,
+        rank=3,
+        taps=(1, 2, 3, 4),
+    )
+    teacher = wave.GatedContext(cfg).eval().requires_grad_(False)
+    models = {}
+    for i, arm in enumerate(pool.ARMS):
+        model = wave.convert(teacher)
+        with torch.no_grad():
+            for block in model.blocks[2:]:
+                for k, p in block.named_parameters():
+                    if k.endswith("up.weight"):
+                        p.fill_(0.001 * (i + 1))
+        models[arm] = wave.merge(model)
+    lo, tails = pool.divide(models, 2)
+    return models, lo, tails
+
+
+def audio():
+    ticks = np.array([4, 1, 2, 7, 6, 1, 3, 2, 1], dtype=np.int64)
+    frames = np.random.default_rng(823).normal(size=(ticks.sum() * 4, 512)).astype(np.float16)
+    return frames, ticks
+
+
+@torch.inference_mode()
+def test_valid_frames_input_order_and_shared_lower_stack():
+    models, low, tails = network()
+    frames, ticks = audio()
+    calls = []
+    low.register_forward_hook(lambda _, x, y: calls.append(len(x[0])))
+    result = pool.encode(low, tails, frames, ticks)
+    assert len(calls) == 2 and sum(calls) == len(ticks)
+    assert set(result) == set(pool.ACOUSTIC)
+    for key, net in models.items():
+        for i, part in enumerate(pool.audio.sequences(frames, ticks)):
+            values = net(torch.from_numpy(part).float()[None])
+            for tap, state in zip(("wf8", "wf16", key + "20", key + "24"), values, strict=True):
+                want = pool.audio.src.features.pool(state[0].numpy(), ticks[i : i + 1] * 4)
+                np.testing.assert_allclose(result[tap][i], want[0], atol=2e-5, rtol=1e-5)
+    assert not np.array_equal(result["pair24"], result["aligned24"])
+
+
+@pytest.mark.parametrize(
+    "issue", ["extra", "missing", "changed", "suffix", "base", "empty", "corrupt", "length"]
+)
+def test_fail_closed(issue):
+    models, low, tails = network()
+    frames, ticks = audio()
+    if issue == "extra":
+        models["pilot"] = models["pair"]
+    if issue == "missing":
+        models.pop("aligned")
+    if issue == "changed":
+        with torch.no_grad():
+            for p in models["acted"].blocks[0].parameters():
+                p.add_(0.002)
+    if issue == "suffix":
+        tails.pop("pair")
+    if issue == "base":
+        low.causal = False
+    if issue == "empty":
+        ticks = ticks[:0]
+        frames = frames[:0]
+    if issue == "corrupt":
+        frames[2, 1] = np.nan
+    if issue == "length":
+        ticks[0] += 1
+    with pytest.raises(ValueError):
+        if issue in ("extra", "missing", "changed"):
+            pool.divide(models, 2)
+        else:
+            pool.encode(low, tails, frames, ticks)
+
+
+@pytest.mark.parametrize("issue", ["width", "rows", "nan", "extra", "missing", "dtype"])
+def test_exact_storage_schema(issue):
+    values = {key: np.zeros((3, 2048), np.float32) for key in pool.ACOUSTIC}
+    pool.validate(values, 3)
+    if issue == "width":
+        values["pair24"] = values["pair24"][:, :1200]
+    if issue == "rows":
+        values["acted20"] = values["acted20"][:-1]
+    if issue == "nan":
+        values["aligned24"][0, 1] = np.nan
+    if issue == "extra":
+        values["junk"] = values["pair24"]
+    if issue == "missing":
+        values.pop("wf16")
+    if issue == "dtype":
+        values["wf8"] = values["wf8"].astype(np.float64)
+    with pytest.raises(ValueError):
+        pool.validate(values, 3)
+
+
+def test_registered_order_and_prior_controls():
+    assert pool.protocol()["views"]["pair"] == ["small", "wide_delta", "wf8", "wf16", "pair24"]
+    assert set(pool.WIDTHS) == set().union(*pool.PLAN["views"].values())
+
+
+def test_irregular_last_block_resume_and_partial_file_rejection(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(pool, "ROOT", tmp_path)
+    for key in ("PRED", "FIT", "INPUTS"):
+        monkeypatch.setattr(pool, key, tmp_path / key)
+    monkeypatch.setattr(pool, "provenance", lambda split: {"split": split})
+    rows = [f"row{i}" for i in range(67)]
+    ticks = np.ones(67, dtype=np.int64)
+    reads = []
+
+    def signals(i, j):
+        reads.append((i, j))
+        return np.arange(i, j, dtype=np.float32)
+
+    monkeypatch.setattr(
+        pool.prior, "recordings", lambda split: nullcontext([(rows, ticks, signals)])
+    )
+    monkeypatch.setattr(pool, "network", lambda: (None, None, None))
+    monkeypatch.setattr(pool.audio, "convolve", lambda x, *_: x)
+    monkeypatch.setattr(
+        pool,
+        "encode",
+        lambda low, tails, x, t: {k: np.tile(x[:, None], (1, 2048)) for k in pool.ACOUSTIC},
+    )
+    before = pool.collect(pool.DEV, True)
+    assert reads == [(0, 64), (64, 67)]
+    assert len(before[1]["parts"]) == 2
+    np.testing.assert_array_equal(before[0]["wf16"][:, 0], np.arange(67))
+    monkeypatch.setattr(pool, "network", lambda: pytest.fail("Unexpected recomputation"))
+    assert pool.collect(pool.DEV, True)[1] == before[1]
+    assert pool.collect(pool.DEV, False)[1] == before[1]
+    assert len(reads) == 2
+    rows.reverse()
+    with pytest.raises(ValueError):
+        pool.collect(pool.DEV, True)
+    rows.reverse()
+    path = tmp_path / pool.DEV / "00064.npz"
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        pool.collect(pool.DEV, True)
+    assert len(reads) == 2
