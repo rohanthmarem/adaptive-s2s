@@ -1,0 +1,218 @@
+{
+  "study": "tone_readout",
+  "job": "50d9d16be9774eb49e1cac81d23a466f",
+  "scope": "synthetic_text_utterance_strategy_metadata_only_internal_dev_not_acoustic_evidence",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "files": {
+    "scripts/v6_tone_report.py": "7941a072f1c6f0eacb435ea5252500cebe9fa89a1ebd3e9a3358b4dd8a974dc0",
+    "scripts/v6_tone_metrics.py": "71217a988fd76e07c6dc9f49d987238e6e9b513c369fc42204eceeaaece10956",
+    "scripts/v6_quartet_contrasts.py": "527977dc5e39c219f4be3f6b846701cbe9eef74b986892fe4c12d0c716ce71b6",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "experiments/encoder_v6/tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8"
+  },
+  "cap": 192,
+  "arms": [
+    "context",
+    "static",
+    "shuffled",
+    "diagonal",
+    "zero"
+  ],
+  "reply_grid": [
+    73,
+    4,
+    4
+  ],
+  "clusters": {
+    "train": 229,
+    "dev": 59,
+    "shared": 0
+  },
+  "training_receipt": {
+    "batches": {
+      "dev": {
+        "cache_bytes": 329917632,
+        "max_error": 1.9073486328125e-06,
+        "queries": 73,
+        "seconds": 12.282164175000048,
+        "tokens": 32112
+      },
+      "train": {
+        "cache_bytes": 1255467804,
+        "max_error": 1.9073486328125e-06,
+        "queries": 271,
+        "seconds": 43.46436634299994,
+        "tokens": 122203
+      }
+    },
+    "device": "Tesla T4",
+    "fidelity": {
+      "first_token_match": true,
+      "incremental": 0.001686861040070653,
+      "suffix": 0.006899174768477678
+    },
+    "generation_seconds": 786.656604956,
+    "greedy_replay": true,
+    "hardware": {
+      "compute": "float16",
+      "requested": "T4"
+    },
+    "inputs": "ac8961971de4f6788c11e3bce6930bff3a597d020b9d15d97d4839dd04f159fb",
+    "job": "50d9d16be9774eb49e1cac81d23a466f",
+    "load_seconds": 28.32917017500006,
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "outputs": {
+      "context.npz": "180df2b5558305fe0fb660b03b495093c0bb1ffaaef753b0c13cc0ca02a33dd7",
+      "context.pt": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+      "diagonal.npz": "e7ddd771db8091435e5a101956b8d0c7e1fe11c9597db82c6c1857373edc7ce0",
+      "diagonal.pt": "06f6af2b5a62adf7cdc92b7de11151a8457a9f2c6886665c9561ca797f5c354d",
+      "shuffled.npz": "b4654ef9d7d92b5b307042ab2110cd3c47fa35439dd2a322abfb022e801e75fa",
+      "shuffled.pt": "4bb9df7cb3c1eaf6d0249203eeea30f6ba3d1b960a3aedfdc0c840683b19a3f1",
+      "static.npz": "c7692c714f044099af1bec23af15ea79fba3e8cae55edd43135f43f99b795f15",
+      "static.pt": "2d9836f0c202a5e22ed9ce8d9741da3947ac85bf4b52cc221646189bd4d19e96",
+      "zero.npz": "bdef60921dd3da777ffef2a96b0bc8144bf8855b2cadd6aa93eabe1952cd6e7b"
+    },
+    "parameters": 752393024,
+    "peak_bytes": 3580089856,
+    "plan": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "reload_seconds": 22.549028647,
+    "seconds": 948.0929624930001,
+    "smoke": {
+      "end": 2.855775833129883,
+      "reset": true,
+      "seconds": 0.30591387899994515,
+      "start": 3.0904431343078613,
+      "steps": 8
+    },
+    "source": "b48831a3a3f81954f75ce64034a0d0e7395b6be20bdeacc7c8e5ef9cd2529e6b",
+    "study": "tone_readout",
+    "teacher_seconds": 0.423774529999946,
+    "tokens": 197877,
+    "tokens_per_second": 251.54177661937743,
+    "training": {
+      "context": {
+        "final": "2dfc4da81e6d2d9fae1a76906deab50aac3fd468aaf256682ccfeb98f5efa777",
+        "initial": "9ef5d2466322e3ea97f7d8017717bac065c6333b618da5c14243c4b5e2efd1a4",
+        "loss": [
+          2.6842603577898876,
+          2.5043737580415506,
+          2.456715944508345,
+          2.429873962683871,
+          2.4113452267382858,
+          2.3962170664234796,
+          2.380530804285704,
+          2.369475340051405,
+          2.360693470578352,
+          2.3516029625361257,
+          2.346687564990617,
+          2.3409559031694136
+        ],
+        "peak_grad": 0.20282082259655,
+        "replay": true,
+        "seconds": 10.798362352000026,
+        "seen": 3252,
+        "steps": 816,
+        "weight": 1.25
+      },
+      "diagonal": {
+        "final": "a4abf685792b9243072a17b6ea98666561e1a1e47947a48a802e1e7ba99473f0",
+        "initial": "9ef5d2466322e3ea97f7d8017717bac065c6333b618da5c14243c4b5e2efd1a4",
+        "loss": [
+          2.59860250606748,
+          2.488207845230384,
+          2.4425138670579973,
+          2.4127127587575314,
+          2.3934784850511166,
+          2.3801604636920772,
+          2.3609299642133537,
+          2.355407999890317,
+          2.3469323091401386,
+          2.3375638050346796,
+          2.3312662905872528,
+          2.3295681362222482
+        ],
+        "peak_grad": 0.21315786242485046,
+        "replay": true,
+        "seconds": 10.715034197000023,
+        "seen": 3252,
+        "steps": 816,
+        "weight": 0
+      },
+      "shuffled": {
+        "final": "609b6400e0a39766ac66e2ce4bde578c4c735fae7b58cc8559115e82e6f2c09b",
+        "initial": "9ef5d2466322e3ea97f7d8017717bac065c6333b618da5c14243c4b5e2efd1a4",
+        "loss": [
+          2.822826462918102,
+          2.7905309226680064,
+          2.738998476429619,
+          2.706499152517847,
+          2.6883345248514434,
+          2.6778084167255245,
+          2.6693826654300477,
+          2.6633059477014296,
+          2.658840580620009,
+          2.6542292415435904,
+          2.6495013712077125,
+          2.6480037699766266
+        ],
+        "peak_grad": 0.09869740903377533,
+        "replay": true,
+        "seconds": 10.767094068000006,
+        "seen": 3252,
+        "steps": 816,
+        "weight": 1.25
+      },
+      "static": {
+        "final": "f1df71f6ab2b687629bdc969d33a14bf6c284c7310f7cc772f4c86432e81b2fa",
+        "initial": "9ef5d2466322e3ea97f7d8017717bac065c6333b618da5c14243c4b5e2efd1a4",
+        "loss": [
+          2.6958523922740754,
+          2.5474916296251586,
+          2.523754162102168,
+          2.513974904134265,
+          2.508444680498975,
+          2.503497667418195,
+          2.500777504980784,
+          2.4985287990077394,
+          2.4972438777064925,
+          2.494940921389309,
+          2.4942423584716344,
+          2.492731333658704
+        ],
+        "peak_grad": 0.07817055284976959,
+        "replay": true,
+        "seconds": 10.724115821000055,
+        "seen": 3252,
+        "steps": 816,
+        "weight": 1.25
+      }
+    },
+    "unchanged": true,
+    "versions": {
+      "torch": "2.14.1+cu130",
+      "transformers": "5.27.1"
+    }
+  }
+}
