@@ -17,17 +17,19 @@ BASE_SHA = "8c4f8d778546330b87d0b0027b1d35f8e314a9118aecd759ec156957b9876166"
 CANDIDATE = Path("scripts/decode_d18_shadow.py")
 TEST = Path("tests/test_decode_d18_shadow.py")
 PREVIOUS = ROOT / "registration.json"
-RED = ROOT / "shadow.red.json"
-GREEN = ROOT / "shadow.green.json"
+RED = ROOT / "shadow.red.r1.json"
+GREEN = ROOT / "shadow.green.r1.json"
+HEADROOM = {"free_inactive_gib": [8.0, 7.0], "file_backed_gib": [4.75, 4]}
 SLOTS = {
-    "red": ["2026-12-29T05:43:00+00:00", "2026-12-29T05:45:00+00:00"],
-    "green": ["2026-12-29T05:55:00+00:00", "2026-12-29T05:57:00+00:00"],
+    "red": ["2026-12-29T05:55:00+00:00", "2026-12-29T05:57:00+00:00"],
+    "green": ["2026-12-29T05:57:06+00:00", "2026-12-29T05:58:42+00:00"],
 }
 MODULES = {
     TEST, Path("scripts/decode_d18_shadow_contract.py"), Path("scripts/decode_d18_guard.py"),
     Path("scripts/decode_live_asr_gamma/efficient/thread_count.py"),
 }
 INPUTS = {
+    ROOT / "shadow.red.json", ROOT / "shadow.red.refusal.json",
     BASE, PREVIOUS, Path("scripts/decode_d18_shadow_checks.py"), Path("tests/test_decode_d18_cases.json"),
     ROOT / "proposal.json", *(ROOT / f"{stage}.{name}.json" for stage in ("synthetic", "metadata")
                               for name in ("attempt", "result")),
@@ -155,12 +157,19 @@ def run(stage, pin, prior):
         sys.meta_path.insert(0, sources)
         from scripts.decode_d18_guard import LIMITS, Guard, Mac
 
-        require(registration["guard"] == LIMITS)
+        require(registration["guard"] == LIMITS | HEADROOM)
+        LIMITS.update(HEADROOM)
         data["step"] = "preflight"
         guard = Guard(Mac(), end, data["guard"])
         guard.start()
         data["step"] = "receipts"
         contents = {p: base.locked(p, pins[str(p)]) for p in INPUTS}
+        original = base.parse(contents[ROOT / "shadow.red.json"])
+        require(all(registration[key] == value for key, value in original.items()
+                    if key not in {"slots", "guard", "files"}))
+        require(all(pins[path] == value for path, value in original["files"].items()
+                    if path != "scripts/decode_d18_shadow_checks.py"))
+        require(original["guard"] | HEADROOM == LIMITS)
         receipt(base, "synthetic", pins, contents)
         metadata = receipt(base, "metadata", pins, contents)
         if stage == "green":
