@@ -511,7 +511,13 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
 
     stage1_pool = [s for s in prepared if s.ticks is not None]
     if use_audio and args.stage1_steps > 0 and stage1_pool:
-        opt1 = torch.optim.AdamW(bridge.parameters(), lr=args.projector_lr, weight_decay=0.01)
+        stage1_groups: list[dict[str, Any]] = [
+            {"params": list(bridge.projector.parameters()), "lr": args.projector_lr}
+        ]
+        chunker_params1 = [p for p in bridge.chunker.parameters() if p.requires_grad]
+        if chunker_params1:
+            stage1_groups.append({"params": chunker_params1, "lr": args.router_lr})
+        opt1 = torch.optim.AdamW(stage1_groups, weight_decay=0.01)
         base_lrs1 = [float(g["lr"]) for g in opt1.param_groups]
         cycle1 = _ShuffledCycle(stage1_pool, rng)
         bridge.train()
