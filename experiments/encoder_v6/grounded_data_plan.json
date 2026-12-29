@@ -1,0 +1,51 @@
+{
+  "study": "grounded_rule_transfer",
+  "version": 1,
+  "scope": "synthetic_text_and_private_delivery_only_no_audio_no_human_preference_claim",
+  "task": {
+    "history": "one_user_saved_action_including_one_3_digit_identifier_then_two_spoken_preferences",
+    "private_cues": ["neutral", "sad"],
+    "actions": ["direct", "permission"],
+    "priority": ["explicit_current_override", "standing_rule_for_actual_private_cue", "standing_neutral_rule_if_cue_absent"],
+    "target": "action_only_or_single_allowed_frame_with_original_contiguous_user_fact",
+    "fact_source": "first_user_sentence_only_no_eval_key_or_copy_offsets",
+    "rubric": "scripts.v6_reversal_metrics.judge",
+    "promotion": false
+  },
+  "primary": {
+    "unit": "one_fact_and_current_request",
+    "factors": ["two_rule_phrasings_with_opposite_clause_order", "two_opposite_rule_mappings", "two_delivery_cues"],
+    "rows_per_unit": 8,
+    "balancing": "same_fact_and_words_for_all_eight_exact_clause_action_exchange_per_reversal",
+    "measure": "all_eight_correct_with_separate_action_and_exact_fact_diagnostics"
+  },
+  "controls_per_12_units": {
+    "override": {"units": 2, "rows_per_unit": 8, "cross": ["both_current_actions", "both_rule_mappings", "both_actual_cues"], "phrasing": "one_each_across_units"},
+    "no_cue": {"units": 4, "rows_per_unit": 4, "cross": ["both_phrasings", "both_rule_mappings"], "current_tag": null}
+  },
+  "train": {"topics": 32, "instances_per_topic": 12, "cross": 3072, "override": 512, "no_cue": 512, "rows": 4096},
+  "dev": {
+    "slices": {
+      "seen": {"topic": "seen", "rules": "seen"},
+      "paraphrase": {"topic": "seen", "rules": "unseen"},
+      "topic": {"topic": "unseen", "rules": "seen"},
+      "both": {"topic": "unseen", "rules": "unseen"}
+    },
+    "matched_blocks": 12,
+    "shared_within_block": ["identifier", "request", "opening", "clause_order", "control_assignment", "number_position"],
+    "contrast": "pair_rule_language_at_fixed_topic_and_topic_at_fixed_rule_language",
+    "identifier": "new_in_every_slice",
+    "cross": 384,
+    "override": 64,
+    "no_cue": 64,
+    "rows": 512,
+    "inference": "shuffled_four_role_messages_only_no_keys_targets_row_ids_or_class_tokens",
+    "uncertainty": "paired_block_as_unit_rows_and_rule_rephrasings_not_independent"
+  },
+  "assignment": {
+    "salt": "grounded-rules-v1",
+    "permutations": "sha256_domain_separated_over_lexical_choices_and_identifier_pool",
+    "row_order": "sha256_of_length_independent_message_content_only",
+    "no_filtering_by_predictions": true
+  }
+}
