@@ -1,0 +1,268 @@
+{
+  "study": "D27",
+  "version": 1,
+  "status": "source_preregistration_no_measurements",
+  "scope": "offline_ami_exposed_validation_development",
+  "attribution": {
+    "title": "AMI Meeting Corpus",
+    "creator": "AMI Consortium",
+    "source": "https://groups.inf.ed.ac.uk/ami/corpus/",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "single_turn_windows",
+      "headset_channel_mean",
+      "selection",
+      "timing_and_integrity_statistics"
+    ],
+    "redistribute_audio": false
+  },
+  "selection": {
+    "manifest": "out/encoder_v6/alignment/clips.json",
+    "manifest_sha256": "3f7f0e88cb32739c71f13e8178b2732c0e12292f4649e54d1a3ce71d9f55107e",
+    "kind": "ami",
+    "split": "validation",
+    "prior_use": "gamma232_alignment_and_other_development",
+    "recordings": "English_design_team_role_play",
+    "turns_per_team_available": 24,
+    "source_turns": 120,
+    "teams": [
+      "team_03",
+      "team_07",
+      "team_09",
+      "team_21",
+      "team_33"
+    ],
+    "rank": "ascending_sha256_utf8_D27.ami.v1:_plus_id",
+    "schedule": "twice_through_teams_in_order_taking_best_remaining_per_team",
+    "reject": [
+      "duplicate_pcm_sha256",
+      "overlap_same_meeting_half_open_samples"
+    ],
+    "turns": 10,
+    "smoke": "first_remaining_eligible_global_rank_after_panel_never_timed",
+    "smoke_helper": "scripts.v6_phrase_timing.write_smoke(path)",
+    "panel_helper": "scripts.v6_phrase_timing.load_panel()",
+    "pcm_helper": "scripts.v6_phrase_timing.load_pcm(clip)",
+    "files": "data/conversation/ami_scenario/audio_samples/{meeting}.Mix-Headset.wav",
+    "input": "mono_mean_16000Hz_float32_verified_sha256",
+    "manual_transcript_to_model": false,
+    "user_recordings": false,
+    "test_audio": false
+  },
+  "design": {
+    "requests": 30,
+    "unit": "recorded_turn",
+    "arms": {
+      "E": "early",
+      "D": "delayed",
+      "C": "complete"
+    },
+    "order": [
+      "EDC",
+      "DCE",
+      "CED",
+      "DEC",
+      "CDE",
+      "CDE",
+      "ECD",
+      "DEC",
+      "CED",
+      "EDC"
+    ],
+    "within_team": "reverse_second_triple",
+    "pair_order": "five_each_way",
+    "sessions": "one_shared_model_sequential_rounds",
+    "loads": "single_gated_listener_model_and_voice_per_session",
+    "voice_warm": "existing_KokoroOnnxVoice.warm_once",
+    "additional_warmups": 0,
+    "asr": "fresh_stream_each_request_offline_80ms_blocks_no_whisper",
+    "encoder": "gated",
+    "control": "audio",
+    "history": [],
+    "backend": "mlx",
+    "voice": "af_heart",
+    "speed": 1,
+    "sample_rate": 24000,
+    "voice_threads": 1,
+    "torch_threads": 1,
+    "decoding": "greedy",
+    "prompt_limit": 224,
+    "cap": 192,
+    "stops": [
+      248046,
+      248044
+    ]
+  },
+  "readout_sha256": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+  "precision": {
+    "entry_revision": "a4ece5e2",
+    "MLX_ENABLE_TF32": "0",
+    "before_import_and_lease": true,
+    "requires_separate_oracle_retest": true
+  },
+  "clock": {
+    "timer": "perf_counter",
+    "raw_units": "s",
+    "summary_latencies": "ms",
+    "session_setup_s": "after_precision_gate_through_preflight_verification_model_voice_warm_and_asr_attach",
+    "recognition": "before_clock_begin_through_recognize_return",
+    "origin": "immediately_before_speak_after_recognition",
+    "primary": "ready",
+    "ready": "first_voice_synthesize_return_with_finite_nonzero_pcm_from_origin",
+    "recording": "speak_return_including_drain_and_assembly_from_origin",
+    "held_after_ready": "recording_minus_ready",
+    "with_recognition": "recognition_plus_ready",
+    "ready_minus_generation": "delivery_first_nonzero_pcm_s_minus_generation_s_same_internal_origin",
+    "overlap": "negative_ready_minus_generation",
+    "offer_submit_synth_generation": "internal_speak_origin",
+    "token_wall_and_active": "generator_stream_setup_through_terminal_event",
+    "first_token": "provider_schedule_through_first_event",
+    "process_cpu": "process_time_from_recognition_start_through_speak_return",
+    "output_duration": "frames_divided_by_24000",
+    "observed_in_timing": [
+      "provider_request_audit",
+      "record_token_events_and_accepted_offers",
+      "voice_entry_exit_and_buffer_references"
+    ],
+    "outside_timing": [
+      "input_load_and_digest",
+      "independent_redecode",
+      "audio_integrity_checks",
+      "receipt_io",
+      "file_playback"
+    ],
+    "device_playback": false,
+    "network": false,
+    "endpoint_detection": false
+  },
+  "qualification": {
+    "denominator": "retain_all_ten_triples_all_thirty_statuses",
+    "matched_only": [
+      "one_session_per_triple",
+      "candidate_natural_stop_no_limit_or_incomplete",
+      "no_cancel_or_backpressure",
+      "same_waveform_asr_digest_stream_tone_logits_digest_and_code",
+      "exact_nonempty_prompt_and_token_vectors_with_independent_digests",
+      "prefix_causal_at_every_offer",
+      "accepted_text_matches_voice_calls_in_order",
+      "full_decode_equals_joined_voice_text_after_whitespace_only_normalization",
+      "every_buffer_finite_nonzero_matching_assembled_slice",
+      "complete_one_voice_call",
+      "delayed_and_complete_submit_after_generation",
+      "early_delayed_same_offer_positions_phrase_bytes_frame_counts_and_exact_pcm"
+    ],
+    "diagnostics": [
+      "missing_tail_whitespace_word_count",
+      "status_limited_incomplete_cancelled_backpressure",
+      "noncandidate_or_cancelled_with_frames",
+      "zero_frames_unusable_pcm",
+      "leading_zero_frames",
+      "complete_exact_pcm",
+      "complete_nonzero_sample_sequence_after_removing_digital_zeros",
+      "matched_before_generation_end"
+    ],
+    "forced_cancellation": "synthetic_only",
+    "acoustic_pronunciation_verified": false,
+    "complete_pcm_identity_required": false
+  },
+  "analysis": {
+    "comparison": "per_turn_early_minus_control",
+    "controls": [
+      "delayed",
+      "complete"
+    ],
+    "primary_control": "delayed",
+    "secondary_control": "complete",
+    "descriptive_only": true,
+    "statistics": [
+      "n",
+      "median",
+      "nearest_rank_p95",
+      "max",
+      "lower",
+      "ties",
+      "higher"
+    ],
+    "tail": "p95_is_max_at_most_ten",
+    "sensitivity": [
+      "exclude_first_triple_of_each_session",
+      "team_specific_ready"
+    ],
+    "zero_matches": "report_coverage_and_empty_paired_metrics",
+    "unseen_claim": false,
+    "playback_claim": false,
+    "promotion": false
+  },
+  "storage": {
+    "local_only": [
+      "prompt_and_generated_ids",
+      "per_clip_provenance",
+      "request_and_audio_digests",
+      "measurements"
+    ],
+    "raw_audio_saved_by_pilot": false,
+    "files": [
+      "schedule.json",
+      "NN.begin.json",
+      "NN.result.json",
+      "summary.json"
+    ],
+    "mode": "exclusive_create_fsync_sha256_chained_requests",
+    "resume": "explicit_only_after_completed_triple_matching_plan_schedule_versions_and_receipt_chain",
+    "stop": [
+      "elevated_pressure",
+      "exception",
+      "incomplete_request",
+      "partial_triple",
+      "identity_or_receipt_chain_changed"
+    ],
+    "reroll": false,
+    "overwrite": false
+  },
+  "authorization": {
+    "synthetic_tests": 23,
+    "synthetic_command": "PYTHONPATH=src:. .venv/bin/python -B -m unittest discover -s tests -p test_v6_phrase_timing.py -v",
+    "pilot_command": "MLX_ENABLE_TF32=0 PYTHONPATH=src:. .venv/bin/python -B -m scripts.v6_phrase_timing --out out/decode/phrase_delivery/d27 --plan-sha256 <registered_sha256>",
+    "requires": [
+      "separate_explicit_go",
+      "fresh_host_preflight_and_external_resource_guard",
+      "colab_pool_status",
+      "pressure_1",
+      "exclusive_local_gpu_lease_via_serving",
+      "frozen_sources",
+      "fresh_precision_oracle_pass"
+    ],
+    "launch_authorized_by_plan": false
+  },
+  "sources": {
+    "scripts/v6_phrase_timing.py": "f5c8d9f6d0fe3b81370ede072e66c5e1e4324f842fe18e4e674dac3f70e1974f",
+    "tests/test_v6_phrase_timing.py": "d72691134e7a108b475b687938ac3e0d91b1732fea78723e17dca8737daba568",
+    "scripts/v6_tone_reply.py": "5ee1fd4784334045977f175c0644ed161561d9a24678c4629cbd8e2283c04eb3",
+    "scripts/v6_tone_generate.py": "bd9fc59ae413ce60d9f1c4003e09b77c76a37dfe373b46fe5360685b9c2e4539",
+    "scripts/v6_tone_listen.py": "dd9d20da6d5c1db3678cb150220ec1633e1f112c1acd45396615f4584318c57e",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_audio_call.py": "90ace5eb907759f9c0d8cc45aece62d16d6f368506fdab61ad719305e4cd119d",
+    "scripts/v6_call.py": "15ebc15e921ebc31764b8d6f753a1d3b79a12376e10b7b14f43facfd4583f3f4",
+    "scripts/v6_alignment_data.py": "0347549e0fcd3de91f4820fc8d1f4bd64640df202c03fc3ca687cda0e11cb204",
+    "scripts/decode_live_asr_gamma/pipeline.py": "2a3994b55f4c29ef4af980b053a39b55803f70c2d40bd0626a4a1fff1f4e4237",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "src/inkling_duplex/tone_reply.py": "7cb4896becfc7be51eccb5baa31fb17d1ecb7267b008dcaad74d2ec4ce399da5",
+    "src/inkling_duplex/phrase_delivery.py": "4c11c766c249e22a233ad9fed4e968c2ef97b3f991fa9b57630ca80050a4799f",
+    "src/inkling_duplex/spoken_reply.py": "72ee5f29edc6afa58031c173abb888daa8d52725ea975831850227feb43bb409",
+    "src/inkling_duplex/phrases.py": "d93c0fd7f7fdf942b3c044643e8253fe669c26804c4eb17d67dbc7ce50b43422",
+    "src/inkling_duplex/tone_router.py": "6fa542090d8e14049f400ac808374305305b53cd47cc47e4f8ad5169c6a51ca4",
+    "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
+    "src/inkling_duplex/tone_mlx.py": "3a6420042364ad46907fe2953575a767b2fc4382b3ba4b93ef5f7bdd6288fb6d",
+    "src/inkling_duplex/endpoint_audio.py": "6234bd799614651d600f478e363e3d42fdc59092a7bd9824309c8a24734da989",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/speech.py": "7697da72bf3ac7f89d26b3f1bcf569216ef308c93b0a50887cfd9b2ed3645a81",
+    "src/adaptive_s2s/tts.py": "ff9e2e68ad2220743669d492783647dfa122fa1eb0436eda4a71ec72f978b7cd",
+    "src/adaptive_s2s/textutil.py": "62b0b7f656bf61dae04dcb89425277ad4e200e8884240134ed2a09cc34ecc8b9",
+    "experiments/encoder_v6/spoken_runtime.json": "3364a3ae45df17538cbf1f2ac1145073832b319abf1da62eb0e9622e6a51c118",
+    "experiments/encoder_v6/tone_rollout_plan.json": "7457aad4f4c04ec3619c1c045cc4bd5962d3573e8ddb4abd1c206a9931975414",
+    "experiments/encoder_v6/alignment_protocol.json": "0d4a8ddea6418e2772e4bcf6d81ca605a17774fc9ac2aa44d09e4bbeb581c5d2"
+  }
+}
