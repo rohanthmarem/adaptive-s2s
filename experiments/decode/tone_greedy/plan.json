@@ -1,0 +1,242 @@
+{
+  "study": "D23",
+  "revision": 1,
+  "stage": "source_only",
+  "scope": "synthetic_prepared_tone_head_selection",
+  "execution_authorized": false,
+  "requested_separate_go": [
+    "cpu",
+    "apple"
+  ],
+  "max_attempts_per_stage": 1,
+  "stop": "retain_first_failure_without_retry",
+  "production_edits": false,
+  "default_change": false,
+  "models": [],
+  "datasets": [],
+  "remote_jobs": [],
+  "downloads": [],
+  "decoder_measured": false,
+  "automatic_promotion": false,
+  "api": {
+    "candidate": "inkling_duplex.tone_greedy.ToneGreedy",
+    "reference": "inkling_duplex.tone_mlx.ToneMLX.argmax",
+    "ordinary": "argmax(hidden[B,1024],base[B,248320],prepare(codes[B]))",
+    "shared": "shared(hidden[1,1024],base[1,248320],prepare(codes[C]))",
+    "hard_codes": "integer[B]",
+    "mixtures": [
+      "float[4]",
+      "float[B,4]"
+    ],
+    "layout": {
+      "width": 1024,
+      "rank": 8,
+      "size": 4096,
+      "vocab": 248320,
+      "reserved_start": 248044
+    },
+    "arithmetic": "original_ToneMLX_over_training_order_subset_with_identity_indices",
+    "shared_reference": "broadcast_dense_context_then_batched_ToneMLX_with_additional_serial_token_control",
+    "scan": "one_per_base_row_all_ids_outside_support_including_reserved_tail",
+    "order": [
+      "nan_first",
+      "descending_fp32_with_equal_signed_zero",
+      "ascending_global_token_id"
+    ],
+    "result": "uint32[rows]",
+    "top_k": null,
+    "metal": {
+      "threadgroup": 256,
+      "simd_width": 32,
+      "tile": 1024,
+      "tiles_per_base": 243,
+      "math_mode": "safe",
+      "row_contiguous": true
+    },
+    "logical_bytes": {
+      "dense_fp32_scores_per_cue": 993280,
+      "compact_fp32_scores_per_cue": 16384,
+      "static_bitset": 31040,
+      "partials_per_base": 1944
+    }
+  },
+  "cpu_tests": 5,
+  "correctness": {
+    "cpu": "numpy_tiled_integer_order_and_mask_against_dense_scatter_argmax",
+    "cpu_seed": 2301,
+    "cpu_metal_execution": false,
+    "apple": [
+      "FP32_support_bits",
+      "uint32_tokens",
+      "shared_vs_repeated_dense_tokens",
+      "every_warmup_and_measured_token"
+    ],
+    "tolerated_mismatches": 0,
+    "edges": [
+      "non_sorted_support",
+      "ties_inside_and_across_sets",
+      "signed_zero",
+      "infinities",
+      "NaN",
+      "FP32_subnormal",
+      "FP32_one_ulp",
+      "all_support",
+      "fully_excluded_tile",
+      "last_partial_tile",
+      "more_than_256_tiles",
+      "promote_and_suppress",
+      "static_and_conditional",
+      "repeated_calls",
+      "snapshot_mutation",
+      "mixed_precision",
+      "strided",
+      "bypass",
+      "invalid_shapes",
+      "foreign_gate",
+      "duplicate_and_reserved_ids"
+    ],
+    "failure_action": "disqualify_all_no_speed_claim"
+  },
+  "stages": {
+    "cpu": {
+      "seconds": 120,
+      "cap_mib": 512,
+      "runtime": {
+        "numpy": "2.5.5"
+      }
+    },
+    "apple": {
+      "seconds": 180,
+      "cap_mib": 1536,
+      "runtime": {
+        "numpy": "2.5.5",
+        "mlx": "0.33.0"
+      },
+      "requires": "cpu_passed_same_plan_sha256_bound_receipt",
+      "gpu_lock": "scripts.local_gpu.acquire_gpu"
+    }
+  },
+  "python_path": [
+    "out/e2v_study/lib",
+    "out/encoder_v6/lib",
+    "out/encoder_v6/apple_inference/lib"
+  ],
+  "guard": {
+    "supervisor": "scripts.synthesis_first_audio_v8.guard.Reservation",
+    "process_check": "scripts.v6_reply_draft_inputs.check_host",
+    "account_status": "colab-pool status",
+    "preflight_seconds": 6,
+    "free_inactive_purgeable_gib": [
+      9,
+      8
+    ],
+    "pressure": 1,
+    "thermal_states": [
+      0,
+      1
+    ],
+    "max_swap_growth_mib": 0,
+    "max_new_swapouts": 0,
+    "thread_limits": 1,
+    "nice": 19,
+    "offline": true,
+    "controllers": "absent",
+    "live_asr_exclusion": true
+  },
+  "benchmark": {
+    "seed": 2302,
+    "contexts": 16,
+    "score_dtypes": [
+      "float16",
+      "float32"
+    ],
+    "separate_conditions": [
+      "hard",
+      "mixture",
+      "shared"
+    ],
+    "hard": "context_index_modulo_four",
+    "mixture": [
+      0.5,
+      0.125,
+      0.25,
+      0.125
+    ],
+    "shared": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "warm_pairs": 2,
+    "repetitions": 16,
+    "paired_calls_per_condition": 256,
+    "benchmark_rows": 192,
+    "edge_rows": 70,
+    "order": "first_arm_is_repetition_plus_context_index_modulo_two_dense_zero",
+    "first_call": "dense_then_compact_per_condition_descriptive_only_compiler_cache_shared",
+    "interval": "prepared_head_argmax_through_synchronous_token_list_materialization",
+    "excluded": [
+      "state_creation",
+      "code_preparation",
+      "dense_reference_broadcast_views",
+      "classifier",
+      "decoder",
+      "audio",
+      "raw_input_io"
+    ],
+    "wall": "perf_counter_ns",
+    "cpu": "process_time_ns",
+    "p50": "median",
+    "p95": "nearest_rank",
+    "memory": "maximum_increment_in_MLX_active_buffer_peak_per_measured_call",
+    "ratio": "compact_over_dense",
+    "p50_ratio": 0.95,
+    "p95_ratio": 1,
+    "order_ratio": 1,
+    "cpu_ratio": 1.05,
+    "eligibility": "all_thresholds_per_condition_both_dtypes_separate_by_mode",
+    "meaning_of_passed": "execution_and_correctness_only"
+  },
+  "cli": {
+    "cpu": "nice -n 19 .venv/bin/python -I -B -S tests/test_tone_greedy.py cpu --start-utc UTC_ISO --plan-sha256 PLAN_SHA",
+    "apple": "nice -n 19 .venv/bin/python -I -B -S tests/test_tone_greedy.py apple --start-utc UTC_ISO --plan-sha256 PLAN_SHA --cpu-sha256 CPU_RESULT_SHA",
+    "output": "out/decode/tone_greedy/{stage}/result.json"
+  },
+  "sources": [
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/mlx/backend/metal/kernels/arg_reduce.metal",
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/mlx/backend/common/custom_kernel.cpp",
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/python/src/fast.cpp",
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/python/src/memory.cpp",
+    "https://ml-explore.github.io/mlx/build/html/dev/custom_metal_kernels.html"
+  ],
+  "pins": {
+    "src/inkling_duplex/tone_mlx.py": "3a6420042364ad46907fe2953575a767b2fc4382b3ba4b93ef5f7bdd6288fb6d",
+    "src/inkling_duplex/tone_greedy.py": "74c2987e5dce570b06953494c08dfa649c34c72578fb654f6eefc61a773355a3",
+    "tests/test_tone_greedy.py": "bd9969adf648599fbf419ce7b42f8be8685b559b1bd624c2117133966ec6592b",
+    "scripts/v6_reply_draft_inputs.py": "308f3273520d510105fc42022292b9c56704c1eaf5d9a7821318fa57057b7fd3",
+    "scripts/v6_reply_projection.py": "b174e62a70d2a8e6372ee1c9110a3ca8881a7ef771fdbfdd8383d87a31e8b616",
+    "src/inkling_duplex/reply_projection.py": "c58d199b462e85857c831769b4e48299c9eda97606db19e8dd0079e852a1efc2",
+    "scripts/decode_d18_shadow_admission.py": "a437163721f267911255fe12a7b28ecc49097486d6aa2990eaaddb9d008f4ee3",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "scripts/synthesis_first_audio_v11/capture_guard.py": "971b070b2ee5f0c6af18cc033efbe93425af3503ea2ac32db6516b06cfee8ecc",
+    "scripts/synthesis_first_audio_v11/capture_io.py": "4e7b93522f4785d2676b9b1f0c004c4276db591b82ed80e34ed802cab31a0e54",
+    "scripts/synthesis_first_audio_v11/guard.py": "1bfd84d27a2d9245c21faab72cbe856c95ea8fd92b31de1b1f9031726b30dc3a",
+    "scripts/synthesis_first_audio_v11/continuation.py": "a5e769b37cf94c5566da13a834095442edb2ef0cf12edab6fa243f8333f9dbb8",
+    "scripts/synthesis_first_audio_v8/guard.py": "bb7c4044d533694d1dd3c9ebaa7e837acda1973a6ae8bde8c34c4be9afdeede9",
+    "scripts/synthesis_first_audio_v6/guard.py": "4d54bf239d46cbba6025f6ed5c6a79caf660f999f610afb60c0ebb888c355609",
+    "scripts/synthesis_fast/guard.py": "2a8ebda1f68629976116f4187b0e0ff2bed7a4f9d075bca9fcdef22e2172c01e",
+    "scripts/build_synthesis_cpu.py": "c5f568a1ee2ce90ad0af3d3598924a4e50f6df15f2c1a9bc5783405d8ad56485",
+    "scripts/decode_live_asr_encoder_cache/guard.py": "7eda7f52ceebf8328eab67e02db2380009e2c181045911bc50a6c95c0d8b6b34",
+    "scripts/decode_live_asr_encoder_cache/continuation.py": "dd6c27700582b67a44965df1e928b2f4cf421a66d2b7a564e5dc8704a2ad3925",
+    "scripts/decode_live_asr_encoder_cache/__main__.py": "d587bf727c0b33afa2b7057bd1ec292ebcb06d27f9c5b971beb0bcfff9c0c26a",
+    "scripts/decode_live_asr_encoder_cache/metadata.py": "2482c06d30e7d844f36ef8860a4398de93899b54d42f6094904616f0c01609de",
+    "scripts/decode_live_asr_encoder_cache/clocks.py": "a31994a91c75ecaa5fbbfbceff0bfab5d86147b7a89b412ea52418200e04dd2b",
+    "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+    "scripts/synthesis_focus_slot.py": "a1b06e17c465a1a7dca9be5bcdd190c82a996bd239cfd44ff3441e0872b5190a",
+    "scripts/synthesis_focus_guard.py": "e04ac0cfd3fe29d40d607362dc241acc5a081149384ec5952e19843596bc3baf",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/spoken_reasoning.py": "15d47d93ed2ebe505aa15372541909c97a54d64c8880b543feccc70c383f7d7a",
+    "scripts/spoken_reasoning_numbers.py": "dc3bdf92aef3f8afe7e243a172508635d717e728fb437d444ea5e73592ae04b0"
+  }
+}
