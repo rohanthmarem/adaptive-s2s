@@ -1,0 +1,117 @@
+{
+  "study": "P30",
+  "status": {
+    "exit_code": 0,
+    "allocation": false,
+    "observed_utc": "2026-12-29T04:39:38Z",
+    "route": "fixed_cpu_offline_asr",
+    "host": {
+      "pressure": 1,
+      "minimum_gib": 12.686553955078125,
+      "swap_used_mib": 9237.3125,
+      "controllers": 0,
+      "new_swapouts": 0,
+      "swap_change_mib": 0
+    },
+    "ready": true,
+    "colab_pool": {
+      "accounts_free": 2,
+      "memory_gb": 12.6,
+      "swap_used_mb": 9237,
+      "swap_total_mb": 10240,
+      "load": [
+        3.06,
+        3.34,
+        3.75
+      ],
+      "guide": "high_swap_offload_heavy_over_4GB"
+    }
+  },
+  "decision": "preserve_stopped_attempt_no_relaunch",
+  "trigger": "swap_changed",
+  "diagnosis": {
+    "inherited_guard": "zero_growth_relative_to_running_low_and_zero_swapouts",
+    "additional_guard": "running_low_must_equal_initial",
+    "inferred_direction": "decrease",
+    "magnitude_mib": null
+  },
+  "verified_after_stop": {
+    "individual_cache": false,
+    "transcript_access": false,
+    "model_restart": false
+  },
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-complete --record complete_check --pin a1715e4e2d088f13a843ce76d9656860fbf50fee",
+      "controller_count": 0,
+      "end_utc": "2026-12-29T04:34:11+00:00",
+      "freeze": "9ed0869fc0f0bbecbaeeea73e0e285c23c7dd33c7975f9cba3d747a2d3d2ae31",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T04:34:00+00:00",
+          "2026-12-29T04:35:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 12.400970458984375,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "28477918e758e0f12a12ba40e7d6cc6ad01af51ff9bd1783888ad19b0a8dfa02",
+      "peak_mib": 62.390625,
+      "pin": "a1715e4e2d088f13a843ce76d9656860fbf50fee",
+      "previous": null,
+      "receipt": "2a2cd0c7c4f3805ef17d1986427d62ddfed0d17b60247242684000c246b333fe",
+      "report": {
+        "tests": 27
+      },
+      "samples": 69,
+      "stage": "check-complete",
+      "start": "2026-12-29T04:34:05.666+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages complete-asr --record complete_asr_slot --pin f4bb92896f2d6b88d0086fe5d1a85eeadf765d7c --prior-receipt 2a2cd0c7c4f3805ef17d1986427d62ddfed0d17b60247242684000c246b333fe",
+      "controller_count": 0,
+      "end_utc": "2026-12-29T04:48:14+00:00",
+      "freeze": "9ed0869fc0f0bbecbaeeea73e0e285c23c7dd33c7975f9cba3d747a2d3d2ae31",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1850,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T04:42:00+00:00",
+          "2026-12-29T05:22:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 11.271469116210938,
+      "minimum_disk_gib": 22.948043823242188,
+      "new_swapouts": 0,
+      "ok": false,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "peak_mib": 662.5625,
+      "pin": "f4bb92896f2d6b88d0086fe5d1a85eeadf765d7c",
+      "previous": "2a2cd0c7c4f3805ef17d1986427d62ddfed0d17b60247242684000c246b333fe",
+      "receipt": "fdd38a559435e760fbbc5a678c1f9a33b858a50c76ccd636f387b98e935bbdd7",
+      "samples": 11128,
+      "stage": "complete-asr",
+      "start": "2026-12-29T04:42:07.253+00:00",
+      "stop": "swap_changed",
+      "worker_seconds": 2385
+    }
+  ]
+}
