@@ -1,0 +1,236 @@
+{
+  "study": "tone_readout",
+  "version": 1,
+  "preregistered": "2026-12-29 16:37:45 UTC",
+  "scope": "synthetic_text_utterance_strategy_metadata_only_internal_dev_not_acoustic_evidence",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry"
+  ],
+  "parts": [
+    "train",
+    "dev"
+  ],
+  "inputs": {
+    "source": "susameddin/Sympatheia-18k",
+    "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+    "partition": "Neutral/metadata/text_pairs_train.jsonl",
+    "prompt": 224,
+    "maximum_reply": "sympatheia_lengths.cap",
+    "grouped": true,
+    "include_stop": true,
+    "ids": "int64",
+    "empty": -1,
+    "order": "normalized_source_index",
+    "shuffle_train": "independent_uniform_code_permutation_by_query_fixed_across_epochs",
+    "hide_dev": "local_order_only_permuted_four_answer_columns_no_code_to_reference_map",
+    "negative_seed": 291921,
+    "hide_seed": 291923
+  },
+  "intervention": {
+    "position": "post_final_norm_pre_output_token_each_step",
+    "rank": 8,
+    "size": 4096,
+    "width": 1024,
+    "classes": 4,
+    "parameters": 41000,
+    "vocab": 248320,
+    "epsilon": 0.000001,
+    "initial_seed": 291929,
+    "head": "tied_fp16_unchanged",
+    "support": "train_replies_without_stop_frequency_descending_then_token_id_ascending_first_4096",
+    "reserved_start": 248044,
+    "cache": "training_and_validation_independently_float16_hidden_and_subset_logits_float32_untouched_complement_log_partition_and_gold",
+    "arms": [
+      "context",
+      "static",
+      "shuffled",
+      "diagonal"
+    ],
+    "bypass": "zero",
+    "static": "hidden_all_ones",
+    "shuffled": "fixed_per_query_train_code_randomization_only",
+    "diagonal": "identity_score_only_weight_zero",
+    "starts": "one_initial_state_identical_all_conditions_persisted_as_float32_npz"
+  },
+  "training": {
+    "seed": 291931,
+    "optimizer": "AdamW",
+    "lr": 0.016,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "epochs": 12,
+    "selection": "last_no_dev_selection",
+    "micro_groups": 4,
+    "targets": "teacher_forced_all_four_conditions_cross_four_targets_equal_group_stop_included_mean_per_answer",
+    "assignment": "mean_over_diagonal_logp_negated_plus_weight_times_temperature_times_logsumexp_of_all_24_mean_assignment_minus_identity_over_temperature",
+    "weight": 1.25,
+    "temperature": 0.04,
+    "smoke": "first_two_training_groups_overfit_check_context_only_then_full_reset",
+    "smoke_steps": 8
+  },
+  "decoding": {
+    "method": "greedy_argmax_full_vocabulary_first_index",
+    "cache": true,
+    "natural_limit": "same_as_selected_complete_training_cap",
+    "batch": "each_query_4_arms_x4_codes_and_single_bypass",
+    "padding": "none_on_prompt",
+    "stops": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "temperature": null,
+    "teacher_pack": 4,
+    "head_chunk": 128,
+    "default_change": false
+  },
+  "evaluation": {
+    "unit": "retained_query",
+    "cluster": "pretoken_connected_components_including_excluded_queries",
+    "bootstrap": "paired_cluster_resampling_percentile_pointwise_by_query",
+    "draws": 10000,
+    "seed": 291780,
+    "margin": 0.000001,
+    "primary": [
+      "likelihood.both",
+      "overlap.both"
+    ],
+    "overlap": "100_times_project_casefold_nonwhitespace_character_F2_no_word_terms",
+    "controls": [
+      "static",
+      "shuffled",
+      "zero",
+      "permuted",
+      "diagonal"
+    ],
+    "direction": "joint_pair_sum",
+    "diagnostics": [
+      "all4",
+      "assignment",
+      "direction",
+      "diagonal",
+      "off_diagonal",
+      "top1",
+      "total_logp",
+      "first_fork_margin",
+      "after_fork_margin",
+      "same_reply_pairs",
+      "stopped",
+      "empty",
+      "capped",
+      "trigram_repetition",
+      "distinct",
+      "median_generated_length",
+      "quality_not_rated"
+    ],
+    "permuted": "mean_over_the_nine_nonfixed_inference_permutations",
+    "gate": {
+      "minimum_gain_over_shuffled": 0.05,
+      "lower_ci_vs": [
+        "shuffled",
+        "zero",
+        "permuted"
+      ],
+      "positive_vs": [
+        "static"
+      ],
+      "report_only": [
+        "diagonal"
+      ],
+      "max_increase_empty_or_capped_vs_zero": 0.05,
+      "maximum_repetition_increase_vs_zero": 0.05,
+      "diagonal_logp_nondecreasing_vs_zero": true,
+      "strict": true
+    },
+    "promote": false
+  },
+  "checks": {
+    "subset_normalization_max_abs": 0.0001,
+    "prefix_hidden_relative_l2": 0.02,
+    "greedy_first_token_match": true,
+    "zero_effect_at_init": true,
+    "checkpoint_replay": true,
+    "no_model_update": true,
+    "fully_finite": true
+  },
+  "execution": {
+    "gpu": "T4",
+    "timeout": 7200,
+    "precision": "float16",
+    "account": "auto",
+    "single_model": true,
+    "record_per_stage_seconds": true,
+    "record_peak_cuda": true,
+    "upload": [
+      "settings.json",
+      "inputs.json",
+      "train_tone.npz",
+      "dev_tone.npz",
+      "initial_tone.npz"
+    ],
+    "excluded": [
+      "text_files",
+      "speaker_metadata",
+      "audio",
+      "user_recordings",
+      "held_mapping",
+      "development_cluster_ids",
+      "evaluation_split",
+      "tones_from_test"
+    ]
+  },
+  "pins": {
+    "experiments/encoder_v6/sympatheia_lengths_plan.json": "0d57c8d06894a0bf70be4b74365b7974892c551d300c80bd913bbb8348a1b657",
+    "scripts/v6_sympatheia_source.py": "29466b68398290e2b89f87acb0078a3cc236df1f4a6fb24c7636a72605442d2c",
+    "experiments/encoder_v6/sympatheia_source.json": "03e78cb84e5be3d3176703d762b77545602913fb14e1f9160b883766042b8ee7",
+    "scripts/v6_sympatheia_lengths.py": "de0064470e2722eba225f356578265df46664d90f12fdf12afade79d991f1366",
+    "scripts/v6_prosem_qwen_gpu.py": "0b91c6503ce755aa1cb30cb793ea199e72b4f5852031a5347a17ff228575e9db",
+    "scripts/v6_decoder_device.py": "eac3fefab55b5e30492931727870932da9a3b7cb4bb8566be2c6066354f0c424",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "src/adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725",
+    "src/inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348"
+  }
+}
