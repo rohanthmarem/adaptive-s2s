@@ -1,0 +1,138 @@
+{
+  "study": "P30",
+  "stage": "paired-prompts",
+  "scope": "conditional_window_registration_before_status",
+  "origin": "b2783556",
+  "archive": "a5ab057b",
+  "earlier_admission": {
+    "registry": "paired_prompts_first_window.json",
+    "blob": "46128d6f7908b234d423da0018fcb3bbe20c7a2f",
+    "receipt": "bcdbad045f3a30293c75bece9cb0b539200347ca7fb5269a9b9a3a5ef44b958e",
+    "stop": "available",
+    "worker_started": false
+  },
+  "fixtures": {
+    "registry": "fcd5bbf4b9e9aa1ef16fdf0e113dcfd80426ce91",
+    "receipt": "5e7f3a2b7e2dd582ef82129eba916292b5e8837339074bae29d857af8eaa95e9",
+    "dispatch": "74ccb090b5d27e378bb2abc29d1b322c14a4697e",
+    "passed": "ec125624b70120cbabe85b8afbd643c5be3c3d77d729cafaf79110fd018d9e9c"
+  },
+  "no_changes": [
+    "study",
+    "stage",
+    "limits",
+    "fixtures",
+    "files",
+    "worker",
+    "permitted",
+    "forbidden",
+    "previous",
+    "tests_receipt",
+    "controller_policy",
+    "controller_accounting"
+  ],
+  "permitted_changes": [
+    "status",
+    "status_window_utc",
+    "controllers",
+    "window",
+    "registered_utc",
+    "earlier_admission"
+  ],
+  "controller_policy": "per_group_absent_or_exact_sleeping_zero_cpu",
+  "controller_accounting": {
+    "scope": "separate_existing_idle_t4_controller_group",
+    "admission": "all_absent_or_matching_every_pid_ppid_pgid_command_length_hash_sleep_and_zero_cpu",
+    "rss": "ps_kib_at_admission_and_darwin_resident_bytes_while_owned_child_active",
+    "include_in_owned_peak": false
+  },
+  "controllers": [
+    {
+      "pid": 12191,
+      "parent": 33802,
+      "group": 12191,
+      "bytes": 341,
+      "sha256": "820c94e802e62a59ba01dc3ce663155f3074ecdc026420d32e3f8181ac041faa",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 12193,
+      "parent": 12191,
+      "group": 12191,
+      "bytes": 59,
+      "sha256": "e3535aad5ed1676bdd71c522fa2c987a3e2ec37caae020b8cbe3fc0cc6113857",
+      "max_rss_kib": 675840
+    },
+    {
+      "pid": 12612,
+      "parent": 12193,
+      "group": 12191,
+      "bytes": 3421,
+      "sha256": "41d918e9a9c6e42389b5e4a87ee4e416c9bce66cd5cbfd6628aa3ca773d02c3b",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 13208,
+      "parent": 12612,
+      "group": 12191,
+      "bytes": 293,
+      "sha256": "88b7ffc12082acd5936dcf1683839c8a8f5371e17e49143215d3f84cc4660719",
+      "max_rss_kib": 102400
+    }
+  ],
+  "limits": {
+    "combined_mib": 1150,
+    "minimum_gib": {
+      "launch": 9,
+      "live": 7
+    },
+    "max_pressure": 1,
+    "new_swapouts": 0,
+    "preflight_seconds": 5,
+    "stop_margin_seconds": 2,
+    "attempts": 1,
+    "cpu_threads": 1,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "swap_growth_mib": 0,
+    "disk_gib": {
+      "launch": 2,
+      "live": 2
+    }
+  },
+  "authorizations": {
+    "source": [
+      "2026-12-29T07:05:00Z",
+      "2026-12-29T07:08:00Z"
+    ],
+    "status": [
+      "2026-12-29T07:10:30Z",
+      "2026-12-29T07:11:30Z"
+    ],
+    "on_pass_registry": [
+      "2026-12-29T07:11:30Z",
+      "2026-12-29T07:13:00Z"
+    ],
+    "on_pass_tokenizer": [
+      "2026-12-29T07:13:10Z",
+      "2026-12-29T07:15:10Z"
+    ],
+    "post_release_receipt_by": "2026-12-29T07:15:45Z"
+  },
+  "status_checks": {
+    "preflight_seconds": 5,
+    "minimum_gib": 9,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "identify_before_and_after": true,
+    "command": [
+      "colab-pool",
+      "status"
+    ],
+    "timeout_s": 15,
+    "allocation": false
+  },
+  "on_failure": "hold_preserve_no_retry",
+  "model_authorized": false,
+  "registered_utc": "2026-12-29T07:05:13Z"
+}
