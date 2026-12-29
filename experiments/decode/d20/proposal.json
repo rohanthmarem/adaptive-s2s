@@ -1,0 +1,344 @@
+{
+  "id": "D20-complete-reply-thread-affinity",
+  "status": "prospective_development_screen",
+  "source_context": "d7caec7d3eaebab5c30176380549dca00f778696",
+  "explicit_go_required": [
+    "synthetic",
+    "paired_pilot",
+    "end_to_end"
+  ],
+  "execution_authorized": false,
+  "promotion": false,
+  "prior_exposure": {
+    "audio_call_dev": {
+      "recordings": 50,
+      "scope": "recording_per_call_with_new_speech_pool",
+      "arm": "stream_int8",
+      "mean_ms": {
+        "kokoro": 523.818,
+        "qwen": 236.94,
+        "endpoint_to_enqueue": 869.12
+      },
+      "transfer_to_native": "unmeasured"
+    },
+    "first_audio_v7": {
+      "scope": "Accelerate_stratum_only",
+      "pairs": 12,
+      "first_nonquiet_ms_mean_delta": -231.846,
+      "pooled_pass": false
+    },
+    "first_audio_v8": {
+      "scope": "attribution_only_with_profiler",
+      "pairs": 8,
+      "identical": 8,
+      "mean_ms_unprimed_primed": {
+        "tokenizer": [
+          223.352,
+          0.338
+        ],
+        "espeak_backend": [
+          222.8,
+          0
+        ],
+        "onnxruntime": [
+          203.171,
+          203.959
+        ],
+        "combined_including_priming": [
+          427.773,
+          427.698
+        ]
+      },
+      "multiphase_pass": false
+    },
+    "first_audio_v9_continuation": {
+      "registered_pass": false
+    },
+    "scope_exclusions": [
+      "multi_phrase_streams",
+      "preview",
+      "alternate_numerics",
+      "native_encoder_timing_inference_from_archived_data",
+      "live_or_device_latency_claim"
+    ]
+  },
+  "sources": {
+    "phonemizer_backend_cache": "https://github.com/bootphon/phonemizer/blob/v3.6.0/phonemizer/phonemize.py#L39-L72",
+    "espeak_library_copy": "https://github.com/bootphon/phonemizer/blob/v3.6.0/phonemizer/backend/espeak/api.py#L51-L76",
+    "tokenizer_reference_only": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/tokenizer.py#L80-L93",
+    "termination": "https://onnxruntime.ai/docs/api/python/api_summary.html#onnxruntime.RunOptions.terminate",
+    "executor": "https://docs.python.org/3.12/library/concurrent.futures.html#concurrent.futures.ThreadPoolExecutor"
+  },
+  "opt_in": {
+    "callable": "scripts.decode_d20.run_native",
+    "call_site": "scripts.v6_reply_stream_call.converse",
+    "substitution": "run_dialogue",
+    "required_context": [
+      "serving(args)",
+      "voice.calls.speech_environment()",
+      "existing_verified_runtime",
+      "existing_audio_alignment",
+      "non_speculative",
+      "session_invalidation_before_cancel"
+    ],
+    "encoder": [
+      "native-wide",
+      "native-gated"
+    ],
+    "control": "audio",
+    "backend": "mlx",
+    "asr": "stream",
+    "mic_recording": false,
+    "defaults_changed": false
+  },
+  "synthetic": {
+    "suite": "tests.test_decode_d20",
+    "required_tests": 24,
+    "renderer": "FakeVoice",
+    "external_modules": [
+      "numpy",
+      "soxr"
+    ],
+    "network": false,
+    "models": false,
+    "real_inputs": false,
+    "test_attempts": 1,
+    "retries": 0,
+    "wall_seconds": 120,
+    "worker_count": 1,
+    "cap_combined_mib": 512,
+    "free_inactive_gib": [
+      7.45,
+      6.5
+    ],
+    "file_backed_gib": [
+      4,
+      3.5
+    ],
+    "pressure": 1,
+    "free_swap_mib": 800,
+    "max_swap_growth_mib": 0,
+    "max_new_swapouts": 0,
+    "stable_s": 10,
+    "controllers_absent": true,
+    "descendant_empty_checks": 2,
+    "stop_on_first_failure": true,
+    "requires_separate_pinned_slot": true
+  },
+  "pilot": {
+    "entry": "scripts.decode_d20_benchmark.worker",
+    "scorer": "scripts.decode_d20_benchmark.score",
+    "requires": [
+      "synthetic_pass",
+      "dedicated_exclusive_slot",
+      "separate_frozen_supervisor",
+      "fresh_colab_pool_status",
+      "macOS_Apple_Silicon",
+      "frozen_assets_and_library_versions",
+      "pinned_cpu_bundle_and_isolated_speech_home",
+      "hash_and_guard_verification_before_payload"
+    ],
+    "models": [
+      "Kokoro-82M"
+    ],
+    "provider": "CPUExecutionProvider",
+    "bundle": "out/synthesis/accelerate",
+    "intra": 4,
+    "voice": "af_heart",
+    "speed": 1,
+    "style": null,
+    "rate_hz": 24000,
+    "backend_changes": false,
+    "language_or_encoder_inference": false,
+    "all_inputs": "scripts.decode_d20_benchmark.TEXTS",
+    "real_recordings": false,
+    "arms": {
+      "A": "main_thread_warm_then_one_scheduler_thread",
+      "B": "prepared_voice_warm_and_render_on_one_owner_behind_same_scheduler"
+    },
+    "common": [
+      "Ready._warm_once_per_session",
+      "EndpointAudio.deliver",
+      "PhraseSynthesis",
+      "whole_validated_reply",
+      "one_publication",
+      "unchanged_silences",
+      "fresh_voice_per_session",
+      "retire_engine_before_reopen",
+      "one_active_session"
+    ],
+    "pairs": 12,
+    "order": [
+      "AB",
+      "BA",
+      "BA",
+      "AB",
+      "BA",
+      "AB",
+      "AB",
+      "BA",
+      "AB",
+      "BA",
+      "BA",
+      "AB"
+    ],
+    "serial_fresh_processes": 24,
+    "sessions_per_process": [
+      "fresh",
+      "reopened"
+    ],
+    "turns_per_session": 3,
+    "reply_index": "(pair_zero_based + session_zero_based + 4 * turn_zero_based) % 12",
+    "measured_renders": 144,
+    "additional_warmups": 48,
+    "paired_turns": {
+      "fresh_first": 12,
+      "fresh_steady": 24,
+      "reopened_first": 12,
+      "reopened_steady": 24
+    },
+    "clock": {
+      "wall": "perf_counter_ns",
+      "cpu": "process_time_ns",
+      "ready_ms": [
+        "post_validation_submit",
+        "publish_entry_before_fingerprint"
+      ],
+      "nonquiet_ms": "ready_ms + 1000 * first_abs_sample_above_1e-4 / 24000",
+      "open_to_nonquiet_origin": "before_voice_construction",
+      "launch_to_nonquiet_origin": "immediately_before_parent_spawns_process",
+      "worker_end": "after_final_session_release_and_gc_before_serialization",
+      "rss": "darwin_ru_maxrss_bytes",
+      "threads": "process_thread_count_after_last_render_before_cancel",
+      "physical_playout": false,
+      "physical_onset": false
+    },
+    "parity": {
+      "all_72_required": true,
+      "sample_format": "finite_mono_float32",
+      "nonquiet_threshold_strict": 0.0001,
+      "exact": [
+        "reply_text",
+        "frames",
+        "onset",
+        "last",
+        "sha256_raw_pcm_bytes"
+      ],
+      "on_any_difference": "veto",
+      "dropouts_allowed": 0,
+      "stale_publications_allowed": 0,
+      "selective_removal": false
+    },
+    "summaries": [
+      "mean",
+      "p50",
+      "p95_nearest_rank",
+      "max",
+      "sum",
+      "paired_owner_minus_control",
+      "faster_count"
+    ],
+    "primary": "fresh_first_nonquiet_ms",
+    "bootstrap": {
+      "unit": "fresh_process_pair",
+      "sample_size": 12,
+      "replicates": 5000,
+      "seed": 201926,
+      "indices_zero_based": [
+        124,
+        4874
+      ],
+      "statistic": "paired_mean_delta_ms"
+    },
+    "requirements": {
+      "fresh_first_delta_mean_ms_max": -100,
+      "fresh_first_delta_bootstrap_upper_ms_max": -50,
+      "launch_to_nonquiet_mean_ratio_max": 1,
+      "worker_mean_cpu_and_wall_ratio_max": 1.05,
+      "max_peak_ratio_max": 1.05,
+      "both_session_types": {
+        "first_nonquiet_delta_mean_ms_max": -100,
+        "first_nonquiet_p95_ratio_max": 1,
+        "open_to_nonquiet_mean_ratio_max": 1.05,
+        "steady_ready_nonquiet_cpu_mean_and_p95_ratio_max": 1.05
+      }
+    },
+    "proposed_supervision": {
+      "wall_seconds": 300,
+      "cap_combined_mib": 1024,
+      "free_inactive_gib": [
+        9,
+        8
+      ],
+      "file_backed_gib": [
+        5,
+        4
+      ],
+      "pressure": 1,
+      "free_swap_mib": 832,
+      "stable_s": 10,
+      "max_swap_growth_mib": 0,
+      "max_new_swapouts": 0,
+      "controllers_absent": true,
+      "descendant_empty_checks": 2,
+      "retries": 0,
+      "attempts": 1,
+      "stop_and_retain_first_failure": true
+    }
+  },
+  "further_gates": {
+    "screen_pass_allows": "request_independent_integrated_replication_only",
+    "required_before_promotion": [
+      "unchanged_decoder_outputs",
+      "paced_complete_native_replies",
+      "startup_and_tail_cost",
+      "no_post_barge_in_publication_or_audio",
+      "no_stale_or_deleted_history",
+      "no_new_gaps_or_truncation",
+      "exact_onset_and_sample_bytes"
+    ],
+    "nonidentical_paths": "excluded_from_D20",
+    "before_any_new_nonidentical_candidate": [
+      "separate_prospective_protocol",
+      "blinded_paired_human_naturalness_and_preference",
+      "independent_content_and_pronunciation_checks",
+      "word_omission_addition_and_truncation_counts",
+      "onset_and_endpoint_verification"
+    ]
+  },
+  "git_blobs": {
+    "experiments/encoder_v6/audio_call_dev.json": "da4a2cc1cdab6c08116c304e3e900df5e4c54d75",
+    "experiments/encoder_v6/audio_call_plan.json": "111b59a76770160b6a2fe2e161a586bed47f357a",
+    "experiments/synthesis/fast/audit.json": "52dd42af23e13cf960a05070e78a75a2025eda9c",
+    "experiments/synthesis/first_audio_v7/result.json": "658c81e90f169265f245b142e96d57f73d2e98c4",
+    "experiments/synthesis/first_audio_v8/result.json": "09c761beff07c85846419e31ead50238f9a4ef0b",
+    "experiments/synthesis/first_audio_v9_continuation/result.json": "246822f6087450be9b73bf50f1b865e11024597c",
+    "experiments/synthesis/fourier_groups/pilot.json": "61b7517f91484b07d89c031371c9d4dbf07af91f",
+    "scripts/build_synthesis_cpu.py": "9bf7e3807f7d39fbe85a82346d489be36f0f29b6",
+    "scripts/decode_d20.py": "e00ab642b2be7d1f7d7689a108db52e1db5ebb1d",
+    "scripts/decode_d20_benchmark.py": "705c3a599284588f48b7300cbdb55fc2cad74e33",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "1126df346b2a585e2ef96a028aa9496290cd77d9",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/synthesis_cpu.cpp": "e7a5993727c7acd343c2ca77122d6297ecc008d2",
+    "scripts/v6_audio_call.py": "e36dd5711918159620cbacc4c8129204ae901e74",
+    "scripts/v6_audio_playback.py": "c9a91c2c6db3765e0ab3e9b91ca86e3a88c98fbd",
+    "scripts/v6_call.py": "8d9b05dfc2a5cb025ecc742836a876c6c1d75682",
+    "scripts/v6_dialogue_asr.py": "ab2b206a2fb177bfef413b3e8ef28c37b28c5dac",
+    "scripts/v6_dialogue_call.py": "e3a0cf0611f326901957272f261fca8117ce2ec5",
+    "scripts/v6_live.py": "0f935643dee82c2f7c52bbc64e64ad688cf5d164",
+    "scripts/v6_native_code_live.py": "320d34a964da32f43f0680f248b9e4fd08a97185",
+    "scripts/v6_reply_stream_call.py": "d1ed55f07691aa79f0220c93e1d861e828508a39",
+    "src/adaptive_s2s/config.py": "31c88e0fec089ee2e563bba7ac4381e72c4791c8",
+    "src/adaptive_s2s/textutil.py": "4bb838613c11f8a6dae6fae68f1cd183e50f13a2",
+    "src/adaptive_s2s/tts.py": "5d4d6cb7ace7d110eb6ece7e15fe05387eeb98b9",
+    "src/adaptive_s2s/types.py": "1afcdfd19fca093c45391c5c1312d02760c34383",
+    "src/inkling_duplex/apple_generation.py": "5c62565ba3b026c489b6c05072b8f85666eeeb60",
+    "src/inkling_duplex/endpoint_audio.py": "7886ee0f284af051d56795f30928ce70db37c554",
+    "src/inkling_duplex/engine.py": "0727f2f07a78f2b5c1c46424a8c62f04d2b371c9",
+    "src/inkling_duplex/live.py": "4c48347abad6c294cf926f2db003eeec9db6ac71",
+    "src/inkling_duplex/speech.py": "3dc7ce3d067e7fb29bc5bcdad84e350f223dcba2",
+    "src/inkling_duplex/synthesis_prepared.py": "3f4160ae783a3d1c6a821bd06b15a18f448c92d7",
+    "src/inkling_duplex/synthesis_worker.py": "c61590d0b8c68274b25ed49fa18623b17e4b87ee",
+    "tests/test_decode_d20.py": "94ecab8596b30a4c672efcf3c988044efeafc581"
+  }
+}
