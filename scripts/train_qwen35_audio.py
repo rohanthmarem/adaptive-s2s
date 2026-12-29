@@ -282,9 +282,13 @@ def _evaluate_split_3arm(
     tick_cache: dict[str, EncodedTickCacheItem],
     runtime: Any | None,
     seed: int,
+    gen_pairs: int = 0,
+    gen_out: Path | None = None,
 ) -> dict[str, Any]:
     from eval_qwen35_audio import (
         evaluate_pairwise_contrast_nll,
+        generate_contrast_samples,
+        make_timing_only_ticks,
         speaker_bootstrap_delta,
     )
 
@@ -293,6 +297,19 @@ def _evaluate_split_3arm(
         prefix_ids, user_ids, suffix_ids, reply_ids, stop_id = render_qwen35_turn_parts(tokenizer, row)
         ticks = _resolve_ticks_for_row(row, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime)
         prepared.append(PreparedSample(row, prefix_ids, user_ids, suffix_ids, reply_ids, stop_id, ticks))
+
+    timing_prepared = [
+        PreparedSample(
+            p.example,
+            p.prefix_ids,
+            p.user_text_ids,
+            p.suffix_ids,
+            p.reply_ids,
+            p.stop_id,
+            make_timing_only_ticks(p.ticks),
+        )
+        for p in prepared
+    ]
 
     shuffled_rows = make_random_shuffled_control(rows, seed=seed)
     shuffled_prepared = [
@@ -310,21 +327,62 @@ def _evaluate_split_3arm(
 
     res_text = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=False)
     res_paired = evaluate_pairwise_contrast_nll(lm_model, bridge, prepared, use_audio=use_audio)
+    res_timing = evaluate_pairwise_contrast_nll(lm_model, bridge, timing_prepared, use_audio=use_audio)
     res_shuf = evaluate_pairwise_contrast_nll(lm_model, bridge, shuffled_prepared, use_audio=use_audio)
+
+    gen_summary: dict[str, Any] | None = None
+    if gen_pairs > 0:
+        generations = generate_contrast_samples(
+            lm_model,
+            bridge,
+            prepared,
+            timing_prepared,
+            tokenizer,
+            max_pairs=gen_pairs,
+        )
+        if gen_out is not None:
+            gen_out.parent.mkdir(parents=True, exist_ok=True)
+            gen_out.write_text(json.dumps(generations, indent=2))
+        gen_summary = {
+            "count": len(generations),
+            "paired_patronizing_leaks": sum(1 for g in generations if g["paired_patronizing_leak"]),
+            "text_patronizing_leaks": sum(1 for g in generations if g["text_patronizing_leak"]),
+            "paired_differs_from_text": sum(
+                1 for g in generations if g["paired_reply"] != g["text_only_reply"]
+            ),
+            "paired_differs_from_timing": sum(
+                1 for g in generations if g["paired_reply"] != g["timing_only_reply"]
+            ),
+        }
+
     return {
         "n": res_paired["n"],
+        "pairs": res_paired["pairs"],
         "speakers": res_paired["speakers"],
         "text_only_acc": res_text["accuracy"],
         "paired_acc": res_paired["accuracy"],
+        "timing_only_acc": res_timing["accuracy"],
         "random_shuffled_acc": res_shuf["accuracy"],
+        "text_only_pair_both_correct": res_text["pair_both_correct"],
+        "paired_pair_both_correct": res_paired["pair_both_correct"],
+        "timing_only_pair_both_correct": res_timing["pair_both_correct"],
+        "random_shuffled_pair_both_correct": res_shuf["pair_both_correct"],
         "paired_mean_margin": res_paired["mean_margin"],
+        "timing_only_mean_margin": res_timing["mean_margin"],
         "mean_chunks_per_sec": res_paired["mean_chunks_per_sec"],
         "paired_minus_text": speaker_bootstrap_delta(
             res_paired["speaker_list"], res_paired["hits"], res_text["hits"]
         ),
+        "paired_minus_timing": speaker_bootstrap_delta(
+            res_paired["speaker_list"], res_paired["hits"], res_timing["hits"]
+        ),
         "paired_minus_shuffled": speaker_bootstrap_delta(
             res_paired["speaker_list"], res_paired["hits"], res_shuf["hits"]
         ),
+        "paired_minus_timing_pair_both": speaker_bootstrap_delta(
+            res_paired["pair_speaker_list"], res_paired["pair_hits"], res_timing["pair_hits"]
+        ),
+        "generation_summary": gen_summary,
     }
 
 
@@ -491,6 +549,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             tick_cache=tick_cache,
             runtime=runtime,
             seed=args.seed + 1,
+            gen_pairs=args.gen_pairs,
+            gen_out=args.out / "test_generations.json",
         )
         inline_eval["split"] = eval_split
         print(json.dumps({"inline_eval": inline_eval}, indent=2), flush=True)
@@ -505,6 +565,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 tick_cache=tick_cache,
                 runtime=runtime,
                 seed=args.seed + 2,
+                gen_pairs=args.gen_pairs,
+                gen_out=args.out / "extra_generations.json",
             )
             extra_eval["manifest"] = str(args.extra_eval_manifest)
             print(json.dumps({"extra_eval": extra_eval}, indent=2), flush=True)
@@ -556,6 +618,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-check-files", action="store_true")
     p.add_argument("--allow-single-split", action="store_true")
     p.add_argument("--eval-after", action="store_true")
+    p.add_argument("--gen-pairs", type=int, default=0)
     return p
 
 

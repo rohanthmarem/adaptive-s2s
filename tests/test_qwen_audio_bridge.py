@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from eval_qwen35_audio import (
     evaluate_pairwise_contrast_nll,
+    generate_contrast_samples,
+    make_timing_only_ticks,
     score_missing_fact_reply,
     score_patronizing_leak,
     speaker_bootstrap_delta,
@@ -71,17 +73,24 @@ class MockHybridQwen35(nn.Module):
     def get_input_embeddings(self) -> nn.Embedding:
         return self.embed
 
-    def forward(self, inputs_embeds: torch.Tensor, attention_mask: torch.Tensor, labels: torch.Tensor):
+    def forward(
+        self,
+        inputs_embeds: torch.Tensor,
+        attention_mask: torch.Tensor,
+        labels: torch.Tensor | None = None,
+    ):
         t = inputs_embeds.size(1)
         causal = torch.triu(torch.ones((t, t), device=inputs_embeds.device, dtype=torch.bool), diagonal=1)
         h = self.block(inputs_embeds, src_mask=causal)
         h = h + 0.1 * torch.tanh(self.out_proj(self.in_proj_qkv(h)))
         logits = self.head(h)
-        loss = nn.functional.cross_entropy(
-            logits[:, :-1].reshape(-1, logits.size(-1)),
-            labels[:, 1:].reshape(-1),
-            ignore_index=-100,
-        )
+        loss = None
+        if labels is not None:
+            loss = nn.functional.cross_entropy(
+                logits[:, :-1].reshape(-1, logits.size(-1)),
+                labels[:, 1:].reshape(-1),
+                ignore_index=-100,
+            )
         return types.SimpleNamespace(loss=loss, logits=logits)
 
 
@@ -201,10 +210,31 @@ def test_manifest_validation_random_shuffle_and_overfit_pilot(tmp_path: Path) ->
 
     eval_paired = evaluate_pairwise_contrast_nll(lm, bridge, samples, use_audio=True)
     eval_text = evaluate_pairwise_contrast_nll(lm, bridge, samples, use_audio=False)
+    timing_samples = [
+        PreparedSample(
+            s.example,
+            s.prefix_ids,
+            s.user_text_ids,
+            s.suffix_ids,
+            s.reply_ids,
+            s.stop_id,
+            make_timing_only_ticks(s.ticks),
+        )
+        for s in samples
+    ]
+    eval_timing = evaluate_pairwise_contrast_nll(lm, bridge, timing_samples, use_audio=True)
     assert eval_paired["accuracy"] == 1.0
+    assert eval_paired["pair_both_correct"] == 1.0
     assert eval_text["accuracy"] <= 0.5
+    assert eval_timing["accuracy"] <= 0.5
     delta = speaker_bootstrap_delta(eval_paired["speaker_list"], eval_paired["hits"], eval_text["hits"])
     assert delta["delta"] >= 0.5
+
+    gens = generate_contrast_samples(
+        lm, bridge, samples, timing_samples, tokenizer=object(), max_pairs=1, max_new_tokens=4
+    )
+    assert len(gens) == 2
+    assert gens[0]["paired_reply"] != gens[1]["paired_reply"]
 
 
 def test_eval_reply_scorers() -> None:
