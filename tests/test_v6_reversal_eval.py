@@ -28,13 +28,13 @@ class Counter(nn.Module):
             raise AssertionError("Stale cache or wrong next input")
         return SimpleNamespace(
             last_hidden_state=inputs_embeds.roll(1, -1),
-            cache=None if self.missing_cache else (ids[-1] + 1) % 16,
+            cache=None if self.missing_cache else (ids[-1] + 1) % inputs_embeds.shape[-1],
         )
 
 
-def counter():
-    embed = nn.Embedding.from_pretrained(torch.eye(16))
-    head = nn.Linear(16, 16, bias=False)
+def counter(vocab=16):
+    embed = nn.Embedding.from_pretrained(torch.eye(vocab))
+    head = nn.Linear(vocab, vocab, bias=False)
     head.weight = embed.weight
     return SimpleNamespace(
         model=Counter(),
@@ -167,6 +167,21 @@ class ReversalEvalTests(unittest.TestCase):
         self.assertIsNone(one["later_token_s"])
         self.assertEqual(one["capped"], 0)
 
+    def test_terminal_at_position_192_and_identical_unstopped_trajectory(self):
+        model = counter(196)
+        prefix = np.array([[0]], dtype=np.int64)
+        for stops, capped in (((192, 193), 0), ((193, 194), 1)):
+            out, stats = ev._decode(model, prefix, stops=stops, cap=192)
+            np.testing.assert_array_equal(out, np.arange(1, 193)[None])
+            self.assertEqual(stats["tokens"], 192)
+            self.assertEqual(stats["capped"], capped)
+            self.assertEqual(sum(stats["stops"].values()), 1 - capped)
+
+    def test_reject_output_holes_early_cuts_and_post_stop_tokens(self):
+        for row in ([-1, -1], [3, -1], [8, 5], [8, 8], [3, -1, 8], [16], [-2]):
+            with self.assertRaises(ValueError):
+                ev._counts(np.array([row], dtype=np.int64), 16, (8, 9))
+
     def test_no_suppression_or_extra_tokens_on_ties_and_fail_closed_on_invalid_steps(self):
         ids = np.array([[9, 10]], np.int64)
         model = counter()
@@ -184,7 +199,11 @@ class ReversalEvalTests(unittest.TestCase):
                 ev._decode(model, ids, stops=(8, 9), cap=3)
 
     def test_tiny_qwen_cached_and_reloaded_branches_match_each_independent_prefix(self):
-        lm, dev = tiny(), small()
+        lm = tiny()
+        dev = {
+            k: np.vstack((rows, np.where(rows < 0, -1, rows + 23)))
+            for k, rows in small().items()
+        }
         states, report = snapshots(lm, dev["prompts"][0].tolist())
         original = [(id(p), p._version) for p in lm.parameters()]
         with patch.object(fit, "reload", wraps=fit.reload) as loads:
@@ -202,8 +221,9 @@ class ReversalEvalTests(unittest.TestCase):
             model = lm if name == "base" else layers[branch].bind(lm)
             expected = np.stack([uncached(model, row, 3) for row in rows])
             np.testing.assert_array_equal(output, expected)
-            self.assertEqual(stats[name]["replay_rows"], len(rows))
-            self.assertEqual(stats[name]["replay_tokens"], int((expected >= 0).sum()))
+            replay = 2 if name.startswith("no_") else 4
+            self.assertEqual(stats[name]["replay_rows"], replay)
+            self.assertEqual(stats[name]["replay_tokens"], int((expected[:replay] >= 0).sum()))
         self.assertEqual(original, [(id(p), p._version) for p in lm.parameters()])
 
     def test_wrong_reload_or_divergent_ablation_replay_fails(self):
