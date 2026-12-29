@@ -140,3 +140,116 @@ def test_bound_selection_replays_exact_frozen_failure_and_stages_held_only(tmp_p
         with pytest.raises(ValueError):
             gpu.configuration(stage, record, gpu.STUDY)
         path.write_bytes(saved)
+
+
+def inference(tmp_path):
+    root = tmp_path / "outputs"
+    root.mkdir()
+    (root / "source.json").write_text("{}")
+    job_id = "b" * 32
+    files = {}
+    for k in gpu.names():
+        path = root / k
+        path.write_bytes(k.encode())
+        files[k] = job.ps.digest(path)
+    data = {"job": job_id, "outputs": files}
+    (root / "complete.json").write_text(json.dumps(data))
+    return root, job_id, data
+
+
+def test_archive_only_does_not_require_training_checkpoint(tmp_path):
+    root, uid, data = inference(tmp_path)
+    with pytest.raises(RuntimeError):
+        job.prior.parent.verify_download(root, uid)
+    assert job.inference_receipt(root, uid) == data
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "missing",
+        "digest",
+        "unlisted",
+        "unexpected",
+        "extra",
+        "trained",
+        "job",
+        "malformed",
+        "link",
+        "link_marker",
+        "link_root",
+        "traversal",
+    ],
+)
+def test_frozen_only_artifacts_are_mandatory(tmp_path, bad):
+    root, uid, data = inference(tmp_path)
+    name = next(iter(data["outputs"]))
+    path = root / name
+    marker = root / "complete.json"
+    if bad == "missing":
+        path.unlink()
+    if bad == "digest":
+        path.write_bytes(b"different")
+    if bad == "unlisted":
+        del data["outputs"][name]
+    if bad == "unexpected":
+        (root / "unexpected.npz").touch()
+    if bad == "extra":
+        data["outputs"]["train.npz"] = "x"
+    if bad == "trained":
+        data["outputs"]["training.pt"] = "x"
+    if bad == "job":
+        data["job"] = "0" * 32
+    if bad == "malformed":
+        data["outputs"] = sorted(data["outputs"])
+    if bad == "traversal":
+        data["outputs"]["../prefix.npy"] = data["outputs"].pop(name)
+    marker.write_text(json.dumps(data))
+    if bad.startswith("link"):
+        target = {"link": path, "link_marker": marker, "link_root": root}[bad]
+        backup = tmp_path / "archive"
+        target.rename(backup)
+        target.symlink_to(backup)
+    with pytest.raises(ValueError):
+        job.inference_receipt(root, uid)
+
+
+def test_strict_current_materials(tmp_path):
+    expected = {"checks": {job.RUNNER.name: "a", "another": "b"}, "files": {"x": "1"}}
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps(expected))
+    job.check_source(tmp_path, "a" * 32, expected)
+    for key in (job.RUNNER.name, "another"):
+        modified = copy.deepcopy(expected)
+        modified["checks"][key] = "z"
+        source.write_text(json.dumps(modified))
+        with pytest.raises(ValueError):
+            job.check_source(tmp_path, "a" * 32, expected)
+
+
+@pytest.mark.skipif(
+    not (job.folder("eed7f7247d6c4accbdf1f0d907cb1ade") / "complete.json").is_file(),
+    reason="Frozen predictions not installed",
+)
+def test_archive_only_first_download_is_recovered_exactly(tmp_path):
+    uid = "eed7f7247d6c4accbdf1f0d907cb1ade"
+    record = job.outputs(uid)
+    assert set(record["outputs"]) == gpu.names() and len(record["outputs"]) == 25
+    root = job.folder(uid)
+    observed = json.loads((root / "source.json").read_bytes())
+    expected = copy.deepcopy(observed)
+    expected["checks"][job.RUNNER.name] = job.ps.digest(job.RUNNER)
+    job.check_source(root, uid, expected)
+    for key in ("files", "checks"):
+        altered = copy.deepcopy(expected)
+        name = next(k for k in altered[key] if k != job.RUNNER.name)
+        altered[key][name] = "0" * 64
+        with pytest.raises(ValueError):
+            job.check_source(root, uid, altered)
+        assert altered[key][name] == "0" * 64
+    with pytest.raises(ValueError):
+        job.check_source(root, "a" * 32, expected)
+    for name in ("source.json", "complete.json"):
+        (tmp_path / name).write_bytes((root / name).read_bytes() + b" ")
+    with pytest.raises(ValueError):
+        job.check_source(tmp_path, uid, expected)

@@ -199,15 +199,59 @@ def launch(dry):
     print("returned", job, round(outputs(job)["seconds"]), flush=True)
 
 
+FIRST_DOWNLOAD = "eed7f7247d6c4accbdf1f0d907cb1ade"
+FIRST_RUNNER = "8063f546e5cbb9bac31b95e6eaf5dd33a63cb3ca344ba85473461e746c675123"
+FIRST_SOURCE = "14701eceb5c1769300f3494a96261c0d67a1cc3ff379f4b3ae772aa90c433569"
+FIRST_RECEIPT = "ae96f34b8c74954da4714006cfd46f86a8d93d3b52af3dc6f2485bb4f3e7bfdb"
+
+
+def check_source(target, job, expected):
+    marker = target / "source.json"
+    receipt = target / "complete.json"
+    if target.is_symlink() or marker.is_symlink() or not marker.is_file():
+        raise ValueError("Missing registered trial inputs")
+    if job == FIRST_DOWNLOAD:
+        if (
+            ps.digest(marker) != FIRST_SOURCE
+            or receipt.is_symlink()
+            or not receipt.is_file()
+            or ps.digest(receipt) != FIRST_RECEIPT
+            or expected["checks"][RUNNER.name] != ps.committed(RUNNER)
+        ):
+            raise ValueError("The first inference download changed")
+        expected = expected | {"checks": expected["checks"] | {RUNNER.name: FIRST_RUNNER}}
+    if json.loads(marker.read_bytes()) != expected:
+        raise ValueError("Changed registered reply trial")
+
+
+def inference_receipt(target, job):
+    required = gpu.names()
+    if (
+        target.is_symlink()
+        or not target.is_dir()
+        or {p.name for p in target.iterdir()} != required | {"complete.json", "source.json"}
+        or any(p.is_symlink() or not p.is_file() for p in target.iterdir())
+    ):
+        raise ValueError("Unexpected prediction files")
+    record = json.loads((target / "complete.json").read_bytes())
+    hashes = record.get("outputs")
+    if (
+        record.get("job") != job
+        or not isinstance(hashes, dict)
+        or set(hashes) != required
+        or any(ps.digest(target / name) != hashes[name] for name in required)
+    ):
+        raise ValueError("Incomplete or mismatched prediction bank")
+    return record
+
+
 def outputs(job):
     target = folder(job)
     marker = target / "source.json"
     with tempfile.TemporaryDirectory() as scratch:
         _, expected = materials(Path(scratch), locked=True)
-    if json.loads(marker.read_bytes()) != expected:
-        raise ValueError("Changed registered reply trial")
-    prior.parent.verify_download(target, job)
-    record = json.loads((target / "complete.json").read_bytes())
+    check_source(target, job, expected)
+    record = inference_receipt(target, job)
     if (
         record["job"] != job
         or record["source"] != ps.digest(marker)
