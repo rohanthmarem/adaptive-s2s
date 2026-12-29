@@ -3,14 +3,18 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import re
 import wave
 from collections import defaultdict
 from contextlib import contextmanager
-from pathlib import Path
+from itertools import islice
 
 from . import footer
-from .common import SOURCE, WORK, check_id, checkpoint, load, offline, rank, require, seal, sha, show, write_once
+from .common import (
+    SOURCE, WORK, Rejected, check_id, checkpoint, load, offline, rank, require, seal, sha, show, write_once,
+)
+from .transfer import ARCHIVE, RESERVE, SOURCE_LOCK, WAVE_BUDGET, available
 
 
 INDEX = WORK / "inventory.json"
@@ -64,24 +68,32 @@ def projection_cost(summary, selected):
     ids = [identify(names, "id", "task_id"), identify(names, "axis")]
     text = turns(names, "user", "transcript") + turns(names, "assistant", "transcript")
     audio = turns(names, "user", "audio")
+    blobs = {column + ".bytes": summary["columns"][column + ".bytes"] for column in audio}
+    bounds = footer.projection({**summary, "columns": blobs}, audio, groups)
+    bounds["uncompressed_bytes"] = sum(summary["groups"][g]["chunks"][c["index"]][2]
+                                       for g in groups for c in blobs.values())
     return {"index": footer.projection(summary, ids, range(len(summary["groups"]))),
             "text": footer.projection(summary, text, groups),
-            "audio": footer.projection(summary, audio, groups),
+            "audio_upper": bounds,
             "criteria": footer.projection(summary, [identify(names, "rubric", "rubrics")], groups)}
+
+
+def identity(stat):
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 @contextmanager
 def verified_archive(path, summary):
+    import pyarrow as pa
     import pyarrow.parquet as pq
 
-    def identity():
-        st = path.stat()
-        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
-
-    require(path.is_file() and path.stat().st_size == SOURCE["bytes"], "source_size")
-    before = identity()
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size == SOURCE["bytes"], "source_size")
+    before = identity(path.stat())
     require(checkpoint(path) == SOURCE["sha256"], "source_digest")
     with path.open("rb") as stream:
+        require(identity(os.fstat(stream.fileno())) == before, "source_replaced")
         stream.seek(-summary["footer_bytes"], 2)
         tail = stream.read(summary["footer_bytes"])
         require(sha(tail) == summary["footer_sha256"], "source_footer")
@@ -89,13 +101,14 @@ def verified_archive(path, summary):
         with pq.ParquetFile(stream, **footer.parquet_options()) as archive:
             require(footer.summarize(archive.metadata, tail) == summary, "metadata_drift")
             yield archive
-    require(identity() == before, "source_replaced")
+    require(identity(path.stat()) == before, "source_replaced")
 
 
 def batches(archive, group, columns):
+    expected = {column.split(".")[0] for column in columns}
     count = 0
     for batch in archive.iter_batches(batch_size=1, columns=columns, row_groups=[group], use_threads=False):
-        require(batch.num_rows == 1 and set(batch.schema.names) == set(columns), "projection_failed")
+        require(batch.num_rows == 1 and set(batch.schema.names) == expected, "projection_failed")
         yield count, batch
         count += 1
     require(count == archive.metadata.row_group(group).num_rows, "incomplete_group")
@@ -129,7 +142,7 @@ def history(users, assistant):
     while users and not users[-1]:
         users.pop()
     require(FIRST <= len(users) <= LAST and all(users), "missing_user_turn")
-    prior = [checked_text(text) for text in assistant[:len(users) - 1]]
+    prior = [checked_text(text) for text in islice(assistant, len(users) - 1)]
     require(len(prior) == len(users) - 1 and all(prior), "incomplete_assistant_history")
     return {"reference": users, "prior": prior}
 
@@ -154,6 +167,7 @@ def embedded(scalar):
     import pyarrow as pa
 
     if scalar.is_valid and pa.types.is_struct(scalar.type):
+        require([field.name for field in scalar.type] == ["bytes"], "unrequested_audio_path")
         scalar = scalar["bytes"]
     require(scalar.is_valid and (pa.types.is_binary(scalar.type) or pa.types.is_large_binary(scalar.type)),
             "expected_embedded_audio")
@@ -167,26 +181,33 @@ def prepare(archive, summary, index):
     user = turns(names, "user", "transcript")
     prior = turns(names, "assistant", "transcript")
     audio = turns(names, "user", "audio")
-    records = {}
+    records, written = {}, set()
+    stored = 0
     for group, offsets in selected_groups(index).items():
         for i, batch in batches(archive, group, user + prior):
             if i in offsets:
-                record = history([batch[c][0].as_py() for c in user], [batch[c][0].as_py() for c in prior])
+                record = history((batch[c][0].as_py() for c in user), (batch[c][0].as_py() for c in prior))
                 records[offsets[i]] = {**record, "audio": []}
         for turn, column in enumerate(audio):
             wanted = {i: key for i, key in offsets.items() if len(records[key]["reference"]) > turn}
             if not wanted:
                 break
-            for i, batch in batches(archive, group, [column]):
+            for i, batch in batches(archive, group, [column + ".bytes"]):
                 if i in wanted:
                     data = embedded(batch[column][0])
                     info = wav_info(data)
-                    write_once(audio_path(info["sha256"]), data)
+                    digest = info["sha256"]
+                    if digest not in written:
+                        stored += len(data)
+                        require(stored <= WAVE_BUDGET, "wave_budget")
+                        available(WORK, RESERVE + len(data))
+                        write_once(audio_path(digest), data)
+                        written.add(digest)
                     records[wanted[i]]["audio"].append(info)
                     del data
     require(len(records) == len(index) and all(len(r["audio"]) == len(r["reference"]) for r in records.values()),
             "missing_turn_audio")
-    return records
+    return records, stored
 
 
 def criteria(raw):
@@ -212,31 +233,34 @@ def read_criteria(archive, summary, index):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=("census", "prepare", "criteria"))
-    parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--source-pin", required=True)
     parser.add_argument("--footer-pin", required=True)
     parser.add_argument("--index-pin")
     parser.add_argument("--generation-pin")
     args = parser.parse_args()
     offline()
-    summary = load(WORK / "footer.json", "footer", args.footer_pin)
+    source = load(SOURCE_LOCK, "source", check_id(args.source_pin))
+    require(source["bytes"] == SOURCE["bytes"] and source["sha256"] == SOURCE["sha256"]
+            and source["footer"] == args.footer_pin, "source_binding")
+    summary = load(WORK / "footer.json", "footer", check_id(args.footer_pin))
     if args.stage != "census":
         index = load(INDEX, "index", check_id(args.index_pin))
-        require(index["footer"] == args.footer_pin, "wrong_footer")
+        require(index["footer"] == args.footer_pin and index["source"] == args.source_pin, "wrong_footer")
     if args.stage == "criteria":
         from .generation import frozen
 
         frozen(check_id(args.generation_pin), args.index_pin)
-    with verified_archive(args.archive, summary) as archive:
+    with verified_archive(ARCHIVE, summary) as archive:
         if args.stage == "census":
             selected = census(archive, summary)
             costs = projection_cost(summary, selected)
-            record = {"footer": args.footer_pin, "rows": selected, "estimates": costs}
+            record = {"source": args.source_pin, "footer": args.footer_pin, "rows": selected, "estimates": costs}
             report = {"tasks": len(selected), "estimates": costs}
             path, kind = INDEX, "index"
         elif args.stage == "prepare":
-            records = prepare(archive, summary, index["rows"])
+            records, stored = prepare(archive, summary, index["rows"])
             record = {"index": args.index_pin, "tasks": records}
-            report = {"tasks": len(records), "turns": sum(len(v["audio"]) for v in records.values()),
+            report = {"tasks": len(records), "stored": stored, "turns": sum(len(v["audio"]) for v in records.values()),
                       "frames": sum(i["frames"] for v in records.values() for i in v["audio"])}
             path, kind = PREPARED, "prepared"
         else:
@@ -248,4 +272,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        show({"rejected": str(error) if isinstance(error, Rejected) else type(error).__name__})
+        raise SystemExit(1) from None

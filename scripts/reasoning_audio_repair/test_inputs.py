@@ -4,10 +4,11 @@ import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from .archive import criteria, history, select, wav_info
-from .common import PLAN, Rejected, pin, rank, subset
-from .generation import arms, decode_cached, messages, safe_ids
+from .common import PLAN, SOURCE, Rejected, pin, rank, subset
+from .generation import arms, check_answers, decode_cached, messages, safe_ids
 from .recognition import cache_entry, speech_refs, transcribe
 
 
@@ -131,6 +132,21 @@ class GenerationTest(unittest.TestCase):
             with self.assertRaisesRegex(Rejected, "asr_cache_identity"):
                 cache_entry(path, clip=clip(1), engine="engine", recognize=self.fail)
         self.assertEqual(calls, [PLAN["asr"]["options"]])
+
+    def test_generation_lock_requires_all_matched_prompts(self):
+        task, transcripts = pairing()
+        tasks = {"paired": task}
+        records = {"paired": {name: {"prompt": pin(prompt), "engine": "engine"}
+                              for name, prompt in arms(task, transcripts).items()}}
+        with patch.dict(SOURCE, target_rows=1):
+            check_answers(tasks, transcripts, records, "engine", False)
+            with self.assertRaisesRegex(Rejected, "answer_context_changed"):
+                check_answers(tasks, transcripts, records, "changed", False)
+            records["paired"].pop("reference_current")
+            with self.assertRaisesRegex(Rejected, "incomplete_comparison"):
+                check_answers(tasks, transcripts, records, "engine", False)
+            with self.assertRaisesRegex(Rejected, "incomplete_generation"):
+                check_answers(tasks, transcripts, {}, "engine", False)
 
     def test_generation_resume(self):
         prompt = messages(["a", "b"], ["yes"], True)
