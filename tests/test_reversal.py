@@ -155,9 +155,16 @@ class ReversalTests(unittest.TestCase):
     def test_incremental_native_cache_matches_uncached_greedy_after_reload(self):
         lm = tiny()
         layer = active(lm)
-        for model in (lm, layer.bind(lm), Reversal.restore(lm, layer.export()).bind(lm)):
+        runs = []
+        for model in (
+            lm,
+            Reversal(lm, seed=8).bind(lm),
+            layer.bind(lm),
+            Reversal.restore(lm, layer.export()).bind(lm),
+        ):
             ids = PROMPT[None]
             cache = None
+            steps = []
             for _ in range(4):
                 current = ids if cache is None else ids[:, -1:]
                 out = model.model(
@@ -169,7 +176,12 @@ class ReversalTests(unittest.TestCase):
                 want = model(input_ids=ids, use_cache=False).logits[:, -1]
                 torch.testing.assert_close(got, want, rtol=2e-4, atol=2e-5)
                 self.assertTrue(torch.equal(got.argmax(-1), want.argmax(-1)))
+                steps.append(got)
                 ids = torch.cat((ids, got.argmax(-1, keepdim=True)), 1)
+            runs.append(torch.cat(steps))
+        self.assertTrue(torch.equal(runs[0], runs[1]))
+        self.assertTrue(torch.equal(runs[2], runs[3]))
+        self.assertFalse(torch.equal(runs[0], runs[2]))
 
     def test_dense_full_vocab_mask_eos_and_preference_gradients(self):
         lm = tiny()
@@ -249,6 +261,12 @@ class ReversalTests(unittest.TestCase):
         for bad in ({}, state | {"other": state[key]}):
             with self.assertRaises(ValueError):
                 Reversal.restore(lm, bad)
+        poisoned = Reversal.restore(lm, state)
+        with torch.no_grad():
+            next(poisoned.parameters()).fill_(torch.inf)
+        with self.assertRaises(ValueError):
+            poisoned.bind(lm)
+        self.assertIs(poisoned.bind(lm, enabled=False), lm)
         lm.model.layers[23].mlp.down_proj = lm.model.layers[22].mlp.down_proj
         with self.assertRaises(ValueError):
             layer.bind(lm)
