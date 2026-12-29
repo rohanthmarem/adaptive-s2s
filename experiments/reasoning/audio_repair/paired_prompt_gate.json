@@ -1,0 +1,111 @@
+{
+  "study": "P30",
+  "origin": "paired_pilot.json",
+  "stage_registry": "paired_prompts.json",
+  "prior_registry": "paired_prompts_first_window.json",
+  "prior_receipt": "bcdbad045f3a30293c75bece9cb0b539200347ca7fb5269a9b9a3a5ef44b958e",
+  "archive": "paired_prompt_admission.json",
+  "admission": "paired_headroom.json",
+  "observed_prior_status": "paired_prompts_controller_stop.json",
+  "scope": "six_dialogues_four_prompts_each_resource_preflight_only",
+  "model_runs": 0,
+  "inference_requests": 0,
+  "corpus_rows_scored": 0,
+  "unselected_text_deserialized": false,
+  "grading": false,
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-headroom --record headroom_check --pin 5b9055adc01ad462b4484312864b25f3c999c28b",
+      "controller_count": 0,
+      "controller_rss_kib": {},
+      "end_utc": "2026-12-29T07:31:22+00:00",
+      "freeze": "3dc9cb617853671d436bd6e911f36f0f12a839193cdeda6a5fe4446c746a0d4e",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 8,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T07:31:10+00:00",
+          "2026-12-29T07:32:28+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 8.959930419921875,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "e0806aed0d7ced6be06cc4642ea2c9e715e6410703662f6405ffea587ac725b9",
+      "peak_mib": 63.53125,
+      "pin": "5b9055adc01ad462b4484312864b25f3c999c28b",
+      "previous": null,
+      "receipt": "a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594",
+      "report": {
+        "tests": 22
+      },
+      "samples": 70,
+      "stage": "check-headroom",
+      "start": "2026-12-29T07:31:16.449+00:00",
+      "swap_fall_mib": 0
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages paired-prompts --record paired_prompts --pin 5ee4f69a91498f4fc882430a424874c9d6d54b39 --prior-receipt a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594",
+      "controller_count": 0,
+      "controller_rss_kib": {},
+      "end_utc": "2026-12-29T07:33:14+00:00",
+      "freeze": "3dc9cb617853671d436bd6e911f36f0f12a839193cdeda6a5fe4446c746a0d4e",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1150,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 8,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T07:32:59+00:00",
+          "2026-12-29T07:36:48+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 14.12786865234375,
+      "minimum_disk_gib": 18.589832305908203,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "5dc151c6663104854012e1d5b8c1c49fd991eb0d4b09a0916f397734521a46da",
+      "peak_mib": 453.6875,
+      "pin": "5ee4f69a91498f4fc882430a424874c9d6d54b39",
+      "previous": "a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594",
+      "receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+      "report": {
+        "clips": 19,
+        "eligible": 24,
+        "lengths": {
+          "count": 24,
+          "max": 400,
+          "mean": 222.5,
+          "p50": 198.5,
+          "p95": 398
+        },
+        "maximum_new_tokens": 6144,
+        "overflow": 0,
+        "pin": "80cdf86b20a549176b8446f7b13e280bcc41689449d472bef9b61f5a70003f67",
+        "requests": 24,
+        "tasks": 6,
+        "tokenizer_ns": 1469356083,
+        "total_ns": 1505670667,
+        "total_tokens": 5340
+      },
+      "samples": 105,
+      "stage": "paired-prompts",
+      "start": "2026-12-29T07:33:07.755+00:00",
+      "swap_fall_mib": 0
+    }
+  ]
+}
