@@ -138,7 +138,15 @@ class SparseTest(unittest.TestCase):
                  "21 20 9 S python /bin/colab-pool run --session example-123 --gpu T4"]
         self.assertEqual(check_controllers(lines, chain), 2)
         self.assertEqual(check_controllers(["19 1 1 S unrelated"], []), 0)
-        for bad in (lines[:1], lines + ["45 1 9 S colab-pool run --gpu T4"],
+        shell = {"pid": 9, "parent": 1, "group": 9, "shell": ["/bin/zsh", "-c"]}
+        wrapper = "9 1 9 Ss /bin/zsh -c python -m scripts.run_v6_trial --launch"
+        self.assertEqual(check_controllers([wrapper, *lines], [shell, *chain]), 3)
+        for bad in (wrapper.replace("Ss", "R"), wrapper.replace("-c", "-x"), wrapper.replace("9 1", "9 7")):
+            with self.assertRaises(Rejected):
+                check_controllers([bad, *lines], [shell, *chain])
+        for bad in (lines[:1], lines + ["45 1 42 S colab-pool run --gpu T4"],
+                    lines + ["88 1 9 R /bin/zsh -c unrelated"],
+                    lines + ["22 1 22 S python -m scripts.run_v6_trial --launch"],
                     [lines[0], lines[1].replace("example-123", "example-1234")],
                     [lines[0], lines[1].replace("21 20", "21 1")],
                     [lines[0].replace("9 9", "9 8"), lines[1]],

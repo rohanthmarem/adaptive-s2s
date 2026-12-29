@@ -27,6 +27,7 @@ MODULE = "scripts.reasoning_audio_repair."
 def check_controllers(lines, expected):
     allowed = {item["pid"]: item for item in expected}
     require(len(allowed) == len(expected), "duplicate_controller")
+    groups = {item["group"] for item in expected}
     seen = set()
     for line in lines:
         fields = line.split(None, 4)
@@ -40,13 +41,16 @@ def check_controllers(lines, expected):
                   or "colab" in names and "exec" in args
                   or "--launch" in args and any(word.startswith("scripts.run_v6_") for word in args))
         if pid not in allowed:
-            require(not remote and int(parent) not in allowed, "unknown_controller")
+            require(not remote and int(parent) not in allowed and int(group) not in groups, "unknown_controller")
             continue
         item = allowed[pid]
         require(pid not in seen and state.startswith(("S", "I")), "active_controller")
         require(int(parent) == item["parent"] and int(group) == item["group"], "changed_controller_chain")
-        require(re.fullmatch(r"python[\d.]*", names[0], re.I) and args[1:] == item["arguments"],
-                "changed_controller_identity")
+        if "shell" in item:
+            require(args[:2] == item["shell"] and state.startswith("S"), "changed_shell")
+        else:
+            require(re.fullmatch(r"python[\d.]*", names[0], re.I) and args[1:] == item["arguments"],
+                    "changed_controller_identity")
         seen.add(pid)
     require(seen == set(allowed), "missing_controller")
     return len(seen)
