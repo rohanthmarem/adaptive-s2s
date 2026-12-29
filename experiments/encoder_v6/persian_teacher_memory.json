@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "study": "persian_teacher_memory",
+  "stage": "after_transfer_before_completed_teacher_extraction_or_any_supervised_fit",
+  "parent": "7f3d594a0df9b3ef1b49c1b295d5d2a2409aa58aadee2f19775d59059f5be2e7",
+  "transfer": "8d68caf6e71d61dd9c6ec51810fe261f74ff332c4e016fb8ebe6ae8424debb8f",
+  "old_source": "e7d6c450691114694da11b5adc80e788b4bf6ecf7b3e46de775345b061ef9649",
+  "library": {
+    "base.py": "4f2029c6062e3f6ef4d7abbc60f4570b03163e8b5d70b398c99c918b645c00e0",
+    "model.py": "a9967e269646fcbefcacc29b9d4c76c5d03ca055de5b53884be95dafc53e921f"
+  },
+  "stops": [
+    {
+      "log": "c23b2e839282e737d039ea15dd1c92074aa142b7eb534f61b438be2764440728",
+      "limit_mib": 2700,
+      "peak_mib": 2848,
+      "blocks": 1
+    },
+    {
+      "log": "2cf36957bd195bbe91891f20173df79bd67f36f1791e150c97851e42321ecfb1",
+      "limit_mib": 3712,
+      "peak_mib": 3783,
+      "blocks": 3
+    }
+  ],
+  "reference_blocks": [
+    "9b656e48336edeb94483f837ea2359962e3023adcc5cf45855c0bfa58edfe2e3",
+    "9287e9e98638d3fa2e0b11de508fcfdde7e0dae73c23754cf4aac813f97c2d85",
+    "0563d1d18e541528439404e0ff6c2e732421408c91f68a48940e2ff9441ace61"
+  ],
+  "batching": "unchanged_equal_frame_length_groups_of_at_most_8",
+  "change": "clear_frozen_emotion2vec_alibi_biases_per_extract_features_call",
+  "criterion": "separate_storage_exact_frame_count_and_bitwise_identical_per_clip_fp64_mean_and_sd_from_fp16_states_on_all_three_existing_60_clip_blocks_before_block_3",
+  "root": "teacher_per_batch",
+  "changed_weights_data_sampling_precision_optimization_or_scoring": false
+}
