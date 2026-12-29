@@ -1,0 +1,124 @@
+{
+  "study": "P30",
+  "scope": "prospective_pilot_admission_only",
+  "registered_utc": "2026-12-29T14:22:14Z",
+  "source_commit": "370a6ce7bcefef826c68416200b4d3a603c82e9a",
+  "files": {
+    "scripts/reasoning_audio_repair/slim_cap.py": "258ea6c4262359029c48826e0eac5eacb4d12ebb",
+    "scripts/reasoning_audio_repair/slim_cap_stage.py": "7508f5e13a64e2be32ff1091d66d5f7252fd9b36",
+    "scripts/reasoning_audio_repair/test_slim_cap.py": "b00c78c3bd20e8c821c63850044f4e14e18b5a72"
+  },
+  "inherited": {
+    "slim_pilot_design": "fe4f90843f7f3da4873b0282aeae4f857ea85fac",
+    "slim_pilot_slot_fixtures_132400": "b1aa4f95d86b2cbba8b353828442505a3800a4d8",
+    "slim_pilot_fixtures_132400": "fa0604b33824b05af8231319be46b9a66bc677d8",
+    "slim_pilot_status_stop_133630": "d19adae14ac6b3887f288c80187aee864b70287b"
+  },
+  "prior_status_stop_unchanged": true,
+  "prior_receipts_unchanged": true,
+  "launch_by_this_file": false,
+  "cache_between_prompts": false,
+  "supervisor": "scripts.reasoning_audio_repair.slim_cap_stage",
+  "slot_prefix": "slim_pilot_slot_cap_",
+  "bounds": {
+    "check-slim-pilot": {
+      "combined_mib": 150,
+      "minimum_gib": {
+        "launch": 7,
+        "live": 5.5
+      },
+      "worker_seconds": 25,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    },
+    "slim-pilot": {
+      "combined_mib": 4096,
+      "minimum_gib": {
+        "launch": 11.5,
+        "live": 7
+      },
+      "worker_seconds": 300,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    }
+  },
+  "controllers": [],
+  "cpu_threads": 1,
+  "stop_margin_seconds": 2,
+  "swap_rule": "zero_rise_from_running_minimum",
+  "minimum_status_gib": 11.5,
+  "tests": 52,
+  "modules": [
+    "test_pilot",
+    "test_dispatch",
+    "test_slim_pilot",
+    "test_slim_cap"
+  ],
+  "next": {
+    "stage": "check-slim-pilot",
+    "scope": "stdlib_synthetic_only",
+    "separate_go": true,
+    "window": null,
+    "authorized_window": null,
+    "requested_seconds": 75,
+    "minimum_remaining_s": 40,
+    "site_packages": false,
+    "metal": false,
+    "generation": false,
+    "real_assets": false,
+    "model_loads": 0,
+    "pool_status_calls": 0,
+    "remote_allocations": 0,
+    "retries": 0,
+    "automatic_pilot": false,
+    "prior_tests": 38,
+    "added_tests": 14,
+    "prior_peak_mib": 68.296875,
+    "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.slim_cap_stage check-slim-pilot --record <timed_slot> --pin <timed_slot_git_blob>",
+    "coverage": [
+      "launch_live_and_combined_peak_boundaries",
+      "unsafe_host_values",
+      "status_design_fixture_and_window_binding",
+      "legacy_or_partially_changed_limits",
+      "stale_future_or_short_status",
+      "remaining_budget_and_window_drift",
+      "fixture_dispatch_isolation",
+      "changed_fixture_or_supervisor",
+      "current_status_precedes_archival_validation",
+      "archival_evidence_unchanged_at_new_floor",
+      "single_mocked_pool_call_at_threshold",
+      "shortfall_before_mocked_status",
+      "swap_rebound_below_initial",
+      "shortfall_during_mocked_status"
+    ]
+  },
+  "prospective_only": {
+    "authorized": false,
+    "window": null,
+    "requires_separate_go": true,
+    "requires_matching_synthetic_receipt": true,
+    "fresh_status_stage": "status",
+    "status_max_age_seconds": 30,
+    "expected_accounts": [
+      "FREE",
+      "FREE"
+    ],
+    "allocation": false,
+    "minimum_remaining_s": 360,
+    "minimum_disk_gib": 2,
+    "launch_minus_combined_cap_gib": 7.5,
+    "margin_to_live_floor_mib": 512,
+    "route": "local_offline_apple_decoder",
+    "inherited_real_settings": "slim_pilot_design.real_except_minimum_status_gib",
+    "prompt_or_generation_changes": false,
+    "scoring": false,
+    "manual_inspection": false,
+    "retries": 0
+  }
+}
