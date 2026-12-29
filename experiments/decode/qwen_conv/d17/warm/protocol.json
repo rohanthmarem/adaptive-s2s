@@ -1,0 +1,58 @@
+{
+  "id": "D17",
+  "phase": "warm",
+  "registration_sha256": "4ceb221e9ca71c4ef9ccc1a3bca106d80f64b597fd33e9e2e671c811fcda8419",
+  "guard": {
+    "combined_mib": 3072,
+    "free_inactive_gib": [
+      9.9,
+      7
+    ],
+    "file_backed_gib": [
+      4,
+      0
+    ],
+    "free_swap_mib": 800,
+    "stable_s": 10,
+    "pressure": 1,
+    "thermal_state": 0,
+    "swap_growth_mib": 0,
+    "swapouts": 0,
+    "priority": 19,
+    "hard_stop_margin_s": 3,
+    "poll_ms": 40,
+    "preflight_poll_ms": 100,
+    "child_peak_and_group": true,
+    "ps_reserve_mib": 32,
+    "ps_fallback_restricted_to": [
+      "status",
+      "ps",
+      "disassembly",
+      "ps_final"
+    ],
+    "active_local_heavy_cutoff_pct": 15,
+    "require_idle_verified_controllers_pct": 0,
+    "allow_fully_retired_chain": true,
+    "post_worker_phase": "active",
+    "strict_stable_swap": true
+  },
+  "utc": [
+    "2026-12-29T02:57:00+00:00",
+    "2026-12-29T03:06:00+00:00"
+  ],
+  "roles": [
+    "warm"
+  ],
+  "synthetic_only": false,
+  "timeout_s": {
+    "warm": 480
+  },
+  "library": "out/decode/qwen_conv/d16/native/libd16.dylib",
+  "journal_dir": "out/decode/qwen_conv/d17/warm",
+  "worker": "scripts/decode_confirm/worker.py",
+  "probe_worker": "scripts/decode_confirm/probe.py",
+  "invocations": 1,
+  "retries": 0,
+  "explicit_go": true,
+  "command": "exec env PYTHONPATH=scripts /usr/bin/nice -n 19 .venv/bin/python -B -S -u -m decode_confirm warm <protocol_sha256> <prior_result_sha256> </dev/null"
+}

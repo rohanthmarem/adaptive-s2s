@@ -1,0 +1,112 @@
+{
+  "topic": "D17_context_not_gating",
+  "baseline": "stock_torch_fp16_same_ordered_bridge_and_adapter_same_42_validation_IDs",
+  "comparable_cpu_decoders_found_in_public_sources": 0,
+  "performance_transfer_claim": false,
+  "engineering": [
+    {
+      "source": "https://arm-software.github.io/acle/main/acle.html",
+      "role": "SME_streaming_mode_ZA_ownership_and_vector_length",
+      "validate_here": [
+        "fresh_ISA",
+        "isolated_probe",
+        "exact_pinned_binary"
+      ]
+    },
+    {
+      "source": "https://learn.arm.com/learning-paths/cross-platform/multiplying-matrices-with-sme2/7-sme2-matmul-intr/",
+      "role": "outer_product_tile_accumulation",
+      "validate_here": [
+        "M_by_K_by_N_coverage",
+        "packing_preparation_and_restoration_inside_scored_interval"
+      ]
+    },
+    {
+      "source": "https://docs.pytorch.org/docs/2.16/notes/numerical_accuracy.html",
+      "role": "floating_point_reduction_order_and_batch_shape_sensitivity",
+      "validate_here": [
+        "all_output_bits",
+        "slot_and_cache_bits",
+        "full_greedy_tokens_and_stops"
+      ]
+    },
+    {
+      "source": "https://github.com/google/XNNPACK/issues/10719",
+      "role": "third_party_M5_Max_single_row_GEMV_regression_report",
+      "different_hardware_and_kernel": true,
+      "validate_here": [
+        "no_SME_single_row",
+        "measure_after_first_in_both_orders"
+      ]
+    }
+  ],
+  "peer_candidates": [
+    {
+      "source": "https://machinelearning.apple.com/research/exploring-llms-mlx-m5",
+      "device": "M5_GPU",
+      "harness": "mlx_lm.generate",
+      "prompt": 4096,
+      "additional_tokens": 128,
+      "comparable": false,
+      "reasons": [
+        "GPU",
+        "different_models",
+        "different_prompts",
+        "no_ordered_speech_adapter"
+      ]
+    },
+    {
+      "source": "https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/benchmark.py",
+      "role": "fixed_length_random_token_throughput",
+      "matched_variant": [
+        "batch_size_1",
+        "prompt_sizes_111_through_118",
+        "generation_40",
+        "peak_memory_and_tokens_per_second"
+      ],
+      "comparable": false,
+      "reasons": [
+        "random_prompts",
+        "no_speech_slot_injection",
+        "no_adapter_parity"
+      ]
+    },
+    {
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/llama-bench/README.md",
+      "role": "separate_prompt_decode_and_joint_throughput",
+      "matched_variant": [
+        "CPU_only",
+        "single_thread",
+        "FP16",
+        "separate_PP_TG_PG",
+        "same_length_grid"
+      ],
+      "comparable": false,
+      "reasons": [
+        "GGUF",
+        "different_engine",
+        "no_speech_slot_injection",
+        "no_adapter_parity"
+      ]
+    },
+    {
+      "source": "experiments/encoder_v6/reply_stream_ordered.json",
+      "role": "historical_MLX_and_torch_same_panel",
+      "comparable": false,
+      "reasons": [
+        "separate_first_and_full_calls",
+        "recomputed_features",
+        "different_quantiles",
+        "full_sequence_mismatches"
+      ],
+      "future_variant": [
+        "same_trimmed_rows",
+        "measured_first_in_full",
+        "same_quantiles",
+        "same_stop_and_ID_checks",
+        "isolated_resource_guards"
+      ]
+    }
+  ],
+  "deployment_decision": "requires_separate_review_after_all_pass"
+}

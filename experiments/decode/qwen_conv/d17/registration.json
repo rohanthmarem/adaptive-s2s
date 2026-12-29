@@ -1,0 +1,938 @@
+{
+  "id": "D17",
+  "revision": "1",
+  "state": "registered",
+  "authority": "explicit_go_required_per_stage",
+  "launch": "explicit_go_and_gate_only",
+  "task": "ordered_reply_cpu_prefill_confirmation",
+  "deployment": false,
+  "promotion": false,
+  "default_changes": false,
+  "runtime_edits": false,
+  "source": {
+    "protocol": "experiments/decode/qwen_conv/d16e/pilot/protocol.json",
+    "prior_result": "experiments/decode/qwen_conv/d16e/pilot/result.json",
+    "prior_commit": "7d11841b",
+    "d16_unchanged": true,
+    "prior_timing_rows_copied": 0,
+    "prior_cold_pairs_copied": 0,
+    "new_warm_and_cold": true,
+    "pins_inherited": "D16e_protocol_and_D16c_and_D16b_receipts_replayed_from_pinned_predecessor",
+    "peer_sources": "experiments/decode/qwen_conv/d17/comparators.json"
+  },
+  "cohort": {
+    "corpus": "CREMA-D",
+    "split": "val",
+    "fold": 4,
+    "source_identity": "sealed_anon_utterance_hash_order",
+    "language": "English",
+    "clips": 50,
+    "actors_in_parent_panel": 13,
+    "scripts_in_parent_panel": 2,
+    "prior_streamed_torch_mlx_folded_rows": 50,
+    "previous_D15_D16_row_ids_in_measurement_order": [
+      0,
+      44,
+      21,
+      32,
+      12,
+      45,
+      7,
+      42
+    ],
+    "eligible_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      43,
+      46,
+      47,
+      48,
+      49
+    ],
+    "rule": "all_remaining_validation_row_ids_ascending_no_shape_or_outcome_filter",
+    "order_uses_length": false,
+    "exposures": [
+      "all_panel_shapes_in_prior_D15_receipt",
+      "all_clips_previously_evaluated_by_streaming_benchmarks",
+      "old_eight_stratified_on_length",
+      "new_to_SME_by_recording_id_only"
+    ],
+    "held": false,
+    "train": false,
+    "user_recordings": false,
+    "pcm": false,
+    "live_audio": false,
+    "asr": false,
+    "tts": false,
+    "observed_aggregate_after_id_rule": {
+      "length_counts": {
+        "111": 6,
+        "112": 4,
+        "113": 10,
+        "114": 4,
+        "115": 6,
+        "116": 7,
+        "117": 3,
+        "118": 2
+      },
+      "slot_counts": {
+        "6": 6,
+        "7": 8,
+        "8": 17,
+        "9": 7,
+        "10": 4
+      },
+      "joint_counts": [
+        [
+          111,
+          6,
+          6
+        ],
+        [
+          112,
+          7,
+          4
+        ],
+        [
+          113,
+          8,
+          10
+        ],
+        [
+          114,
+          9,
+          4
+        ],
+        [
+          115,
+          7,
+          4
+        ],
+        [
+          115,
+          10,
+          2
+        ],
+        [
+          116,
+          8,
+          7
+        ],
+        [
+          117,
+          9,
+          3
+        ],
+        [
+          118,
+          10,
+          2
+        ]
+      ]
+    },
+    "unit": "unique_panel_recording_id",
+    "independence": "no_new_speaker_or_script_inference",
+    "hash_inventory": [
+      "ids",
+      "ordered_slots",
+      "ids_and_ordered_slots"
+    ],
+    "duplicate_reporting": [
+      "within_42",
+      "against_D16_eight",
+      "first_ID_only_sensitivity_if_any_exact_pairs_repeat"
+    ],
+    "no_drop_no_replacement": true,
+    "distinct_input_claim_requires_42_unique_new_pairs": true,
+    "prior_geometry_by_id": [
+      [
+        111,
+        6
+      ],
+      [
+        112,
+        7
+      ],
+      [
+        115,
+        7
+      ],
+      [
+        118,
+        10
+      ],
+      [
+        117,
+        9
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        114,
+        9
+      ],
+      [
+        117,
+        9
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        114,
+        9
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        114,
+        9
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        117,
+        9
+      ],
+      [
+        118,
+        10
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        112,
+        7
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        112,
+        7
+      ],
+      [
+        115,
+        7
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        117,
+        9
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        115,
+        7
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        115,
+        10
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        112,
+        7
+      ],
+      [
+        115,
+        10
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        118,
+        10
+      ],
+      [
+        115,
+        7
+      ],
+      [
+        111,
+        6
+      ],
+      [
+        116,
+        8
+      ],
+      [
+        113,
+        8
+      ],
+      [
+        114,
+        9
+      ],
+      [
+        115,
+        7
+      ],
+      [
+        116,
+        8
+      ]
+    ],
+    "geometry_source": "experiments/decode/qwen_conv/d15/pilot/result.json",
+    "geometry_is_selection_criterion": false
+  },
+  "inputs": {
+    "only": [
+      "val_language.npz:audio",
+      "val_ordered.npz:small"
+    ],
+    "batch": 1,
+    "slot_width": 772,
+    "slot_dtype": "float32",
+    "decoder_dtype": "float16",
+    "no_overlap_or_continuation_cache": true,
+    "pinned_from_D16e": [
+      "model",
+      "revision",
+      "snapshot_sha256",
+      "vocab_sha256",
+      "lora_sha256",
+      "validation_files",
+      "parameters",
+      "packages",
+      "torch_git",
+      "source_sha256",
+      "checks_sha256",
+      "library_sha256",
+      "audio_start_pad_end",
+      "stopping",
+      "pad",
+      "limit"
+    ],
+    "new_reference": "untimed_stock_greedy_per_row",
+    "store_text": false,
+    "store_logits": false,
+    "store_token_ids": false,
+    "store_hashes_timings_and_counts": true,
+    "model": "Qwen/Qwen3.5-0.8B",
+    "ordered_lora_sha256": "ec0f9f88912e2a7a7b75022d8afa45599ccdbed80057a6444a1bb161a91694b6",
+    "preexisting_library_sha256": "7ab912a7892343cc9c03f80afc6c7361ee8a208a5e1de6e9ae95fd54aa2bf604",
+    "prior_cohort_file_sha256": {
+      "val_language": "96ea6e777c2195ce2901c63406c0b5cb7e00aa6cee0dd19e766f0b1fd35fd83a",
+      "val_ordered": "c2bd044ac82fa496753c9685c3106d66a2b6a6e62d780441271a1fcd4402d606"
+    },
+    "per_row_hash_at_approved_audit": "fixed_across_unseen_timing_calls",
+    "cache": null,
+    "stop": "one_of_two_frozen_terminators_or_cap_40",
+    "no_sampling": true
+  },
+  "guard": {
+    "inherit": "D16e_full_guard_and_unchanged_host_check_code",
+    "invocations_per_stage": 1,
+    "retries": 0,
+    "offline": true,
+    "remote_allocation": false,
+    "intraop": 1,
+    "interop": 1,
+    "device": "M5_CPU",
+    "direct_controller_match": "no_active_chain_or_exact_predeclared_sleeping_controller",
+    "source_and_receipt_pins_before_preflight": true,
+    "fresh_ISA_and_isolated_probe_per_stage": true,
+    "first_blocker": "stop_retain_partial_no_retry",
+    "new_stage_requires_verified_prior": true,
+    "prior_runs_remain_sealed": true,
+    "resource_limits": {
+      "checks_mib": 960,
+      "model_mib": 3072,
+      "free_inactive_gib": [
+        9.9,
+        7
+      ],
+      "backing_gib": [
+        4,
+        0
+      ],
+      "pressure": 1,
+      "thermal": 0,
+      "stable_seconds": 10,
+      "minimum_free_swap_mib": 800,
+      "swapout_delta": 0,
+      "swap_growth_mib": 0,
+      "nice": 19,
+      "one_live_model": true
+    },
+    "startup": "status_and_controller_check_fresh_per_stage_and_admission_floor_before_each_process",
+    "launch_windows_utc": {
+      "checks": {
+        "stage": "checks",
+        "opens": "2026-12-29T02:34:00+00:00",
+        "closes": "2026-12-29T02:37:00+00:00",
+        "timeout": 135,
+        "combined_rss_mib": 960
+      },
+      "audit": {
+        "stage": "audit",
+        "opens": "2026-12-29T02:40:00+00:00",
+        "closes": "2026-12-29T02:54:00+00:00",
+        "timeout": 780,
+        "combined_rss_mib": 3072
+      },
+      "warm": {
+        "stage": "warm",
+        "opens": "2026-12-29T02:57:00+00:00",
+        "closes": "2026-12-29T03:06:00+00:00",
+        "timeout": 480,
+        "combined_rss_mib": 3072
+      },
+      "cold": {
+        "stage": "cold",
+        "opens": "2026-12-29T03:09:00+00:00",
+        "closes": "2026-12-29T03:15:00+00:00",
+        "timeout": 70,
+        "combined_rss_mib": 3072
+      }
+    },
+    "compile": false,
+    "download": false,
+    "controller_identity": "full_command_sha256_parentage_process_group_and_prefix_at_admission_and_exit_zero_cpu_sleeping_or_all_absent",
+    "transient_or_partial_chain": "refuse",
+    "phase_chain": [
+      "D16e_pilot_receipt",
+      "checks",
+      "audit",
+      "warm",
+      "cold"
+    ],
+    "parent_registration_and_receipts_replayed": true,
+    "admission": "separate_explicit_go_per_stage",
+    "last_receipt_digest_cli": true,
+    "phase_failure": "seal_every_attempt_stop_no_retry",
+    "synthetic_worker_inference": "synthetic_tensors_only"
+  },
+  "stages": [
+    {
+      "id": "checks",
+      "inputs": "synthetic_only",
+      "test_scope": [
+        "frozen_route_checks",
+        "panel_selection",
+        "receipt_integrity",
+        "mirror_balance",
+        "rank_40_of_42",
+        "coverage_and_failure_controls",
+        "stale_or_aliased_parameter",
+        "identity_and_restore",
+        "profile_after_scores_only"
+      ],
+      "real_model": false,
+      "planned_seconds": 180,
+      "timeout_s_per_worker": 135
+    },
+    {
+      "id": "audit",
+      "inputs": "all_42_natural_order",
+      "roles": [
+        "stock_reference_and_parity"
+      ],
+      "planned_seconds": 840,
+      "timeout_s_per_worker": 780
+    },
+    {
+      "id": "warm",
+      "inputs": "all_42_twice_per_arm",
+      "roles": [
+        "score_then_profile"
+      ],
+      "planned_seconds": 540,
+      "timeout_s_per_worker": 480
+    },
+    {
+      "id": "cold",
+      "inputs": "fresh_process_bookends",
+      "roles": [
+        "A1",
+        "B1",
+        "B49",
+        "A49"
+      ],
+      "planned_seconds": 360,
+      "timeout_s_per_worker": 70
+    }
+  ],
+  "checks": {
+    "prior_synthetic_rows_missing": [
+      112,
+      114
+    ],
+    "all_real_lengths": [
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118
+    ],
+    "all_matrix_shapes": [
+      [
+        1024,
+        512,
+        12
+      ],
+      [
+        1024,
+        2048,
+        18
+      ],
+      [
+        1024,
+        3584,
+        48
+      ],
+      [
+        1024,
+        4096,
+        6
+      ],
+      [
+        1024,
+        6144,
+        18
+      ],
+      [
+        2048,
+        1024,
+        24
+      ],
+      [
+        3584,
+        1024,
+        24
+      ]
+    ],
+    "matrix_length_cells": 56,
+    "bits": "all_FP16_outputs_signed_zero_included",
+    "fixtures": [
+      "seeded_finite_and_adversarial",
+      "reduction_order_negative_controls",
+      "unchanged_operands",
+      "nonfinite_rejection"
+    ],
+    "dispatch": "aten.linear.default_on_pinned_build",
+    "fallback_controls": [
+      "length_1_and_225",
+      "noncontiguous_input_and_noncanonical_stride",
+      "wrong_owner_thread_or_task",
+      "nonempty_cache",
+      "foreign_modes",
+      "kernel_declines_projection",
+      "invalid_receipt_refused_before_native_execution"
+    ],
+    "count_misses": true,
+    "fixture_seed": 61731,
+    "separate_libraries": false,
+    "test_scope": [
+      "Prefill",
+      "Dispatch",
+      "Audit",
+      "Confirmation"
+    ],
+    "synthetic_only_no_model": true,
+    "no_latency_qualification": true
+  },
+  "audit": {
+    "order": "ascending_panel_id",
+    "routes": [
+      "stock_uninstrumented",
+      "stock_observed",
+      "D15_observed",
+      "D15_plus_SME_observed"
+    ],
+    "stock_uninstrumented": "each_of_42_prior_to_observation",
+    "observed_all_42": true,
+    "checks_each_observed_row": [
+      "all_150_dense_outputs_before_LoRA",
+      "all_greedy_ids_including_stop_or_cap",
+      "native_slot_bits",
+      "projected_FP32_bits",
+      "injected_FP16_bits",
+      "all_model_inputs",
+      "text_and_three_rotary_axes",
+      "cache_identity",
+      "contiguous_sequence_lengths"
+    ],
+    "checkpoints": [
+      "0",
+      "n//2",
+      "n-1"
+    ],
+    "checkpoint_bits": [
+      "entire_last_position_logits",
+      "all_18_linear_convolution_and_recurrent_states",
+      "all_6_full_KV_pairs",
+      "lengths_counts_and_flags"
+    ],
+    "fresh_cache_per_request": true,
+    "adapter_layers": 96,
+    "reference_hashes_for_all_timed_calls": true,
+    "unscored_fallback": "after_parity_only_ID_1_declining_projection_test_double_all_150_fallbacks_unmodified_D15_result",
+    "fallback_speed_claim": false,
+    "originals_restored": [
+      "inputs",
+      "weights",
+      "adapter",
+      "hooks",
+      "modeling_utils.safe_open",
+      "TorchFunctionMode",
+      "TorchDispatchMode"
+    ],
+    "untimed_calls": 169,
+    "buffer_lifetime": "one_recording_at_a_time_release_all_snapshots_after_comparison",
+    "unexpected_early_stop": "retain_all_receipts_no_timing"
+  },
+  "timing": {
+    "A": "cached_cpu",
+    "B": "prefill_cpu_cached_true",
+    "fresh_model_for_warm": true,
+    "warmup": "row_1_A_then_B_four_steps_untimed_identical",
+    "warm_rows_per_arm_per_sweep": 42,
+    "warm_scored_calls": 168,
+    "warm_order": [
+      "ascending_ID_AB_BA_BA_AB_by_eligible_rank_mod4",
+      "descending_ID_and_reverse_arms_within_each_pair"
+    ],
+    "per_sweep_first_per_arm": 21,
+    "clocks": [
+      "wall_ns",
+      "process_cpu_ns",
+      "thread_cpu_ns"
+    ],
+    "primary_origin": "before_validating_and_trimming_preserved_padded_ID_and_slot_rows_from_memory",
+    "primary_end": "after_context_exit_and_materialized_greedy_ID_list",
+    "first": "before_row_trim_through_first_decision_until_second_embedding_or_return",
+    "nested_D16_clock": "context_entry_through_final_decision_and_context_exit",
+    "includes": [
+      "validation_and_trim",
+      "eligibility_and_route_setup",
+      "receipt_and_library_checks",
+      "workspace_and_packing",
+      "bridge_projection_and_injection",
+      "prefill",
+      "last_position_head",
+      "greedy_decode",
+      "fallback_cost",
+      "restoration"
+    ],
+    "exclude": [
+      "audio_extraction",
+      "ASR",
+      "chat_tokenization",
+      "TTS",
+      "logging",
+      "parity_checks",
+      "untimed_warmup"
+    ],
+    "separate_setup": [
+      "archive_and_vocab_pins_and_load",
+      "snapshot_and_adapter_hashes",
+      "interpreter_and_imports",
+      "decoder_and_Bridge_load",
+      "LoRA_connection",
+      "preflight_and_ISA"
+    ],
+    "cold": "each_fresh_interpreter_before_permit_to_first_and_complete_on_bookends_1_and_49_ABBA_descriptive",
+    "OS_file_cache": "uncontrolled_no_purge",
+    "prior_windows_pooled": false,
+    "fast_route_hits": 150,
+    "unexpected_partial_or_full_fallback": "preserve_time_and_counts_stop_no_replacement",
+    "profiles": "same_warm_worker_stock_one_token_after_last_scored_arm_ID_1_and_49",
+    "profile_groups": [
+      "dense_prefill",
+      "depthwise",
+      "last_position_head",
+      "triangular",
+      "sdpa",
+      "remaining_linear",
+      "matmul",
+      "other",
+      "unattributed"
+    ],
+    "permanent_packing": false,
+    "per_case_model_prompt_precomputation": false,
+    "row_validation": "trim_in_memory_right_padding_validate_772_wide_slots_cumulative_duration_clock_and_audio_span",
+    "profile_fraction_denominator": "wall_and_cpu_of_instrumented_stock_first_decision_only",
+    "post_profile_scores_used_for_gating": false,
+    "inclusive_preparation_but_excludes_live_ASR_and_packetization": true,
+    "warm_per_case_setup": "no_untimed_case_specific_reuse_between_paired_calls",
+    "hook_setup": "inside_full_and_first_separate_clock",
+    "startup_includes": "full_panel_hashing_and_verification_each_cold_process",
+    "native_counts": "startup_each_measured_call_and_process_finish",
+    "exact_clock_identity": true
+  },
+  "decision": {
+    "all_stages_mandatory": true,
+    "unchanged_greedy_hash_and_stop_every_timed_call": true,
+    "expected_updates_per_reply": "18*(steps-1)",
+    "no_partial_fast_route": true,
+    "cpu_parallelism_limit": "per_arm_sweep_total_cpu_le_1.02_thread_plus_1000000ns",
+    "denominator": "each_of_two_sweeps_separately_42_recordings",
+    "p50": "median",
+    "p95": "nearest_rank_40_of_42",
+    "each_sweep_B_over_A_max": {
+      "first_wall_p50": 0.8,
+      "first_wall_p95": 0.8,
+      "full_wall_p50": 0.8,
+      "full_wall_p95": 0.8,
+      "full_wall_total": 0.8,
+      "full_cpu_total": 0.8,
+      "later_token_wall_p50": 1.05,
+      "later_token_wall_p95": 1.1
+    },
+    "later_tokens": "all_after_first_including_stop",
+    "report_regressions_even_if_pass": true,
+    "cold_greedy_parity_mandatory": true,
+    "cold_latency_descriptive_only": true,
+    "report": [
+      "stage_startup_costs",
+      "full_and_generation_only_clocks",
+      "per_order_first_and_full_p50_p95_max",
+      "all_pairs_win_tie_loss_and_worst_delta",
+      "full_and_after_first_tokens_per_second",
+      "tokens_and_cap_counts",
+      "native_thread_count",
+      "RSS_peak_and_swap",
+      "later_token_p50_p95_max_and_delta",
+      "after_first_wall_per_reply",
+      "per_shape_diagnostic",
+      "fallback_counts",
+      "profile_coverage",
+      "host_and_library_warnings"
+    ],
+    "scope": "further_evaluation_only",
+    "misses_recorded_as": "attempt_counter_and_projection_count_before_validation_no_drop",
+    "eligible_meaning": "further_opt_in_evaluation_only",
+    "gates_are_independent": true,
+    "cold_requires_successful_warm": true,
+    "prior_sweeps_or_cold_pooled": false
+  },
+  "comparators": {
+    "historical_only": "experiments/encoder_v6/reply_stream_ordered.json",
+    "n": 50,
+    "split": "same_validation_panel",
+    "first": "separate_one_token_generation",
+    "full": "independent_generation",
+    "quantile": "numpy_linear",
+    "fresh_streamed_feature_max_abs_vs_stored": 4.76837158203125e-06,
+    "torch_mlx_exact": 48,
+    "torch_folded_exact": 46,
+    "no_cross_study_ratios": true
+  },
+  "future_cpu_entry": {
+    "production_change": false,
+    "default_change": false,
+    "proposed_call": "prefill_cpu_model_receipt_signature_cached_true_around_one_greedy_tokens_call",
+    "runtime_scope": "ordered_only_verified_shapes",
+    "behavior_on_known_ineligible_input": "D15_or_existing_stock_consistent_with_backend",
+    "behavior_on_invalid_approval_or_binary": "refuse_optimized_entry",
+    "activation": "after_review_and_separate_live_evaluation"
+  },
+  "controllers": [
+    {
+      "shell": 7853,
+      "parent": 7869,
+      "child": 8085,
+      "client": 9503,
+      "session": "contextreply-6e410168",
+      "command": ".venv/bin/python -B -u -m scripts.run_v6_context_reply --launch",
+      "child_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab-pool run --account auto --gpu T4 --session contextreply-6e410168",
+      "client_prefix": "/Users/rohanth/.local/share/uv/tools/google-colab-cli/bin/python /Users/rohanth/.local/bin/colab --auth=oauth2 --config /Users/rohanth/.config/colab-cli/sessions.json exec -s contextreply-6e410168 -f",
+      "hardware": "T4",
+      "account": "mac",
+      "shell_parent": 33802,
+      "command_sha256": {
+        "7853": "614642bbb74b3f58d59e421773fc3a416d0bd0bc5e606119ac5a587c209d51ec",
+        "7869": "60b53d796dd48c4b7fe742766b13cee5c2a8286961e43f69f497f5864d27fe50",
+        "8085": "008e9202db8eb3c0e59dbb5d0975155e2b48499ab77f2e0d62219642941c0e9c",
+        "9503": "326810a3fac04e0ffd6428c7f1e33f3dbe3c7c1beb31179b6b735da7c6589d1e"
+      }
+    }
+  ],
+  "source_sha256": {
+    "scripts/decode_confirm/__main__.py": "4c06b164ee3ceb02b6500616f076fe83539ea2a4a62950d42f5c6eef175fada2",
+    "scripts/decode_confirm/checks.py": "19759a04a4e300c6266d39d3c466b550e0e643dbf1a846406d52e02e1959f188",
+    "scripts/decode_confirm/design.py": "00d7b15d33c96b9392fc11825c096079429eb9aa0a82e5f96622079bf2412567",
+    "scripts/decode_confirm/host.py": "410095e69f30f861d56a5fe995d772b0af455ccc51076c8f5fb45bcc74f25234",
+    "scripts/decode_confirm/inputs.py": "317eef789be85ca30c12c45f833aaafc408cca6fe984d58a43ddc70549c42e4b",
+    "scripts/decode_confirm/probe.py": "f6cd559dad61d05c600cc25674193e36586a75a70a9144dbef70f7c1cc02ce44",
+    "scripts/decode_confirm/registration.py": "e272d948a7c232194f6c0f234650b8407c3d15293b824ba08f90ea2cadae9d91",
+    "scripts/decode_confirm/score.py": "b50911c940e8d0dcbcea0d31b95e93cd549c5bfefa362bc5e2c1b8bdb83cb5ea",
+    "scripts/decode_confirm/study.py": "fb442558bb58acb589b4082680cec5c6bf1f4882175f81b99480566ee410c03a",
+    "scripts/decode_confirm/timing.py": "66aab1354e18d3f0cab274c2f8295d4763cd263080b59ca724b8192b2dbfa405",
+    "scripts/decode_confirm/verify.py": "d42f44ef8189e9e197187ec406da2a2a9afe95a9c0261aa0b8549931c329c495",
+    "scripts/decode_confirm/worker.py": "a25a5b2d827b114ed05bde459a915e885a10efd21828218dd4b732677c6aa477",
+    "tests/test_decode_confirmation.py": "2f740d8850c50d3d1b226a22f75ced2ca641a73ef1eadb049c76b17d1ffa23a5",
+    "experiments/decode/qwen_conv/d17/proposal.json": "838044731280d1c49fee193c35c62e911ada5ee82fb0bb72a80c425269057295",
+    "experiments/decode/qwen_conv/d17/comparators.json": "db8bc86600bcd5c9d34f0c1dd17ab7ea113248ee57dfa6c67de91944e0281e30",
+    "experiments/decode/qwen_conv/d16e/pilot/protocol.json": "1f921094f887716e29c048f3254cbff47cf896876bce988fb41178b1ee672ffa",
+    "experiments/decode/qwen_conv/d16e/pilot/attempt.json": "3be8978e6cff7caf7e3ea61649a92415333f5814e48caa147672263944d750c3",
+    "experiments/decode/qwen_conv/d16e/pilot/result.json": "6f61e15ed0faf09289c82008df2369045f44c90323671cba1898f9cf8ed11f93"
+  },
+  "test_names": [
+    "test_cached_decoder_keeps_ownership_through_prefill",
+    "test_failure_to_verify_seal_is_closed",
+    "test_foreign_thread_and_task_do_not_dispatch",
+    "test_fresh_only_and_expired",
+    "test_interrupt_restores_dispatch",
+    "test_isa_audit_requires_balanced_streaming_and_image",
+    "test_isa_width_and_rounding_contract",
+    "test_micro_gate_preserves_reversed_failure",
+    "test_mode_restricted_to_one_weight_call",
+    "test_no_grad_bypass",
+    "test_primary_gate_enforces_each_tail",
+    "test_strides_and_foreign_mode",
+    "test_unknown_model_never_opens_a_library",
+    "test_unowned_or_changed_projection",
+    "test_aliased_alien_parameter",
+    "test_bias_must_not_dispatch",
+    "test_dispatch_audit_rejects_wrong_ops_geometry_and_ownership",
+    "test_exact_frozen_parameter_and_implicit_no_bias",
+    "test_nonunit_input_strides",
+    "test_preexisting_or_rewrapped_transpose",
+    "test_rejected_native_result_is_counted_as_fallback",
+    "test_slice_with_identical_address_and_strides",
+    "test_transposed_weight_layout",
+    "test_unverified_operator_cannot_silently_pass",
+    "test_count_once_per_step_and_exclude_unowned_layers",
+    "test_duplicate_projection_stops_and_restores",
+    "test_inventory_at_full_call_count_includes_all_cached_steps",
+    "test_linear_profile_has_two_projections_one_last_head",
+    "test_owned_transpose_head_is_identified_once",
+    "test_profile_cannot_precede_scoring",
+    "test_raw_projection_detects_signed_zero_and_reports_ordinal",
+    "test_reject_biased_or_wrong_length_projection",
+    "test_reject_dense_mm_drift",
+    "test_reject_early_head_missing_step_and_multiple_positions",
+    "test_reject_false_coverage_and_overlapping_component_clocks",
+    "test_reject_projection_with_nonunit_stride",
+    "test_unowned_weight_alias_is_not_evidence",
+    "test_unscored_profile_runs_only_first_and_last_then_restores",
+    "test_audit_details",
+    "test_boundaries",
+    "test_clock_boundaries_and_route_failure",
+    "test_cold_order_and_launch_clock",
+    "test_controller_chain",
+    "test_decline_restores_kernel_on_failure",
+    "test_duplicates_are_retained",
+    "test_fail_closed",
+    "test_nearest_rank_and_no_pooling",
+    "test_prior_overlap_sensitivity_and_later_cost",
+    "test_registration_and_receipt_pins",
+    "test_selection_and_balance",
+    "test_shape_inventory",
+    "test_windows_and_decline"
+  ]
+}
