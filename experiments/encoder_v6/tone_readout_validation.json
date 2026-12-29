@@ -1,0 +1,528 @@
+{
+  "predictions": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+  "scope": "synthetic_text_utterance_strategy_metadata_only_internal_dev_not_acoustic_evidence",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "unit": "retained_query",
+  "source_partition": "Neutral/metadata/text_pairs_train.jsonl",
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry"
+  ],
+  "metrics": {
+    "queries": 73,
+    "components": 59,
+    "draws": 10000,
+    "seed": 291780,
+    "margin": 1e-06,
+    "likelihood": {
+      "arms": {
+        "context": {
+          "top1": 0.6061643835616438,
+          "all4": 0.0958904109589041,
+          "both": 0.6415525114155252,
+          "direction": 1.0,
+          "assignment": 1.0,
+          "diagonal": -2.4926345396998713,
+          "off_diagonal": -3.071644231850763
+        },
+        "static": {
+          "top1": 0.4315068493150685,
+          "all4": 0.0410958904109589,
+          "both": 0.44063926940639275,
+          "direction": 0.9977168949771689,
+          "assignment": 0.9726027397260274,
+          "diagonal": -2.557042559517688,
+          "off_diagonal": -2.867282447974706
+        },
+        "shuffled": {
+          "top1": 0.2705479452054795,
+          "all4": 0.0,
+          "both": 0.052511415525114145,
+          "direction": 0.591324200913242,
+          "assignment": 0.0684931506849315,
+          "diagonal": -2.720747537788509,
+          "off_diagonal": -2.7378385987683926
+        },
+        "diagonal": {
+          "top1": 0.5958904109589042,
+          "all4": 0.0547945205479452,
+          "both": 0.6255707762557078,
+          "direction": 0.9954337899543377,
+          "assignment": 0.9726027397260274,
+          "diagonal": -2.4835359802134485,
+          "off_diagonal": -3.1019044178292945
+        },
+        "zero": {
+          "top1": 0.25,
+          "all4": 0.0,
+          "both": 0.0,
+          "direction": 0.0,
+          "assignment": 0.0,
+          "diagonal": -2.637450058047132,
+          "off_diagonal": -2.637450058047132
+        },
+        "permuted": {
+          "top1": 0.1312785388127854,
+          "all4": 0.0,
+          "both": 0.03830542871638762,
+          "direction": 0.2970573313039066,
+          "assignment": 0.0,
+          "diagonal": -3.071644231850763,
+          "off_diagonal": -2.878641001133799
+        }
+      },
+      "paired": {
+        "static": {
+          "both": {
+            "delta": 0.20091324200913238,
+            "low": 0.16197183098591553,
+            "high": 0.23913335670874225
+          },
+          "top1": {
+            "delta": 0.17465753424657535,
+            "low": 0.13570998278829605,
+            "high": 0.21333333333333335
+          },
+          "diagonal": {
+            "delta": 0.06440801981781695,
+            "low": 0.051434401858169915,
+            "high": 0.07584625468850416
+          }
+        },
+        "shuffled": {
+          "both": {
+            "delta": 0.5890410958904111,
+            "low": 0.5433789954337899,
+            "high": 0.6360186983972803
+          },
+          "top1": {
+            "delta": 0.3356164383561644,
+            "low": 0.29062288851351353,
+            "high": 0.38571428571428573
+          },
+          "diagonal": {
+            "delta": 0.22811299808863778,
+            "low": 0.20882620830324417,
+            "high": 0.2459188449938637
+          }
+        },
+        "diagonal": {
+          "both": {
+            "delta": 0.015981735159817344,
+            "low": -0.00865800865800866,
+            "high": 0.041666666666666664
+          },
+          "top1": {
+            "delta": 0.010273972602739725,
+            "low": -0.010869565217391304,
+            "high": 0.03461538461538462
+          },
+          "diagonal": {
+            "delta": -0.009098559486423028,
+            "low": -0.01773906312581959,
+            "high": 0.00020586303894015498
+          }
+        },
+        "zero": {
+          "both": {
+            "delta": 0.6415525114155249,
+            "low": 0.5995928360257627,
+            "high": 0.6862777347781218
+          },
+          "top1": {
+            "delta": 0.3561643835616438,
+            "low": 0.3116883116883117,
+            "high": 0.4053055896805896
+          },
+          "diagonal": {
+            "delta": 0.1448155183472603,
+            "low": 0.1268896893839548,
+            "high": 0.16139991130726947
+          }
+        },
+        "permuted": {
+          "both": {
+            "delta": 0.6032470826991372,
+            "low": 0.5626352066648257,
+            "high": 0.6473544973544971
+          },
+          "top1": {
+            "delta": 0.4748858447488584,
+            "low": 0.4155844155844155,
+            "high": 0.5404074529074528
+          },
+          "diagonal": {
+            "delta": 0.5790096921508917,
+            "low": 0.5491831014213571,
+            "high": 0.6059412727642983
+          }
+        }
+      }
+    },
+    "overlap": {
+      "arms": {
+        "context": {
+          "top1": 0.3321917808219178,
+          "all4": 0.0136986301369863,
+          "both": 0.23744292237442927,
+          "direction": 0.6301369863013699,
+          "assignment": 0.1095890410958904,
+          "diagonal": 30.36802253368923,
+          "off_diagonal": 29.80243949906234
+        },
+        "static": {
+          "top1": 0.3013698630136986,
+          "all4": 0.0,
+          "both": 0.21461187214611868,
+          "direction": 0.6438356164383562,
+          "assignment": 0.1232876712328767,
+          "diagonal": 29.95321912884074,
+          "off_diagonal": 29.37319490344137
+        },
+        "shuffled": {
+          "top1": 0.2568493150684932,
+          "all4": 0.0,
+          "both": 0.1187214611872146,
+          "direction": 0.497716894977169,
+          "assignment": 0.0273972602739726,
+          "diagonal": 29.82107243928134,
+          "off_diagonal": 29.8622431437858
+        },
+        "diagonal": {
+          "top1": 0.3356164383561644,
+          "all4": 0.0136986301369863,
+          "both": 0.2922374429223744,
+          "direction": 0.6529680365296804,
+          "assignment": 0.136986301369863,
+          "diagonal": 30.585695807359823,
+          "off_diagonal": 29.74868050520552
+        },
+        "zero": {
+          "top1": 0.25,
+          "all4": 0.0,
+          "both": 0.0,
+          "direction": 0.0,
+          "assignment": 0.0,
+          "diagonal": 29.57572141578541,
+          "off_diagonal": 29.57572141578541
+        },
+        "permuted": {
+          "top1": 0.2226027397260274,
+          "all4": 0.0015220700152207,
+          "both": 0.13292744799594114,
+          "direction": 0.45865043125317106,
+          "assignment": 0.0273972602739726,
+          "diagonal": 29.80243949906234,
+          "off_diagonal": 29.9909671772713
+        }
+      },
+      "paired": {
+        "static": {
+          "both": {
+            "delta": 0.022831050228310508,
+            "low": -0.029411764705882346,
+            "high": 0.07352941176470586
+          },
+          "top1": {
+            "delta": 0.030821917808219176,
+            "low": -0.03731343283582089,
+            "high": 0.08955223880597014
+          },
+          "diagonal": {
+            "delta": 0.4148034048484829,
+            "low": -0.1153712719950328,
+            "high": 0.9654544971215627
+          }
+        },
+        "shuffled": {
+          "both": {
+            "delta": 0.11872146118721463,
+            "low": 0.06372411324080193,
+            "high": 0.17269259966696043
+          },
+          "top1": {
+            "delta": 0.07534246575342465,
+            "low": 0.017605633802816902,
+            "high": 0.12921844018506273
+          },
+          "diagonal": {
+            "delta": 0.5469500944078827,
+            "low": -0.03092652018793659,
+            "high": 1.1195904846234581
+          }
+        },
+        "diagonal": {
+          "both": {
+            "delta": -0.0547945205479452,
+            "low": -0.12329687730151714,
+            "high": 0.012820512820512824
+          },
+          "top1": {
+            "delta": -0.003424657534246575,
+            "low": -0.06640748615506328,
+            "high": 0.05821917808219178
+          },
+          "diagonal": {
+            "delta": -0.21767327367059763,
+            "low": -0.7556730349143094,
+            "high": 0.34775699943406213
+          }
+        },
+        "zero": {
+          "both": {
+            "delta": 0.2374429223744292,
+            "low": 0.1919191919191919,
+            "high": 0.281253382034632
+          },
+          "top1": {
+            "delta": 0.0821917808219178,
+            "low": 0.036231884057971016,
+            "high": 0.125
+          },
+          "diagonal": {
+            "delta": 0.7923011179038121,
+            "low": -0.08636703546788911,
+            "high": 1.7852176364557035
+          }
+        },
+        "permuted": {
+          "both": {
+            "delta": 0.10451547437848806,
+            "low": 0.05059752454118649,
+            "high": 0.15295074588477361
+          },
+          "top1": {
+            "delta": 0.1095890410958904,
+            "low": 0.048309178743961366,
+            "high": 0.1666666666666667
+          },
+          "diagonal": {
+            "delta": 0.565583034626885,
+            "low": 0.3429680828526736,
+            "high": 0.8025919191063817
+          }
+        }
+      }
+    }
+  },
+  "diagnostics": {
+    "definitions": {
+      "likelihood": "Per-target mean token log p including stop",
+      "total_logp": "Same quartet metrics on per-target sums including stop",
+      "overlap": "100 times casefolded nonwhitespace character F2, zero for blank output",
+      "clamped_tokens": "Positive token log probabilities clipped to zero across the crossed scores",
+      "top1": "Fraction of rows where the intended answer beats all three others",
+      "all4": "Fraction of queries with all four rows correct",
+      "both": "Fraction of unordered pairs with both within-row preferences correct",
+      "direction": "Fraction of pairs where the matched sum beats the swapped sum",
+      "assignment": "Fraction of queries where the matched sum beats all 23 other assignments",
+      "strict": "Each comparison must exceed the reported margin",
+      "permuted": "Mean of the metrics from all nine row derangements of context",
+      "first_fork_margin": "Mean Lii + Ljj - Lji - Lij at first unequal target ID including stop",
+      "after_fork_margin": "Same contrast of per-target means strictly after fork including stop, both tails required",
+      "same_reply_pairs": "Fraction of within-query pairs with equal stripped decoded text",
+      "distinct": "Mean unique stripped replies per query including blanks",
+      "median_generated_length": "Median content ID count per reply excluding stop and padding",
+      "empty": "Fraction of replies with no content IDs or blank decoded text",
+      "stopped": "Fraction of replies ending in either stop, including at cap",
+      "capped": "Fraction of replies filling the cap without a stop",
+      "empty_or_capped": "Fraction of replies meeting either condition, counted once",
+      "trigram_repetition": "Repeated content ID triples within a reply divided by all triples, zero if none"
+    },
+    "arms": {
+      "context": {
+        "replies": 292,
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "median_generated_length": 192.0,
+        "empty": 0.0,
+        "stopped": 0.3493150684931507,
+        "capped": 0.6506849315068494,
+        "empty_or_capped": 0.6506849315068494,
+        "empty_or_capped_count": 190,
+        "trigrams": 45646,
+        "repeated_trigrams": 6006,
+        "trigram_repetition": 0.13157779433028086,
+        "clamped_tokens": 0,
+        "first_fork_margin": 5.921120606294778,
+        "first_fork_pairs": 438,
+        "after_fork_margin": 1.1198938603130593,
+        "after_fork_pairs": 438
+      },
+      "static": {
+        "replies": 292,
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "median_generated_length": 192.0,
+        "empty": 0.0,
+        "stopped": 0.3493150684931507,
+        "capped": 0.6506849315068494,
+        "empty_or_capped": 0.6506849315068494,
+        "empty_or_capped_count": 190,
+        "trigrams": 45961,
+        "repeated_trigrams": 6926,
+        "trigram_repetition": 0.1506929788298775,
+        "clamped_tokens": 0,
+        "first_fork_margin": 4.666310236317246,
+        "first_fork_pairs": 438,
+        "after_fork_margin": 0.5870632691641036,
+        "after_fork_pairs": 438
+      },
+      "shuffled": {
+        "replies": 292,
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "median_generated_length": 192.0,
+        "empty": 0.0,
+        "stopped": 0.3527397260273973,
+        "capped": 0.6472602739726028,
+        "empty_or_capped": 0.6472602739726028,
+        "empty_or_capped_count": 189,
+        "trigrams": 45425,
+        "repeated_trigrams": 5566,
+        "trigram_repetition": 0.12253164556962025,
+        "clamped_tokens": 0,
+        "first_fork_margin": 0.6158394670819856,
+        "first_fork_pairs": 438,
+        "after_fork_margin": 0.028236407174735908,
+        "after_fork_pairs": 438
+      },
+      "diagonal": {
+        "replies": 292,
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "median_generated_length": 192.0,
+        "empty": 0.0,
+        "stopped": 0.3116438356164384,
+        "capped": 0.6883561643835616,
+        "empty_or_capped": 0.6883561643835616,
+        "empty_or_capped_count": 201,
+        "trigrams": 46648,
+        "repeated_trigrams": 7068,
+        "trigram_repetition": 0.15151774995712572,
+        "clamped_tokens": 0,
+        "first_fork_margin": 6.084619401779757,
+        "first_fork_pairs": 438,
+        "after_fork_margin": 1.1976387927375705,
+        "after_fork_pairs": 438
+      },
+      "zero": {
+        "replies": 292,
+        "same_reply_pairs": 1.0,
+        "distinct": 1.0,
+        "median_generated_length": 192.0,
+        "empty": 0.0,
+        "stopped": 0.3561643835616438,
+        "capped": 0.6438356164383562,
+        "empty_or_capped": 0.6438356164383562,
+        "empty_or_capped_count": 188,
+        "trigrams": 45164,
+        "repeated_trigrams": 5056,
+        "trigram_repetition": 0.11194756886015411,
+        "clamped_tokens": 0,
+        "first_fork_margin": 0.0,
+        "first_fork_pairs": 438,
+        "after_fork_margin": 0.0,
+        "after_fork_pairs": 438
+      }
+    },
+    "total_logp": {
+      "context": {
+        "top1": 0.4520547945205479,
+        "all4": 0.0,
+        "both": 0.4520547945205479,
+        "direction": 1.0,
+        "assignment": 1.0,
+        "diagonal": -274.0965155073996,
+        "off_diagonal": -337.37403642057546
+      },
+      "static": {
+        "top1": 0.3424657534246575,
+        "all4": 0.0,
+        "both": 0.23744292237442927,
+        "direction": 0.9977168949771689,
+        "assignment": 0.9726027397260274,
+        "diagonal": -280.8700507590108,
+        "off_diagonal": -315.0892471417313
+      },
+      "shuffled": {
+        "top1": 0.2602739726027397,
+        "all4": 0.0,
+        "both": 0.02968036529680365,
+        "direction": 0.6027397260273972,
+        "assignment": 0.0684931506849315,
+        "diagonal": -298.98575615774354,
+        "off_diagonal": -300.82902094259254
+      },
+      "diagonal": {
+        "top1": 0.4520547945205479,
+        "all4": 0.0,
+        "both": 0.45433789954337894,
+        "direction": 0.9954337899543377,
+        "assignment": 0.9726027397260274,
+        "diagonal": -273.24497241084157,
+        "off_diagonal": -340.53527896653395
+      },
+      "zero": {
+        "top1": 0.25,
+        "all4": 0.0,
+        "both": 0.0,
+        "direction": 0.0,
+        "assignment": 0.0,
+        "diagonal": -289.5985487297847,
+        "off_diagonal": -289.5985487297847
+      },
+      "permuted": {
+        "top1": 0.18264840182648404,
+        "all4": 0.0,
+        "both": 0.027143581938102485,
+        "direction": 0.300101471334348,
+        "assignment": 0.0,
+        "diagonal": -337.3740364205754,
+        "off_diagonal": -316.2815294495168
+      }
+    },
+    "quality_not_rated": true
+  },
+  "gate": {
+    "passed": true,
+    "checks": {
+      "likelihood.both.gain_over_shuffled": true,
+      "likelihood.both.lower_ci_vs_shuffled": true,
+      "likelihood.both.lower_ci_vs_zero": true,
+      "likelihood.both.lower_ci_vs_permuted": true,
+      "likelihood.both.positive_vs_static": true,
+      "overlap.both.gain_over_shuffled": true,
+      "overlap.both.lower_ci_vs_shuffled": true,
+      "overlap.both.lower_ci_vs_zero": true,
+      "overlap.both.lower_ci_vs_permuted": true,
+      "overlap.both.positive_vs_static": true,
+      "diagonal_logp_nondecreasing_vs_zero": true,
+      "empty_or_capped_vs_zero": true,
+      "trigram_repetition_vs_zero": true
+    }
+  },
+  "promote": false
+}
