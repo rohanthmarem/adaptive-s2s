@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "study": "deep_voice_directional_readout",
+  "original": "deep_voice_raw_stop.json",
+  "model": "deep_voice_plan.json",
+  "adapters": "deep_voice_adapters.json",
+  "source": "deep_reader_plan.json",
+  "stream": "deep_stream_plan.json",
+  "observed": "raw_fp32_absolute_gap_above_0.003_at_24_on_synthetic_signals",
+  "scope": "new_output_contract_before_development_or_held_feature_extraction_not_a_repair_claim_for_fp32_residuals",
+  "training": "same_three_frozen_fits_no_data_or_optimizer_changes",
+  "inputs": {
+    "generator": "original_synthetic_waveforms",
+    "frames": 48,
+    "seed": 8853,
+    "teacher_atol": 0.003,
+    "stem_atol": 0.0002,
+    "student_atol": 0.003,
+    "exact_future": true,
+    "exact_reset": true,
+    "random_signals": true,
+    "reference": "hf_transformers_eval_first_16_full_context_layers_left_padded_same_waveform",
+    "levels": [
+      0.003,
+      0.075
+    ],
+    "rate": 16000,
+    "frames_per_tick": 4,
+    "layer_cut": 16,
+    "hidden": 1024,
+    "arms": [
+      "pair",
+      "acted",
+      "aligned"
+    ]
+  },
+  "views": {
+    "lower": [
+      8,
+      16
+    ],
+    "unit": [
+      20,
+      24
+    ],
+    "feature": "per_valid_frame_raw_residual_divided_by_its_L2_norm_before_population_mean_and_sd",
+    "purpose": "match_frame_cosine_distillation_preserve_angles_discard_magnitude_at_both_depths",
+    "padding": "exact_zero",
+    "small_floor": 1e-12,
+    "change": "same_representation_for_both_high_views_of_all_three_fits_no_change_to_prefix_or_training",
+    "preserve_prefix": "bitwise_pooled_lower_states_identical_to_wf_readout_inputs_and_wf_readout_predictions"
+  },
+  "checks": {
+    "methods": [
+      "merged",
+      "stream",
+      "reset",
+      "future",
+      "prefix",
+      "padding",
+      "split",
+      "low",
+      "reader"
+    ],
+    "exact": [
+      "reset",
+      "future",
+      "split",
+      "low",
+      "reader"
+    ],
+    "gate_all_arms": true,
+    "raw_double": "original_raw_taps_all_4_full_float64_context_and_merging_max_absolute_tolerance_0.003",
+    "raw_double_atol": 0.003,
+    "raw_fp32": "separate_original_failure_replay_must_not_be_reclassified_as_pass",
+    "raw_fp32_required_taps": [
+      8,
+      16,
+      20
+    ],
+    "raw_fp32_atol": 0.003,
+    "raw_fp32_max_relative_frame_norm": 0.003,
+    "output_fp32_atol": 0.003,
+    "unit_max_frame_l2": 0.003,
+    "unit_length_atol": 0.000001,
+    "same_reset_split_future_padding": true,
+    "relative_floor": 1e-12,
+    "report_all_gaps": true
+  },
+  "selection": "no_tuning_or_choice_of_angular_representation_by_listener_outcomes",
+  "estimator_and_claims": "apply_unchanged_deep_reader_plan_to_directional_embeddings_one_predeclared_primary_no_default_or_original_contract_promotion",
+  "provenance": {
+    "inspiration": [
+      "https://arxiv.org/abs/2110.13900",
+      "https://docs.pytorch.org/docs/stable/notes/numerical_accuracy.html",
+      "https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.normalize.html"
+    ],
+    "objective": "src/adaptive_s2s/deep_voice.py"
+  },
+  "pins": {
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/deep_voice_adapters.json": "618a0f87615ade5cd1fbd9d80e020a33b376e19af54cda46fa29f8874f371d2b",
+    "scripts/v6_deep_voice_check.py": "54fe8340cf7035efcaacf0ac8b5e53bac01d66850520a462a183a9929364a549",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_stream_plan.json": "3bcd0afecfb2ea96eb1c50bebb498a6a9cb205955bfbf095c07c0a6daccbc73e"
+  }
+}
