@@ -1,0 +1,251 @@
+{
+  "plan": "0d57c8d06894a0bf70be4b74365b7974892c551d300c80bd913bbb8348a1b657",
+  "implementation": "de0064470e2722eba225f356578265df46664d90f12fdf12afade79d991f1366",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "shape": "one_query_four_full_answers_one_terminal_token_per_answer",
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "stops": [
+    248046,
+    248044
+  ],
+  "original": {
+    "prompt_scope": "rendered",
+    "max_prompt": 224,
+    "max_reply": 64,
+    "max_new_tokens": 40,
+    "reserved_reply_stop_slots": 1,
+    "train": {
+      "input_groups": 271,
+      "excluded_groups": 271,
+      "nonexclusive_reasons": {
+        "generation": 271,
+        "reply": 271
+      },
+      "prompt_tokens": {
+        "min": 36,
+        "p50": 43,
+        "p90": 49,
+        "p95": 51,
+        "max": 66
+      },
+      "max_answer_tokens_with_stop": {
+        "min": 78,
+        "p50": 131,
+        "p90": 158,
+        "p95": 163,
+        "max": 186
+      },
+      "groups_within_prompt_and_joint_reply_cap": {
+        "40": 0,
+        "64": 0,
+        "96": 15,
+        "128": 121,
+        "192": 271,
+        "256": 271
+      },
+      "retained": {
+        "groups": 0,
+        "answers": 0,
+        "distinct_queries": 0,
+        "distinct_answers": 0,
+        "distinct_plan_bodies": 0,
+        "unordered_pairs": 0
+      }
+    },
+    "dev": {
+      "input_groups": 73,
+      "excluded_groups": 73,
+      "nonexclusive_reasons": {
+        "generation": 73,
+        "reply": 73
+      },
+      "prompt_tokens": {
+        "min": 36,
+        "p50": 43,
+        "p90": 48,
+        "p95": 53,
+        "max": 56
+      },
+      "max_answer_tokens_with_stop": {
+        "min": 79,
+        "p50": 130,
+        "p90": 159,
+        "p95": 168,
+        "max": 191
+      },
+      "groups_within_prompt_and_joint_reply_cap": {
+        "40": 0,
+        "64": 0,
+        "96": 10,
+        "128": 33,
+        "192": 73,
+        "256": 73
+      },
+      "retained": {
+        "groups": 0,
+        "answers": 0,
+        "distinct_queries": 0,
+        "distinct_answers": 0,
+        "distinct_plan_bodies": 0,
+        "unordered_pairs": 0
+      }
+    }
+  },
+  "cap": 192,
+  "selected": {
+    "train": {
+      "groups": 271,
+      "targets": 1084,
+      "pairs": 1626,
+      "prompt_tokens": 11872,
+      "target_tokens": 122203,
+      "scored_positions_full_cross": 488812,
+      "prefix_positions_full_cross": 674428,
+      "by_code": {
+        "neutral": 271,
+        "happy": 271,
+        "sad": 271,
+        "angry": 271
+      },
+      "longer": {
+        "neutral": 206,
+        "happy": 499,
+        "sad": 405,
+        "angry": 497
+      },
+      "equal_length_pairs": 19,
+      "target_with_stop": {
+        "min": 21,
+        "p50": 113,
+        "p90": 143,
+        "p95": 151,
+        "max": 186
+      },
+      "lengths_by_code": {
+        "neutral": {
+          "min": 21,
+          "p50": 103,
+          "p90": 129,
+          "p95": 135,
+          "max": 175
+        },
+        "happy": {
+          "min": 51,
+          "p50": 118,
+          "p90": 149,
+          "p95": 155,
+          "max": 186
+        },
+        "sad": {
+          "min": 59,
+          "p50": 111,
+          "p90": 138,
+          "p95": 144,
+          "max": 158
+        },
+        "angry": {
+          "min": 54,
+          "p50": 120,
+          "p90": 149,
+          "p95": 157,
+          "max": 170
+        }
+      },
+      "fork_position_0_based": {
+        "min": 0,
+        "p50": 0,
+        "p90": 3,
+        "p95": 5,
+        "max": 16
+      },
+      "fork_on_initial_token": 1218
+    },
+    "dev": {
+      "groups": 73,
+      "targets": 292,
+      "pairs": 438,
+      "prompt_tokens": 3186,
+      "target_tokens": 32112,
+      "scored_positions_full_cross": 128448,
+      "prefix_positions_full_cross": 178256,
+      "by_code": {
+        "neutral": 73,
+        "happy": 73,
+        "sad": 73,
+        "angry": 73
+      },
+      "longer": {
+        "neutral": 60,
+        "happy": 134,
+        "sad": 104,
+        "angry": 135
+      },
+      "equal_length_pairs": 5,
+      "target_with_stop": {
+        "min": 41,
+        "p50": 110,
+        "p90": 143,
+        "p95": 151,
+        "max": 191
+      },
+      "lengths_by_code": {
+        "neutral": {
+          "min": 41,
+          "p50": 102,
+          "p90": 129,
+          "p95": 138,
+          "max": 159
+        },
+        "happy": {
+          "min": 53,
+          "p50": 115,
+          "p90": 145,
+          "p95": 148,
+          "max": 191
+        },
+        "sad": {
+          "min": 57,
+          "p50": 104,
+          "p90": 138,
+          "p95": 144,
+          "max": 163
+        },
+        "angry": {
+          "min": 63,
+          "p50": 119,
+          "p90": 156,
+          "p95": 167,
+          "max": 188
+        }
+      },
+      "fork_position_0_based": {
+        "min": 0,
+        "p50": 0,
+        "p90": 2,
+        "p95": 4,
+        "max": 16
+      },
+      "fork_on_initial_token": 324
+    }
+  }
+}
