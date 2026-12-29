@@ -249,7 +249,10 @@ def test_cremad_disjoint_builder_synth_plan_and_tick_cache(tmp_path: Path) -> No
 
     synth_rows = build_synth_tts_plan(audio_root=str(tmp_path / "synth"))
     synth_summary = validate_phase6_manifest(synth_rows, check_files=False)
-    assert synth_summary["pairs"] == 26
+    assert synth_summary["pairs"] == 50
+    missing_train = [r for r in rows if r.split == "train" and r.delivery == "missing_fact"]
+    missing_test = [r for r in rows if r.split == "test" and r.delivery == "missing_fact"]
+    assert len(missing_train) == 52 and len(missing_test) == 2
 
     cache_path = tmp_path / "tick_cache.pt"
     torch.save(

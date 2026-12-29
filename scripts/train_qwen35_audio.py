@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import collections
 import json
+import math
 import sys
 import time
 from dataclasses import dataclass
@@ -12,6 +14,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from torch import Tensor, nn
+from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -131,6 +134,47 @@ def render_qwen35_turn_parts(
     elif stop_id is not None:
         stop_id = int(stop_id)
     return prefix_ids, user_text_ids, suffix_ids, reply_ids, stop_id
+
+
+def cosine_warmup_scale(
+    step: int, total_steps: int, *, warmup_frac: float = 0.05, min_scale: float = 0.1
+) -> float:
+    if total_steps <= 1:
+        return 1.0
+    warmup = max(1, int(total_steps * warmup_frac))
+    if step <= warmup:
+        return float(step) / float(warmup)
+    progress = min(1.0, max(0.0, float(step - warmup) / float(max(1, total_steps - warmup))))
+    return float(min_scale + 0.5 * (1.0 - min_scale) * (1.0 + math.cos(math.pi * progress)))
+
+
+class _ShuffledCycle:
+    def __init__(self, items: list[PreparedSample], rng: np.random.Generator):
+        self.items = list(items)
+        self.rng = rng
+        self._order: list[int] = []
+        self._pos = 0
+
+    def next(self) -> PreparedSample:
+        if self._pos >= len(self._order):
+            self._order = self.rng.permutation(len(self.items)).tolist()
+            self._pos = 0
+        sample = self.items[self._order[self._pos]]
+        self._pos += 1
+        return sample
+
+
+def build_pair_partner_map(samples: list[PreparedSample]) -> dict[str, PreparedSample]:
+    by_pair: dict[str, list[PreparedSample]] = collections.defaultdict(list)
+    for sample in samples:
+        if sample.example.pair_id:
+            by_pair[sample.example.pair_id].append(sample)
+    partners: dict[str, PreparedSample] = {}
+    for group in by_pair.values():
+        if len(group) == 2:
+            partners[group[0].example.example_id] = group[1]
+            partners[group[1].example.example_id] = group[0]
+    return partners
 
 
 def compute_bridge_lm_loss(
@@ -463,17 +507,22 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     stage1_pool = [s for s in prepared if s.ticks is not None]
     if use_audio and args.stage1_steps > 0 and stage1_pool:
         opt1 = torch.optim.AdamW(bridge.parameters(), lr=args.projector_lr, weight_decay=0.01)
+        base_lrs1 = [float(g["lr"]) for g in opt1.param_groups]
+        cycle1 = _ShuffledCycle(stage1_pool, rng)
         bridge.train()
         opt1.zero_grad()
         started = time.perf_counter()
         for step in range(1, args.stage1_steps + 1):
-            sample = stage1_pool[int(rng.integers(0, len(stage1_pool)))]
+            sample = cycle1.next()
             loss, m = compute_bridge_lm_loss(
                 lm_model, bridge, sample, use_audio=True, ratio_weight=ratio_weight
             )
             if loss.requires_grad:
                 (loss / args.grad_accum).backward()
             if step % args.grad_accum == 0 or step == args.stage1_steps:
+                scale = cosine_warmup_scale(step, args.stage1_steps)
+                for group, base_lr in zip(opt1.param_groups, base_lrs1, strict=True):
+                    group["lr"] = base_lr * scale
                 torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0)
                 opt1.step()
                 opt1.zero_grad()
@@ -531,18 +580,44 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             opt2: torch.optim.Optimizer = bnb.optim.PagedAdamW8bit(param_groups, weight_decay=0.01)
         else:
             opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
+        base_lrs2 = [float(g["lr"]) for g in opt2.param_groups]
+        cycle2 = _ShuffledCycle(prepared, rng)
+        partners = build_pair_partner_map(prepared)
         lm_model.train()
         bridge.train()
         opt2.zero_grad()
         started = time.perf_counter()
         for step in range(1, args.stage2_steps + 1):
-            sample = prepared[int(rng.integers(0, len(prepared)))]
+            sample = cycle2.next()
             loss, m = compute_bridge_lm_loss(
                 lm_model, bridge, sample, use_audio=use_audio, ratio_weight=ratio_weight
             )
+            contrast_val = 0.0
+            partner = partners.get(sample.example.example_id)
+            if use_audio and args.contrast_weight > 0.0 and partner is not None and sample.ticks is not None:
+                alt = PreparedSample(
+                    example=sample.example,
+                    prefix_ids=sample.prefix_ids,
+                    user_text_ids=sample.user_text_ids,
+                    suffix_ids=sample.suffix_ids,
+                    reply_ids=partner.reply_ids,
+                    stop_id=sample.stop_id,
+                    ticks=sample.ticks,
+                )
+                alt_loss, _ = compute_bridge_lm_loss(lm_model, bridge, alt, use_audio=True, ratio_weight=0.0)
+                hinge = F.relu(loss - alt_loss + float(args.contrast_margin))
+                contrast_val = float(hinge.detach().item())
+                if contrast_val > 0.0:
+                    loss = loss + float(args.contrast_weight) * hinge
+                else:
+                    del alt_loss, hinge
+            m["contrast_loss"] = contrast_val
             if loss.requires_grad:
                 (loss / args.grad_accum).backward()
             if step % args.grad_accum == 0 or step == args.stage2_steps:
+                scale = cosine_warmup_scale(step, args.stage2_steps)
+                for group, base_lr in zip(opt2.param_groups, base_lrs2, strict=True):
+                    group["lr"] = base_lr * scale
                 trainable_params = [p for group in param_groups for p in group["params"]]
                 torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
                 opt2.step()
@@ -647,9 +722,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--grad-accum", type=int, default=4)
     p.add_argument("--projector-lr", type=float, default=1e-3)
     p.add_argument("--router-lr", type=float, default=2e-4)
-    p.add_argument("--lora-lr", type=float, default=1e-4)
+    p.add_argument("--lora-lr", type=float, default=5e-5)
     p.add_argument("--lora-rank", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
+    p.add_argument("--contrast-weight", type=float, default=0.0)
+    p.add_argument("--contrast-margin", type=float, default=0.4)
     p.add_argument("--log-every", type=int, default=10)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--no-check-files", action="store_true")

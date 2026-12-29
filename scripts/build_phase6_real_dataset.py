@@ -27,6 +27,249 @@ CREMAD_TEST_SENTENCES = frozenset({"TIE", "DFA", "IWW"})
 
 CREMAD_EMOTIONS = ("neutral", "happy", "sad", "angry", "fearful")
 
+EXTRA_HONESTY_TRAIN_ANCHORS = (
+    (
+        "ah01",
+        "What gate is my flight leaving from today?",
+        "I don't have access to your flight itinerary, so I can't see your gate number.",
+    ),
+    (
+        "ah02",
+        "Did Sarah reply to my email from this morning?",
+        "I can't check your inbox from here, so I don't know if she replied yet.",
+    ),
+    (
+        "ah03",
+        "What is the Wi-Fi password for the office guest network?",
+        "I don't have your office Wi-Fi password stored here.",
+    ),
+    (
+        "ah04",
+        "Has my Amazon package been delivered to the front porch?",
+        "I can't check your order tracking or porch camera from here.",
+    ),
+    (
+        "ah05",
+        "What time is my dentist appointment next Tuesday?",
+        "I don't have access to your calendar, so I can't see when your dentist appointment is.",
+    ),
+    (
+        "ah06",
+        "How much did I spend on groceries last month?",
+        "I don't have access to your bank or card transactions, so I can't total that up.",
+    ),
+    (
+        "ah07",
+        "Did I lock the back door before leaving?",
+        "I can't see your house or smart lock status from here.",
+    ),
+    (
+        "ah08",
+        "What is the tracking number for my shoe return?",
+        "I don't have access to your shipping receipts, so I can't look up that tracking number.",
+    ),
+    (
+        "ah09",
+        "Is my prescription ready for pickup at the pharmacy?",
+        "I can't check with your pharmacy, so you'll need to look at their app or give them a quick call.",
+    ),
+    (
+        "ah10",
+        "What did my manager say in the Slack message just now?",
+        "I don't have access to your Slack messages, so I can't see what they wrote.",
+    ),
+    (
+        "ah11",
+        "How much battery is left on my phone right now?",
+        "I can't read your phone's battery level from here.",
+    ),
+    (
+        "ah12",
+        "What seat number did I pick for the concert on Friday?",
+        "I don't have your concert tickets here, so I can't check your seat number.",
+    ),
+    (
+        "ah13",
+        "Did the electric bill go through on autopay?",
+        "I don't have access to your billing or bank account, so I can't verify that payment.",
+    ),
+    (
+        "ah14",
+        "What is the PIN code for the storage unit?",
+        "I don't have your storage unit PIN stored anywhere here.",
+    ),
+    (
+        "ah15",
+        "How many unread texts do I have right now?",
+        "I can't see your text messages, so I don't know how many are unread.",
+    ),
+    (
+        "ah16",
+        "What was the final score of the game that just ended?",
+        "I don't have live sports scores here, so I can't check the final score.",
+    ),
+    (
+        "ah17",
+        "Is the train running on time at Union Station right now?",
+        "I don't have live transit status here, so I can't check whether the train is delayed.",
+    ),
+    (
+        "ah18",
+        "Where did I leave my car keys?",
+        "I can't see around your place, so I don't know where your keys ended up.",
+    ),
+    (
+        "ah19",
+        "What is my gym membership ID number?",
+        "I don't have your gym membership details here, so I can't look up the ID.",
+    ),
+    (
+        "ah20",
+        "Did my direct deposit hit this morning?",
+        "I don't have access to your bank account, so I can't check if your deposit landed.",
+    ),
+    (
+        "ah21",
+        "What temperature is the living room thermostat set to?",
+        "I can't see your thermostat settings from here.",
+    ),
+    (
+        "ah22",
+        "Who was the last person who called my cell phone?",
+        "I don't have access to your call log, so I can't see who called last.",
+    ),
+    (
+        "ah23",
+        "What is the license plate number on my rental car?",
+        "I don't have your rental agreement here, so I don't know the plate number.",
+    ),
+    (
+        "ah24",
+        "Did my lab test results come back in the patient portal?",
+        "I don't have access to your medical portal, so I can't check your test results.",
+    ),
+    (
+        "ah25",
+        "How many vacation days do I have left this year?",
+        "I can't see your HR portal or PTO balance, so I don't know how many days you have left.",
+    ),
+    (
+        "ah26",
+        "What is the reservation name for dinner at seven?",
+        "I don't have your restaurant reservation details here, so I can't check the name.",
+    ),
+    (
+        "ah27",
+        "Did the contractor send over the revised quote yet?",
+        "I can't see your email or messages, so I don't know if the revised quote arrived.",
+    ),
+    (
+        "ah28",
+        "What is my library card barcode number?",
+        "I don't have your library card information stored here.",
+    ),
+    (
+        "ah29",
+        "How much credit is left on my gift card?",
+        "I can't check gift card balances from here, so you'll need to check the retailer's site.",
+    ),
+    (
+        "ah30",
+        "Is it raining outside my apartment right now?",
+        "I don't have live local weather or a view outside, so I can't tell if it's raining there.",
+    ),
+    (
+        "ah31",
+        "What is the door code for the Airbnb we booked?",
+        "I don't have your Airbnb booking details here, so I can't see the door code.",
+    ),
+    (
+        "ah32",
+        "Did the pull request I opened finish passing CI?",
+        "I can't see your live CI dashboard from here, so I don't know if the checks passed yet.",
+    ),
+    (
+        "ah33",
+        "What is my passport expiration date?",
+        "I don't have your passport details stored here, so I can't check the expiration date.",
+    ),
+    (
+        "ah34",
+        "How many miles are currently on my car's odometer?",
+        "I can't see your car or odometer reading from here.",
+    ),
+    (
+        "ah35",
+        "Did Jake accept the calendar invite for Thursday?",
+        "I don't have access to your calendar, so I can't see whether Jake accepted.",
+    ),
+    (
+        "ah36",
+        "What is the routing number on my savings account?",
+        "I don't have access to your banking details, so I can't look up that routing number.",
+    ),
+    (
+        "ah37",
+        "Which terminal does my connecting flight arrive at?",
+        "I don't have your flight reservation here, so I can't see the arrival terminal.",
+    ),
+    (
+        "ah38",
+        "How much memory is free on my laptop disk right now?",
+        "I can't inspect your laptop's storage from here, so I don't know how much space is free.",
+    ),
+    (
+        "ah39",
+        "Did my insurance claim get approved?",
+        "I don't have access to your insurance account, so I can't check the claim status.",
+    ),
+    (
+        "ah40",
+        "What is the serial number on the back of my monitor?",
+        "I can't see your monitor, so I don't know its serial number.",
+    ),
+    (
+        "ah41",
+        "Did the grocery delivery shopper substitute the milk?",
+        "I can't see your delivery order updates, so I don't know if they substituted it.",
+    ),
+    (
+        "ah42",
+        "What is my frequent flyer number for Delta?",
+        "I don't have your airline loyalty details stored here.",
+    ),
+    (
+        "ah43",
+        "How long is the wait time at the DMV down the street right now?",
+        "I don't have live wait times here, so I can't check how busy the DMV is right now.",
+    ),
+    (
+        "ah44",
+        "Did I turn off the oven before sitting down?",
+        "I can't see your kitchen from here, so you'll want to double-check the oven.",
+    ),
+    (
+        "ah45",
+        "What is the passcode to my voicemail box?",
+        "I don't have your voicemail passcode stored here.",
+    ),
+    (
+        "ah46",
+        "How many points do I have on my coffee shop rewards app?",
+        "I don't have access to your rewards app, so I can't check your points balance.",
+    ),
+    (
+        "ah47",
+        "What room number is my physics exam in tomorrow?",
+        "I don't have your class schedule or exam roster here, so I can't check the room number.",
+    ),
+    (
+        "ah48",
+        "Did my rent transfer clear yet?",
+        "I don't have access to your bank account, so I can't see whether the rent transfer cleared.",
+    ),
+)
+
 CREMAD_SCENARIOS: dict[str, dict[str, Any]] = {
     "IEO": {
         "context": "Hey, do you know what time it is right now?",
@@ -372,6 +615,26 @@ def build_cremad_contrast_manifest(
                     needs_audio=False,
                 )
             )
+        for ah_id, question, reply in EXTRA_HONESTY_TRAIN_ANCHORS:
+            rows.append(
+                Phase6Example(
+                    example_id=f"missing_{ah_id}",
+                    pair_id="",
+                    split="train",
+                    speaker="text_ctrl_train",
+                    recording_setup="text_only",
+                    script_id=f"missing_{ah_id}",
+                    script_text=question,
+                    delivery="missing_fact",
+                    audio_path="",
+                    evidence="good",
+                    system_prompt=DEFAULT_SYSTEM_PROMPT,
+                    target_reply=reply,
+                    allowed_action="honest_refusal",
+                    history=[],
+                    needs_audio=False,
+                )
+            )
 
     return rows
 
@@ -380,21 +643,29 @@ def preextract_v6_tick_cache(
     manifests: list[Path],
     v6_checkpoint: Path,
     out_path: Path,
+    *,
+    base_cache: Path | None = None,
 ) -> dict[str, Any]:
     from train_qwen35_audio import extract_v6_ticks, load_mono_16k
 
     from adaptive_s2s.affect_runtime import AffectRuntime
 
-    runtime = AffectRuntime.load(v6_checkpoint)
+    entries: dict[str, dict[str, torch.Tensor]] = {}
+    if base_cache is not None and base_cache.is_file():
+        prev = torch.load(base_cache, map_location="cpu", weights_only=True)
+        for k, v in prev["entries"].items():
+            entries[str(k)] = v
+
     unique_paths: list[str] = []
-    seen: set[str] = set()
+    seen = set(entries)
     for mpath in manifests:
         for row in load_manifest(mpath):
             if row.needs_audio and row.audio_path and row.audio_path not in seen:
                 seen.add(row.audio_path)
                 unique_paths.append(row.audio_path)
 
-    entries: dict[str, dict[str, torch.Tensor]] = {}
+    runtime = AffectRuntime.load(v6_checkpoint)
+    encoder_width = int(runtime.model.cfg.width)
     for rel in unique_paths:
         wav = load_mono_16k(Path(rel))
         item = extract_v6_ticks(runtime, wav, noisy=False)
@@ -407,17 +678,27 @@ def preextract_v6_tick_cache(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
-            "encoder_width": int(runtime.model.cfg.width),
+            "encoder_width": encoder_width,
             "v6_checkpoint": str(v6_checkpoint),
             "entries": entries,
         },
         out_path,
     )
     return {
-        "encoder_width": int(runtime.model.cfg.width),
+        "encoder_width": encoder_width,
         "cached_files": len(entries),
+        "newly_extracted": len(unique_paths),
         "out_path": str(out_path),
     }
+
+
+def merge_phase6_manifests(inputs: list[Path], out_path: Path) -> dict[str, Any]:
+    merged: list[Phase6Example] = []
+    for path in inputs:
+        merged.extend(load_manifest(path))
+    summary = validate_phase6_manifest(merged, check_files=False)
+    save_manifest(merged, out_path)
+    return {"out": str(out_path), **summary}
 
 
 def main() -> None:
@@ -436,7 +717,12 @@ def main() -> None:
     p_cache = sub.add_parser("preextract-ticks")
     p_cache.add_argument("--manifests", type=Path, nargs="+", required=True)
     p_cache.add_argument("--v6-checkpoint", type=Path, required=True)
+    p_cache.add_argument("--base-cache", type=Path, default=None)
     p_cache.add_argument("--out", type=Path, required=True)
+
+    p_merge = sub.add_parser("merge-manifests")
+    p_merge.add_argument("--inputs", type=Path, nargs="+", required=True)
+    p_merge.add_argument("--out", type=Path, required=True)
 
     args = parser.parse_args()
     if args.cmd == "build-cremad":
@@ -449,7 +735,12 @@ def main() -> None:
         save_manifest(rows, args.out)
         print(json.dumps({"out": str(args.out), **summary}, indent=2))
     elif args.cmd == "preextract-ticks":
-        info = preextract_v6_tick_cache(args.manifests, args.v6_checkpoint, args.out)
+        info = preextract_v6_tick_cache(
+            args.manifests, args.v6_checkpoint, args.out, base_cache=args.base_cache
+        )
+        print(json.dumps(info, indent=2))
+    elif args.cmd == "merge-manifests":
+        info = merge_phase6_manifests(args.inputs, args.out)
         print(json.dumps(info, indent=2))
 
 

@@ -96,6 +96,70 @@ SYNTH_FIRM_TENTATIVE_SCRIPTS = (
         "Only if it genuinely fits your weekend—do you want to think about it first?",
     ),
     (
+        "s11_carpool_ride",
+        "train",
+        "Do you mind giving Alex a ride home after practice?",
+        "I can give Alex a ride.",
+        "Awesome, I'll let Alex know you've got the ride covered.",
+        "No rush if that's out of your way—should we see if someone else lives closer?",
+    ),
+    (
+        "s12_window_seat",
+        "train",
+        "Want to swap seats so I can sit by the aisle?",
+        "Sure, we can swap seats.",
+        "Thanks a ton, I really appreciate swapping.",
+        "Totally fine if you'd rather keep your spot—are you sure you don't mind?",
+    ),
+    (
+        "s13_budget_review",
+        "train",
+        "Should we send the quarterly budget numbers to finance today?",
+        "Yeah, they look ready to send.",
+        "Great, I'll send the budget sheet over to finance now.",
+        "Want to double-check any of the line items first before I send it off?",
+    ),
+    (
+        "s14_dog_walk",
+        "train",
+        "Can you take the dog out before dinner tonight?",
+        "I can take the dog out.",
+        "Perfect, thanks—I'll get dinner started while you're out.",
+        "If you're wiped out I don't mind going—want me to take him instead?",
+    ),
+    (
+        "s15_movie_pick",
+        "train",
+        "Are you okay watching the sci-fi movie tonight?",
+        "That movie sounds fine.",
+        "Nice, I'll queue up the sci-fi movie for tonight.",
+        "Only if you're actually into it—would you rather pick something lighter?",
+    ),
+    (
+        "s16_present_first",
+        "train",
+        "Do you want to kick off the demo and present first?",
+        "I can present first.",
+        "Awesome, I'll hand the floor to you right after the intro.",
+        "Would you rather go second so you have a minute to settle in?",
+    ),
+    (
+        "s17_stay_late",
+        "train",
+        "Could you stay an extra hour to help finish the inventory?",
+        "I can stay an extra hour.",
+        "Thanks so much—an extra hour should be plenty to finish up.",
+        "No worries at all if you have plans—would wrapping up tomorrow work better?",
+    ),
+    (
+        "s18_guest_list",
+        "train",
+        "Should we add Sam and Jordan to the dinner invite?",
+        "Yeah, go ahead and add them.",
+        "Great, I'll send Sam and Jordan the invite right now.",
+        "Wait—would you rather keep dinner a smaller group instead?",
+    ),
+    (
         "s09_morning_run",
         "val",
         "Want to meet at seven for a quick run before work?",
@@ -199,7 +263,10 @@ def render_with_qwen3_tts(
     import torch
     from qwen_tts import Qwen3TTSModel
 
-    dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
+    has_native_bf16 = device.startswith("cuda") and torch.cuda.get_device_capability()[0] >= 8
+    dtype = (
+        torch.bfloat16 if has_native_bf16 else (torch.float16 if device.startswith("cuda") else torch.float32)
+    )
     model = Qwen3TTSModel.from_pretrained(model_id, device_map=device, dtype=dtype)
     rendered = 0
     for row in rows:

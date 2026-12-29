@@ -30,7 +30,9 @@ from phase6_audio_dataset import (
 from train_qwen35_audio import (
     EncodedTickCacheItem,
     PreparedSample,
+    build_pair_partner_map,
     compute_bridge_lm_loss,
+    cosine_warmup_scale,
 )
 
 from inkling_duplex.qwen_audio_bridge import (
@@ -243,6 +245,12 @@ def test_manifest_validation_random_shuffle_and_overfit_pilot(tmp_path: Path) ->
     assert not loss_no_audio.requires_grad
     loss_with_audio, _ = compute_bridge_lm_loss(lm, bridge, samples[0], use_audio=True)
     assert loss_with_audio.requires_grad
+
+    partners = build_pair_partner_map(samples)
+    assert partners[samples[0].example.example_id] is samples[1]
+    assert partners[samples[1].example.example_id] is samples[0]
+    assert 0.0 < cosine_warmup_scale(1, 100) < cosine_warmup_scale(5, 100) == 1.0
+    assert abs(cosine_warmup_scale(100, 100) - 0.1) < 1e-6
 
 
 def test_eval_reply_scorers() -> None:
