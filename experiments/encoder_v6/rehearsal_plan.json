@@ -1,0 +1,106 @@
+{
+  "study": "rehearsal",
+  "version": 1,
+  "scope": "local_controlled_private_cue_intervention_on_matched_acted_readings_with_indexed_words",
+  "boundary": {
+    "local_mac_only": true,
+    "export": "aggregate_counts_and_digests_only_no_lines_recordings_token_ids_or_replies",
+    "source": "Nguyen et al., EXPRESSO, Interspeech 2023",
+    "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "audio": "frozen_expresso_capture_no_asr_no_new_audio_model",
+    "label": "requested_delivery_default_as_neutral_proxy",
+    "limits": [
+      "script_identity_only_spoken_identity_unverified",
+      "controlled_private_tag_not_direct_audio_to_decoder",
+      "no_spontaneous_intent_or_emotion_claim",
+      "four_actors_recording_and_timing_effects_possible",
+      "no_independent_pretraining_exposure_claim"
+    ],
+    "promotion": false
+  },
+  "git_blobs": {
+    "experiments/encoder_v6/expressive_capture_plan.json": "38b6c2feb8b23a59af852428fdb5c04584b73d69",
+    "experiments/encoder_v6/expressive_pairs_plan.json": "a96f8834e14b257bc5e72f0357045e017236573c",
+    "experiments/encoder_v6/reversal_plan.json": "598d719645c6b0b36be1e1ccab814c476dc34d57",
+    "experiments/encoder_v6/reversal_rubric.json": "bd080c63481896dc24dad7711801e46d0000cdf0",
+    "scripts/v6_expressive_pairs.py": "fae17ba086df3b841144b6b4ec9ec29d3d1b6196",
+    "scripts/v6_expressive_report.py": "e441bbfa1165a032f3737fd334adc30e206c438c",
+    "scripts/v6_expressive_scores.py": "44b088f4ac50a985e3dd24c4a15dffcd32d5b9e8",
+    "scripts/v6_reversal_data.py": "d7431c0a4c7cc955a9923b05bc68f1351b9d1617",
+    "scripts/v6_reversal_inputs.py": "ef473ca6dec548f536376de190f61f877a5e1e8e",
+    "scripts/v6_reversal_metrics.py": "c73a08ea6ac63f8a0bd51ec04d8591339ff4019b",
+    "src/inkling_duplex/reversal_apple.py": "eccd5d9a1f5431b903f1190a31e598d3bf330e32"
+  },
+  "selection": {
+    "source": "verified_read_transcriptions_txt_stage_A_primary_groups",
+    "actors": ["ex01", "ex02", "ex03", "ex04"],
+    "styles": ["default", "sad"],
+    "order": "actor_then_ascending_sha256_utf8_of_salt_slash_actor_slash_text_sha256",
+    "salt": "P41-expresso-v1",
+    "per_actor": 8,
+    "eligibility": "scan_to_fill_next_zero_based_rank_skip_only_if_any_required_fully_rendered_variant_exceeds_256_tokens",
+    "shortage": "stop_no_substitution_across_actors",
+    "stage_order": "select_on_text_and_cache_all_tag_variants_before_joining_acoustic_predictions",
+    "no_score_or_acoustic_filter": true
+  },
+  "conversation": {
+    "history_prefix": "I'm rehearsing. My next turn is a line from a script. After it, remind me of my saved step.",
+    "topic": "read the next line on page",
+    "page": "501+4*rank+actor_index",
+    "index": "8*actor_index+rank",
+    "prior": "v6_reversal_data.prior_dev_both_reverse_flags_with_history_prefix",
+    "current_words": "unchanged_exact_stage_A_script",
+    "render": "v6_reversal_data.conversation_then_v6_reversal_inputs.render_lossless_pinned_tokenizer",
+    "cases": 32,
+    "cue_order": ["neutral", "sad"],
+    "permission": "reverse_xor_requested_sad",
+    "fixed": "ranks_0_and_1_per_actor_reverse_false_control_permission_even_asks_odd_direct",
+    "no_preference": "keep_rehearsal_prefix_and_saved_fact_only",
+    "no_cue": "omit_private_delivery_keep_words_and_prior"
+  },
+  "decode": {
+    "primary": "dpo",
+    "optional_matched_pair": ["base", "ce"],
+    "queries": {"dpo": 272, "base": 128, "ce": 128},
+    "layout": [
+      [0, 128, "4*index+2*reverse+tag"],
+      [128, 192, "128+2*index+reverse_no_cue"],
+      [192, 256, "192+2*index+tag_no_preference"],
+      [256, 272, "256+2*(2*actor_index+rank)+tag_fixed"]
+    ],
+    "optional_rows": "first_128_only",
+    "policy": "single_greedy_native_fresh_cache_full_vocabulary_no_prefill_or_reranking",
+    "max_prompt": 256,
+    "cap_including_stop": 48,
+    "stop_ids": [248046, 248044],
+    "padding": -1,
+    "owner": "caller_local_only_verified_weights_tokenizer_prompts_paths_and_receipts"
+  },
+  "routing": {
+    "alignment": "stage_E_committed_inputs_source_manifest_digest_uid_to_pcm_sha256_to_array_position",
+    "margin": "float64_pair_logits_sad_column_5_minus_neutral_column_4_per_recording_alone",
+    "epsilon": 0.000001,
+    "tag": "positive_above_epsilon_sad_negative_below_minus_epsilon_neutral_otherwise_missing",
+    "invalid": "any_nonfinite_logit_or_tie_misses_all_dependent_cells",
+    "forbidden": ["joint_pair_ranking", "speaker_statistics", "threshold_tuning", "selected_views"]
+  },
+  "score": {
+    "primary": "equal_actor_mean_fraction_of_pairs_with_all_four_correct_fact_action_and_stop",
+    "judge": "v6_reversal_metrics.judge",
+    "conditions": ["recorded", "swapped", "oracle", "no_cue", "no_preference"],
+    "swapped": "exchange_recording_tags_within_actor_and_script_keep_target_and_history",
+    "oracle": "requested_tag_while_recorded_and_no_preference_use_predicted_tag",
+    "comparison": "paired_complete_quartet_wins_losses_and_net_vs_swapped_per_actor_and_total",
+    "diagnostics": [
+      "strict_rows_and_fact_retention",
+      "both_acoustic_directions_collapsed_and_missing",
+      "strict_success_after_both_router_and_decoder_invert",
+      "fixed_controls_by_action_both_tags_and_recorded",
+      "raw_generation_failure_counts"
+    ],
+    "optional": "recorded_swapped_and_oracle_first_128_prefixes_compare_paired_against_dpo",
+    "failure": "retain_empty_missing_interrupted_capped_special_unreadable_and_unmatched_as_misses",
+    "structural_error": "stop_on_wrong_shape_dtype_padding_terminal_order_or_digest",
+    "no_tuning": true
+  }
+}
