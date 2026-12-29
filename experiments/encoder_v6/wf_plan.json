@@ -1,0 +1,192 @@
+{
+  "study": "gated_wave_16",
+  "revision": 1,
+  "base": {
+    "repo": "microsoft/wavlm-large",
+    "revision": "c1423ed94bb01d80a3f5ce5bc39f6026a0f4828c",
+    "filename": "pytorch_model.bin",
+    "bytes": 1261990257,
+    "sha": "fdee460e529396ddb2f8c8e8ce0ad74cfb747b726bc6f612e666c7c1e1963c9d",
+    "config_file": "config.json",
+    "config_blob": "b1d1becf90dd05db908a9114148c204484ebec69",
+    "license_source": "https://github.com/microsoft/UniSpeech/blob/main/LICENSE",
+    "model_card": "https://huggingface.co/microsoft/wavlm-large/blob/c1423ed94bb01d80a3f5ce5bc39f6026a0f4828c/README.md",
+    "scope": "offline_research_no_weight_redistribution",
+    "architecture": "wavlm_large"
+  },
+  "metadata_only_before_registration": {
+    "tensors": 488,
+    "parameters": 315453120,
+    "dtype": "float32",
+    "asset": "upstream_model_card_configuration_and_authenticated_public_digest",
+    "outcomes": 0
+  },
+  "references": [
+    "https://arxiv.org/abs/2110.13900",
+    "https://arxiv.org/abs/2509.16195",
+    "https://arxiv.org/abs/2612.22057",
+    "https://aclanthology.org/2024.findings-acl.931/"
+  ],
+  "pins": {
+    "chunk_inputs.json": "bb5a6e650a3100ad849bd8319596f66488354647a994d7e4489aae0dbf0b94da",
+    "chunk_teacher_plan.json": "439b040d48b5950c8061fda007be01eac309bda29f112dacc504a460d1a64fd3",
+    "speaker_view_plan.json": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+    "speaker_view_test.json": "8ec8346daec83c40b5391382510da6180fdbf9d50eb7cea950c9c345a8927a65",
+    "speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "speaker_view_predictions.json": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "morgan_inputs.json": "2b800d82c99bca6ccf473367b592569bbc1cd062c0d833e32a450cc377a0680a",
+    "morgan_predictions.json": "6ccaa469f09c58a1bb345e8cc2c6a585f1939c31bf231c17e300c9f1b2dd8862",
+    "morgan_test.json": "f25e7e07a48a1bf2391d3132bd18a8db88f1e69ea4463242d780d7d72ac3ce93",
+    "conditional_test.json": "eacf8edc838528f1d363d3023f31597c47a3d8adfdb0b8caad64c721f71d8f41"
+  },
+  "context": {
+    "depth": 16,
+    "stem": 512,
+    "width": 1024,
+    "rank": 16,
+    "heads": 16,
+    "kernel": 128,
+    "buckets": 320,
+    "distance": 800,
+    "groups": 16,
+    "taps": [
+      4,
+      8,
+      12,
+      16
+    ],
+    "tick_samples": 1280,
+    "stride": 320,
+    "left": 80,
+    "rate": 16000,
+    "gain": 32,
+    "normalization": "same_fixed_waveform_gain_for_reference_and_candidate_no_utterance_statistics",
+    "positions": "left64_and_current",
+    "attention": "through_end_of_observed_80ms_tick_only",
+    "supervision": "reference_at_intermediate_block_outputs_before_teacher_final_norm"
+  },
+  "checks": {
+    "frames": 48,
+    "seed": 8853,
+    "teacher_atol": 0.003,
+    "stem_atol": 0.0002,
+    "student_atol": 0.003,
+    "exact_future": true,
+    "exact_reset": true,
+    "random_signals": true,
+    "reference": "hf_transformers_eval_first_16_full_context_layers_left_padded_same_waveform"
+  },
+  "data": {
+    "source": "reused_public_cremad_ravdess",
+    "folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "exclude": [
+      -1,
+      4
+    ],
+    "actor_split": "chunk_inputs.json",
+    "n": 5778,
+    "frames": 779792,
+    "batches": 64,
+    "part_limit_mib": 64,
+    "transmit": [
+      "float16_convolution_frames",
+      "int64_frame_counts",
+      "pinned_source_and_hashes"
+    ],
+    "no_labels": true,
+    "exclude_voice_uploads": true,
+    "training_only": true
+  },
+  "training": {
+    "stages": [
+      "causal_position",
+      "causal_layers"
+    ],
+    "position_epochs": 1,
+    "epochs": 8,
+    "seed": 62713,
+    "batch": 16,
+    "lr": 0.00018,
+    "position_lr": 0.00035,
+    "weight_decay": 0.01,
+    "warmup_fraction": 0.05,
+    "min_fraction": 0.1,
+    "grad_clip": 1,
+    "mask": 0.1,
+    "amp_scale": 32,
+    "optim": "AdamW",
+    "position_loss": "position_GELU_mse_mean_of_clip_means",
+    "weights": [
+      0.1,
+      0.15,
+      0.2,
+      0.25
+    ],
+    "pool_weights": [
+      0.03,
+      0.06,
+      0.09,
+      0.12
+    ],
+    "loss": "one_minus_cosine_per_valid_frame_and_per_clip_mean_each_tap",
+    "selection": "last_update_no_validation_selection",
+    "freeze": "all_original_projection_and_mlp_matrices_and_stem",
+    "tune": "q_k_v_o_inner_outer_rank16_norms_gates_buckets_and_causal_position",
+    "account": "auto",
+    "gpu": "T4",
+    "timeout": 8400
+  },
+  "readout": {
+    "prior": "speaker_view_test.json",
+    "reuse": true,
+    "held_locked_until": "all_feature_routes_and_readout_protocol_frozen_and_dev_selection_recorded",
+    "primary": "equal_corpus_mean_single_seed_listener_ce",
+    "models": "original_and_causal_adapted_after_intermediate_truncation",
+    "depth_controls": [
+      [
+        4,
+        8,
+        12
+      ],
+      [
+        4,
+        8,
+        16
+      ],
+      [
+        8,
+        12,
+        16
+      ]
+    ],
+    "required_vs_178m": 0.02,
+    "positive_paired_actor_ci": true,
+    "primary_taps": [
+      4,
+      8,
+      16
+    ],
+    "primary_views": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "priors": "unchanged_speaker_view_training",
+    "negative_controls": [
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "other_panels": "Morgan_all_and_four_accuracy",
+    "promote": false
+  },
+  "privacy": "no_private_audio_labels_or_raw_audio_in_remote_payload",
+  "status": "exploratory_previously_evaluated_speakers"
+}
