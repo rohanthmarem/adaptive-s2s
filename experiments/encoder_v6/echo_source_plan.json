@@ -1,0 +1,95 @@
+{
+  "protocol": "echo-human-source-v1",
+  "registered_utc": "2026-12-29T17:52:08Z",
+  "stage": "schema_only",
+  "role": "external_evaluation_only",
+  "release": {
+    "repository": "hlt-cuhksz/EchoMind",
+    "revision": "921075291e5cf4d4cab4d30180d7b1a5e673168d",
+    "path": "data_human/script_info_human.json",
+    "format": "utf8_json_git_blob",
+    "bytes": 2141197,
+    "git_blob": "7905d69936fabad7a11bcc72eb9f504985e3daa6",
+    "sha256": "8ba4f01f00498be031838541c86686eba5818b075f0490937edeb7416eed7fdd",
+    "integrity": "coordinator_verified_transfer_and_public_git_object_before_parsing",
+    "attribution": {
+      "title": "EchoMind: An Interrelated Multi-level Benchmark for Evaluating Empathetic Speech Language Models",
+      "authors": ["Li Zhou", "Lutong Yu", "You Lyu", "Yihang Lin", "Zefeng Zhao", "Junyi Ao", "Yuhao Zhang", "Benyou Wang", "Haizhou Li"],
+      "source": "https://huggingface.co/datasets/hlt-cuhksz/EchoMind/tree/921075291e5cf4d4cab4d30180d7b1a5e673168d/data_human",
+      "paper": "https://arxiv.org/html/2510.22758v2",
+      "license": "CC-BY-NC-SA-4.0",
+      "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "restrictions": ["local_noncommercial_research", "retain_credit_and_license", "identify_changes", "share_adaptations_under_same_terms", "no_added_restrictions"],
+      "changes": "aggregate_counts_only"
+    }
+  },
+  "io": {
+    "input": "out/encoder_v6/echo/data_human/script_info_human.json",
+    "output": "experiments/encoder_v6/echo_source.json",
+    "policy": ["offline", "one_fixed_input", "no_media", "no_extraction", "no_values_or_row_hashes", "no_download", "no_overwrite"],
+    "tests": ".venv/bin/python -B -m unittest discover -s tests -p test_v6_echo_source.py",
+    "census": ".venv/bin/python -B -m scripts.v6_echo_source",
+    "verify": ".venv/bin/python -B -m scripts.v6_echo_source --verify"
+  },
+  "evidence": {
+    "author_reader": "https://github.com/hlt-cuhksz/EchoMind/blob/main/src/eval-slm/eval_response_main.py#L17-L48",
+    "human_commands": "https://github.com/hlt-cuhksz/EchoMind/blob/main/script/human_script/qwen25omni.sh",
+    "cue_taxonomy": "https://github.com/hlt-cuhksz/EchoMind/blob/main/src/eval-slm/utils.py",
+    "paper_expectations_only": {
+      "human_scripts": 491,
+      "human_actors": 2,
+      "human_audio_inputs": 1453,
+      "generated_references_per_condition": 5,
+      "generation": "GPT-4o",
+      "scripts_overlap_synthesis": true
+    },
+    "mcq": "separate_understanding_and_reasoning_files_excluded",
+    "open_response": "level_3_generated_reference_wordings",
+    "inference_output_content": "excluded",
+    "empirical_reply_preference_labels": false,
+    "actual_audio_evaluated": false
+  },
+  "schema": {
+    "documented_root": "array_of_case_objects",
+    "documented_case_fields": ["case_id", "topic", "spoken_info"],
+    "roles": ["target", "neutral", "alternative"],
+    "documented_file_link": "{role}_audio_info.{role}_input_audio_file",
+    "presence": "nonblank_relative_path_without_traversal",
+    "directory_equality": "diagnostic_only",
+    "unknown_until_second_lock": ["transcript", "actor", "role_specific_cue", "reference_text"],
+    "inspection": ["closed_vocabulary_structural_field_names", "masked_unrecognized_keys", "case_coverage", "json_types", "array_cardinality", "nonblank_strings", "distinct_case_ids", "role_combinations", "path_reuse"],
+    "advance": "separate_explicit_field_mapping_after_schema_receipt"
+  },
+  "census_after_mapping": {
+    "denominator": "all_human_cases_including_missing_or_unsupported_conditions",
+    "group": ["source_case", "exact_transcript", "same_explicit_actor"],
+    "same_actor_evidence": "explicit_recording_identity_or_documented_actor_mapping_only",
+    "separate_role_pairs": [["target", "neutral"], ["target", "alternative"], ["neutral", "alternative"]],
+    "primary": "target_vs_neutral",
+    "secondary": "alternative_conditional_on_distinct_supported_cues",
+    "readout_codes_in_order": ["neutral", "happy", "sad", "angry"],
+    "unknown_cue": "abstain",
+    "counts": ["scripts", "actors", "conditions", "role_presence", "exact_word_match", "same_actor", "paired_groups", "distinct_replies_per_role", "multiple_replies", "cross_role_reply_overlap", "cross_case_query_or_reply_overlap", "exclusions"],
+    "identity": {
+      "same_words": "exact_original_unicode",
+      "leakage_only": ["NFKC", "casefold", "remove_ascii_and_curly_apostrophes", "join_unicode_alphanumeric_runs_with_single_spaces"],
+      "exclude_pair": ["unknown_actor", "different_actor", "different_words", "missing_role", "same_audio_path", "ambiguous_or_empty_reference", "shared_normalized_reference", "unmapped_or_equal_cue"],
+      "no_transcript_rewriting": true
+    }
+  },
+  "future_test_only": {
+    "learning_or_tuning": false,
+    "training_overlap_audit_required": true,
+    "synthesis_partition_excluded": true,
+    "same_candidate_sets_across_deliveries": true,
+    "same_unmodified_query_across_deliveries": true,
+    "hide_from_prompt": ["case_id", "actor", "path", "condition", "topic", "response_labels"],
+    "contrasts": ["frozen_intervention", "matched_no_tone", "swapped_tone"],
+    "oracle_cue_separate_from_audio": true,
+    "report_both_correct_per_pair": true,
+    "report_coverage_on_all_cases": true,
+    "cluster_by_script": true,
+    "automatic_reference_selection_only": true,
+    "requires_separate_model_and_scoring_lock": true
+  }
+}
