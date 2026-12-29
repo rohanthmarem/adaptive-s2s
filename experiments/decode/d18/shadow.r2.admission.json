@@ -1,0 +1,99 @@
+{
+  "id": "D18-SHADOW-R2-READINESS",
+  "scope": "external_synthetic_precheck_only",
+  "reason": "generic_python_process_name_is_insufficient_to_identify_a_local_experiment",
+  "previous_refusal_sha256": "3ec54f6ec3901df018746b61503f4447652ba4226e31a4a550e05ba3571b6a13",
+  "red_sha256": "8a92e16653a7614c7b08a85a6572c65aa1894f7a65353274eba55c6e9b95ce7e",
+  "green_sha256": "2f8ce669224f79392637c3da72efe7669c9a8b5dfd4fbac92c9412fc745d93fe",
+  "readiness_sha256": "d6e6feda1b594737764d4bd038a100f7a3dcd3092bf5f73c22e3c0ede735deeb",
+  "command": "exec /usr/bin/nice -n 19 .venv/bin/python -I -S -B scripts/decode_d18_shadow_admission.py <admission_sha256> </dev/null",
+  "preserve": [
+    "launchers",
+    "two_separate_explicit_go_windows",
+    "negative_control",
+    "observer",
+    "tests",
+    "vectors",
+    "timing",
+    "memory_limits",
+    "pilot_guard"
+  ],
+  "pilot_authorized": false,
+  "red_attempts_spent": 0,
+  "green_attempts_spent": 0,
+  "precheck": "whole_named_chain_exact_sleeping_state_zero_cpu_and_rss_or_wholly_absent",
+  "identity": "ps_-axww_stripped_command_utf8_bytes_sha256",
+  "extra_children_or_group_members": "refuse",
+  "conflicts": "native_compute_controller_experiment_or_active_script",
+  "retired_pids": [
+    23955,
+    24802,
+    69667,
+    70089
+  ],
+  "retired_groups": [
+    23955,
+    69667
+  ],
+  "owned_cap_mib": 96,
+  "separate_idle_controller_accounting": true,
+  "chain": [
+    {
+      "pid": 66586,
+      "ppid": 33802,
+      "pgid": 66586,
+      "bytes": 342,
+      "sha256": "3ad7007e7dcc19bfc3dc04c8718a6d47b0ca7a80776678ddcc70d01de00c11bf",
+      "max_rss_kib": 102399
+    },
+    {
+      "pid": 66588,
+      "ppid": 66586,
+      "pgid": 66586,
+      "bytes": 60,
+      "sha256": "bfcaa81e1626b2425ff48512671b6b19a44e9360ab5c56019117109981737c5c",
+      "max_rss_kib": 399360
+    },
+    {
+      "pid": 66764,
+      "ppid": 66588,
+      "pgid": 66586,
+      "bytes": 4788,
+      "sha256": "5227f4f45b5aec30f6e99f3fea7ce9ff9b994a59a679fd48a57d8bbee653e17e",
+      "max_rss_kib": 102399
+    },
+    {
+      "pid": 70023,
+      "ppid": 66764,
+      "pgid": 66586,
+      "bytes": 287,
+      "sha256": "b45c1acf33091e63c337b1584ab6a08876ca83a45f7194a0ebbf7769d2f2e628",
+      "max_rss_kib": 102399
+    }
+  ],
+  "source_review": {
+    "utc_bounds": [
+      "2026-12-29T06:33:34Z",
+      "2026-12-29T06:33:45Z"
+    ],
+    "sanitized_link_check": {
+      "66586": {
+        "fingerprint_and_links_match": true,
+        "rss_kib": 1200
+      },
+      "66588": {
+        "fingerprint_and_links_match": true,
+        "rss_kib": 344912
+      },
+      "66764": {
+        "fingerprint_and_links_match": true,
+        "rss_kib": 65392
+      },
+      "70023": {
+        "fingerprint_and_links_match": true,
+        "rss_kib": 54992
+      }
+    },
+    "admission_decision": false
+  }
+}
