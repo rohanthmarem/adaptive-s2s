@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "study": "expresso_matched_perception",
+  "scope": "acted_readings_no_reply_or_spontaneous_intent_claim",
+  "paper": "https://www.isca-archive.org/interspeech_2023/nguyen23_interspeech.pdf",
+  "official": "https://raw.githubusercontent.com/facebookresearch/textlesslib/main/examples/expresso/dataset/README.md",
+  "parser": "https://github.com/facebookresearch/seamless_communication/blob/main/src/seamless_communication/cli/expressivity/data/prepare_mexpresso.py#L82",
+  "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "redistribution": "local_noncommercial_research_no_speech_or_transcripts_in_reports",
+  "author_credit": "Nguyen et al., EXPRESSO, Interspeech 2023",
+  "derivation": "original_text_index_filtered_for_unique_parallel_short_readings_no_audio_derived_in_stage_a",
+  "transcripts": {
+    "repo": "shangeth/expresso",
+    "revision": "554bad1372b7bd6d581799a8d921b01dc925becc",
+    "path": "original_metadata/read_transcriptions.txt",
+    "bytes": 741822,
+    "git_blob": "882b410237bb28f41e5fa385654349bf7be3a364"
+  },
+  "parquet": {
+    "repo": "ylacombe/expresso",
+    "revision": "9fb79a189698de3255eff48edd2bc0d9e487adc0",
+    "directory": "read",
+    "rows": 11615,
+    "total_bytes": 5761373569,
+    "sha256": [
+      "821e745716ea1d36bcc4bfacd3281422b90712ce06037369215b369eb7574354",
+      "bef47361d32e04cf54b7ad6d8af0307294a4016be57f77f49f8aabc309d3ddae",
+      "031e42c01e457af9d0d41311879f2d01798695f33019d282d4f0c41c333431d3",
+      "bdf492117a1d090beacd9d13af28f98dbb041c4189b63ac2ef97919aae3b1c9d",
+      "3a8dc146cfe2dbb72f85ec32316b3667fddcc552d98b5bbca611e50bec957ca5",
+      "0d7fbe4540b685efc1b792509c24421c946302e95753d40dca68d5f85c8b4d02",
+      "d1d0d7396b25f8c9fe69d1249c435662b0ab4d18fed4d5b5baedd3fc52bb2176",
+      "f9c20b97b1f12843370d4578cfb71d7806c94028646b3828f6674cb2e5584c38",
+      "183064ab120722d597ad6f4f85615458366c075eb0b4781f56748d41456c361e",
+      "3950e8ea098e929f8d3b8b01aa82b824ab75ba1f1d90aa5a0aa4a74dfa24be60",
+      "81c6143c42454fd6f553587da7fc86bd760891fac455d78cc3e017597e99cf7e",
+      "7383c316d75895ea5cbb0533ca34997650914a37a7bbf92ca81f1872f327bdb0"
+    ]
+  },
+  "speakers": [
+    "ex01",
+    "ex02",
+    "ex03",
+    "ex04"
+  ],
+  "panels": {
+    "primary": [
+      "default",
+      "confused",
+      "sad"
+    ],
+    "extended": [
+      "default",
+      "confused",
+      "sad",
+      "happy"
+    ]
+  },
+  "matching": {
+    "population": "complete_census_of_short_base_ids_for_selected_styles",
+    "strict": "same_speaker_and_exact_transcript_after_outer_whitespace_only",
+    "exclusions": [
+      "marked_or_nonlexical_text",
+      "missing_required_style",
+      "multiple_takes_for_a_required_style"
+    ],
+    "extended": "all_complete_quartets_without_reducing_primary_triplets",
+    "clip_id_suffix": "per_style_only_never_used_to_join",
+    "source_join_before_inference": "all_selected_ids_speaker_style_and_exact_text_from_authenticated_shards_no_partial_selection",
+    "audio_before_inference": "verify_mono_rate_and_distinct_decoded_waveforms_per_clip_then_seal_before_model_access",
+    "words": "script_equality_only_actual_spoken_identity_unverified"
+  },
+  "exposure": {
+    "exclude": [
+      "v5_expresso_supervision_including_confused_as_hesitation",
+      "ears_expresso_style_readouts",
+      "expresso_emphasis_and_alignment_heads"
+    ],
+    "review": [
+      "scripts/prepare_multiemotion_corpora.py",
+      "scripts/train_causal_v5.py",
+      "experiments/ears/voice_plan.json",
+      "experiments/encoder_v6/alignment_protocol.json",
+      "experiments/encoder_v6/innovation_plan.json",
+      "experiments/encoder_v6/listener_reference_plan.json",
+      "experiments/encoder_v6/deep_voice_plan.json"
+    ],
+    "independence": "probe_folds_only_pretraining_and_cross_corpus_speaker_identity_unverified",
+    "unseen_speakers_claim": false
+  },
+  "evaluation": {
+    "stage_a": "metadata_only_no_audio_or_model_execution",
+    "label_source": "requested_style_not_perceived_emotion",
+    "reset": "one_recording_per_stream_no_speaker_history_no_matched_clip_context",
+    "forbid_input": [
+      "text",
+      "transcript_embedding",
+      "asr",
+      "speaker_id",
+      "filename",
+      "style",
+      "row_order",
+      "paired_recordings",
+      "target_speaker_statistics"
+    ],
+    "zero_shot": {
+      "source": "scripts/v6_tone_listen.py",
+      "arms": [
+        "small",
+        "pair"
+      ],
+      "logits": [
+        "angry",
+        "disgusted",
+        "fearful",
+        "happy",
+        "neutral",
+        "sad",
+        "calm",
+        "surprised"
+      ],
+      "known": {
+        "default": "neutral",
+        "sad": "sad",
+        "happy": "happy"
+      },
+      "unknown": "confused",
+      "primary": "sad_minus_neutral_logit_on_sad_greater_than_on_default",
+      "unknown_diagnostic": "within_prompt_one_minus_max_softmax_over_all_eight_on_confused_greater_than_each_known_reading_separately",
+      "unknown_interpretation": "uncertainty_ranking_only_no_confusion_detector",
+      "default_interpretation": "neutral_proxy_only",
+      "ties": "half_credit_within_1e-6",
+      "secondary": [
+        "known_top1_over_all_eight",
+        "all_eight_output_histograms_by_style",
+        "extended_happy_vs_default_logit_margin"
+      ],
+      "unknown_label_assignment": false
+    },
+    "learned_probe": {
+      "source": "frozen_pre_head_frame_mean_and_population_sd_per_recording",
+      "views": [
+        "small",
+        "pair24"
+      ],
+      "split": "four_leave_one_speaker_out_folds_all_eligible_held_groups_once",
+      "purge": "exclude_training_groups_matching_any_held_text_after_casefold_nfkd_alphanumeric_only",
+      "fit": "train_only_zscore_sd_floor_1e-5_then_one_hot_ridge_sum_squared_loss_unpenalized_intercept",
+      "ridge": 1,
+      "labels": "one_class_per_panel_style_in_declared_order_first_index_on_exact_tie",
+      "primary": "mean_of_four_per_speaker_macro_f1_values",
+      "secondary": [
+        "per_speaker_confusion_matrices",
+        "balanced_accuracy",
+        "pooled_macro_f1"
+      ],
+      "controls": [
+        "duration_only",
+        "constant",
+        "training_labels_independently_permuted_within_each_speaker_prompt_group"
+      ],
+      "shuffle": "numpy_default_rng_reset_once_per_panel_and_fold_in_canonical_group_order_same_permutation_across_views",
+      "seed": 291229
+    },
+    "reporting": "all_four_speakers_separately_and_equal_weight_mean_no_chosen_subset",
+    "invalid": "retain_all_held_items_missing_predictions_as_misses_and_incomplete_pairs_as_losses_report_by_arm_and_style",
+    "stop": "no_four_fold_claim_for_a_panel_if_any_held_set_is_empty_or_a_training_actor_disappears_after_purge",
+    "tune_on_test": false,
+    "promotion": false
+  }
+}
