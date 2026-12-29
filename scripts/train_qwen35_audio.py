@@ -207,6 +207,9 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
         BitsAndBytesConfig,
     )
 
+    compute_dtype = (
+        torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
+    )
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     kwargs: dict[str, Any] = {"device_map": "auto"}
     if quant == "4bit":
@@ -214,10 +217,10 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
             bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_compute_dtype=compute_dtype,
         )
     else:
-        kwargs["torch_dtype"] = torch.bfloat16
+        kwargs["torch_dtype"] = compute_dtype
     try:
         model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
     except ValueError:
@@ -474,6 +477,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 print(json.dumps(rec), flush=True)
 
     lora_targets = resolve_qwen35_lora_targets(lm_model)
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     if args.stage2_steps > 0:
         from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
@@ -534,6 +539,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     inline_eval: dict[str, Any] | None = None
     extra_eval: dict[str, Any] | None = None
     if getattr(args, "eval_after", False):
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         lm_model.eval()
         bridge.eval()
         eval_split = args.eval_split
