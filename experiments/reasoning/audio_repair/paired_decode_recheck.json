@@ -1,0 +1,117 @@
+{
+  "study": "P30",
+  "stage": "paired-decode",
+  "scope": "status_only_before_separate_authorization",
+  "prior_registration": "paired_decode_first_window.json",
+  "prior_evidence": "paired_decode_admission.json",
+  "previous_registry": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+  "previous_receipt": "544b001927222620bbb514012fe92f665d9eb79c971963ea5eed408d84f6a36b",
+  "previous_workers": 0,
+  "previous_requests": 0,
+  "fixture_receipt": "a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594",
+  "prompt_receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+  "prompt_gate": "80cdf86b20a549176b8446f7b13e280bcc41689449d472bef9b61f5a70003f67",
+  "locked_prompts": 24,
+  "status": {
+    "window_utc": [
+      "2026-12-29T08:14:00Z",
+      "2026-12-29T08:15:00Z"
+    ],
+    "maximum_calls": 1,
+    "guard_first": true,
+    "command": [
+      "colab-pool",
+      "status"
+    ],
+    "timeout_seconds": 15,
+    "allocation": false,
+    "controllers": [],
+    "pressure": 1,
+    "minimum_gib": 12,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "preflight_seconds": 5,
+    "require_exit": 0,
+    "report": "aggregate"
+  },
+  "registration": {
+    "condition": "only_after_approved_host_release_and_green_status",
+    "by_utc": "2026-12-29T08:15:15Z",
+    "allowed_replacements": [
+      "window",
+      "registered_utc",
+      "status",
+      "status_window_utc"
+    ],
+    "additional_evidence": [
+      "earlier_admission",
+      "recheck_registry"
+    ],
+    "unchanged_source_pins": 56
+  },
+  "contingent_window_utc": [
+    "2026-12-29T08:15:30Z",
+    "2026-12-29T08:22:30Z"
+  ],
+  "requires_separate_go": true,
+  "minimum_remaining_s": 360,
+  "worker_seconds": 300,
+  "limits": {
+    "combined_mib": 5120,
+    "minimum_gib": {
+      "launch": 12,
+      "live": 7
+    },
+    "max_pressure": 1,
+    "new_swapouts": 0,
+    "preflight_seconds": 5,
+    "stop_margin_seconds": 2,
+    "attempts": 1,
+    "cpu_threads": 1,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "swap_growth_mib": 0,
+    "disk_gib": {
+      "launch": 2,
+      "live": 2
+    }
+  },
+  "operation": {
+    "entry": "scripts.reasoning_audio_repair.paired",
+    "operation": "paired-decode",
+    "requests": 24,
+    "turns": 19,
+    "cohort": 6,
+    "offline": true
+  },
+  "controllers": [],
+  "engine": "registered_local_mlx_only",
+  "grading": false,
+  "locked_generation_by_this_file": false,
+  "stop": [
+    "failed_preflight",
+    "new_controller",
+    "active_local_job",
+    "source_drift",
+    "failed_receipt_binding",
+    "unreleased_host",
+    "time_shortfall",
+    "no_explicit_go",
+    "hard_guard_stop",
+    "unavailable_local_lock",
+    "runtime_error"
+  ],
+  "unselected_text_access": false,
+  "rubric_access": false,
+  "maximum_manual_transcripts_or_answers": 0,
+  "registered_utc": "2026-12-29T07:47:41Z",
+  "files": {
+    "experiments/reasoning/audio_repair/headroom_check.json": "5b9055adc01ad462b4484312864b25f3c999c28b",
+    "experiments/reasoning/audio_repair/paired_decode_admission.json": "8be1ec5ca9933895342c75c1bd6d2371d30bff89",
+    "experiments/reasoning/audio_repair/paired_decode_first_window.json": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+    "experiments/reasoning/audio_repair/paired_headroom.json": "892fa838f4353d85f463fafe5e34678466b6695c",
+    "experiments/reasoning/audio_repair/paired_pilot.json": "3affa1bfc9b88f5700d46545ca1714c88ce9320b",
+    "experiments/reasoning/audio_repair/paired_prompt_gate.json": "2709e053131494ea3289a7d2f872ccc92a78c3ae",
+    "experiments/reasoning/audio_repair/paired_prompts.json": "5ee4f69a91498f4fc882430a424874c9d6d54b39"
+  }
+}
