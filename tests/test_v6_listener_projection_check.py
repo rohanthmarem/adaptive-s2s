@@ -1,0 +1,66 @@
+import numpy as np
+import pytest
+
+from scripts import v6_listener_projection_check as verify
+
+
+def fixture():
+    rng = np.random.default_rng(2026)
+    ticks = rng.integers(1, 9, 120, dtype=np.int64)
+    train = np.arange(len(ticks)) % 3 != 1
+    x = rng.normal(size=(ticks.sum(), 96)).astype(np.float16)
+    basis = verify.frames.fit_basis(x, ticks, train, 64)
+    states = verify.frames.project(x, basis)
+    return x, ticks, train, states, verify.frames.fields("small", basis)
+
+
+def test_readback_accepts_only_unchanged_values_and_basis():
+    x, ticks, train, states, basis = fixture()
+    verify.compare("small", x, ticks, train, states, basis)
+    wrong = states.copy()
+    wrong[-1, -1] = np.nextafter(states[-1, -1], np.float32(np.inf))
+    for changed in (wrong, states[:-1], states.astype(np.float64)):
+        with pytest.raises(ValueError):
+            verify.compare("small", x, ticks, train, changed, basis)
+    for corrupt in ({}, {k: -v for k, v in basis.items()}):
+        with pytest.raises(ValueError):
+            verify.compare("small", x, ticks, train, states, corrupt)
+    with pytest.raises(ValueError):
+        verify.compare("small", x, ticks, ~train, states, basis)
+
+
+def test_compare_uses_only_registered_basis_and_projector(monkeypatch):
+    x, ticks, train, states, basis = fixture()
+    calls = []
+    original = verify.frames.project
+
+    def project(a, b):
+        calls.append(a.shape)
+        return original(a, b)
+
+    monkeypatch.setattr(verify.frames, "project", project)
+    verify.compare("small", x, ticks, train, states, basis)
+    assert calls == [x.shape]
+
+
+def test_record_preserves_original_stamp_and_checks_every_branch(tmp_path):
+    split = "development"
+    meta = {"split": split}
+    traces = {"pair": "a", "wave": ["b", "c"]}
+    path = tmp_path / "basis.npz"
+    path.write_bytes(b"proof")
+    ticks = np.array([2, 1, 3])
+    evidence = verify.record(meta, traces, path, "def", ticks)
+    assert evidence == {
+        "split": split,
+        "rows": 3,
+        "total": 6,
+        "basis": verify.digest(path),
+        "frames": traces,
+        "output": "def",
+    }
+    for changed in (traces | {"wave": []}, {"wave": ["b", "c"]}, traces | {"other": 1}):
+        with pytest.raises(ValueError):
+            verify.record(meta, changed, path, "def", ticks)
+    with pytest.raises(ValueError):
+        verify.record({"split": "italian"}, traces, path, "def", ticks)
