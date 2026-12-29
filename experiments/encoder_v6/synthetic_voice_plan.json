@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "objective": "frozen_encoder_effect_on_generated_responses",
+  "language": "en",
+  "confounds": [
+    "one_Qwen_synthetic_voice",
+    "conditioning_by_requested_direction",
+    "synthetic_teacher",
+    "reused_existing_response_grid",
+    "pretrained_domain_may_overlap",
+    "automatic_string_similarity"
+  ],
+  "training": "train_probe_select_regularization_and_temperature_on_validation_only_frozen_voices_language_and_response_grid",
+  "split": {
+    "train": 1125,
+    "validation": 230,
+    "test": 220
+  },
+  "families": 22,
+  "checks": [
+    "train_validation_hard_labels_only",
+    "two_recordings_same_text",
+    "keep_identical_reply_pairs_in_denominator",
+    "no_transcript_or_reply_features",
+    "no_tone_dependent_sampling",
+    "prefix_isolation",
+    "all_physical_inputs_hash_checked",
+    "disjoint_utterance_text_and_family_by_frozen_panel"
+  ],
+  "sample_rate": 16000,
+  "tick": 1280,
+  "recordings_per_block": 32,
+  "tail": "drop_under_80ms_after_frozen_resampler",
+  "interface": "causal_encoders_reset_each_turn_audio_up_to_last_full_tick_then_temporal_means_and_standard_deviations",
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "frustrated",
+    "sarcastic"
+  ],
+  "bottleneck": {
+    "rank": 192,
+    "power": 0,
+    "bases": "source_training_frozen",
+    "method": "per_tap_pretrained_PCA"
+  },
+  "models": {
+    "gated": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "raw": [
+      "small",
+      "wide_delta",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "wide": [
+      "small",
+      "wide_delta",
+      "early",
+      "middle",
+      "final"
+    ],
+    "compact": [
+      "small"
+    ],
+    "anchor": [
+      "small",
+      "wide_delta"
+    ],
+    "shallow": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf12"
+    ],
+    "late": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "speech": [
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "raw_speech": [
+      "raw4",
+      "raw8",
+      "raw16"
+    ]
+  },
+  "controls": {
+    "reassigned": "delivery_pool_within_label_pair_stratum_half_swaps_seed_116091",
+    "exchanged": "held_both_waveforms_exchanged_for_falsification_only",
+    "existing": [
+      "listener_fixed.pooled",
+      "wide.all.32677.pooled",
+      "pitch_level_clock.original",
+      "continued.all.32677.pooled",
+      "mixed.matched.32677.pooled",
+      "mixed.grown.32677.pooled"
+    ],
+    "uniform": "fixed_neutral_index"
+  },
+  "classifier": {
+    "name": "multinomial_logistic",
+    "training": "train_only_mean_and_scale_std_floor_1e-5",
+    "penalty": "0.5*l2*dimension*sum_squared_weights_with_unregularized_bias_after_column_standardization",
+    "l2": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1
+    ],
+    "temperatures": [
+      0.5,
+      0.75,
+      1,
+      1.5,
+      2
+    ],
+    "select": "least_development_nll_then_smaller_penalty_then_lower_temperature",
+    "input": "frames_and_per_utterance_ticks_only",
+    "no_pair_access": true,
+    "solver": "same_probe_fit_L_BFGS_B"
+  },
+  "decision": "independent_argmax_per_recording_lowest_index_tie",
+  "generator": {
+    "table": "requested",
+    "rows": 220,
+    "persona": "unchanged",
+    "settings": {
+      "method": "mlx_float16_greedy",
+      "max_new_tokens": 40,
+      "batch": 1,
+      "stopping": [
+        "<|im_end|>",
+        "<|endoftext|>"
+      ],
+      "margin": 0.000001,
+      "score": "mlx_score_answers_log_mean_including_im_end",
+      "rank_ties": "fail"
+    },
+    "grid": "replay_previously_sealed_all_5_discrete_deliveries_per_script",
+    "reroll": false,
+    "allow_pair_information_in_generation": false,
+    "teacher_token_scores_used_for_decoding": false
+  },
+  "metric": {
+    "free": "both_greedy_outputs_greater_chrF_for_own_vs_alternate_by_over_1e-6_and_finished",
+    "both": "both_mean_token_log_scores_higher_for_own_teacher",
+    "recognition": "requested_direction_top1_per_waveform",
+    "joint": "total_teacher_score_beats_paired_swap",
+    "reversed": "both_scores_prefer_wrong_response"
+  },
+  "primary": "gated",
+  "reference": "wide",
+  "earlier": "listener_fixed.pooled",
+  "endpoint": "free",
+  "interval": {
+    "unit": "family_id",
+    "draws": 10000,
+    "seed": 291217,
+    "bounds": [
+      0.025,
+      0.975
+    ],
+    "estimand": "paired_utterance_weighted",
+    "secondary": [
+      "paired_exact_two_sided_sign_test_across_nontied_families",
+      "leave_one_family_out"
+    ]
+  },
+  "required": {
+    "no_failures": true,
+    "primary_free_delta_min": 0.05,
+    "primary_interval_lower_positive": true,
+    "free_above_by_interval": [
+      "reassigned",
+      "exchanged",
+      "pitch_level_clock.original",
+      "compact"
+    ],
+    "free_no_regression_vs_earlier": true,
+    "rank_delta_min": 0,
+    "more_truncations_allowed": 0
+  },
+  "attribution": {
+    "requires_pass": true,
+    "adaptation": "positive_free_lower_bound_vs_raw",
+    "depth": "positive_free_lower_bound_vs_shallow",
+    "strong_reference": "positive_free_lower_bound_vs_listener_fixed_pooled"
+  },
+  "promotion": false,
+  "human": false,
+  "fresh_corpus": false,
+  "ratio": "all_duplicate_references_count_as_failures_for_both_preferences_and_free",
+  "primaryThreshold": "prespecified_for_reused_panel_not_independent_confirmation",
+  "sequencing": [
+    "dev_source_fingerprints",
+    "dev_vectors_then_fit_and_seal",
+    "test_packed_audio_after_sealed_fits",
+    "test_posteriors_blind_to_delivery_and_replies",
+    "test_scoring_after_committed_probabilities"
+  ],
+  "source": {
+    "experiments/encoder_v6/delivery_plan.json": "8f260a83e1ec3ac56a730fcd85d5fa15e4ea3a8c2dd6e3d5628c1e03bf7d9a7a",
+    "experiments/encoder_v6/delivery_source.json": "ae85e80c0d7f163a66e97b9fc028df77c514d9bfd69de32a60f71f5047c46f85",
+    "experiments/encoder_v6/delivery_pool_plan.json": "938c9ee0c0da44b58864fcf7f0a7663fb9c7653578dee571de42e44378568ef2",
+    "experiments/encoder_v6/delivery_acoustics.json": "72173bc033f4a58a7dd78e5cee6a74a69ce7504cc2ab78b4526a2cee526d927d",
+    "experiments/encoder_v6/delivery_frames.json": "3b4b103fffbd5a8c802a5d3fbc207c57a98a61d41600ea61e5e7af0970b1a7fa",
+    "experiments/encoder_v6/delivery_pool_test.json": "7b2b1438edc4570a5d6fff5e4d71fbef08f859a704a353ec2c79723d09bc3a63",
+    "experiments/encoder_v6/delivery_pool_grid.json": "42d52fbad613e17ae10c77f5d7f990baaf14386c42fe2c28c23622b00c9f17f9",
+    "experiments/encoder_v6/delivery_pool_posteriors.json": "04d2c6e0ed8e6c071f65ff0d2dc7ce633d387f05b94925ad5dd74cb9cc922849",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_adapted_check.json": "70eec4e666879b371b2a809737ae7175e0aace6374c5cc061743da7a2c1ae497",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "experiments/encoder_v6/wf_morgan_test.json": "7cfca03e985e1cd9fc7c5e5d4ffc74d01137d1a732a719c635885c5caadbe6c8",
+    "scripts/v6_persian_pool.py": "1b1cb64a774c286c394218195c5433069aa536cd831c6915a3b51df10cec1ce7",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_pca.py": "86454a0c32b7a057bd287a27ba621a0915d3492ba0925af7e1e7106295167855",
+    "scripts/v6_gated_morgan.py": "b177b5a9cfee18e09af0935874d1751cc6600e0c469f543156c9cdb54f1716a5",
+    "scripts/v6_morgan_capture.py": "d5ea2931230a7ed034ed4f72884487f14d23b816411151bc3907b0b394099ae9",
+    "scripts/v6_delivery_pool.py": "aedfa488609928312e7033a078b5cfc80e9a037a68f3acf53c05d08ae6602ad6",
+    "scripts/v6_delivery_pool_score.py": "623a51ef36025f9e787c2edbb15dc11c94b4933600d75189af32c278c1f003ce",
+    "scripts/v6_delivery_pool_grid.py": "d8334ddef2f742a85f40fe59c9904a2d69f59ebc8d483d002b9934070b938698",
+    "scripts/v6_delivery_infer.py": "1ec534d37e8a1e85e9b47fea6cd56e47c4d126f490cfd7c63b2b237843beedfd",
+    "scripts/v6_delivery_features.py": "31c80cc7f136c48f87b3595dad2e2a94a9ece1694663dab287625a53e21bfe69",
+    "scripts/v6_delivery_metrics.py": "c0664fdd10b343728619633bb9dbc4853936dbbe3587c84ac654d0344d18a91a",
+    "scripts/v6_delivery_source.py": "5da92e80d50052d2c4b130a2d9a60d75e5247f350d11298c56d82fc569dd9751",
+    "scripts/v6_delivery_probe.py": "0ae0959b374065b114186a16e82c617a4056c62a94f7849f4c5fb58648bcbe93",
+    "scripts/v6_delivery_data.py": "9c60791796489c674634944ec7ecde71b390c1c15423185c7c0c42f3dabdcbe6",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_chunk_features.py": "a261667e379b2d38854c48e73795e883bfe02eb1b958de0b96e82952353a3314"
+  }
+}
