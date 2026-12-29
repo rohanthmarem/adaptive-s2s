@@ -172,11 +172,29 @@ def smoke(model, source, train, cfg):
 def restore(root, source, name):
     if name not in VARIANTS:
         raise ValueError("Unknown speech prompt")
-    record = torch.load(root / f"{name}.pt", map_location="cpu", weights_only=True)
-    result = SpeechPrompt.restore(record).to(source.device)
+    record = torch.load(root / f"{name}.pt", map_location=source.device, weights_only=True)
+    result = SpeechPrompt.restore(record)
     if result.variant != name or not torch.equal(result.source, source):
         raise ValueError("Variant or acoustic initialization changed")
     return result
+
+
+@torch.no_grad()
+def compare_reductions(model, chosen, device, dev, cfg, sample, scores, slots):
+    original = SpeechPrompt.restore(chosen).to(device)
+    other = original.values().cpu()
+    replay = native.measure(model, original, dev, cfg, sample)
+    print(
+        "cpu_restore",
+        chosen["variant"],
+        "changed_half",
+        int(torch.count_nonzero(slots.half() != other.half())),
+        "max_slot",
+        float((other - slots).abs().max()),
+        "max_dev",
+        float((replay - scores).abs().max()),
+        flush=True,
+    )
 
 
 def fit(model, source, train, dev, name, cfg, out):
@@ -209,6 +227,7 @@ def fit(model, source, train, dev, name, cfg, out):
         if best is None or cost < validation[best]:
             best = epoch
             chosen = table.export()
+            expected_slots = table.values().detach().cpu().clone()
             expected = native.probe(model, table, dev, cfg)
         epochs.append(scores)
         validation.append(cost)
@@ -218,16 +237,25 @@ def fit(model, source, train, dev, name, cfg, out):
     torch.save(chosen, out / f"{name}.pt")
     np.save(out / f"{name}_dev.npy", torch.stack(epochs).numpy(), allow_pickle=False)
     final = restore(out, source, name)
+    actual = final.values().detach().cpu()
+    if not torch.equal(actual, expected_slots):
+        raise ValueError("Changed selected prompt values")
+    np.save(out / f"{name}_slots.npy", actual.numpy(), allow_pickle=False)
+    if source.is_cuda:
+        compare_reductions(
+            model, chosen, source.device, dev, cfg, sample, epochs[best], expected_slots
+        )
     replay = native.measure(model, final, dev, cfg, sample)
     error = float((replay - epochs[best]).abs().max())
     generated = native.probe(model, final, dev, cfg)
-    if (
-        not error <= audit.MAX_ERROR
-        or not all(torch.equal(x, y) for x, y in zip(generated, expected, strict=True))
-        or final.trainable != cfg["shared" if name == "shared" else "parameters"]
-        or not torch.equal(final.export()["delta"], chosen["delta"])
-    ):
-        raise ValueError("Restored speech prompt failed validation")
+    if not error <= audit.MAX_ERROR:
+        raise ValueError(f"Restored speech prompt development error {error}")
+    if not all(torch.equal(x, y) for x, y in zip(generated, expected, strict=True)):
+        raise ValueError("Restored speech prompt changed greedy tokens")
+    if final.trainable != cfg["shared" if name == "shared" else "parameters"]:
+        raise ValueError("Restored speech prompt parameter count changed")
+    if not torch.equal(final.export()["delta"], chosen["delta"]):
+        raise ValueError("Restored speech prompt residual changed")
     return {
         "epoch": best,
         "validation": validation,
@@ -235,6 +263,7 @@ def fit(model, source, train, dev, name, cfg, out):
         "swaps": swaps,
         "initial": before,
         "selected": table_hash(final),
+        "slots": audit.hash_tensors([("slots", actual)]),
         "greedy_identical": True,
         "replay_error": error,
         "parameters": final.trainable,

@@ -223,3 +223,50 @@ def test_projection_fails_on_incomplete_or_wrong_width(tiny):
     for x in (torch.zeros(5, 8, 324), torch.ones(4, 8, 324), torch.ones(5, 8, 323)):
         with pytest.raises(ValueError):
             gpu.project(model, nn.Identity(), x)
+
+
+@pytest.mark.parametrize("variant", gpu.VARIANTS)
+def test_exact_selected_values_for_serving(tiny, tmp_path, variant):
+    model, source, data, cfg = tiny
+    record = gpu.fit(model, source, data, data, variant, cfg, tmp_path)
+    chosen = gpu.restore(tmp_path, source, variant)
+    saved = np.load(tmp_path / f"{variant}_slots.npy", allow_pickle=False)
+    assert torch.equal(torch.from_numpy(saved), chosen.values())
+    assert record["slots"] == gpu.audit.hash_tensors([("slots", chosen.values())])
+
+
+def test_detects_a_restored_buffer_change_even_if_scores_and_tokens_tie(
+    tiny, tmp_path, monkeypatch
+):
+    model, source, data, cfg = tiny
+    stable = torch.zeros(16)
+
+    def scores(*args):
+        return stable
+
+    original = gpu.restore
+
+    def wrong_buffer(*args):
+        layer = original(*args)
+        layer.source[0, 0, 0] += 0.01
+        return layer
+
+    monkeypatch.setattr(gpu, "restore", wrong_buffer)
+    monkeypatch.setattr(gpu.native, "measure", scores)
+    with pytest.raises(ValueError, match="selected prompt values"):
+        gpu.fit(model, source, data, data, "transfer", cfg, tmp_path)
+
+
+def test_restore_places_weights_before_computing_slot_statistics(tiny, tmp_path, monkeypatch):
+    _, source, _, _ = tiny
+    torch.save(gpu.SpeechPrompt(source, "transfer").export(), tmp_path / "transfer.pt")
+    seen = []
+    loader = torch.load
+
+    def read(*args, **kwargs):
+        seen.append(kwargs["map_location"])
+        return loader(*args, **kwargs)
+
+    monkeypatch.setattr(torch, "load", read)
+    gpu.restore(tmp_path, source, "transfer")
+    assert seen == [source.device]

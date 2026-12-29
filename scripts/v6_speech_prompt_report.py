@@ -122,6 +122,22 @@ def reproduce(current, earlier, rows, previous):
     return {"identical": len(indices), "error": error, "rows": remap.tolist()}
 
 
+def load_slots(root, meta, arm, table):
+    slots = np.load(root / f"{arm}_slots.npy", allow_pickle=False)
+    if (
+        slots.dtype != np.float32
+        or slots.shape != tuple(table.source.shape)
+        or not np.isfinite(slots).all()
+    ):
+        raise ValueError("Expected finite float32 speech prompts")
+    values = torch.from_numpy(slots)
+    if meta["slots"] != gpu.audit.hash_tensors([("slots", values)]) or not torch.allclose(
+        values, table.values(), rtol=1e-6, atol=1e-7
+    ):
+        raise ValueError("Materialized prompts differ from selection")
+    return values
+
+
 def check_fit(root, record, cfg, arm):
     meta = record["arms"][arm]
     scores = np.load(root / f"{arm}_dev.npy", allow_pickle=False)
@@ -138,7 +154,8 @@ def check_fit(root, record, cfg, arm):
     start = gpu.SpeechPrompt(table.source, arm)
     anchor = start.anchor()
     scale = anchor.norm(dim=-1)
-    correction = (table.values() - anchor).norm(dim=-1)
+    slots = load_slots(root, meta, arm, table)
+    correction = (slots - anchor).norm(dim=-1)
     if (
         scores.dtype != np.float32
         or scores.shape != (epochs + 1, 4 * record["dev_pairs"])
@@ -195,7 +212,7 @@ def audit(root, record, manifest):
     names = gpu.conditions(PLAN)
     n = cfg["prompts"] * len(PLAN["labels"])
     required = {k + ".npz" for k in names} | {
-        k + ext for k in gpu.VARIANTS for ext in (".pt", "_dev.npy")
+        k + ext for k in gpu.VARIANTS for ext in (".pt", "_dev.npy", "_slots.npy")
     }
     previous = ancestor()
     if (

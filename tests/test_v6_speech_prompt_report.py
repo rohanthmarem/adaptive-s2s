@@ -203,6 +203,7 @@ def fixture(root):
     with torch.no_grad():
         layer.delta.fill_(0.22)
     torch.save(layer.export(), root / "transfer.pt")
+    np.save(root / "transfer_slots.npy", layer.values().detach().numpy())
     matrix = np.array([[-3, -2, -3, -2], [-1, -3, -1, -3], [-1, -3, -1, -3]], np.float32)
     np.save(root / "transfer_dev.npy", matrix)
     record = {
@@ -213,6 +214,7 @@ def fixture(root):
             "transfer": {
                 "initial": first,
                 "selected": report.gpu.table_hash(layer),
+                "slots": report.gpu.audit.hash_tensors([("slots", layer.values())]),
                 "parameters": 20,
                 "swaps": [0, 0],
                 "epoch": 1,
@@ -295,3 +297,26 @@ def test_waits_on_incomplete_donor_set():
     p["permuted"] = p["permuted"][::-1]
     with pytest.raises(ValueError):
         report.routes(p, t)
+
+
+@pytest.mark.parametrize("fault", ["shape", "type", "hash", "finite", "values"])
+def test_verify_materialized_prompt_against_learned_correction(tmp_path, fault):
+    record, cfg = fixture(tmp_path)
+    slot_path = tmp_path / "transfer_slots.npy"
+    slots = np.load(slot_path, allow_pickle=False)
+    if fault == "shape":
+        slots = slots[:, :1]
+    if fault == "type":
+        slots = slots.astype(np.float64)
+    if fault == "finite":
+        slots[0, 0, 0] = np.nan
+    if fault == "values":
+        slots[0, 0, 0] += 0.01
+        record["arms"]["transfer"]["slots"] = report.gpu.audit.hash_tensors(
+            [("slots", torch.from_numpy(slots))]
+        )
+    if fault == "hash":
+        record["arms"]["transfer"]["slots"] = "f" * 64
+    np.save(slot_path, slots)
+    with pytest.raises(ValueError):
+        report.check_fit(tmp_path, record, cfg, "transfer")
