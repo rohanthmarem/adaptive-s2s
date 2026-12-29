@@ -334,5 +334,10 @@
   "stress_calibration": "On 474 out-of-fold speaker examples, 72M predicts stress on 444 words vs 440 for 10M. This tracks word-level stress, separate from sentence reasoning.",
   "cpu_speech": "On one M5 CPU thread (n=8 speech prompts, p95=max), the convolution change cuts decoder wall time with identical token IDs. Speech encoding is excluded.",
   "cpu_text": "On one M5 CPU thread (n=8 text prompts, p95=max), worst full generation drops from ~7.0 s to 3.5 s with identical greedy token IDs across both passes.",
-  "cpu_first": "On one M5 CPU thread (n=8 per workload, p95=max), the convolution change speeds later tokens. First-token latency rose slightly in both speech runs."
+  "cpu_first": "On one M5 CPU thread (n=8 per workload, p95=max), the convolution change speeds later tokens. First-token latency rose slightly in both speech runs.",
+  "wavlm_loss": "Mean listener-vote cross-entropy across 3,110 reused clips in three equal-weight corpora, where 297M lowers loss by 0.0427 over 178M (95% speaker CI 0.0367–0.0491).",
+  "wavlm_majority": "Three-seed mean majority-listener accuracy across equal corpora reaches 82.8% for planned 4/8/16 297M features, 79.3% at 178M, and 84.0% for late 8/12/16 control.",
+  "wavlm_history": "Fixed-order replay of up to eight prior clips per speaker at 297M cuts mean listener loss by 0.0172 from empty history and by 0.0248 from another speaker.",
+  "reply_ablation": "On 71 reused identical-word pairs scored automatically with both sides correct, the 10M anchor hits 46/71 two-way ranking and 29/71 higher own-reference chrF.",
+  "reply_tokens": "On the same 71 pairs, audio slots using 178M or 297M scores reach 17/71 ranking and 8/71 generated chrF, and oracle delivery labels reach 20/71 and 15/71."
 }

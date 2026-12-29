@@ -93,6 +93,9 @@ a { color:var(--base); text-underline-offset:3px }
 <script>
 const panels = %%REPORT%%
 const citations = [
+  [['Causal WavLM'], 'WavLM · Microsoft', 'https://arxiv.org/abs/2110.13900'],
+  [['Causal WavLM'], 'FocalCodec-Stream', 'https://arxiv.org/abs/2509.16195'],
+  [['Speech to replies'], 'Qwen3.5-0.8B', 'https://huggingface.co/Qwen/Qwen3.5-0.8B'],
   [['English transfer'], 'SAVEE · Surrey', 'https://cvssp.org/savee/Database.html'],
   [['English transfer','Listener scaling'], 'emotion2vec · Findings 2024', 'https://aclanthology.org/2024.findings-acl.931/'],
   [['Polish transfer'], 'nEMO · LREC 2024', 'https://aclanthology.org/2024.lrec-main.1059/'],
@@ -155,7 +158,8 @@ const primary = [
   ['scale_answers', '9B replies'],
   ['reply_decision', 'Reply quality'],
   ['fork_words', 'Translation'],
-  ['hearing_loss', 'Larger encoders'],
+  ['wavlm_loss', 'Larger encoders'],
+  ['reply_ablation', 'Audio to replies'],
   ['cpu_speech', 'CPU decoding'],
   ['ami_asr_time', 'ASR']
 ].filter(([key]) => panels.some(p => p.id === key))
