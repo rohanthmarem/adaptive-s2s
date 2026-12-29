@@ -12,6 +12,7 @@ SOURCES = [
     Path(p)
     for p in (
         "scripts/v6_tone_attention_report.py",
+        "scripts/v6_attention_initial.py",
         "scripts/v6_tone_attention_metrics.py",
         "scripts/v6_tone_metrics.py",
         "scripts/v6_quartet_contrasts.py",
@@ -83,14 +84,9 @@ def proof(data, run, head, source, fingerprint, tokens):
 def verify_state(state, arm, row, seed):
     import torch
 
-    generator = torch.Generator(device="cpu").manual_seed(seed)
-    initial = {}
-    for i in (19, 23):
-        for p, width, size in (("v_proj", 1024, 512), ("o_proj", 2048, 1024)):
-            name = f"projections.{i}_{p}."
-            initial[name + "A"] = torch.randn(4, width, generator=generator) / math.sqrt(width)
-            initial[name + "B"] = torch.zeros(size, 4)
-            initial[name + "G"] = torch.randn(4, 4, generator=generator) * 0.02
+    from scripts import v6_attention_initial as origin
+
+    initial = origin.reference(seed)
     if set(state) != set(initial):
         raise ValueError("Missing attention parameters")
     movement = dict.fromkeys(("A", "B", "G"), 0.0)
@@ -163,7 +159,10 @@ def checked(run):
         raise ValueError("Uncontrolled path differs across cues")
     proof(data, run, head, digest(folder / "source.json"), baseline.job.REFERENCE, tokens)
     changed = int(np.any(generations["zero"][:, 0] != ref_generation["zero"][:, 0], -1).sum())
+    from scripts import v6_attention_initial as origin
+
     record = {
+        "initial_sha256": origin.EXPECTED,
         "job": run,
         "source": {str(p): committed(p) for p in SOURCES},
         "baseline": committed(baseline.job.PRED),
