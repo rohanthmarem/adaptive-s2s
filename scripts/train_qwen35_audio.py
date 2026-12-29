@@ -164,6 +164,32 @@ class _ShuffledCycle:
         return sample
 
 
+def parse_upsample_spec(spec: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for token in spec.split(","):
+        piece = token.strip()
+        if not piece:
+            continue
+        delivery, raw_mult = piece.split(":", 1)
+        mult = int(raw_mult.strip())
+        if mult < 1:
+            raise ValueError(f"Upsample factor must be >= 1 for {delivery}")
+        counts[delivery.strip()] = mult
+    return counts
+
+
+def apply_delivery_upsampling(
+    samples: list[PreparedSample], multipliers: dict[str, int]
+) -> list[PreparedSample]:
+    if not multipliers:
+        return list(samples)
+    expanded: list[PreparedSample] = []
+    for sample in samples:
+        mult = multipliers.get(sample.example.delivery, 1)
+        expanded.extend([sample] * mult)
+    return expanded
+
+
 def build_pair_partner_map(samples: list[PreparedSample]) -> dict[str, PreparedSample]:
     by_pair: dict[str, list[PreparedSample]] = collections.defaultdict(list)
     for sample in samples:
@@ -509,7 +535,9 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     ratio_weight = args.ratio_weight if args.chunker == "hnet" else 0.0
     history: list[dict[str, Any]] = []
 
-    stage1_pool = [s for s in prepared if s.ticks is not None]
+    upsample_map = parse_upsample_spec(args.upsample_deliveries)
+    balanced_prepared = apply_delivery_upsampling(prepared, upsample_map)
+    stage1_pool = [s for s in balanced_prepared if s.ticks is not None]
     if use_audio and args.stage1_steps > 0 and stage1_pool:
         stage1_groups: list[dict[str, Any]] = [
             {"params": list(bridge.projector.parameters()), "lr": args.projector_lr}
@@ -592,7 +620,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         else:
             opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
         base_lrs2 = [float(g["lr"]) for g in opt2.param_groups]
-        cycle2 = _ShuffledCycle(prepared, rng)
+        cycle2 = _ShuffledCycle(balanced_prepared, rng)
         partners = build_pair_partner_map(prepared)
         lm_model.train()
         bridge.train()
@@ -739,6 +767,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--contrast-weight", type=float, default=0.0)
     p.add_argument("--contrast-margin", type=float, default=0.4)
+    p.add_argument("--upsample-deliveries", default="")
     p.add_argument("--log-every", type=int, default=10)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--no-check-files", action="store_true")

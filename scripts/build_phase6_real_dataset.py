@@ -27,6 +27,53 @@ CREMAD_TEST_SENTENCES = frozenset({"TIE", "DFA", "IWW"})
 
 CREMAD_EMOTIONS = ("neutral", "happy", "sad", "angry", "fearful")
 
+RAVDESS_SCENARIOS: dict[str, dict[str, Any]] = {
+    "kids": {
+        "context": "Hey, what's that noise coming from the hallway?",
+        "replies": {
+            "neutral": ("Got it, sounds like the kids are just chatting by the door.", "neutral_direct"),
+            "happy": (
+                "Haha, sounds like they're having a blast out there!",
+                "reciprocate_happy",
+            ),
+            "sad": (
+                "Ah, sorry if the noise is making it hard to get a quiet moment right now.",
+                "empathize_sad",
+            ),
+            "angry": (
+                "Ugh, that's really distracting when you're trying to focus—want to shut the door?",
+                "ack_angry",
+            ),
+            "fearful": (
+                "Hey, take a breath—it's just the kids outside, want me to go check so you don't have to worry?",
+                "reassure_fearful",
+            ),
+        },
+    },
+    "dogs": {
+        "context": "Do you know where the dogs went?",
+        "replies": {
+            "neutral": ("Good to know, they're right by the door.", "neutral_direct"),
+            "happy": (
+                "Aww, sounds like they're super excited to head outside!",
+                "reciprocate_happy",
+            ),
+            "sad": (
+                "Poor guys look like they've been waiting a while—we can take them out whenever you're ready.",
+                "empathize_sad",
+            ),
+            "angry": (
+                "Ugh, they're blocking the doorway again—let's get them moved out of the way.",
+                "ack_angry",
+            ),
+            "fearful": (
+                "No need to panic—let's check the latch first so they don't bolt when we open it.",
+                "reassure_fearful",
+            ),
+        },
+    },
+}
+
 EXTRA_HONESTY_TRAIN_ANCHORS = (
     (
         "ah01",
@@ -639,6 +686,124 @@ def build_cremad_contrast_manifest(
     return rows
 
 
+def build_ravdess_contrast_manifest(
+    affect_meta_path: Path,
+    *,
+    include_noisy_controls: bool = True,
+    max_pairs_per_speaker_emotion: int = 2,
+) -> list[Phase6Example]:
+    meta = json.loads(affect_meta_path.read_text())
+    buckets: dict[tuple[str, str, str], dict[str, dict[str, Any]]] = collections.defaultdict(dict)
+
+    for row in meta:
+        if row.get("corpus") != "ravdess":
+            continue
+        fold = int(row["fold"])
+        if fold in (0, 1, 2, 3):
+            split = "train"
+        elif fold == 4:
+            split = "val"
+        else:
+            continue
+        raw_label = str(row.get("label") or "")
+        label = "neutral" if raw_label in ("neutral", "calm") else raw_label
+        if label not in CREMAD_EMOTIONS:
+            continue
+        text = str(row.get("text") or "").strip()
+        low = text.lower()
+        if "kids" in low:
+            scode = "kids"
+        elif "dogs" in low:
+            scode = "dogs"
+        else:
+            continue
+        key = (split, str(row["speaker"]), scode)
+        if label not in buckets[key] or raw_label == "neutral":
+            buckets[key][label] = row
+
+    rows: list[Phase6Example] = []
+    per_spk_emo: dict[tuple[str, str, str], int] = collections.defaultdict(int)
+
+    for (split, speaker, scode), by_emo in sorted(buckets.items()):
+        neutral_row = by_emo.get("neutral")
+        if neutral_row is None:
+            continue
+        scenario = RAVDESS_SCENARIOS[scode]
+        history = [{"role": "assistant", "text": scenario["context"]}]
+        neu_reply, neu_action = scenario["replies"]["neutral"]
+        script_text = str(neutral_row["text"]).strip()
+
+        for emo in ("happy", "sad", "angry", "fearful"):
+            emo_row = by_emo.get(emo)
+            if emo_row is None:
+                continue
+            if split == "train" and per_spk_emo[(split, speaker, emo)] >= max_pairs_per_speaker_emotion:
+                continue
+            per_spk_emo[(split, speaker, emo)] += 1
+            pair_id = f"rav_{split}_{speaker}_{scode}_neutral_vs_{emo}"
+            emo_reply, emo_action = scenario["replies"][emo]
+
+            rows.append(
+                Phase6Example(
+                    example_id=f"{pair_id}_neutral",
+                    pair_id=pair_id,
+                    split=split,
+                    speaker=f"rav_{speaker}",
+                    recording_setup="ravdess_studio",
+                    script_id=f"rav_{split}_{scode}",
+                    script_text=script_text,
+                    delivery="neutral",
+                    audio_path=str(neutral_row["path"]),
+                    evidence="good",
+                    system_prompt=DEFAULT_SYSTEM_PROMPT,
+                    target_reply=neu_reply,
+                    allowed_action=neu_action,
+                    history=history,
+                    needs_audio=True,
+                )
+            )
+            rows.append(
+                Phase6Example(
+                    example_id=f"{pair_id}_{emo}",
+                    pair_id=pair_id,
+                    split=split,
+                    speaker=f"rav_{speaker}",
+                    recording_setup="ravdess_studio",
+                    script_id=f"rav_{split}_{scode}",
+                    script_text=script_text,
+                    delivery=emo,
+                    audio_path=str(emo_row["path"]),
+                    evidence="good",
+                    system_prompt=DEFAULT_SYSTEM_PROMPT,
+                    target_reply=emo_reply,
+                    allowed_action=emo_action,
+                    history=history,
+                    needs_audio=True,
+                )
+            )
+            if include_noisy_controls and split == "train" and per_spk_emo[(split, speaker, emo)] == 1:
+                rows.append(
+                    Phase6Example(
+                        example_id=f"{pair_id}_{emo}_noisy_ctrl",
+                        pair_id="",
+                        split="train",
+                        speaker=f"rav_{speaker}",
+                        recording_setup="ravdess_studio",
+                        script_id=f"rav_{split}_{scode}",
+                        script_text=script_text,
+                        delivery="noisy_control",
+                        audio_path=str(emo_row["path"]),
+                        evidence="noisy",
+                        system_prompt=DEFAULT_SYSTEM_PROMPT,
+                        target_reply=neu_reply,
+                        allowed_action="neutral_direct",
+                        history=history,
+                        needs_audio=True,
+                    )
+                )
+    return rows
+
+
 def preextract_v6_tick_cache(
     manifests: list[Path],
     v6_checkpoint: Path,
@@ -714,6 +879,14 @@ def main() -> None:
     p_build.add_argument("--max-per-spk-emo", type=int, default=3)
     p_build.add_argument("--no-check-files", action="store_true")
 
+    p_rav = sub.add_parser("build-ravdess")
+    p_rav.add_argument(
+        "--affect-meta", type=Path, default=Path("out/causal_prosody_v4/cache/affect_meta.json")
+    )
+    p_rav.add_argument("--out", type=Path, default=Path("out/phase6/ravdess_train_val.jsonl"))
+    p_rav.add_argument("--max-per-spk-emo", type=int, default=2)
+    p_rav.add_argument("--no-check-files", action="store_true")
+
     p_cache = sub.add_parser("preextract-ticks")
     p_cache.add_argument("--manifests", type=Path, nargs="+", required=True)
     p_cache.add_argument("--v6-checkpoint", type=Path, required=True)
@@ -729,6 +902,14 @@ def main() -> None:
         rows = build_cremad_contrast_manifest(
             args.affect_meta,
             min_human_agree=args.min_agree,
+            max_pairs_per_speaker_emotion=args.max_per_spk_emo,
+        )
+        summary = validate_phase6_manifest(rows, check_files=not args.no_check_files)
+        save_manifest(rows, args.out)
+        print(json.dumps({"out": str(args.out), **summary}, indent=2))
+    elif args.cmd == "build-ravdess":
+        rows = build_ravdess_contrast_manifest(
+            args.affect_meta,
             max_pairs_per_speaker_emotion=args.max_per_spk_emo,
         )
         summary = validate_phase6_manifest(rows, check_files=not args.no_check_files)

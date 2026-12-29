@@ -15,7 +15,10 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from build_phase6_real_dataset import build_cremad_contrast_manifest
+from build_phase6_real_dataset import (
+    build_cremad_contrast_manifest,
+    build_ravdess_contrast_manifest,
+)
 from generate_phase6_synth_tts import build_synth_tts_plan
 from phase6_audio_dataset import build_32clip_wiring_template, validate_phase6_manifest
 from plot_audio_hnet import save_boundary_comparison_html
@@ -240,12 +243,60 @@ def test_cremad_disjoint_builder_synth_plan_and_tick_cache(tmp_path: Path) -> No
                 }
             )
     meta_path = tmp_path / "affect_meta.json"
+    meta.extend(
+        [
+            {
+                "id": "rav_01_kids_neutral",
+                "corpus": "ravdess",
+                "path": "data/delivery/audio/rav_01_kids_neutral.wav",
+                "speaker": "01",
+                "fold": 0,
+                "text": "Kids are talking by the door.",
+                "label": "neutral",
+            },
+            {
+                "id": "rav_01_kids_happy",
+                "corpus": "ravdess",
+                "path": "data/delivery/audio/rav_01_kids_happy.wav",
+                "speaker": "01",
+                "fold": 0,
+                "text": "Kids are talking by the door.",
+                "label": "happy",
+            },
+            {
+                "id": "rav_02_dogs_calm",
+                "corpus": "ravdess",
+                "path": "data/delivery/audio/rav_02_dogs_calm.wav",
+                "speaker": "02",
+                "fold": 4,
+                "text": "Dogs are sitting by the door.",
+                "label": "calm",
+            },
+            {
+                "id": "rav_02_dogs_sad",
+                "corpus": "ravdess",
+                "path": "data/delivery/audio/rav_02_dogs_sad.wav",
+                "speaker": "02",
+                "fold": 4,
+                "text": "Dogs are sitting by the door.",
+                "label": "sad",
+            },
+        ]
+    )
     meta_path.write_text(json.dumps(meta))
     rows = build_cremad_contrast_manifest(meta_path, min_human_agree=0.5)
     summary = validate_phase6_manifest(rows, check_files=False)
     assert summary["by_split"]["train"] > 0
     assert summary["by_split"]["val"] > 0
     assert summary["by_split"]["test"] > 0
+
+    rav_rows = build_ravdess_contrast_manifest(meta_path)
+    rav_summary = validate_phase6_manifest(rav_rows, check_files=False)
+    assert (
+        rav_summary["pairs"] == 2
+        and rav_summary["by_split"]["train"] == 3
+        and rav_summary["by_split"]["val"] == 2
+    )
 
     synth_rows = build_synth_tts_plan(audio_root=str(tmp_path / "synth"))
     synth_summary = validate_phase6_manifest(synth_rows, check_files=False)
