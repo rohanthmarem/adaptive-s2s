@@ -1,0 +1,92 @@
+{
+  "study": "aeq_english_speech_source",
+  "status": "inspection_before_candidate_selection",
+  "paper": {
+    "authors": "Luo et al.",
+    "title": "AEQ-Bench: Measuring Empathy of Omni-Modal Large Models",
+    "doi": "10.18653/v1/2026.findings-acl.1813",
+    "link": "https://aclanthology.org/2026.findings-acl.1813/",
+    "arxiv": "https://arxiv.org/abs/2601.10513v1",
+    "anchor": "Table 2",
+    "rows": 1885,
+    "design": {
+      "Meld": [
+        281,
+        843,
+        843
+      ],
+      "GigaSpeech": [
+        303,
+        606,
+        606
+      ],
+      "EmoV-DB": [
+        436,
+        109,
+        436
+      ]
+    },
+    "domains": [
+      "audio",
+      "context",
+      "examples"
+    ],
+    "tone_subgroup": "EmoV-DB",
+    "conditions": 4
+  },
+  "source": {
+    "repo": "gracehuggingface/AEQ-Bench",
+    "revision": "ca3da04ffb4f7419f3410f4238edd9749f427eb2",
+    "filename": "Huggingface_AEQ-Bench.zip",
+    "bytes": 678472371,
+    "sha256": "43d507ac3ff1376c670679fe0ccd26243a716aa9518735d673a1a0d821b627c5",
+    "card": "https://huggingface.co/datasets/gracehuggingface/AEQ-Bench/blob/ca3da04ffb4f7419f3410f4238edd9749f427eb2/README.md",
+    "card_license": "mit",
+    "upstream": "https://github.com/numediart/EmoV-DB/blob/master/LICENSE.md",
+    "purpose": "noncommercial_local_research_only"
+  },
+  "limits": {
+    "raw_bytes": 734003200,
+    "directory_entries": 10000,
+    "uncompressed_bytes": 3221225472,
+    "depth": 12,
+    "expansion": 2048
+  },
+  "scope": {
+    "training": false,
+    "model": false,
+    "score": false,
+    "upload": false,
+    "user_audio": false,
+    "other_archives": false,
+    "write_text_or_audio_to_git": false,
+    "print_examples": false
+  },
+  "steps": [
+    "verify_zip_signature_size_and_sha256",
+    "inspect_directory_metadata_only",
+    "identify_pack_format_and_field_names_without_rendering_samples",
+    "preregister_aggregate_presence_identity_checks_after_schema_before_evaluating_any_model"
+  ],
+  "needs": [
+    "same_normalized_content",
+    "same_context",
+    "group_identity",
+    "speaker_coverage",
+    "distinct_audio",
+    "identifiable_tone",
+    "separate_reference_per_condition",
+    "nonleaking_prompt",
+    "match_audio_to_text",
+    "check_known_training_overlap"
+  ],
+  "ineligible": [
+    "same_text_not_verifiable",
+    "insufficient_conditions",
+    "missing_context",
+    "missing_or_indistinct_references_for_reference_comparison",
+    "evaluation_data_as_training_data"
+  ],
+  "comparability": "no_equivalence_between_model_judges_and_reference_preference_or_character_overlap",
+  "promote": false
+}
