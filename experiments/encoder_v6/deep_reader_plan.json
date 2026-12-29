@@ -1,0 +1,167 @@
+{
+  "study": "deep_voice_layer_evidence",
+  "source": "deep_voice_plan.json",
+  "primary": "pair.self",
+  "split": "wf_readout_exact_actor_masks_and_turn_order",
+  "selection": {
+    "sources": "same_listener_reference_examples_exact_train_mask_history_and_visible_vote_loss",
+    "basis": "train_only_per_source_zscore_clip6_top192_principal_directions_ordered_by_variance_and_signed_max_absolute_positive",
+    "rank": 192,
+    "exponents": [
+      0,
+      0.25
+    ],
+    "post": "divide_by_eigenvalue_power_then_scale_per_view_to_unit_rms_on_training",
+    "design": "five_equal_sized_view_specific_GELU_blocks_current_and_difference_early_and_late_fusion",
+    "hidden": 96,
+    "fusion": 128,
+    "dropout": 0.3,
+    "whole_view_dropout": 0.15,
+    "residual": "joint_logits_plus_mean_of_active_individual_outputs",
+    "auxiliary": 0.2,
+    "epochs": 14,
+    "lr": 0.0013,
+    "weight_decay": 0.03,
+    "batch": 192,
+    "seed_source": "listener_reference_plan",
+    "selection": "per_seed_min_dev_equal_corpus_cross_entropy_then_one_temperature_per_seed_on_dev_then_lowest_mean_dev_loss_across_seeds_per_arm",
+    "augmentation": "same_reference_dropped_and_repeated_history_per_train_example_shared_order_and_draws",
+    "policy": "no_enrollment_samples_at_session_start_no_held_calibration_or_tuning",
+    "view_dropout_mask": "independent_bernoulli_per_sample_and_tower_always_keep_anchor_undropped_others_unscaled",
+    "auxiliary_loss": "mean_individual_head_visible_listener_ce_before_view_dropout",
+    "optimizer": "AdamW_constant_no_schedule_betas_0.9_0.999_eps1e-8",
+    "mix_temperature": "posthoc_single_scalar_on_joint_output_only",
+    "projection_eps": 0.00001,
+    "names": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "full_validation_epochs": 14,
+    "model_selection": "finite_first_minimum_stable_ties_training_seed_order_identical",
+    "validation_numerics": "scalar chosen after selecting the minimum raw development loss epoch per seed, compare variants on calibrated CE",
+    "network": [
+      "independent Linear(384,96) per view on current and current minus reference",
+      "LayerNorm, GELU, dropout, linear 96 to 8",
+      "mask, concatenate hidden states, Linear(480,128),LayerNorm,GELU,dropout,Linear(128,8)"
+    ],
+    "covariance": "population_float64_eigh_center_after_clipping",
+    "scale": "RMS per source and exponent over the whole score matrix",
+    "projection_score": "apply stored float64 basis and center to clipped zscores then return float32",
+    "seed_selection": "always report all three per arm",
+    "domain_weights": "sum_per_domain_one_third",
+    "implementation": "cpu_float32_pytorch_one_thread",
+    "drop_history_reference": "same reference recipe as listener_reference_plan with no normalization after projection"
+  },
+  "views": {
+    "pair": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "pair24"
+    ],
+    "acted": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "acted24"
+    ],
+    "aligned": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "aligned24"
+    ],
+    "earlier": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "pair20"
+    ],
+    "acted_early": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "acted20"
+    ],
+    "aligned_early": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "aligned20"
+    ]
+  },
+  "controls": [
+    "foreign",
+    "empty",
+    "repeated_current"
+  ],
+  "prior": [
+    "guided_medium232.self",
+    "wide_delta.self",
+    "adapted_fused.self",
+    "small.self",
+    "wide.self",
+    "speech.self",
+    "continued.self",
+    "gated.self",
+    "raw.self",
+    "late.self",
+    "project.self",
+    "hybrid.self"
+  ],
+  "limits": {
+    "samples": 64,
+    "ticks": 64,
+    "batch": 6,
+    "frames_per_batch": 1024
+  },
+  "estimator": "same_train_only_projection_per_tap_and_grid_using_exact_original_lower_bases",
+  "records": "same_paired_resampling_count_and_seed_as_wf_readout",
+  "gates": {
+    "material": 0.02,
+    "vs": "wide.self",
+    "positive_lower": [
+      "wide.self",
+      "guided_medium232.self",
+      "pair.foreign",
+      "pair.empty"
+    ],
+    "win_domains_min": 2,
+    "depth_claim": [
+      "gated.self",
+      "earlier.self"
+    ],
+    "adaptation_claim": [
+      "aligned.self"
+    ],
+    "causal_scale_claim": false,
+    "paired_claim": [
+      "acted.self",
+      "aligned.self"
+    ],
+    "apply_claims_after_primary": true
+  },
+  "primary_measure": "arithmetic_average_of_per_seed_equal_corpus_listener_cross_entropy",
+  "secondary": [
+    "majority_accuracy",
+    "ensemble",
+    "history"
+  ],
+  "upgrade_default": false,
+  "scopes": [
+    "reused_clip_panel",
+    "one_fixed_prediction_per_seed_arm_history_and_turn",
+    "no_causal_scale_claim",
+    "no_human_response_preference_claim"
+  ],
+  "schema": 1,
+  "metrics": "percentile_intervals_clustered_by_actor_respecting_corpus_membership"
+}
