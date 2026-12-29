@@ -1,0 +1,239 @@
+{
+  "study": "P30",
+  "scope": "timed_six_dialogue_four_condition_pilot_only",
+  "launch_by_this_file": false,
+  "design": "a07fce5381728914ecacdd2aaf45457dc2e97750",
+  "format_fix": "d6f72b5265976cbf353d4edf15707f3188e9f80a",
+  "parity": {
+    "result": "e912680d8203563a2085f72e3f26fff802af5de2",
+    "commit": "693e24db0cc2dfc48333f79478ce45a008500b3c",
+    "record": "slim_slot_format_parity_125900",
+    "pin": "0d26d44c2415c5d1dfed2912c084730bdbb2b45a",
+    "receipt": "8e16e2dc89860ed8c23ae94bd0ae4e333d5e48d34e1b4cdb1edb6a15529cf25e",
+    "reference": "30ebaac2bad00c089e3fc6c3fbd17b5f705dc55b084f7312fe86864460fdeda8",
+    "bytes": 1545692352,
+    "tensors": 335
+  },
+  "prompts": {
+    "stage": "paired-prompts",
+    "record": "paired_prompts",
+    "pin": "5ee4f69a91498f4fc882430a424874c9d6d54b39",
+    "receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+    "original_files": 56,
+    "dialogues": 6,
+    "clips": 19,
+    "conditions": 4,
+    "requests": 24,
+    "gate": "80cdf86b20a549176b8446f7b13e280bcc41689449d472bef9b61f5a70003f67",
+    "tokens": 5340,
+    "eligible": 24,
+    "overflow": 0,
+    "maximum_new_tokens": 6144,
+    "original_tests": "a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594"
+  },
+  "comparison": "same_checkpoint_and_predicate_per_tensor_postcast_bytes_before_sanitize",
+  "retained": [
+    "frozen_prompt_identifiers",
+    "tokenizer",
+    "prompt_order",
+    "answer_paths",
+    "exclusive_start_end_tickets",
+    "stops",
+    "greedy_decoder",
+    "bounded_outputs",
+    "no_reroll"
+  ],
+  "forbidden": [
+    "generation_in_fixture",
+    "test_labels",
+    "rubrics",
+    "grading",
+    "human_review",
+    "private_text_output",
+    "training",
+    "audio_extraction",
+    "new_tokenizer",
+    "remote",
+    "fallback",
+    "live_edits",
+    "full_cohort",
+    "automatic_resume"
+  ],
+  "separate_go": true,
+  "claims_excluded": [
+    "generated_token_equivalence_to_older_loader",
+    "semantic_quality",
+    "paired_quality",
+    "turn_timing",
+    "streaming_latency",
+    "serving_latency",
+    "production_readiness"
+  ],
+  "registered_utc": "2026-12-29T13:18:59Z",
+  "source_commit": "5794a8dcbaf68558485a2034692bf4ce068f4a31",
+  "files": {
+    "scripts/reasoning_audio_repair/slim_pilot.py": "36620f1afa24ebd17949b5dd4ebf0de572634636",
+    "scripts/reasoning_audio_repair/slim_pilot_stage.py": "aecf656ff7b88dd5937a9fda6da2fb95f9e717b0",
+    "scripts/reasoning_audio_repair/test_slim_pilot.py": "3c2d3ef673fd5d7fd650892a8d5dfd0735ec95f6"
+  },
+  "inherited": "slim_runtime.files_plus_slim_format.files_exact",
+  "original": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+  "retained_parity_stop_records": [
+    "26b3676a423fe52556a5b1c7a2e909606ee791a5",
+    "2dfd5c7d9f025a7f68a3c143c3c8f07feae39f4b",
+    "75ed59b34416d2deacc202178c0118381f1d1380"
+  ],
+  "tests": 38,
+  "bounds": {
+    "check-slim-pilot": {
+      "combined_mib": 150,
+      "minimum_gib": {
+        "launch": 7,
+        "live": 5.5
+      },
+      "worker_seconds": 25,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    },
+    "slim-pilot": {
+      "combined_mib": 5120,
+      "minimum_gib": {
+        "launch": 12,
+        "live": 7
+      },
+      "worker_seconds": 300,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    }
+  },
+  "controllers": [],
+  "cpu_threads": 1,
+  "stop_margin_seconds": 2,
+  "swap_rule": "zero_rise_from_running_minimum",
+  "supervisor": "scripts.reasoning_audio_repair.slim_pilot_stage",
+  "slot_prefix": "slim_pilot_slot_",
+  "synthetic": {
+    "stage": "check-slim-pilot",
+    "separate_go": true,
+    "minimum_remaining_s": 40,
+    "real_assets": false,
+    "site_packages": false,
+    "metal": false,
+    "modules": [
+      "test_pilot",
+      "test_dispatch",
+      "test_slim_pilot"
+    ],
+    "prior": 22,
+    "added": 16,
+    "coverage": [
+      "synthetic_ordered_prompt_ids_across_all_24_requests",
+      "greedy_limits_and_exact_two_stops",
+      "pilot_tickets_and_immutable_destination",
+      "parity_before_tickets",
+      "reject_wrong_snapshot_or_weight_order",
+      "reject_omitted_or_repeated_loader_and_factory",
+      "refuse_prompt_drift_before_factory",
+      "interruption_prevents_replay",
+      "wrong_class_or_descriptor",
+      "restore_on_exception_and_redact_message",
+      "reject_changed_saved_proof_or_reference",
+      "reject_misreported_cost_or_extra_fields",
+      "status_age_and_time_remaining",
+      "reject_busy_or_unstable_host",
+      "synthetic_has_no_real_input_path",
+      "bind_test_receipt_to_same_revision"
+    ]
+  },
+  "real": {
+    "stage": "slim-pilot",
+    "separate_go": true,
+    "minimum_remaining_s": 360,
+    "minimum_disk_gib": 2,
+    "minimum_status_gib": 12,
+    "status": {
+      "preflight_seconds": 5,
+      "controller_count": 0,
+      "pressure": 1,
+      "new_swapouts": 0,
+      "swap_growth_mib": 0,
+      "command": [
+        "colab-pool",
+        "status"
+      ],
+      "timeout_seconds": 15,
+      "calls": 1,
+      "required_accounts": [
+        "FREE",
+        "FREE"
+      ],
+      "allocation": false,
+      "route": "local_offline_apple_decoder",
+      "max_age_at_supervisor_start_s": 30
+    },
+    "require": [
+      "controller_free_host",
+      "successful_current_synthetic_receipt",
+      "fresh_status",
+      "git_pinned_slot",
+      "previous_prompt_seal",
+      "previous_parity_seal",
+      "same_cpu_reference",
+      "original_inputs",
+      "exclusive_metal_lock",
+      "unchanged_token_ids",
+      "new_per_tensor_verification",
+      "no_existing_pilot_tickets_or_answers"
+    ],
+    "method": "private_worker_single_use_classmethod_binding_inside_generation.load_decoder",
+    "original_call": "pilot_generation.run(prepared,pilot,full,prompt_pin)",
+    "arms": [
+      "asr_current",
+      "asr_history",
+      "reference_current",
+      "reference_history"
+    ],
+    "order": "unchanged_pilot_hash_rank_and_per_dialogue_arm_order",
+    "local_metal_only": true,
+    "cache_mib": 64,
+    "offline": true,
+    "weights": "same_revision_and_source_bytes",
+    "engine_identity": "original_engine_plus_separate_binding_and_parity_guard_evidence",
+    "changed_content_or_decode_settings": false,
+    "allowed_transcripts": "only_selected_six_history_objects_and_their_pilot_asr_manifest",
+    "privacy": [
+      "aggregate_only",
+      "immutable_private_answers",
+      "no_rubrics_or_grades",
+      "no_manual_text",
+      "no_waveforms",
+      "no_unselected_reference_deserialization",
+      "no_arm_level_statistics"
+    ],
+    "aggregate": [
+      "prompt_receipt",
+      "generation_pin",
+      "request_count",
+      "generated_token_total",
+      "pooled_request_and_engine_time",
+      "input_load_and_total_clocks",
+      "loader_comparison_and_memory",
+      "combined_guard_peak_and_stops"
+    ],
+    "load_time_includes": [
+      "original_weight_verification",
+      "original_tokenizer_and_stops",
+      "cpu_reference_recomputation",
+      "metal_load_and_byte_comparison",
+      "synchronization"
+    ],
+    "on_failure": "preserve_tickets_private_outputs_and_receipt_then_hold",
+    "further_execution_by_this_design": false
+  }
+}
