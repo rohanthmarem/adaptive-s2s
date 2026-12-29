@@ -7,10 +7,9 @@ import re
 import shutil
 import sys
 import time
-from importlib.machinery import PathFinder
 from pathlib import Path
 
-from . import slim_weights, stages, weight_header
+from . import apple_runtime, slim_weights, stages, weight_header
 from .common import CONFIG, PLAN, ROOT, WORK, Rejected, check_id, checkpoint, now, offline, require, seal, show
 from .guard import git_blob, supervise, window
 from .measure_asr import silent_runtime
@@ -19,9 +18,9 @@ from .measure_asr import silent_runtime
 CHECK = "check-slim"
 REFERENCE = "slim-reference"
 PARITY = "slim-parity"
-BOUNDS = {CHECK: (150, 7, 5.5, 25), REFERENCE: (180, 9, 7, 60), PARITY: (3584, 10.5, 7, 120)}
+BOUNDS = {CHECK: (150, 7, 5.5, 25), REFERENCE: (180, 7, 5.5, 60), PARITY: (3584, 10.5, 7, 120)}
 PREVIOUS = {REFERENCE: CHECK, PARITY: REFERENCE}
-TESTS = 12
+TESTS = 20
 
 
 def pinned(path, digest):
@@ -30,29 +29,30 @@ def pinned(path, digest):
     return json.loads(path.read_bytes(), object_pairs_hook=weight_header.unique)
 
 
-def admission(stage, record, design):
-    if "admission" not in record:
-        return BOUNDS[stage], checkpoint(Path(__file__))
-    update = pinned(CONFIG.with_name("slim_cpu_admission.json"), record["admission"])
-    supervisor = Path(__file__).resolve().relative_to(ROOT).as_posix()
-    require(stage in PREVIOUS and update["design"] == record["design"]
-            and update["original_supervisor"] == design["files"][supervisor]
-            and update["reference_bounds"] == [180, 7, 5.5, 60], "admission_change")
-    design["files"][supervisor] = update["supervisor"]
-    if stage == REFERENCE:
-        require(record["previous"] == update["synthetic"], "synthetic_pin")
-        return tuple(update["reference_bounds"]), check_id(update["original_freeze"])
-    return BOUNDS[stage], checkpoint(Path(__file__))
+def runtime_design(digest):
+    design = pinned(CONFIG.with_name("slim_runtime.json"), digest)
+    original = pinned(CONFIG.with_name("slim_design.json"), design["original"])
+    update = pinned(CONFIG.with_name("slim_cpu_admission.json"), design["admission"])
+    guard = Path(__file__).resolve().relative_to(ROOT)
+    changed = [guard, guard.with_name("apple_runtime.py"), guard.with_name("test_apple_runtime.py")]
+    expected = original["files"] | {str(path): design["files"][str(path)] for path in changed}
+    require(design["files"] == expected and design["original"] == update["design"]
+            and update["original_supervisor"] == original["files"][str(guard)]
+            and design["bounds"][REFERENCE] == update["reference_bounds"]
+            and design["bounds"][PARITY] == original["bounds"][PARITY]
+            and design["bounds"][CHECK] == original["bounds"][CHECK]
+            and design["header"] == original["header"], "runtime_scope")
+    return design
 
 
 def registration(stage, name, digest, previous):
     require(re.fullmatch(r"slim_slot_[a-z0-9_]+", name) and re.fullmatch(r"[0-9a-f]{40}", digest), "slim_slot")
     record = pinned(CONFIG.with_name(name + ".json"), digest)
-    design = pinned(CONFIG.with_name("slim_design.json"), record["design"])
+    design = runtime_design(record["design"])
     require(record["stage"] == stage and record["study"] == design["study"] == "P30"
             and record["controllers"] == [] and design["bounds"][stage] == list(BOUNDS[stage])
             and design["tests"] == TESTS and design["files"], "slim_design")
-    bounds, prior_freeze = admission(stage, record, design)
+    bounds = BOUNDS[stage]
     require(record["limits"]["minimum_gib"] == {"launch": bounds[1], "live": bounds[2]}
             and record["limits"]["combined_mib"] == bounds[0] and record["limits"]["worker_seconds"] == bounds[3],
             "admission_bounds")
@@ -62,14 +62,13 @@ def registration(stage, name, digest, previous):
                 and git_blob(path) == expected, "source_pin")
     if stage == CHECK:
         require(previous is None, "unexpected_parent")
-        return None, None, bounds
+        return None, None, bounds, None
     link = record["previous"]
     require(link["receipt"] == previous and re.fullmatch(r"slim_slot_[a-z0-9_]+", link["record"]), "parent")
     prior = pinned(CONFIG.with_name(link["record"] + ".json"), link["pin"])
     proof = stages.guard_receipt(PREVIOUS[stage], link["pin"], previous)
     require(prior["design"] == record["design"] and prior["stage"] == PREVIOUS[stage]
-            and proof["freeze"] == prior_freeze and proof["max_pressure"] == 1
-            and (stage != PARITY or prior.get("admission") == record.get("admission"))
+            and proof["freeze"] == checkpoint(Path(__file__)) and proof["max_pressure"] == 1
             and proof["new_swapouts"] == proof["growth_mib"] == proof["controller_count"] == 0, "parent_checks")
     status = record["status"]
     host = status["host"]
@@ -83,21 +82,10 @@ def registration(stage, name, digest, previous):
     require(inventory["header_sha256"] == header["digest"], "header_identity")
     if stage == REFERENCE:
         require(proof["report"] == {"tests": TESTS}, "tests")
-        return inventory, None, bounds
+        return inventory, None, bounds, design["runtime"]
     require(proof["previous"] == prior["previous"]["receipt"], "reference_parent")
     validate(REFERENCE, proof["report"], inventory, None)
-    return inventory, check_id(proof["report"]["reference_pin"]), bounds
-
-
-def source_available():
-    paths = None
-    for key in ("mlx_lm", "mlx_lm.models", "mlx_lm.models.qwen3_5"):
-        spec = PathFinder.find_spec(key, paths)
-        require(spec is not None, "mlx_lm_unavailable")
-        paths = spec.submodule_search_locations
-    source = Path(spec.origin).resolve()
-    require(source.suffix == ".py" and source.stat().st_size <= 2**20
-            and git_blob(source) == weight_header.PREDICATE_BLOB, "wrong_predicate")
+    return inventory, check_id(proof["report"]["reference_pin"]), bounds, design["runtime"]
 
 
 def validate(stage, report, inventory, reference):
@@ -112,10 +100,9 @@ def validate(stage, report, inventory, reference):
     check_id(report["reference_pin"])
 
 
-def worker(stage, inventory, reference):
+def worker(stage, inventory, reference, runtime):
     require(os.environ.get("P30_SLIM_OWNER") == str(os.getppid()) and stage in PREVIOUS, "supervisor")
-    with silent_runtime():
-        source_available()
+    with silent_runtime(), apple_runtime.bound(runtime):
         if stage == REFERENCE:
             _, report = slim_weights.verify(inventory)
         else:
@@ -138,9 +125,9 @@ def worker(stage, inventory, reference):
 
 def run(args):
     inputs = (args.stage, args.record, args.pin, args.prior_receipt)
-    inventory, reference, bounds = registration(*inputs)
+    inventory, reference, bounds, runtime = registration(*inputs)
     if args.worker:
-        worker(args.stage, inventory, reference)
+        worker(args.stage, inventory, reference, runtime)
         return 0
     record = pinned(CONFIG.with_name(args.record + ".json"), args.pin)
     cap, launch_gib, live_gib, seconds = bounds
@@ -175,7 +162,8 @@ def run(args):
     watch.log.update(stage=args.stage, limits=limits, previous=args.prior_receipt)
     command = [sys.executable, "-B", "-u", "-m"]
     if args.stage == CHECK:
-        command.extend(["unittest", "-f", "scripts.reasoning_audio_repair.test_slim_weights"])
+        command.extend(["unittest", "-f", "scripts.reasoning_audio_repair.test_slim_weights",
+                        "scripts.reasoning_audio_repair.test_apple_runtime"])
     else:
         os.environ["P30_SLIM_OWNER"] = str(os.getpid())
         command.extend(["scripts.reasoning_audio_repair.slim_stage", *sys.argv[1:], "--worker"])
