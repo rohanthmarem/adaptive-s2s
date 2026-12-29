@@ -17,10 +17,11 @@ from .guard import git_blob, supervise, window
 STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
          "check-riff": 150, "riff": 550, "check-pcm": 550, "prepare-pcm": 550,
          "check-presence": 150, "presence": 150, "check-history": 550, "template": 1150, "prepare-history": 550,
-         "check-timing": 150, "pilot-asr": 1850}
+         "check-timing": 150, "pilot-asr": 1850, "check-complete": 150, "complete-asr": 1850}
 PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
             "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence",
-            "template": "check-history", "prepare-history": "template", "pilot-asr": "check-timing"}
+            "template": "check-history", "prepare-history": "template", "pilot-asr": "check-timing",
+            "complete-asr": "check-complete"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
@@ -90,6 +91,42 @@ def input_history(record):
     require(evidence["riff"]["report"]["counts"] == {"read": 600, "null": 336}, "changed_slots")
 
 
+def bound_worker(watch, seconds, current):
+    require(type(seconds) is int and seconds > 0, "invalid_worker_limit")
+    if "worker_seconds" in watch.log:
+        require(watch.log["worker_seconds"] == seconds, "changed_worker_limit")
+        return
+    require(current + seconds <= watch.stop, "worker_window")
+    watch.stop = current + seconds
+    watch.log["worker_seconds"] = seconds
+
+
+def pilot_binding(record, prepared):
+    from .timing_checks import check_pilot
+
+    entry = record["pilot"]
+    pilot = guard_receipt("pilot-asr", entry["pin"], entry["receipt"])
+    spec = CONFIG.with_name("pilot_asr_slot.json")
+    require(git_blob(spec) == entry["pin"], "pilot_registry")
+    policy = json.loads(spec.read_bytes())
+    require(policy["preparation"] == record["preparation"] and policy["prepared"] == record["prepared"]
+            and pilot["report"]["pin"] == entry["asr"] and pilot["previous"] == policy["tests_receipt"],
+            "pilot_binding")
+    changed = {"scripts/reasoning_audio_repair/" + name + ".py"
+               for name in ("stages", "measure_asr", "timing_checks", "test_timing")}
+    original, current = policy["files"], record["files"]
+    require(set(original) == set(current) and all(original[k] == current[k] for k in set(original) - changed),
+            "pilot_drift")
+    report = pilot["report"]
+    check_pilot(report, prepared)
+    forecast = report["forecast"]
+    require(record["worker_seconds"] == forecast["reserved_s"]
+            and record["retained_clips"] == report["unique_clips"]
+            and record["remaining_clips"] == forecast["work"]["unique"]
+            and record["status"]["ready"] is True, "pilot_budget")
+    return report
+
+
 def registered(name, digest, stage, receipt_pin):
     require(re.fullmatch(r"[a-z0-9_]{1,64}", name), "slot_name")
     path = CONFIG.with_name(name + ".json")
@@ -100,16 +137,17 @@ def registered(name, digest, stage, receipt_pin):
         source = ROOT / file
         require(source.resolve() == source and source.is_relative_to(ROOT) and git_blob(source) == key,
                 "source_changed")
-    if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr"):
+    if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr", "check-complete",
+                 "complete-asr"):
         require(type(record.get("controllers")) is list, "controller_policy")
-    if stage in ("check-timing", "pilot-asr"):
+    if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr"):
         require(record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu", "controller_policy")
     if stage in PREVIOUS:
         parent = record["previous"]
         previous = PREVIOUS[stage]
         require(parent["stage"] == previous, "previous_stage")
         evidence = guard_receipt(previous, parent["pin"], receipt_pin)
-        if previous in ("check-riff", "check-pcm", "check-presence", "check-history", "check-timing"):
+        if previous in ("check-riff", "check-pcm", "check-presence", "check-history", "check-timing", "check-complete"):
             spec = CONFIG.with_name("history_digest_check.json" if previous == "check-history"
                                     else previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
@@ -117,7 +155,7 @@ def registered(name, digest, stage, receipt_pin):
                     and tests["tests"] == evidence["report"]["tests"], "missing_checks")
         if previous in ("check-pcm", "check-presence"):
             input_history(record)
-        if previous == "check-timing":
+        if previous in ("check-timing", "check-complete"):
             original = record["preparation"]
             preparation = guard_receipt("prepare-history", original["pin"], original["receipt"])
             spec = CONFIG.with_name("history_slot.json")
@@ -125,6 +163,8 @@ def registered(name, digest, stage, receipt_pin):
                     and preparation["previous"] == original["template_receipt"]
                     and receipt_pin == record["tests_receipt"], "wrong_preparation")
             changed = {"scripts/reasoning_audio_repair/recognition.py", "scripts/reasoning_audio_repair/stages.py"}
+            if previous == "check-complete":
+                pilot_binding(record, preparation["report"])
             require(all(record["files"].get(k) == v for k, v in json.loads(spec.read_bytes())["files"].items()
                         if k not in changed), "preparation_drift")
             require(record["status"]["exit_code"] == 0 and not record["status"]["allocation"], "offload_status")
@@ -151,12 +191,16 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
-    if stage == "check-timing":
+    if stage in ("check-timing", "check-complete"):
         return ["-S", "-m", "unittest", "-f", MODULE + "test_timing"]
-    if stage == "pilot-asr":
+    if stage in ("pilot-asr", "complete-asr"):
         entry = record["preparation"]
-        return ["-m", MODULE + "measure_asr", "--preparation-registry", entry["pin"],
-                "--preparation-receipt", check_id(entry["receipt"])]
+        command = ["-m", MODULE + "measure_asr", "--preparation-registry", entry["pin"],
+                   "--preparation-receipt", check_id(entry["receipt"])]
+        if stage == "complete-asr":
+            pilot = record["pilot"]
+            command.extend(["--pilot-registry", pilot["pin"], "--pilot-receipt", check_id(pilot["receipt"])])
+        return command
     if stage == "check-history":
         units = ("test_history", "test_inputs", "test_pcm", "test_archive", "test_grading")
         return ["-m", "unittest", "-f", *[MODULE + unit for unit in units]]
@@ -196,7 +240,8 @@ def aggregate(record, output):
     require(output.stat().st_size < 65536, "oversized_report")
     raw = output.read_bytes()
     stage = record["stage"]
-    if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history", "check-timing"):
+    if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
+                 "check-complete"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -207,11 +252,15 @@ def aggregate(record, output):
                 and info["sha256"] == SOURCE["sha256"] and info["bytes"] == SOURCE["bytes"]
                 and info["received"] == SOURCE["bytes"] - record.get("resume", {}).get("bytes", 0)
                 and type(info["stage_ns"]) is int, "bad_transfer")
-    elif stage == "pilot-asr":
-        from .timing_checks import check_pilot
+    elif stage in ("pilot-asr", "complete-asr"):
+        from .timing_checks import check_complete, check_pilot
 
         entry = record["preparation"]
-        check_pilot(info, guard_receipt("prepare-history", entry["pin"], entry["receipt"])["report"])
+        prepared = guard_receipt("prepare-history", entry["pin"], entry["receipt"])["report"]
+        if stage == "pilot-asr":
+            check_pilot(info, prepared)
+        else:
+            check_complete(info, prepared, pilot_binding(record, prepared))
     elif stage == "template":
         require({k: v for k, v in info.items() if k != "pin"} == record["expected"], "template_fixture")
     elif stage == "census":
@@ -277,7 +326,7 @@ def main():
     record = registered(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*record["window"], STEPS[args.stage])
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
-    if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr"):
+    if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr", "complete-asr"):
         limits["disk_gib"] = {"launch": 25, "live": 18} if args.stage == "transfer" else {"launch": 2, "live": 2}
         require(record["limits"]["disk_gib"] == limits["disk_gib"], "disk_limits")
     os.umask(0o077)
@@ -295,6 +344,8 @@ def main():
             if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
                 idle = record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
                 self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle)
+                if args.stage == "complete-asr":
+                    bound_worker(self, record["worker_seconds"], time.monotonic())
             if "disk_gib" in limits:
                 floor = limits["disk_gib"]["launch" if launch else "live"]
                 free = shutil.disk_usage(ROOT).free / 1024**3
