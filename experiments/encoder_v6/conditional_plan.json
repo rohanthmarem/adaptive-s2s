@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "study": "conditional_label_resolution",
+  "status": "exploratory_reused_after_morgan_failure",
+  "training_data": "unchanged_development_masks_listener_votes_only",
+  "frozen": {
+    "speaker_view_plan.json": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+    "speaker_view_inputs.json": "50ca90fcd86cf0b570f1704fbda15173c40d802c0be03fb5041fd41b7c225938",
+    "speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "speaker_view_predictions.json": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "speaker_view_test.json": "8ec8346daec83c40b5391382510da6180fdbf9d50eb7cea950c9c345a8927a65",
+    "morgan_plan.json": "0110b28c1bd620bf4d4e0c9afe89107c8363f11d516fb11478ef6085426ebd61",
+    "morgan_inputs.json": "2b800d82c99bca6ccf473367b592569bbc1cd062c0d833e32a450cc377a0680a",
+    "morgan_predictions.json": "6ccaa469f09c58a1bb345e8cc2c6a585f1939c31bf231c17e300c9f1b2dd8862",
+    "morgan_test.json": "f25e7e07a48a1bf2391d3132bd18a8db88f1e69ea4463242d780d7d72ac3ce93",
+    "morgan_errors.json": "2e813650eab93b6a13a0057607521f4d475e2b13eb8e457084075e948c21f1b8",
+    "listener_reference_plan.json": "0f39f67e0f6593e2487f5d03e598fabd625e9284a11df4e8c337be64e325df12",
+    "listener_reference_dev.json": "360eb0d01aa2441f482cfa603c56a9bbacebd4fe8e3ad27fbab009953dcf09d7"
+  },
+  "research": [
+    "https://arxiv.org/abs/2612.37347",
+    "https://arxiv.org/abs/2202.01252",
+    "https://arxiv.org/abs/2601.16240"
+  ],
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "calm",
+    "surprised"
+  ],
+  "model": {
+    "base": "speaker_view_plan",
+    "hyperparameters": "reuse_training_schedule_seeds_history_data_masks_projection_fit_temperature_grid_and_selection",
+    "shared": "log_softmax_first_six_outputs",
+    "surprise": "conditional_bernoulli_index_7_surprised_vs_all_others",
+    "calm": "conditional_bernoulli_index_6_calm_vs_neutral_within_neutral",
+    "missing": "no_surprise_gradient_on_six_and_no_calm_split_gradient_on_six_or_seven",
+    "risk": "per_corpus_vote_cross_entropy_after_marginalization_plus_unchanged_per_view_auxiliary",
+    "transformation": "apply_to_joint_and_individual_outputs_after_fusion",
+    "evaluation": "fixed_original_panel_rules_including_hiding_calm_on_crema_zero_tuning_on_morgan",
+    "inference": "eight_consistent_log_probabilities_times_one_development_scalar_per_seed",
+    "selection": "first_minimum_epoch_by_original_development_cross_entropy_per_seed_then_power_by_mean_calibrated_cost",
+    "monitored": "all_seeds_14_epochs_both_exponents",
+    "fitting": "single_cpu_thread"
+  },
+  "arms": {
+    "wide": [
+      "wide",
+      "nested"
+    ],
+    "small": [
+      "small",
+      "nested"
+    ],
+    "continued": [
+      "continued",
+      "nested"
+    ],
+    "speech": [
+      "speech",
+      "nested"
+    ],
+    "calm": [
+      "wide",
+      "split"
+    ],
+    "surprise": [
+      "wide",
+      "gate"
+    ],
+    "marginal": [
+      "wide",
+      "flat_merged"
+    ]
+  },
+  "ablations": {
+    "split": "conditional_neutral_split_with_seven_way_softmax_including_surprised",
+    "gate": "surprise_gate_with_seven_way_softmax_including_calm",
+    "flat_merged": "original_head_plus_neutral_as_set_on_six_and_seven",
+    "nested": "both_gates"
+  },
+  "prediction": {
+    "sequence": [
+      "freeze_and_replay_development_fit",
+      "capture_all_fixed_arms_and_controls",
+      "verify_against_frozen_numeric_files",
+      "score_and_recompute"
+    ],
+    "controls": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "training_seeds": [
+      81237,
+      81238,
+      81239
+    ],
+    "joint_panels": [
+      "cremad",
+      "italian",
+      "ravdess",
+      "morgan"
+    ],
+    "repetitions_are_independent": false
+  },
+  "analysis": {
+    "morgan_primary": "eight_class_accuracy_fixed_four_truths_other_labels_count_as_errors",
+    "morgan_required": [
+      {
+        "baseline": "mv_wide",
+        "min_gain": 0.05
+      },
+      {
+        "baseline": "guided_medium232",
+        "min_gain": 0
+      }
+    ],
+    "primary": "wide.self",
+    "test": "two_sided_exact_sign_flip_over_six_talker_means_vs_mv_wide",
+    "max_p": 0.05,
+    "all_three_starts_gain_vs_previous": true,
+    "minimum_delta_restricted": -0.02,
+    "listener_maximum_ce_increase_vs_mv_wide": 0.01,
+    "listener_primary": "unchanged_speaker_view_test_single_equal_corpus_listener_ce_on_3110_reused_votes",
+    "uncertainty": "paired_actor_bootstrap_unadjusted",
+    "secondary": [
+      "width_vs_continued",
+      "depth_vs_speech",
+      "history_vs_foreign_and_empty",
+      "per_intention_and_cue",
+      "all_registered_ablations"
+    ],
+    "claim_width": "only_if_primary_and_same_5pp_and_p_rule_against_continued_and_speech_and_listener_margin",
+    "promote": false,
+    "history_controls": "same_masked_or_full_label_choices_for_each_comparison"
+  },
+  "limits": [
+    "same_morgan_evaluation_used_for_prior_diagnosis",
+    "all_listener_sources_reused",
+    "intended_class_not_listener_truth",
+    "no_private_model_or_speech_upload",
+    "no_unseen_corpus_claim_or_model_selection_on_morgan"
+  ]
+}
