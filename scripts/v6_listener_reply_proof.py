@@ -17,6 +17,7 @@ from scripts.v6_rav_ratings_data import committed
 PAD = stream.reply.PLAN["frozen"]["audio_start_pad_end"][1]
 CALL = Path("scripts/v6_reply_stream_call.py")
 RECEIPT = smoke.BASE / "listener_reply_call.json"
+CONTEXT = smoke.BASE / "context_reply_call.json"
 HASHES = ("slots", "prompt", "answer")
 COUNTS = ("n", "prefix", "outputs")
 TIMES = ("first_token_seconds", "forward_seconds", "encoder_seconds", "total_seconds")
@@ -27,7 +28,7 @@ def capture_blob():
     return subprocess.check_output(["git", "rev-parse", f"HEAD:{CALL}"], text=True).strip()
 
 
-def checksums(slots, ids, tokens):
+def checksums(slots, ids, tokens, *, encoder="listener"):
     import torch
 
     from inkling_duplex.timed_bridge import validate_mask
@@ -36,7 +37,7 @@ def checksums(slots, ids, tokens):
         slots.dtype != torch.float32
         or slots.ndim != 3
         or slots.shape[0] != 1
-        or slots.shape[2] != 12
+        or slots.shape[2] != {"listener": 12, "context": 1284}.get(encoder)
         or not validate_mask(slots).all()
         or ids.dtype != torch.long
         or ids.ndim != 2
@@ -102,8 +103,26 @@ def compare(live, replay):
     }
 
 
-def check():
-    from scripts import v6_listener_reply_live as listener
+def check(encoder="listener"):
+    if encoder == "context":
+        from scripts import v6_context_reply_live as listener
+
+        listener.job.checkpoint()
+        package = [
+            Path("scripts/v6_context_reply_live.py"),
+            Path("src/inkling_duplex/context_bridge.py"),
+            Path("scripts/v6_context_reply_data.py"),
+            listener.job.base.receipt("small", "predictions"),
+        ]
+    elif encoder == "listener":
+        from scripts import v6_listener_reply_live as listener
+
+        package = [
+            Path("scripts/v6_listener_reply_live.py"),
+            Path("src/inkling_duplex/listener_slots.py"),
+        ]
+    else:
+        raise ValueError("Unknown recorded call encoder")
 
     source = committed(listener.job.PREDICTIONS)
     checkpoint = listener.check(
@@ -117,11 +136,11 @@ def check():
     observed = []
     scenario = smoke.audio.assemble(False)
     for mode in ("live", "replayed"):
-        directory = smoke.CALLS / f"mr_listener_{mode}"
+        directory = smoke.CALLS / f"mr_{encoder}_{mode}"
         info = json.loads((directory / "model.json").read_bytes())
         if info["capture_blob"] != blob or info["source_audio_sha"] != scenario["sha"]:
             raise ValueError("Recorded listener input or generator changed")
-        calls[mode] = smoke.capture("listener", checkpoint, mode) | {"capture_blob": blob}
+        calls[mode] = smoke.capture(encoder, checkpoint, mode) | {"capture_blob": blob}
         observed.append(info)
     return {
         "scope": "recorded_three_turn_wiring_only",
@@ -131,10 +150,9 @@ def check():
             str(p): stream.ps.committed(p)
             for p in (
                 CALL,
-                Path("scripts/v6_listener_reply_live.py"),
+                *package,
                 Path("scripts/v6_reply_stream_smoke.py"),
                 Path("scripts/v6_listener_reply_proof.py"),
-                Path("src/inkling_duplex/listener_slots.py"),
                 listener.job.PREDICTIONS,
                 listener.slots.LOCK,
             )
@@ -146,19 +164,22 @@ def check():
     }
 
 
-def main(verify):
-    result = check()
+def main(verify, encoder="listener"):
+    receipt = CONTEXT if encoder == "context" else RECEIPT
+    result = check(encoder)
     if verify:
-        if committed(RECEIPT) != result:
+        if committed(receipt) != result:
             raise ValueError("Recorded call proof changed")
     else:
-        write_once(RECEIPT, result)
+        write_once(receipt, result)
     print(
-        digest(RECEIPT), result["compared"], result["total_slots"], result["equal_generated_tokens"]
+        digest(receipt), result["compared"], result["total_slots"], result["equal_generated_tokens"]
     )
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--verify", action="store_true")
-    main(cli.parse_args().verify)
+    cli.add_argument("--encoder", choices=("context", "listener"), default="listener")
+    options = cli.parse_args()
+    main(options.verify, options.encoder)

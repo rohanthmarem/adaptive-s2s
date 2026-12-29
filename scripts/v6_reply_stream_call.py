@@ -36,7 +36,11 @@ class Responder:
         self.control = args.control
         self.slot_proof = [] if getattr(args, "slot_proof", False) else None
         audio = args.control != "text"
-        if args.encoder == "listener":
+        if args.encoder == "context":
+            from scripts import v6_context_reply_live
+
+            self.weights, runtime = v6_context_reply_live.load(stamp, audio)
+        elif args.encoder == "listener":
             from scripts import v6_listener_reply_live
 
             self.weights, runtime = v6_listener_reply_live.load(stamp, audio)
@@ -70,7 +74,7 @@ class Responder:
                 output, origin = self.source.take(wave, text)
                 values = stream.slots(output.bridge_ticks(), len(wave), self.weights.width)
             elapsed = perf_counter() - start
-            mode = "audio" if self.control == "disabled" else self.control
+            mode = {"disabled": "audio", "original": "zero"}.get(self.control, self.control)
             ids, features = reply.prepare(
                 self.render, text, previous, self.weights.bridge, values, mode
             )
@@ -80,7 +84,7 @@ class Responder:
             if getattr(self, "slot_proof", None) is not None:
                 from scripts.v6_listener_reply_proof import checksums
 
-                self.slot_proof.append(checksums(values, ids, tokens))
+                self.slot_proof.append(checksums(values, ids, tokens, encoder=self.weights.name))
         return (
             reply.decode(self.vocab, tokens, self.stops)
             | timing
@@ -119,9 +123,16 @@ def arguments(argv=None):
     inputs.add_argument("--file", type=Path)
     inputs.add_argument("--mic", action="store_true")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--encoder", choices=(*stream.PLAN["models"], "listener"), required=True)
+    parser.add_argument(
+        "--encoder", choices=(*stream.PLAN["models"], "listener", "context"), required=True
+    )
     parser.add_argument("--backend", choices=("mlx", "folded"), default="mlx")
-    parser.add_argument("--control", choices=("audio", "text", "disabled"), default="audio")
+    parser.add_argument(
+        "--control",
+        choices=("audio", "text", "disabled", "original"),
+        default="audio",
+        help="Original keeps the frozen speech bridge and decoder adapters, disabled removes the decoder adapters",
+    )
     parser.add_argument("--replay", action="store_true")
     parser.add_argument(
         "--slot-proof",
@@ -139,11 +150,16 @@ def arguments(argv=None):
         parser.error("Only file mode permits recording")
     if args.replay and args.control == "text":
         parser.error("No audio to replay in text mode")
+    if args.control == "original" and args.encoder != "context":
+        parser.error("Original audio prefix requires the context encoder")
     if args.slot_proof and (
-        not args.file or not args.out or args.encoder != "listener" or args.control != "audio"
+        not args.file
+        or not args.out
+        or args.encoder not in {"listener", "context"}
+        or args.control != "audio"
     ):
         parser.error(
-            "Slot verification requires a recorded listener call with audio, file and output"
+            "Slot verification requires a recorded listener or context call with audio, file and output"
         )
     args.asr = "stream"
     return args
