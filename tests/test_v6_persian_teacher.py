@@ -119,3 +119,79 @@ def test_inconsistent_six_way_basis_rejected():
         "wf16",
     ]
     assert cfg["source"]["usable"] == source.data.N
+
+
+class ReferenceAttention:
+    def __init__(self):
+        self.training = False
+        self.alibi_biases = {}
+        self.observations = []
+
+    def extract_features(self, x):
+        from funasr.models.emotion2vec.base import get_alibi_bias
+
+        bias = get_alibi_bias(self.alibi_biases, len(x), x.size(1), 4, x.dtype, x.device)
+        self.observations.append(sum(t.numel() for t in self.alibi_biases.values()))
+        return {"x": bias.clone()}
+
+
+def test_real_alibi_implementation_exact_for_alternating_lengths_and_batches():
+    import torch
+
+    original = ReferenceAttention()
+    local = ReferenceAttention()
+    lean = source.BatchTeacher(local)
+    for n, frames in ((8, 22), (1, 161), (3, 60), (1, 192), (8, 12)):
+        x = torch.zeros(n, frames)
+        expected = original.extract_features(x)["x"]
+        found = lean.extract_features(x)["x"]
+        assert torch.equal(expected, found)
+        assert local.observations[-1] == 4 * n * frames**2
+        assert not local.alibi_biases
+    assert max(original.observations) == 8 * max(local.observations)
+
+
+def test_cached_bias_released_even_if_teacher_raises():
+    teacher = ReferenceAttention()
+
+    def fail(x):
+        teacher.alibi_biases["pending"] = x
+        raise LookupError("interrupted")
+
+    teacher.extract_features = fail
+    with pytest.raises(LookupError):
+        source.BatchTeacher(teacher).extract_features(object())
+    assert not teacher.alibi_biases
+
+
+@pytest.mark.parametrize("value", [None, [], (), {"already_used": object()}])
+def test_refuse_unknown_or_in_use_teacher_cache(value):
+    teacher = ReferenceAttention()
+    teacher.alibi_biases = value
+    with pytest.raises(ValueError):
+        source.BatchTeacher(teacher)
+
+
+def test_extraction_requires_frozen_teacher():
+    teacher = ReferenceAttention()
+    teacher.training = True
+    with pytest.raises(ValueError):
+        source.BatchTeacher(teacher)
+
+
+def test_new_observations_match_every_retained_teacher_byte(tmp_path):
+    path = tmp_path / "prior.npz"
+    meta = {"code": "original", "other": 1}
+    arrays = values()
+    save(path, meta, arrays)
+    stamp = source.digest(path)
+    ticks = np.array([9, 1], np.int32)
+    source.compare_original(path, meta, ticks, stamp, arrays["pooled"])
+    altered = arrays["pooled"].copy()
+    altered[0, 0] = np.nextafter(1.0, 2.0)
+    with pytest.raises(ValueError):
+        source.compare_original(path, meta, ticks, stamp, altered)
+    with pytest.raises(ValueError):
+        source.compare_original(path, meta, ticks, "wrong", arrays["pooled"])
+    with pytest.raises(ValueError):
+        source.compare_original(path, meta | {"other": 2}, ticks, stamp, arrays["pooled"])

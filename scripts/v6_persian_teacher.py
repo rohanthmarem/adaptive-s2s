@@ -99,6 +99,51 @@ def reference(path, meta, ticks, factory=None):
     return prior["pooled"], digest(path)
 
 
+MEMORY = PLAN.with_name("persian_teacher_memory.json")
+
+
+class BatchTeacher:
+    def __init__(self, model):
+        self.model = model
+        if (
+            model.training
+            or type(getattr(model, "alibi_biases", None)) is not dict
+            or model.alibi_biases
+        ):
+            raise ValueError("Expected a fresh frozen emotion2vec teacher")
+
+    def extract_features(self, x):
+        try:
+            return self.model.extract_features(x)
+        finally:
+            self.model.alibi_biases.clear()
+
+
+def memory_protocol():
+    spec = committed(MEMORY)
+    location = Path("out/e2v_study/lib/funasr/models/emotion2vec")
+    if (
+        spec["parent"] != digest(PLAN)
+        or spec["transfer"] != digest(data.RESULT)
+        or spec["root"] != "teacher_per_batch"
+        or len(spec["reference_blocks"]) != 3
+        or any(spec["library"][key] != digest(location / key) for key in ("base.py", "model.py"))
+    ):
+        raise ValueError("Changed teacher inputs or attention implementation")
+    return spec
+
+
+def compare_original(path, meta, ticks, sha256, actual):
+    prior, original = reference(path, meta, ticks)
+    if (
+        sha256 != original
+        or prior.shape != actual.shape
+        or prior.dtype != actual.dtype
+        or prior.tobytes() != actual.tobytes()
+    ):
+        raise ValueError("Changing the attention cache changed the teacher moments")
+
+
 def marker():
     teacher = digest(bank.language.TEACHER)
     if teacher != CFG["source"]["teacher"]:
@@ -122,25 +167,36 @@ def collect(deadline=None):
         raise ValueError("Teacher features already sealed")
     parts, _, manifest = causal.source()
     meta = marker()
+    spec = memory_protocol()
     model = None
     records = []
     chunks = []
     for j, row in enumerate(manifest["blocks"]):
         waves, ticks, _, checksum = data.block(parts, manifest["inputs"], j)
         causal.require_source(row, waves, ticks, checksum)
-        path = ROOT / "teacher" / f"{j:03d}.npz"
+        path = ROOT / spec["root"] / f"{j:03d}.npz"
         info = meta | {"index": j, "record": row, "ticks": data.fingerprint(ticks)}
         if deadline is not None and not path.exists() and not path.with_suffix(".json").exists():
             if time.monotonic() >= deadline:
                 print("Paused teacher", j, len(parts), flush=True)
                 return None
             if model is None:
-                model = bank.language.model_fn(bank.TEACHER)
+                model = BatchTeacher(bank.language.model_fn(bank.TEACHER))
 
         def build(x=waves, network=model):
             return bank.teacher(x, network)
 
-        x, key = reference(path, info, ticks, build if deadline is not None else None)
+        x, key = reference(
+            path, info | {"bias": digest(MEMORY)}, ticks, build if deadline is not None else None
+        )
+        if j < len(spec["reference_blocks"]):
+            compare_original(
+                ROOT / "teacher" / path.name,
+                info | {"code": spec["old_source"]},
+                ticks,
+                spec["reference_blocks"][j],
+                x,
+            )
         chunks.append(x)
         records.append(key)
         if model is not None:
@@ -150,6 +206,8 @@ def collect(deadline=None):
     return np.concatenate(chunks), {
         "inputs": meta,
         "blocks": records,
+        "memory": digest(MEMORY),
+        "bitwise_replay": spec["reference_blocks"],
         "frames": 4 * manifest["ticks"] - data.N,
     }
 
