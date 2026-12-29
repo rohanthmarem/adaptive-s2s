@@ -25,16 +25,19 @@ TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
 
-def check_controllers(lines, expected):
+def check_controllers(lines, expected, *, idle_or_absent=False):
     allowed = {item["pid"]: item for item in expected}
     require(len(allowed) == len(expected), "duplicate_controller")
     groups = {item["group"] for item in expected}
     seen = set()
+    command_index = 5 if idle_or_absent else 4
     for line in lines:
-        fields = line.strip().split(None, 4)
-        if len(fields) != 5:
+        fields = line.strip().split(None, command_index)
+        if len(fields) < 4:
+            require(not fields or not fields[0].isdigit() or int(fields[0]) not in allowed, "controller_fields")
             continue
-        pid, parent, group, state, command = fields
+        pid, parent, group, state = fields[:4]
+        command = fields[command_index] if len(fields) > command_index else ""
         pid = int(pid)
         args = command.split()
         names = [Path(word).name for word in args[:4]]
@@ -45,20 +48,23 @@ def check_controllers(lines, expected):
             require(not remote and int(parent) not in allowed and int(group) not in groups, "unknown_controller")
             continue
         item = allowed[pid]
+        if idle_or_absent:
+            require(len(fields) == 6 and re.fullmatch(r"0+(?:[.,]0+)?", fields[4]), "controller_cpu")
         require(pid not in seen and state.startswith(("S", "I")), "active_controller")
         require(int(parent) == item["parent"] and int(group) == item["group"], "changed_controller_chain")
         body = command.encode()
         require(len(body) == item["bytes"] and sha(body) == item["sha256"], "changed_controller_identity")
         seen.add(pid)
-    require(seen == set(allowed), "missing_controller")
+    require(seen == set(allowed) or (idle_or_absent and not seen), "missing_controller")
     return len(seen)
 
 
-def inspect_controllers(expected):
-    raw = subprocess.run(["/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,command="], capture_output=True,
+def inspect_controllers(expected, *, idle_or_absent=False):
+    columns = "pid=,ppid=,pgid=,stat=," + ("pcpu=," if idle_or_absent else "") + "command="
+    raw = subprocess.run(["/bin/ps", "-axww", "-o", columns], capture_output=True,
                          stdin=subprocess.DEVNULL, timeout=1, check=True).stdout
     require(raw.strip(), "empty_process_table")
-    return check_controllers(raw.decode(errors="replace").splitlines(), expected)
+    return check_controllers(raw.decode(errors="replace").splitlines(), expected, idle_or_absent=idle_or_absent)
 
 
 def guard_receipt(stage, pin, key):
@@ -96,6 +102,8 @@ def registered(name, digest, stage, receipt_pin):
                 "source_changed")
     if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr"):
         require(type(record.get("controllers")) is list, "controller_policy")
+    if stage in ("check-timing", "pilot-asr"):
+        require(record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu", "controller_policy")
     if stage in PREVIOUS:
         parent = record["previous"]
         previous = PREVIOUS[stage]
@@ -285,7 +293,8 @@ def main():
             super().check(launch, child)
             require(self.low == initial_swap, "swap_changed")
             if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
-                self.log["controller_count"] = inspect_controllers(record["controllers"])
+                idle = record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
+                self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle)
             if "disk_gib" in limits:
                 floor = limits["disk_gib"]["launch" if launch else "live"]
                 free = shutil.disk_usage(ROOT).free / 1024**3

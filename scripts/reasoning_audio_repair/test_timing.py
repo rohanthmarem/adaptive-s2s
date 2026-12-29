@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from . import audio_only, measure_asr, recognition
-from .common import PLAN, SOURCE, Rejected, encoded, pin, rank, seal
+from . import audio_only, measure_asr, recognition, stages
+from .common import PLAN, SOURCE, Rejected, encoded, pin, rank, seal, sha
 from .cost import answer_cost, audio_cost, estimate_remaining, generation_cost, times, workload
 from .pcm import RATES, inventory
 from .timing_checks import check_pilot
@@ -81,6 +81,52 @@ def synthetic_run():
               patch.object(recognition, "speech16", side_effect=lambda record: record),
               patch.object(recognition, "recognizer", return_value=SimpleNamespace(transcribe=transcribe))):
             yield tasks, summary, seen
+
+
+class ControllerTest(unittest.TestCase):
+    def setUp(self):
+        self.lines = ["51 42 51 Ss 0.0 /bin/zsh -c python -m scripts.run_v6_mock --launch",
+                      "52 51 51 S 0.0 python -m scripts.run_v6_mock --launch",
+                      "53 52 51 I 0.0 python /bin/colab-pool run --gpu T4 --session mock",
+                      "54 53 51 S+ 0.0 python /bin/colab exec -s mock -f source"]
+        self.chain = []
+        for line in self.lines:
+            pid, parent, group, _, _, body = line.split(None, 5)
+            self.chain.append({"pid": int(pid), "parent": int(parent), "group": int(group),
+                               "bytes": len(body.encode()), "sha256": sha(body.encode())})
+
+    def check(self, lines):
+        return stages.check_controllers(lines, self.chain, idle_or_absent=True)
+
+    def test_absence_or_intact_idle_group(self):
+        unrelated = "71 1 71 R 7.8 unrelated"
+        self.assertEqual(self.check([unrelated]), 0)
+        self.assertEqual(self.check([*self.lines, unrelated]), 4)
+        with self.assertRaises(Rejected):
+            stages.check_controllers([unrelated.replace("7.8 ", "")], self.chain)
+        for lines in (self.lines[1:], self.lines[:-1], [*self.lines, self.lines[0]], ["51 42"],
+                      ["55 1 51 R 0.1 /bin/zsh"], ["56 52 56 S 0.0 child"],
+                      ["57 1 57 S 0.0 python /bin/colab-pool run --gpu T4"]):
+            with self.assertRaises(Rejected):
+                self.check(lines)
+
+    def test_reject_any_nonzero_cpu_state_or_command_drift(self):
+        for index, line in enumerate(self.lines):
+            for replacement in ("0.1", "10.0", "-", "", "NaN"):
+                changed = self.lines.copy()
+                changed[index] = line.replace("0.0", replacement)
+                with self.assertRaises(Rejected):
+                    self.check(changed)
+        for altered in (self.lines[-1].replace(" S+", " R+"), self.lines[-1] + " --unknown",
+                        self.lines[-1].replace("54 53 51", "54 51 51")):
+            with self.assertRaises(Rejected):
+                self.check([*self.lines[:-1], altered])
+
+    def test_preflight_uses_full_commands_and_reported_cpu(self):
+        raw = SimpleNamespace(stdout=("\n".join(self.lines) + "\n").encode())
+        with patch.object(stages.subprocess, "run", return_value=raw) as read:
+            self.assertEqual(stages.inspect_controllers(self.chain, idle_or_absent=True), 4)
+        self.assertEqual(read.call_args.args[0], ["/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,pcpu=,command="])
 
 
 class ProjectionTest(unittest.TestCase):
