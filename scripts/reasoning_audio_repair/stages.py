@@ -17,11 +17,12 @@ from .guard import git_blob, supervise, window
 STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
          "check-riff": 150, "riff": 550, "check-pcm": 550, "prepare-pcm": 550,
          "check-presence": 150, "presence": 150, "check-history": 550, "template": 1150, "prepare-history": 550,
-         "check-timing": 150, "pilot-asr": 1850, "check-complete": 150, "complete-asr": 1850}
+         "check-timing": 150, "pilot-asr": 1850, "check-complete": 150, "complete-asr": 1850,
+         "check-prefix": 150, "prefix": 150}
 PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
             "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence",
             "template": "check-history", "prepare-history": "template", "pilot-asr": "check-timing",
-            "complete-asr": "check-complete"}
+            "complete-asr": "check-complete", "prefix": "check-prefix"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
@@ -127,6 +128,42 @@ def pilot_binding(record, prepared):
     return report
 
 
+def check_swap(stage, initial, low, log):
+    if stage in ("check-prefix", "prefix"):
+        require(low <= initial and log["growth_mib"] == 0 and log["new_swapouts"] == 0, "swap_increased")
+    else:
+        require(low == initial, "swap_changed")
+
+
+def prefix_binding(record):
+    source = CONFIG.with_name("complete_asr_slot.json")
+    stopped = record["stopped"]
+    require(git_blob(source) == stopped["pin"], "stopped_registry")
+    origin = json.loads(source.read_bytes())
+    for field in ("preparation", "pilot", "prepared"):
+        require(record[field] == origin[field], "prefix_source")
+    files = record["files"]
+    require(set(files) == set(origin["files"]) | {"scripts/reasoning_audio_repair/prefix.py",
+                                                    "scripts/reasoning_audio_repair/test_prefix.py"}
+            and all(files[k] == v for k, v in origin["files"].items()
+                    if k != "scripts/reasoning_audio_repair/stages.py"), "prefix_drift")
+    receipt = WORK / "checks" / stopped["pin"] / "complete-asr" / "receipt.json"
+    require(receipt.resolve() == receipt, "stopped_path")
+    log = load(receipt, "guard", check_id(stopped["receipt"]))
+    require(log["pin"] == stopped["pin"] and log["stage"] == "complete-asr" and log["ok"] is False
+            and log["previous"] == origin["tests_receipt"] and log["stop"] == "swap_changed"
+            and log["growth_mib"] == log["new_swapouts"] == 0 and log["output_sha256"] == sha(b""),
+            "unexpected_stop")
+    checks = guard_receipt("check-complete", origin["previous"]["pin"], origin["tests_receipt"])
+    require(checks["report"] == {"tests": 27} and checks["freeze"] == log["freeze"], "missing_full_tests")
+    entry = record["preparation"]
+    evidence = guard_receipt("prepare-history", entry["pin"], entry["receipt"])
+    prepared = evidence["report"]
+    require(prepared["pin"] == record["prepared"] and evidence["previous"] == entry["template_receipt"],
+            "wrong_preparation")
+    return pilot_binding(origin, prepared)
+
+
 def registered(name, digest, stage, receipt_pin):
     require(re.fullmatch(r"[a-z0-9_]{1,64}", name), "slot_name")
     path = CONFIG.with_name(name + ".json")
@@ -138,21 +175,27 @@ def registered(name, digest, stage, receipt_pin):
         require(source.resolve() == source and source.is_relative_to(ROOT) and git_blob(source) == key,
                 "source_changed")
     if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr", "check-complete",
-                 "complete-asr"):
+                 "complete-asr", "check-prefix", "prefix"):
         require(type(record.get("controllers")) is list, "controller_policy")
-    if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr"):
+    if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr", "check-prefix", "prefix"):
         require(record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu", "controller_policy")
+    if stage in ("check-prefix", "prefix"):
+        require(record["limits"]["swap_rule"] == "zero_rise_from_running_minimum", "swap_rule")
     if stage in PREVIOUS:
         parent = record["previous"]
         previous = PREVIOUS[stage]
         require(parent["stage"] == previous, "previous_stage")
         evidence = guard_receipt(previous, parent["pin"], receipt_pin)
-        if previous in ("check-riff", "check-pcm", "check-presence", "check-history", "check-timing", "check-complete"):
+        if previous in ("check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
+                        "check-complete", "check-prefix"):
             spec = CONFIG.with_name("history_digest_check.json" if previous == "check-history"
                                     else previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
             require(git_blob(spec) == parent["pin"] and tests["files"] == record["files"]
                     and tests["tests"] == evidence["report"]["tests"], "missing_checks")
+        if previous == "check-prefix":
+            require(record["tests_receipt"] == receipt_pin, "prefix_tests")
+            prefix_binding(record)
         if previous in ("check-pcm", "check-presence"):
             input_history(record)
         if previous in ("check-timing", "check-complete"):
@@ -191,8 +234,16 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
+    if stage == "check-prefix":
+        return ["-S", "-m", "unittest", "-f", MODULE + "test_prefix"]
     if stage in ("check-timing", "check-complete"):
         return ["-S", "-m", "unittest", "-f", MODULE + "test_timing"]
+    if stage == "prefix":
+        command = ["-S", "-m", MODULE + "prefix"]
+        for role in ("preparation", "pilot"):
+            command.extend(["--" + role + "-registry", record[role]["pin"],
+                            "--" + role + "-receipt", check_id(record[role]["receipt"])])
+        return command
     if stage in ("pilot-asr", "complete-asr"):
         entry = record["preparation"]
         command = ["-m", MODULE + "measure_asr", "--preparation-registry", entry["pin"],
@@ -241,7 +292,7 @@ def aggregate(record, output):
     raw = output.read_bytes()
     stage = record["stage"]
     if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
-                 "check-complete"):
+                 "check-complete", "check-prefix"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -252,6 +303,10 @@ def aggregate(record, output):
                 and info["sha256"] == SOURCE["sha256"] and info["bytes"] == SOURCE["bytes"]
                 and info["received"] == SOURCE["bytes"] - record.get("resume", {}).get("bytes", 0)
                 and type(info["stage_ns"]) is int, "bad_transfer")
+    elif stage == "prefix":
+        from .prefix import check_prefix
+
+        check_prefix(info, prefix_binding(record))
     elif stage in ("pilot-asr", "complete-asr"):
         from .timing_checks import check_complete, check_pilot
 
@@ -326,7 +381,7 @@ def main():
     record = registered(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*record["window"], STEPS[args.stage])
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
-    if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr", "complete-asr"):
+    if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr", "complete-asr", "prefix"):
         limits["disk_gib"] = {"launch": 25, "live": 18} if args.stage == "transfer" else {"launch": 2, "live": 2}
         require(record["limits"]["disk_gib"] == limits["disk_gib"], "disk_limits")
     os.umask(0o077)
@@ -340,7 +395,9 @@ def main():
     class SteadyGuard(Guard):
         def check(self, launch=False, child=0):
             super().check(launch, child)
-            require(self.low == initial_swap, "swap_changed")
+            check_swap(args.stage, initial_swap, self.low, self.log)
+            if args.stage in ("check-prefix", "prefix"):
+                self.log["swap_fall_mib"] = initial_swap - self.low
             if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
                 idle = record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
                 self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle)
