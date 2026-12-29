@@ -1,0 +1,40 @@
+{
+  "study": "tone_rollout_replay",
+  "status": "fixed_before_new_acquisition",
+  "follows": "tone_rollout_first_stop",
+  "unchanged": "tone_rollout_plan",
+  "criteria": {
+    "head_and_cache_on_all_original_support_logits": "exact",
+    "full_vocabulary_gold_max_abs": 0.0001,
+    "raw_baseline_complement_max_abs": 0.0001,
+    "frozen": true
+  },
+  "head_chunk": 128,
+  "teacher_pack": 4,
+  "corrections_per_group": 4,
+  "final_group": "retain_original_shape",
+  "diagnose": {
+    "alternate_head_chunk": "8_windows_of_8",
+    "alternate_readout": "only_selected_windows",
+    "arms": [
+      "original",
+      "alternate_head",
+      "alternate_readout",
+      "both"
+    ],
+    "compare_metric": "max_abs_selected_gold_vs_unchanged_cache",
+    "diagnosis_may_select_or_change_rows": false
+  },
+  "reroll": false,
+  "train_only": true,
+  "selection_used": false,
+  "allowed_change": "replay_original_GEMM_shapes_during_full_vocabulary_check",
+  "torch_dtype_change": false,
+  "zero_filled_padding": true,
+  "required_tests": [
+    "short_final_chunk",
+    "incomplete_last_group",
+    "detect_support_drift",
+    "detect_gold_drift"
+  ]
+}
