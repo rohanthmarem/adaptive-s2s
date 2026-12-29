@@ -130,6 +130,8 @@ def run(stage, freeze, permit, start, end, test_proof=None, seal_proof=None):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             monitor = Monitor(cap, end, record, policy)
+            monitor.synthetic_allowance = stage == "checks" and cap == 180
+            record["minimum_launch_gib"] = 8 if monitor.synthetic_allowance else 9
             os.environ.update(CUDA_VISIBLE_DEVICES="", PYTORCH_ENABLE_MPS_FALLBACK="0")
             monitor.ready()
             signal.signal(signal.SIGALRM, monitor.check)

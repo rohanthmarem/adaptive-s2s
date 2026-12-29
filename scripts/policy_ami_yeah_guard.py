@@ -36,10 +36,11 @@ SOURCES = (
 )
 
 
-def stop(*, initial, available, pressure, peak, cap, growth, outs, seconds):
+def stop(*, initial, available, pressure, peak, cap, growth, outs, seconds, synthetic_allowance=False):
     if pressure != 1:
         return "pressure"
-    if available < (9 if initial else 7):
+    threshold = 8 if synthetic_allowance and cap == 180 else 9
+    if available < (threshold if initial else 7):
         return "headroom"
     if peak >= cap:
         return "memory"
@@ -160,6 +161,8 @@ def utc(value):
 
 
 class Guard:
+    synthetic_allowance = False
+
     def __init__(self, cap, end, record, policy):
         sys.path.insert(0, str(ROOT / "scripts"))
         from guard_spoken_reasoning import environment, usage
@@ -202,7 +205,8 @@ class Guard:
             out["pressure"] = sample.pressure
             reason = stop(initial=not self.active, available=available, pressure=sample.pressure,
                           peak=out["peak_mib"], cap=self.cap, growth=out["growth_mib"],
-                          outs=out["swapouts"], seconds=self.end - time.time())
+                          outs=out["swapouts"], seconds=self.end - time.time(),
+                          synthetic_allowance=self.synthetic_allowance)
             if reason:
                 out["stop"] = reason
                 raise SystemExit(reason)

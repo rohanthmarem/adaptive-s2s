@@ -301,6 +301,13 @@ def fixture(root):
 
 class Custody(unittest.TestCase):
     def test_only_the_pinned_sleeping_remote_parent_has_a_separate_budget(self):
+        state = dict(initial=True, available=8, pressure=1, peak=50, cap=180, growth=0, outs=0, seconds=15)
+        self.assertEqual(runner.guard.stop(**state), "headroom")
+        self.assertIsNone(runner.guard.stop(**state, synthetic_allowance=True))
+        for cap in (100, 120, 200, 380):
+            self.assertEqual(runner.guard.stop(**(state | {"cap": cap}), synthetic_allowance=True), "headroom")
+        for changes in ({"available": 7.99}, {"initial": False, "available": 6.99}):
+            self.assertEqual(runner.guard.stop(**(state | changes), synthetic_allowance=True), "headroom")
         group = []
         rows = ["1 0 1 S 0.0 50 init"]
         for pid, parent, rss in ((812, 1, 390 * 1024), (813, 812, 90)):
