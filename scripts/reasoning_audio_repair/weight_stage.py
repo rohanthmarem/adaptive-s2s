@@ -69,6 +69,9 @@ def main():
     args = parser.parse_args()
     data = registration(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*data["windows"][args.stage], CAP)
+    if args.stage == CHECK and "check_minimum_gib" in data:
+        require(data["check_minimum_gib"] == {"launch": 7, "live": 5.5}, "synthetic_admission")
+        limits["minimum_gib"] = data["check_minimum_gib"]
     os.umask(0o077)
     env = {k: os.environ[k] for k in ("LANG", "LC_ALL", "PATH", "TZ", "TMPDIR") if k in os.environ}
     os.environ.clear()
