@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "study": "deep_stream",
+  "primary": "pair",
+  "arms": [
+    "pair"
+  ],
+  "layers": [
+    8,
+    16,
+    24
+  ],
+  "heads": "deep_reader_fit",
+  "baseline": "wf_stream_test",
+  "source": "deep_reader_predictions",
+  "properties": {
+    "samples_per_tick": 1280,
+    "hz": 16000,
+    "tick_ms": 80,
+    "history": "last_eight_sealed_turns_same_session_sum_divided_by_count_plus_two",
+    "readout": "three_registered_heads_each_calibrated_on_development_return_separate_logits",
+    "slots": "centered_mean_of_three_calibrated_logits_at_80ms_then_native_320ms_pooling",
+    "zero_lookahead": true,
+    "earlier_layers": [
+      8,
+      16,
+      24
+    ],
+    "caches": "carry_waveform_history_causal_stem_and_attention_per_layer_no_future_tick",
+    "summary": "online_float64_first_and_second_moments_counts_then_float32_population_mean_std_per_tap",
+    "frame_rate": "50Hz_wave_12.5Hz_anchor_and_innovation",
+    "precision": "float32_frontend_then_fp16_round_trip_before_context_as_in_training",
+    "reference": "identical_five_projections_and_arms_fixed_selection_full_sequences_with_preceding_completed_utterances_only",
+    "cancellations": "no_history_on_dropped_turn_and_stale_turn_rejected",
+    "slot_timing": "include_recomputing_all_logits_on_each_80ms_tick",
+    "order": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "pair24"
+    ],
+    "second": [
+      "wide_delta"
+    ]
+  },
+  "verification": {
+    "source": "predeclared_first_actor_per_corpus_first_ten_available_in_frozen_order",
+    "turns_per_actor": 10,
+    "corpora": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "time_per_turn": "raw_PCM_to_current_three_calibrated_logits_each_tick",
+    "iterations": 1,
+    "threads": 1,
+    "block_origin": "clip_start",
+    "claim": "offline_replay_presegmented_only_no_ASR_or_generation_latency",
+    "extra": "compare_projected_vectors_and_calibrated_logits_for_all_arms_with_batch_and_same_session_order",
+    "limits": {
+      "score_max_error": 0.05,
+      "vector_mean_error": 0.001,
+      "top_label_agreement": 0.98,
+      "p95_ms": 80
+    },
+    "metric": "descriptive_no_selection",
+    "selection": "no_skipping_or_retry_after_starting_measures",
+    "replication": "one_pass_per_model_then_verify_saved_scores_from_original_history_batch",
+    "selection_bias": "reused_actors_no_accuracy_estimate",
+    "warmup": "none_each_arm_build_outside_measurement",
+    "comparability": "per_active_model_sequential_replay_not_paired_speed_claim",
+    "retention": "trace_files_frozen_per_arm_and_corpus_no_repetition_even_if_registry_interrupts",
+    "carry": "fresh_session_per_domain_one_actor_only_no_future_messages"
+  },
+  "hypotheses": [
+    "p95_seconds_per_elapsed_0.08_below_0.08",
+    "within_0.05_calibrated_maximum_logit_gap",
+    "at_least_0.98_same_top_class",
+    "mean_absolute_projected_gap_at_most_0.001"
+  ],
+  "device": "local_cpu_one_thread_max_3545_mib",
+  "no_default": true,
+  "scope": "registered_unrestricted_pair_only_same_recordings_as_gated_one_cold_pass_and_saved_trace_replay",
+  "ablation": "prior_gated_frozen_timings_no_pairwise_speed_claim"
+}
