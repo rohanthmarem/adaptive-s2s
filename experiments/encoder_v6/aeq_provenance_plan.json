@@ -1,0 +1,137 @@
+{
+  "study": "aeq_provenance",
+  "stage": "before_pcm_and_transcript_comparison",
+  "source": "AEQ-Bench_EmoV-DB_subset",
+  "population": "109_complete_sets_at_53c92451",
+  "mode": "local_only_noncommercial_research",
+  "corpus": "https://www.openslr.org/115/",
+  "terms": "https://github.com/numediart/EmoV-DB/blob/master/LICENSE.md",
+  "official": {
+    "prefix": "https://www.openslr.org/resources/115/",
+    "entries": [
+      {
+        "file": "bea_Amused.tar.gz",
+        "bytes": 102211884,
+        "etag": "617a12c-5d2b847b8fb87"
+      },
+      {
+        "file": "bea_Angry.tar.gz",
+        "bytes": 97222640,
+        "etag": "5cb7ff0-5d2b85116f59c"
+      },
+      {
+        "file": "bea_Disgusted.tar.gz",
+        "bytes": 132109299,
+        "etag": "7dfd3f3-5d2b853306bd4"
+      },
+      {
+        "file": "bea_Neutral.tar.gz",
+        "bytes": 105975594,
+        "etag": "6510f2a-5d2b8561c0ba7"
+      },
+      {
+        "file": "jenie_Amused.tar.gz",
+        "bytes": 38965913,
+        "etag": "2529299-5d2b8468dc30c"
+      },
+      {
+        "file": "jenie_Angry.tar.gz",
+        "bytes": 91877670,
+        "etag": "579f126-5d2b851efc67d"
+      },
+      {
+        "file": "jenie_Disgusted.tar.gz",
+        "bytes": 29035663,
+        "etag": "1bb0c8f-5d2b848fa6c03"
+      },
+      {
+        "file": "jenie_Neutral.tar.gz",
+        "bytes": 47772714,
+        "etag": "2d8f42a-5d2b8483af014"
+      },
+      {
+        "file": "josh_Amused.tar.gz",
+        "bytes": 36116677,
+        "etag": "22718c5-5d2b84d07fd1b"
+      },
+      {
+        "file": "josh_Neutral.tar.gz",
+        "bytes": 31045009,
+        "etag": "1d9b591-5d2b84cb5d402"
+      },
+      {
+        "file": "sam_Amused.tar.gz",
+        "bytes": 113734907,
+        "etag": "6c774fb-5d2b84a97d970"
+      },
+      {
+        "file": "sam_Angry.tar.gz",
+        "bytes": 68948969,
+        "etag": "41c13e9-5d2b846281182"
+      },
+      {
+        "file": "sam_Disgusted.tar.gz",
+        "bytes": 91309270,
+        "etag": "57144d6-5d2b84c6b3c94"
+      },
+      {
+        "file": "sam_Neutral.tar.gz",
+        "bytes": 55313745,
+        "etag": "34c0551-5d2b84981fe30"
+      }
+    ],
+    "total_bytes": 1041639954,
+    "entries_missing_by_design": [
+      "josh_Angry",
+      "josh_Disgusted"
+    ],
+    "omit": [
+      "Sleepy"
+    ]
+  },
+  "transcript": {
+    "url": "http://www.festvox.org/cmu_arctic/cmuarctic.data",
+    "secondary": "http://festvox.org/cmu_arctic/cmuarctic.data",
+    "bytes": 77059,
+    "etag": "12d03-46c51f4059540",
+    "transport": "public_http_only_untrusted_utf8_text",
+    "handling": "strict_format_limit_no_code_execution_no_row_printing_double_retrieval_match",
+    "comparison": "index_full_arctic_id_and_cross_check_last_four_digits_against_release_audio",
+    "rule": "unicode_nfkc_casefold_and_compare_tokens_of_letters_or_digits_apostrophe_and_other_punctuation_separate",
+    "must_preserve": "order_words_and_numbers",
+    "open_issues": [
+      "transcript_presence_is_not_an_audio_check",
+      "matching_official_ids_does_not_prove_what_was_spoken"
+    ]
+  },
+  "local": "out/encoder_v6/aeq/provenance",
+  "download": "exact_size_and_etag_then_sha256_freeze_before_application",
+  "layout": "archive_directory_and_filename_pattern_counts_only_before_choosing_member_conventions",
+  "link": "unique_exact_decoded_PCM_by_sample_rate_channels_width_duration_and_ordered_samples",
+  "invalid": [
+    "missing",
+    "ambiguous",
+    "reused_audio",
+    "transcript_disagreement",
+    "speaker_change",
+    "delivery_disagreement",
+    "id_disagreement"
+  ],
+  "report": [
+    "all_attempts",
+    "per_delivery_validated",
+    "speaker_counts",
+    "same_script_and_speaker_pairs",
+    "four_way_coverage",
+    "first_failure_reason_counts",
+    "unknown_or_unsupported"
+  ],
+  "training": false,
+  "examples": false,
+  "user_data": false,
+  "network_uploads": false,
+  "extract_files": false,
+  "redistribution": false,
+  "evaluation": false,
+  "promotion": false
+}
