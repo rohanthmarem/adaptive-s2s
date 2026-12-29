@@ -117,6 +117,15 @@ class AccountingTests(unittest.TestCase):
             self.assertEqual(scores["live_rewinds"], 0)
             self.assertEqual(scores["extra_head_rows"], 5)
 
+    def test_matching_tokens_after_a_mismatch_need_a_fresh_verification(self):
+        table = draft._Suffix([(4, 5, 6, 7, 8, EOS)])
+        scores = draft._score(table, [(4, 99, 6, 7, 8, EOS)], 4)
+        self.assertEqual(scores["proposal_lengths"], [0, 0, 1, 0, 1])
+        self.assertEqual(scores["live_rewind_depths"], [0, 0, 0, 0, 1])
+        self.assertEqual(scores["after_prefill_prefixes"], [1, 0, 0, 0, 0])
+        self.assertEqual(scores["single_decodes"], 1)
+        self.assertEqual(scores["target_calls"], 4)
+
     def test_known_cap_reserves_one_native_output(self):
         table = draft._Suffix([(3, 4, 5, 6, EOS)])
         scores = draft._score(table, [(1,) * 189 + (3, 4, 5)], 16)
