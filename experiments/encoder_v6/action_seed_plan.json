@@ -1,0 +1,425 @@
+{
+  "study": "action_seed_validation",
+  "version": 1,
+  "split": [
+    "train",
+    "val"
+  ],
+  "status": "protocol_before_initialization",
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fearful"
+  ],
+  "cohort": {
+    "train": {
+      "pairs": 405,
+      "speakers": 59,
+      "scripts": 7,
+      "clips": 647,
+      "expressive_pairs": 226,
+      "replies": 34
+    },
+    "val": {
+      "pairs": 30,
+      "speakers": 13,
+      "scripts": 2,
+      "clips": 50,
+      "expressive_pairs": 11,
+      "replies": 9
+    }
+  },
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 40,
+    "batch": 8,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001
+  },
+  "initialization": {
+    "units": [
+      [
+        [
+          "Respond",
+          "plainly",
+          "and",
+          "give",
+          "a",
+          "direct",
+          "answer",
+          "."
+        ],
+        [
+          "Reply",
+          "clearly",
+          "and",
+          "address",
+          "the",
+          "question",
+          "directly",
+          "."
+        ],
+        [
+          "Answer",
+          "simply",
+          "and",
+          "give",
+          "a",
+          "practical",
+          "response",
+          "."
+        ]
+      ],
+      [
+        [
+          "Respond",
+          "warmly",
+          "and",
+          "celebrate",
+          "their",
+          "good",
+          "news",
+          "."
+        ],
+        [
+          "Reply",
+          "brightly",
+          "and",
+          "share",
+          "their",
+          "obvious",
+          "delight",
+          "."
+        ],
+        [
+          "Answer",
+          "happily",
+          "and",
+          "welcome",
+          "their",
+          "excited",
+          "reaction",
+          "."
+        ]
+      ],
+      [
+        [
+          "Respond",
+          "gently",
+          "and",
+          "acknowledge",
+          "their",
+          "painful",
+          "experience",
+          "."
+        ],
+        [
+          "Reply",
+          "tenderly",
+          "and",
+          "offer",
+          "some",
+          "quiet",
+          "support",
+          "."
+        ],
+        [
+          "Answer",
+          "compassionately",
+          "and",
+          "recognize",
+          "their",
+          "deep",
+          "loss",
+          "."
+        ]
+      ],
+      [
+        [
+          "Respond",
+          "patiently",
+          "and",
+          "acknowledge",
+          "their",
+          "understandable",
+          "frustration",
+          "."
+        ],
+        [
+          "Reply",
+          "calmly",
+          "and",
+          "validate",
+          "their",
+          "strong",
+          "objection",
+          "."
+        ],
+        [
+          "Answer",
+          "respectfully",
+          "and",
+          "recognize",
+          "their",
+          "legitimate",
+          "complaint",
+          "."
+        ]
+      ],
+      [
+        [
+          "Respond",
+          "reassuringly",
+          "and",
+          "help",
+          "them",
+          "feel",
+          "safe",
+          "."
+        ],
+        [
+          "Reply",
+          "softly",
+          "and",
+          "address",
+          "their",
+          "specific",
+          "worry",
+          "."
+        ],
+        [
+          "Answer",
+          "steadily",
+          "and",
+          "offer",
+          "them",
+          "some",
+          "reassurance",
+          "."
+        ]
+      ]
+    ],
+    "format": "prefix_space_each_unit_except_period_encode_without_special_tokens",
+    "reduction": "mean_within_each_unit_then_across_three_aligned_paraphrases",
+    "rms": "unit_per_slot_before_optimizer_then_native_first4096_scale",
+    "random": "same_token_counts_uniform_vocabulary_0_to_239999_excluding_seed_ids",
+    "random_seed": 291411,
+    "rotate": [
+      1,
+      2,
+      3,
+      4,
+      0
+    ],
+    "alignment": "original_response_action_map_fixed_before_evaluation",
+    "semantics": "language_prior_offline_only",
+    "inference": "fixed_8_continuous_audio_slots_no_textual_cues",
+    "tokenizer_change": false
+  },
+  "training": {
+    "seed": 291410,
+    "epochs": 12,
+    "lr": 0.025,
+    "clip_grad": 1,
+    "optimizer": "AdamW",
+    "weight_decay": 0.01,
+    "batch_pairs": 6,
+    "micro_pairs": 2,
+    "vocab_chunk": 64,
+    "beta": 4,
+    "nll_weight": 0.25,
+    "objective": "two_axis_new_pairwise_loss",
+    "selection": [
+      "minimum_legacy_validation_objective_over_neutral_contrasts_epochs_1_to_12",
+      "earliest_min"
+    ],
+    "score": "mean_log_likelihood_including_im_end",
+    "wiring": {
+      "pairs": 6,
+      "steps": 8,
+      "reduced": true,
+      "finite": true,
+      "table_update_only": true,
+      "model_check": "frozen_no_version_change",
+      "dev_reset": "fresh_init_after_train_only_sanity"
+    },
+    "max_prompt": 224,
+    "max_reply": 64,
+    "init": "three_frozen_generic_paraphrases_per_action_or_matched_control",
+    "parameters": 40960,
+    "backbone": "frozen_no_language_adapters",
+    "language": "all_unordered_response_combinations_per_training_script_once_actor_duplicates_collapsed",
+    "examples": {
+      "train": [
+        34,
+        66
+      ],
+      "val": [
+        9,
+        16
+      ]
+    },
+    "evaluation": "validation_only_no_test_arrays",
+    "loss": "uniform_half_and_first_different_token_half_in_own_and_crossed_nll_then_average_two_directions_of_pairwise_logistic_plus_quarter_diagonal_nll",
+    "arms": [
+      "action",
+      "rotated",
+      "vocabulary",
+      "gaussian",
+      "exchange"
+    ],
+    "prior": "target_creation_acted_delivery_labels_no_held_cue_feedback",
+    "randomization": "exchange_only_swap_independent_coin_per_unique_contrast_and_epoch",
+    "axes": [
+      "same_condition_compare_own_and_alternative",
+      "same_target_compare_match_and_mismatch"
+    ],
+    "weight": "also_use_first_difference_for_quarter_nll_in_fork_arms"
+  },
+  "validation": {
+    "arms": [
+      "action",
+      "rotated",
+      "vocabulary",
+      "gaussian",
+      "exchange",
+      "untrained",
+      "zero"
+    ],
+    "inference": "all_5_codes_per_validation_scenario",
+    "generation": "one_batch_per_scenario_same_5_codes_order_fixed",
+    "targets": "all_distinct_scenario_answers_once_in_code_order",
+    "score": "mean_reference_log_probability_including_stop",
+    "running": "exact_reload_within_1e-5_same_batch_generation_exact_ids",
+    "metrics": [
+      "both",
+      "free",
+      "direction",
+      "free_direction",
+      "same",
+      "empty",
+      "truncated",
+      "exact",
+      "top",
+      "nearest"
+    ],
+    "population": [
+      "30_neutral_expressive",
+      "11_expressive_expressive",
+      "16_distinct_language",
+      "9_unique_response_targets"
+    ],
+    "routes": [
+      "gated",
+      "wide",
+      "oracle",
+      "permuted_gated",
+      "swapped_gated"
+    ],
+    "gate": {
+      "primary": "action.gated",
+      "contrast": [
+        "gaussian.gated",
+        "vocabulary.gated",
+        "rotated.gated",
+        "exchange.gated",
+        "action.permuted_gated",
+        "action.swapped_gated"
+      ],
+      "unit": "per_script_primary_neutral_expressive_pairs",
+      "required": [
+        "both_count_noninferior_per_script",
+        "free_count_noninferior_per_script",
+        "both_count_strictly_higher_overall",
+        "free_count_strictly_higher_overall",
+        "no_empty_or_truncated_in_action_grid"
+      ],
+      "scope": "pilot_only",
+      "promote": false
+    },
+    "evidence": "point_counts_only_reused_validation_2_scripts_also_used_for_epoch_selection_no_generalization_claim",
+    "controls": "zero_8_embedding_span_fixed_slots_untrained_semantic_table_oracle_labels_report_separately",
+    "permutation": "roll_left_one_within_script_in_frozen_clip_order",
+    "swapped": "opposite_clip_in_each_scored_pair",
+    "routing": "mean_calibrated_empty_speaker_history_logits_over_three_frozen_readers_argmax_eight_unrepresented_maps_neutral"
+  },
+  "execution": {
+    "device": "T4",
+    "account": "auto",
+    "timeout": 7200,
+    "output": "training_traces_selected_tables_validation_grids",
+    "excluded": [
+      "test",
+      "raw_audio",
+      "held_assignments",
+      "private_audio",
+      "human_votes",
+      "speaker_id",
+      "validation_clip_map",
+      "acoustic_arrays"
+    ]
+  },
+  "inspiration": [
+    "https://aclanthology.org/2021.acl-long.353/",
+    "https://aclanthology.org/2021.emnlp-main.243/"
+  ],
+  "pins": {
+    "experiments/encoder_v6/native_code_plan.json": "bc77f287340a3096946efa8dff9be9d2544f01747f87607698568297494189f9",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "experiments/encoder_v6/reply_inputs.json": "36713dfc129695d9aeadee49f7260d3124debf79b4b7b278bcfd3773318560ce",
+    "experiments/encoder_v6/native_code_inputs.json": "98e316fa7c01cb9cc55adee4aa4c81aa9f5bd775fd567712612430ae7d1bac68",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "scripts/v6_native_code_map.py": "12a1595351eb6dd74b0cb668ca63f9db0be7b6c987b5d90d34a27191d80aeffd",
+    "scripts/v6_native_code_data.py": "9e8af2290b034a0d73744950651624e867412a498d8ff3c85ce713097ef1a884",
+    "scripts/v6_native_code_gpu.py": "1be5a03432948e77c442b288eebe0bd8ba27fbda92eb39e4ad1d7c092d2f2a03",
+    "scripts/run_v6_native_code.py": "a7c7618c046dc4d2ec73e35fcc3834ca0662f26b73784efc6ea3c1e311045d60",
+    "scripts/v6_native_code_report.py": "1fbb1fd5c8c7f55df5d7e8039533181d1f91bf11ac012b8c990a076dc6daeb4f",
+    "scripts/v6_reply_corpus.py": "37cf482ee219b3b76849b09136def2e4b8d9c398789e69224a88cfeee5dc9c9d",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_reply_gpu.py": "e6aa00e16055d47f5ec294640b66b1a8b9ab59e547627cf3074485525af41df3",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/v6_prosem_qwen_gpu.py": "0b91c6503ce755aa1cb30cb793ea199e72b4f5852031a5347a17ff228575e9db",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "scripts/v6_reply_metrics.py": "085c85ed90f4c4860c800b43b6841dbb7e22dbe4c05e48d2673dc5f3ddf8210c",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "scripts/v6_translate_gpu.py": "4e5b3e3b2c9246d817c700ce51f486752532b895b887d4ad0672f7efc16a17b8",
+    "scripts/v6_contrast_loss.py": "5341edbc76ee039d303395e31a8e5e7a8ecad1dc188517fb5e6ac360b3564ee3",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_features.py": "c7a78a596e8df5f5dd5bdbfc8df1c31e6c5e36123a517d61846823b6163baf92",
+    "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_long_speech_readout.py": "661bee3ad9964c282c5487f2827ac4f1327f32b7b26f7177b2ddf7e245f838b9",
+    "scripts/v6_decoder_device.py": "eac3fefab55b5e30492931727870932da9a3b7cb4bb8566be2c6066354f0c424",
+    "src/inkling_duplex/affect_tokens.py": "c904351b66e09df48dec77244905f24afbdd75332b96d5e5adb5694c3ee0eee5",
+    "src/inkling_duplex/acoustic_generation.py": "93fd7f8c2e1f293fa1c75e8caa6b9fa7eb6e5c72ac07d1ee9119654e7d989630",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf"
+  }
+}
