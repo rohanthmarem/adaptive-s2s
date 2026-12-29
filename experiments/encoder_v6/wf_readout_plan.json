@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "base": "474df053279743b6b4f118ef2dac2fb1ce721a0e2e47ceca0d542686ddb403ca",
+  "parity": "cb573414d9a0539d1ff77350bdcfbad29dbb250403bfa9375393d4ad79c0c59e",
+  "generated_speaker_features": {
+    "rate": 16000,
+    "step": 1280,
+    "frames": 4,
+    "rounding": "fp16_after_stem",
+    "taps": [
+      4,
+      8,
+      12,
+      16
+    ],
+    "width": 2048,
+    "pool": "frame_mean_and_population_sd_as_speaker_view",
+    "limits": {
+      "samples": 64,
+      "ticks": 64,
+      "batch": 6,
+      "frames_per_batch": 1024
+    },
+    "device": "cpu",
+    "pretrain": "identical_crop_before_and_after_training"
+  },
+  "views": {
+    "gated": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "shallow": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf12"
+    ],
+    "late": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "raw": [
+      "small",
+      "wide_delta",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "project": [
+      "small",
+      "small",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "isolated": [
+      "wf4",
+      "wf4",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "hybrid": [
+      "small",
+      "early",
+      "middle",
+      "wf8",
+      "wf16"
+    ]
+  },
+  "prior": [
+    "guided_medium232.self",
+    "wide_delta.self",
+    "adapted_fused.self",
+    "small.self",
+    "wide.self",
+    "speech.self",
+    "continued.self"
+  ],
+  "selection": {
+    "sources": "same_listener_reference_examples_exact_train_mask_history_and_visible_vote_loss",
+    "basis": "train_only_per_source_zscore_clip6_top192_principal_directions_ordered_by_variance_and_signed_max_absolute_positive",
+    "rank": 192,
+    "exponents": [
+      0,
+      0.25
+    ],
+    "post": "divide_by_eigenvalue_power_then_scale_per_view_to_unit_rms_on_training",
+    "design": "five_equal_sized_view_specific_GELU_blocks_current_and_difference_early_and_late_fusion",
+    "hidden": 96,
+    "fusion": 128,
+    "dropout": 0.3,
+    "whole_view_dropout": 0.15,
+    "residual": "joint_logits_plus_mean_of_active_individual_outputs",
+    "auxiliary": 0.2,
+    "epochs": 14,
+    "lr": 0.0013,
+    "weight_decay": 0.03,
+    "batch": 192,
+    "seed_source": "listener_reference_plan",
+    "selection": "per_seed_min_dev_equal_corpus_cross_entropy_then_one_temperature_per_seed_on_dev_then_lowest_mean_dev_loss_across_seeds_per_arm",
+    "augmentation": "same_reference_dropped_and_repeated_history_per_train_example_shared_order_and_draws",
+    "policy": "no_enrollment_samples_at_session_start_no_held_calibration_or_tuning",
+    "view_dropout_mask": "independent_bernoulli_per_sample_and_tower_always_keep_anchor_undropped_others_unscaled",
+    "auxiliary_loss": "mean_individual_head_visible_listener_ce_before_view_dropout",
+    "optimizer": "AdamW_constant_no_schedule_betas_0.9_0.999_eps1e-8",
+    "mix_temperature": "posthoc_single_scalar_on_joint_output_only",
+    "projection_eps": 0.00001,
+    "names": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "full_validation_epochs": 14,
+    "model_selection": "finite_first_minimum_stable_ties_training_seed_order_identical",
+    "validation_numerics": "scalar chosen after selecting the minimum raw development loss epoch per seed, compare variants on calibrated CE",
+    "network": [
+      "independent Linear(384,96) per view on current and current minus reference",
+      "LayerNorm, GELU, dropout, linear 96 to 8",
+      "mask, concatenate hidden states, Linear(480,128),LayerNorm,GELU,dropout,Linear(128,8)"
+    ],
+    "covariance": "population_float64_eigh_center_after_clipping",
+    "scale": "RMS per source and exponent over the whole score matrix",
+    "projection_score": "apply stored float64 basis and center to clipped zscores then return float32",
+    "seed_selection": "always report all three per arm",
+    "domain_weights": "sum_per_domain_one_third",
+    "implementation": "cpu_float32_pytorch_one_thread",
+    "drop_history_reference": "same reference recipe as listener_reference_plan with no normalization after projection"
+  },
+  "primary": "gated.self",
+  "endpoint": "equal_domain_mean_listener_ce",
+  "gates": {
+    "material": 0.02,
+    "vs": "wide.self",
+    "positive_lower": [
+      "wide.self",
+      "guided_medium232.self",
+      "gated.empty",
+      "gated.foreign"
+    ],
+    "win_domains_min": 2,
+    "depth_claim": [
+      "shallow.self"
+    ],
+    "adaptation_claim": [
+      "raw.self"
+    ],
+    "causal_scale_claim": false
+  },
+  "controls": [
+    "foreign",
+    "empty",
+    "repeated_current"
+  ],
+  "uncertainty": "same_paired_speaker_bootstrap_as_speaker_views",
+  "other": [
+    "majority_accuracy",
+    "top1_agreement",
+    "switch_accuracy",
+    "switch_listener_ce",
+    "brier",
+    "expected_agreement",
+    "eight_class_listener_ce"
+  ],
+  "disclosure": [
+    "exploratory_reuse",
+    "no_default_promotion",
+    "time_and_memory_reported_separately",
+    "no_simultaneous_inference_claim",
+    "all_three_seeds_and_no_best_variant_relabeling"
+  ]
+}
