@@ -1,0 +1,160 @@
+{
+  "study": "tone_attention",
+  "version": 1,
+  "scope": "reused_development_metadata_cues_synthetic_references_no_live_promotion",
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics",
+      "conditional_attention_updates"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry"
+  ],
+  "parts": [
+    "train",
+    "dev"
+  ],
+  "training": {
+    "arms": [
+      "context",
+      "shuffled",
+      "shared"
+    ],
+    "layers": [
+      19,
+      23
+    ],
+    "projections": [
+      "v_proj",
+      "o_proj"
+    ],
+    "rank": 4,
+    "parameters": 36928,
+    "seed": 296209,
+    "epochs": 3,
+    "shuffle": "cpu_torch_randperm_without_replacement_same_generator_seed_equal_in_each_arm",
+    "queries": 271,
+    "steps": 813,
+    "batch": 1,
+    "targets_per_query": 4,
+    "loss": "mean_of_four_per_reply_nll_means_including_stop_plus_0.10_mean_stop_nll",
+    "stop_weight": 0.1,
+    "chunk": 64,
+    "optimizer": "AdamW",
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "backbone": "frozen_tied_float16_eval",
+    "updates": "float32",
+    "selection": "all_queries_fixed_order_per_epoch_final_only_no_early_stopping",
+    "controls": [
+      "per_query_permutation_frozen_p36",
+      "uncued_identical_trainable_AB_with_zero_gain"
+    ]
+  },
+  "dev": {
+    "rows": 73,
+    "components": 59,
+    "generated": 292,
+    "pairs": 438,
+    "codes": 4,
+    "cap": 192,
+    "stops": [
+      248046,
+      248044
+    ],
+    "method": "greedy_full_vocabulary_first_max_raw_bypass_in_same_17_row_batch",
+    "cache": true,
+    "controls": [
+      "shuffled",
+      "shared",
+      "readout",
+      "zero",
+      "final_only"
+    ],
+    "readout": "tone_readout_predictions.context",
+    "zero": "packed_raw_decoder_require_exact_greedy_token_replay_of_tone_readout_predictions.zero",
+    "final_only": "context_checkpoint_preceding_prompt_tokens_use_shared_gain_zero_last_prompt_and_generated_positions_use_cue",
+    "teacher": "mean_per_answer_natural_stop_included_full_vocab_right_pad_minus_one",
+    "sampling": "all_59_components_paired_10000_draws",
+    "primary": "both_strict_pair_chrf_greedy_after_skipping_initial_8_ordinary_then_same_24_tokens_per_side_both_generated_replies_need_natural_stop_missing_counts_against_denominator",
+    "secondary": [
+      "full_overlap",
+      "likelihood",
+      "lexical_stop",
+      "repeated_trigrams",
+      "final_only_paired"
+    ],
+    "gate": {
+      "net_wins_vs_shuffled_min": 22,
+      "lower_95_positive_vs": [
+        "shuffled",
+        "shared",
+        "readout",
+        "zero"
+      ],
+      "lexical_stop_delta_vs_readout_min": -0.05,
+      "trigram_repetition_delta_vs_readout_max": 0.05,
+      "automatic_promotion": false
+    }
+  },
+  "execution": {
+    "device": "T4",
+    "timeout": 9700,
+    "remote": "colab_pool_auto",
+    "upload": "p36_numerics_and_verified_source_only_local_permutation_and_components_excluded",
+    "replay": "one_development_query_greedy_and_teacher_twice_same_inputs_checkpoint_reload_backbone_stamp_and_hash"
+  },
+  "pins": {
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "experiments/encoder_v6/tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "experiments/encoder_v6/tone_readout_predictions.json": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+    "experiments/encoder_v6/tone_readout_validation.json": "107af11f549adf9ac3add50a7665d4ced666b642bcb732fa97d9634ff85ae707",
+    "experiments/encoder_v6/tone_branch_validation.json": "7cc3a1d16426f4ff89a57e7cbc1c4761cc246e198dd744a4bdcbf02f676b11fd",
+    "experiments/encoder_v6/tone_prompt_training.json": "ea88d9bda74cbffed06c013d17165381f5a2b707909a1f61332878dede95b7ba",
+    "experiments/encoder_v6/tone_stop_replay.json": "ab92046bcd58722ba146dc06ed2cf1bbea3165b121a50d8241ea92a6ce1e5ac9",
+    "src/inkling_duplex/tone_attention.py": "9dca39edc1e608e5ade1494620def8ca6415c5f8869fb25dfface9b642fe115d",
+    "scripts/v6_tone_attention_fit.py": "345c6dffff695e633ec853a0ca84f868788b3e89aab43abec354f4b5e1d361c4",
+    "scripts/v6_tone_attention_eval.py": "ab466ef2e3bb855440434ba14419c56fe0671c0d518be791fe96cb835670ee37",
+    "scripts/v6_tone_attention_metrics.py": "9640d9000d9201282a8deabc02766e8b5a9facb8ee250f4142c6f18126e6c593",
+    "scripts/v6_tone_report.py": "7941a072f1c6f0eacb435ea5252500cebe9fa89a1ebd3e9a3358b4dd8a974dc0",
+    "scripts/run_v6_tone.py": "e3b89ed7f36a779c21709624cdec6dcd9eaec794233c37a729efef98dbdc068c",
+    "scripts/v6_tone_gpu.py": "a052a7c263d97dbc7d381c25096c2ad9df2ce75389be511353d6a63ec2377834"
+  }
+}
