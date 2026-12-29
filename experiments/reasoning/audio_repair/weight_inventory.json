@@ -1,0 +1,147 @@
+{
+  "study": "P30",
+  "registration": "experiments/reasoning/audio_repair/weight_slots_header.json",
+  "registry_blob": "6f7218a05193e92aefd623a91203af6f95877d52",
+  "fixture_registry": "experiments/reasoning/audio_repair/weight_slots_synthetic.json",
+  "fixture_registry_blob": "1d8420b87add330f2ec58dcf98d487ea71d78160",
+  "recorded_utc": "2026-12-29T09:11:51Z",
+  "predicate_blob": "83b51f826affdad30fc39599e4492d82222708e9",
+  "interpretation": {
+    "eligible_for_copy": false,
+    "actual_import_verified": false,
+    "model_runs": 0,
+    "checkpoint_writes": 0,
+    "payload_values_read": 0,
+    "grading": false,
+    "existing_postcast_match": false,
+    "active_dtype_rule": "selected_static_mlx_lm_predicate_only",
+    "peak_delta_measured": false
+  },
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.weight_stage check-weight --record weight_slots_synthetic --pin 1d8420b87add330f2ec58dcf98d487ea71d78160",
+      "controller_count": 4,
+      "controller_rss_kib": {
+        "42529": 1088,
+        "42531": 91104,
+        "42806": 20704,
+        "43032": 27488
+      },
+      "end_utc": "2026-12-29T09:04:20+00:00",
+      "freeze": "c9f3cfa3ee85e14e8c8ef8ab601c5b57cd79c7570ca9f831d2859c711797abaf",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 7,
+          "live": 5.5
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T09:04:00+00:00",
+          "2026-12-29T09:05:18+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 8.624252319335938,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "ddbc5bf15c26bf2c15a86c04aa1c4eb9dbb31a4d245c800b95a5282be426a476",
+      "peak_mib": 59.3125,
+      "pin": "1d8420b87add330f2ec58dcf98d487ea71d78160",
+      "previous": null,
+      "receipt": "e2890115c62cce376fafe90cf8ebdcfb26b6f405ce07b59609c98a63c6748c54",
+      "report": {
+        "tests": 12
+      },
+      "samples": 53,
+      "stage": "check-weight",
+      "start": "2026-12-29T09:04:14.912+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.weight_stage weight --record weight_slots_header --pin 6f7218a05193e92aefd623a91203af6f95877d52 --prior-receipt e2890115c62cce376fafe90cf8ebdcfb26b6f405ce07b59609c98a63c6748c54",
+      "controller_count": 0,
+      "controller_rss_kib": {},
+      "end_utc": "2026-12-29T09:08:11+00:00",
+      "freeze": "321997eb34845c70a6e4442f9c75bc1eaea864ca4760d517c7b8a9446700749d",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 7,
+          "live": 5.5
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T09:08:00+00:00",
+          "2026-12-29T09:09:28+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 13.576919555664062,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "896a04dfff9061cdd5855eac443f88eaf8fb9ebee0ee02e0845a211e06e0f354",
+      "peak_mib": 51.125,
+      "pin": "6f7218a05193e92aefd623a91203af6f95877d52",
+      "previous": "e2890115c62cce376fafe90cf8ebdcfb26b6f405ce07b59609c98a63c6748c54",
+      "receipt": "7f771b531493b4dac8be5ef5b8943ad57be60f9bca5c73690c7121114f816f2b",
+      "report": {
+        "all_resident_text_plus_cast_bytes": 3091388160,
+        "all_retained_fp16": false,
+        "cast": {
+          "source": 1545695808,
+          "target": 1545691200,
+          "tensors": 317
+        },
+        "file_bytes": 1746942600,
+        "guaranteed_memory_saving_bytes": 0,
+        "header_bytes_read": 59848,
+        "header_sha256": "b30e0e919db8a7d195d077a74673d1075e43bc55aece77656e075d95b5dcdf0d",
+        "mandatory_bf16_source_bytes": 1545686592,
+        "matrix": {
+          "BF16_to_F16": {
+            "largest_source": 508559360,
+            "source": 1545686592,
+            "target": 1545686592,
+            "tensors": 299
+          },
+          "F32_to_F16": {
+            "largest_source": 512,
+            "source": 9216,
+            "target": 4608,
+            "tensors": 18
+          },
+          "F32_to_F32": {
+            "largest_source": 64,
+            "source": 1152,
+            "target": 1152,
+            "tensors": 18
+          }
+        },
+        "maximum_avoidable_cast_source_bytes": 1545695808,
+        "omitted": {
+          "bytes": 201185792,
+          "tensors": 153
+        },
+        "payload": {
+          "bytes": 1746882752,
+          "tensors": 488
+        },
+        "payload_bytes_read": 0,
+        "payload_verified": false,
+        "postcast_payload_bytes": 1545692352,
+        "predicate_blob": "83b51f826affdad30fc39599e4492d82222708e9",
+        "runtime_import_verified": false,
+        "same_dtype_bytes": 1152,
+        "text": {
+          "bytes": 1545696960,
+          "tensors": 335
+        }
+      },
+      "samples": 52,
+      "stage": "weight",
+      "start": "2026-12-29T09:08:06.262+00:00"
+    }
+  ]
+}
