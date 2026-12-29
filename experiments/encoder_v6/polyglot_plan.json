@@ -1,0 +1,239 @@
+{
+  "study": "polyglot_stream",
+  "version": 1,
+  "scope": "reused_human_listener_transfer_no_deployment",
+  "backbone": {
+    "model": "openai/whisper-small",
+    "revision": "973afd24965f72e36ca33b3055d56a652f456b4d",
+    "license": "apache-2.0",
+    "files": {
+      "config.json": {
+        "bytes": 1967,
+        "sha256": "e6a2b489da1b5aed65a8eb8d1e7466fa867ad5643a8bc138ba708bd56b2875c4"
+      },
+      "preprocessor_config.json": {
+        "bytes": 184990,
+        "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+      },
+      "model.safetensors": {
+        "bytes": 966995080,
+        "sha256": "1d7734884874f1a1513ed9aa760a4f8e97aaa02fd6d93a3a85d27b2ae9ca596b"
+      }
+    },
+    "weights": "model.encoder.",
+    "parameters": 88154112,
+    "width": 768,
+    "heads": 12,
+    "layers": 12,
+    "limit": 1500,
+    "taps": [
+      4,
+      8,
+      12
+    ]
+  },
+  "frontend": {
+    "sr": 16000,
+    "tick": 1280,
+    "hop": 160,
+    "window": 400,
+    "prefix": 240,
+    "fft": "hann_periodic_onesided_no_center",
+    "filters": "pinned_float32",
+    "formula": "log10_power_floor_1e-10_then_8_below_running_peak_each_80ms_plus4_over4",
+    "storage": "float16",
+    "conv_left": [
+      2,
+      1
+    ],
+    "conv_right": [
+      0,
+      0
+    ],
+    "stride": [
+      1,
+      2
+    ],
+    "cache": [
+      240,
+      2,
+      1
+    ],
+    "attention": "four_frame_blocks_lower_triangle_learned_absolute_positions_reset_each_turn",
+    "max_ticks": 375,
+    "overflow": "fail_closed",
+    "order": "mono_finite_amplitude_at_most_1.1_no_utterance_normalization"
+  },
+  "training": {
+    "rows": 5778,
+    "ticks": 194948,
+    "mel_frames": 1559584,
+    "training_only": "wf_inputs_actors_fold_0_3_order_no_labels_names_or_words",
+    "export": [
+      "mel",
+      "ticks"
+    ],
+    "teacher": "frozen_original_position_and_both_symmetric_convs_no_mask_except_padding_same_logmel",
+    "student": "frozen_strictly_block_causal_merged_after_fit",
+    "rank": 8,
+    "projections": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "out_proj",
+      "fc1",
+      "fc2"
+    ],
+    "trainable": "low_rank_matrices_only",
+    "init": "kaiming_uniform_down_zero_up_scale_one",
+    "epochs": 6,
+    "batch": 16,
+    "lr": 0.00019,
+    "warmup_steps": 90,
+    "lr_floor": 0.1,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "seed": 296103,
+    "amp_scale": 512,
+    "weight": [
+      0.2,
+      0.35,
+      0.45
+    ],
+    "pool_weight": 0.35,
+    "loss": "time_mean_of_cosine_distance_plus_weighted_cosine_of_temporal_means_each_clip_equal",
+    "teacher_precision": "autocast_float16",
+    "schedule": "bucket_by_length_shuffle_each_epoch",
+    "hardware": "single_T4",
+    "retry": "maximum_four_grad_scaler_reductions_per_batch_fixed_examples_other_failures_abort",
+    "selection": "last_epoch_only"
+  },
+  "parity": {
+    "seed": 296109,
+    "oracle": "HuggingFace_WhisperEncoder_matching_unpadded_logmel_and_exact_frozen_tensor_subset",
+    "offline_float32_abs": 0.003,
+    "stream_float32_abs": 0.003,
+    "merged_float32_abs": 0.003,
+    "logmel_abs": 0.0001,
+    "ticks": 16,
+    "signals": 2,
+    "atol_double": 1e-7,
+    "reset_exact": true,
+    "future_exact": true,
+    "cache": "prefixes_only",
+    "required": [
+      "frontend",
+      "teacher",
+      "padding",
+      "merged",
+      "batch",
+      "step",
+      "future",
+      "reset",
+      "reload"
+    ]
+  },
+  "readout": {
+    "primary": "fusion.self",
+    "views": [
+      "small",
+      "wide_delta"
+    ],
+    "slots": 3,
+    "match": "same_five_192d_inputs_per_slot_exact_wf_readout_plan_selection",
+    "arms": {
+      "fusion": [
+        "wf8+poly4",
+        "wf12+poly8",
+        "wf16+poly12"
+      ],
+      "raw_fusion": [
+        "wf8+raw4",
+        "wf12+raw8",
+        "wf16+raw12"
+      ],
+      "language": [
+        "poly4",
+        "poly8",
+        "poly12"
+      ],
+      "raw_language": [
+        "raw4",
+        "raw8",
+        "raw12"
+      ],
+      "gated_mix": [
+        "wf4+poly4",
+        "wf8+poly8",
+        "wf16+poly12"
+      ],
+      "acoustic": [
+        "wf4+wf8",
+        "wf8+wf12",
+        "wf12+wf16"
+      ]
+    },
+    "plus": "concatenate_first_96_axes_each_separately_train_fitted_rank_192_normalized_basis",
+    "speaker_history": "same_time_order_self_foreign_empty_repeated_current",
+    "baselines": [
+      "late.self",
+      "gated.self",
+      "wide_delta.self",
+      "guided_medium232.self"
+    ],
+    "checks": "freeze_dev_and_held_aligned_feature_digests_evaluate_locked_heads_before_reading_test_votes"
+  },
+  "metrics": {
+    "source": "wf_readout_test",
+    "clips": 3110,
+    "speakers": 111,
+    "reused": true,
+    "domains": 3,
+    "primary": "equal_domain_listener_ce_mean_across_three_separate_seeds",
+    "second": "listener_majority",
+    "bootstrap": "locked_paired_10000_speaker_resamples",
+    "pass": {
+      "ce_improvement_at_least": 0.01,
+      "ce_upper_bound_below_zero_vs": [
+        "gated.self",
+        "late.self"
+      ],
+      "margin_against": "late.self",
+      "positive_domains_vs_late": 2,
+      "majority_delta_at_least": -0.005
+    },
+    "attribution": {
+      "adaptation": "raw_fusion.self",
+      "branch": "acoustic.self",
+      "acoustic": "language.self",
+      "history": [
+        "fusion.foreign",
+        "fusion.empty"
+      ]
+    },
+    "independent_confirmatory": false
+  },
+  "live": {
+    "tick_seconds": 0.08,
+    "p95_max": 0.08,
+    "require_exact_reset": true,
+    "hardware": "one_local_cpu_thread",
+    "separate_decision": true
+  },
+  "pins": {
+    "wf_inputs.json": "c81b16f448e931e23e386beb8f62c48cd1afbf42ac6d88464285da9e76762606",
+    "wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "deep_reader_test.json": "b1ff486940ddccb90aa75ea3fafe0d9753f1388d850cde621902bac674f90758"
+  },
+  "sources": [
+    "https://arxiv.org/abs/2212.04356",
+    "https://arxiv.org/abs/2612.10494",
+    "https://arxiv.org/abs/2602.06000",
+    "https://arxiv.org/abs/2508.12301",
+    "https://www.isca-archive.org/interspeech_2025/xia25_interspeech.pdf",
+    "https://arxiv.org/abs/2312.15185"
+  ]
+}
