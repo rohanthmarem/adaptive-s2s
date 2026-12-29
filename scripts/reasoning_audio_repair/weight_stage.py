@@ -34,9 +34,23 @@ def registration(name, pin, stage, previous):
         require(source.resolve() == source and source.is_relative_to(ROOT)
                 and source.stat().st_size <= 2**20 and git_blob(source) == digest, "source_pin")
     if stage == RUN:
-        evidence = stages.guard_receipt(CHECK, pin, previous)
-        require(evidence["report"] == {"tests": TESTS} and evidence["freeze"] == checkpoint(Path(__file__)),
-                "weight_tests")
+        proof = data["synthetic"]
+        old = CONFIG.with_name("weight_slots_synthetic.json")
+        require(old.resolve() == old and git_blob(old) == proof["pin"] and proof["receipt"] == previous,
+                "fixture_registry")
+        baseline = json.loads(old.read_bytes())
+        supervisor = Path(__file__).resolve().relative_to(ROOT).as_posix()
+        require(baseline["files"] | {supervisor: data["files"][supervisor]} == data["files"]
+                and data["controllers"] == baseline["controllers"] and data["controllers_must_be_absent"] is True
+                and data["header_held"] is False and data["access"] == baseline["access"]
+                and data["header_minimum_gib"] == baseline["check_minimum_gib"] == {"launch": 7, "live": 5.5},
+                "fixture_diff")
+        evidence = stages.guard_receipt(CHECK, proof["pin"], previous)
+        require(evidence == {k: v for k, v in proof.items() if k != "receipt"}
+                and evidence["report"] == {"tests": TESTS}
+                and evidence["freeze"] == "c9f3cfa3ee85e14e8c8ef8ab601c5b57cd79c7570ca9f831d2859c711797abaf"
+                and evidence["max_pressure"] == 1 and evidence["growth_mib"] == evidence["new_swapouts"] == 0
+                and evidence["peak_mib"] <= CAP, "weight_tests")
     else:
         require(previous is None, "unexpected_parent")
     return data
@@ -72,6 +86,8 @@ def main():
     if args.stage == CHECK and "check_minimum_gib" in data:
         require(data["check_minimum_gib"] == {"launch": 7, "live": 5.5}, "synthetic_admission")
         limits["minimum_gib"] = data["check_minimum_gib"]
+    if args.stage == RUN:
+        limits["minimum_gib"] = data["header_minimum_gib"]
     os.umask(0o077)
     env = {k: os.environ[k] for k in ("LANG", "LC_ALL", "PATH", "TZ", "TMPDIR") if k in os.environ}
     os.environ.clear()
@@ -88,6 +104,7 @@ def main():
             require(self.log["growth_mib"] == self.log["new_swapouts"] == 0, "swap")
             if launch and time.monotonic() - self.start >= 5:
                 readings = stages.inspect_bounded(data["controllers"])
+                require(args.stage != RUN or not readings, "controllers_present")
                 self.log.update(controller_count=len(readings), controller_rss_kib=readings)
             if not launch:
                 limits_kib = {str(item["pid"]): item["max_rss_kib"] for item in data["controllers"]}
