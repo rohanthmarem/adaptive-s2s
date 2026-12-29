@@ -1,0 +1,75 @@
+{
+  "study": "thinking_reft_initialization_replay",
+  "version": 1,
+  "observed_before_design": [
+    "job_completion",
+    "training_logs",
+    "failed_local_initialization_hash",
+    "anchor_and_final_hashes"
+  ],
+  "outcome_read_before_design": false,
+  "registered_job": "8c5b57a5892749cd85be9db957c09eab",
+  "objective": "exact_reinitialization_and_verification_without_retraining",
+  "evidence": {
+    "source.json": "b686f8ee37f1ef8868338ff3c9e7d4841254c73aad76f2646f6658d9c5bae2de",
+    "complete.json": "f55b4fc41c4088eb58668776a8ac70e0c3233b7911cdacb7b9f52cc860b3ad5a"
+  },
+  "pins": {
+    "scripts/v6_thinking_reft_report.py": "928ebc110abf401fa9453d7cc5c313acdfa54be883bab3cc55a0923d174a65ca",
+    "scripts/run_v6_thinking_reft.py": "c2d2ca3b98e360fe9cc74f254ed613cd3ddb11e441b7bc562330a75995ff30e2",
+    "experiments/encoder_v6/thinking_reft_plan_v2.json": "88c46fdb5f8d825394491ede35103805e72624ee38c25898fc7a52aa71a0ae49",
+    "experiments/encoder_v6/reply_batch_audit_plan.json": "5cd9e42dd033f238d098461da589f87e3b21f4cbca600fd135aef73150b014a2",
+    "scripts/v6_reply_batch_audit.py": "197c0e3f16f1ac8fa8a49bbb7fcb57a5a4dfc19269464a78e6ee78965627e4f3",
+    "scripts/v6_thinking_reft_score.py": "b4a053ef58f32bacd9d1a4ea8b046fb6857c3ece21ab33a75744d6a2adb4f457",
+    "scripts/v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d"
+  },
+  "initialization": {
+    "arm_independent": true,
+    "recipe": "PromptEdit.__init__",
+    "draws": "torch.Generator(device=cpu)_seed_read_codes_write",
+    "seed": 291410,
+    "read": [
+      2,
+      1024
+    ],
+    "codes": [
+      5,
+      2
+    ],
+    "write": [
+      1024,
+      2
+    ],
+    "width_scale": 32,
+    "blob": {
+      "format": "little_endian_float32_C_order_read_then_codes_then_write",
+      "bytes": 16424
+    },
+    "hash": "v6_reply_reduction.model_hash",
+    "expected": "51df2298d4b3a754c141db48c5978b8cce2948871935a963e31f42e3600c5958",
+    "version": "2.14.1+cu130",
+    "execution": "colab_x86_64_cpu_draws_only",
+    "uploads": [
+      "single_program_only_no_artifacts_audio_weights_text_or_labels"
+    ],
+    "manual_seed_resets": 2,
+    "proof": "identical_repeated_draws_exact_source_hash_from_original_T4_receipt_all_arms",
+    "maximum_host_abs_error": 0.000001,
+    "minimum_distinct_host_elements": 1
+  },
+  "requirements": [
+    "matches_original_job_and_frozen_files",
+    "strict_state_shapes_types_finiteness",
+    "initial_trainable_count",
+    "anchor_digest",
+    "final_digest_per_arm",
+    "intervention_and_language_position_totals",
+    "all_output_and_version_checks",
+    "strict_batch_repeat_and_baseline_parity",
+    "identical_original_scoring_and_acceptance_rules"
+  ],
+  "no_test_data": true,
+  "no_repeat_training": true,
+  "new_claims": false,
+  "promote": false
+}
