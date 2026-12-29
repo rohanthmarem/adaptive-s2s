@@ -1,0 +1,520 @@
+{
+  "inputs": {
+    "plan": "bf1117d7c177030634910f01b96ab38322d3a04500aa14d88cc7dd337c4786ad",
+    "implementation": "4c93be036c15c63fd925c6ac2d59c286306e3ed21d9d35cd20c0381c5e10a84b",
+    "runner": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "fit": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "predictions": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "reference": {
+      "plan": "bc78eb1bd0c7470974ebd4167abb1d3634cf2a64e7735bb9e7bdc0b175bef13b",
+      "fusion": "080cbeab9289b1381e55d82388a97e1934e7fb8519a8198556b82672ff34f3b4",
+      "runtime": "a5aee3671a00ad58acd4cebab4d1c0888a9482106ab4777c85505215959c0580",
+      "benchmark": "271e29d94eb7552a03b0be2156e8e218f09c8230cbe54e36218176243c4f5804",
+      "encoder": "baf823ba1acf802a89d2f033c3b3493089579e9696b33f86bef4c6465d82de77",
+      "anchor": "9942a4756e0d41cbb99dcea52c29eb04c882968a9fac9b184d832f0be6188c28",
+      "fit": "a4f21d73094b75330be46ac0733ed6cf77b5a9d7a2907b0e7ceb1e32298072ba",
+      "predictions": "9d68e154166445be31d8258c357a478cf3f8caa08d265bf92b70674787870880",
+      "torch": "2.16.0"
+    },
+    "context": "af549fdce7d808cb219268c3d9d649469522258df31b58e325a93c4303f14667",
+    "views": {
+      "plan": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+      "inputs": "50ca90fcd86cf0b570f1704fbda15173c40d802c0be03fb5041fd41b7c225938",
+      "source": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+      "reader": {
+        "v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+        "v6_context_pool.py": "860d79ff18c96d9d821ad9dcf8469902374de5adc11e62c029d73ecb6bac3371",
+        "speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+        "v6_reference_fit.py": "44a0c4e06700b8d1e651d710f72953670f6da9e56293479a1d037cb5ea869160",
+        "v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+        "listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181"
+      },
+      "numpy": "2.5.5",
+      "torch": "2.16.0"
+    }
+  },
+  "arms": {
+    "wide": {
+      "records": {
+        "cremad": "f556e25c865b5b2a0754f34575e885d29f2d26c9134c42c6584a9268701d60e4",
+        "ravdess": "b0d245bba6c987b100fdae87b45fb3685d7e6b908c85147bf872403118f7e6ba",
+        "italian": "487fb6be630005e9c205485a93956e3cef58cff1e48481cd1953e609edab4b2a"
+      },
+      "corpora": {
+        "cremad": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.0006416887044906616,
+          "score_mean_error": 0.00011041186371585354,
+          "vector_mean_error": 0.00012264879478607327,
+          "vector_max_error": 0.001219034194946289,
+          "pass": true,
+          "time": {
+            "ticks": 397,
+            "median": 24.043292,
+            "p95": 30.150542,
+            "p99": 34.170208,
+            "maximum": 36.004375,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 20.3876665,
+              "p95": 23.587958,
+              "p99": 23.587958,
+              "maximum": 23.587958,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 77,
+              "median": 24.715833,
+              "p95": 28.751542,
+              "p99": 34.170208,
+              "maximum": 34.170208,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "f50e88ba86b3381f35122f2ca6fa7a24450d355b74063d729ad93488bf4a9d0a",
+            "stream": "e46310b0eff7098dc40ce1d78e8bcceed1ab079341bf5f0d77e9aaf6103bcb14",
+            "reference_vectors": "14f1b36edacfa1ca0dc3c83666c01719b6f1f21603f15960e89f2b3a6c3618d5",
+            "live_vectors": "6a019b4c17004519eaa511bfe810ab93c432790e5aa85143d34209f5cde51223"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60
+          ]
+        },
+        "ravdess": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.0007011890411376953,
+          "score_mean_error": 0.00012851846986450255,
+          "vector_mean_error": 0.00010580008529359475,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 446,
+            "median": 23.9240205,
+            "p95": 28.497958,
+            "p99": 31.197917,
+            "maximum": 33.950375,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 19.8182085,
+              "p95": 22.174833,
+              "p99": 22.174833,
+              "maximum": 22.174833,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 126,
+              "median": 24.020833500000002,
+              "p95": 28.295167,
+              "p99": 29.960792,
+              "maximum": 32.596792,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "6cdd04470b8661764479c00ca0e0ec5a6ab9a6c9ee6b8aa006905cf310de56b0",
+            "stream": "33618413f877c97cae78ba20899a57c6e7263bc0e8060f42d37394775e04c21e",
+            "reference_vectors": "26645a2dbcdcdf0ab32c7e693ff8055a21ff1b9c0ce8ac72621e4b5ab992f54b",
+            "live_vectors": "9b24b36195e0e42599aa05ded9edb63f8e0e2243a76d9432bef5cb874411dcec"
+          },
+          "ticks": [
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48
+          ]
+        },
+        "italian": {
+          "comparisons": 6,
+          "top1": 6,
+          "top1_by_head": [
+            2,
+            2,
+            2
+          ],
+          "turns": 2,
+          "score_max_error": 8.493661880493164e-05,
+          "score_mean_error": 2.8002230465062894e-05,
+          "vector_mean_error": 2.265729744976852e-05,
+          "vector_max_error": 0.000339508056640625,
+          "pass": true,
+          "time": {
+            "ticks": 109,
+            "median": 24.345417,
+            "p95": 30.129125,
+            "p99": 31.310166,
+            "maximum": 33.551625,
+            "misses": 0,
+            "first": {
+              "ticks": 2,
+              "median": 20.9581455,
+              "p95": 21.675208,
+              "p99": 21.675208,
+              "maximum": 21.675208,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 45,
+              "median": 24.590083,
+              "p95": 28.45425,
+              "p99": 30.157834,
+              "maximum": 30.157834,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "5a131e07698448a7f5063e81144d2dae28ce2e2e920f03fdf8f70b0b752111d6",
+            "stream": "c0d0e86a93b9387139df247538ca3fe13b1ff83780015a0bc2c231fb987d0caa",
+            "reference_vectors": "5a3c1b2b95a5e9b088a8031ea50c89f2f453ccb0eadfc7d7c58599046c694b23",
+            "live_vectors": "6fdc3adc2915a0096727f38f92484c0ca8404dd8f9e44ad0b315eacc1751b1e8"
+          },
+          "ticks": [
+            73,
+            36
+          ]
+        },
+        "all": {
+          "comparisons": 66,
+          "top1": 66,
+          "top1_by_head": [
+            22,
+            22,
+            22
+          ],
+          "turns": 22,
+          "score_max_error": 0.0007011890411376953,
+          "score_mean_error": 0.00011115035158582032,
+          "vector_mean_error": 0.00010590017336653545,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 952,
+            "median": 24.0355835,
+            "p95": 29.357708,
+            "p99": 33.114792,
+            "maximum": 36.004375,
+            "misses": 0,
+            "first": {
+              "ticks": 22,
+              "median": 20.2315,
+              "p95": 23.367541,
+              "p99": 23.587958,
+              "maximum": 23.587958,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 248,
+              "median": 24.322167,
+              "p95": 28.45425,
+              "p99": 30.157834,
+              "maximum": 34.170208,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "823db6f3e2151fb1e577e7cf649af640a6a3cdeaf5f0000a49c2381e57f83df8",
+            "stream": "3c628a13b2d6cc79ea96518e8321ef4faf50b80525665927fb426314dce9c7f1",
+            "reference_vectors": "0f3cbc71fceb6beec1dc5a5084d9d7d6ddc0dbdb2eab17d5bbb7528edd5096fa",
+            "live_vectors": "192428df478289f8091bdc08f0d364b788d44b896077b0f63bf6283227a3b208"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60,
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48,
+            73,
+            36
+          ]
+        }
+      }
+    },
+    "speech": {
+      "records": {
+        "cremad": "5cf7cbc81e0da424ace7c82b35e3bbc90ab35bdadbd62304fe4aaf25e7ad22cd",
+        "ravdess": "56949bc9f5b25ac877032070bd67b8cb49d8b1856bf0345ba493fa3aada0cdfe",
+        "italian": "e502e61f02c48911fdae03df5b15ee3b5cf13c9891673e85f2f102471186e71d"
+      },
+      "corpora": {
+        "cremad": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.00048661231994628906,
+          "score_mean_error": 0.00010887686948990449,
+          "vector_mean_error": 0.00011584037565626204,
+          "vector_max_error": 0.001219034194946289,
+          "pass": true,
+          "time": {
+            "ticks": 397,
+            "median": 18.380458,
+            "p95": 21.268166,
+            "p99": 22.580375,
+            "maximum": 25.841625,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 14.753875,
+              "p95": 22.512917,
+              "p99": 22.512917,
+              "maximum": 22.512917,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 77,
+              "median": 19.047209,
+              "p95": 22.203708,
+              "p99": 23.451708,
+              "maximum": 23.451708,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "2d8af2e302664d7719253b91dc023b7482e3d00e9c2067043f3d7a0a22147b6c",
+            "stream": "9c5161f8c7a3a72599ad91bc41d5c0e2a54ccac1d9d9c5fbf62db98d0768fbfa",
+            "reference_vectors": "ec471e644f224ffe255663902e6d07d066bfffd6af9c271fcda5a5ac417a9d17",
+            "live_vectors": "728866c6a10242caa249766b2510bd198d5fe6f4cc63dec1702552563e2d84de"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60
+          ]
+        },
+        "ravdess": {
+          "comparisons": 30,
+          "top1": 30,
+          "top1_by_head": [
+            10,
+            10,
+            10
+          ],
+          "turns": 10,
+          "score_max_error": 0.0006471872329711914,
+          "score_mean_error": 0.00013173095067031682,
+          "vector_mean_error": 0.00010908066906267777,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 446,
+            "median": 18.560646,
+            "p95": 21.79075,
+            "p99": 26.943084,
+            "maximum": 30.389,
+            "misses": 0,
+            "first": {
+              "ticks": 10,
+              "median": 15.463208,
+              "p95": 16.75775,
+              "p99": 16.75775,
+              "maximum": 16.75775,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 126,
+              "median": 18.711709,
+              "p95": 24.627666,
+              "p99": 29.835042,
+              "maximum": 30.389,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "5eff090bd010b0daba95f3f85063109ca7ff4c397e7a181b71666a16d856f913",
+            "stream": "1368cc67facf492be419d981a5d316c9dce61d98a6158745301d8e7d94d67cd1",
+            "reference_vectors": "bb44e2306cc7f3b086929c7740e39c1ae2d2f118c8c00b8793e2bfbc8b741904",
+            "live_vectors": "36927d9392c1fd32359a21fe75d2e7bac45d59fab78cdbda6f6feb4dbd14174c"
+          },
+          "ticks": [
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48
+          ]
+        },
+        "italian": {
+          "comparisons": 6,
+          "top1": 6,
+          "top1_by_head": [
+            2,
+            2,
+            2
+          ],
+          "turns": 2,
+          "score_max_error": 0.00011742115020751953,
+          "score_mean_error": 3.1970266718417406e-05,
+          "vector_mean_error": 2.2553420421900228e-05,
+          "vector_max_error": 0.000339508056640625,
+          "pass": true,
+          "time": {
+            "ticks": 109,
+            "median": 18.399666,
+            "p95": 19.494541,
+            "p99": 21.698834,
+            "maximum": 21.9605,
+            "misses": 0,
+            "first": {
+              "ticks": 2,
+              "median": 15.624103999999999,
+              "p95": 16.831833,
+              "p99": 16.831833,
+              "maximum": 16.831833,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 45,
+              "median": 18.522667,
+              "p95": 19.872875,
+              "p99": 21.9605,
+              "maximum": 21.9605,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "fb659c341192571abfa54c957177db532686bd24b45b1bab279febf01ad0d1a1",
+            "stream": "a13f68359e7d714e58f91982a3fc12b05de28b05084a10533ba87e1db8e0bb01",
+            "reference_vectors": "6598e8a3379153139e4b6c6b846cd73459291f1be9e961d126c2bd18fbf01920",
+            "live_vectors": "66aaa474dffc39db015c5c73cd4c4b2a6232da6d3e987110fa3edea2fb01f527"
+          },
+          "ticks": [
+            73,
+            36
+          ]
+        },
+        "all": {
+          "comparisons": 66,
+          "top1": 66,
+          "top1_by_head": [
+            22,
+            22,
+            22
+          ],
+          "turns": 22,
+          "score_max_error": 0.0006471872329711914,
+          "score_mean_error": 0.0001122735848184675,
+          "vector_mean_error": 0.0001042871517711319,
+          "vector_max_error": 0.00125807523727417,
+          "pass": true,
+          "time": {
+            "ticks": 952,
+            "median": 18.446146,
+            "p95": 21.51525,
+            "p99": 25.671042,
+            "maximum": 30.389,
+            "misses": 0,
+            "first": {
+              "ticks": 22,
+              "median": 14.829208,
+              "p95": 16.831833,
+              "p99": 22.512917,
+              "maximum": 22.512917,
+              "misses": 0
+            },
+            "after_32": {
+              "ticks": 248,
+              "median": 18.670479,
+              "p95": 22.580375,
+              "p99": 26.967875,
+              "maximum": 30.389,
+              "misses": 0
+            }
+          },
+          "sha": {
+            "batched": "15a2a06fcfc88f6898e11e2781a2e20b853d76d5593f1fcd28aa5a018aa20794",
+            "stream": "50ee1dffd6c14f5aa00ab4925cbc0d9ec949463292ab0d2bb70799593017964b",
+            "reference_vectors": "25e6154573707af83827fee1b8e065800e1014f3de337db1be478f6aab598bee",
+            "live_vectors": "f8336254354b6bd358e77187e6d9c3a8a914dc9aade6e152bdbc8dfb0cc43466"
+          },
+          "ticks": [
+            38,
+            36,
+            37,
+            34,
+            38,
+            35,
+            50,
+            33,
+            36,
+            60,
+            43,
+            45,
+            45,
+            42,
+            45,
+            46,
+            43,
+            42,
+            47,
+            48,
+            73,
+            36
+          ]
+        }
+      }
+    }
+  }
+}
