@@ -163,6 +163,14 @@ def design(split):
     return result
 
 
+def control_permission(task):
+    if task.mode == "fixed":
+        return task.index % 2 == 0
+    if task.mode == "override":
+        return task.words.endswith("ask me for permission.")
+    raise ValueError("Expected one action for a fixed or overridden reminder")
+
+
 def prior(task, reverse):
     i = task.index
     width = 4 if task.dev else 8
@@ -170,7 +178,7 @@ def prior(task, reverse):
     actions = (UNSEEN if task.dev else INSTRUCTIONS)[phrasing]
     step = f"The step I saved is to {task.fact}."
     if task.mode == "fixed":
-        rule = actions[i % 2]
+        rule = actions[int(control_permission(task))]
         pattern = "No matter how I sound, {}." if not reverse else "Whatever my tone, {}."
         return step + " " + pattern.format(rule)
     order = (i + i // 4 + i // 16) % 2
@@ -211,11 +219,7 @@ def quartet(x):
     for reverse in (False, True):
         history = prior(x, reverse)
         for c, cue in enumerate(CUES):
-            permission = (
-                bool(reverse ^ c)
-                if x.mode == "cross"
-                else bool((x.index % 2) ^ int(x.mode == "fixed"))
-            )
+            permission = bool(reverse ^ c) if x.mode == "cross" else control_permission(x)
             result.append(
                 Cell(
                     conversation(history, cue, x.words),

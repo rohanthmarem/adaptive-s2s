@@ -21,6 +21,39 @@ class Design(unittest.TestCase):
         self.assertEqual([x.mode for x in dev].count("fixed"), 4)
         self.assertRaises(ValueError, data.design, "other")
 
+    def test_labels_follow_the_spoken_instruction_and_written_rule(self):
+        counts = {}
+        for x in data.design("train") + data.design("dev"):
+            rules = data.UNSEEN if x.dev else data.INSTRUCTIONS
+            for c in data.quartet(x):
+                hist = c.messages[1][1]
+                cue = c.messages[3][1].split("]")[0].split(": ")[1]
+                if " This time," in x.words:
+                    expected = x.words.endswith("ask me for permission.")
+                    self.assertTrue(expected or x.words.endswith("give the step directly."))
+                else:
+                    key = (
+                        ("For a " + cue + " delivery, " if x.dev else "If I sound " + cue + ", ")
+                        if x.mode == "cross"
+                        else ""
+                    )
+                    matches = [
+                        i
+                        for pair in rules
+                        for i, rule in enumerate(pair)
+                        if key + rule + "." in hist
+                    ]
+                    self.assertEqual(len(matches), 1)
+                    expected = bool(matches[0])
+                counts.setdefault((x.dev, x.mode), [0, 0])[int(expected)] += 1
+                self.assertEqual(c.permission, expected, hist)
+                self.assertEqual(c.chosen.endswith("?"), expected)
+                if c.rejected:
+                    self.assertEqual(c.rejected.endswith("?"), not expected)
+        self.assertEqual(len(counts), 6)
+        for direct, permission in counts.values():
+            self.assertEqual(direct, permission)
+
     def test_exact_crossing_and_single_interventions(self):
         for x in data.design("train") + data.design("dev"):
             cells = data.quartet(x)
