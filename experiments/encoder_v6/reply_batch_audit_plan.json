@@ -1,0 +1,47 @@
+{
+  "study": "reply_batch_repeat_audit",
+  "registered_utc": "2026-12-29 15:34:15 UTC",
+  "versions": {
+    "action_seed_validation": "after_rejected_grid_before_any_pair_scoring",
+    "thinking_reft_validation": "before_training"
+  },
+  "source": {
+    "action_seed_trial": "4563af2cda6eabbeff90fe9330a3fef6142999a7b398daeb199b231143ec18ac",
+    "original_scoring": "e98374fabb61ba0a8d1806955f4111c2a8081c77e55f488875d435da6ae042dd",
+    "reft": "88c46fdb5f8d825394491ede35103805e72624ee38c25898fc7a52aa71a0ae49"
+  },
+  "scope": "reused_validation_2_scripts_16_distinct_pairs_no_test",
+  "inputs": "immutable_native_5_by_9_logp_and_2_by_5_generation_grids",
+  "disabled": {
+    "raw": "unaltered_for_all_recorded_metrics",
+    "equivalence": [
+      "five_greedy_token_sequences_and_lengths_identical_per_prompt",
+      "all_16_within_prompt_target_orders_including_ties_identical_for_all_five_rows",
+      "between_row_range_per_response_at_most_one_binary16_ulp_at_unit_scale"
+    ],
+    "max_range": 0.0009765625,
+    "rank_margin": 0.000001,
+    "interaction": "report_raw_direction_only_as_roundoff_diagnostic_ignore_for_inference",
+    "additional_check": "for_each_row_broadcast_the_entire_score_vector_then_require_all_metrics_except_direction_identical_to_raw_per_route_and_script",
+    "excluded": [
+      "selection_by_row",
+      "averaging_to_pass",
+      "output_replacement",
+      "reroll",
+      "relaxation_of_reload_or_hook_vs_unhooked_tolerances"
+    ]
+  },
+  "action": {
+    "sealed_original": false,
+    "post_hoc_only": true,
+    "gates": "unchanged_per_script_controls_do_not_include_disabled_arm",
+    "allow_promotion": false
+  },
+  "reft": {
+    "gates": "unchanged_reft_v2_including_zero_both_and_free_strict_per_script",
+    "require_unhooked_logp_max_error": 0.00001,
+    "require_unhooked_greedy_exact": true,
+    "allow_promotion": false
+  },
+  "disposition": "never_claim_independent_generalization_or_production_benefit"
+}
