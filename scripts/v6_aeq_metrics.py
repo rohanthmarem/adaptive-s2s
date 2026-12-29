@@ -199,13 +199,24 @@ def _omissions(speakers, individual, paired, populations):
     return folds
 
 
-def evaluate(logits, scores, overlap, speakers):
+def evaluate(logits, scores, overlap, speakers, rates=None):
     same = _validate(logits, scores, overlap, speakers)
+    if rates is not None:
+        _array(rates, np.int64, (SCRIPTS, 3))
+        if not ((rates == 16000) | (rates == 44100)).all():
+            raise ValueError("Expected original rates of 16000 or 44100 Hz")
     individual, paired, confusion = _grade(logits, scores, overlap)
     populations = {"same": same, "cross": ~same, "all": np.ones_like(same)}
     weights = _draws()
     clips = _population(individual, np.ones_like(same), "clips", DELIVERY, weights)
     clips["confusion"] = confusion
+    tables = {
+        name: _population(paired, mask, "pairs", PAIRS, weights)
+        for name, mask in populations.items()
+    }
+    if rates is not None:
+        matched = same & (rates[:, FIRST] == rates[:, SECOND])
+        tables["same_speaker_same_rate"] = _population(paired, matched, "pairs", PAIRS, weights)
     return {
         "design": {
             "scripts": SCRIPTS,
@@ -236,9 +247,6 @@ def evaluate(logits, scores, overlap, speakers):
             "promote": False,
         },
         "individual": clips,
-        "populations": {
-            name: _population(paired, mask, "pairs", PAIRS, weights)
-            for name, mask in populations.items()
-        },
+        "populations": tables,
         "leave_one_speaker_out": _omissions(speakers, individual, paired, populations),
     }

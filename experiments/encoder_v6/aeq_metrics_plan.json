@@ -26,6 +26,9 @@
   "inputs": {
     "logits": {"shape": [109, 3, 8], "dtype": "float32", "calibrated": true},
     "speakers": {"shape": [109, 3], "dtype": "int64", "use": "identity_equality_only"},
+    "rates": {
+      "shape": [109, 3], "dtype": "int64", "original_hz": [16000, 44100], "optional": true
+    },
     "scores": {
       "shape": [109, 3, 3], "dtype": "float64", "maximum": 0,
       "measure": "stop_inclusive_mean_log_probability"
@@ -36,6 +39,16 @@
     "finite_unmasked": true
   },
   "primary_population": "same",
+  "supplementary": {
+    "same_speaker_same_rate": {
+      "requires": "rates",
+      "include": "same_speaker_and_equal_original_sample_rate_within_script",
+      "denominator": "eligible_pairs",
+      "shared_script_draws": true,
+      "by_pair": "descriptive",
+      "leave_one_speaker_out": false
+    }
+  },
   "populations": {
     "same": {"neutral_amused": 49, "neutral_anger": 27, "amused_anger": 31, "pairs": 107},
     "cross": {"neutral_amused": 60, "neutral_anger": 82, "amused_anger": 78, "pairs": 220},

@@ -175,6 +175,34 @@ class AeqMetrics(TestCase):
         self.assertIsNone(same["paired"]["control"]["raw_both"])
         json.dumps(report, allow_nan=False)
 
+    def test_optional_original_rates_only_narrow_the_supplement(self):
+        logits = {"gated": acoustic(), "control": acoustic()}
+        logits["gated"][0, 0, 5] = 4
+        speakers = voices(0)
+        rates = np.full((109, 3), 16000, dtype=np.int64)
+        rates[1:49, 1] = 44100
+        rates[49:76, [0, 2]] = 44100
+        rates[76:, 2] = 44100
+        base = evaluate(logits, None, None, speakers)
+        result = evaluate(logits, None, None, speakers, rates=rates)
+        supplement = result["populations"].pop("same_speaker_same_rate")
+        self.assertEqual(result, base)
+        self.assertEqual(supplement["pairs"], 28)
+        self.assertEqual([p["pairs"] for p in supplement["by_pair"].values()], [1, 27, 0])
+        self.assertEqual(supplement["arms"]["gated"]["raw_both"]["successes"], 27)
+        self.assertEqual(supplement["paired"]["control"]["raw_both"]["delta"], -1 / 28)
+        rates[0, 1] = 44100
+        rates[49:76, 0] = 16000
+        empty = evaluate(logits, None, None, speakers, rates)
+        subset = empty["populations"]["same_speaker_same_rate"]
+        self.assertEqual((subset["pairs"], subset["usable_draws"]), (0, 0))
+        self.assertIsNone(subset["arms"]["gated"]["raw_both"]["rate"])
+        self.assertIsNone(subset["paired"]["control"]["raw_both"]["low"])
+        json.dumps(empty, allow_nan=False)
+        for malformed in (rates.astype(np.int32), rates[:, :2], rates + 1, np.ma.array(rates)):
+            with self.assertRaises(ValueError):
+                evaluate(logits, None, None, speakers, malformed)
+
     def test_alignment_and_exact_schema(self):
         for fault in (
             "no focus", "empty name", "model mismatch", "incomplete", "logit dtype",
