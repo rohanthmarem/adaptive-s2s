@@ -186,3 +186,24 @@ def test_invalid_audio_and_geometry_fail_before_history_changes():
             live.SpeakerReadout(names, bases, power, heads)
     with pytest.raises(ValueError):
         live.SpeakerStream(model.anchor.anchor, model.wave, r)
+
+
+@pytest.mark.parametrize("wide", [True, False])
+def test_anchor_at_each_prefix_is_the_original_stream_and_never_a_mutable_alias(wide):
+    model = stack(wide)
+    turn = model.stream()
+    x = samples(5, 77)
+    with pytest.raises(ValueError):
+        turn.last_anchor()
+    acoustic = None
+    cache = None
+    base = model.anchor.anchor if wide else model.anchor
+    for tick in x.reshape(-1, 1280):
+        turn.push(tick)
+        features, _, acoustic = extract_causal_frames(tick, acoustic)
+        with torch.inference_mode():
+            expected, cache = base.encode(torch.from_numpy(features)[None], cache)
+        actual = turn.last_anchor()
+        torch.testing.assert_close(actual, expected[0, 0], rtol=0, atol=0)
+        actual.zero_()
+        torch.testing.assert_close(turn.last_anchor(), expected[0, 0], rtol=0, atol=0)

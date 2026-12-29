@@ -161,6 +161,7 @@ class SpeakerTurn:
         self.cache = None
         self.wave_cache = None
         self.moments = {k: Moments(w) for k, w in self.model.widths.items()}
+        self._anchor = None
         self.current = None
         self.logits = None
         self.evidence = []
@@ -190,6 +191,7 @@ class SpeakerTurn:
         encoded, self.cache = self.model.anchor.encode(torch.from_numpy(features)[None], self.cache)
         width = self.model.widths["small"]
         self.moments["small"].add(encoded[0, :, :width])
+        self._anchor = encoded[0, -1, :width].clone()
         if self.model.reader.names[1] != "small":
             self.moments[self.model.reader.names[1]].add(encoded[0, :, width:])
         tail, state = (
@@ -208,6 +210,11 @@ class SpeakerTurn:
         self.cues.append(mean - mean.mean())
         self.energy.append(tick_energy(block)[0])
         self.evidence.append((2 * extra["evidence"] - 1).mean())
+
+    def last_anchor(self):
+        if self._anchor is None:
+            raise ValueError("No completed tick")
+        return self._anchor.clone()
 
     def vector(self):
         if self.current is None:
