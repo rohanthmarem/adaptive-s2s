@@ -13,11 +13,31 @@ from .timing_checks import number
 
 
 DESIGN = CONFIG.with_name("paired_pilot.json")
+HEADROOM = CONFIG.with_name("paired_headroom.json")
 
 
 def verified_json(path, digest):
     require(path.resolve() == path and git_blob(path) == digest, "changed_registry")
     return json.loads(path.read_bytes())
+
+
+def check_amendment(record, prior_files):
+    files = record["files"]
+    name = str(HEADROOM.relative_to(ROOT))
+    amendment = verified_json(HEADROOM, files[name])
+    for path, digest in amendment["files"].items():
+        source = ROOT / path
+        require(source.parent == CONFIG.parent and source.resolve() == source
+                and git_blob(source) == digest, "admission_history")
+    changes = amendment["changes"]
+    updated = {"scripts/reasoning_audio_repair/" + item for item in ("paired.py", "stages.py", "test_dispatch.py")}
+    require(amendment["fixtures"] == record["fixtures"]
+            and set(changes["permitted_replacements"]) == updated
+            and changes["prompt_minimum_gib"] == {"launch": 8, "live": 7}
+            and changes["prompt_status_minimum_gib"] == 8, "headroom_amendment")
+    require(set(files) == set(prior_files) | {name}
+            and all(files[key] == digest for key, digest in prior_files.items() if key not in updated),
+            "dispatch_drift")
 
 
 def check_prior(record):
@@ -49,8 +69,8 @@ def check_prior(record):
             and "output_sha256" not in proof and first["tests"] == 17, "prior_admission")
     dispatch = verified_json(CONFIG.with_name("dispatch_check.json"), fixtures["dispatch"])
     completed = guard_receipt("check-dispatch", fixtures["dispatch"], fixtures["passed"])
-    require(dispatch["tests"] == completed["report"]["tests"] == 22
-            and dispatch["files"] == record["files"], "dispatch_tests")
+    require(dispatch["tests"] == completed["report"]["tests"] == 22, "dispatch_tests")
+    check_amendment(record, dispatch["files"])
     for origin in (first, registry):
         require(all(record["files"].get(k) == v for k, v in origin["files"].items()
                     if k != "scripts/reasoning_audio_repair/stages.py"), "generation_source_drift")
@@ -118,11 +138,12 @@ def readiness(record):
     plan = check_prior(record)
     status = record["status"]
     host = status["host"]
-    launch = 12 if record["stage"] == "paired-decode" else 9
+    launch = 12 if record["stage"] == "paired-decode" else 8
     require(record["limits"]["minimum_gib"] == {"launch": launch, "live": 7}
-            and status["ready"] is True and status["exit_code"] == 0 and status["allocation"] is False
+            and status["checked"] is True and status["ready"] is True
+            and status["exit_code"] == 0 and status["allocation"] is False
             and host["pressure"] == 1 and host["new_swapouts"] == 0 and host["swap_change_mib"] <= 0
-            and host["minimum_gib"] >= launch, "stage_status")
+            and host["growth_mib"] == 0 and host["minimum_gib"] >= launch, "stage_status")
     src = plan["acceptance"]
     return src["prepared"], src["asr_pilot"]["asr"], src["asr_completion"]["asr"]
 

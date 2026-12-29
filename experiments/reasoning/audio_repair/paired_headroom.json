@@ -1,0 +1,94 @@
+{
+  "study": "P30",
+  "scope": "pre_generation_resource_admission_only",
+  "registered_utc": "2026-12-29T07:12:34Z",
+  "files": {
+    "experiments/reasoning/audio_repair/dispatch_check.json": "74ccb090b5d27e378bb2abc29d1b322c14a4697e",
+    "experiments/reasoning/audio_repair/paired_pilot.json": "3affa1bfc9b88f5700d46545ca1714c88ce9320b",
+    "experiments/reasoning/audio_repair/paired_prompt_admission.json": "046d37f9c542b216e1c5b3f9d595ddc8363ba54e",
+    "experiments/reasoning/audio_repair/paired_prompts_controller.json": "57cda263908df392b71e347b54f0aedf90c2c728",
+    "experiments/reasoning/audio_repair/paired_prompts_controller_stop.json": "db79a349025f0173f7e6740c33688e0b64ec2030",
+    "experiments/reasoning/audio_repair/paired_prompts_first_window.json": "46128d6f7908b234d423da0018fcb3bbe20c7a2f"
+  },
+  "fixtures": {
+    "registry": "fcd5bbf4b9e9aa1ef16fdf0e113dcfd80426ce91",
+    "receipt": "5e7f3a2b7e2dd582ef82129eba916292b5e8837339074bae29d857af8eaa95e9",
+    "dispatch": "74ccb090b5d27e378bb2abc29d1b322c14a4697e",
+    "passed": "ec125624b70120cbabe85b8afbd643c5be3c3d77d729cafaf79110fd018d9e9c"
+  },
+  "changes": {
+    "previous_minimum_gib": {
+      "launch": 9,
+      "live": 7
+    },
+    "prompt_status_minimum_gib": 8,
+    "prompt_minimum_gib": {
+      "launch": 8,
+      "live": 7
+    },
+    "permitted_replacements": [
+      "scripts/reasoning_audio_repair/paired.py",
+      "scripts/reasoning_audio_repair/stages.py",
+      "scripts/reasoning_audio_repair/test_dispatch.py"
+    ],
+    "synthetic_checks": [
+      "test_pilot",
+      "test_dispatch"
+    ],
+    "synthetic_count": 22
+  },
+  "unchanged": {
+    "tokenizer_cap_mib": 1150,
+    "synthetic_cap_mib": 150,
+    "synthetic_minimum_gib": {
+      "launch": 8,
+      "live": 7
+    },
+    "metal_minimum_gib": {
+      "launch": 12,
+      "live": 7
+    },
+    "metal_cap_mib": 5120,
+    "metal_worker_s": 300,
+    "controller_policy": "per_group_absent_or_exact_sleeping_zero_cpu",
+    "controller_accounting": {
+      "scope": "separate_existing_idle_t4_controller_group",
+      "admission": "all_absent_or_matching_every_pid_ppid_pgid_command_length_hash_sleep_and_zero_cpu",
+      "rss": "ps_kib_at_admission_and_darwin_resident_bytes_while_owned_child_active",
+      "include_in_owned_peak": false
+    },
+    "preflight_seconds": 5,
+    "cpu_threads": 1,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "new_swapouts": 0,
+    "disk_gib": {
+      "launch": 2,
+      "live": 2
+    },
+    "arm_count": 4,
+    "dialogues": 6,
+    "requests": 24,
+    "remote": false,
+    "first_tokenizer_workers": 0,
+    "previous_model_launches": 0,
+    "previous_generation_requests": 0
+  },
+  "status": {
+    "readiness": "fresh_per_stage",
+    "successful_offline_only": true,
+    "command": [
+      "colab-pool",
+      "status"
+    ],
+    "allocation": false
+  },
+  "go_required_for": [
+    "synthetic",
+    "status",
+    "prompt_gate",
+    "metal_pilot"
+  ],
+  "launch_by_this_file": false
+}

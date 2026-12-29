@@ -19,15 +19,15 @@ STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
          "check-presence": 150, "presence": 150, "check-history": 550, "template": 1150, "prepare-history": 550,
          "check-timing": 150, "pilot-asr": 1850, "check-complete": 150, "complete-asr": 1850,
          "check-prefix": 150, "prefix": 150, "check-resume": 150, "resume-asr": 1850, "check-paired": 150,
-         "check-dispatch": 150, "paired-prompts": 1150, "paired-decode": 5120}
+         "check-dispatch": 150, "check-headroom": 150, "paired-prompts": 1150, "paired-decode": 5120}
 PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
             "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence",
             "template": "check-history", "prepare-history": "template", "pilot-asr": "check-timing",
             "complete-asr": "check-complete", "prefix": "check-prefix", "resume-asr": "check-resume",
-            "paired-prompts": "check-dispatch", "paired-decode": "paired-prompts"}
+            "paired-prompts": "check-headroom", "paired-decode": "paired-prompts"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
-PAIRED = ("check-paired", "check-dispatch", "paired-prompts", "paired-decode")
+PAIRED = ("check-paired", "check-dispatch", "check-headroom", "paired-prompts", "paired-decode")
 
 
 def check_controllers(lines, expected, *, idle_or_absent=False, independent=False):
@@ -260,7 +260,7 @@ def registered(name, digest, stage, receipt_pin):
         require(parent["stage"] == previous, "previous_stage")
         evidence = guard_receipt(previous, parent["pin"], receipt_pin)
         if previous in ("check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
-                        "check-complete", "check-prefix", "check-resume", "check-dispatch"):
+                        "check-complete", "check-prefix", "check-resume", "check-dispatch", "check-headroom"):
             spec = CONFIG.with_name("history_digest_check.json" if previous == "check-history"
                                     else previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
@@ -270,7 +270,7 @@ def registered(name, digest, stage, receipt_pin):
             from .paired import readiness, validate_prompt
 
             readiness(record)
-            if previous == "check-dispatch":
+            if previous == "check-headroom":
                 require(record["tests_receipt"] == receipt_pin, "dispatch_receipt")
             else:
                 spec = CONFIG.with_name("paired_prompts.json")
@@ -324,7 +324,7 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
-    if stage == "check-dispatch":
+    if stage in ("check-dispatch", "check-headroom"):
         return ["-S", "-m", "unittest", "-f", MODULE + "test_pilot", MODULE + "test_dispatch"]
     if stage in ("paired-prompts", "paired-decode"):
         path = CONFIG.with_name(stage.replace("-", "_") + ".json")
@@ -392,7 +392,7 @@ def aggregate(record, output):
     raw = output.read_bytes()
     stage = record["stage"]
     if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
-                 "check-complete", "check-prefix", "check-resume", "check-paired", "check-dispatch"):
+                 "check-complete", "check-prefix", "check-resume", "check-paired", "check-dispatch", "check-headroom"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -495,8 +495,8 @@ def main():
     limits = window(*record["window"], STEPS[args.stage])
     if args.stage == "paired-decode":
         limits["minimum_gib"]["launch"] = 12
-    if args.stage in ("check-resume", "check-dispatch"):
-        require(record["limits"]["minimum_gib"] == {"launch": 8, "live": 7}, "fixture_memory")
+    if args.stage in ("check-resume", "check-dispatch", "check-headroom", "paired-prompts"):
+        require(record["limits"]["minimum_gib"] == {"launch": 8, "live": 7}, "stage_memory")
         limits["minimum_gib"]["launch"] = 8
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
     if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr", "complete-asr", "prefix", "resume-asr",
