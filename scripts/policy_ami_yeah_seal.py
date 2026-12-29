@@ -59,7 +59,7 @@ def prediction_arrays(tables, heads):
         outputs = model.predict(table, heads[clock])
         timings[clock] = {
             "batch_seconds": perf_counter() - tic,
-            "serial_combined_both_heads_us_median_p95": serial_replay(table, heads, outputs),
+            "serial_combined_both_heads_us_median_p95": serial_replay(table, heads[clock], outputs),
             "context_raw_and_io_us_median_p95": (np.quantile(table.extract_ns, [0.5, 0.95]) / 1000).tolist(),
         }
         scores[f"{clock}_keys"] = np.array([r.key for r in table.items], dtype="S32")
