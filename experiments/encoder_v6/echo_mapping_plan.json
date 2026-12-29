@@ -1,0 +1,87 @@
+{
+  "protocol": "echo-human-mapping-v1",
+  "registered_utc": "2026-12-29T18:34:54Z",
+  "role": "prospective_external_evaluation_metadata_only",
+  "stage_a": {
+    "commit": "290fcd53e6b480788ebbb7d4c812bc87499f3ea4",
+    "plan_sha256": "a0a4647f56595d9bf36aba2ae60b62577c65f6cc5ec4ac94da2a73b1cbe1e195",
+    "reader_sha256": "d58236eb2217feb28ffd7ef239da4f012f882a35af2da58f426177777962fe7a",
+    "receipt_git_blob": "10296c4e20beaf062ccb134893a16d949a3563a4",
+    "source_sha256": "8ba4f01f00498be031838541c86686eba5818b075f0490937edeb7416eed7fdd",
+    "release_revision": "921075291e5cf4d4cab4d30180d7b1a5e673168d",
+    "require_full_receipt_replay": true,
+    "unique_cases": 491,
+    "distinct_input_paths": 1473,
+    "reported_recordings_in_paper": 1453,
+    "path_to_recording_parity": "unverified"
+  },
+  "io": {
+    "input": "out/encoder_v6/echo/data_human/script_info_human.json",
+    "output": "experiments/encoder_v6/echo_mapping.json",
+    "tests": ".venv/bin/python -B -S -m unittest discover -s tests -p test_v6_echo_mapping.py",
+    "census": ".venv/bin/python -B -S -m scripts.v6_echo_mapping",
+    "verify": ".venv/bin/python -B -S -m scripts.v6_echo_mapping --verify",
+    "mode": ["local", "noncommercial", "no_network", "no_media", "no_model", "aggregate_only", "write_once"],
+    "never_emit": ["names", "dynamic_fields", "values", "utterances", "responses", "paths", "row_identifiers", "row_hashes", "row_order"]
+  },
+  "evidence": {
+    "attribution": "Li Zhou et al., EchoMind, hlt-cuhksz/EchoMind, CC BY-NC-SA 4.0",
+    "credit_and_terms": "experiments/encoder_v6/echo_source_plan.json#release.attribution",
+    "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "paper": "https://arxiv.org/html/2510.22758v2",
+    "taxonomy": "https://github.com/hlt-cuhksz/EchoMind/blob/main/src/eval-slm/utils.py#L2-L74",
+    "role_reader": "https://github.com/hlt-cuhksz/EchoMind/blob/main/src/eval-slm/eval_response_main.py#L17-L48",
+    "input_speech": "human_recording_references_only",
+    "reply_type": "level_3_GPT4o_generated_text_references",
+    "excluded": ["MCQ", "data_synthesis", "output_content", "tts_prompt", "response_audio", "audio_content", "scores"],
+    "rights_unconfirmed": ["individual_voice_reuse", "redistribution_of_audio_or_per_example_replies", "commercial_use"],
+    "public_illustration_exposure": {
+      "source": "paper_appendix_A2",
+      "seen_at_least": 1,
+      "human_membership": "unknown",
+      "example_content_used": false,
+      "further_checks": ["public_example_overlap", "training_or_previously_used_scripts", "synthesis_overlap"],
+      "independent_unseen_claim": false
+    }
+  },
+  "mapping": {
+    "case": "case_id",
+    "history": "one_turn_no_injected_history",
+    "topic_in_prompt": false,
+    "transcript": "unresolved_pending_separate_lock",
+    "exact_same_words_required": true,
+    "normalized_equality_allows_membership": false,
+    "roles": ["target", "neutral", "alternative"],
+    "references": "{role}_response",
+    "reference_form": "five_nonblank_strings_or_missing_blank_string",
+    "target_cue": "spoken_info",
+    "taxonomy_matching": "case_sensitive_complete_author_attribute_only",
+    "emotion_attributes": ["happy", "sad", "angry", "surprise", "fear", "disgust"],
+    "emotion_attribute_format": "{emotion}-toned expressive voice",
+    "readout_codes_in_order": ["neutral", "happy", "sad", "angry"],
+    "neutral_cue": "nominal_neutral_role_in_the_supported_target_contrast",
+    "alternative_cue": "unresolved_no_proxy_assignment",
+    "input_reference": "{role}_audio_info.{role}_input_audio_file",
+    "author_response_reader_skip_neutral_for": ["male", "female", "child", "adult", "elderly"],
+    "skip_counts_only": true,
+    "speaker_proxy": "case_speaker_gender_agrees_with_both_first_directories_after_casefolding_male_or_female_only",
+    "actor_identity": "unverified",
+    "blocked": ["mapping_from_values_or_reply_content", "inferring_labels_from_filenames", "inferring_transcript_from_cardinality", "actor_certification_from_gender", "selection_by_outcome"]
+  },
+  "audit": {
+    "denominator": "all_cases_no_score_or_content_filters",
+    "primary_pair": ["target", "neutral"],
+    "other_pairs": [["target", "alternative"], ["neutral", "alternative"]],
+    "reference_counts": ["missing", "positions", "multiple_distinct", "normalized_duplicates", "cross_role_collisions", "cross_case_reuse", "five_each_distinct_and_disjoint", "disjoint_with_directory_proxy"],
+    "normalization_only_for_collision_counts": ["NFKC", "casefold", "strip_ASCII_and_right_curly_apostrophes", "join_unicode_alphanumeric_runs_by_one_space"],
+    "anonymous_columns": {
+      "root": "four_common_stage_A_masked_keys_in_unicode_sort_order_numbered_from_one",
+      "per_role": "one_common_stage_A_masked_key_in_each_role_audio_object",
+      "varying_layout": "suppress_affected_scope_entirely",
+      "markers": "fixed_structural_categories_only_no_mapping_decision",
+      "counts": ["distinct", "normalized_distinct", "release_taxonomy", "literal_neutral", "short_emotion_code", "same_case_exact_or_normalized_equality", "reference_membership"]
+    },
+    "approve_data_or_score": false,
+    "next": "separate_mapping_lock_required_before_any_membership_or_score"
+  }
+}
