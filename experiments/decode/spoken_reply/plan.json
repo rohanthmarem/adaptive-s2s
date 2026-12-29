@@ -1,0 +1,119 @@
+{
+  "study": "spoken_reply",
+  "revision": 1,
+  "stage": "source_only",
+  "execution_authorized": false,
+  "changes_default": false,
+  "measurements": [],
+  "sha256": {
+    "src/inkling_duplex/spoken_reply.py": "72ee5f29edc6afa58031c173abb888daa8d52725ea975831850227feb43bb409",
+    "tests/test_spoken_reply.py": "789cdf927fcd57769c2f7828d2f4e43dd8f1cf25f3bcd09da422926eff7c0ad7",
+    "src/inkling_duplex/phrases.py": "d93c0fd7f7fdf942b3c044643e8253fe669c26804c4eb17d67dbc7ce50b43422",
+    "scripts/v6_tone_generate.py": "bd9fc59ae413ce60d9f1c4003e09b77c76a37dfe373b46fe5360685b9c2e4539",
+    "src/adaptive_s2s/tts.py": "ff9e2e68ad2220743669d492783647dfa122fa1eb0436eda4a71ec72f978b7cd"
+  },
+  "synthetic": {
+    "command": "PYTHONPATH=src:. .venv/bin/python -B -m unittest tests.test_spoken_reply -v",
+    "device": "cpu",
+    "dependencies": "stdlib",
+    "test_methods": 23,
+    "allowed_failures": 0
+  },
+  "contract": {
+    "lifetime": "one_SpokenReply_per_turn",
+    "input": "full_decoded_generated_ids_without_stop",
+    "exclude_prompt": true,
+    "skip_special_tokens": false,
+    "clean_up_tokenization_spaces": false,
+    "reject_nonstop_special_ids_before_decode": true,
+    "finish_reasons": [null, "stop", "length"],
+    "output": "ordered_plain_text_chunks",
+    "canonical": "space_join_of_python_str_split",
+    "lexical_unit": "whitespace_field_with_ASCII_letter_or_digit",
+    "nonterminal_lookahead": "lexical_successor_after_whitespace",
+    "pause_min_words": {"comma": 5, "semicolon_colon_dash": 4},
+    "target_words": 14,
+    "hard_words": 18,
+    "hard_boundary_priority": "whole_field_over_enclosure_or_ideal_pause",
+    "delay_bound_excludes": ["unbroken_text", "missing_successor", "unresolved_UTF8", "wall_clock"],
+    "length": "completed_sentences_and_lines_only_from_uncommitted_text",
+    "length_tail": "trimmed_unsubmitted_suffix_including_unresolved_bytes",
+    "fatal": ["committed_revision", "joined_committed_word", "unsafe_controls_or_markup", "lossy_natural_stop"],
+    "cancellation": ["invalidate_turn", "splitter_cancel", "close_generator", "cancel_voice", "discard_queued_audio"],
+    "recheck_turn_identity": ["before_each_submission", "before_each_publication"]
+  },
+  "future_paired_pilot": {
+    "requires_separate_approval_and_host_guard": true,
+    "freeze_before_generation": [
+      "eight_validation_prompt_ids_in_fixed_order", "tokenizer", "model", "tone_checkpoint",
+      "support", "eight_hard_tones", "eight_soft_vectors", "stop_ids", "cap", "kokoro_onnx",
+      "voice", "speed", "thread_count", "machine", "turn_authorization", "queue_capacity"
+    ],
+    "tones": ["none", "hard", "soft"],
+    "planned_rows": 24,
+    "arms": {
+      "A": "stop_only_whole_text",
+      "B": "causal_splitter_buffer_same_chunks_until_terminal",
+      "C": "causal_splitter_submit_immediately"
+    },
+    "all_arms": {
+      "live_ToneGenerator": true,
+      "greedy_ids_must_match": true,
+      "one_ordered_voice_worker": true,
+      "voice_entry": "kokoro_onnx.Kokoro.create",
+      "is_phonemes": false,
+      "wrapper_sentence_resplitting": false,
+      "endpoint_already_confirmed": true,
+      "natural_stop_only_for_latency": true,
+      "uncensored_outcomes": ["length", "errors", "no_submission", "no_audio", "cancellation", "id_mismatch"]
+    },
+    "order_cycle_by_row": ["ABC", "BCA", "CAB", "CBA", "ACB", "BAC"],
+    "warm_repetitions": 2,
+    "second_repetition": "reverse_arm_order",
+    "cold_start_reported_separately": true,
+    "clock": "perf_counter_ns",
+    "origin": "immediately_before_ToneGenerator.stream",
+    "first_ready": "first_irrevocable_nonempty_plain_text_submission_accepted_by_live_voice_queue",
+    "exclude_ready_proxies": ["first_token", "punctuation", "preview", "held_proposal", "offline_final_text_cut"],
+    "other_clocks": [
+      "token_elapsed_s", "token_active_s", "cumulative_decode", "splitter", "terminal",
+      "voice_create_entry", "first_returned_finite_nonempty_nonzero_PCM", "last_PCM", "turn_end", "process_cpu"
+    ],
+    "audio_clock_scope": "synthesis_return_not_speaker_playout",
+    "replay_scope": "separate_text_only_no_live_timing_claim",
+    "quality_checks": [
+      "exact_canonical_join_against_independent_terminal_decode",
+      "every_chunk_prefix_present_at_its_own_token_event",
+      "B_and_C_identical_ordered_chunks",
+      "no_partial_UTF8_or_controls",
+      "report_single_word_chunks_and_cuts_inside_enclosures",
+      "report_cap_tail_and_all_pre_cap_publications",
+      "blind_paired_listening_for_lost_or_repeated_words_and_awkward_pauses"
+    ],
+    "interruption_controls": ["before_first_submission", "during_first_create", "between_chunks"],
+    "forbidden_after_cancel": ["new_submission", "new_PCM_publication"],
+    "summary": {
+      "within_row": "median_over_repetitions",
+      "across_rows": ["paired_p50_ms", "paired_nearest_rank_p95_ms", "wins", "ties", "losses", "all_failure_counts"],
+      "strata": ["all", "tone", "one_chunk", "multiple_chunks", "length_or_failure"],
+      "delta": "C_minus_control",
+      "controls": ["A", "B"]
+    },
+    "advance_to_listening_only_if": {
+      "complete_matched_natural_rows_min": 20,
+      "preservation_or_safety_violations_max": 0,
+      "new_failures_max": 0,
+      "both_controls_p50_first_ready_delta_ms_max": -50,
+      "both_controls_p95_first_ready_delta_ms_max": 10,
+      "both_controls_p95_first_PCM_delta_ms_max": 50
+    },
+    "automatic_promotion": false
+  },
+  "sources": {
+    "sentence_breaks_and_tailoring": "https://www.unicode.org/reports/tr29/#Sentence_Boundary_Rules",
+    "incremental_decode": "https://github.com/huggingface/transformers/blob/main/src/transformers/generation/streamers.py",
+    "pause_priority": "https://github.com/hexgrad/kokoro/blob/main/kokoro/pipeline.py",
+    "plain_text_entry": "https://github.com/thewh1teagle/kokoro-onnx/blob/main/src/kokoro_onnx/__init__.py",
+    "speech_control_syntax": "https://github.com/espeak-ng/espeak-ng/blob/master/src/include/espeak-ng/speak_lib.h"
+  }
+}
