@@ -65,6 +65,36 @@ class StreamTests(unittest.TestCase):
         for method in (source.finish_text, source.finish, source.cancel, clock.close):
             method.assert_called_once_with()
 
+    def test_control_keeps_final_without_an_event_listener_or_a_replay(self):
+        clock = Mock()
+        turn = clock.begin.return_value
+        wrapper = passive.ObservedClock(clock, None)
+        control = wrapper.begin()
+        control.push(b"x")
+        turn.push.assert_called_once_with(b"x")
+        turn.turn.decoder._stream.add_listener.assert_not_called()
+        self.assertIs(control.finish(), turn.finish.return_value)
+        self.assertIs(wrapper.final, turn.finish.return_value)
+        with self.assertRaises(ValueError):
+            wrapper.begin()
+        clock.begin.assert_called_once_with()
+        turn.finish.assert_called_once_with()
+
+    def test_equal_decline_status_does_not_hide_a_different_transcript(self):
+        endpoint = passive._Endpoint((1, 5, 2), None, 0, 0)
+        turns = [dict(status="no_path", start_sample=1, error=None, received=4, consumed=4)]
+        pcm = memoryview(bytes(20)).cast("f")
+
+        def decline(text):
+            speech = SimpleNamespace(text=text, words=())
+            original = SimpleNamespace(status="no_path", speech=speech)
+            return passive._evidence(endpoint, turns, None, pcm, None, original)
+
+        a = draft.Pass("A", decline("first"), None, 0, 0, 0, 0, 0)
+        b = draft.Pass("B", decline("second"), ("declined", None), 0, 0, 0, 0, 0)
+        with self.assertRaises(ValueError):
+            draft.Totals().pair(a, b)
+
     def test_no_extra_tone_read_or_padding(self):
         reader = Mock()
         origin = reader.stream.return_value
