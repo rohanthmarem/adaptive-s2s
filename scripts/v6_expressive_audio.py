@@ -151,16 +151,29 @@ def positions(table, group, targets, seen):
     for batch in table.iter_batches(batch_size=128, row_groups=[group], columns=fields, use_threads=False):
         for row in batch.to_pylist():
             uid = row["id"]
-            if not isinstance(uid, str) or not uid or uid in seen:
-                raise ValueError("Missing or duplicate Parquet ID")
-            seen.add(uid)
-            if uid in targets:
-                text = row["text"]
+            if not isinstance(uid, str) or not uid:
+                raise ValueError("Missing Parquet ID")
+            speaker = row["speaker_id"]
+            text = row["text"]
+            source = uid
+            if row["style"] == "longform" and uid in targets:
+                actor, style, transcript = targets[uid]
+                if (
+                    actor != speaker or style != "default" or uid != f"{actor}_default_00001"
+                    or not isinstance(text, str) or not text.strip()
+                    or sha(text.strip().encode()) == transcript
+                ):
+                    raise ValueError("Invalid longform alias")
+                source = (uid, "longform", sha(text.strip().encode()))
+            elif uid in targets:
                 if not isinstance(text, str) or (
-                    row["speaker_id"], row["style"], sha(text.strip().encode())
+                    speaker, row["style"], sha(text.strip().encode())
                 ) != targets[uid]:
                     raise ValueError("Selected speaker, style or exact transcript changed")
                 selected[count] = sha(uid.encode())
+            if source in seen:
+                raise ValueError("Duplicate Parquet recording")
+            seen.add(source)
             count += 1
     if count != table.metadata.row_group(group).num_rows:
         raise ValueError("Incomplete metadata row group")

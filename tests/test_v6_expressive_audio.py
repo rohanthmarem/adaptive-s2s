@@ -108,6 +108,29 @@ class AudioSeal(unittest.TestCase):
                     audio.build(self.root)
                 self.assertFalse(self.path.exists())
 
+    def test_longform_aliases_are_excluded_in_either_order(self):
+        name = "ex01_default_00001"
+        chosen = dict(id=name, speaker_id="ex01", style="default", text="Short script.")
+        targets = {name: ("ex01", "default", audio.sha(b"Short script."))}
+        alias = dict(chosen, style="longform", text="A separate reading.")
+        other = dict(alias, text="A third reading.")
+        for i in range(3):
+            rows = [alias, other]
+            rows.insert(i, chosen)
+            path = self.root / "aliased.parquet"
+            pq.write_table(pa.Table.from_pylist(rows), path, row_group_size=1)
+            seen = set()
+            with self.subTest(index=i), pq.ParquetFile(path) as table:
+                selected = [audio.positions(table, j, targets, seen) for j in range(3)]
+                self.assertEqual(selected[i], {0: audio.sha(name.encode())})
+                self.assertEqual(sum(map(len, selected)), 1)
+                self.assertEqual(len(seen), 3)
+        for bad in (chosen, alias, dict(alias, text=chosen["text"]), dict(alias, speaker_id="ex02"),
+                    dict(alias, style="happy"), dict(alias, text=None)):
+            pq.write_table(pa.Table.from_pylist([chosen, alias, bad]), path)
+            with self.subTest(bad=bad), pq.ParquetFile(path) as table, self.assertRaises(ValueError):
+                audio.positions(table, 0, targets, set())
+
     def test_duplicate_audio_and_conflicting_pcm_digests(self):
         with patch.dict(self.rows[0], {"audio": self.rows[2]["audio"]}):
             self.write_shards()

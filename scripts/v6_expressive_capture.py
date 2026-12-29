@@ -20,7 +20,7 @@ from scripts import v6_expressive_features as features
 from scripts.v6_cache import digest
 
 
-PLAN_BLOB = "38b6c2feb8b23a59af852428fdb5c04584b73d69"
+PLAN_BLOB = "ef727df2ea98d20b29d8d660d0c5d3d2c60c920e"
 BASE = Path(__file__).resolve().parents[1]
 SPEC = features.SPEC
 COUNT = SPEC["source"]["recordings"]
