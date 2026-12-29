@@ -23,6 +23,7 @@ if __package__:
     from .v6_wave_charts import panels as wave_charts
     from .v6_listening_checks_charts import panels as listening_checks_charts
     from .v6_persian_charts import panels as persian_charts
+    from .v6_response_transfer_charts import panels as response_transfer_charts
     from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
@@ -43,6 +44,7 @@ else:
     from v6_wave_charts import panels as wave_charts
     from v6_listening_checks_charts import panels as listening_checks_charts
     from v6_persian_charts import panels as persian_charts
+    from v6_response_transfer_charts import panels as response_transfer_charts
     from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
@@ -2447,6 +2449,8 @@ def live_pause(data):
 
 
 SUITES = {
+    "Vocal Affect Bench": ("vocal_transfer", "vocal_recall", "vocal_duration"),
+    "Learned speech prompts": ("prompt_pairs", "prompt_emotion"),
     "English transfer": ("savee_shared", "savee_actors", "savee_clips"),
     "Polish transfer": ("polish_width",),
     "Causal WavLM": ("wavlm_loss", "wavlm_majority", "wavlm_history", "wf_ticks"),
@@ -2808,6 +2812,7 @@ def panels():
     result.extend(wave_charts(ROOT))
     result.extend(listening_checks_charts(ROOT))
     result.extend(persian_charts(ROOT))
+    result.extend(response_transfer_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

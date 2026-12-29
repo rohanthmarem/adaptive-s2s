@@ -353,5 +353,10 @@
   "shemo_model_recall": "Per-class recall for 297M spans 29.82% on fear (38 clips) to 91.75% on anger (1,058 clips), reflecting large class-size differences across ShEMO.",
   "shemo_clip": "Random 10-fold CV shares speakers across splits. Ma et al. report 66.04% on 3,000 clips and 297M reaches 70.67% on 2,998, with fold, pooling, and data differences.",
   "shemo_provided": "On the provided split (66 train, 8 val, 13 test speakers, 435 test clips), 297M differs from 178M by +2.02 pp class-averaged recall (95% CI -0.71 to 6.04), inconclusive.",
-  "shemo_balanced": "Across three paired seeds on identical speaker-disjoint folds, 297M exceeds 178M by 4.06, 5.40, and 6.23 pp class-averaged recall on held-out speakers."
+  "shemo_balanced": "Across three paired seeds on identical speaker-disjoint folds, 297M exceeds 178M by 4.06, 5.40, and 6.23 pp class-averaged recall on held-out speakers.",
+  "vocal_transfer": "On Vocal Affect Bench (280 human clips, 40 per 7 classes), frozen 297M hits 40.36% vs 31.79% for 178M. Paired 95% clip bootstrap is +3.21 to +13.93 pp, no speaker IDs.",
+  "vocal_recall": "Per-class recall shows 297M gets 2/40 happy clips right, calls 25/40 happy clips surprised, and gets 33/40 surprised clips right.",
+  "vocal_duration": "This chart splits the same 280 clips by duration into four groups of 70 from shortest to longest. Topic, reader, and class mix may vary across these groups.",
+  "prompt_pairs": "On 71 reused neutral vs expressive pairs, 297M learned speech prompts rank both on 39/71 and generate both closer by chrF on 20/71, vs 46/71 and 29/71 for 10M.",
+  "prompt_emotion": "Across 44 secondary expressive vs expressive pairs, 297M ranks both on 10/44 vs 2/44 and generates both closer on 15/44 vs 11/44 by chrF, an automated measure only."
 }
