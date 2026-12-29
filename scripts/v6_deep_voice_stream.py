@@ -11,7 +11,9 @@ from adaptive_s2s import gated_stream as live
 from adaptive_s2s import speaker_views as sv
 from adaptive_s2s.affect_runtime import SAMPLES
 from scripts import v6_deep_voice_reader as fit
+from scripts import v6_gated_lineage as lineage
 from scripts import v6_gated_stream as baseline
+from scripts import v6_gated_timing as timing
 from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
 from scripts.v6_prosem import committed as sha
@@ -166,7 +168,7 @@ def validate():
         "fit": sha(pool.FIT),
         "predictions": sha(pool.PRED),
         "baseline": sha(baseline.OUT),
-        "earlier": baseline.validate(),
+        "earlier": timing.validate(),
         "selection": fit.signature(),
     }
 
@@ -179,9 +181,8 @@ def run(verify):
     prior = committed(baseline.OUT)
     panel = fit.prior.src.prior.panel(False)
     evidence = committed(pool.PRED)
-    source = pool.prior.existing.study.ref.inputs(panel)
-    if evidence["fit"] != meta["fit"] or any(evidence[k] != v for k, v in source.items()):
-        raise ValueError("Earlier timing and test splits differ")
+    lineage.require(lineage.deep(panel, meta["fit"]), evidence)
+    lineage.require({"inputs": meta["earlier"]}, prior)
     head = reader()
     session = None if verify else build(head).session()
     observations = []

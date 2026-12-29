@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from scripts import v6_deep_voice_pool as pool
+from scripts import v6_gated_lineage as lineage
 from scripts import v6_gated_views as baseline
 from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
@@ -38,6 +39,7 @@ def signature():
         pool.SPEC,
         pool.INPUTS,
         pool.prior.FIT,
+        lineage.SOURCE,
         Path("scripts/v6_deep_voice_reader.py"),
         Path("scripts/v6_deep_voice_pool.py"),
     ]
@@ -187,11 +189,7 @@ def predictions(parts, build=False):
     trained, bases = training()
     if committed(pool.FIT) != trained:
         raise ValueError("Development estimates changed")
-    original = committed(pool.prior.PRED)
-    population = pool.prior.existing.study.ref.inputs(parts)
-    if any(original[k] != v for k, v in population.items()):
-        raise ValueError("Changed benchmark cohorts")
-    stamp = population | {"fit": pool.sha(pool.FIT), "baseline": pool.sha(pool.prior.PRED)}
+    stamp = lineage.deep(parts, pool.sha(pool.FIT))
     sources = {}
     arrays = {arm: {} for arm in ARMS}
     for domain in DOMAINS:
