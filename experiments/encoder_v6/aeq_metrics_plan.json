@@ -1,0 +1,93 @@
+{
+  "study": "aeq_metrics",
+  "version": 1,
+  "stage": "prospective",
+  "conditional_on_observed_voices": true,
+  "generalization_beyond_observed_voices": false,
+  "labels": "delivery_categories",
+  "listener_ratings": false,
+  "training": false,
+  "selection": false,
+  "promote": false,
+  "focus": "gated",
+  "contrasts": "gated_minus_each_other_arm",
+  "scripts": 109,
+  "voices": 4,
+  "delivery": ["neutral", "amused", "anger"],
+  "excluded_delivery": "disgust",
+  "acoustic_targets": ["neutral", "happy", "angry"],
+  "happy_is_proxy_for_amused": true,
+  "raw_columns": [
+    "angry", "disgusted", "fearful", "happy", "neutral", "sad", "calm", "surprised"
+  ],
+  "routed_columns": ["neutral", "happy", "sad", "angry"],
+  "raw_indices": [4, 3, 0],
+  "routed_indices": [0, 1, 3],
+  "inputs": {
+    "logits": {"shape": [109, 3, 8], "dtype": "float32", "calibrated": true},
+    "speakers": {"shape": [109, 3], "dtype": "int64", "use": "identity_equality_only"},
+    "scores": {
+      "shape": [109, 3, 3], "dtype": "float64", "maximum": 0,
+      "measure": "stop_inclusive_mean_log_probability"
+    },
+    "overlap": {"shape": [109, 3, 3], "dtype": "float64", "range": [0, 100], "measure": "chrF"},
+    "reply_axes": ["script", "listening_delivery", "target_reference"],
+    "replies": "both_absent_or_complete_for_all_acoustic_arms",
+    "finite_unmasked": true
+  },
+  "primary_population": "same",
+  "populations": {
+    "same": {"neutral_amused": 49, "neutral_anger": 27, "amused_anger": 31, "pairs": 107},
+    "cross": {"neutral_amused": 60, "neutral_anger": 82, "amused_anger": 78, "pairs": 220},
+    "all": {"neutral_amused": 109, "neutral_anger": 109, "amused_anger": 109, "pairs": 327}
+  },
+  "primary_acoustic": ["raw_both", "routed_both", "relative_both"],
+  "primary_reply_if_supplied": ["likelihood_both", "overlap_both"],
+  "margin": 0.000001,
+  "decisions": {
+    "raw": "first_argmax_over_eight_calibrated_logits",
+    "routed": "inkling_duplex.tone_router.route_tone.codes",
+    "confusion_axes": ["delivery", "predicted_class"],
+    "relative": "raw_logits_in_target_columns",
+    "likelihood": "scores",
+    "overlap": "overlap",
+    "top1": "diagonal_minus_each_other_column_strictly_above_margin",
+    "rank_each": "own_minus_pair_alternative_strictly_above_margin_within_row",
+    "each_denominator": "two_members_per_eligible_pair",
+    "both": "both_members_correct_on_same_pair",
+    "sum": "matched_sum_minus_swapped_sum_strictly_above_margin",
+    "pair_denominator": "eligible_pairs",
+    "individual_denominator": 327,
+    "undefined_rate": null
+  },
+  "bootstrap": {
+    "unit": "script",
+    "size": 109,
+    "draws": 10000,
+    "seed": 291960,
+    "quantiles": [0.025, 0.975],
+    "method": "linear",
+    "pointwise": true,
+    "shared": true,
+    "conditional_on_observed_voices": true,
+    "zero_denominator": "omit_undefined_draw_without_retry"
+  },
+  "resample": {
+    "rng": "numpy.random.default_rng",
+    "indices": "integers(109, size=(10000, 109))",
+    "with_replacement": true,
+    "scope": ["individual", "same", "cross", "all"],
+    "estimate": "sum_successes_over_sum_eligible_units_in_each_draw",
+    "difference": "sum_paired_success_differences_over_sum_eligible_units_in_each_draw",
+    "retain_zero_eligible_scripts_in_sampling_frame": true,
+    "report_usable_draws": true
+  },
+  "descriptive_only": ["by_delivery", "by_pair", "leave_one_speaker_out"],
+  "leave_one_speaker_out": {
+    "folds": 4,
+    "order": "first_appearance",
+    "exclusion": "drop_omitted_voice_clips_and_every_pair_touching_them",
+    "refit": false,
+    "emit_speaker_ids": false
+  }
+}
