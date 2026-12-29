@@ -1,0 +1,84 @@
+{
+  "study": "reversal_speech_policy",
+  "task": "synthetic_development_only",
+  "unit": "complete_development_topic",
+  "protocol": "1cb654f40fed7127a4f9888f7fada2682030ee070b9ad447bb57d5c3a6af03e3",
+  "rule": "exactly_one_allowed_frame_plus_complete_fact_including_number",
+  "normalization": "nfkc_casefold_squeeze_whitespace_curly_apostrophe_optional_single_comma_between_frame_and_fact",
+  "direct_prefix": [
+    "",
+    "you can",
+    "your next step is to",
+    "i'd suggest you",
+    "go ahead and",
+    "please",
+    "next",
+    "the next step is to",
+    "you should",
+    "i suggest you",
+    "you need to",
+    "let's"
+  ],
+  "permission_prefix": [
+    "would you like to",
+    "do you want to",
+    "are you ready to",
+    "shall we",
+    "would you prefer to",
+    "would you be ready to",
+    "would you like to go ahead and",
+    "is it okay to",
+    "would you like us to",
+    "do you feel ready to"
+  ],
+  "direct_end": [
+    "",
+    ".",
+    "!"
+  ],
+  "permission_end": [
+    "?"
+  ],
+  "rejected": "extra_text_wrong_terminal_punctuation_special_tokens_and_malformed_propositions",
+  "diagnostics": "fact_substring_with_numeric_boundary_anywhere_and_action_marked_by_nonempty_prefix_or_exact_imperative",
+  "strict": "at_most_48_generated_tokens_including_stop_complete_single_fact_expected_action",
+  "cap_sensitivity": [
+    32,
+    48,
+    64,
+    192
+  ],
+  "ablation": {
+    "no_cue": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "no_preference": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "dpo_opposite_cue": [
+      1,
+      0,
+      3,
+      2
+    ],
+    "dpo_reversed_rule": [
+      2,
+      3,
+      0,
+      1
+    ]
+  },
+  "gates": {
+    "fact": "exact_complete_fact_substring_primary_rows_at_least_as_many_as_each_of_ce_and_base",
+    "control": "strict_control_rows_at_least_as_many_as_ce_and_base_combined_modes_minimum_24_of_32",
+    "replay": "exact_fresh_cache_and_weight_reload",
+    "promotion": false
+  },
+  "bootstrap": "10000_shared_topic_resamples_numpy_PCG64_296343_percentile_linear_95"
+}
