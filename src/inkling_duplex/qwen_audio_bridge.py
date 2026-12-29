@@ -79,23 +79,14 @@ def resolve_qwen35_lora_targets(model: nn.Module) -> list[str]:
 
 
 def resolve_audio_token_ids(tokenizer: Any) -> tuple[int, int, int]:
+    tokens = ("<|audio_start|>", "<|audio_pad|>", "<|audio_end|>")
     vocab = tokenizer.get_vocab() if hasattr(tokenizer, "get_vocab") else {}
-    pairs = (
-        ("<|audio_start|>", QWEN35_AUDIO_START_ID),
-        ("<|audio_pad|>", QWEN35_AUDIO_PAD_ID),
-        ("<|audio_end|>", QWEN35_AUDIO_END_ID),
-    )
-    resolved: list[int] = []
-    for token_str, expected_id in pairs:
-        if token_str in vocab:
-            tid = int(vocab[token_str])
-        elif hasattr(tokenizer, "convert_tokens_to_ids"):
-            raw = tokenizer.convert_tokens_to_ids(token_str)
-            tid = int(raw) if isinstance(raw, int) and raw >= 0 else expected_id
-        else:
-            tid = expected_id
-        resolved.append(tid)
-    return resolved[0], resolved[1], resolved[2]
+    if any(token not in vocab for token in tokens):
+        raise ValueError("Tokenizer is missing the Qwen audio symbols")
+    start, pad, end = (int(vocab[token]) for token in tokens)
+    if min(start, pad, end) < 0 or len({start, pad, end}) != 3:
+        raise ValueError("Expected three distinct nonnegative audio IDs")
+    return start, pad, end
 
 
 class AudioSoftTokenProjector(nn.Module):
@@ -234,18 +225,12 @@ def inject_soft_audio_embeddings(
     if soft_audio.size(0) != b or soft_audio.size(2) != dim:
         raise ValueError("soft_audio batch or hidden dim mismatch")
 
-    pieces: list[Tensor] = []
-    for i in range(b):
-        pad_positions = torch.nonzero(input_ids[i] == audio_pad_id, as_tuple=False).squeeze(-1)
-        n_audio = int(valid_audio[i].sum().item())
-        if int(pad_positions.numel()) != n_audio:
-            raise ValueError(
-                f"Item {i}: found {int(pad_positions.numel())} audio pad tokens, expected {n_audio}"
-            )
-        if n_audio == 0:
-            pieces.append(text_embeds[i])
-            continue
-        row = text_embeds[i].clone()
-        row[pad_positions] = soft_audio[i, :n_audio].to(dtype=row.dtype, device=row.device)
-        pieces.append(row)
-    return torch.stack(pieces, dim=0)
+    if valid_audio.shape != soft_audio.shape[:2] or valid_audio.dtype != torch.bool:
+        raise ValueError("Expected a boolean mask for the audio embeddings")
+    slots = input_ids.to(text_embeds.device) == audio_pad_id
+    active = valid_audio.to(text_embeds.device)
+    if not torch.equal(slots.sum(1), active.sum(1)):
+        raise ValueError("Audio pad count must match valid audio chunks in each turn")
+    output = text_embeds.clone()
+    output[slots] = soft_audio.to(text_embeds)[active]
+    return output

@@ -98,6 +98,41 @@ class UniformTickChunker(nn.Module):
         self.stride = int(stride)
         self.out_dim = self.width + CHUNK_SCALARS
 
+    def pack(
+        self,
+        hidden: Tensor,
+        valid_ticks: Tensor | None = None,
+        energy: Tensor | None = None,
+        snr: Tensor | None = None,
+    ) -> tuple[Tensor, Tensor]:
+        batch, ticks, width = hidden.shape
+        if width != self.width:
+            raise ValueError(f"Expected hidden width {self.width}, got {width}")
+        for field in (valid_ticks, energy, snr):
+            if field is not None and field.shape != (batch, ticks):
+                raise ValueError("Expected one scalar for each tick")
+        valid = (
+            hidden.new_ones((batch, ticks), dtype=torch.bool)
+            if valid_ticks is None
+            else valid_ticks.to(device=hidden.device, dtype=torch.bool)
+        )
+        if valid_ticks is not None and torch.any(valid[:, 1:] & ~valid[:, :-1]):
+            raise ValueError("Each tick mask must be a contiguous prefix")
+        size = self.stride
+        pad = -ticks % size
+        groups = (ticks + pad) // size
+        levels = hidden.new_zeros((batch, ticks)) if energy is None else energy.to(hidden)
+        quality = hidden.new_ones((batch, ticks)) if snr is None else snr.to(hidden)
+        values = torch.cat((hidden, levels[..., None], quality[..., None]), dim=-1)
+        values = values.masked_fill(~valid[..., None], 0)
+        values = F.pad(values, (0, 0, 0, pad)).reshape(batch, groups, size, width + 2)
+        counts = F.pad(valid, (0, pad)).reshape(batch, groups, size).sum(2)
+        active = counts > 0
+        means = values.sum(2) / counts.clamp_min(1).to(hidden.dtype)[..., None]
+        timing = torch.stack((counts.cumsum(1), counts), dim=-1) * TICK_SECONDS
+        timing = timing.masked_fill(~active[..., None], 0).to(hidden.dtype)
+        return torch.cat((means[..., :width], timing, means[..., width:]), dim=-1), active
+
     def forward(
         self,
         hidden: Tensor,
@@ -105,57 +140,22 @@ class UniformTickChunker(nn.Module):
         energy: Tensor | None = None,
         snr: Tensor | None = None,
     ) -> ChunkOutput:
-        b, t, d = hidden.shape
-        if d != self.width:
-            raise ValueError(f"Expected hidden width {self.width}, got {d}")
-        device, dtype = hidden.device, hidden.dtype
-        valid = (
-            torch.ones((b, t), device=device, dtype=torch.bool) if valid_ticks is None else valid_ticks.bool()
-        )
-        e_in = (
-            torch.zeros((b, t), device=device, dtype=dtype)
-            if energy is None
-            else energy.to(device=device, dtype=dtype)
-        )
-        s_in = (
-            torch.ones((b, t), device=device, dtype=dtype)
-            if snr is None
-            else snr.to(device=device, dtype=dtype)
-        )
-
-        probs = torch.zeros((b, t), device=device, dtype=dtype)
-        bounds = torch.zeros((b, t), device=device, dtype=torch.bool)
-        chunks_per_item: list[list[Tensor]] = []
-        spans_per_item: list[list[tuple[int, int]]] = []
-
-        for i in range(b):
-            length = int(valid[i].sum().item())
-            item_chunks: list[Tensor] = []
-            item_spans: list[tuple[int, int]] = []
-            for start in range(0, length, self.stride):
-                end = min(start + self.stride, length)
-                bounds[i, start] = True
-                probs[i, start] = 1.0
-                count = torch.tensor(float(end - start), device=device, dtype=dtype)
-                vec = _pack_chunk_vector(
-                    hidden[i, start:end].mean(dim=0),
-                    end,
-                    count,
-                    e_in[i, start:end].mean(),
-                    s_in[i, start:end].mean(),
-                )
-                item_chunks.append(vec)
-                item_spans.append((start, end))
-            chunks_per_item.append(item_chunks)
-            spans_per_item.append(item_spans)
-
-        packed, valid_chunks = _pad_chunk_lists(chunks_per_item, self.width, device, dtype)
+        packed, mask = self.pack(hidden, valid_ticks, energy, snr)
+        batch, ticks, _ = hidden.shape
+        lengths = [ticks] * batch if valid_ticks is None else valid_ticks.bool().sum(1).tolist()
+        spans = [
+            [(start, min(start + self.stride, length)) for start in range(0, length, self.stride)]
+            for length in lengths
+        ]
+        limit = max(map(len, spans), default=0)
+        bounds = hidden.new_zeros((batch, ticks), dtype=torch.bool)
+        bounds[:, :: self.stride] = mask
         return ChunkOutput(
-            embeddings=packed,
-            valid_chunks=valid_chunks,
-            boundary_probs=probs,
+            embeddings=packed[:, :limit],
+            valid_chunks=mask[:, :limit],
+            boundary_probs=bounds.to(hidden.dtype),
             boundaries=bounds,
-            chunk_spans=spans_per_item,
+            chunk_spans=spans,
             ratio_loss=hidden.new_zeros(()),
         )
 
