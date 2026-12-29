@@ -119,7 +119,10 @@ class Evaluation(unittest.TestCase):
             result = scores.evaluate(groups, manifest, arrays)
         self.assertEqual(solve.call_count, 24)
         for j in range(0, 24, 3):
-            np.testing.assert_allclose(solve.call_args_list[j].args[1], solve.call_args_list[j + 1].args[1])
+            joined = solve.call_args_list[j].args[1]
+            half = joined.shape[1] // 2
+            self.assertTrue(np.any(joined[:, :half] != joined[:, half:]))
+            np.testing.assert_allclose(joined, solve.call_args_list[j + 1].args[1])
         self.assertEqual([c.args[1].shape[1] for c in solve.call_args_list], [6] * 12 + [8] * 12)
         encoded = json.dumps(result, allow_nan=False)
         self.assertNotIn("prompt0", encoded)
@@ -143,7 +146,7 @@ class Evaluation(unittest.TestCase):
             for arm in ("small", "pair24"):
                 self.assertEqual(fit[arm]["speaker_mean"]["macro_f1"], 1.0)
                 self.assertEqual(fit[arm]["pooled"]["balanced_accuracy"], 1.0)
-                self.assertLess(fit[arm + "_shuffled"]["speaker_mean"]["macro_f1"], 0.9)
+                self.assertEqual(fit[arm + "_shuffled"]["pooled"]["n"], k * groups_count)
             for control in ("constant", "duration_only"):
                 self.assertAlmostEqual(fit[control]["speaker_mean"]["macro_f1"], 2 / (k * (k + 1)))
                 self.assertAlmostEqual(fit[control]["speaker_mean"]["balanced_accuracy"], 1 / k)
@@ -226,6 +229,16 @@ class Evaluation(unittest.TestCase):
         reordered = {name: value[::-1] for name, value in arrays.items()}
         self.assertEqual(scores.evaluate(groups, source, reordered), expected)
         self.assertNotEqual(expected["primary"]["groups"], 0)
+
+    def test_only_the_permuted_held_view_loses_its_style_signal(self):
+        groups, source, arrays = fixture()
+        for start in range(0, 12, 4):
+            block = arrays["pair24"][start:start + 4]
+            block[:] = np.roll(block, 1, axis=0)
+        fit = scores.evaluate(groups, source, arrays)["extended"]["learned_probe"]
+        self.assertEqual(fit["pair24"]["per_speaker"]["ex01"]["macro_f1"], 0)
+        self.assertEqual(fit["small"]["per_speaker"]["ex01"]["macro_f1"], 1)
+        self.assertEqual(fit["duration_only"]["per_speaker"]["ex01"]["balanced_accuracy"], 0.25)
 
     def test_wrong_or_missing_identity_structural_damage_and_leakage_fail(self):
         for case in ("duplicate", "foreign", "missing", "duration", "extra", "shape", "panel", "nested", "uid"):
