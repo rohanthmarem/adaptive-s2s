@@ -1,0 +1,113 @@
+{
+  "archive": {
+    "allow_pickle": false,
+    "format": "npz_deflate_npy_v1",
+    "members": [
+      "lengths",
+      "hidden",
+      "stop_id",
+      "nonstop_id",
+      "stop_logit",
+      "nonstop_logit",
+      "d"
+    ],
+    "numeric_only": true,
+    "private": true
+  },
+  "bank_commit": "1c96082b1e81ca124a38265e0348db32a14a4745",
+  "config_sha": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+  "context_parameters": "2dfc4da81e6d2d9fae1a76906deab50aac3fd468aaf256682ccfeb98f5efa777",
+  "control": {
+    "launch": "python -m scripts.run_v6_tone_stop_bank --launch",
+    "load": "numpy",
+    "output_root": "out/encoder_v6/tone/stop_bank",
+    "preview": "python -m scripts.run_v6_tone_stop_bank --preview",
+    "runtime": "stdlib",
+    "stage": "stage_JOB",
+    "verify": "python -m scripts.run_v6_tone_stop_bank --verify JOB"
+  },
+  "failure": {
+    "download_on_failure": true,
+    "marker": "first_failure.json",
+    "overwrite": false,
+    "resume": false,
+    "retry": false
+  },
+  "files": {
+    "adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725",
+    "context.pt": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+    "initial_tone.npz": "b13c161774517181b1f6e2944340b51a4e8fde492c38579a8763a3bff1084bff",
+    "inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "inkling_duplex/tone_branch.py": "481071ebeabb681e7f60e989bf92630a789fc71d34d13e782f8de68b3401bf13",
+    "inkling_duplex/tone_readout.py": "875b2e022e6a5a9f32bf9ac9a44451d4e12cac9105460a261be071722b22a115",
+    "inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348",
+    "inputs.json": "3911f3cf1c92471d4750079c83b4fce12cd564dbe09c5b4bc38abc0137b5239a",
+    "run_v6_tone_stop_bank.py": "80b7f3cb304d2a2d246deb3091255fc3b6e0f7d8208e1cbcfa3ddb1375ae74ce",
+    "settings.json": "1fb403075308957140f232537ac4dc33ff5a883ff3a82ceca80a5ea1edc21a96",
+    "train_tone.npz": "7f426c664c1d4aec65b687e08d3e597cb27128dd8bd7581beb3f5dc9880d8a0c",
+    "v6_decoder_device.py": "eac3fefab55b5e30492931727870932da9a3b7cb4bb8566be2c6066354f0c424",
+    "v6_prosem_qwen_gpu.py": "0b91c6503ce755aa1cb30cb793ea199e72b4f5852031a5347a17ff228575e9db",
+    "v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "v6_tone_cache.py": "2c7fa39d1f4b0f4b849e1050c82034c4fbdab779f0573bb67097bf5e494523b0",
+    "v6_tone_gpu.py": "a052a7c263d97dbc7d381c25096c2ad9df2ce75389be511353d6a63ec2377834",
+    "v6_tone_rollout_gpu.py": "8efba0448d0aa0daca4c63184b3fcdafe93f8e65b97b438e5e1378cd6619ce18",
+    "v6_tone_stop_bank.py": "7e073a3a1bf5fc3f69bc3fdbc18f601b8b7d58d2988fa1cfe8e20d91589e7b1b"
+  },
+  "local": {
+    "experiments/encoder_v6/tone_branch_plan.json": "5d5c3c7eac1188ddf9fa3f95563c3a065610d73a3f2c618133b87a7f1222e172",
+    "experiments/encoder_v6/tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "experiments/encoder_v6/tone_readout_predictions.json": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+    "experiments/encoder_v6/tone_rollout_first_stop.json": "d221ad2061cf2991f60747ac84d0d57848dca6fb212591a2dc29b6f54445e20d",
+    "experiments/encoder_v6/tone_rollout_plan.json": "7457aad4f4c04ec3619c1c045cc4bd5962d3573e8ddb4abd1c206a9931975414",
+    "experiments/encoder_v6/tone_rollout_replay_plan.json": "dafd5ee8790f99a661135a4116673e268159f1fa21892af2ec0fa181d04b1a7b",
+    "experiments/encoder_v6/tone_rollout_transport.json": "be7f6dd68371a50b6a16a05368808b8c7310e740eae1bb42134c740aade2bbb2",
+    "experiments/encoder_v6/tone_stop_bank_plan.json": "66ef29e223cbfeab0b7caa766ed067c25dff3090e4a2f9249699c0319b774af0",
+    "experiments/encoder_v6/tone_stop_plan.json": "67bf8e8ecbb80fa5005666c781fbcf07b9db75c0c44b6e1c3f838feeaf302429",
+    "experiments/encoder_v6/tone_stop_trace.json": "7b5fa90c347360d5132b1ef75a6eea5bbbdd5160d44ce9bb43380a9301e2cbbb",
+    "experiments/encoder_v6/tone_stop_trace_plan.json": "10e119ed4ed26940fcaa9db775116044e5c7c3ad34dfca79853cc140a1376867",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/run_v6_tone_rollout.py": "674f04a600d86176e02e862d0f346baa7be18ef3bcb4b969414e574f9671e0a0",
+    "scripts/run_v6_tone_trace.py": "578301bb0e5ed3a1fecdb5abb40131b2a497b8181d2763f4d12b21a1032db240",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "tests/test_run_v6_tone_stop_bank.py": "0e14671c35dd7490775b5ed6f161f32361a8dcbefb87a4b495add204ebf5bb28"
+  },
+  "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+  "parent_checks": {
+    "run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "run_v6_tone_rollout.py": "674f04a600d86176e02e862d0f346baa7be18ef3bcb4b969414e574f9671e0a0",
+    "tone_branch_plan.json": "5d5c3c7eac1188ddf9fa3f95563c3a065610d73a3f2c618133b87a7f1222e172",
+    "tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "tone_readout_predictions.json": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+    "tone_rollout_first_stop.json": "d221ad2061cf2991f60747ac84d0d57848dca6fb212591a2dc29b6f54445e20d",
+    "tone_rollout_replay_plan.json": "dafd5ee8790f99a661135a4116673e268159f1fa21892af2ec0fa181d04b1a7b",
+    "tone_rollout_transport.json": "be7f6dd68371a50b6a16a05368808b8c7310e740eae1bb42134c740aade2bbb2",
+    "v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4"
+  },
+  "trace_commit": "ae5120189bb7cb7324287d9b44ce9fe7ab9a9c34",
+  "trace_job": "3b93bbeca9474fb59011cb0acac6cefe",
+  "transfer": {
+    "account": "auto",
+    "attempts": 1,
+    "download_on_fail": true,
+    "hardware": {
+      "compute": "float16",
+      "requested": "T4"
+    },
+    "outputs": [
+      "bank.npz",
+      "complete.json"
+    ],
+    "session": "tonestopbank",
+    "split": "train",
+    "study": "tone_stop_bank",
+    "timeout": 1800,
+    "transformers": "5.27.1"
+  }
+}
