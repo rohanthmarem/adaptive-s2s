@@ -1,0 +1,126 @@
+{
+  "study": "P30",
+  "scope": "time_only_contiguous_original_admission",
+  "registered_utc": "2026-12-29T09:18:49Z",
+  "launch_by_this_file": false,
+  "source_pins": 56,
+  "archive": "paired_decode_first_window.json",
+  "prior_registry": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+  "prior_admission": "544b001927222620bbb514012fe92f665d9eb79c971963ea5eed408d84f6a36b",
+  "previous_holds": [
+    "paired_decode_recheck_stop.json",
+    "paired_decode_clock_stop.json",
+    "paired_decode_later_stop.json"
+  ],
+  "files": {
+    "experiments/reasoning/audio_repair/headroom_check.json": "5b9055adc01ad462b4484312864b25f3c999c28b",
+    "experiments/reasoning/audio_repair/paired_decode_admission.json": "8be1ec5ca9933895342c75c1bd6d2371d30bff89",
+    "experiments/reasoning/audio_repair/paired_decode_first_window.json": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+    "experiments/reasoning/audio_repair/paired_headroom.json": "892fa838f4353d85f463fafe5e34678466b6695c",
+    "experiments/reasoning/audio_repair/paired_pilot.json": "3affa1bfc9b88f5700d46545ca1714c88ce9320b",
+    "experiments/reasoning/audio_repair/paired_prompt_gate.json": "2709e053131494ea3289a7d2f872ccc92a78c3ae",
+    "experiments/reasoning/audio_repair/paired_prompts.json": "5ee4f69a91498f4fc882430a424874c9d6d54b39",
+    "experiments/reasoning/audio_repair/paired_decode_recheck_stop.json": "65d57f24863a5837361ff60e4a53fb365ce0afab",
+    "experiments/reasoning/audio_repair/paired_decode_clock_stop.json": "9c4621bf580e942d4beb4c6b4dab0a5353d01d17",
+    "experiments/reasoning/audio_repair/paired_decode_recheck.json": "3d93eb8a37d4b68f883a8ad7295a70ef1c0958dd",
+    "experiments/reasoning/audio_repair/paired_decode_later.json": "0c3c3bdb542c57e8536959c19eaa073eca031cfe",
+    "experiments/reasoning/audio_repair/paired_decode_later_stop.json": "53b63392fe15cc701dc555cf9e4be9293376ebfd"
+  },
+  "fixture_receipt": "a1d906eac74548b5f308c79a079ede00c9f9281ed4133beca157be28ffd88594",
+  "prompt_receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+  "prompt_gate": "80cdf86b20a549176b8446f7b13e280bcc41689449d472bef9b61f5a70003f67",
+  "scope_limits": {
+    "controllers": [],
+    "model_loads": 1,
+    "batch": 1,
+    "requests": 24,
+    "source_changes": 0,
+    "retries": 0,
+    "grading": false,
+    "transfer": false,
+    "selected_dialogues": 6,
+    "arms": 4,
+    "engine": "registered_local_mlx_only"
+  },
+  "conditions": [
+    "exclusive_parent_release_with_utc_window_and_explicit_status_registration_and_conditional_pilot_permission",
+    "one_status_per_authorized_opportunity",
+    "signal_only_from_parent_or_previous_guard_outside_slot",
+    "no_background_host_polling",
+    "all_prior_generation_worker_counts_zero",
+    "fresh_absent_controller_check",
+    "stop_on_first_failed_gate"
+  ],
+  "consecutive": [
+    {
+      "operation": "guarded_status",
+      "maximum_calls": 1,
+      "guard_first": true,
+      "command": [
+        "colab-pool",
+        "status"
+      ],
+      "timeout_seconds": 15,
+      "allocation": false,
+      "controllers": [],
+      "pressure": 1,
+      "minimum_gib": 12,
+      "new_swapouts": 0,
+      "swap_growth_mib": 0,
+      "swap_rule": "zero_rise_from_running_minimum",
+      "preflight_seconds": 5,
+      "require_exit": 0,
+      "report": "aggregate",
+      "accounts": [
+        "FREE",
+        "FREE"
+      ]
+    },
+    {
+      "operation": "bind_registration_on_success_only",
+      "max_delay_until_launch_seconds": 30,
+      "allowed_replacements": [
+        "window",
+        "registered_utc",
+        "status",
+        "status_window_utc"
+      ],
+      "additional_evidence": [
+        "earlier_admission",
+        "recheck_registry"
+      ],
+      "original_source_pins": 56,
+      "readback_before_launch": true,
+      "retain_every_refusal": true
+    },
+    {
+      "operation": "independent_original_guard",
+      "limits": {
+        "combined_mib": 5120,
+        "minimum_gib": {
+          "launch": 12,
+          "live": 7
+        },
+        "max_pressure": 1,
+        "new_swapouts": 0,
+        "preflight_seconds": 5,
+        "stop_margin_seconds": 2,
+        "attempts": 1,
+        "cpu_threads": 1,
+        "swap_rule": "zero_rise_from_running_minimum",
+        "swap_growth_mib": 0,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        }
+      },
+      "minimum_seconds_remaining": 360,
+      "worker_seconds": 300,
+      "command": "scripts.reasoning_audio_repair.stages paired-decode",
+      "record": "paired_decode",
+      "prior_receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622"
+    }
+  ],
+  "cutoff": "refuse_if_any_window_or_minimum_remaining_test_fails",
+  "result": "aggregate_only_immediate_host_release_followed_by_approved_receipt"
+}
