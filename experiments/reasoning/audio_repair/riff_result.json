@@ -1,0 +1,230 @@
+{
+  "study": "P30",
+  "earlier_header_receipt": "222e60744d528fda85437f4b8e697519035b9c50e591b2fba37df09d2c01d5d0",
+  "earlier_preparation_failure": "75077998720fdddf2169a43a7a14d6897eeaa3161ecc5af0299197c829e046b3",
+  "archive": "6cd7a83357e8e2d22cc98da834387b64240f61c199e763af9f8aa6f98aaae982",
+  "index": "a6c62602c294f4d69e8b90afdbba7a0e8e0b31883cb6942f935034b8afdec956",
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows/win32/xaudio2/resource-interchange-file-format--riff-",
+    "https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatex",
+    "https://github.com/python/cpython/blob/3.12/Lib/wave.py#L157-L177"
+  ],
+  "summary": {
+    "pcm16_mono": 600,
+    "physical_bytes": 2021392464,
+    "frames": 1010683032,
+    "nominal_duration_seconds": 18144.796664611677,
+    "all_declared_pcm_bytes_available": true,
+    "outer_end_short_by_4": 535,
+    "outer_end_exact": 65,
+    "other_riff_discrepancies": 0,
+    "full_original_recording_duration_known": false
+  },
+  "sample_values_read": false,
+  "wave_cache_accessed": false,
+  "transcripts_materialized": false,
+  "rubrics_materialized": false,
+  "source_rewritten": false,
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-riff --record riff_check --pin fae26345303acd88f943f3da021c8d849fed877f",
+      "end_utc": "2026-12-29T01:21:09+00:00",
+      "freeze": "d0eb103bb41ffcd50ee512b8f78b3ab66a9408138673337b45cdae12561ad4e4",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T01:21:00+00:00",
+          "2026-12-29T01:22:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 10.85186767578125,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "72f09eca554e87a45b7156c6109520cf15e8b6ec157dc5c033610649b49b8698",
+      "peak_mib": 49.078125,
+      "pin": "fae26345303acd88f943f3da021c8d849fed877f",
+      "previous": null,
+      "receipt": "9724359a9536dea224f2572f978a6abd628e12b269cf7240dd198f579cf6a3f1",
+      "report": {
+        "tests": 12
+      },
+      "samples": 54,
+      "stage": "check-riff",
+      "start": "2026-12-29T01:21:04.768+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages riff --record riff_slot --pin 1ec2d70a6b1a68171d46f8f60fe9fd9b3ba0fcb0 --prior-receipt 9724359a9536dea224f2572f978a6abd628e12b269cf7240dd198f579cf6a3f1",
+      "end_utc": "2026-12-29T01:24:10+00:00",
+      "freeze": "d0eb103bb41ffcd50ee512b8f78b3ab66a9408138673337b45cdae12561ad4e4",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 550,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T01:24:00+00:00",
+          "2026-12-29T01:26:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 9.592300415039062,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "06fce7c2b82136f8072c4a6b1d5774a01816c009fa8e21fe25832ea7eb107120",
+      "peak_mib": 298.90625,
+      "pin": "1ec2d70a6b1a68171d46f8f60fe9fd9b3ba0fcb0",
+      "previous": "9724359a9536dea224f2572f978a6abd628e12b269cf7240dd198f579cf6a3f1",
+      "receipt": "620bffd9875671d706f88de0879a0f767597799d1a3d29fb2942af8232a4c31f",
+      "report": {
+        "counts": {
+          "null": 336,
+          "read": 600
+        },
+        "differences": {
+          "header_bytes": {
+            "equal": 0,
+            "max": 44,
+            "min": 44,
+            "negative": 0,
+            "positive": 600,
+            "repeated": {
+              "44": 600
+            },
+            "total": 600
+          },
+          "physical_minus_data": {
+            "equal": 600,
+            "max": 0,
+            "min": 0,
+            "negative": 0,
+            "positive": 0,
+            "repeated": {
+              "0": 600
+            },
+            "total": 600
+          },
+          "physical_minus_riff": {
+            "equal": 65,
+            "max": 4,
+            "min": 0,
+            "negative": 0,
+            "positive": 535,
+            "repeated": {
+              "0": 65,
+              "4": 535
+            },
+            "total": 600
+          },
+          "riff_minus_data": {
+            "equal": 65,
+            "max": 0,
+            "min": -4,
+            "negative": 535,
+            "positive": 0,
+            "repeated": {
+              "0": 65,
+              "-4": 535
+            },
+            "total": 600
+          }
+        },
+        "layouts": {
+          "1_1_192000_16_2": {
+            "clips": 47,
+            "complete": 47,
+            "complete_frames": 180340736,
+            "data_declared": 47,
+            "declared_aligned": 47,
+            "exact_end": 47,
+            "first_data": 47,
+            "fits": 47,
+            "format_valid": 47,
+            "physical_aligned": 47,
+            "physical_frames_to_eof": 180340736,
+            "riff_declared": 47,
+            "trailing_unknown": 0
+          },
+          "1_1_24000_16_2": {
+            "clips": 5,
+            "complete": 5,
+            "complete_frames": 911360,
+            "data_declared": 5,
+            "declared_aligned": 5,
+            "exact_end": 5,
+            "first_data": 5,
+            "fits": 5,
+            "format_valid": 5,
+            "physical_aligned": 5,
+            "physical_frames_to_eof": 911360,
+            "riff_declared": 5,
+            "trailing_unknown": 0
+          },
+          "1_1_44100_16_2": {
+            "clips": 67,
+            "complete": 67,
+            "complete_frames": 80602694,
+            "data_declared": 67,
+            "declared_aligned": 67,
+            "exact_end": 67,
+            "first_data": 63,
+            "first_none": 4,
+            "fits": 67,
+            "format_valid": 67,
+            "physical_aligned": 67,
+            "physical_frames_to_eof": 80602694,
+            "riff_declared": 67,
+            "trailing_unknown": 0
+          },
+          "1_1_48000_16_2": {
+            "clips": 466,
+            "complete": 466,
+            "complete_frames": 723794783,
+            "data_declared": 466,
+            "declared_aligned": 466,
+            "exact_end": 466,
+            "first_data": 406,
+            "first_none": 60,
+            "fits": 466,
+            "format_valid": 466,
+            "physical_aligned": 466,
+            "physical_frames_to_eof": 723794783,
+            "riff_declared": 466,
+            "trailing_unknown": 0
+          },
+          "1_1_96000_16_2": {
+            "clips": 15,
+            "complete": 15,
+            "complete_frames": 25033459,
+            "data_declared": 15,
+            "declared_aligned": 15,
+            "exact_end": 15,
+            "first_data": 14,
+            "first_none": 1,
+            "fits": 15,
+            "format_valid": 15,
+            "physical_aligned": 15,
+            "physical_frames_to_eof": 25033459,
+            "riff_declared": 15,
+            "trailing_unknown": 0
+          }
+        },
+        "pin": "f6705467fde01a888fcbe4279c981e22623ca17dd76bf9e0553f2cc20ac0463d",
+        "slots": 936,
+        "tasks": 117
+      },
+      "samples": 154,
+      "stage": "riff",
+      "start": "2026-12-29T01:24:02.367+00:00"
+    }
+  ]
+}
