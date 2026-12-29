@@ -1,0 +1,255 @@
+{
+  "study": "aeq_score",
+  "schema": 1,
+  "stage": "prospective_before_assembly_and_outcome_access",
+  "population": "AEQ-Bench_EmoV-DB_subset",
+  "source": "gracehuggingface/AEQ-Bench",
+  "revision": "ca3da04ffb4f7419f3410f4238edd9749f427eb2",
+  "scope": {
+    "local_only": true,
+    "noncommercial_research": true,
+    "remote": false,
+    "live_audio": false,
+    "model_execution": false,
+    "training": false,
+    "selection": false,
+    "promotion": false,
+    "listener_ratings": false,
+    "generalization_beyond_observed_voices": false,
+    "transcript_authenticated": false,
+    "spoken_words_verified": false,
+    "claim": "descriptive_delivery_and_single_reference_preference_or_character_overlap",
+    "official_AEQ_score": false,
+    "suitability_claim": false,
+    "reply_speech_quality": false
+  },
+  "phases": {
+    "acoustic_only": {
+      "flag": "--acoustic-only",
+      "requires": ["aeq_listen.json"],
+      "result": "aeq_acoustic_test.json",
+      "method": "scripts.v6_aeq_metrics.evaluate(logits,None,None,speakers,rates)",
+      "tokenizer": false,
+      "reply_capture": false,
+      "source_audio": false
+    },
+    "full": {
+      "requires": ["aeq_listen.json", "aeq_reply.json"],
+      "result": "aeq_test.json",
+      "tokenizer": "local_pinned_only",
+      "model": false,
+      "acoustic_consistency": "rebuild_identical_acoustic_object_and_compare_exact_bytes_if_published"
+    },
+    "inputs": "committed_freeze_bytes_and_validated_local_seals",
+    "write": "exclusive_atomic_aggregate_only",
+    "verification": "--verify_rebuild_from_sealed_inputs_and_compare_canonical_bytes_without_writing",
+    "reject": [
+      "incomplete_or_extra_arm",
+      "digest_drift",
+      "shape_or_dtype_drift",
+      "nonfinite_or_masked_values",
+      "invalid_token_extent",
+      "unaligned_id_delivery_or_source",
+      "changed_stops_labels_or_tokenizer"
+    ],
+    "output_excludes": [
+      "examples",
+      "paths_to_private_records",
+      "texts",
+      "tokens",
+      "speaker_ids",
+      "script_ids",
+      "per_script_scores",
+      "per_clip_predictions"
+    ]
+  },
+  "assembly": {
+    "scripts": 109,
+    "voices": 4,
+    "original_links": 436,
+    "supported_clips": 327,
+    "order": "ascending_original_script_number_then_delivery",
+    "delivery": ["neutral", "amused", "anger"],
+    "excluded_delivery": "disgust",
+    "listener_arms": ["small", "wide", "gated", "late", "pair"],
+    "focus": "gated",
+    "listener_columns": ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "calm", "surprised"],
+    "reply_codes": ["neutral", "happy", "sad", "angry", "zero"],
+    "teacher_columns": ["neutral", "amused", "anger"],
+    "full_checks": [
+      "match_listen_and_reply_freeze_numbers_sha256_to_compact_JSON_integer_list",
+      "reverify_all_f64_originals_and_committed_receipt",
+      "match_ordered_origins_hash_including_disgust_last",
+      "reconstruct_first_appearance_voice_codes_and_original_rates_from_supported_deliveries",
+      "verify_exact_metadata_arrays_per_supported_clip_and_all_script_numbers_in_order",
+      "repack_exact_ordered_prompt_and_stopped_reference_ID_fingerprint_before_join",
+      "match_canonical_labels_stops_and_delivery_order",
+      "verify_cap_counts_before_routing"
+    ],
+    "language_sha256": "c4744bc9bb4f6d4d2337621cdd3bfa97dd4aa6e03d75238455df4962863348ba",
+    "arrays": {
+      "logits": {
+        "shape": [109, 3, 8],
+        "dtype": "float32",
+        "axes": ["script", "listening_delivery", "raw_class"]
+      },
+      "speakers_and_rates": {
+        "shape": [109, 3],
+        "dtype": "int64",
+        "axes": ["script", "listening_delivery"]
+      },
+      "scores_and_chrF": {
+        "shape": [109, 5, 3],
+        "dtype": "float64",
+        "axes": ["script", "reply_code", "target_reference"]
+      },
+      "generated": {
+        "shape": [109, 5, 192],
+        "dtype": "int64",
+        "axes": ["script", "reply_code", "step"]
+      },
+      "route": {
+        "shape": [109, 3],
+        "dtype": "int64",
+        "axes": ["script", "listening_delivery"]
+      },
+      "joined": {
+        "shape": [109, 3, 3],
+        "dtype": "float64",
+        "axes": ["script", "listening_delivery", "target_reference"]
+      }
+    }
+  },
+  "routing": {
+    "function": "inkling_duplex.tone_router.route_tone.codes",
+    "decision": "first_argmax_over_all_eight_calibrated_logits",
+    "raw_to_reply": [3, 0, 0, 1, 0, 2, 0, 0],
+    "soft_pooling": false,
+    "gather": "same_script_same_hard_code_for_all_three_teacher_and_greedy_reference_scores",
+    "controls": {
+      "true_cue": [0, 1, 3],
+      "neutral_only": [0, 0, 0],
+      "no_tone": [4, 4, 4]
+    },
+    "true_cue": "descriptive_known_delivery_proxy_reference_mapping_without_listener_error",
+    "true_cue_is_ceiling": false,
+    "happy_is_proxy_for_amused": true,
+    "no_tone": "bypass_None",
+    "neutral_only": "hard_neutral_with_readout",
+    "acoustic_metrics_for_controls": false
+  },
+  "references": {
+    "likelihood": "frozen_mean_token_log_probability_including_terminal_stop",
+    "greedy": "fixed_capture_no_rerolls",
+    "max_tokens": 192,
+    "stops": [248046, 248044],
+    "target_terminal": 248046,
+    "padding": -1,
+    "extent": "scripts.v6_tone_metrics._lengths",
+    "content": "remove_right_padding_and_exactly_one_terminal_stop_if_present",
+    "decode": "scripts.v6_tone_metrics._text",
+    "skip_special_tokens": false,
+    "clean_up_tokenization_spaces": false,
+    "overlap": "100_times_scripts.v6_translate_metrics.chrf_decoded_candidate_first_reference_second",
+    "words_only": false,
+    "beta": 2,
+    "max_character_order": 6,
+    "casefold": true,
+    "whitespace": "remove",
+    "blank_or_decode_error_score": 0,
+    "preserve_decodable_malformed_and_internal_special_text": true,
+    "keep_all_valid_capped_and_empty": true,
+    "errors": "structural_export_or_reference_failure_aborts_without_dropping_rows",
+    "counts": [
+      "at_cap",
+      "stop_at_cap",
+      "capped",
+      "stopped",
+      "first_token_stop",
+      "empty",
+      "empty_or_capped",
+      "malformed",
+      "internal_special",
+      "reserved",
+      "unmapped",
+      "decode_error",
+      "replacement",
+      "control",
+      "marker"
+    ],
+    "strata": [
+      "all_545_generations",
+      "per_frozen_reply_code",
+      "all_327_selections_per_arm_or_control",
+      "per_delivery_per_arm_or_control"
+    ],
+    "overlap_counts": true,
+    "empty": "stripped_blank_or_no_content_or_undecodable",
+    "special_ids": "all_special_ids_union_added_tokens_marked_special_excluding_stripped_stop",
+    "reserved": "content_id_at_or_above_248044",
+    "unmapped": "content_id_without_tokenizer_entry",
+    "malformed": "decode_error_or_unmapped_id_or_U_FFFD_or_non_tab_CR_LF_control_or_surrogate_or_reserved_marker_or_internal_special",
+    "markers": ["<|", "|>", "<think>", "</think>", "__PHASE6_AUDIO_SLOT__"]
+  },
+  "statistics": {
+    "protocol": "aeq_metrics_plan.json",
+    "primary_population": "same",
+    "primary_acoustic": ["raw_both", "routed_both", "relative_both"],
+    "primary_reply": ["likelihood_both", "overlap_both"],
+    "margin": 0.000001,
+    "strict": true,
+    "reply_methods": [
+      "scripts.v6_aeq_metrics._rank",
+      "scripts.v6_aeq_metrics._population",
+      "scripts.v6_aeq_metrics._omissions"
+    ],
+    "both": "each_member_of_pair_strictly_prefers_own_reference_to_other_within_its_row",
+    "each": "correct_pair_members_over_twice_eligible_pairs",
+    "sum": "matched_sum_strictly_beats_swapped_sum",
+    "top1": "own_strictly_beats_each_alternative",
+    "descriptive_joint_both": "likelihood_both_and_overlap_both_for_the_same_pair",
+    "descriptive_diagonals": "mean_per_clip_log_probability_and_chrF_for_own_reference",
+    "populations": {
+      "same": 107,
+      "cross": 220,
+      "all": 327,
+      "same_speaker_same_rate": "supplement_only"
+    },
+    "contrasts": "gated_minus_each_other_arm_and_reply_control",
+    "bootstrap": "same_10000_script_draws_seed_291960_including_zero_eligible_scripts_paired_pointwise_percentiles",
+    "descriptive": ["by_delivery", "by_pair", "leave_one_speaker_out_on_original_populations"],
+    "inference": "conditional_on_four_observed_voices_no_multiple_comparison_claim"
+  },
+  "sha256": {
+    "experiments/encoder_v6/aeq_f64_plan.json": "e2ee2bbce1c1d9ed508d2076fa13dd129eb8bc1574e47655ef5a40eb374912a3",
+    "experiments/encoder_v6/aeq_identity_plan.json": "6095f0de312310c385421b9d79d373843f0637be4dd02f2fd4f0a4b4a9ab6f42",
+    "experiments/encoder_v6/aeq_language_plan.json": "faabc78b0bd9ed83f128865269f24bda8b6ca5152956e2f7438d9371f73365d4",
+    "experiments/encoder_v6/aeq_listen_plan.json": "e80e40f7e778f8041d7efabfaa8b67c30e95c621549088cfe1e30a88cdb136dd",
+    "experiments/encoder_v6/aeq_match_plan.json": "7ff0c63bd180dc509023b6487a16d370b9b96b4afbb342d3ae9bb9630fffab7d",
+    "experiments/encoder_v6/aeq_metrics_plan.json": "e27be10543bf5bc200da48e46b09596450563f61dc3aa7bb12e43487fab7bcb2",
+    "experiments/encoder_v6/aeq_provenance_plan.json": "87e82f0ba13b28eff60ac13b970a60928e922d458f784e34aacc566993d5987c",
+    "experiments/encoder_v6/aeq_reply_plan.json": "37a479fd459bc31cdd36235cd8d593486f2046257ce9450feb61dacb7903abcf",
+    "experiments/encoder_v6/aeq_source_plan.json": "8cf6a54819464bf2d111f039b082a837ae6a9d74d5a58dbca7de6f28daad48f0",
+    "scripts/v6_aeq_f64.py": "0c85ea61b737d4cf01ff466a26f132c23e12d13ebae778b933683031468897ae",
+    "scripts/v6_aeq_language.py": "bd65ade887bd47b05a48adfabba70fd5502fe9952430c6195862eb8b634b825f",
+    "scripts/v6_aeq_listen.py": "20668e7127f9d6f7f780394db2e0d200dc0a93c002883d626d582703a4f600ab",
+    "scripts/v6_aeq_match.py": "2ddacd4dfe00d211957807e43b6c6e386bb61736eebd98374e59c3b2287d7ea2",
+    "scripts/v6_aeq_metrics.py": "370993d23d56ec74d08ef831bca9bccfc14724ada44648e319ea280c96008347",
+    "scripts/v6_aeq_pcm.py": "22498ea7e3ae055b4aacc8fa39cea410b414193a2d0ad2665f378141cf616898",
+    "scripts/v6_aeq_reply.py": "fdebad02f82f9616ba2be9a8c680f86b91de145d1bede7c4305cb33f403377fe",
+    "scripts/v6_aeq_source.py": "8f8079c693714bf5c4b78dbf237dd59d64c6d996c97dacdab41e14e451b08827",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/v6_quartet_contrasts.py": "527977dc5e39c219f4be3f6b846701cbe9eef74b986892fe4c12d0c716ce71b6",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_sympatheia_lengths.py": "de0064470e2722eba225f356578265df46664d90f12fdf12afade79d991f1366",
+    "scripts/v6_sympatheia_source.py": "29466b68398290e2b89f87acb0078a3cc236df1f4a6fb24c7636a72605442d2c",
+    "scripts/v6_tone_metrics.py": "71217a988fd76e07c6dc9f49d987238e6e9b513c369fc42204eceeaaece10956",
+    "scripts/v6_translate_corpus.py": "73cb6b12a9ef1f2a60fa040b83dd31916b2ab0f8b16b92ed4ce1450f7684cea9",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/tone_router.py": "6fa542090d8e14049f400ac808374305305b53cd47cc47e4f8ad5169c6a51ca4"
+  }
+}
