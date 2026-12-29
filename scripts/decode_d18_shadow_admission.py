@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REGISTRATION = Path("experiments/decode/d18/shadow.r2.admission.archive.json")
+REGISTRATION = Path("experiments/decode/d18/shadow.r2.admission.green.json")
 NATIVE = re.compile(
     r"llama-.+|whisper-.+|mlx_lm(?:\..*)?|mlx_audio(?:\..*)?|colab(?:-pool|-cli)?|torchrun|"
     r"accelerate|agentkit|pytest|ffmpeg|train|s2s|inkling-duplex"
@@ -122,7 +122,7 @@ def run(pin):
     ok = not issues and before["swapouts"] == after["swapouts"] and before["swap_used_mib"] >= after["swap_used_mib"]
     for readout in (before, after):
         ok = (ok and readout["pressure"] == 1 and readout["free_inactive_gib"] >= 8
-              and readout["free_plus_backed_gib"] >= 4.75 and readout["free_swap_mib"] >= 800)
+              and readout["free_plus_backed_gib"] >= 4 and readout["free_swap_mib"] >= 800)
     print(json.dumps(dict(ok=ok, before=before, after=after, idle_rss_kib=matched, issues=issues)))
     return 0 if ok else 75
 

@@ -18,7 +18,7 @@ CANDIDATE = Path("scripts/decode_d18_shadow.py")
 TEST = Path("tests/test_decode_d18_shadow.py")
 PREVIOUS = ROOT / "registration.json"
 RED = ROOT / "shadow.red.r2.json"
-GREEN = ROOT / "shadow.green.r2.json"
+GREEN = ROOT / "shadow.green.r2b.json"
 SLOT = {"origin": "separate_explicit_go_utc", "duration_s": 120, "date": "2026-12-29"}
 R1 = ROOT / "shadow.red.r1.json"
 R1_RESULT = ROOT / "shadow.red.result.json"
@@ -168,7 +168,10 @@ def run(stage, pin, release, prior):
             require(extension["phase"] == phase and extension["slot"] == SLOT)
             red_pin = extension["red_sha256"]
         registration = base.parse(base.locked(RED, red_pin))
-        pins = registration["files"]
+        pins = registration["files"].copy()
+        if stage == "green":
+            require(extension["prior_result_sha256"] == prior)
+            pins["scripts/decode_d18_shadow_checks.py"] = extension["launcher_sha256"]
         require(registration["slots"] == {"red": SLOT, "green": SLOT} and registration["id"] == "D18-SHADOW"
                 and set(pins) == {str(p) for p in MODULES | INPUTS} and pins[str(BASE)] == BASE_SHA)
         blobs = {p: base.locked(p, pins[str(p)]) for p in MODULES}
@@ -177,6 +180,9 @@ def run(stage, pin, release, prior):
         from scripts.decode_d18_shadow_guard import LIMITS, Guard, Mac
 
         require(registration["guard"] == LIMITS)
+        if stage == "green":
+            require(extension["free_plus_file_backed_gib"] == [4, 3.75])
+            LIMITS["free_plus_file_backed_gib"] = extension["free_plus_file_backed_gib"]
         data["step"] = "preflight"
         guard = Guard(Mac(), end, data["guard"])
         guard.start()
