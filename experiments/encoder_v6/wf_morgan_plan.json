@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "study": "gated_morgan_transfer",
+  "scope": "reused_1800_english_recordings_6_actors_intended_delivery_only_no_perceived_ground_truth",
+  "selection": "frozen_before_all_WavLM_model_and_test_outputs_earlier_arms_known",
+  "fit_on_target": false,
+  "source": {
+    "doi": "10.5281/zenodo.3813435",
+    "record": "3813435",
+    "license": "CC-BY-4.0",
+    "author": "Shae Morgan",
+    "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7203525/",
+    "file": "MESS compressed.zip",
+    "size": 192249467,
+    "md5": "48bf6823b9ed2eaa680fd0a58af181f0",
+    "supplements": {
+      "SM3V19_SCR.wav": "d1294e72342230570e35c44503171c25",
+      "SM3V24_SCR.wav": "1ba6812c9ae874a767ebd58fa4ca45bb",
+      "SM3V25_SCR.wav": "257a568bd7d0243f0f0d9f19bb4e471e",
+      "SM3V27_SCR.wav": "75a2f8389ffa0ce4dc0889a354e4dd96",
+      "SM3V28_SCR.wav": "8cccc3817e900be4b2414bd2d0b6b554",
+      "SM3V30_SCR.wav": "aff1750eadf8cb4ddcad314dc9361c9b"
+    },
+    "supplement_policy": "use_individual_files_to_fill_missing_or_corrupt_equivalent_items_if_zip_incomplete_else_exactly_one_wave_per_item_from_zip",
+    "excluded": "metadata_resource_forks_hidden_and_nonwave",
+    "fallback": "stop_if_ambiguous_names_or_duplicate_pcm_or_incomplete_inventory",
+    "expected": {
+      "talkers": 6,
+      "emotions": 4,
+      "cue_names": 3,
+      "per_cell": 25,
+      "clips": 1800
+    },
+    "validation_selection": "original_release_removes_five_of_thirty_per_cell_can_favor_prototypical_takes",
+    "limitations": [
+      "target_recordings_unseen_by_this_pipeline_until_registration",
+      "public_pretraining_coverage_unknown",
+      "acted_english_cue_name_prompts_lexical_content_unmatched",
+      "no_individual_listener_votes",
+      "intended_label_not_conversational_appropriateness",
+      "six_speakers_one_source"
+    ],
+    "title": "Morgan Emotional Speech Set",
+    "home": "https://zenodo.org/records/3813435",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "reference_year": 2019
+  },
+  "clip": {
+    "rate": 16000,
+    "wave": "float32_mono_keep_gain_resample_poly",
+    "input": "complete_contiguous_ticks_1280_samples_drop_only_tail",
+    "stem": "frozen_fp16_rounding_by_frame_320_samples",
+    "legacy": "42_features_4_frames_per_tick",
+    "rows": "sorted_sha256_of_native_content",
+    "split": "all_held_no_training",
+    "history": "opaque_random_per_talker_shared_turn_index_prior_rounds_only",
+    "speakers": "ordered_by_anonymized_talker_key",
+    "seeds": [
+      38807,
+      99191,
+      45047,
+      13759,
+      64951,
+      25837,
+      55813,
+      94771
+    ],
+    "max_history": 8,
+    "foreign": "random_nonzero_cyclic_shift_of_talker_order_per_draw_same_prior_positions",
+    "unknown_order": true,
+    "one_row_per_recording": true,
+    "history_schedule": "eight_independent_draw_orders_per_talker_partial_foreign_offset_previous_rounds"
+  },
+  "labels": {
+    "angry": 0,
+    "happy": 3,
+    "sad": 5,
+    "calm": 6
+  },
+  "prior": "morgan_test.json",
+  "prior_arrays": "morgan_predictions.json",
+  "protocol": "wf_readout_plan.json",
+  "arms": {
+    "gated": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "shallow": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf12"
+    ],
+    "late": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "raw": [
+      "small",
+      "wide_delta",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "project": [
+      "small",
+      "small",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "isolated": [
+      "wf4",
+      "wf4",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "hybrid": [
+      "small",
+      "early",
+      "middle",
+      "wf8",
+      "wf16"
+    ]
+  },
+  "prior_arms": [
+    "mv_small",
+    "mv_dual",
+    "mv_top",
+    "mv_speech",
+    "mv_continued",
+    "mv_wide",
+    "guided_medium232",
+    "wide_delta"
+  ],
+  "controls": [
+    "self",
+    "foreign",
+    "empty",
+    "repeated_current"
+  ],
+  "primary": "gated",
+  "reference": "mv_wide",
+  "training": "three_fixed_temperature_scaled_listener_heads_per_encoder_not_fitted_to_Morgan",
+  "transfer": "all_original_29_blocks_no_new_crop_resample_or_gain_same_half_precision_stem_boundary",
+  "analysis": {
+    "primary": "per_seed_and_history_actor_mean_four_class_UAR_then_equal_mean_seeds_draws_talkers",
+    "secondary": [
+      "macro_log_loss",
+      "ordinary_accuracy",
+      "eight_way_accuracy",
+      "activation_two_by_two",
+      "valence_two_by_two",
+      "per_actor",
+      "per_cue",
+      "per_class",
+      "argmax_mean_seed_probability",
+      "history_length",
+      "first_turns"
+    ],
+    "comparisons": [
+      "mv_small",
+      "mv_dual",
+      "mv_top",
+      "mv_speech",
+      "mv_continued",
+      "mv_wide",
+      "guided_medium232",
+      "wide_delta",
+      "shallow",
+      "late",
+      "raw",
+      "project",
+      "isolated",
+      "hybrid",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "paired": "exact_sign_flip_two_sided_on_six_talker_means_unadjusted_symmetry_assumption",
+    "robustness": "drop_one_talker_range_and_raw_talker_differences",
+    "sampling_unit": "talker",
+    "draws_not_independent": true,
+    "primary_single": "gated.self_vs_mv_wide.self",
+    "pass": {
+      "minimum": 0.03,
+      "p_max": 0.05,
+      "minimum_each_seed": "strictly_positive_UAR_gain",
+      "mean_log_loss_lower": true
+    },
+    "width_claim_requires": [],
+    "history_claim_requires": [
+      "pass",
+      "same_rule_versus_empty",
+      "same_rule_versus_foreign"
+    ],
+    "promote": false,
+    "confidence": {
+      "primary": "paired_actor_exact_sign_flip_label_exchange",
+      "additional": "paired_actor_percentile_bootstrap",
+      "seed": 628031,
+      "draws": 20000,
+      "interval": [
+        0.025,
+        0.975
+      ]
+    },
+    "primary_metric": "mean_seed_and_draw_within_actor_accuracy_equal_classes_fixed_25_per_cell",
+    "dimension_groups": {
+      "positive": [
+        "happy",
+        "calm"
+      ],
+      "active": [
+        "happy",
+        "angry"
+      ]
+    },
+    "restricted_class_order": [
+      "angry",
+      "happy",
+      "sad",
+      "calm"
+    ],
+    "unrestricted_class_count": 8,
+    "secondary_mask": "4_intended_categories_for_UAR_and_CE_otherwise_declared",
+    "ties": "first_maximum_in_restricted_class_order",
+    "scale_claim": false,
+    "depth_claim_requires": [
+      "pass",
+      "same_rule_versus_shallow"
+    ],
+    "adaptation_claim_requires": [
+      "pass",
+      "same_rule_versus_raw"
+    ],
+    "primary_unrestricted_guard": "no_loss_in_eight_class_accuracy_vs_178M",
+    "companion": "per_target_class_full_eight_output_accuracy_always_include_calm_neutral_confusion",
+    "overall_requires": "four_class_pass_and_unrestricted_guard"
+  },
+  "policy": {
+    "remote_upload": false,
+    "retry_model_selection": false,
+    "session": "single_cpu_process_one_thread",
+    "storage": "ignored_numeric_archives_only_aggregate_json_to_git",
+    "scoring": "freeze_prediction_arrays_and_actor_schedules_verify_replay_before_join_to_intentions"
+  }
+}
