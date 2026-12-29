@@ -158,3 +158,21 @@ def test_reject_fractional_stem():
 def test_refuse_invalid_capture_budget(seconds):
     with pytest.raises(ValueError):
         study.collect("stem", seconds)
+
+
+def test_raw_control_uses_the_three_registered_layers(monkeypatch):
+    from types import SimpleNamespace
+
+    wave = study.deep.wave
+    default = wave.Geometry()
+    monkeypatch.setattr(study.deep.check.proof, "pretrained", dict)
+    monkeypatch.setattr(study.deep.check.proof, "stem", lambda state: None)
+    monkeypatch.setattr(
+        wave.GatedContext,
+        "from_ssl",
+        staticmethod(lambda state, shape=default: SimpleNamespace(shape=shape)),
+    )
+    monkeypatch.setattr(study.deep.prior, "raw_context", lambda teacher: teacher)
+    model = study.model_for("raw")
+    assert model.shape.taps == study.layers.TAPS["raw"] == (4, 8, 16)
+    assert study.layers.SHAPE.taps == (4, 8, 16, 24)

@@ -6,6 +6,7 @@ import io
 import json
 import math
 import time
+from dataclasses import replace
 from itertools import islice
 from pathlib import Path
 
@@ -166,7 +167,9 @@ def model_for(tag):
             legacy.bank.runtime.build(True).eval(),
         )
     if tag == "raw":
-        return deep.prior.model_for("raw")[1]
+        raw_shape = replace(layers.SHAPE, taps=layers.TAPS["raw"])
+        teacher = deep.wave.GatedContext.from_ssl(deep.check.proof.pretrained(), raw_shape)
+        return deep.prior.raw_context(teacher)
     if tag == "stem":
         return deep.check.proof.stem(deep.check.proof.pretrained())
     if tag != "adapted":
