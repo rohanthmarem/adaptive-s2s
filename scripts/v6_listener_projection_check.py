@@ -55,6 +55,7 @@ def validate(meta, raw):
         raise ValueError("Unexpected training basis")
     path_sha = digest(path)
     out = partition / "data.npz"
+    acoustic, files = frames.wave(frames.DEV, meta, ticks, False, None)
     saved = frames.bank.block(out, origin | {"basis": path_sha}, False)
     data_sha = digest(out)
     if (
@@ -64,13 +65,12 @@ def validate(meta, raw):
     ):
         raise ValueError("Incomplete turn lengths or frame matrix")
     parts = np.split(saved["states"], 3, axis=1)
+    compare(frames.NAMES[2], acoustic, ticks, raw["train"], parts[2], bases)
+    del acoustic
     joined, joint_hash = frames.pair(frames.DEV, meta, ticks, False)
     for i, name in enumerate(frames.NAMES[:2]):
         compare(name, joined[:, 320 * i : 320 * (i + 1)], ticks, raw["train"], parts[i], bases)
     del joined
-    acoustic, files = frames.wave(frames.DEV, meta, ticks, False, None)
-    compare(frames.NAMES[2], acoustic, ticks, raw["train"], parts[2], bases)
-    del acoustic
     traces = {"pair": joint_hash, "wave": files}
     result = record(meta, traces, path, data_sha, ticks)
     if (

@@ -64,3 +64,32 @@ def test_record_preserves_original_stamp_and_checks_every_branch(tmp_path):
             verify.record(meta, changed, path, "def", ticks)
     with pytest.raises(ValueError):
         verify.record({"split": "italian"}, traces, path, "def", ticks)
+
+
+def test_wave_inventory_finishes_before_loading_projected_rows(tmp_path, monkeypatch):
+    module = verify.frames
+    path = tmp_path / "basis.npz"
+    path.with_suffix(".json").write_text('{"inputs":{"frames":{"pair":"a","wave":["b"]}}}')
+    path.write_bytes(b"header")
+    monkeypatch.setattr(module, "projection_path", lambda: path)
+    started = []
+
+    def block(where, key, build):
+        if where == path:
+            return {
+                f"{name}_{field}": None
+                for name in module.NAMES
+                for field in module.sv.Projection._fields
+            }
+        assert not started, "New read during projection audit"
+        started.append("projected")
+        raise ValueError("Stop before loading projected features")
+
+    def waveform(split, meta, ticks, build, seconds):
+        assert not build and not started and split == module.DEV
+        raise ValueError("Truncated wave inventory")
+
+    monkeypatch.setattr(module.bank, "block", block)
+    monkeypatch.setattr(module, "wave", waveform)
+    with pytest.raises(ValueError, match="Truncated wave inventory"):
+        verify.validate({"split": module.DEV}, {"ticks": np.array([4, 2, 3])})
