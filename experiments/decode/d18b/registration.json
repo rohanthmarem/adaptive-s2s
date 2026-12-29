@@ -1,0 +1,392 @@
+{
+  "id": "D18b",
+  "version": 1,
+  "phase": "preregistered_pending_explicit_go",
+  "study": "secondary_post_shutdown_replication",
+  "entry": "scripts/decode_d18b.py",
+  "tests": "fcc4df8d",
+  "worker": "caeaba46",
+  "prior_commit": "d09d727e",
+  "prior_end": "2026-12-29T10:16:37.784285+00:00",
+  "previous_attempt": {
+    "measurement_spent": true,
+    "exit": 75,
+    "reason": "descendant",
+    "launches": 1,
+    "operation": [
+      "A",
+      "stock"
+    ],
+    "windows_observed": 12,
+    "arms_matched": 0,
+    "valid_windows": 0,
+    "credit_ms": 0,
+    "child_identity_recorded": false,
+    "identity_inferred": false,
+    "resume_or_reuse": false
+  },
+  "prior_provenance": {
+    "worker": "86b58a4f",
+    "synthetic": "e73b9bc9",
+    "preparation": "d84cf0e1",
+    "measurement_slot": "984c45e8",
+    "setup_receipts": "pilot.measurement.slot.json/files",
+    "inherited_sources": 122
+  },
+  "source_audit": {
+    "status": "static_candidate_only",
+    "causal_confirmation": false,
+    "path": [
+      "decode_d18_pilot.child",
+      "decode_d18_paced.measure",
+      "decode_d18_paced.warmup",
+      "zero.worker.warm",
+      "zero.session.Whisper.words",
+      "WhisperWordRecognizer.transcribe_with_words",
+      "WhisperASR.transcribe",
+      "faster_whisper.transcribe.WhisperModel.generate_segments",
+      "tqdm.std.tqdm.__new__",
+      "TqdmDefaultWriteLock.create_mp_lock",
+      "multiprocessing.RLock",
+      "SemLock",
+      "resource_tracker.register",
+      "ResourceTracker.ensure_running",
+      "util.spawnv_passfds"
+    ],
+    "evidence": [
+      "faster_whisper_transcribe_1151_constructs_disabled_tqdm",
+      "tqdm_std_665_667_get_lock_before_init",
+      "tqdm_std_116_120_multiprocessing_rlock",
+      "darwin_context_326_spawn",
+      "synchronize_79_named_semaphore_register",
+      "resource_tracker_65_107_destructor_stop_close_and_waitpid",
+      "resource_tracker_155_181_spawn_with_pipe",
+      "huggingface_hub_utils_tqdm_235_259_subclass_only",
+      "ThreadPoolExecutor_uses_threads",
+      "v6_prosem_committed_git_show_waits_for_exit"
+    ],
+    "limits": [
+      "tracker_lifetime_depends_on_teardown",
+      "no_D18_argv_or_member_pid",
+      "other_causes_possible"
+    ],
+    "sources_sha256": {
+      "site-packages/faster_whisper/transcribe.py": "5d5ffb00018561d3d529b2c72e1d9f5fff055bea725f3cccc7c6c67f5cc8ffe4",
+      "site-packages/tqdm/std.py": "5c534517c733860ed99b79577e5129569c90b0fc40f63de590e85edd3de9c5a2",
+      "site-packages/huggingface_hub/utils/tqdm.py": "e07a921f53e29d8983bad2577417a6f1b35cb6c1ff688ac0bbbf80ed14430c6c",
+      "cpython3.12/multiprocessing/context.py": "63f15d3169f4453eb80af4ce673a193a0670941206673ab5192ea16a17e8419f",
+      "cpython3.12/multiprocessing/synchronize.py": "78ff49cff58c0c590324e5097241371f25d61d592c598a8b2c2788f2de32a53e",
+      "cpython3.12/multiprocessing/resource_tracker.py": "f9d73a8145f8026ec48ebe4127e7e84960e297cb2e247159f8df4f858cfccbf6",
+      "darwin/sys/proc_info.h": "e427fa96b348537b21552b9de71e01039410bcad2cedee5584c5e5fddafd70fc",
+      "darwin/sys/sysctl.h": "d6d627d3353607f4078079051e09ea0e9a3b32a6771934be1ac5d89fbe93b1c7"
+    }
+  },
+  "intervention": {
+    "scope": "D18b_measurement_process_only_both_arms",
+    "startup": "set_tqdm_base_class_threading_RLock_before_runtime_imports",
+    "runtime": "frozen_measure_and_per_window_callbacks",
+    "terminal": "after_measure_and_adapter_close_before_complete",
+    "active_scans_added": 0,
+    "extra_timing_records": 0,
+    "model_or_parameter_changes": false
+  },
+  "shutdown": {
+    "post_exit_budget_ms": 200,
+    "poll_ms": 10,
+    "guards_each_poll": true,
+    "counts": "zero_or_one_prior_direct_child_only",
+    "authorization": [
+      "worker_resource_tracker_pid_handle",
+      "direct_ppid_at_prior",
+      "worker_pgid",
+      "exact_tracker_main_form",
+      "same_pid_and_birth_us",
+      "same_argv_sha256",
+      "ppid_root_or_init",
+      "state_run_or_sleep",
+      "positive_rss"
+    ],
+    "name_whitelist": false,
+    "post_exit_unreadable": "previously_owned_only_and_immediate_empty_group_proof",
+    "zero_proof": [
+      "two_empty_pgrp_observations",
+      "killpg_signal_zero_ESRCH",
+      "each_prior_pid_signal_zero_ESRCH"
+    ],
+    "fail_closed": [
+      "new_member",
+      "reappearing_member",
+      "identity_change",
+      "unknown_member",
+      "unreadable_live_member",
+      "permission_denied",
+      "deadline",
+      "cap_breach"
+    ],
+    "journal": [
+      "pid",
+      "ppid",
+      "pgid",
+      "state",
+      "rss_bytes",
+      "command_sha256",
+      "kind"
+    ],
+    "no_persist": [
+      "raw_arguments",
+      "environment",
+      "birth_time",
+      "payload",
+      "pcm",
+      "text",
+      "features",
+      "scores_from_D18"
+    ],
+    "included_in_total_cpu_and_wall": true
+  },
+  "attempts_per_stage": 1,
+  "retries": 0,
+  "first_failure": "stop_and_retain",
+  "promotion": false,
+  "controllers_absent": true,
+  "archive": "absent_or_exact_idle_as_registered",
+  "guard": {
+    "free_inactive_gib": [
+      9.9,
+      8.9
+    ],
+    "file_backed_gib": [
+      5.3,
+      4
+    ],
+    "file_backed_metric": "raw_vm_external_only",
+    "free_swap_mib": 800,
+    "swap_growth_mib_from_running_minimum": 0,
+    "new_swapouts": 0,
+    "pressure": 1,
+    "stable_s": 10,
+    "period_ms": 40,
+    "owned_combined_rss_mib": 3072,
+    "synthetic_adjustments_apply": false,
+    "simultaneous_model_jobs": 1
+  },
+  "approval": {
+    "synthetic": null,
+    "setup": null,
+    "measurement": null,
+    "explicit_go_for_each": true,
+    "early_warmup": false
+  },
+  "caps": {
+    "synthetic": {
+      "mib": 512,
+      "seconds": 120
+    },
+    "setup": {
+      "mib": 400
+    },
+    "measurement": {
+      "mib": 3072,
+      "seconds": 480
+    },
+    "host_measurement_reservation_s": 720
+  },
+  "suites": {
+    "tests.test_decode_d18_pilot": 9,
+    "tests.test_decode_d18_capture": 12,
+    "tests.test_decode_d18_projection": 4,
+    "tests.test_decode_d18_inputs": 10,
+    "tests.test_decode_d18_paced": 8,
+    "tests.test_decode_d18_compare": 8,
+    "tests.test_decode_d18_supervision": 6,
+    "tests.test_decode_d18_protocol": 4,
+    "tests.test_decode_d18b_shutdown": 34
+  },
+  "required_checks": 95,
+  "synthetic": "stdlib_only_mocked_lifecycle_no_models_no_corpus_no_catalog_no_subprocess_in_tests",
+  "slot_contract": {
+    "synthetic": "pilot.synthetic.slot.json",
+    "synthetic_fields_from_worker_registration": [
+      "id",
+      "guard",
+      "files",
+      "controllers_absent",
+      "cap_mib",
+      "wall_s"
+    ],
+    "synthetic_fields_from_continuation": [
+      "suites"
+    ],
+    "synthetic_fresh_fields": [
+      "starts.synthetic",
+      "continuation_sha256",
+      "explicit_go"
+    ],
+    "measurement": "pilot.measurement.slot.json",
+    "measurement_fresh_fields": [
+      "release",
+      "deadline",
+      "status_checked",
+      "status_exit",
+      "status_checked_at",
+      "status_sha256",
+      "setup_guard",
+      "continuation_sha256",
+      "synthetic_slot_sha256",
+      "synthetic_result_sha256",
+      "explicit_go"
+    ],
+    "measurement_prerequisites": [
+      "fresh_colab_pool_status_before_ml",
+      "stable_zero_controller_host",
+      "full_inherited_source_and_asset_pins",
+      "successful_original_preparation",
+      "successful_separate_D18b_synthetic",
+      "new_setup_and_measurement_go"
+    ]
+  },
+  "unchanged_grant_fields": [
+    "registration_sha256",
+    "prior_sha256",
+    "cpu_only",
+    "remote_jobs",
+    "controllers_absent",
+    "attempts",
+    "retries",
+    "stop_first_failure",
+    "guard",
+    "safety",
+    "scope",
+    "development",
+    "cold_starts",
+    "order",
+    "total_paced_s",
+    "window_denominator",
+    "samples_per_arm",
+    "actors",
+    "recordings",
+    "prior_witness_pcm_checks",
+    "exposure",
+    "isolated_home",
+    "hf_home",
+    "whisper",
+    "runtime_pins",
+    "assets",
+    "promotion"
+  ],
+  "workload": {
+    "reselect": false,
+    "all_inputs_rerun": true,
+    "preparation_repeated": false,
+    "pacing": {
+      "rate_hz": 16000,
+      "packet_samples": 512,
+      "packet_ms": 32,
+      "frames_after_voice": 19,
+      "endpoint_quiet_ms": 608,
+      "baseline_arms": 1,
+      "shadow_arms": 1,
+      "passes_per_arm": 1,
+      "scheduled_packets_per_arm": 2838,
+      "scheduled_seconds_per_arm": 90.816,
+      "paired_paced_seconds": 181.632,
+      "remaining_for_all_other_work_s": 298.368,
+      "fresh_process_order": [
+        [
+          "A",
+          "stock"
+        ],
+        [
+          "A",
+          "tap"
+        ],
+        [
+          "B",
+          "tap"
+        ],
+        [
+          "B",
+          "stock"
+        ]
+      ],
+      "max_packets_per_arm": 3472,
+      "max_seconds_per_arm": 111.104
+    },
+    "decision": {
+      "denominator": 24,
+      "median": "mean_of_sorted_12th_and_13th_on_all_windows",
+      "target_ms": 50,
+      "requires": [
+        "independent_reference_parity",
+        "cpu_ratio_at_most_1.1",
+        "no_extra_dropped_frames",
+        "no_authoritative_ready_p95_regression"
+      ],
+      "invalid": "zero_window_credit_and_invalidate_study",
+      "upper_below_50ms": "no_go",
+      "no_automatic_promotion": true
+    },
+    "exposure": {
+      "gamma_ssl": {
+        "overlapping_actors": 12,
+        "overlapping_recordings": 10,
+        "overlapping_s": 90.816,
+        "overlapping_samples": 1453056,
+        "overlapping_windows": 24,
+        "shared_recordings": 10,
+        "shared_speakers": 12
+      },
+      "gamma_timing_train": {
+        "overlapping_actors": 0,
+        "overlapping_recordings": 0,
+        "overlapping_s": 0,
+        "overlapping_samples": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 1
+      },
+      "gamma_timing_validation": {
+        "overlapping_actors": 0,
+        "overlapping_recordings": 0,
+        "overlapping_s": 0,
+        "overlapping_samples": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      },
+      "prior_asr": {
+        "overlapping_actors": 0,
+        "overlapping_recordings": 0,
+        "overlapping_s": 0,
+        "overlapping_samples": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 0,
+        "shared_speakers": 0
+      },
+      "prior_witness": {
+        "overlapping_actors": 0,
+        "overlapping_recordings": 0,
+        "overlapping_s": 0,
+        "overlapping_samples": 0,
+        "overlapping_windows": 0,
+        "shared_recordings": 10,
+        "shared_speakers": 12
+      }
+    },
+    "development": true,
+    "source": "AMI_train",
+    "score_requires_all_24_pairs": true
+  },
+  "files": {
+    "tests/test_decode_d18b_shutdown.py": "196068af6620f8c167a5602c3c245262d75fb01f9f43cef1e0307441944a260b",
+    "scripts/decode_d18b_shutdown.py": "b2961f5b0a709a5d5fda17635ac6243bb16ce8fe340564e825a4cd61f4567c46",
+    "scripts/decode_d18b.py": "c87515b892d255c4a184f45c73a6c4170ae97edee21b4e55fd7ba5d1cb6fcbb0",
+    "experiments/decode/d18/worker.registration.json": "f8456ebb36ad8eb291488418aeabd71753fdf2845b0dc836f2e251c01d96f43c",
+    "experiments/decode/d18/pilot.measurement.attempt.json": "6f0574ac23b4ee5db0aa581c85bcdf185dc6f847197d611f086e5f9eccef5b3c",
+    "experiments/decode/d18/pilot.measurement.result.json": "d9624bd3395328316cb4a29ec6136c6ebbb2a5c3c08f009a6f1b1d6d232e2ac2",
+    "experiments/decode/d18/pilot.measurement.slot.json": "77e71d95eba05a8d340ba78fd1917bd19776b55cd3e7337f6a52b3e99adb0b81",
+    "experiments/decode/d18/pilot.preparation.result.json": "a879c96c7e46772a179f52ec3b2f647453fa04266d6a180fd1d1f885ddd8b6d1",
+    "experiments/decode/d18/pilot.registration.json": "7e91b749793c81d92bf0827af0917554d131e557e72cc7583e8dc68156b0e1c0",
+    "experiments/decode/d18/pilot.synthetic.result.json": "29a0fce9d3e42603cebeacab8c9aa1ed88782be8d5c76e15cb3178364d7544fa"
+  }
+}
