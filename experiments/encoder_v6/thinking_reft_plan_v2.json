@@ -1,0 +1,351 @@
+{
+  "study": "thinking_reft_validation",
+  "version": 2,
+  "registered_utc": "2026-12-29T15:17:45Z",
+  "amendment": {
+    "scope": "synthetic_fixture_only",
+    "original": {
+      "commit": "1e45abc502a5e2ca446c7ea95c1536bfeaa8f2b0",
+      "path": "experiments/encoder_v6/thinking_reft_plan.json",
+      "sha256": "ee9bfd8b3d4d692cbc5b42070170555cca7696f8e67ba5898ec609e1d37da930",
+      "fixture_sha256": "7e93920dfa60777bcccbb115a2ac476c65e4b8bfd544ec52259e0039e201de90"
+    },
+    "prior_run": {
+      "reported_by": "parent",
+      "utc": "2026-12-29T15:10:48Z",
+      "command": "pytest -q tests/test_v6_thinking_reft.py",
+      "passed": 13,
+      "failed": 1,
+      "case": "test_keyword_layer_preserves_dtype_and_other_arguments",
+      "error": "Greedy prefill requires equal prompt lengths",
+      "peak_mib": 318,
+      "swap_growth_mib": 0
+    },
+    "violation": "unequal_prompt_lengths_3_and_4_without_teacher_reply_context_at_width_4",
+    "corrected": "use_real_greedy_and_teacher_assemblers_retain_invalid_layout_as_negative",
+    "preserved": [
+      "worker_pins",
+      "intervention",
+      "inputs",
+      "training",
+      "validation",
+      "scorer",
+      "hardware",
+      "model",
+      "cohort"
+    ]
+  },
+  "scope": "prospective_validation_only",
+  "split": [
+    "train",
+    "val"
+  ],
+  "inspiration": [
+    "https://proceedings.neurips.cc/paper_files/paper/2024/hash/75008a0fba53bf13b0bb3b7bff986e0e-Abstract-Conference.html",
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+  ],
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fearful"
+  ],
+  "cohort": {
+    "train": {
+      "pairs": 405,
+      "speakers": 59,
+      "scripts": 7,
+      "clips": 647,
+      "expressive_pairs": 226,
+      "replies": 34
+    },
+    "val": {
+      "pairs": 30,
+      "speakers": 13,
+      "scripts": 2,
+      "clips": 50,
+      "expressive_pairs": 11,
+      "replies": 9
+    }
+  },
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 40,
+    "batch": 8,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001
+  },
+  "inputs": {
+    "lineage": "action_seed_plan.native_code_inputs_train_val_only",
+    "parent_index_sha256": "98e316fa7c01cb9cc55adee4aa4c81aa9f5bd775fd567712612430ae7d1bac68",
+    "remote": [
+      "train_code.npz",
+      "val_code.npz",
+      "inputs.json",
+      "settings.json"
+    ],
+    "arrays": {
+      "audio": "int32_token_ids_with_one_native_span",
+      "target": "int32_reply_ids_including_stop",
+      "codes": "int64_delivery_index",
+      "pairs": "int64_complete_per_prompt_contrasts"
+    },
+    "transform": "remove_exact_start_eight_pad_end_before_lengths_and_embedding_preserve_every_other_id",
+    "parity_scope": "identical_stripped_ids_only_no_fresh_tokenizer_equivalence",
+    "checks": [
+      "signed_file_identity",
+      "distinct_targets",
+      "all_five_codes_per_partition",
+      "ordered_unique_codes_per_prompt",
+      "complete_contrasts_before_and_after_stripping",
+      "disjoint_train_validation_prompts"
+    ],
+    "excluded": [
+      "test",
+      "raw_audio",
+      "acoustic_arrays",
+      "speakers",
+      "routing_maps",
+      "initialization_tokens",
+      "action_seed_predictions"
+    ]
+  },
+  "intervention": {
+    "layer": 16,
+    "layers": 24,
+    "rank": 2,
+    "parameters": 4106,
+    "shapes": {
+      "read": [
+        2,
+        1024
+      ],
+      "write": [
+        1024,
+        2
+      ],
+      "codes": [
+        5,
+        2
+      ]
+    },
+    "block": "zero_based_input_residual_before_layer_16",
+    "position": "nonpad_prompt_length_minus_one",
+    "rule": "h + g * write((row_normalized_read @ context) * codes[delivery])",
+    "gate": {
+      "enabled": 1,
+      "zero": 0
+    },
+    "bias": false,
+    "dtype": "float32_delta_cast_sum_to_residual_dtype",
+    "init": "same_cpu_generator_seed_read_standard_normal_div_sqrt_width_then_codes_standard_normal_then_zero_write",
+    "anchor": "frozen_mean_final_prompt_residual_one_neutral_row_per_train_script_before_fit",
+    "policy": {
+      "context": "current_hidden_and_observed_label",
+      "exchange": "current_hidden_and_epoch_pair_exchange_coin",
+      "pooled": "current_hidden_and_arithmetic_mean_of_five_code_vectors",
+      "shift": "training_anchor_and_observed_label",
+      "context_at_mean": "context_checkpoint_with_training_anchor_at_inference_only",
+      "zero": "context_checkpoint_hook_returns_unchanged_tensor_compared_to_unhooked_identical_ids"
+    },
+    "capacity": "equal_parameter_arrays_pooled_collapses_code_dimension_shift_projects_only_one_constant",
+    "audit": [
+      "exact_parameter_count_and_named_counts",
+      "frozen_model_versions_and_hash",
+      "identical_initial_hash",
+      "reload_hash_and_anchor",
+      "teacher_greedy_position_counts_and_sums",
+      "one_edit_per_prefill",
+      "no_cached_token_edits"
+    ],
+    "parity": {
+      "greedy": "exact_ids_and_lengths",
+      "logp_max_absolute_error": 0.00001
+    }
+  },
+  "training": {
+    "seed": 291410,
+    "epochs": 12,
+    "lr": 0.025,
+    "clip_grad": 1,
+    "optimizer": "AdamW",
+    "weight_decay": 0.01,
+    "batch_pairs": 6,
+    "micro_pairs": 2,
+    "vocab_chunk": 64,
+    "beta": 4,
+    "nll_weight": 0.25,
+    "max_prompt": 224,
+    "max_reply": 64,
+    "examples": {
+      "train": [
+        34,
+        66
+      ],
+      "val": [
+        9,
+        16
+      ]
+    },
+    "loss": "uniform_half_and_first_different_token_half_in_own_and_crossed_nll_then_average_two_directions_of_pairwise_logistic_plus_quarter_diagonal_nll",
+    "language": "all_unordered_response_combinations_per_training_script_once_actor_duplicates_collapsed",
+    "randomization": "exchange_only_swap_independent_coin_per_unique_contrast_and_epoch",
+    "axes": [
+      "same_condition_compare_own_and_alternative",
+      "same_target_compare_match_and_mismatch"
+    ],
+    "arms": [
+      "context",
+      "exchange",
+      "pooled",
+      "shift"
+    ],
+    "selection": "fixed_epoch_12_all_arms_before_any_validation_scoring",
+    "wiring": {
+      "pairs": 6,
+      "steps": 8
+    },
+    "wiring_rule": "first_six_training_contrasts_reduced_objective_then_fresh_seed_reset_or_stop",
+    "gradients": "intervention_only",
+    "batches_per_epoch": 11,
+    "updates_per_arm": 132
+  },
+  "validation": {
+    "arms": [
+      "context",
+      "exchange",
+      "pooled",
+      "shift",
+      "context_at_mean",
+      "zero"
+    ],
+    "inference": "all_5_codes_per_validation_scenario",
+    "generation": "one_batch_per_scenario_same_5_codes_order_fixed",
+    "targets": "all_distinct_scenario_answers_once_in_code_order",
+    "score": "mean_reference_log_probability_including_stop",
+    "metrics": [
+      "both",
+      "free",
+      "direction",
+      "free_direction",
+      "same",
+      "empty",
+      "truncated",
+      "exact",
+      "top",
+      "nearest"
+    ],
+    "population": [
+      "30_neutral_expressive",
+      "11_expressive_expressive",
+      "16_distinct_language",
+      "9_unique_response_targets"
+    ],
+    "routes": [
+      "gated",
+      "wide",
+      "oracle",
+      "permuted_gated",
+      "swapped_gated"
+    ],
+    "routing": "mean_calibrated_empty_speaker_history_logits_over_three_frozen_readers_argmax_eight_unrepresented_maps_neutral",
+    "permutation": "roll_left_one_within_script_in_frozen_clip_order",
+    "swapped": "opposite_clip_in_each_scored_pair",
+    "scoring": "local_only_v6_action_seed_score.metrics_on_bound_validation_panel_and_predecoded_grids",
+    "interaction_rms": "rms_over_four_codes_and_width_of_between_script_prefill_delta_difference_minus_neutral_difference_before_cast",
+    "gate": {
+      "primary": "context.gated",
+      "compare": [
+        "exchange.gated",
+        "pooled.gated",
+        "shift.gated",
+        "context_at_mean.gated",
+        "zero.gated",
+        "context.permuted_gated",
+        "context.swapped_gated"
+      ],
+      "required": [
+        "strict_both_gain_per_script_per_control",
+        "strict_free_gain_per_script_per_control",
+        "context_grid_no_empty_or_truncated",
+        "context_interaction_rms_gt_1e-6",
+        "pooled_shift_context_at_mean_interaction_rms_le_1e-6"
+      ],
+      "promote": false
+    },
+    "exclusions": [
+      "no_test",
+      "no_deployment",
+      "no_independent_generalization_claim",
+      "no_theme_or_epoch_search",
+      "no_action_seed_result_selection",
+      "no_latency_or_human_appropriateness_claim"
+    ],
+    "evidence": "reused_validation_two_scripts_point_counts_only"
+  },
+  "execution": {
+    "device": "T4",
+    "account": "auto",
+    "timeout": 7200,
+    "runner": "parent_controlled",
+    "trainer": "v6_thinking_reft_gpu.py",
+    "authorization": "separate_clearance",
+    "outputs": [
+      "four_intervention_state_dicts",
+      "six_anonymous_validation_grids",
+      "complete.json"
+    ],
+    "local_synthetic_tests": 20
+  },
+  "worker_pins": {
+    "adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725",
+    "inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "inkling_duplex/acoustic_generation.py": "93fd7f8c2e1f293fa1c75e8caa6b9fa7eb6e5c72ac07d1ee9119654e7d989630",
+    "inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348",
+    "inkling_duplex/timed_bridge.py": "cc888e8bf9bbea8b26b6d1b4b46f8abebf74eec20036eb2fedfc6827d54d7337",
+    "inkling_duplex/affect_tokens.py": "c904351b66e09df48dec77244905f24afbdd75332b96d5e5adb5694c3ee0eee5",
+    "inkling_duplex/action_seed.py": "71f616a151f19e06163fe192ff9fd81ad7e9cab0ca50f60502b37b2528b6a4c6",
+    "inkling_duplex/thinking_reft.py": "3e71f074f980fc001198fd9e6f691a63a2274b99bfd393711ff31f3890f55cbc",
+    "v6_contrast_loss.py": "5341edbc76ee039d303395e31a8e5e7a8ecad1dc188517fb5e6ac360b3564ee3",
+    "v6_decoder_device.py": "eac3fefab55b5e30492931727870932da9a3b7cb4bb8566be2c6066354f0c424",
+    "v6_prosem_qwen_gpu.py": "0b91c6503ce755aa1cb30cb793ea199e72b4f5852031a5347a17ff228575e9db",
+    "v6_reply_gpu.py": "e6aa00e16055d47f5ec294640b66b1a8b9ab59e547627cf3074485525af41df3",
+    "v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "v6_translate_gpu.py": "4e5b3e3b2c9246d817c700ce51f486752532b895b887d4ad0672f7efc16a17b8",
+    "v6_native_code_gpu.py": "1be5a03432948e77c442b288eebe0bd8ba27fbda92eb39e4ad1d7c092d2f2a03",
+    "v6_action_seed_gpu.py": "bcad101199bf3fef82842bac9cee7d1c6b850980e4a4aa1fa59f10812ccce471",
+    "v6_thinking_reft_gpu.py": "ff9147814b3a2f4059e5d594d0311188b917ccdf055dfefc1d5d86842496c6b6"
+  },
+  "pins": {
+    "experiments/encoder_v6/action_seed_plan.json": "c520b97a965b701aa337d5d5423452c5b77f4e4571379875055cb623c176551d",
+    "scripts/v6_action_seed_data.py": "c97628816d3b557736d69a3e4bb234d045ef48a81692c6c68bab4704eb8df42b",
+    "scripts/v6_action_seed_score.py": "e98374fabb61ba0a8d1806955f4111c2a8081c77e55f488875d435da6ae042dd",
+    "scripts/run_v6_action_seed.py": "1f6070c5a1f03a5ebcae27b0b90cc311cc08082e1ee81dca3f4f8f889cb69541",
+    "scripts/v6_native_code_data.py": "9e8af2290b034a0d73744950651624e867412a498d8ff3c85ce713097ef1a884",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "scripts/v6_thinking_reft_score.py": "b4a053ef58f32bacd9d1a4ea8b046fb6857c3ece21ab33a75744d6a2adb4f457",
+    "tests/test_v6_thinking_reft.py": "941f0ac9012b2bbb6a1a5e5bbcbc59ece09bc4e0e4626b0fbab00552f2c3a08c"
+  }
+}

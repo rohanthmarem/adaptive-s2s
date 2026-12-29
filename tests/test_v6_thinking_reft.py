@@ -1,4 +1,7 @@
+import hashlib
 import json
+import math
+import sys
 import tempfile
 import unittest
 from copy import deepcopy
@@ -15,17 +18,23 @@ from scripts import v6_thinking_reft_gpu as worker
 from scripts.v6_thinking_reft_score import gate, score
 
 
+PLAN = Path(__file__).resolve().parents[1] / "experiments/encoder_v6/thinking_reft_plan_v2.json"
+
+
 class Body(nn.Module):
     def __init__(self):
         super().__init__()
         self.layers = nn.ModuleList([nn.Identity()])
         self.calls = []
 
+    def transform(self, before):
+        return self.layers[0](before)
+
     def forward(self, inputs_embeds, use_cache, cache=None):
         before = inputs_embeds.cumsum(1)
         if cache is not None:
             before = before + cache
-        after = self.layers[0](before)
+        after = self.transform(before)
         self.calls.append((before.detach(), after.detach()))
         return SimpleNamespace(last_hidden_state=after.cumsum(1), cache=after[:, -1:])
 
@@ -56,6 +65,15 @@ def intervention(arm="context"):
         edit.write.copy_(torch.eye(8, 2))
         edit.codes.copy_(torch.arange(1, 11).reshape(5, 2) / 10)
     return edit
+
+
+def development(prompts):
+    return {
+        "audio": prompts.repeat_interleave(torch.tensor([4, 5]), dim=0),
+        "target": torch.tensor([[9 + i, 1, 0] if i % 2 else [9 + i, 8, 1] for i in range(9)]),
+        "codes": torch.tensor([0, 1, 3, 4, 0, 1, 2, 3, 4]),
+        "pairs": torch.cat([torch.combinations(torch.arange(4)), torch.combinations(torch.arange(4, 9))]),
+    }
 
 
 class InterventionTest(unittest.TestCase):
@@ -94,19 +112,89 @@ class InterventionTest(unittest.TestCase):
         self.assertEqual((trace["teacher"], trace["teacher_positions"], trace["greedy"]), (2, 5, 0))
 
     def test_keyword_layer_preserves_dtype_and_other_arguments(self):
+        sentinel = object()
+        seen = []
+
         class Block(nn.Module):
             def forward(self, *, hidden_states, marker):
                 return hidden_states, marker
 
-        block = Block()
-        self.model.model.layers[0] = block
+        class KeywordBody(Body):
+            def transform(self, before):
+                x = before.half()
+                updated, marker = self.layers[0](hidden_states=x, marker=sentinel)
+                seen.append((x, updated, marker))
+                return updated.float()
+
+        self.model.model = KeywordBody()
+        self.model.model.layers[0] = Block()
+        edit = intervention()
+        with edit.attached(self.model) as trace:
+            sequence_log_probabilities(self.model, self.prompts, self.answers, 0, edit, self.codes)
+            greedy_tokens(self.model, self.prompts[:, :3], 0, [1, 0], 3, edit, self.codes)
+        self.assertEqual((trace["teacher"], trace["greedy"], trace["cached"]), (2, 2, 4))
+        self.assertEqual([x.size(1) for x, _, _ in seen], [5, 3, 1, 1])
+        expected = [[[0, 2], [1, 3]], [[0, 2], [1, 2]], [], []]
+        for (x, updated, marker), changed in zip(seen, expected, strict=True):
+            self.assertIs(marker, sentinel)
+            self.assertEqual(updated.dtype, torch.float16)
+            self.assertEqual((x != updated).any(-1).nonzero().tolist(), changed)
+
+    def test_rejects_padded_greedy_and_stop_only_teacher(self):
         edit = intervention()
         x = self.model.embed(self.prompts).half()
-        with edit.attached(self.model):
+        with self.assertRaisesRegex(ValueError, "unpadded prompts"):
+            greedy_tokens(self.model, self.prompts, 0, [1, 0], 3, edit, self.codes)
+        with self.assertRaisesRegex(ValueError, "equal prompt lengths"), edit.attached(self.model):
             edit.inject(self.prompts, x, self.codes)
-            updated, marker = block(hidden_states=x, marker=17)
-        self.assertEqual((updated.dtype, marker), (torch.float16, 17))
-        self.assertEqual((x != updated).any(-1).nonzero().tolist(), [[0, 2], [1, 3]])
+            self.model.model.layers[0](x)
+        cfg = self.cfg | {"max_reply": 3, "audio_start_pad_end": MARKERS}
+        with self.assertRaisesRegex(ValueError, "stop token"):
+            worker.native.labels(torch.tensor([[1, 0, 0], [7, 1, 0]]), cfg)
+
+    def test_crossed_microbatch_preserves_prompt_and_reply_positions(self):
+        data = development(self.prompts)
+        inputs = worker.native.examples(data, torch.tensor([6, 0]), torch.tensor([True, False]))
+        ids, replies, codes = inputs
+        self.assertEqual(codes.tolist(), [1, 1, 0, 0, 0, 0, 1, 1])
+        self.assertEqual(replies[:, 0].tolist(), [13, 14, 14, 13, 9, 10, 10, 9])
+        edit = intervention()
+        with edit.attached(self.model) as trace:
+            worker.native.training_scores(self.model, edit, self.cfg, inputs, "reverse")
+        self.assertEqual((trace["teacher"], trace["teacher_positions"]), (8, 20))
+        before, after = self.model.model.calls[0]
+        self.assertEqual(before.shape, (8, 6, 8))
+        self.assertEqual((before != after).any(-1).nonzero().tolist(), [[i, 3 if i < 4 else 2] for i in range(8)])
+        for i, position in enumerate([3] * 4 + [2] * 4):
+            prompt = self.model.embed(ids[i, :position + 1]).sum(0)
+            self.assertTrue(torch.equal(before[i, position], prompt))
+            self.assertTrue(torch.equal(before[i, position + 1], prompt + self.model.embed(replies[i, 0])))
+
+    def test_two_script_grid_column_order_and_interaction_rms(self):
+        data = development(self.prompts)
+        panels = worker.baseline.scenarios(data)
+        self.assertEqual([p["candidates"].shape for p in panels], [(5, 4, 3), (5, 5, 3)])
+        edit = intervention()
+        result, trace, rms = worker.evaluate(self.model, edit, panels, self.cfg)
+        self.assertEqual(result["generated"].shape, (2, 5, 3))
+        self.assertEqual(result["logp"].shape, (5, 9))
+        self.assertEqual(trace, {"greedy": 10, "teacher": 45, "cached": 20, "bypass": 0,
+                                 "greedy_positions": 25, "teacher_positions": 115})
+        with edit.attached(self.model):
+            for code, col in [(2, 3), (4, 4), (1, 8)]:
+                lp = sequence_log_probabilities(
+                    self.model, data["audio"][col:col + 1], data["target"][col:col + 1],
+                    0, edit, torch.tensor([code]),
+                )
+                self.assertAlmostEqual(result["logp"][code, col].item(), lp.item(), places=5)
+        extra_token = self.model.embed.weight[7, :2]
+        contrast = (edit.codes[1:] - edit.codes[0]).detach() * extra_token
+        self.assertAlmostEqual(rms, math.sqrt(contrast.square().sum().item() / (4 * 8)), places=7)
+        delta = torch.arange(15).reshape(5, 3).float()
+        other = delta + torch.tensor([2, 3, 4])
+        self.assertEqual(worker.interaction([delta, other]), 0)
+        other[3, 1] += 6
+        self.assertAlmostEqual(worker.interaction([delta, other]), math.sqrt(3), places=6)
 
     def test_greedy_prefill_once_and_cache_untouched(self):
         edit = intervention()
@@ -189,6 +277,90 @@ class InterventionTest(unittest.TestCase):
 
 
 class ContractTest(unittest.TestCase):
+    def stage(self, root):
+        plan = json.loads(PLAN.read_bytes())
+        self.assertEqual(set(plan["worker_pins"]), {k for k in worker.FILES if k.endswith(".py")})
+        self.assertEqual(plan["pins"]["tests/test_v6_thinking_reft.py"], worker.qa.digest(Path(__file__)))
+        for name in plan["worker_pins"]:
+            path = root / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(name.encode())
+            plan["worker_pins"][name] = worker.qa.digest(path)
+        (root / "settings.json").write_text(json.dumps(plan))
+        design = worker.qa.digest(root / "settings.json")
+        files = {}
+        for part in ("train", "val"):
+            path = root / (part + "_code.npz")
+            path.write_bytes(part.encode())
+            files[part] = {"file": path.name, "sha": worker.qa.digest(path),
+                           "shapes": dict.fromkeys(("audio", "codes", "target", "pairs"), [])}
+        manifest = {"files": files, "design": design, "stops": [1, 248044]}
+        (root / "inputs.json").write_text(json.dumps(manifest))
+        hashes = {name: worker.qa.digest(root / name) for name in worker.FILES}
+        signature = {"study": worker.STUDY, "design": design, "files": hashes,
+                     "trainer": hashes["v6_thinking_reft_gpu.py"], "hardware": worker.hardware.profile("T4")}
+        (root / "source.json").write_text(json.dumps(signature))
+        return signature
+
+    def test_worker_rejects_path_aliases_and_changed_sources(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            signature = self.stage(root)
+            plan, manifest = worker.configuration(root, signature, worker.STUDY)
+            self.assertEqual(plan["split"], ["train", "val"])
+            self.assertEqual(manifest["design"], signature["design"])
+            path = root / "train_code.npz"
+            alias = path.rename(root / "alias")
+            path.symlink_to(alias)
+            with self.assertRaisesRegex(ValueError, "unexpected files"):
+                worker.configuration(root, signature, worker.STUDY)
+            path.unlink()
+            alias.rename(path)
+            module = "inkling_duplex/thinking_reft.py"
+            (root / module).write_bytes(b"changed")
+            signature["files"][module] = worker.qa.digest(root / module)
+            with self.assertRaisesRegex(ValueError, "preregistered source"):
+                worker.configuration(root, signature, worker.STUDY)
+
+    def test_worker_completion_seals_output_bytes_and_provenance(self):
+        outputs = {name + ".npz" for name in worker.OUTPUTS} | {name + ".pt" for name in worker.ARMS}
+        blobs = {name: name.encode() for name in outputs}
+        effects = {name: None if name == "zero" else 0.0 for name in worker.OUTPUTS}
+
+        def synthetic(model, plan, manifest, root, out):
+            for name, blob in blobs.items():
+                (out / name).write_bytes(blob)
+            return {"crosses": 10, "interaction_rms": effects}
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.dict("os.environ", {}),
+            patch.dict(sys.modules, {"transformers": SimpleNamespace(__version__="5.27.1")}),
+            patch.object(worker.qa, "load_model", return_value=Toy()) as load,
+            patch.object(worker, "experiment", side_effect=synthetic),
+            patch.object(torch.cuda, "get_device_name", return_value="Tesla T4"),
+            patch.object(torch.cuda, "is_bf16_supported", return_value=False),
+            patch.object(torch.cuda, "max_memory_allocated", return_value=0),
+        ):
+            root = Path(folder)
+            signature = self.stage(root)
+            source = worker.qa.digest(root / "source.json")
+            out = root / "results"
+            with self.assertRaisesRegex(ValueError, "source receipt"):
+                worker.run("toy", worker.STUDY, "0" * 64, root, out)
+            load.assert_not_called()
+            self.assertFalse(out.exists())
+            worker.run("toy", worker.STUDY, source, root, out)
+            receipt = json.loads((out / "complete.json").read_bytes())
+            self.assertEqual(receipt["outputs"], {k: hashlib.sha256(v).hexdigest() for k, v in blobs.items()})
+            self.assertEqual(receipt["plan"], signature["design"])
+            self.assertEqual(receipt["inputs"], signature["files"]["inputs.json"])
+            self.assertEqual(receipt["source"], source)
+            self.assertEqual(receipt["interaction_rms"], effects)
+            with self.assertRaises(FileExistsError):
+                worker.run("toy", worker.STUDY, source, root, out)
+            load.assert_called_once()
+
     def test_anonymous_alignment_and_all_codes(self):
         start, slot, end = MARKERS
         prompt = torch.tensor([7, start, *([slot] * 8), end, 8, 0])
@@ -223,8 +395,7 @@ class ContractTest(unittest.TestCase):
             digest.assert_not_called()
 
     def test_pinned_scope_and_code_order(self):
-        path = Path(__file__).resolve().parents[1] / "experiments/encoder_v6/thinking_reft_plan.json"
-        plan = json.loads(path.read_bytes())
+        plan = json.loads(PLAN.read_bytes())
         shapes = dict.fromkeys(("audio", "codes", "target", "pairs"), [])
         files = {k: {"file": k + "_code.npz", "sha": "a" * 64, "shapes": shapes} for k in worker.PARTS}
         manifest = {"files": files, "design": "b" * 64, "stops": [1, 248044]}
@@ -251,3 +422,36 @@ class ContractTest(unittest.TestCase):
         self.assertTrue(gate(results, effects)["passed"])
         routes["gated"]["scripts"]["0"]["free"] = 1
         self.assertFalse(gate(results, effects)["passed"])
+
+    def test_aggregate_rejects_missing_arms_and_checks_negative_controls(self):
+        base = {"scripts": {k: {"both": 1, "free": 1} for k in ("0", "1")}}
+        control = {"routes": {"gated": base}, "language": {"pairs": 16, "targets": 9}}
+        primary = deepcopy(control)
+        primary["grid"] = {"empty": 0, "truncated": 0}
+        primary["routes"].update(permuted_gated=base, swapped_gated=base)
+        for counts in primary["routes"]["gated"]["scripts"].values():
+            counts.update(both=2, free=2)
+        panel = {"clips": [{"split": "val"}] * 50, "pairs": [None] * 30, "expressive_pairs": [None] * 11}
+        effects = dict.fromkeys(worker.OUTPUTS, 0.0)
+        effects.update(context=0.1, zero=None)
+        grids = dict.fromkeys(worker.OUTPUTS, control) | {"context": primary}
+        module = SimpleNamespace(metrics=lambda panel, packet, grid: grid)
+        with patch.dict(sys.modules, {"scripts.v6_action_seed_score": module}):
+            result = score(panel, {}, grids, effects)
+            self.assertTrue(result["gate"]["passed"])
+            self.assertFalse(result["gate"]["promote"])
+            for name in ("pooled", "shift", "context_at_mean"):
+                self.assertFalse(score(panel, {}, grids, effects | {name: 2e-6})["gate"]["passed"])
+            self.assertFalse(score(panel, {}, grids, effects | {"context": 1e-6})["gate"]["passed"])
+            with self.assertRaisesRegex(ValueError, "contrasts"):
+                score(panel, {}, grids, effects | {"exchange": math.nan})
+            with self.assertRaisesRegex(ValueError, "bypass"):
+                score(panel, {}, grids, effects | {"zero": 0.0})
+            for name in worker.OUTPUTS:
+                with self.assertRaisesRegex(ValueError, "full validation"):
+                    score(panel, {}, {k: v for k, v in grids.items() if k != name}, effects)
+            primary["grid"]["truncated"] = 1
+            self.assertFalse(score(panel, {}, grids, effects)["gate"]["passed"])
+            primary["language"]["targets"] = 8
+            with self.assertRaisesRegex(ValueError, "Incomplete language"):
+                score(panel, {}, grids, effects)
