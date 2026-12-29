@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "study": "aeq_f64",
+  "predecessor": {
+    "experiments/encoder_v6/aeq_match.json": "f2a3fb54624f8c0953c13dad901338894ba941ef75303478f803841ef800e7dc",
+    "scripts/v6_aeq_match.py": "2ddacd4dfe00d211957807e43b6c6e386bb61736eebd98374e59c3b2287d7ea2",
+    "tests/test_v6_aeq_match.py": "4f13b20d52999c951690d62d842f9e21b6722768cd19a9cce8627071f22a4642",
+    "scripts/v6_aeq_pcm.py": "22498ea7e3ae055b4aacc8fa39cea410b414193a2d0ad2665f378141cf616898",
+    "scripts/v6_aeq_source.py": "8f8079c693714bf5c4b78dbf237dd59d64c6d996c97dacdab41e14e451b08827"
+  },
+  "ineligible_stage": "aeq_match",
+  "result": {
+    "attempted": 436,
+    "resolved": 0,
+    "exact_id_and_transcript": 436,
+    "code": "invalid_source",
+    "unsupported_official": 5172
+  },
+  "diagnostic": {
+    "scope": [
+      "all_436_linked_riff_headers",
+      "one_first_wave_header_per_official_archive"
+    ],
+    "header_sample_histogram": [
+      {
+        "(['fmt ', 'fact', 'data'], [18, 3, 1, 16000, 128000, 8, 64])": 255,
+        "(['fmt ', 'fact', 'data'], [18, 3, 1, 44100, 352800, 8, 64])": 181
+      },
+      {
+        "(['fmt ', 'fact', 'data'], [18, 3, 1, 44100, 352800, 8, 64])": 4,
+        "(['fmt ', 'fact', 'data'], [18, 3, 1, 16000, 128000, 8, 64])": 10
+      }
+    ]
+  },
+  "registered": {
+    "archives": 14,
+    "wave_members": 5172,
+    "linked": 436,
+    "groups": 109,
+    "read_all_official": true,
+    "exceptions": "invalid_counts_only",
+    "assignment": "no_nearest_no_similarity_no_inferred_speaker",
+    "format": [
+      "little_endian_RIFF_WAVE",
+      "fmt_of_length_18_tag_3_zero_extension",
+      "fact_of_length_4_frames_agree",
+      "data_exact_payload",
+      "single_channel",
+      "16000_or_44100_Hz",
+      "finite_binary64"
+    ],
+    "identity": [
+      "one_unambiguous_official_match_across_all_rates_and_deliveries",
+      "exact_sample_bytes_hash",
+      "exact_rate_format_length",
+      "official_role_member_archive_and_observed_agree",
+      "member_and_link_full_numeric_suffix",
+      "exclude_all_duplicate_audio"
+    ],
+    "pair_alignment": [
+      "both_resolved",
+      "same_full_script_id",
+      "same_normalized_reference",
+      "same_official_speaker"
+    ],
+    "descriptive": [
+      "file_encoding",
+      "all_missing_and_mixed_speakers",
+      "role_sampling_rate",
+      "joint_alignment_by_role_pair",
+      "sample_rate_nearest_neighbor_excluded"
+    ],
+    "examples": false,
+    "speech_recognition": false,
+    "evaluation": false,
+    "promote": false
+  }
+}
