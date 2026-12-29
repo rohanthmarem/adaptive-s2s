@@ -18,7 +18,7 @@ STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
          "check-riff": 150, "riff": 550, "check-pcm": 550, "prepare-pcm": 550,
          "check-presence": 150, "presence": 150, "check-history": 550, "template": 1150, "prepare-history": 550,
          "check-timing": 150, "pilot-asr": 1850, "check-complete": 150, "complete-asr": 1850,
-         "check-prefix": 150, "prefix": 150, "check-resume": 150, "resume-asr": 1850}
+         "check-prefix": 150, "prefix": 150, "check-resume": 150, "resume-asr": 1850, "check-paired": 150}
 PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
             "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence",
             "template": "check-history", "prepare-history": "template", "pilot-asr": "check-timing",
@@ -73,6 +73,31 @@ def inspect_controllers(expected, *, idle_or_absent=False, independent=False):
     require(raw.strip(), "empty_process_table")
     return check_controllers(raw.decode(errors="replace").splitlines(), expected,
                              idle_or_absent=idle_or_absent, independent=independent)
+
+
+def bounded_controllers(lines, expected):
+    allowed = {item["pid"]: item for item in expected}
+    clean, readings = [], {}
+    for line in lines:
+        fields = line.strip().split(None, 6)
+        if not fields:
+            continue
+        require(len(fields) >= 6 and fields[0].isdigit(), "controller_fields")
+        pid = int(fields[0])
+        if pid in allowed:
+            require(fields[5].isdigit() and 0 < int(fields[5]) <= allowed[pid]["max_rss_kib"], "controller_rss")
+            readings[str(pid)] = int(fields[5])
+        clean.append(" ".join(fields[:5] + fields[6:]))
+    count = check_controllers(clean, expected, idle_or_absent=True, independent=True)
+    require(count == len(readings), "controller_count")
+    return readings
+
+
+def inspect_bounded(expected):
+    raw = subprocess.run(["/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,pcpu=,rss=,command="],
+                         capture_output=True, stdin=subprocess.DEVNULL, timeout=1, check=True).stdout
+    require(raw.strip(), "empty_process_table")
+    return bounded_controllers(raw.decode(errors="replace").splitlines(), expected)
 
 
 def guard_receipt(stage, pin, key):
@@ -135,7 +160,7 @@ def pilot_binding(record, prepared):
 
 
 def check_swap(stage, initial, low, log):
-    if stage in ("check-prefix", "prefix", "check-resume", "resume-asr"):
+    if stage in ("check-prefix", "prefix", "check-resume", "resume-asr", "check-paired"):
         require(low <= initial and log["growth_mib"] == 0 and log["new_swapouts"] == 0, "swap_increased")
     else:
         require(low == initial, "swap_changed")
@@ -219,11 +244,11 @@ def registered(name, digest, stage, receipt_pin):
         require(source.resolve() == source and source.is_relative_to(ROOT) and git_blob(source) == key,
                 "source_changed")
     if stage in ("check-history", "template", "prepare-history", "check-timing", "pilot-asr", "check-complete",
-                 "complete-asr", "check-prefix", "prefix", "check-resume", "resume-asr"):
+                 "complete-asr", "check-prefix", "prefix", "check-resume", "resume-asr", "check-paired"):
         require(type(record.get("controllers")) is list, "controller_policy")
     if stage in ("check-timing", "pilot-asr", "check-complete", "complete-asr"):
         require(record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu", "controller_policy")
-    if stage in ("check-prefix", "prefix", "check-resume", "resume-asr"):
+    if stage in ("check-prefix", "prefix", "check-resume", "resume-asr", "check-paired"):
         require(record.get("controller_policy") == "per_group_absent_or_exact_sleeping_zero_cpu", "controller_policy")
         require(record["limits"]["swap_rule"] == "zero_rise_from_running_minimum", "swap_rule")
     if stage in PREVIOUS:
@@ -282,6 +307,8 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
+    if stage == "check-paired":
+        return ["-S", "-m", "unittest", "-f", MODULE + "test_pilot"]
     if stage == "check-resume":
         return ["-S", "-m", "unittest", "-f", MODULE + "test_resume"]
     if stage == "check-prefix":
@@ -343,7 +370,7 @@ def aggregate(record, output):
     raw = output.read_bytes()
     stage = record["stage"]
     if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history", "check-timing",
-                 "check-complete", "check-prefix", "check-resume"):
+                 "check-complete", "check-prefix", "check-resume", "check-paired"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -454,15 +481,31 @@ def main():
         def check(self, launch=False, child=0):
             super().check(launch, child)
             check_swap(args.stage, initial_swap, self.low, self.log)
-            if args.stage in ("check-prefix", "prefix", "check-resume", "resume-asr"):
+            if args.stage in ("check-prefix", "prefix", "check-resume", "resume-asr", "check-paired"):
                 self.log["swap_fall_mib"] = initial_swap - self.low
             if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
                 independent = record.get("controller_policy") == "per_group_absent_or_exact_sleeping_zero_cpu"
                 idle = independent or record.get("controller_policy") == "all_absent_or_exact_sleeping_zero_cpu"
-                self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle,
-                                                                   independent=independent)
+                if args.stage == "check-paired":
+                    readings = inspect_bounded(record["controllers"])
+                    self.log.update(controller_count=len(readings), controller_rss_kib=readings)
+                else:
+                    self.log["controller_count"] = inspect_controllers(record["controllers"], idle_or_absent=idle,
+                                                                       independent=independent)
                 if args.stage in ("complete-asr", "resume-asr"):
                     bound_worker(self, record["worker_seconds"], time.monotonic())
+            if args.stage == "check-paired" and not launch:
+                readings = self.log["controller_rss_kib"]
+                for item in record["controllers"]:
+                    key = str(item["pid"])
+                    if key not in readings:
+                        continue
+                    try:
+                        current = self.usage(item["pid"]).resident_bytes
+                    except ProcessLookupError:
+                        continue
+                    require(current <= item["max_rss_kib"] * 1024, "controller_rss")
+                    readings[key] = max(readings[key], (current + 1023) // 1024)
             if "disk_gib" in limits:
                 floor = limits["disk_gib"]["launch" if launch else "live"]
                 free = shutil.disk_usage(ROOT).free / 1024**3
