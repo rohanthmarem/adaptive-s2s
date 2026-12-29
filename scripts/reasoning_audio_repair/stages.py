@@ -435,6 +435,9 @@ def main():
     args = parser.parse_args()
     record = registered(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*record["window"], STEPS[args.stage])
+    if args.stage == "check-resume":
+        require(record["limits"]["minimum_gib"] == {"launch": 8, "live": 7}, "fixture_memory")
+        limits["minimum_gib"]["launch"] = 8
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
     if args.stage in ("transfer", "prepare-pcm", "prepare-history", "pilot-asr", "complete-asr", "prefix", "resume-asr"):
         limits["disk_gib"] = {"launch": 25, "live": 18} if args.stage == "transfer" else {"launch": 2, "live": 2}
