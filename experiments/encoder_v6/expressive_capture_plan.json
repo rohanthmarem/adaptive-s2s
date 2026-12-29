@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "study": "expresso_matched_perception",
+  "stage": "frozen_capture_only",
+  "git_blobs": {
+    "experiments/encoder_v6/expressive_pairs_plan.json": "a96f8834e14b257bc5e72f0357045e017236573c",
+    "scripts/v6_expressive_pairs.py": "fae17ba086df3b841144b6b4ec9ec29d3d1b6196",
+    "scripts/v6_expressive_audio.py": "958dba955c6b179e861244ff9ffbc8198803a1bf",
+    "scripts/v6_tone_listen.py": "72fbf918c9c8f2c4b7596d65dd4c4fd1a93fe317",
+    "scripts/v6_deep_voice_stream.py": "5079c7ed39dcbedb69e4aa6772b56cc6dd366d5b",
+    "scripts/v6_deep_voice_reader.py": "9299f98b9dfeffd6e1d6c8915be36b1e6359c320",
+    "scripts/v6_long_speech_readout.py": "938bad17e3ea65d5b232658e1eb2c7ef0d6bc71b",
+    "scripts/v6_innovation_seal.py": "3f9a49c9a863d74c3c644a0d8f9d497094e5bf29",
+    "src/adaptive_s2s/causal_frontend.py": "c6f51ffa96fa87badeac40721639317a414431ea",
+    "src/adaptive_s2s/causal_prosody.py": "87e87a6e1d86fb3d95ccb7adede669faa2cd4a93",
+    "src/adaptive_s2s/gated_stream.py": "32fd3b4a084d9d0a690f55b18724954d43feaf55",
+    "src/adaptive_s2s/gated_wave.py": "c9e358f8aa6a9eff2eaf9e884445916c3252ccfc",
+    "src/adaptive_s2s/innovation.py": "a4f7212f803d59e443cf57d6d93530c523e2ff8d",
+    "src/adaptive_s2s/listener_reference.py": "6522d1b50d72e0b24c195676d915bbcf10465f7a",
+    "src/adaptive_s2s/speaker_stream.py": "9bf22ecfb70abfa287539c2620052855b4ad9429",
+    "src/adaptive_s2s/speaker_views.py": "b60550de666265ee62ae04fe04252320d91efa17",
+    "src/adaptive_s2s/streaming_affect.py": "e3ee8fb616bf799364cc1737675ea73d0e3882ae",
+    "src/adaptive_s2s/voice_directions.py": "89295a7b35838e482e4e2c1f4850a80ce4e08454"
+  },
+  "source": {
+    "seal": "caller_pinned_audio_seal_sha256",
+    "reader": "scripts.v6_expressive_audio.iter_pcm",
+    "keys": "pcm_sha256",
+    "shards": 12,
+    "recordings": 4189,
+    "rate": 16000
+  },
+  "listeners": {
+    "loader": "scripts.v6_tone_listen.load",
+    "arms": [
+      "small",
+      "pair"
+    ],
+    "history": "fresh_reader_stream_or_zero_previous_vector_per_recording",
+    "outputs": "mean_of_three_calibrated_eight_way_logits_from_each_registered_head_ensemble_no_probabilities",
+    "shared": "first_320_dual_anchor_channels_only_after_full_standalone_state_and_config_equality",
+    "views": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf16",
+      "pair24"
+    ],
+    "feature_pool": "concatenated_frame_mean_and_population_sd_before_projection_or_heads",
+    "batch_pool": "adaptive_s2s.listener_reference.pool",
+    "stream_pool": "adaptive_s2s.speaker_stream.Moments.pooled",
+    "pair24": "adaptive_s2s.voice_directions.Selection_final_directional_frame",
+    "terminal": "pad_right_with_zero_to_complete_tick_once_never_trim",
+    "no_lexical_input": true,
+    "no_speaker_history": true
+  },
+  "precision": {
+    "device": "cpu",
+    "threads": 1,
+    "tick": 1280,
+    "batch_records": 1,
+    "batch_ticks": 128,
+    "maximum_ticks": 1500,
+    "overflow": "stream_entire_recording_above_batch_limit_stop_above_maximum",
+    "dtype": "float32",
+    "wave_stem": "registered_half_roundtrip"
+  },
+  "parity": {
+    "selection": "per_actor_sort_batch_eligible_by_unpadded_samples_then_pcm_sha256_ascending_take_first_and_last",
+    "actors": 4,
+    "recordings": 8,
+    "max_total_ticks": 1024,
+    "references": [
+      "scripts.v6_tone_listen.batch_reference",
+      "scripts.v6_tone_listen.read"
+    ],
+    "unit": "every_recording_each_arm",
+    "batch_max_abs_logit": 0.00001,
+    "stream_max_abs_logit": 0.05,
+    "stream_max_projection_mae": 0.001,
+    "stream_max_feature_mae": 0.001,
+    "top_choice_identical": true,
+    "on_pass": "batch_with_streaming_for_longer_clips",
+    "on_numerical_disagreement": "stream_only",
+    "on_missing_or_invalid": "stop_without_partial_parity",
+    "no_selection_by_label_or_score": true
+  },
+  "archive": {
+    "arrays": {
+      "pcm_sha256": "S64",
+      "samples": "int64",
+      "streamed": "bool",
+      "small_logits": 8,
+      "pair_logits": 8,
+      "small": 640,
+      "pair24": 2048
+    },
+    "rows": "exact_seal_order_within_each_shard",
+    "identity": "bind_source_plan_implementation_software_complete_loaded_weights_projections_calibration_and_caller_pinned_parity",
+    "restart": "publish_each_whole_shard_atomically_verify_existing_before_skipping_never_overwrite",
+    "interrupted": "retry_only_unpublished_shards_never_drop_cases",
+    "complete": "all_twelve_verified_shards_and_ordered_union_once",
+    "score": false,
+    "promote": false
+  }
+}
