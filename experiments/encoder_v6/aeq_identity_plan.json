@@ -1,0 +1,84 @@
+{
+  "study": "aeq_english_speech_identity",
+  "source_file": "aeq_source_plan",
+  "source_commit": "663dbbf8",
+  "schema": {
+    "folder": "Huggingface_AEQ-Bench/subset_emovdb/",
+    "annotations": "emotional_dialogues_bench_1context_gpt4.json",
+    "audio": "emov_db_bench/",
+    "rows": 109,
+    "files": 469,
+    "all_zip_members": 1387,
+    "uncompressed_bytes": 1415747150,
+    "fields": [
+      "id",
+      "text",
+      "contexts"
+    ],
+    "conditions": {
+      "anger": "Angry",
+      "amused": "Amused",
+      "disgust": "Disgusted",
+      "neutral": "Neutral"
+    },
+    "other": "sleepiness",
+    "expected_extra": 33
+  },
+  "rules": {
+    "group": "case_insensitive_one_alpha_prefix_underscore_one_alpha_prefix_and_one_numeric_suffix",
+    "audio": "case_insensitive_tone_named_range_followed_by_trailing_utterance_number",
+    "link": "one_official_number_per_query_per_condition_no_range_tiebreak",
+    "rejected": [
+      "missing_number",
+      "multiple_candidates",
+      "repeated_id",
+      "empty_text_or_context",
+      "empty_target",
+      "duplicate_normalized_reference",
+      "shared_normalized_text",
+      "shared_normalized_context",
+      "missing_condition",
+      "mismatched_audio_header",
+      "non_pcm",
+      "partial",
+      "identical_audio"
+    ],
+    "normalize": "nfkc_casefold_alphanumeric_unicode_runs",
+    "stage_one": [
+      "metadata_schema",
+      "counts",
+      "no_raw_row_contents",
+      "one_key_per_wav",
+      "distinct_text_context",
+      "reference_normalization",
+      "reference_length",
+      "no_audio_reads"
+    ],
+    "stage_two": [
+      "pcm_containers",
+      "duration_bounds",
+      "duplicate_audio",
+      "speaker_field_presence",
+      "source_alignment",
+      "transcript_overlap_with_internal_training"
+    ],
+    "pair_audit": [
+      "all109_required_for_unqualified_full_set",
+      "show_all_unresolved_units",
+      "no_fuzzy_text_recovery",
+      "no_replacements",
+      "subset_needs_separate_evaluation_design"
+    ],
+    "unsupported": [
+      "verified_speaker_identity_from_name",
+      "heldout_speaker_claim_without_upstream_match",
+      "treat_synthetic_replies_as_human_ratings",
+      "use_of_explanations_as_prompt"
+    ],
+    "training": false,
+    "real_samples_to_git": false,
+    "model": false,
+    "scoring": false,
+    "remote": false
+  }
+}
