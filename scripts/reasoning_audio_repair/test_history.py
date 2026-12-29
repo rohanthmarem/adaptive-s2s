@@ -130,16 +130,18 @@ class SparseTest(unittest.TestCase):
         self.assertEqual(contrast_bounds(-2, 116, 117, 2), [-2, -230 / 117])
 
     def test_controller_identity_state_and_parent(self):
-        chain = [{"pid": 20, "parent": 9, "group": 9,
-                  "arguments": ["-m", "scripts.run_v6_trial", "--launch"]},
-                 {"pid": 21, "parent": 20, "group": 9,
-                  "arguments": ["/bin/colab-pool", "run", "--session", "example-123", "--gpu", "T4"]}]
+        def identity(row):
+            pid, parent, group, body = row.strip().split(None, 3)
+            return {"pid": int(pid), "parent": int(parent), "group": int(group),
+                    "bytes": len(body.encode()), "sha256": sha(body.encode())}
+
         lines = ["20 9 9 S+ python -m scripts.run_v6_trial --launch",
-                 "21 20 9 S python /bin/colab-pool run --session example-123 --gpu T4"]
+                 "21 20 9 S python /bin/colab-pool run --session example-123 --gpu T4 --upload synthetic"]
+        chain = [identity(lines[0].replace(" S+ ", " ")), identity(lines[1].replace(" S ", " "))]
         self.assertEqual(check_controllers(lines, chain), 2)
         self.assertEqual(check_controllers(["19 1 1 S unrelated"], []), 0)
-        shell = {"pid": 9, "parent": 1, "group": 9, "shell": ["/bin/zsh", "-c"]}
         wrapper = "9 1 9 Ss /bin/zsh -c python -m scripts.run_v6_trial --launch"
+        shell = identity(wrapper.replace(" Ss ", " "))
         self.assertEqual(check_controllers([wrapper, *lines], [shell, *chain]), 3)
         for bad in (wrapper.replace("Ss", "R"), wrapper.replace("-c", "-x"), wrapper.replace("9 1", "9 7")):
             with self.assertRaises(Rejected):
@@ -147,7 +149,9 @@ class SparseTest(unittest.TestCase):
         for bad in (lines[:1], lines + ["45 1 42 S colab-pool run --gpu T4"],
                     lines + ["88 1 9 R /bin/zsh -c unrelated"],
                     lines + ["22 1 22 S python -m scripts.run_v6_trial --launch"],
-                    [lines[0], lines[1].replace("example-123", "example-1234")],
+                    [lines[0], lines[1].replace("example-123", "example-124")],
+                    [lines[0], lines[1].split(" --upload")[0]],
+                    [lines[0], lines[1] + " --unknown"],
                     [lines[0], lines[1].replace("21 20", "21 1")],
                     [lines[0].replace("9 9", "9 8"), lines[1]],
                     [lines[0].replace("S+", "R+"), lines[1]],

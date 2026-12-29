@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, load, now, offline, require, seal, show
+from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, load, now, offline, require, seal, sha, show
 from .guard import git_blob, supervise, window
 
 
@@ -30,7 +30,7 @@ def check_controllers(lines, expected):
     groups = {item["group"] for item in expected}
     seen = set()
     for line in lines:
-        fields = line.split(None, 4)
+        fields = line.strip().split(None, 4)
         if len(fields) != 5:
             continue
         pid, parent, group, state, command = fields
@@ -46,11 +46,8 @@ def check_controllers(lines, expected):
         item = allowed[pid]
         require(pid not in seen and state.startswith(("S", "I")), "active_controller")
         require(int(parent) == item["parent"] and int(group) == item["group"], "changed_controller_chain")
-        if "shell" in item:
-            require(args[:2] == item["shell"] and state.startswith("S"), "changed_shell")
-        else:
-            require(re.fullmatch(r"python[\d.]*", names[0], re.I) and args[1:] == item["arguments"],
-                    "changed_controller_identity")
+        body = command.encode()
+        require(len(body) == item["bytes"] and sha(body) == item["sha256"], "changed_controller_identity")
         seen.add(pid)
     require(seen == set(allowed), "missing_controller")
     return len(seen)
@@ -104,7 +101,8 @@ def registered(name, digest, stage, receipt_pin):
         require(parent["stage"] == previous, "previous_stage")
         evidence = guard_receipt(previous, parent["pin"], receipt_pin)
         if previous in ("check-riff", "check-pcm", "check-presence", "check-history"):
-            spec = CONFIG.with_name(previous[6:] + "_check.json")
+            spec = CONFIG.with_name("history_digest_check.json" if previous == "check-history"
+                                    else previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
             require(git_blob(spec) == parent["pin"] and tests["files"] == record["files"]
                     and tests["tests"] == evidence["report"]["tests"], "missing_checks")
