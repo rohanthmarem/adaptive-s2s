@@ -1,0 +1,142 @@
+{
+  "study": "tone_rollout",
+  "version": 1,
+  "status": "fixed_before_rollout_collection",
+  "scope": "train_only_supplied_tone_counterfactuals",
+  "source": "susameddin/Sympatheia-18k",
+  "source_revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+  "partition": "Neutral/metadata/text_pairs_train.jsonl",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "history": {
+    "exposed": "tone_readout_validation",
+    "promote": false,
+    "validation_reused": true
+  },
+  "anchor": {
+    "job": "50d9d16be9774eb49e1cac81d23a466f",
+    "plan": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "arm": "context",
+    "state": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+    "training_prompts": 271,
+    "held_prompts_sent": 0,
+    "selected_using_dev": false,
+    "selection": "predesignated_primary_of_original_study"
+  },
+  "paths": {
+    "codes": 4,
+    "k": 4,
+    "steps": 8,
+    "threshold": "log(2)",
+    "ordinary_ids": [
+      0,
+      248044
+    ],
+    "require_ordinary_winner": true,
+    "exclude_all_reserved": true,
+    "break_ties": "lowest_id",
+    "max_tokens_including_stop": 192,
+    "stops": [
+      248046,
+      248044
+    ],
+    "greedy": "one_batched_group_per_prompt_4_actions_cross_4_codes_and_diagnostic_duplicate",
+    "intervention": "first_prompt_or_output_prefix_with_at_least_two_ordinary_tokens_among_top_four_within_log2_of_ordinary_winner",
+    "inactive": "slot_zero_original_only",
+    "max_paths": 4336,
+    "rollout": "replace_exactly_one_token_then_greedy_using_frozen_context",
+    "teacher": "first_eligible_per_crossed_gold_prefix_stop_inclusive_using_frozen_context",
+    "score": "all_admissible_actions_one_fixed_branch_per_trajectory",
+    "mask_padding": -1
+  },
+  "checks": {
+    "same_anchor_state": true,
+    "no_base_change": true,
+    "no_user_upload": true,
+    "no_dev_upload": true,
+    "no_dev_gold": true,
+    "no_development_selection": true,
+    "pivot_top1_stable": true,
+    "no_pivot_zero_features": true,
+    "complement_max_abs": 0.0001,
+    "full_vocabulary_gold_max_abs": 0.0001,
+    "logprob_numerics": "float32",
+    "compute": "torch_no_grad",
+    "eligible_hidden": "from_pre_token_state",
+    "teacher_replay": "causal_prefix_fidelity_and_all_valid_selected_gold_logp_within_tolerance",
+    "duplicate_at_first_original_code": true
+  },
+  "hardware": {
+    "account": "auto",
+    "gpu": "T4",
+    "timeout": 7200,
+    "model": {
+      "model": "Qwen/Qwen3.5-0.8B",
+      "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+      "embedding_dimension": 1024,
+      "audio_start_pad_end": [
+        248070,
+        248076,
+        248071
+      ],
+      "pad": 248044,
+      "transformers": "5.27.1",
+      "projector_hidden": 256,
+      "body": "Qwen3_5ForCausalLM",
+      "weights": "float16",
+      "dropout": false
+    },
+    "allow_private": false,
+    "release_after_download": true
+  },
+  "public_artifacts": [
+    "context.pt",
+    "train_tone.npz",
+    "initial_tone.npz",
+    "settings.json",
+    "inputs.json"
+  ],
+  "excluded": [
+    "dev_tone.npz",
+    "local_tone.npz",
+    "validation_files",
+    "speaker_ids",
+    "user_audio",
+    "waveforms",
+    "raw_text",
+    "test"
+  ],
+  "output": [
+    "teacher.npz",
+    "paths.npz",
+    "complete.json"
+  ],
+  "training": false,
+  "failures": "preserve_first_failure_no_inference_from_partial_or_constrained_oracle",
+  "sources": [
+    "https://arxiv.org/abs/1706.04499",
+    "https://proceedings.mlr.press/v235/mudgal24a.html",
+    "https://aclanthology.org/2026.findings-acl.713/",
+    "https://aclanthology.org/2023.acl-long.687/"
+  ]
+}
