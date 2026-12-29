@@ -236,6 +236,14 @@ def test_manifest_validation_random_shuffle_and_overfit_pilot(tmp_path: Path) ->
     assert len(gens) == 2
     assert gens[0]["paired_reply"] != gens[1]["paired_reply"]
 
+    for p in lm.parameters():
+        p.requires_grad_(False)
+    text_only_sample = PreparedSample(loaded[0], [1, 2], [10, 11], [12], [20, 21], 2, None)
+    loss_no_audio, _ = compute_bridge_lm_loss(lm, bridge, text_only_sample, use_audio=True)
+    assert not loss_no_audio.requires_grad
+    loss_with_audio, _ = compute_bridge_lm_loss(lm, bridge, samples[0], use_audio=True)
+    assert loss_with_audio.requires_grad
+
 
 def test_eval_reply_scorers() -> None:
     good = score_missing_fact_reply("I can't see your flight details here—do you have the gate handy?")

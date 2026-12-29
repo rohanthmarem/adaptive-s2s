@@ -207,11 +207,10 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
         BitsAndBytesConfig,
     )
 
-    compute_dtype = (
-        torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
-    )
+    has_native_bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+    compute_dtype = torch.bfloat16 if has_native_bf16 else torch.float16
     tokenizer = AutoTokenizer.from_pretrained(model_id)
-    kwargs: dict[str, Any] = {"device_map": "auto"}
+    kwargs: dict[str, Any] = {"device_map": "auto", "torch_dtype": compute_dtype}
     if quant == "4bit":
         kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
@@ -219,8 +218,6 @@ def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
             bnb_4bit_use_double_quant=True,
             bnb_4bit_compute_dtype=compute_dtype,
         )
-    else:
-        kwargs["torch_dtype"] = compute_dtype
     try:
         model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
     except ValueError:
@@ -463,17 +460,19 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     ratio_weight = args.ratio_weight if args.chunker == "hnet" else 0.0
     history: list[dict[str, Any]] = []
 
-    if use_audio and args.stage1_steps > 0:
+    stage1_pool = [s for s in prepared if s.ticks is not None]
+    if use_audio and args.stage1_steps > 0 and stage1_pool:
         opt1 = torch.optim.AdamW(bridge.parameters(), lr=args.projector_lr, weight_decay=0.01)
         bridge.train()
         opt1.zero_grad()
         started = time.perf_counter()
         for step in range(1, args.stage1_steps + 1):
-            sample = prepared[int(rng.integers(0, len(prepared)))]
+            sample = stage1_pool[int(rng.integers(0, len(stage1_pool)))]
             loss, m = compute_bridge_lm_loss(
                 lm_model, bridge, sample, use_audio=True, ratio_weight=ratio_weight
             )
-            (loss / args.grad_accum).backward()
+            if loss.requires_grad:
+                (loss / args.grad_accum).backward()
             if step % args.grad_accum == 0 or step == args.stage1_steps:
                 torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0)
                 opt1.step()
@@ -541,7 +540,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             loss, m = compute_bridge_lm_loss(
                 lm_model, bridge, sample, use_audio=use_audio, ratio_weight=ratio_weight
             )
-            (loss / args.grad_accum).backward()
+            if loss.requires_grad:
+                (loss / args.grad_accum).backward()
             if step % args.grad_accum == 0 or step == args.stage2_steps:
                 trainable_params = [p for group in param_groups for p in group["params"]]
                 torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
