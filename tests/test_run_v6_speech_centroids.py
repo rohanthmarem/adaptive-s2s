@@ -101,3 +101,42 @@ def test_overwrite_denied(tmp_path, monkeypatch):
     monkeypatch.setattr(job, "PREDICTIONS", tmp_path)
     with pytest.raises(FileExistsError):
         job.launch(False)
+
+
+def test_local_trajectory_is_bound_by_its_digest_separately_from_git(monkeypatch, tmp_path):
+    matrix = tmp_path / "centroids.npy"
+    matrix.write_bytes(b"never-versioned")
+    spec = {"file": matrix.name, "sha": job.ps.digest(matrix)}
+    data = {
+        "centroids.npy": matrix,
+        "frozen.pt": "local",
+        "centroids_inputs.json": tmp_path / "r.json",
+    }
+
+    def parent(entries):
+        assert "centroids.npy" not in entries
+        assert entries == {"centroids_inputs.json": tmp_path / "r.json", "frozen.pt": "local"}
+        return {
+            "files": {"centroids_inputs.json": "stub", "frozen.pt": "prior"},
+            "checks": {},
+            "runner": "parent",
+            "trainer": "trainer",
+        }
+
+    monkeypatch.setattr(job.origin, "source", parent)
+    monkeypatch.setattr(job.ps, "committed", lambda _: "stub")
+    monkeypatch.setattr(job.centroids, "TABLE", matrix)
+    monkeypatch.setattr(job.centroids, "INPUTS", data["centroids_inputs.json"])
+    monkeypatch.setattr(job.ps, "checked", lambda *_: {"table": spec})
+    expected = job.source(data)
+    assert expected["files"]["centroids.npy"] == spec["sha"]
+    assert data["centroids.npy"] == matrix
+    for bad in (
+        data | {"centroids.npy": tmp_path / "wrong"},
+        {k: v for k, v in data.items() if k != "centroids.npy"},
+    ):
+        with pytest.raises(ValueError):
+            job.source(bad)
+    matrix.write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        job.source(data)

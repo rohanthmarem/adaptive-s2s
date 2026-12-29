@@ -50,8 +50,19 @@ def files():
 
 
 def source(data):
-    previous = origin.source(data)
+    archive = "centroids.npy"
+    if (
+        data.get(archive) != centroids.TABLE
+        or data.get("centroids_inputs.json") != centroids.INPUTS
+    ):
+        raise ValueError("Expected the committed centroid receipt and its local artifact")
+    receipt = ps.checked(centroids.INPUTS, ps.committed(centroids.INPUTS))
+    digest = ps.digest(centroids.TABLE)
+    if receipt["table"]["file"] != archive or receipt["table"]["sha"] != digest:
+        raise ValueError("Centroid archive differs from the training receipt")
+    previous = origin.source({k: v for k, v in data.items() if k != archive})
     return previous | {
+        "files": previous["files"] | {archive: digest},
         "study": STUDY,
         "runner": ps.committed(Path("scripts/run_v6_speech_centroids.py")),
         "trainer": ps.committed(TRAINER),
