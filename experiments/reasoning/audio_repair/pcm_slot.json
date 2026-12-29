@@ -1,0 +1,204 @@
+{
+  "study": "P30",
+  "stage": "prepare-pcm",
+  "window": [
+    "2026-12-29T01:40:00Z",
+    "2026-12-29T01:46:00Z"
+  ],
+  "limits": {
+    "combined_mib": 550,
+    "minimum_gib": {
+      "launch": 9,
+      "live": 7
+    },
+    "max_pressure": 1,
+    "swap_change_mib": 0,
+    "new_swapouts": 0,
+    "preflight_seconds": 5,
+    "stop_margin_seconds": 2,
+    "attempts": 1,
+    "cpu_threads": 1,
+    "disk_gib": {
+      "launch": 2,
+      "live": 2
+    }
+  },
+  "previous": {
+    "stage": "check-pcm",
+    "pin": "9e0bf8a03475046c930380547b33e07edc72cab5",
+    "receipt": "required_at_release"
+  },
+  "footer": "453461fc22ce9feff16f536209e9576d1beb0a068dd1a3f0abdb39748af99d72",
+  "source": "6cd7a83357e8e2d22cc98da834387b64240f61c199e763af9f8aa6f98aaae982",
+  "index": "a6c62602c294f4d69e8b90afdbba7a0e8e0b31883cb6942f935034b8afdec956",
+  "bounds": "f6705467fde01a888fcbe4279c981e22623ca17dd76bf9e0553f2cc20ac0463d",
+  "receipts": {
+    "check-footer": {
+      "pin": "85f873f3147d44760a0442ba4cffedec2acc3a69",
+      "receipt": "17d6d5de0f3887636ee1c7e7839356ddef5c7039b31eb2ab7d035eb722648833"
+    },
+    "footer": {
+      "pin": "85f873f3147d44760a0442ba4cffedec2acc3a69",
+      "receipt": "f096652b2a48c67780f57f4dbdbd5a805f94ad9f9ab924295841697319462bd4"
+    },
+    "check-inputs": {
+      "pin": "65651bfcb5a75f33eaa5e0e4da180ae15e3712fc",
+      "receipt": "d7c9a4453f1d1b77b5677e87736eec1b7684cbe7374dd87f579594ff9a250df5"
+    },
+    "transfer": {
+      "pin": "b4a4f49ccdf2ffdf4b8d6e298100e86fa4408ed4",
+      "receipt": "0d37819a29c2f2c76e22ea45af864827da9f153f84c79ccb756508523f3d28a7"
+    },
+    "census": {
+      "pin": "6ca03fb3a3dfd0732245d98d728101900b56faf1",
+      "receipt": "327a73a5fa5fe3887c4c0c9fcf4e52c49e67a049c2c9b8477c426f2197b96972"
+    },
+    "check-riff": {
+      "pin": "fae26345303acd88f943f3da021c8d849fed877f",
+      "receipt": "9724359a9536dea224f2572f978a6abd628e12b269cf7240dd198f579cf6a3f1"
+    },
+    "riff": {
+      "pin": "1ec2d70a6b1a68171d46f8f60fe9fd9b3ba0fcb0",
+      "receipt": "620bffd9875671d706f88de0879a0f767597799d1a3d29fb2942af8232a4c31f"
+    }
+  },
+  "prior_failed_attempt": "75077998720fdddf2169a43a7a14d6897eeaa3161ecc5af0299197c829e046b3",
+  "strict_headers": "222e60744d528fda85437f4b8e697519035b9c50e591b2fba37df09d2c01d5d0",
+  "access": {
+    "batch_rows": 1,
+    "threads": 1,
+    "pre_buffer": false,
+    "memory_map": false,
+    "columns": [
+      "user_turn_N_transcript",
+      "assistant_turn_N_transcript",
+      "user_turn_N_audio.bytes"
+    ],
+    "project_before_python_conversion": true,
+    "adjacent_rows_in_parquet_chunks": true,
+    "past_assistant_turns_only": true,
+    "rubric": false,
+    "reference_paths": false,
+    "wave_storage_mib": 5632,
+    "reserve_mib": 2048,
+    "channels": 1,
+    "pcm_bits": 16,
+    "max_wave_bytes": 67108864,
+    "sample_rates": [
+      24000,
+      44100,
+      48000,
+      96000,
+      192000
+    ],
+    "max_turns": 8,
+    "slots": 936,
+    "nulls": 336,
+    "mono_format": 1,
+    "header_bytes": 44,
+    "required_stride": 2,
+    "require_byte_rate_equal_sample_rate_times_stride": true,
+    "physical_minus_data_end": 0,
+    "physical_minus_riff_end": {
+      "0": 65,
+      "4": 535
+    },
+    "max_declared_header_delta_bytes": 4,
+    "other_formats": "reject",
+    "alignment": "one_audio_per_nonempty_user_text_no_extra_audio_no_missing_slot",
+    "verify_after_storage": "whole_file_sha256",
+    "pcm_identity": "sha256_of_unmodified_payload",
+    "conversion": "none",
+    "aggregate_duration": "sum_frames_over_actual_rate_then_round_to_ms"
+  },
+  "expected": {
+    "tasks": 117,
+    "slots": 936,
+    "turns": 600,
+    "frames": 1010683032,
+    "duration_ms": 18144797,
+    "rates": {
+      "24000": {
+        "clips": 5,
+        "frames": 911360,
+        "riff_short": 5
+      },
+      "44100": {
+        "clips": 67,
+        "frames": 80602694,
+        "riff_short": 63
+      },
+      "48000": {
+        "clips": 466,
+        "frames": 723794783,
+        "riff_short": 406
+      },
+      "96000": {
+        "clips": 15,
+        "frames": 25033459,
+        "riff_short": 14
+      },
+      "192000": {
+        "clips": 47,
+        "frames": 180340736,
+        "riff_short": 47
+      }
+    }
+  },
+  "permitted": [
+    "selected_embedded_audio_bytes_and_user_transcripts",
+    "selected_confirmed_prior_assistant_transcripts",
+    "archive_sha256_and_footer_verification",
+    "independent_slot_and_rate_accounting",
+    "write_once_unmodified_wav",
+    "read_back_for_integrity",
+    "aggregate_only_report"
+  ],
+  "forbidden": [
+    "unselected_materialization",
+    "paths",
+    "rubrics",
+    "manual_content_review",
+    "model_access",
+    "asr",
+    "inference",
+    "resampling",
+    "network",
+    "header_patch",
+    "sample_modification",
+    "retry"
+  ],
+  "files": {
+    "experiments/reasoning/audio_repair/protocol.json": "acd88ffdc68fb9376c644596968129181f579fc7",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_audio_repair/archive.py": "220812c75ac32188f359b4aa924b4ae306b92d42",
+    "scripts/reasoning_audio_repair/blind.py": "6fe82841fee8e6ba49b9eb1f86cca3b0ef9d452c",
+    "scripts/reasoning_audio_repair/common.py": "73f9e8a43baeec365973892245aa4b6334541434",
+    "scripts/reasoning_audio_repair/footer.py": "f7d31a63928d83f1e5c6329c8090c35d388111f1",
+    "scripts/reasoning_audio_repair/generation.py": "e9d278bf813492929d33e1b8ae0b007f761adad4",
+    "scripts/reasoning_audio_repair/grading.py": "e697eb39796cd1853de5b4d1246797a6d2c9ecec",
+    "scripts/reasoning_audio_repair/guard.py": "687719c839fe5d972c8f8289676e4016477f60ea",
+    "scripts/reasoning_audio_repair/headers.py": "366355f5b99255b04b9e4e714989ff911f171407",
+    "scripts/reasoning_audio_repair/pcm.py": "ffee54951bb0e688c48948c31304d71e5e987735",
+    "scripts/reasoning_audio_repair/recognition.py": "472a6eab4f75d45d0b6505a32a87379e12c53812",
+    "scripts/reasoning_audio_repair/report.py": "908d5d55c006a304e1a9dd45dc5e33053792cd9f",
+    "scripts/reasoning_audio_repair/riff.py": "a9e2ecf614ccbffc8fbbd7b5f04a78eb6b342647",
+    "scripts/reasoning_audio_repair/stages.py": "745fc1dc917e87e324aab963f4bbd395e0dcc307",
+    "scripts/reasoning_audio_repair/test_archive.py": "6d0e8b9874efd5bac1f6c992ed1b8a37e608403a",
+    "scripts/reasoning_audio_repair/test_footer.py": "5fd66486591cbcbb4bcff8a5ff1e75eaa0c41c94",
+    "scripts/reasoning_audio_repair/test_grading.py": "c8ecadbf2144009a4dc624114c9c02cc00fdf7df",
+    "scripts/reasoning_audio_repair/test_inputs.py": "d49d60fb789be50b9b386e5caea06ad1e4ba0823",
+    "scripts/reasoning_audio_repair/test_pcm.py": "5621026f7c9218d101d2abcd28a60691a3031ec2",
+    "scripts/reasoning_audio_repair/test_riff.py": "a2dc1f09ab95624f8658eb287b6f1f1c87c96f43",
+    "scripts/reasoning_audio_repair/test_transfer.py": "bf2db73debe7c521cd9d109d4a779b5f7cf36083",
+    "scripts/reasoning_audio_repair/transfer.py": "7859abf776ab3c0e295201e3d548548cf930110d",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904"
+  },
+  "registered_utc": "2026-12-29T01:30:22Z"
+}
