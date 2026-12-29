@@ -1,0 +1,95 @@
+{
+  "study": "D22",
+  "stage": "source_only",
+  "production_changes": false,
+  "registered_sha256": {
+    "src/inkling_duplex/reply_projection.py": "c58d199b462e85857c831769b4e48299c9eda97606db19e8dd0079e852a1efc2",
+    "scripts/v6_reply_projection.py": "b174e62a70d2a8e6372ee1c9110a3ca8881a7ef771fdbfdd8383d87a31e8b616",
+    "tests/test_reply_projection.py": "6fdd7a6f5ae03bfcdfcd5365ccd18abc5bcb602f9d7222270f8ebe73ecf2097a"
+  },
+  "source_review": {
+    "prefill": "one_full_prompt",
+    "embedding_cast": "base.dtype",
+    "projection": "self.classifier(hidden[:, -1])",
+    "tied_classifier": "self.backbone.embed_tokens.as_linear",
+    "source_sha256": {
+      "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+      "src/inkling_duplex/spoken_history.py": "220378fd822616226d1fb97d02eef3dfa31dbdc3de6327031505967260d0670e",
+      "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+      "src/inkling_duplex/tone_mlx.py": "3a6420042364ad46907fe2953575a767b2fc4382b3ba4b93ef5f7bdd6288fb6d",
+      "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+      "scripts/v6_listener_reply_proof.py": "94d4c75fbcf47edff3e6b729864066a33dfe8f83c9efd32eb1bfcdc3c98a7828",
+      "scripts/v6_native_code_live.py": "99b615512bf5d4ba0f57fc1b70d8d65c8c29d6a5d3035dd525fbc742979e35dd",
+      "scripts/v6_dialogue_call.py": "887be7b185ea74aa00ff41ae2ca615c776882b599209331c96cec58dba8c98cb",
+      "scripts/v6_grounded_gpu.py": "5736ed4ca56238542831aab0f75e22c0846a527c780c312de02ac3a44009fe4b"
+    }
+  },
+  "synthetic": {
+    "separate_go_required": true,
+    "command": ".venv/bin/python -I -B -S tests/test_reply_projection.py -f -v",
+    "tests": 19,
+    "failures_errors_skips_allowed": 0,
+    "independent_reverse_search_prefixes": 364
+  },
+  "offline_screen": {
+    "separate_go_required": true,
+    "requires_synthetic_pass": true,
+    "command": ".venv/bin/python -I -B -S scripts/v6_reply_projection.py --input-sha256 \"$TRACE_SHA256\" --roster-sha256 \"$ROSTER_SHA256\" < \"$TRACE_JSON\"",
+    "inputs": "one_precommitted_public_development_replay_only",
+    "max_bytes": 1048576,
+    "trace_sha256": "sha256(raw_stdin_bytes)",
+    "roster_sha256": "sha256(concat(bytes.fromhex(audio_sha256) in independently frozen recording order))",
+    "header": {
+      "schema": "d22.lookup.v1",
+      "split": "public_development",
+      "model": "Qwen/Qwen3.5-0.8B",
+      "method": "mlx_float16_greedy",
+      "max_new_tokens": 40,
+      "stops": [248046, 248044],
+      "source_sha256": "originating_replay_receipt_digest",
+      "rows": "16_distinct_recordings_in_roster_order"
+    },
+    "row": {
+      "audio_sha256": "recording_digest",
+      "slots_sha256": "originating_replay_acoustic_slot_buffer_digest",
+      "prompt_ids": "exact_unpadded_ids_including_one_delimited_eight_slot_span",
+      "tokens": "exact_greedy_ids_including_any_terminal_stop",
+      "limited": "boolean_true_only_if_cap_without_stop"
+    },
+    "provenance": "source_and_slot_digests_bound_by_approved_trace_hash_not_reconstructed",
+    "missing_or_unpinned_ids": "hold",
+    "invalid_recording": "reject_entire_panel",
+    "forbidden": ["holdout", "retokenization", "target_labels", "model_calls", "raw_audio", "network"],
+    "output": "stdout_counts_ratios_and_provenance_only"
+  },
+  "draft": {
+    "tokens": 1,
+    "suffix_lengths_in_order": [3, 2],
+    "match": "latest_observed_ordinary_follower_in_this_prompt_or_emitted_reply",
+    "query": "emitted_reply_suffix_only",
+    "boundaries": ["prompt_to_reply", "id_gte_248044"],
+    "minimum_remaining_cap": 2,
+    "hit": "consume_verified_draft_and_one_bonus_including_stop",
+    "miss": "consume_only_actual_token_and_charge_attempt_even_at_stop"
+  },
+  "decision": {
+    "N": "sum_generated_lengths_including_stops_minus_one_prefill_token_per_recording",
+    "A": "sum_verification_attempts",
+    "H": "sum_nonoverlapping_bonus_tokens",
+    "r": "all_in_two_row_verification_cost_in_single_step_units",
+    "single_calls": "N-A-H",
+    "extra_head_rows": "A-H",
+    "assumed_ratios": [1.0, 1.25, 1.5],
+    "estimated_post_first_fraction_saved": "(H-A*(r-1))/N",
+    "undefined_ratios": null,
+    "optimistic_assumptions": ["r_gte_1", "equal_single_step_costs", "free_unmatched_lookups", "no_prefill_overhead"],
+    "allow_cost_study_proposal_only_if": "N>0 and 10*H>=N",
+    "timing_or_equivalence_claim": false,
+    "future_verifier_requires": ["separate_go", "pinned_runtime_support", "both_full_tied_rows", "exact_ids_and_stops", "forced_rejection_continuation", "18_recurrent_states", "3_preconv_rows_per_recurrent_layer", "6_kv_and_rope_offsets"]
+  },
+  "sources": [
+    "https://github.com/apoorvumang/prompt-lookup-decoding",
+    "https://proceedings.mlr.press/v202/leviathan23a/leviathan23a.pdf#page=4",
+    "https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.fast.gated_delta_update.html"
+  ]
+}
