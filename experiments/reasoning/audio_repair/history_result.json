@@ -1,0 +1,170 @@
+{
+  "study": "P30",
+  "scope": "pre_inference_only",
+  "earlier_stop_receipt": "78e8f3cfa67abea6690536a5242b6aaba2235aee07b2bd566dbb959a9e26a8b5",
+  "earlier_strict_history_receipt": "bd0254862375bc11b8aad6d09fd8dc18c931b1e13cd1c072ee55286320850f95",
+  "experimental_registration": "sparse_interpretation.json",
+  "source_tree": "3779c1f8",
+  "summary": {
+    "tests": 41,
+    "tokenizer_synthetic_prompts": 96,
+    "template_adjacent_user_cases": 24,
+    "prepared": true,
+    "inference_runs": 0,
+    "manual_inspection": false,
+    "rubrics": false,
+    "scoring": false
+  },
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-history --record history_digest_check --pin d59971c48a2d4fbb43621f16927279df891aa54c",
+      "controller_count": 4,
+      "end_utc": "2026-12-29T02:23:10+00:00",
+      "freeze": "b879357c892f2eac58df7350107521a00b7ee56fc969df897cdaa5880f06500e",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 550,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T02:23:00+00:00",
+          "2026-12-29T02:24:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 10.25030517578125,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "1ffa36523ad375e9177e9f43702c8db9bd3233bac9dc075b64df04df0987cc85",
+      "peak_mib": 140.9375,
+      "pin": "d59971c48a2d4fbb43621f16927279df891aa54c",
+      "previous": null,
+      "receipt": "8811e2b506fbd34c3ad453273aea5a1df7ad446742ff2e786b68cb8c6104c25a",
+      "report": {
+        "tests": 41
+      },
+      "samples": 83,
+      "stage": "check-history",
+      "start": "2026-12-29T02:23:04.625+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages template --record template_slot --pin e6085b7ba6002e4da8a0a973538b5fd1bc2790c0 --prior-receipt 8811e2b506fbd34c3ad453273aea5a1df7ad446742ff2e786b68cb8c6104c25a",
+      "controller_count": 4,
+      "end_utc": "2026-12-29T02:26:11+00:00",
+      "freeze": "b879357c892f2eac58df7350107521a00b7ee56fc969df897cdaa5880f06500e",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1150,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T02:26:00+00:00",
+          "2026-12-29T02:27:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 11.519088745117188,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "12b0aa9575c3708c8d1b2a7990962a9d59587b88567f6ddcfad970a14aa33e31",
+      "peak_mib": 446.15625,
+      "pin": "e6085b7ba6002e4da8a0a973538b5fd1bc2790c0",
+      "previous": "8811e2b506fbd34c3ad453273aea5a1df7ad446742ff2e786b68cb8c6104c25a",
+      "receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+      "report": {
+        "adjacent": 24,
+        "files": 4,
+        "pin": "fb45116bb256ccacf6372a6b16bc782af71e2b5ee087adc7937c29ec525fabee",
+        "prompts": 96
+      },
+      "samples": 91,
+      "stage": "template",
+      "start": "2026-12-29T02:26:05.432+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages prepare-history --record history_slot --pin f82e50cd6929b846d9506e100caad2551dd53989 --prior-receipt c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+      "controller_count": 4,
+      "end_utc": "2026-12-29T02:29:16+00:00",
+      "freeze": "b879357c892f2eac58df7350107521a00b7ee56fc969df897cdaa5880f06500e",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 550,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T02:29:00+00:00",
+          "2026-12-29T02:31:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 8.582321166992188,
+      "minimum_disk_gib": 27.176158905029297,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "0703a2bd2461a102d84ce731772b8256bdf6977e08a63c23cf992026d97c0eeb",
+      "peak_mib": 330.65625,
+      "pin": "f82e50cd6929b846d9506e100caad2551dd53989",
+      "previous": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+      "receipt": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+      "report": {
+        "complete": 116,
+        "duration_ms": 18144797,
+        "frames": 1010683032,
+        "null_prior": 1,
+        "pin": "61e7d83060809453948f1be955a84e18d599eeedc4446ca08b57b6d724440af4",
+        "rates": {
+          "24000": {
+            "clips": 5,
+            "frames": 911360,
+            "riff_short": 5
+          },
+          "44100": {
+            "clips": 67,
+            "frames": 80602694,
+            "riff_short": 63
+          },
+          "48000": {
+            "clips": 466,
+            "frames": 723794783,
+            "riff_short": 406
+          },
+          "96000": {
+            "clips": 15,
+            "frames": 25033459,
+            "riff_short": 14
+          },
+          "192000": {
+            "clips": 47,
+            "frames": 180340736,
+            "riff_short": 47
+          }
+        },
+        "released_prior": 482,
+        "slots": 936,
+        "sparse": 1,
+        "stored": 2021392464,
+        "tasks": 117,
+        "turns": 600,
+        "unique": 600,
+        "unique_duration_ms": 18144797,
+        "user_turns": 600
+      },
+      "samples": 342,
+      "stage": "prepare-history",
+      "start": "2026-12-29T02:29:01.881+00:00"
+    }
+  ]
+}
