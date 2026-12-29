@@ -348,5 +348,10 @@
   "shemo_recall": "ShEMO spans six classes with 38 fear and 1,058 anger clips. Ma et al. trained on Persian utterance splits, so cross-paper scores are not directly comparable.",
   "calm_neutral": "The specialist raised Morgan calm recall from 0.09% to 68.44% and cut Italian neutral recall from 80.48% to 5.70%. Neutral mean weights three corpora equally, not for deployment.",
   "reply_guidance": "On 71 reused same-word pairs, contrastive decoding changed 109 of 110 replies. By automated chrF, 297M had both replies closer to own references on 25 pairs vs 29 for 10M.",
-  "reply_centroids": "With 8 297M acoustic tokens per clip, both replies score closer to own references by chrF on 27 of 71 pairs vs 15 shuffled and 29 for 10M. Oracle is diagnostic, no human grading."
+  "reply_centroids": "With 8 297M acoustic tokens per clip, both replies score closer to own references by chrF on 27 of 71 pairs vs 15 shuffled and 29 for 10M. Oracle is diagnostic, no human grading.",
+  "shemo_speaker": "Frozen-encoder probes on ShEMO (2,998 clips, 87 speakers, 10 speaker-disjoint folds) show 297M exceeding 178M by +5.23 pp class-averaged recall (95% CI 3.34 to 6.94).",
+  "shemo_model_recall": "Per-class recall for 297M spans 29.82% on fear (38 clips) to 91.75% on anger (1,058 clips), reflecting large class-size differences across ShEMO.",
+  "shemo_clip": "Random 10-fold CV shares speakers across splits. Ma et al. report 66.04% on 3,000 clips and 297M reaches 70.67% on 2,998, with fold, pooling, and data differences.",
+  "shemo_provided": "On the provided split (66 train, 8 val, 13 test speakers, 435 test clips), 297M differs from 178M by +2.02 pp class-averaged recall (95% CI -0.71 to 6.04), inconclusive.",
+  "shemo_balanced": "Across three paired seeds on identical speaker-disjoint folds, 297M exceeds 178M by 4.06, 5.40, and 6.23 pp class-averaged recall on held-out speakers."
 }
