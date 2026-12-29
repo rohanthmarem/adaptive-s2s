@@ -121,6 +121,35 @@ def network(name):
     return pool.model_for(name)
 
 
+def encode_turns(context, frames, ticks, name):
+    counts = pool.audio.valid_ticks(ticks) * 4
+    cap = pool.LIMITS["frames_per_batch"]
+    if counts.max() <= cap:
+        return pool.encode(context, frames, ticks, name)
+    parts = pool.audio.sequences(frames, ticks)
+    result = {key: np.empty((len(parts), width), np.float32) for key, width in GROUPS[name].items()}
+    regular = np.flatnonzero(counts <= cap)
+    if regular.size:
+        short = np.concatenate([parts[i] for i in regular])
+        for key, x in pool.encode(context, short, ticks[regular], name).items():
+            result[key][regular] = x
+    for i in np.flatnonzero(counts > cap):
+        state = None
+        hidden = {k: [] for k in pool.TAPS[name]}
+        for tick in torch.from_numpy(parts[i]).float().split(4):
+            layers, state = context.step(tick[None], state)
+            for k, x in zip((4, 8, 12, 16), layers, strict=True):
+                if k in hidden:
+                    if x.shape != (1, 4, 1024) or x.dtype != torch.float32:
+                        raise ValueError("Invalid streamed hidden state")
+                    hidden[k].append(x[0])
+        for k, values in hidden.items():
+            full = torch.cat(values).numpy()
+            result[name + str(k)][i] = pool.audio.src.features.pool(full, counts[i : i + 1])[0]
+    pool.validate(result, name, len(parts))
+    return result
+
+
 def extract(name, parts, manifest, j, models):
     waves, ticks, _, sha = data.block(parts, manifest["inputs"], j)
     require_source(manifest["blocks"][j], waves, ticks, sha)
@@ -128,7 +157,7 @@ def extract(name, parts, manifest, j, models):
         return legacy.front_end(waves, ticks, models)
     stem, context = models
     frames = pool.audio.convolve(waves, ticks, stem, "cpu", pool.LIMITS["batch"])
-    return pool.encode(context, frames, ticks, name)
+    return encode_turns(context, frames, ticks, name)
 
 
 @torch.inference_mode()
@@ -140,7 +169,7 @@ def collect(name, parts, manifest, deadline=None, materialize=False):
     records = []
     chunks = []
     for j, row in enumerate(manifest["blocks"]):
-        path = data.ROOT / "features" / name / f"{j:03d}.npz"
+        path = data.ROOT / "complete_features" / name / f"{j:03d}.npz"
         stamp = meta | {"source": row, "number": j}
         if build and not path.exists() and not path.with_suffix(".json").exists():
             if time.monotonic() >= deadline:
