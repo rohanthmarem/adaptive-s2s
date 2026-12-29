@@ -1,0 +1,191 @@
+{
+  "study": "ShEMO_supervised_common_budget_readouts",
+  "version": 1,
+  "stage": "exploratory_same_reused_recordings",
+  "pins": {
+    "experiments/encoder_v6/persian_plan.json": "81385b17415f4f818423a33ed6568a421b74087a5d6e0f5d4a801216dd0c94bc",
+    "experiments/encoder_v6/persian_inputs.json": "ea5db5128613eac272d3c993bd73ce9128497302c33480674117cf5af047be4f",
+    "experiments/encoder_v6/multilingual_plan.json": "1bc0e7abfe2c1b95f8ca92a75f4f7af7e5456726ecdca2fe9e6f9faaad8c4aa6",
+    "scripts/v6_language_fit.py": "416d8035cd67e81ff4a8df933624ca354daa78bd98b8a8d3f0cd80b5bf16a23a",
+    "scripts/v6_persian_pool.py": "b7f5e76a864128d857ce22c823dff47ace781da8551543f4e4151beac35312e6",
+    "scripts/v6_innovation_bank.py": "92985888861744156308af7f5e3d80a0fbfcfa071983ef08e52124df951e04c1",
+    "scripts/v6_persian.py": "6284c919ad6b4ba8b1ed0f8b66e1f95b80a71bbe5f3e3e818441df15ea538fee",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/e2v_features.py": "01980fcca077ce66c24ca42afa3d0066729f3e65994b256f144b2fb067a556ad",
+    "scripts/v6_morgan.py": "6c316d543af6dc5ff080d8da6f57adb79eff0e75681e696ff36afbc2fab73fcd",
+    "scripts/v6_persian_score.py": "4a376bf1f48ffc6978316dab85d2952927ceace6aca22c739c9209f6fba886c9"
+  },
+  "source": {
+    "rows": 3000,
+    "excluded": 2,
+    "usable": 2998,
+    "speakers": 87,
+    "training_matches": 0,
+    "labels": "filename_AFHNSW",
+    "local_only": true,
+    "tick_samples": 1280,
+    "pcm_rate": 16000,
+    "trim": "same_whole_80ms_ticks_as_unadapted_Persian_transfer",
+    "unknown_scene_pretraining_and_speaker_overlap_outside_this_protocol": true,
+    "teacher": "4f14ddf7ba394bcafdd4bff6ae0f24ab2e4134260d4dd42c58ea791a201b02dd",
+    "teacher_source": "full_context_emotion2vec_base_last_hidden_layer_fp16_group_by_20ms_frame_count",
+    "ratings": false
+  },
+  "order": [
+    "finish_and_seal_original_frozen_six_way_predictions_and_scores",
+    "seal_reference_and_causal_utterance_moments",
+    "fit_all_fold_probes_and_write_only_validation_records_and_held_probabilities",
+    "commit_all_out_of_fold_predictions_before_any_scoring",
+    "score_verify"
+  ],
+  "protocols": {
+    "speaker": {
+      "unit": "sorted_unique_speakers",
+      "n": 10
+    },
+    "clip": {
+      "unit": "kept_rows_in_acoustic_order",
+      "n": 10
+    },
+    "provided": {
+      "unit": "speaker_independent_split_csv",
+      "n": 1,
+      "groups": [
+        66,
+        8,
+        13
+      ]
+    }
+  },
+  "folds": {
+    "seed": 20261229,
+    "shuffle": "numpy_default_rng_per_mode_permutation_then_array_split",
+    "roles": [
+      "other_eight_train",
+      "next_modulo_ten_validation",
+      "current_test"
+    ],
+    "pool": "stack_all_disjoint_out_of_fold_predictions_for_each_seed",
+    "missing": "report_support_each_fold_aggregate_all_six_no_per_fold_zero_fill",
+    "reuse": "predictions_conditional_on_one_fixed_split_per_protocol"
+  },
+  "arms": {
+    "small": [
+      "small"
+    ],
+    "delta": [
+      "wide_delta"
+    ],
+    "mv_wide": [
+      "small",
+      "wide_delta",
+      "early",
+      "middle",
+      "final"
+    ],
+    "raw": [
+      "small",
+      "wide_delta",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "gated": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "wf8": [
+      "wf8"
+    ],
+    "teacher": [
+      "teacher"
+    ],
+    "joint": [
+      "small",
+      "wide_delta",
+      "early",
+      "middle",
+      "final",
+      "wf4",
+      "wf8",
+      "wf16"
+    ]
+  },
+  "preprocess": {
+    "columns": "mean_and_population_sd_per_hidden_channel",
+    "train": "per_column_population_zscore_in_fit_only_then_clip_then_subtract_training_transformed_mean",
+    "clip": 6,
+    "epsilon": 0.000001,
+    "kernel": "average_centered_Gram_by_view_divide_each_by_width",
+    "method": "top_384_training_components_of_concatenated_views_via_train_gram_eigenvectors_sign_max_absolute_training_score_positive",
+    "rank": 384,
+    "scale": "unit_root_mean_square_across_training_matrix",
+    "compute": "cpu_one_thread_float64_return_float32"
+  },
+  "fit": {
+    "input": "one_pooled_vector_per_utterance_before_nonlinearity",
+    "seed": [
+      42,
+      43,
+      44
+    ],
+    "recipe": {
+      "type": "frame_linear_relu_masked_mean_linear",
+      "hidden": 256,
+      "optimizer": "RMSprop",
+      "lr": 0.0005,
+      "max_lr": 0.001,
+      "momentum": 0.9,
+      "cyclic_step_up_epochs": 10,
+      "epochs": 100,
+      "selection": "first_max_valid_correct",
+      "batch": 128,
+      "init": 42
+    },
+    "initializer": "reset_model_and_training_order_to_same_seed_each_fold_and_arm",
+    "selection": "validation_correct_count_only",
+    "target": "cross_entropy_six_way_unweighted"
+  },
+  "endpoint": {
+    "protocol": "speaker",
+    "metric": "pooled_UAR_mean_of_individual_seeds",
+    "contrast": "gated_minus_mv_wide",
+    "threshold": 0.02,
+    "ci_lower_positive": true,
+    "each_seed_positive": true,
+    "mandatory": [
+      "accuracy",
+      "weighted_f1",
+      "nll",
+      "confusion",
+      "speaker_accuracy",
+      "per_class_recall",
+      "delta_over_teacher",
+      "delta_over_small"
+    ],
+    "diagnostic": "clip_provided_other_arms_and_unadjusted_contrasts_no_model_selection",
+    "uncertainty": {
+      "draws": 10000,
+      "seed": 291201,
+      "method": "paired_bootstrap_test_speaker_clusters_conditional_on_fits_resample_missing_classes",
+      "quantiles": [
+        0.025,
+        0.975
+      ]
+    }
+  },
+  "paper": {
+    "url": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+    "wa": 79.97,
+    "ua": 66.04,
+    "wf1": 79.56,
+    "comparison": "different_pooling_tick_crop_fit_splits_and_duplicate_exclusions_fitted_here_on_2998_recordings_random_utterance_clip_only_approximation",
+    "methods": "https://aclanthology.org/2024.findings-acl.931.pdf#page=4",
+    "partitions": "https://aclanthology.org/2024.findings-acl.931.pdf#page=12"
+  },
+  "deployment": false,
+  "claim": "supervised_representations_only_no_pure_parameter_count_effect_or_live_reply_claim"
+}
