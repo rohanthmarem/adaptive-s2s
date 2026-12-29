@@ -434,6 +434,22 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     )
     device = lm_model.get_input_embeddings().weight.device
     bridge = Qwen35AudioBridge(bridge_cfg).to(device=device)
+    loaded_mib = torch.cuda.max_memory_allocated() / (1024 * 1024) if torch.cuda.is_available() else 0.0
+    print(
+        json.dumps(
+            {
+                "event": "loaded",
+                "model_id": args.model_id,
+                "quant": args.quant,
+                "embed_dtype": str(lm_model.get_input_embeddings().weight.dtype),
+                "encoder_width": encoder_width,
+                "llm_dim": llm_dim,
+                "train_rows": len(train_rows),
+                "peak_mib": round(loaded_mib, 1),
+            }
+        ),
+        flush=True,
+    )
 
     prepared: list[PreparedSample] = []
     for row in train_rows:
@@ -480,10 +496,17 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     if args.stage2_steps > 0:
-        from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+        from peft import LoraConfig, get_peft_model
 
         if args.quant == "4bit":
-            lm_model = prepare_model_for_kbit_training(lm_model, use_gradient_checkpointing=True)
+            for param in lm_model.parameters():
+                param.requires_grad = False
+                if param.ndim == 1 and param.dtype in (torch.float16, torch.bfloat16):
+                    param.data = param.data.to(torch.float32)
+            if hasattr(lm_model, "gradient_checkpointing_enable"):
+                lm_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            if hasattr(lm_model, "enable_input_require_grads"):
+                lm_model.enable_input_require_grads()
         lora_cfg = LoraConfig(
             r=args.lora_rank,
             lora_alpha=args.lora_alpha,
@@ -503,7 +526,12 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             chunker_params = [p for p in bridge.chunker.parameters() if p.requires_grad]
             if chunker_params:
                 param_groups.append({"params": chunker_params, "lr": args.router_lr})
-        opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
+        if args.quant == "4bit" and torch.cuda.is_available():
+            import bitsandbytes as bnb
+
+            opt2: torch.optim.Optimizer = bnb.optim.PagedAdamW8bit(param_groups, weight_decay=0.01)
+        else:
+            opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
         lm_model.train()
         bridge.train()
         opt2.zero_grad()
@@ -515,6 +543,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             )
             (loss / args.grad_accum).backward()
             if step % args.grad_accum == 0 or step == args.stage2_steps:
+                trainable_params = [p for group in param_groups for p in group["params"]]
+                torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
                 opt2.step()
                 opt2.zero_grad()
             if step % args.log_every == 0 or step == args.stage2_steps:
