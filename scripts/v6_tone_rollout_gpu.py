@@ -53,20 +53,69 @@ def first_sites(module, states, logits, mask, live):
     return packed(module, h, picked)
 
 
-def teacher_window(bank, layer, head, offsets, labels, expected, support, ordinary_mask):
+def projections(bank, layer, head, support, n, cfg):
+    chunk = cfg["head_chunk"]
+    start = -chunk
+    block = None
+    aligned = []
+    for group in bank.offsets.split(cfg["micro_groups"]):
+        rows = group[group >= 0]
+        values = group[..., :n].reshape(-1)
+        indices = values.masked_fill(values < 0, rows[0])
+        slots = torch.searchsorted(rows, indices)
+        corrections = layer(bank.hidden.index_select(0, rows)).index_select(0, slots)
+        first, last = rows[[0, -1]].tolist()
+        z = head.weight.new_empty((len(indices), len(head.weight)))
+        for index in range(first // chunk, last // chunk + 1):
+            offset = index * chunk
+            if offset != start:
+                block = head(bank.hidden[offset : offset + chunk])
+                aligned.append(
+                    (block.index_select(1, support) == bank.base[offset : offset + chunk]).all()
+                )
+                start = offset
+            selected = (indices >= offset) & (indices < offset + chunk)
+            z[selected] = block.index_select(0, indices[selected] - offset)
+        yield z.view(len(group) * 4, n, -1), corrections.view(len(group) * 4, n, 4, -1)
+    if not torch.stack(aligned).all():
+        raise ValueError("Teacher head replay mismatch")
+
+
+def dense_error(z, labels, expected, live):
+    gold = z.log_softmax(-1).gather(1, labels.clamp_min(0).reshape(-1, 1)).view_as(labels)
+    return (gold - expected).abs().masked_fill(~live, 0).amax()
+
+
+def teacher_window(
+    bank, layer, head, offsets, labels, expected, support, ordinary_mask, full, correction, diagnose
+):
     count, n = offsets.shape
     indices = offsets.clamp_min(0).flatten()
     live = offsets >= 0
     h = bank.hidden.index_select(0, indices)
-    z = head(h).float()
+    z = full.flatten(0, 1).float()
     base = bank.base.index_select(0, indices).float()
-    corrections = layer(h)
+    corrections = correction.flatten(0, 1)
+    if diagnose:
+        subset = head(h).float()
+        alternate = layer(h)
     result = []
     errors = []
     for code in range(4):
-        z[:, support] = base + corrections[:, code]
-        gold = z.log_softmax(-1).gather(1, labels.clamp_min(0).reshape(-1, 1)).view(count, n)
-        errors.append((gold - expected[:, code]).abs().masked_fill(~live, 0).amax())
+        ref_logits = base + corrections[:, code]
+        z[:, support] = ref_logits
+        target = expected[:, code]
+        row = [dense_error(z, labels, target, live)]
+        if diagnose:
+            subset[:, support] = ref_logits
+            row.append(dense_error(subset, labels, target, live))
+            both = base + alternate[:, code]
+            z[:, support] = both
+            row.append(dense_error(z, labels, target, live))
+            subset[:, support] = both
+            row.append(dense_error(subset, labels, target, live))
+            z[:, support] = ref_logits
+        errors.append(torch.stack(row))
         record = first_sites(head, h.view(count, n, -1), z.view(count, n, -1), ordinary_mask, live)
         ref = labels.gather(1, record["step"].clamp_min(0)[:, None])
         match = (ref == record["ids"]) & (record["ids"] >= 0)
@@ -74,11 +123,10 @@ def teacher_window(bank, layer, head, offsets, labels, expected, support, ordina
         result.append(record)
     return {k: torch.stack([r[k] for r in result], dim=1) for k in result[0]}, torch.stack(
         errors
-    ).max()
+    ).amax(dim=0)
 
 
-@torch.no_grad()
-def teacher(model, layer, batch, support, cfg):
+def teacher(model, layer, batch, support, cfg, *, diagnose=False):
     head = parent.cache.tied(model)
     device = head.weight.device
     start = parent.clock(device)
@@ -97,14 +145,34 @@ def teacher(model, layer, batch, support, cfg):
     support = support.to(device)
     records = []
     errors = []
-    for i in range(0, len(offsets), 8):
-        section = slice(i, i + 8)
-        r, err = teacher_window(
-            bank, layer, head, offsets[section], labels[section], reference[section], support, mask
+    begin = 0
+    for dense, correction in projections(bank, layer, head, support, n, cfg):
+        for i in range(0, len(dense), 8):
+            section = slice(begin + i, begin + min(i + 8, len(dense)))
+            r, err = teacher_window(
+                bank,
+                layer,
+                head,
+                offsets[section],
+                labels[section],
+                reference[section],
+                support,
+                mask,
+                dense[i : i + 8],
+                correction[i : i + 8],
+                diagnose,
+            )
+            records.append(r)
+            errors.append(err)
+        begin += len(dense)
+    if begin != len(offsets):
+        raise ValueError("Missed teacher windows")
+    checks = torch.stack(errors).amax(dim=0).tolist()
+    if diagnose:
+        stats["projection_replay"] = dict(
+            zip(("original", "alternate_head", "alternate_readout", "both"), checks, strict=True)
         )
-        records.append(r)
-        errors.append(err)
-    error = float(torch.stack(errors).max())
+    error = checks[0]
     if not 0 <= error <= cfg["subset_normalization_max_abs"]:
         raise ValueError(f"Dense teacher score mismatch {error}")
     result = {}
@@ -338,7 +406,7 @@ def experiment(model, cfg, root, out):
     fidelity = parent.cache.fidelity(
         model, train["prompts"][0], train["targets"][0], cfg["prefix_hidden_relative_l2"]
     )
-    selected, stats = teacher(model, layer, train, support, cfg)
+    selected, stats = teacher(model, layer, train, support, cfg, diagnose=True)
     print("teacher", stats, flush=True)
     serialize(selected, out / "teacher.npz")
     del selected

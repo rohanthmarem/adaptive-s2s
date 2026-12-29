@@ -80,6 +80,16 @@ class TestCollection(unittest.TestCase):
                     launch.attest(
                         r | {"rollouts": r["rollouts"] | {name: value}}, h, JOB, "known", root
                     )
+            for changes in (
+                {"original": 1e-6},
+                {"alternate_head": float("nan")},
+                {"unplanned": 0},
+                {"both": False},
+            ):
+                invalid = copy.deepcopy(r)
+                invalid["teacher"]["projection_replay"].update(changes)
+                with self.assertRaises(ValueError):
+                    launch.attest(invalid, h, JOB, "known", root)
             modified = copy.deepcopy(r)
             modified["teacher"]["selected_gold_error"] = 0.00010001
             with self.assertRaises(ValueError):
@@ -123,6 +133,12 @@ class TestCollection(unittest.TestCase):
             "teacher": {
                 "max_error": 0.0001,
                 "selected_gold_error": 0.0,
+                "projection_replay": {
+                    "original": 0.0,
+                    "alternate_head": 0.004,
+                    "alternate_readout": 0.000001,
+                    "both": 0.004,
+                },
                 "queries": 271,
                 "tokens": 122203,
                 "positions_checked": 34688,

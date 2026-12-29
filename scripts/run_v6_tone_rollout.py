@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import re
 import tempfile
@@ -33,6 +34,8 @@ CHECKS = (
     HERE,
     PLAN.with_name("tone_branch_plan.json"),
     PLAN.with_name("tone_rollout_transport.json"),
+    PLAN.with_name("tone_rollout_first_stop.json"),
+    PLAN.with_name("tone_rollout_replay_plan.json"),
     Path("scripts/v6_cache.py"),
     Path("scripts/run_v6_colab.py"),
     Path("scripts/v6_frozen_job.py"),
@@ -207,6 +210,17 @@ def request(work, target, job):
 def attest(record, header, job, source, root):
     r = record["rollouts"]
     t = record["teacher"]
+    diagnostics = t.get("projection_replay", {})
+    if (
+        set(diagnostics) != {"original", "alternate_head", "alternate_readout", "both"}
+        or any(
+            type(x) not in (int, float) or not math.isfinite(x) or x < 0
+            for x in diagnostics.values()
+        )
+        or diagnostics["original"] != t["selected_gold_error"]
+        or not 0 <= diagnostics["original"] <= 1e-4
+    ):
+        raise ValueError("Unmatched dense replay")
     if (
         record["source"] != source
         or record["job"] != job

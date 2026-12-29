@@ -338,3 +338,100 @@ def test_first_prompt_replay_checks_all_codes(env, monkeypatch):
     monkeypatch.setattr(roll.parent, "greedy", changed)
     with pytest.raises(ValueError, match="Replay"):
         roll.collect(model, layer, batch(), support, cfg)
+
+
+def test_teacher_uses_exact_original_logit_chunks_for_every_pivot(env):
+    model, layer, support, cfg = env
+    b = batch()
+    calls = []
+
+    def record(module, args, output):
+        calls.append(len(output))
+        if len(output) > cfg["head_chunk"]:
+            output[:, 0] += 0.003
+            output[:, 7] += 0.25
+        return output
+
+    cfg["head_chunk"] = 7
+    with model.head.register_forward_hook(record):
+        x, stats = roll.teacher(model, layer, b, support, cfg)
+    assert calls == [7, 7, 7, 1] * 2
+    assert stats["selected_gold_error"] < 1e-5
+    assert x["lengths"].sum() == 22
+
+
+def test_teacher_keeps_correction_microbatch_on_incomplete_group(env):
+    model, layer, support, cfg = env
+    b = batch()
+    q = {k: torch.cat([v, v[0:1]], 0) for k, v in b.items()}
+    cfg["micro_groups"] = 2
+    calls = []
+
+    def condition(module, args, output):
+        calls.append(len(output))
+        if len(output) not in (22, 11):
+            output[:, :, 0] += 0.05
+        return output
+
+    with layer.register_forward_hook(condition):
+        _, stats = roll.teacher(model, layer, q, support, cfg)
+    assert stats["selected_gold_error"] < 1e-5
+    assert calls == [22, 11] * 2
+
+
+def test_teacher_fails_on_real_drift_in_selected_logit_even_with_aligned_chunks(env):
+    model, layer, support, cfg = env
+    b = batch()
+    seen = []
+
+    def corrupt(module, args, output):
+        if len(seen) >= 3:
+            output[:, 1] += 1
+        seen.append(len(output))
+        return output
+
+    with (
+        model.head.register_forward_hook(corrupt),
+        pytest.raises(
+            ValueError, match="(Dense teacher score mismatch|Teacher head replay mismatch)"
+        ),
+    ):
+        roll.teacher(model, layer, b, support, cfg)
+
+
+def test_teacher_fails_if_original_bucket_changes_even_on_non_target(env):
+    model, layer, support, cfg = env
+    seen = []
+
+    def replace(module, args, output):
+        if len(seen) >= 3:
+            output[:, 4] -= 1.0
+        seen.append(len(output))
+        return output
+
+    with (
+        model.head.register_forward_hook(replace),
+        pytest.raises(ValueError, match="Teacher head replay mismatch"),
+    ):
+        roll.teacher(model, layer, batch(), support, cfg)
+
+
+def test_attribution_separates_alternate_readout_from_alternate_head(env):
+    model, layer, support, cfg = env
+
+    def head_drift(module, args, output):
+        if len(output) > cfg["head_chunk"]:
+            output[:, 1] += 0.4
+        return output
+
+    def layer_drift(module, args, output):
+        if len(output) > 11:
+            output[:, :, 0] += 0.05
+        return output
+
+    with model.head.register_forward_hook(head_drift), layer.register_forward_hook(layer_drift):
+        _, stats = roll.teacher(model, layer, batch(), support, cfg, diagnose=True)
+    d = stats["projection_replay"]
+    assert d["original"] < 1e-5
+    assert d["alternate_head"] > d["alternate_readout"] > 0.001
+    assert d["both"] > 0.001
