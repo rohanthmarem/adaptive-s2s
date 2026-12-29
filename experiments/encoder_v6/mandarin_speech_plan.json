@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "task": "mandarin_speech_listener_transfer",
+  "dataset": {
+    "paper": "https://doi.org/10.1038/s41597-026-06976-z",
+    "title": "A validated Mandarin Chinese Auditory Emotion Database of Subject-Personal-Pronoun Sentences (MCAE-SPPS)",
+    "authors": [
+      "Mengyuan Li",
+      "Anqi Zhou",
+      "Huiru Yan",
+      "Qiuhong Li",
+      "Chifen Ma",
+      "Chao Wu"
+    ],
+    "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "doi": "https://doi.org/10.17605/OSF.IO/9JYZC",
+    "snapshot": "5653d1fbe385d404d735ce9974a5476307a66998d819b5b09ab50856dda93be7",
+    "access": "local_academic_benchmark",
+    "screened": 8379,
+    "included": 6675,
+    "total_ticks": 100004,
+    "actor": [
+      1091,
+      1120,
+      868,
+      1015,
+      1292,
+      1289
+    ],
+    "sentences": 200,
+    "ratings": 40,
+    "eligible": 6361,
+    "pairs": 14510,
+    "labels": [
+      "anger",
+      "disgust",
+      "fear",
+      "happiness",
+      "neutral",
+      "sadness",
+      "surprise"
+    ],
+    "exposed": [
+      "previous_acoustic_study",
+      "grid_counts",
+      "earlier_72M_aggregate_scores"
+    ],
+    "research_only": true
+  },
+  "predictions": {
+    "arms": [
+      "gated",
+      "pair",
+      "wide",
+      "small",
+      "raw",
+      "project"
+    ],
+    "widths_mm": [
+      297,
+      398,
+      178,
+      10,
+      null,
+      101
+    ],
+    "fit_dependency": "deep_reader_fit.json_after_original_validation_selection",
+    "live_selector": "long_speech_readout.resolve",
+    "retrain": false,
+    "axes": [
+      "seed",
+      "control",
+      "order",
+      "utterance",
+      "label"
+    ],
+    "shape": [
+      3,
+      4,
+      8,
+      6675,
+      8
+    ],
+    "controls": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "history": {
+      "labels_blind": true,
+      "prior_turns_max": 8,
+      "rng": "numpy_PCG64",
+      "seeds": [
+        38807,
+        99191,
+        45047,
+        13759,
+        64951,
+        25837,
+        55813,
+        94771
+      ],
+      "actors": "ascii_sorted_code",
+      "ordering": "one_uniform_permutation_per_actor_per_draw",
+      "foreign": "sample_one_different_donor_per_actor_per_draw_among_actors_with_at_least_eight_recordings_use_equal_prior_count_last_eight_at_same_round_or_last_available_round",
+      "ablation": "report_empty_foreign_repeated_current_and_first_turn_controls",
+      "interpretation": "known_speaker_enrollment_never_natural_chronology"
+    },
+    "speaker_ids": "known_from_inventory_only",
+    "split": "transfer_evaluation_only",
+    "scorer_access": "after_sealed_scores",
+    "suffix": "unit_norm_per_frame_before_pooling",
+    "features": "full_80_ms_ticks_only",
+    "source_match": "sha256_equality_and_exact_earlier_42D_frames",
+    "dtype": "float32",
+    "stem_storage": "float16",
+    "excluded": [
+      "intended_label",
+      "transcript",
+      "ratings",
+      "sentence_id",
+      "actor_id_as_feature"
+    ]
+  },
+  "evaluation": {
+    "main": "gated.self",
+    "reference": "wide.self",
+    "target": "mean_vote_cross_entropy_nats",
+    "mode": "fold_calm_into_neutral_in_probability_space",
+    "reduction": [
+      "seed_and_order_losses",
+      "all_recordings_within_actor",
+      "equal_actors"
+    ],
+    "draws": 10000,
+    "seed": 291349,
+    "confidence": 0.95,
+    "pair_design": "same_actor_same_sentence_different_strict_majority",
+    "crossed": "joint_resampling_of_actors_and_sentence_ids",
+    "gate": {
+      "gain": 0.02,
+      "upper": 0,
+      "crossed_upper": 0,
+      "sign_p_max": 0.05,
+      "no_loss": "majority",
+      "required_seeds": 3
+    },
+    "secondary": [
+      "pair.self_vs_gated.self",
+      "gated.self_vs_small.self",
+      "gated.self_vs_project.self",
+      "gated.self_vs_raw.self",
+      "gated.self_vs_gated.foreign",
+      "gated.self_vs_gated.empty",
+      "gated.self_vs_gated.repeated_current",
+      "pair.self_vs_pair.foreign",
+      "pair.self_vs_pair.empty",
+      "gated.empty_vs_wide.empty",
+      "pair.empty_vs_gated.empty"
+    ],
+    "metrics": [
+      "vote_ce",
+      "expected_correct",
+      "majority",
+      "both_correct",
+      "pair_assignment",
+      "pair_reversed"
+    ],
+    "bootstrap_unit": [
+      "actor",
+      "sentence"
+    ],
+    "promotion": false
+  },
+  "pins": {
+    "scripts/v6_vab.py": "c5eb384e992868174a20af9c723a2bd05411e439cf01f3b6ba7993202c80ac73",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_deep_voice_stream.py": "cd55be259eb6045aa11f877f2961d78f1800b46157b6f4ae96708d22cc7bf279",
+    "scripts/v6_gated_compat.py": "0abb03c63587f6e64e11f63cce1eab3a94f4ca4100f064e8729d1c8819a0d8af",
+    "scripts/v6_chunk_features.py": "a261667e379b2d38854c48e73795e883bfe02eb1b958de0b96e82952353a3314",
+    "scripts/v6_morgan_capture.py": "d5ea2931230a7ed034ed4f72884487f14d23b816411151bc3907b0b394099ae9",
+    "scripts/v6_chunk_gpu.py": "31232780afcbf3b004af290d2d394485d3477e19ce98cbf0aa37ce9683341546",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "src/adaptive_s2s/voice_directions.py": "33ad57b86a8a3d0ffa7ff83dc90017b78acd20c985ab1efa1bc80f6563fc8c61",
+    "src/adaptive_s2s/deep_voice.py": "b7fc4b86d84222b886165452fa201ba1b9a195520e2d4051986501520ccd1ac8",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "experiments/encoder_v6/wf_adapted_check.json": "70eec4e666879b371b2a809737ae7175e0aace6374c5cc061743da7a2c1ae497",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/deep_voice_adapters.json": "618a0f87615ade5cd1fbd9d80e020a33b376e19af54cda46fa29f8874f371d2b",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_directional_check.json": "48e3ec0d51fa1e83908be6ba07a2ce41e416e3bbc40f0329b434cd3ffc8bbee8",
+    "scripts/v6_mcae.py": "8c2b2a8b8dada7aaf5d6a473d76c26005af089f4c5daa89f60eb2ee8724c972b",
+    "scripts/v6_subesco.py": "a1c7833aaafdbca7ae8258244681778cb14e135564c51ff8245b800438e492cf",
+    "scripts/v6_mcae_score.py": "e90a3a962670212630923b0fce09be1ccaf0ee2072b6ad87771d0576936295c4",
+    "scripts/v6_persian.py": "6284c919ad6b4ba8b1ed0f8b66e1f95b80a71bbe5f3e3e818441df15ea538fee",
+    "scripts/v6_long_speech_readout.py": "661bee3ad9964c282c5487f2827ac4f1327f32b7b26f7177b2ddf7e245f838b9",
+    "scripts/v6_long_speech_local.py": "3cba93b52d5e7f257a44d1c297e29493bc41a55a4984cb66b9c37dbec96168d4",
+    "scripts/v6_long_speech_gpu.py": "6c1eed857f79654c4d479b0b0cd2cf72d9a05b213172aefb06d9cbe87e516631",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_morgan_score.py": "d359b9108ecd2909dcb4fa72d045f915a165dd109f9d04e7ad1c7bf84ff9354f",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "experiments/encoder_v6/mcae_plan.json": "5653d1fbe385d404d735ce9974a5476307a66998d819b5b09ab50856dda93be7",
+    "experiments/encoder_v6/mcae_inputs.json": "a0b3994d26f3413d98705e1adeb7a77fcb904a25667d8c6e4c2fc1da726fd8ef",
+    "experiments/encoder_v6/mcae_labels.json": "39891deec9c074291c5f161f1a40c8e35777454e30603f93bdbace5dd054a6fd",
+    "experiments/encoder_v6/persian_plan.json": "81385b17415f4f818423a33ed6568a421b74087a5d6e0f5d4a801216dd0c94bc",
+    "experiments/encoder_v6/deep_stream_plan.json": "3bcd0afecfb2ea96eb1c50bebb498a6a9cb205955bfbf095c07c0a6daccbc73e"
+  }
+}
