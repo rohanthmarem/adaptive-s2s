@@ -275,7 +275,7 @@ if __name__ == "__main__":
     else:
         result = score()
         if args.verify:
-            if result != job.data.read(job.RESULTS):
+            if result != job.prior.data.read(job.RESULTS):
                 raise ValueError("Transferred prompt scores changed")
         else:
             ps.write_json(job.RESULTS, result)

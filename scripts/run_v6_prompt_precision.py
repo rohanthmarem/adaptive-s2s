@@ -76,7 +76,7 @@ def stopped():
         or stop["reference"] != ps.committed(previous.centroid_job.PREDICTIONS)
         or stop["design"] != ps.committed(prior.DESIGN)
         or stop["expected_max_abs"] != 1e-5
-        or any(v != record["outputs"][k + "_dev.npy"] for k, v in stop["validation_only"].items())
+        or stop["validation_only"] != {k: v["selected"] for k, v in record["arms"].items()}
     ):
         raise ValueError("Previous rejection must be preserved")
     accept_stop(lambda: previous.audit(root, record, prior.data.read(prior.data.INPUTS)))

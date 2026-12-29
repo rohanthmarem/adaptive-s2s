@@ -1,4 +1,5 @@
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -110,3 +111,32 @@ def test_undeclared_legacy_failure_cannot_be_swallowed():
     for fn in (wrong, good):
         with pytest.raises(ValueError):
             job.accept_stop(fn)
+
+
+@pytest.mark.skipif(
+    not (job.folder(job.DESIGN["job"]) / "complete.json").exists(),
+    reason="Local frozen response artifacts required",
+)
+def test_bound_selection_replays_exact_frozen_failure_and_stages_held_only(tmp_path):
+    target = tmp_path / "target"
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    job.request(tmp_path, stage, target, "a" * 32, locked=False)
+    record = json.loads((target / "source.json").read_bytes())
+    assert {k for k in record["files"] if not k.endswith(".py")} == gpu.ARCHIVES
+    assert all(not (stage / (k + "_code.npz")).exists() for k in ("train", "val"))
+    job.preview(stage, record)
+    for key in (
+        "reverse.pt",
+        "frozen.pt",
+        "adapters.json",
+        "test_code.npz",
+        "precision.json",
+        "stop.json",
+    ):
+        path = stage / key
+        saved = path.read_bytes()
+        path.write_bytes(saved + b" ")
+        with pytest.raises(ValueError):
+            gpu.configuration(stage, record, gpu.STUDY)
+        path.write_bytes(saved)
