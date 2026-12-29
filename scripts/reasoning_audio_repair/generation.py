@@ -15,13 +15,20 @@ from .recognition import keys_for, read_asr, snapshot
 DECODER = PLAN["decoder"]
 
 
-def messages(users, prior, use_history):
-    require(len(users) == len(prior) + 1 and all(isinstance(s, str) for s in [*users, *prior]), "unaligned_history")
+def messages(users, prior, use_history, absent_prior=None):
+    require(len(users) == len(prior) + 1 and all(isinstance(s, str) for s in users), "unaligned_history")
+    if absent_prior is not None:
+        require(type(absent_prior) is int and absent_prior == len(prior) >= 2 and prior[-1] is None,
+                "invalid_absent_slot")
+    released = prior if absent_prior is None else prior[:-1]
+    require(all(isinstance(s, str) and s.strip() for s in released), "unconfirmed_history")
     result = [{"role": "system", "content": DECODER["system"]}]
     if use_history:
-        for question, answer in zip(users[:-1], prior, strict=True):
-            require(bool(answer.strip()), "unconfirmed_history")
-            result.extend([{"role": "user", "content": question}, {"role": "assistant", "content": answer}])
+        for number, (question, answer) in enumerate(zip(users[:-1], prior, strict=True), start=1):
+            result.append({"role": "user", "content": question})
+            if number == absent_prior:
+                continue
+            result.append({"role": "assistant", "content": answer})
     result.append({"role": "user", "content": users[-1]})
     return result
 
@@ -34,7 +41,7 @@ def arms(task, transcripts):
     result = {}
     for name, users in views.items():
         for mode in ("current", "history"):
-            result[f"{name}_{mode}"] = messages(users, task["prior"], mode == "history")
+            result[f"{name}_{mode}"] = messages(users, task["prior"], mode == "history", task.get("absent_prior"))
         require(result[name + "_current"][-1] == result[name + "_history"][-1], "changed_current")
     require(set(result) == set(PLAN["arms"]), "missing_arm")
     return result
@@ -49,23 +56,35 @@ def safe_ids(vocab, prompt):
                 "embedded_control")
     rendered = vocab.apply_chat_template(prompt, tokenize=False, add_generation_prompt=True,
                                          enable_thinking=DECODER["enable_thinking"])
-    require(all(message["content"] in rendered for message in prompt), "lost_message")
+    blocks = rendered.split("<|im_start|>")
+    require(len(blocks) == len(prompt) + 2 and blocks[-1].startswith("assistant\n"), "role_count")
+    for message, block in zip(prompt, blocks[1:-1], strict=True):
+        role, sep, content = block.partition("\n")
+        body, end, _ = content.partition("<|im_end|>")
+        require(sep and end and role == message["role"] and body.endswith(message["content"]), "lost_message")
+        if role == "user":
+            require(body == message["content"], "changed_user")
     return vocab.encode(rendered, add_special_tokens=False)
+
+
+def tokenizer():
+    from transformers import AutoTokenizer
+
+    vocab_path = ROOT / "out/encoder_v6/qwen/0.8B" / DECODER["revision"]
+    verify_files(vocab_path, DECODER["tokenizer"])
+    require({p.name for p in vocab_path.iterdir() if p.is_file()} == set(DECODER["tokenizer"]), "tokenizer_files")
+    return AutoTokenizer.from_pretrained(vocab_path, local_files_only=True, trust_remote_code=False, token=False)
 
 
 def load_decoder():
     import torch
-    from transformers import AutoTokenizer
 
     from inkling_duplex.apple_generation import AppleDecoder
 
     torch.set_num_threads(1)
     folder = snapshot(DECODER)
-    vocab_path = ROOT / "out/encoder_v6/qwen/0.8B" / DECODER["revision"]
-    verify_files(vocab_path, DECODER["tokenizer"])
-    require({p.name for p in vocab_path.iterdir() if p.is_file()} == set(DECODER["tokenizer"]), "tokenizer_files")
     verify_files(folder, {**DECODER["weights"], "config.json": DECODER["tokenizer"]["config.json"]})
-    vocab = AutoTokenizer.from_pretrained(vocab_path, local_files_only=True, trust_remote_code=False, token=False)
+    vocab = tokenizer()
     stops = {vocab.convert_tokens_to_ids(token) for token in DECODER["stops"]}
     require(len(stops) == len(DECODER["stops"]) and stops.issubset(vocab.all_special_ids), "wrong_stops")
     model = AppleDecoder.load(folder, list(DECODER["weights"]))

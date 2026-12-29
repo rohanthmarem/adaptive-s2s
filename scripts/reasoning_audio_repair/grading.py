@@ -28,9 +28,11 @@ def packets(tasks, answers, rubrics, audit_keys, mask):
     mapping = {}
     for key in sorted(tasks):
         task, criteria = tasks[key], rubrics[key]
-        context = messages(task["reference"], task["prior"], True)[1:]
+        context = messages(task["reference"], task["prior"], True, task.get("absent_prior"))[1:]
         require(criteria and set(answers[key]) == set(PLAN["arms"]), "grade_arms")
         links = {"main": {}, "audit": {}, "single": {}, "probes": {}}
+        if "absent_prior" in task:
+            links["absent_prior"] = task["absent_prior"]
         mapping[key] = links
 
         def add(batch, tag, text, items):

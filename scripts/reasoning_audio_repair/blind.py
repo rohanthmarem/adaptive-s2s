@@ -7,12 +7,13 @@ def model_messages(instruction, row):
     if set(row) != {"id", "dialogue", "candidate", "criteria"}:
         raise ValueError("unexpected_fields")
     dialogue = row["dialogue"]
-    if type(dialogue) is not list or len(dialogue) % 2 != 1:
+    if type(dialogue) is not list or not dialogue or len(dialogue) == 2:
         raise ValueError("invalid_dialogue")
     for i, value in enumerate(dialogue):
+        role = "user" if i % 2 == 0 or i == len(dialogue) - 1 else "assistant"
         if (type(value) is not dict or set(value) != {"role", "content"}
-                or value["role"] != ("user" if i % 2 == 0 else "assistant")
-                or type(value["content"]) is not str):
+                or value["role"] != role
+                or type(value["content"]) is not str or not value["content"].strip()):
             raise ValueError("invalid_turn")
     criteria = row["criteria"]
     if (type(row["candidate"]) is not str or type(criteria) is not list

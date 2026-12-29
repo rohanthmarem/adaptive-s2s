@@ -28,6 +28,9 @@ def parquet(audio=waveform, fault=None, with_criteria=True):
     pa.set_io_thread_count(1)
     selected = [i % 3 == 0 and i < 351 for i in range(452)]
     lengths = [3 + (i // 3) % 6 if chosen else 0 for i, chosen in enumerate(selected)]
+    if fault == "sparse":
+        planned = iter([3, 4, 7, 8] + [6] * 13 + [5] * 100)
+        lengths = [next(planned) if chosen else 0 for chosen in selected]
     columns = {"id": [f"x{i}" for i in range(452)],
                "axis": ["voice_editing" if chosen else "other" for chosen in selected]}
     for number in range(1, 9):
@@ -48,6 +51,8 @@ def parquet(audio=waveform, fault=None, with_criteria=True):
             columns[f"assistant_turn_{number}_transcript"] = [
                 f"answer {i}/{number}" if n > number else "future" for i, n in enumerate(lengths)
             ]
+    if fault == "sparse":
+        columns["assistant_turn_2_transcript"][0] = None
     if with_criteria:
         columns["rubric"] = ['["expected one","expected two"]' if chosen else "invalid" for chosen in selected]
     sink = io.BytesIO()

@@ -1,0 +1,177 @@
+{
+  "study": "P30",
+  "registered_utc": "2026-12-29T02:11:21Z",
+  "protocol_blob": "acd88ffdc68fb9376c644596968129181f579fc7",
+  "stage": "pre_inference_schema_interpretation",
+  "earlier_strict_stop": {
+    "receipt": "bd0254862375bc11b8aad6d09fd8dc18c931b1e13cd1c072ee55286320850f95",
+    "reason": "incomplete_assistant_history",
+    "replace": false
+  },
+  "presence": {
+    "receipt": "64eb0df3e6ca68dbd94d6ce363cd7d90a0513f57f791b01a297a9d9cae834e10",
+    "summary": {
+      "earlier": {
+        "empty": 0,
+        "nonempty": 366,
+        "null": 0,
+        "whitespace": 0
+      },
+      "immediate": {
+        "empty": 0,
+        "nonempty": 116,
+        "null": 1,
+        "whitespace": 0
+      },
+      "pin": "a089deb8b6c95aaf94d49a7934cd58216e16165f9e1cd18f625530ed715ea202",
+      "prior": {
+        "empty": 0,
+        "nonempty": 482,
+        "null": 1,
+        "whitespace": 0
+      },
+      "tasks": {
+        "all_prior_missing": 0,
+        "complete": 116,
+        "consecutive_missing": 0,
+        "missing_earlier": 0,
+        "missing_immediate": 1,
+        "missing_prior": 1,
+        "multiple_missing": 0,
+        "prior_empty": 0,
+        "prior_null": 1,
+        "prior_whitespace": 0,
+        "total": 117,
+        "user_gap": 0,
+        "user_outside_range": 0
+      },
+      "user": {
+        "empty": 0,
+        "nonempty": 600,
+        "null": 336,
+        "whitespace": 0
+      }
+    }
+  },
+  "source": {
+    "revision": "90ea11040fd05f41cf433b90f97ada45d847c500",
+    "card_blob": "01ee404e78f7d8412f22f6651166ccd631f67f8e",
+    "card_grading_helper": "https://huggingface.co/datasets/ScaleAI/audiomc/blob/90ea11040fd05f41cf433b90f97ada45d847c500/README.md#L165",
+    "card_behavior": "append_nonblank_prior_assistant_only",
+    "explicit_arrow_null_policy_in_card": false,
+    "official_leaderboard": false
+  },
+  "history": {
+    "user_turns": [
+      3,
+      8
+    ],
+    "scope": "one_immediate_prior_arrow_null",
+    "marker": "one_based_absent_prior_slot",
+    "keep_null_in_private_array": true,
+    "emit_message_for_null": false,
+    "emit_role_for_null": false,
+    "insert_text": false,
+    "merge_user_messages": false,
+    "preserve_order": true,
+    "omit_empty_asr_user": false,
+    "grade_same_reference_dialogue": true,
+    "strict_default": true,
+    "reject": [
+      "empty_or_whitespace_prior",
+      "missing_user",
+      "missing_earlier",
+      "multiple_nulls",
+      "misaligned_turn",
+      "extra_or_missing_audio",
+      "presence_or_riff_drift",
+      "role_or_content_drift",
+      "tokenization_disagreement"
+    ]
+  },
+  "expected": {
+    "complete": 116,
+    "sparse": 1,
+    "user_turns": 600,
+    "released_prior": 482,
+    "null_prior": 1
+  },
+  "tests": {
+    "gate": 41,
+    "tokenizer": {
+      "prompts": 96,
+      "adjacent": 24,
+      "files": 4
+    },
+    "lengths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cases": [
+      "plain",
+      "empty_previous",
+      "empty_final",
+      "repeated"
+    ],
+    "histories": [
+      "dense",
+      "sparse"
+    ],
+    "views": [
+      "current",
+      "history"
+    ]
+  },
+  "estimation": {
+    "primary_rows": 117,
+    "sensitivity_rows": 116,
+    "exclusions": [],
+    "replacement": false,
+    "resample_unit": "task",
+    "resampling": "frozen_protocol_each_set",
+    "selection": "all_before_scores",
+    "bounded_means": {
+      "formula": "(n_complete * mean_complete +/- n_missing * limit) / n_all",
+      "contrasts": [
+        "asr_history_minus_current",
+        "reference_history_minus_current",
+        "gain_difference"
+      ],
+      "metrics": [
+        "utility",
+        "ars",
+        "apr",
+        "attempt",
+        "attempt_apr",
+        "empty",
+        "truncated",
+        "overflow",
+        "tokens"
+      ],
+      "limit": 1,
+      "tokens_limit": 256,
+      "gain_difference_factor": 2,
+      "audit_limit": 1,
+      "audit_all": 24,
+      "audit_complete": "audit_all_minus_actual_sparse_membership",
+      "interpretation": "deterministic_single_row_extremes_not_confidence_intervals"
+    }
+  },
+  "permitted_now": [
+    "synthetic_only",
+    "synthetic_offline_tokenizer_after_checks",
+    "prepare_after_both_gates"
+  ],
+  "unapproved": [
+    "inference",
+    "rubric_access",
+    "manual_data_access",
+    "network",
+    "evaluation",
+    "training"
+  ]
+}

@@ -136,14 +136,38 @@ def checked_text(value):
     return text
 
 
-def history(users, assistant):
+def history(users, assistant, *, release=False):
     users = [checked_text(text) for text in users]
     while users and not users[-1]:
         users.pop()
     require(FIRST <= len(users) <= LAST and all(users), "missing_user_turn")
-    prior = [checked_text(text) for text in islice(assistant, len(users) - 1)]
+    raw = list(islice(assistant, len(users) - 1))
+    prior = [checked_text(text) for text in raw]
+    if release and len(raw) == len(users) - 1 and raw[-1] is None and all(prior[:-1]):
+        return {"reference": users, "prior": [*prior[:-1], None], "absent_prior": len(raw)}
     require(len(prior) == len(users) - 1 and all(prior), "incomplete_assistant_history")
     return {"reference": users, "prior": prior}
+
+
+def history_counts(records):
+    counts = {"complete": 0, "sparse": 0, "null_prior": 0, "released_prior": 0, "user_turns": 0}
+    for task in records.values():
+        users, prior = task["reference"], task["prior"]
+        require(FIRST <= len(users) <= LAST and len(users) == len(prior) + 1
+                and len(task["audio"]) == len(users), "history_length")
+        sparse = "absent_prior" in task
+        if sparse:
+            require(type(task["absent_prior"]) is int and task["absent_prior"] == len(prior)
+                    and prior[-1] is None, "sparse_offset")
+        released = prior[:-1] if sparse else prior
+        require(all(checked_text(t) for t in users + released), "unreleased_text")
+        counts["sparse" if sparse else "complete"] += 1
+        counts["user_turns"] += len(users)
+        counts["null_prior"] += prior.count(None)
+        counts["released_prior"] += len(released)
+    require(counts["user_turns"] == len(records) + counts["null_prior"] + counts["released_prior"],
+            "history_denominators")
+    return counts
 
 
 def audio_path(digest):
@@ -165,18 +189,25 @@ def embedded(scalar):
     return buffer.to_pybytes()
 
 
-def prepare(archive, summary, index, expected):
+def prepare(archive, summary, index, expected, presence=None):
+    from .presence import last_user, state, summarize
+
     names = fields(summary)
     user = turns(names, "user", "transcript")
     prior = turns(names, "assistant", "transcript")
     audio = turns(names, "user", "audio")
     records, written, slots = {}, set(), set()
     observed = Summary()
+    positions = []
     stored = 0
     for group, offsets in selected_groups(index).items():
         for i, batch in batches(archive, group, user + prior):
             if i in offsets:
-                record = history((batch[c][0].as_py() for c in user), (batch[c][0].as_py() for c in prior))
+                values = [batch[c][0].as_py() for c in user]
+                users = [state(value) for value in values]
+                answers = [batch[c][0].as_py() for c in prior[:max(0, last_user(users) - 1)]]
+                positions.append((users, [state(value) for value in answers]))
+                record = history(values, answers, release=presence is not None)
                 records[offsets[i]] = {**record, "audio": []}
         for turn, column in enumerate(audio):
             for i, batch in batches(archive, group, [column + ".bytes"]):
@@ -213,6 +244,9 @@ def prepare(archive, summary, index, expected):
             "missing_turn_audio")
     actual = {"tasks": len(records), "slots": len(slots), **observed.report()}
     require(actual == expected, "layout_drift")
+    if presence is not None:
+        require(summarize(positions) == presence, "presence_drift")
+        require(sum("absent_prior" in task for task in records.values()) == 1, "unexpected_gap_count")
     return records, stored
 
 
@@ -244,6 +278,7 @@ def main():
     parser.add_argument("--index-pin")
     parser.add_argument("--generation-pin")
     parser.add_argument("--bounds-pin")
+    parser.add_argument("--presence-pin")
     args = parser.parse_args()
     offline()
     source = load(SOURCE_LOCK, "source", check_id(args.source_pin))
@@ -254,6 +289,10 @@ def main():
         index = load(INDEX, "index", check_id(args.index_pin))
         require(index["footer"] == args.footer_pin and index["source"] == args.source_pin, "wrong_footer")
     if args.stage == "prepare":
+        presence = None
+        if args.presence_pin:
+            presence = load(WORK / "presence.json", "presence", check_id(args.presence_pin))
+            require(presence.pop("index") == args.index_pin, "presence_binding")
         expected = load(WORK / "riff.json", "bounds", check_id(args.bounds_pin))
         require(expected.pop("index") == args.index_pin and len(index["rows"]) == SOURCE["target_rows"],
                 "bounds_binding")
@@ -269,9 +308,15 @@ def main():
             report = {"tasks": len(selected), "estimates": costs}
             path, kind = INDEX, "index"
         elif args.stage == "prepare":
-            records, stored = prepare(archive, summary, index["rows"], expected)
+            records, stored = prepare(archive, summary, index["rows"], expected, presence)
             record = {"index": args.index_pin, "bounds": args.bounds_pin, "tasks": records}
             report = {"tasks": len(records), "stored": stored, "slots": expected["slots"], **inventory(records)}
+            if presence is not None:
+                record["presence"] = args.presence_pin
+                counts = history_counts(records)
+                require(counts == {"complete": 116, "sparse": 1, "user_turns": 600,
+                                   "released_prior": 482, "null_prior": 1}, "history_drift")
+                report.update(counts)
             path, kind = PREPARED, "prepared"
         else:
             records = read_criteria(archive, summary, index["rows"])

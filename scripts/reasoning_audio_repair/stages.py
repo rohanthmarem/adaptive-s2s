@@ -5,7 +5,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, load, now, offline, require, seal, show
@@ -14,11 +16,47 @@ from .guard import git_blob, supervise, window
 
 STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "headers": 550,
          "check-riff": 150, "riff": 550, "check-pcm": 550, "prepare-pcm": 550,
-         "check-presence": 150, "presence": 150}
+         "check-presence": 150, "presence": 150, "check-history": 550, "template": 1150, "prepare-history": 550}
 PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "headers": "census",
-            "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence"}
+            "riff": "check-riff", "prepare-pcm": "check-pcm", "presence": "check-presence",
+            "template": "check-history", "prepare-history": "template"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
+
+
+def check_controllers(lines, expected):
+    allowed = {item["pid"]: item for item in expected}
+    require(len(allowed) == len(expected), "duplicate_controller")
+    seen = set()
+    for line in lines:
+        fields = line.split(None, 4)
+        if len(fields) != 5:
+            continue
+        pid, parent, group, state, command = fields
+        pid = int(pid)
+        args = command.split()
+        names = [Path(word).name for word in args[:4]]
+        remote = ("colab-pool" in names and "run" in args
+                  or "colab" in names and "exec" in args
+                  or "--launch" in args and any(word.startswith("scripts.run_v6_") for word in args))
+        if pid not in allowed:
+            require(not remote and int(parent) not in allowed, "unknown_controller")
+            continue
+        item = allowed[pid]
+        require(pid not in seen and state.startswith(("S", "I")), "active_controller")
+        require(int(parent) == item["parent"] and int(group) == item["group"], "changed_controller_chain")
+        require(re.fullmatch(r"python[\d.]*", names[0], re.I) and args[1:] == item["arguments"],
+                "changed_controller_identity")
+        seen.add(pid)
+    require(seen == set(allowed), "missing_controller")
+    return len(seen)
+
+
+def inspect_controllers(expected):
+    raw = subprocess.run(["/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,stat=,command="], capture_output=True,
+                         stdin=subprocess.DEVNULL, timeout=1, check=True).stdout
+    require(raw.strip(), "empty_process_table")
+    return check_controllers(raw.decode(errors="replace").splitlines(), expected)
 
 
 def guard_receipt(stage, pin, key):
@@ -54,18 +92,34 @@ def registered(name, digest, stage, receipt_pin):
         source = ROOT / file
         require(source.resolve() == source and source.is_relative_to(ROOT) and git_blob(source) == key,
                 "source_changed")
+    if stage in ("check-history", "template", "prepare-history"):
+        require(type(record.get("controllers")) is list, "controller_policy")
     if stage in PREVIOUS:
         parent = record["previous"]
         previous = PREVIOUS[stage]
         require(parent["stage"] == previous, "previous_stage")
         evidence = guard_receipt(previous, parent["pin"], receipt_pin)
-        if previous in ("check-riff", "check-pcm", "check-presence"):
+        if previous in ("check-riff", "check-pcm", "check-presence", "check-history"):
             spec = CONFIG.with_name(previous[6:] + "_check.json")
             tests = json.loads(spec.read_bytes())
             require(git_blob(spec) == parent["pin"] and tests["files"] == record["files"]
                     and tests["tests"] == evidence["report"]["tests"], "missing_checks")
         if previous in ("check-pcm", "check-presence"):
             input_history(record)
+        if previous == "template":
+            input_history(record)
+            spec = CONFIG.with_name("template_slot.json")
+            config = json.loads(spec.read_bytes())
+            require(git_blob(spec) == parent["pin"] and config["files"] == record["files"]
+                    and evidence["previous"] == record["tests_receipt"], "template_binding")
+            check = guard_receipt("check-history", config["previous"]["pin"], record["tests_receipt"])
+            require(check["report"]["tests"] == record["test_count"], "missing_history_tests")
+            prior = record["presence_receipt"]
+            status = guard_receipt("presence", prior["pin"], prior["receipt"])
+            require(status["report"]["pin"] == record["presence"]
+                    and status["previous"] == record["presence_tests"], "history_binding")
+            template = load(WORK / "template_check.json", "template", evidence["report"]["pin"])
+            require(template == config["expected"], "template_result")
         if previous == "transfer":
             require(record["source"] == evidence["report"]["pin"], "missing_source")
         if previous == "census":
@@ -75,6 +129,11 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
+    if stage == "check-history":
+        units = ("test_history", "test_inputs", "test_pcm", "test_archive", "test_grading")
+        return ["-m", "unittest", "-f", *[MODULE + unit for unit in units]]
+    if stage == "template":
+        return ["-m", MODULE + "template_check"]
     if stage == "check-presence":
         return ["-S", "-m", "unittest", "-f", MODULE + "test_presence"]
     if stage == "check-pcm":
@@ -95,11 +154,13 @@ def arguments(record):
     if stage in ("headers", "riff", "presence"):
         return ["-m", MODULE + stage, *footer, "--source-pin", check_id(record["source"]),
                 "--index-pin", check_id(record["index"])]
-    require(stage in ("census", "prepare-pcm"), "unsupported_stage")
-    action = "prepare" if stage == "prepare-pcm" else "census"
+    require(stage in ("census", "prepare-pcm", "prepare-history"), "unsupported_stage")
+    action = "prepare" if stage in ("prepare-pcm", "prepare-history") else "census"
     command = ["-m", MODULE + "archive", action, *footer, "--source-pin", check_id(record["source"])]
-    if stage == "prepare-pcm":
+    if stage in ("prepare-pcm", "prepare-history"):
         command.extend(["--index-pin", check_id(record["index"]), "--bounds-pin", check_id(record["bounds"])])
+    if stage == "prepare-history":
+        command.extend(["--presence-pin", check_id(record["presence"])])
     return command
 
 
@@ -107,7 +168,7 @@ def aggregate(record, output):
     require(output.stat().st_size < 65536, "oversized_report")
     raw = output.read_bytes()
     stage = record["stage"]
-    if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence"):
+    if stage in ("check-inputs", "check-riff", "check-pcm", "check-presence", "check-history"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -118,6 +179,8 @@ def aggregate(record, output):
                 and info["sha256"] == SOURCE["sha256"] and info["bytes"] == SOURCE["bytes"]
                 and info["received"] == SOURCE["bytes"] - record.get("resume", {}).get("bytes", 0)
                 and type(info["stage_ns"]) is int, "bad_transfer")
+    elif stage == "template":
+        require({k: v for k, v in info.items() if k != "pin"} == record["expected"], "template_fixture")
     elif stage == "census":
         require(set(info) == {"pin", "tasks", "estimates"} and info["tasks"] == SOURCE["target_rows"]
                 and set(info["estimates"]) == {"index", "text", "audio_upper", "criteria"}, "bad_index")
@@ -157,7 +220,7 @@ def aggregate(record, output):
                     and all(type(x) is int for x in item.values()), "bad_header_summary")
         require(all(re.fullmatch(r"[a-z_]{1,32}", k) and type(v) is int
                     for k, v in info["failures"].items()), "bad_header_failure")
-    elif stage == "prepare-pcm":
+    elif stage in ("prepare-pcm", "prepare-history"):
         expected = record["expected"]
         require(set(info) == {"pin", "stored", "unique", "unique_duration_ms", *expected}
                 and all(info[key] == value for key, value in expected.items())
@@ -181,7 +244,7 @@ def main():
     record = registered(args.record, args.pin, args.stage, args.prior_receipt)
     limits = window(*record["window"], STEPS[args.stage])
     require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
-    if args.stage in ("transfer", "prepare-pcm"):
+    if args.stage in ("transfer", "prepare-pcm", "prepare-history"):
         limits["disk_gib"] = {"launch": 25, "live": 18} if args.stage == "transfer" else {"launch": 2, "live": 2}
         require(record["limits"]["disk_gib"] == limits["disk_gib"], "disk_limits")
     os.umask(0o077)
@@ -196,6 +259,8 @@ def main():
         def check(self, launch=False, child=0):
             super().check(launch, child)
             require(self.low == initial_swap, "swap_changed")
+            if launch and time.monotonic() - self.start >= 5 and "controllers" in record:
+                self.log["controller_count"] = inspect_controllers(record["controllers"])
             if "disk_gib" in limits:
                 floor = limits["disk_gib"]["launch" if launch else "live"]
                 free = shutil.disk_usage(ROOT).free / 1024**3

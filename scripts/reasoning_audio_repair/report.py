@@ -64,7 +64,7 @@ def compare(table, grouped, other, index=None):
         table[f"grouped_{int(first)}_other_{int(second)}"] += 1
 
 
-def score(answers, rubrics, mapping, grades):
+def score_rows(answers, rubrics, mapping, grades):
     all_arms = {a: defaultdict(list) for a in PLAN["arms"]}
     independent, single = Counter(), Counter()
     controls = defaultdict(list)
@@ -127,6 +127,44 @@ def score(answers, rubrics, mapping, grades):
     }
 
 
+def contrast_bounds(value, known, total, radius=1):
+    if known == 0:
+        require(total > 0 and value is None, "empty_bound")
+        return [-radius, radius]
+    require(0 < known <= total and -radius <= value <= radius, "contrast_range")
+    error = (total - known) * radius
+    return [(value * known - error) / total, (value * known + error) / total]
+
+
+def sensitivity(full, complete):
+    known, total = complete["primary"]["tasks"], full["primary"]["tasks"]
+    bounds = {}
+    for name in full["arms"]["asr_current"]:
+        limit = PLAN["decoder"]["new_tokens"] if name == "tokens" else 1
+        contrasts = {}
+        for view in ("asr", "reference"):
+            arms = complete["arms"]
+            contrasts[view] = arms[view + "_history"][name] - arms[view + "_current"][name]
+        bounds[name] = {view: contrast_bounds(value, known, total, limit) for view, value in contrasts.items()}
+        difference = contrasts["asr"] - contrasts["reference"]
+        bounds[name]["gain_difference"] = contrast_bounds(difference, known, total, 2 * limit)
+    audit = complete["audit"]
+    return {"complete": complete, "full_mean_bounds": bounds,
+            "audit_mean_bounds": {
+                label: contrast_bounds(audit["delta"].get(label), audit["tasks"], full["audit"]["tasks"])
+                for label in full["audit"]["delta"] if full["audit"]["tasks"]
+            }}
+
+
+def score(answers, rubrics, mapping, grades):
+    full = score_rows(answers, rubrics, mapping, grades)
+    complete = {key: row for key, row in mapping.items() if "absent_prior" not in row}
+    if len(complete) != len(mapping):
+        require(len(complete) + 1 == len(mapping) and complete, "unexpected_gap_count")
+        full["history_sensitivity"] = sensitivity(full, score_rows(answers, rubrics, complete, grades))
+    return full
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--index-pin", required=True)
@@ -148,6 +186,8 @@ def main():
         recipe = recipes["audit" if name == "audit" else "judge"]
         grades[name], inputs[name] = ingest(path, batch, recipe)
     result = score(answers["tasks"], truth["tasks"], mapping, grades)
+    require(result["primary"]["tasks"] == 117
+            and result["history_sensitivity"]["complete"]["primary"]["tasks"] == 116, "task_denominators")
     receipt = {"manifest": args.manifest, "reviewers": identity, "reviewer_pin": args.reviewer_pin,
                "verdicts": inputs, "aggregate": result}
     show({"result": result, "pin": seal(WORK / "result.json", "score", receipt)})
