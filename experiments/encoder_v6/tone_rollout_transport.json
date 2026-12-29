@@ -1,0 +1,37 @@
+{
+  "study": "tone_rollout_transport",
+  "before_acquisition": true,
+  "reference": "bf3b4dc1",
+  "notes": [
+    "teacher_and_anchor_base_logits_float16_tied_head_then_float32_with_context",
+    "pivot_normalization_float64_over_corrected_full_logits_consistent_with_branch_controller",
+    "exhaustive_microbatch_uses_inactive_rows_as_anchor_copies",
+    "one_extra_duplicate_row_for_stream_integrity_not_an_action",
+    "include_generated_token_ids_for_local_canonical_chrF_only",
+    "only_valid_slots_accepted_in_fit",
+    "private_payloads_and_dev_absent",
+    "no_model_selection"
+  ],
+  "numeric": {
+    "reserved_from": 248044,
+    "special_ids": "exclude_all_specials_before_acquisition_using_pinned_tokenizer",
+    "low_precision": "hidden_and_selected_embedding_fp16",
+    "teacher": "float32_full_normalizer_reference_1e-4_tolerance",
+    "selected": "float64",
+    "max_upload_file_bytes": 25000000,
+    "max_training_paths": 4336,
+    "diagnostic_rows": 271,
+    "reroll": false,
+    "backfill": false,
+    "seed": 291947
+  },
+  "guard": {
+    "cap_per_reply": 192,
+    "strictly_lower_than_cap_required": false,
+    "empty_denominator": "all",
+    "inactive_noop": true,
+    "anchor_greedy_id_match": true,
+    "wording_due_to_change_not_distinct_reply_quality": true
+  },
+  "result": "cached_public_train_ids_and_features_only_no_text_or_ids_in_git"
+}
