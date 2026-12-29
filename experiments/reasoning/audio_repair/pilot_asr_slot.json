@@ -1,0 +1,132 @@
+{
+  "study": "P30",
+  "stage": "pilot-asr",
+  "window": [
+    "2026-12-29T03:43:00Z",
+    "2026-12-29T03:53:00Z"
+  ],
+  "limits": {
+    "combined_mib": 1850,
+    "minimum_gib": {
+      "launch": 9,
+      "live": 7
+    },
+    "max_pressure": 1,
+    "swap_change_mib": 0,
+    "new_swapouts": 0,
+    "preflight_seconds": 5,
+    "stop_margin_seconds": 2,
+    "attempts": 1,
+    "cpu_threads": 1,
+    "disk_gib": {
+      "launch": 2,
+      "live": 2
+    }
+  },
+  "controller_policy": "all_absent_or_exact_sleeping_zero_cpu",
+  "controllers": [],
+  "status": {
+    "exit_code": 0,
+    "allocation": false,
+    "observed_utc": "2026-12-29T03:41:07Z",
+    "route": "fixed_cpu_offline_asr",
+    "host": {
+      "pressure": 1,
+      "minimum_gib": 10.651824951171875,
+      "swap_used_mib": 9834.625,
+      "controllers": 0,
+      "new_swapouts": 0,
+      "swap_change_mib": 0
+    },
+    "ready": true,
+    "colab_pool": {
+      "accounts_free": 2,
+      "memory_gb": 10.9,
+      "swap_used_mb": 9835,
+      "swap_total_mb": 11264,
+      "load": [
+        3.77,
+        3.84,
+        4.02
+      ],
+      "guide": "high_swap_offload_heavy_over_4GB"
+    }
+  },
+  "previous": {
+    "stage": "check-timing",
+    "pin": "0ff25c0b9cd3fc62845bf4f114a76edb31b7cd99",
+    "receipt": "required_at_release"
+  },
+  "tests_receipt": "07eeaee572198c99520a0eedc8d6771d7e142fbed4ef11e2fec79b41c6d36a02",
+  "preparation": {
+    "pin": "f82e50cd6929b846d9506e100caad2551dd53989",
+    "receipt": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+    "template_receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3"
+  },
+  "prepared": "61e7d83060809453948f1be955a84e18d599eeedc4446ca08b57b6d724440af4",
+  "permitted": [
+    "controller_preflight",
+    "sealed_preparation_raw_byte_verification",
+    "opaque_audio_projection",
+    "selected_six_audio_and_digest",
+    "local_pinned_cpu_int8",
+    "private_immutable_transcription_cache",
+    "aggregate_timing_only"
+  ],
+  "forbidden": [
+    "transcript_inputs",
+    "reference_text",
+    "manual_review",
+    "grading",
+    "rubrics",
+    "generation",
+    "other_speech",
+    "network",
+    "gpu",
+    "retry"
+  ],
+  "files": {
+    "experiments/reasoning/audio_repair/protocol.json": "acd88ffdc68fb9376c644596968129181f579fc7",
+    "experiments/reasoning/audio_repair/sparse_interpretation.json": "77fda8bd51fc1aa7afb19236ea265341c2b31df6",
+    "experiments/reasoning/audio_repair/timing.json": "47c1f4ec247a725f69e92ea6595d197bda27be64",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/reasoning_audio_repair/archive.py": "24bbc5aa9a4de8df4fb5c02562a1a3e12555e43b",
+    "scripts/reasoning_audio_repair/audio_only.py": "b85f062b4d8f532cc8468fad654eebeb022361b5",
+    "scripts/reasoning_audio_repair/blind.py": "e9be2a3427b9ac0964cf8273e2fa365694a3005a",
+    "scripts/reasoning_audio_repair/common.py": "73f9e8a43baeec365973892245aa4b6334541434",
+    "scripts/reasoning_audio_repair/cost.py": "51e84ae0d6cc432d0c71a1a153a27abd1d1dfb5c",
+    "scripts/reasoning_audio_repair/footer.py": "f7d31a63928d83f1e5c6329c8090c35d388111f1",
+    "scripts/reasoning_audio_repair/generation.py": "fa32617833612db6cd4832e7cd32460a06722feb",
+    "scripts/reasoning_audio_repair/grading.py": "bb6dd01cbc052aaf301d9ab9fa6aa7c3e0cc0a13",
+    "scripts/reasoning_audio_repair/guard.py": "687719c839fe5d972c8f8289676e4016477f60ea",
+    "scripts/reasoning_audio_repair/headers.py": "366355f5b99255b04b9e4e714989ff911f171407",
+    "scripts/reasoning_audio_repair/measure_asr.py": "bd9d9175846ad085580b6a32b3694bd1d44f5ea1",
+    "scripts/reasoning_audio_repair/pcm.py": "ffee54951bb0e688c48948c31304d71e5e987735",
+    "scripts/reasoning_audio_repair/presence.py": "7e79826f93b2c9ddf855f67473e7e730602f7ca4",
+    "scripts/reasoning_audio_repair/recognition.py": "ebcb41ca4def5dc5b86cd5f83980709b5090baa0",
+    "scripts/reasoning_audio_repair/report.py": "9e555fa2e50475185da3d670d1662fe80f0515f6",
+    "scripts/reasoning_audio_repair/riff.py": "a9e2ecf614ccbffc8fbbd7b5f04a78eb6b342647",
+    "scripts/reasoning_audio_repair/stages.py": "c2e138de5af5e99ff19121c84925dd3573c2e09e",
+    "scripts/reasoning_audio_repair/template_check.py": "1cd417e8eb12afb973bb75fa0335e0c639e2b867",
+    "scripts/reasoning_audio_repair/test_archive.py": "2dc0668a4c0c26aa9ff6c72abc587a70c8f63858",
+    "scripts/reasoning_audio_repair/test_footer.py": "5fd66486591cbcbb4bcff8a5ff1e75eaa0c41c94",
+    "scripts/reasoning_audio_repair/test_grading.py": "c8ecadbf2144009a4dc624114c9c02cc00fdf7df",
+    "scripts/reasoning_audio_repair/test_history.py": "898d2759b021ccdc16ca063d7810cf60c309d60a",
+    "scripts/reasoning_audio_repair/test_inputs.py": "d49d60fb789be50b9b386e5caea06ad1e4ba0823",
+    "scripts/reasoning_audio_repair/test_pcm.py": "5621026f7c9218d101d2abcd28a60691a3031ec2",
+    "scripts/reasoning_audio_repair/test_presence.py": "8519a7a92428e18e7195fa7f50a5536f219172c8",
+    "scripts/reasoning_audio_repair/test_riff.py": "a2dc1f09ab95624f8658eb287b6f1f1c87c96f43",
+    "scripts/reasoning_audio_repair/test_timing.py": "1c5a78570940480fc5a906adb01c47a6afbe5224",
+    "scripts/reasoning_audio_repair/test_transfer.py": "bf2db73debe7c521cd9d109d4a779b5f7cf36083",
+    "scripts/reasoning_audio_repair/timing_checks.py": "60e6e0751b0725af077c0fdee624dd532aad6d88",
+    "scripts/reasoning_audio_repair/transfer.py": "7859abf776ab3c0e295201e3d548548cf930110d",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904"
+  },
+  "registered_utc": "2026-12-29T03:42:05Z"
+}
