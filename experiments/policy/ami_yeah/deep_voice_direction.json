@@ -1,0 +1,236 @@
+{
+  "id": "P31-D1",
+  "registered_utc_day": "2026-12-29",
+  "stage": "prospective_independent_directional_output_extension",
+  "original": {
+    "primary": "unchanged_118_meeting_p31",
+    "raw_proposal": "6b64cb8be1478bfa5cea9bf68265a844ddbfa8ef",
+    "proposal_path": "experiments/policy/ami_yeah/deep_voice_proposal.json",
+    "proposal_blob": "12569bb46a41406e556df16df759e959d07a794f",
+    "raw_fp32_layer24": "failed_before_pooling_retained_as_failed",
+    "raw_tolerance": 0.003,
+    "no_raw_gate_relaxation": true
+  },
+  "lineage": {
+    "specs_commit": "ea10085edbfa69100e0624276d2cb396a5038f3f",
+    "implementation_commit": "9e61f5efdf9dae630dd9725935d0a50bf65bc23e",
+    "git_blobs": {
+      "experiments/encoder_v6/deep_directional_plan.json": "83b5c592993d109d9afe39d0285c3290b49b18b4",
+      "experiments/encoder_v6/deep_voice_raw_stop.json": "08a69687baaa72e4ae1dde6fd4c27dc087cbcb25",
+      "scripts/v6_deep_voice_fidelity.py": "9d0e683fae16200f4b9c70ff7f4d2cadbaaff270",
+      "scripts/v6_deep_voice_pool.py": "5083d7c91d7c454667cc3630f8e852e57e01b0a8",
+      "scripts/v6_deep_voice_stream.py": "5079c7ed39dcbedb69e4aa6772b56cc6dd366d5b",
+      "src/adaptive_s2s/gated_stream.py": "32fd3b4a084d9d0a690f55b18724954d43feaf55",
+      "src/adaptive_s2s/voice_directions.py": "89295a7b35838e482e4e2c1f4850a80ce4e08454"
+    },
+    "preserve_original_20_blobs": true
+  },
+  "inherit_verbatim": [
+    "anchors",
+    "eligibility",
+    "custody"
+  ],
+  "scope": "same_three_frozen_adapters_and_new_directional_output_only_no_training_change",
+  "cohort": {
+    "header_status_sha256": "d06a6c142928c39b5a64a38786e7d45e9cfdc1e79bb543e6c26424e63e6140c3",
+    "valid_meetings": [
+      67,
+      16,
+      19
+    ],
+    "ordered_partitions": [
+      "fit",
+      "calibration",
+      "evaluation"
+    ],
+    "denominators": [
+      7022,
+      1643,
+      1924
+    ],
+    "all_legacy_windows_before_audio_availability": [
+      6683,
+      1564,
+      1831
+    ],
+    "keep_unsupported_in_full_denominators": true,
+    "outcome_based_filtering": false
+  },
+  "fidelity": {
+    "contract": "scripts.v6_deep_voice_fidelity.accepted",
+    "require_before_export": [
+      "original_raw_stop_unchanged",
+      "committed_float64_then_directional_fp32_proofs",
+      "signed_sources_and_same_prefix_digest",
+      "frozen_fit_and_all_pair_acted_aligned_weights",
+      "all_methods_and_taps_under_pinned_protocol",
+      "no_held_selection"
+    ],
+    "precision_artifacts": [
+      "experiments/encoder_v6/deep_voice_float64.json",
+      "experiments/encoder_v6/deep_directional_check.json"
+    ],
+    "original_scope": "failed_raw_contract_closed_no_promotion_or_substitution",
+    "directional_scope": "separate_directional_bounds_on_layer_24_preserve_all_raw_differences_and_raw_pass_flags",
+    "rules": {
+      "methods": [
+        "merged",
+        "stream",
+        "reset",
+        "future",
+        "prefix",
+        "padding",
+        "split",
+        "low",
+        "reader"
+      ],
+      "exact": [
+        "reset",
+        "future",
+        "split",
+        "low",
+        "reader"
+      ],
+      "gate_all_arms": true,
+      "raw_double": "original_raw_taps_all_4_full_float64_context_and_merging_max_absolute_tolerance_0.003",
+      "raw_double_atol": 0.003,
+      "raw_fp32": "separate_original_failure_replay_must_not_be_reclassified_as_pass",
+      "raw_fp32_required_taps": [
+        8,
+        16,
+        20
+      ],
+      "raw_fp32_atol": 0.003,
+      "raw_fp32_max_relative_frame_norm": 0.003,
+      "output_fp32_atol": 0.003,
+      "unit_max_frame_l2": 0.003,
+      "unit_length_atol": 0.000001,
+      "same_reset_split_future_padding": true,
+      "relative_floor": 1e-12,
+      "report_all_gaps": true
+    },
+    "test_generator": {
+      "generator": "original_synthetic_waveforms",
+      "frames": 48,
+      "seed": 8853,
+      "teacher_atol": 0.003,
+      "stem_atol": 0.0002,
+      "student_atol": 0.003,
+      "exact_future": true,
+      "exact_reset": true,
+      "random_signals": true,
+      "reference": "hf_transformers_eval_first_16_full_context_layers_left_padded_same_waveform",
+      "levels": [
+        0.003,
+        0.075
+      ],
+      "rate": 16000,
+      "frames_per_tick": 4,
+      "layer_cut": 16,
+      "hidden": 1024,
+      "arms": [
+        "pair",
+        "acted",
+        "aligned"
+      ]
+    },
+    "stop": "any_gate_failure_aborts_all_three_no_fallback_to_other_tap_or_revised_threshold",
+    "ordered_verification": [
+      "scripts.v6_deep_voice_fidelity float64 --verify",
+      "scripts.v6_deep_voice_fidelity float32 --verify",
+      "scripts.v6_deep_voice_fidelity.accepted()"
+    ]
+  },
+  "export": {
+    "network": "scripts.v6_deep_voice_pool.network",
+    "arms": [
+      "pair",
+      "acted",
+      "aligned"
+    ],
+    "signal_and_stem": "inherit_original_signal_stem_temporal_and_pcm_provenance",
+    "input": "verified_fp16_stem_frames_to_cpu_fp32_merged_context",
+    "views": {
+      "lower": [
+        8,
+        16
+      ],
+      "unit": [
+        20,
+        24
+      ],
+      "padding": "exact_zero",
+      "small_floor": 1e-12
+    },
+    "direction": "adaptive_s2s.voice_directions.direction",
+    "shape": "one_1024_vector_per_valid_20ms_frame_for_each_high_tap_and_arm",
+    "normalization": "l2_per_frame_over_last_axis_before_any_pooling_never_across_time_or_across_clips",
+    "lower_output": "retain_raw_8_and_16_require_bitwise_equality_to_shared_prefix_and_unchanged_parameters_across_arms",
+    "upper_output": "project_both_20_and_24_validate_unit_norm_exact_zero_padding_and_finite_values",
+    "predictive_tap": 24,
+    "verification_only_tap": 20,
+    "aggregation": "average_each_four_valid_normalized_frames_per_complete_tick_then_original_fit_only_42_component_pca_and_four_p31_moments",
+    "pca_input": "1024d_float32_tick_means_no_padding_fit_only_centered_covariance_top42_sign_by_maximum_absolute_coordinate",
+    "prohibit": [
+      "magnitude_feature",
+      "postpool_only_normalization",
+      "implicit_baseline_reuse",
+      "pooling_padded_frames",
+      "incomplete_or_changed_cohort",
+      "layer_selection",
+      "remote_raw_pcm"
+    ],
+    "provenance": [
+      "inherit_20_source_pins_header_eligibility_and_pcm_alignment_checks",
+      "pin_exporter_and_strict_precision_proofs_before_data",
+      "single_reset_vs_batched_parity",
+      "exact_future_isolation",
+      "same_opaque_order_and_four_frame_support_for_every_arm",
+      "seal_all_finite_artifacts_and_coverage_before_fitting"
+    ],
+    "single_vs_batch": {
+      "prefix_layers": [
+        8,
+        16
+      ],
+      "prefix_check": "verify_against_shared_prefix_on_identical_layout",
+      "directional_max_absolute": 0.003,
+      "directional_max_frame_l2": 0.003,
+      "unit_length_atol": 0.000001,
+      "reset": "exact_for_identical_layout",
+      "future": "exact_before_tick_boundary"
+    }
+  },
+  "analysis": {
+    "design": "original_proposal_analysis_verbatim_with_directional_upper_state_only",
+    "contrast": [
+      "base_plus_pair",
+      "base_plus_acted"
+    ],
+    "comparison_scope": "single_descriptive_pair_minus_acted_on_shared_offset_support",
+    "multiplicity": "no_choice_between_layer_or_representation_outcomes",
+    "maximum_teams": 5,
+    "minimum_two_sided_sign_flip_p": 0.0625,
+    "inherited_arms": [
+      "base_only",
+      "base_plus_original_guided",
+      "base_plus_pair",
+      "base_plus_acted",
+      "base_plus_aligned"
+    ],
+    "inherited_controls": [
+      "base_plus_pair_minus_base_plus_aligned",
+      "base_plus_pair_minus_base_only",
+      "base_plus_pair_minus_base_plus_original_guided",
+      "base_plus_pair_with_standardized_added_block_zeroed"
+    ]
+  },
+  "independent_release": [
+    "separate_explicit_permissions_for_export_fit_and_scoring",
+    "held_act_references_and_original_p31_outcomes_closed_to_export_and_training",
+    "commit_all_arm_predictions_both_heads_controls_and_complete_opaque_membership_first",
+    "verify_digests_prefix_and_registered_eligibility_independently_before_reference_join",
+    "one_scoring_reservation_report_complete_and_partial_team_support_original_missing_failures_and_all_arm_deltas",
+    "disclose_original_p31_exposure_and_prior_ami_use_no_fresh_replication_claim"
+  ]
+}
