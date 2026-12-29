@@ -2445,8 +2445,9 @@ def live_pause(data):
 SUITES = {
     "English transfer": ("savee_shared", "savee_actors", "savee_clips"),
     "Polish transfer": ("polish_width",),
-    "Causal WavLM": ("wavlm_loss", "wavlm_majority", "wavlm_history"),
-    "Speech to replies": ("reply_ablation", "reply_tokens"),
+    "Causal WavLM": ("wavlm_loss", "wavlm_majority", "wavlm_history", "wf_ticks"),
+    "Morgan transfer": ("wf_morgan", "wf_open"),
+    "Speech to replies": ("reply_ablation", "reply_tokens", "reply_direction"),
     "Listener scaling": ("hearing_loss", "hearing_controls", "hearing_agreement", "hearing_cost"),
     "Translation loss": ("korean_joint",),
     "Stress training": ("stress_calibration",),

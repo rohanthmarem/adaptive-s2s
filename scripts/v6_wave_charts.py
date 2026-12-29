@@ -9,8 +9,15 @@ else:
 
 DOMAINS = ("equal_domain", "cremad", "ravdess", "italian")
 TITLES = ("Mean", "CREMA-D", "RAVDESS", "Italian")
-STUDIES = ("listener_reply", "context_reply", "native_code")
+STUDIES = ("listener_reply", "context_reply", "native_code", "direction")
 FILES = (
+    "wf_stream_test",
+    "wf_stream_plan",
+    "speaker_stream_test",
+    "wf_morgan_plan",
+    "wf_morgan_test",
+    "morgan_test",
+    "wf_morgan_predictions",
     "wf_readout_test",
     "wf_readout_predictions",
     "wf_readout_plan",
@@ -170,7 +177,176 @@ def replies(root):
     ]
 
 
+def streaming_row(name, values, expected):
+    summary = values["corpora"]["all"]
+    time = summary["time"]
+    elapsed = [time[k] for k in ("median", "p95", "maximum")]
+    if (
+        summary["ticks"] != expected
+        or sum(expected) != time["ticks"]
+        or len(expected) != summary["turns"]
+        or summary["comparisons"] != summary["turns"] * 3
+        or summary["top1"] != summary["comparisons"]
+        or sum(summary["top1_by_head"]) != summary["top1"]
+        or elapsed != sorted(elapsed)
+        or not summary["pass"]
+        or time["misses"] != 0
+        or elapsed[-1] > 80
+    ):
+        raise ValueError("Invalid streaming support or latency")
+    return entry(
+        name,
+        SOURCES[name],
+        elapsed,
+        f"{summary['top1']}/{summary['comparisons']} · {time['ticks']} × 80 ms",
+    )
+
+
+def streaming(root):
+    stream = read(root, "wf_stream_test")
+    for source, key in (
+        ("wf_stream_plan", "plan"),
+        ("wf_readout_predictions", "predictions"),
+        ("speaker_stream_test", "baseline"),
+    ):
+        verify(root, source, stream["inputs"][key])
+    earlier = read(root, "speaker_stream_test")
+    previous = earlier["arms"]["wide"]
+    ticks = previous["corpora"]["all"]["ticks"]
+    if earlier["inputs"] != stream["inputs"]["earlier"] or len(ticks) != 22 or sum(ticks) != 952:
+        raise ValueError("Mismatched streaming schedule")
+    rows = [
+        streaming_row("wide", previous, ticks),
+        streaming_row(CHOSEN, stream["arms"][CHOSEN], ticks),
+    ]
+    return panel(
+        "wf_ticks",
+        "Time per 80 ms of speech",
+        rows,
+        ["Median ↓", "p95 ↓", "Maximum ↓"],
+        "ms",
+        "wide",
+    )
+
+
+def open_scores(confusion):
+    indices = confusion["indices"]
+    counts = confusion["counts"]
+    if (
+        indices != [0, 3, 5, 6]
+        or len(counts) != 4
+        or any(
+            len(row) != 8 or sum(row) != 10800 or any(type(n) is not int or n < 0 for n in row)
+            for row in counts
+        )
+    ):
+        raise ValueError("Incomplete eight-label support")
+    recall = [row[k] / sum(row) for row, k in zip(counts, indices, strict=True)]
+    if recall != confusion["accuracy"] or not math.isclose(sum(recall) / 4, confusion["mean"]):
+        raise ValueError("Unmatched all-label recall")
+    return recall
+
+
+def transfer(root):
+    measured = read(root, "wf_morgan_test")
+    verify(root, "morgan_test", measured["reference"])
+    verify(root, "wf_morgan_plan", measured["protocol"])
+    verify(root, "wf_morgan_predictions", measured["predictions"])
+    fields = ("actors", "clips", "fits", "orders")
+    if (
+        [measured[k] for k in fields] != [6, 1800, 3, 8]
+        or measured["classes"] != ["angry", "happy", "sad", "calm"]
+        or not measured["gate"]["passed"]
+    ):
+        raise ValueError("Changed Morgan support or study decision")
+    sources = {
+        ANCHOR: "10M · original",
+        "mv_small": "10M · matched head",
+        "mv_wide": "178M · five views",
+        "raw": "297M · before adaptation",
+        CHOSEN: SOURCES[CHOSEN],
+        **{k: SOURCES[k] for k in ("shallow", "late", "isolated", "project", "hybrid")},
+    }
+    previous = read(root, "morgan_test")["models"]
+    primary = measured["models"][CHOSEN]["self"]
+    totals = []
+    per_class = []
+    for key, label in sources.items():
+        row = measured["models"][key]["self"]
+        if key in previous and row != previous[key]["self"]:
+            raise ValueError("Morgan baseline changed")
+        classes = open_scores(measured["all_eight"][key]["self"])
+        if not math.isclose(row["open"], sum(classes) / 4) or not math.isclose(
+            row["accuracy"], sum(row["by_class"]) / 4
+        ):
+            raise ValueError("Unmatched average over intended classes")
+        note = ""
+        if key != CHOSEN:
+            comparison = measured["contrasts"][key]
+            gap = comparison["delta"]
+            lo, hi = comparison["interval"]
+            if (
+                not math.isclose(primary["accuracy"] - row["accuracy"], gap, abs_tol=1e-7)
+                or len(comparison["delta_by_talker"]) != 6
+                or not -1 <= lo <= hi <= 1
+                or not math.isclose(
+                    comparison["secondary"]["open"]["delta"],
+                    primary["open"] - row["open"],
+                    abs_tol=1e-7,
+                )
+            ):
+                raise ValueError("Unmatched Morgan contrast")
+            note = f"297M − {label} · 4 labels · {100 * gap:+.2f} pp · 95% CI [{100 * lo:+.2f}, {100 * hi:+.2f}]"
+        totals.append(entry(key, label, [row["accuracy"], row["open"]], note))
+        per_class.append(entry(key, label, classes))
+    return [
+        panel(
+            "wf_morgan",
+            "Morgan accuracy",
+            totals,
+            ["Four labels", "Eight labels"],
+            "percent",
+            "mv_wide",
+        ),
+        panel(
+            "wf_open",
+            "Morgan recall with eight labels",
+            per_class,
+            [k.title() for k in measured["classes"]],
+            "percent",
+            "mv_wide",
+        ),
+    ]
+
+
+def guidance(root):
+    results = trial(root, "direction", "legacy")
+    names = {
+        "legacy": "10M · original",
+        "guided_medium232": "10M · steering",
+        "mv_wide": "178M · steering",
+        "wf_gated": "297M · steering",
+        "permuted": "Shuffled",
+        "reverse": "Reversed",
+        "double": "Double strength",
+        "hard": "Top class",
+        "replace": "Replace",
+        "text": "Transcript only",
+    }
+    rows = [
+        matched(results, k, label, "small" if k == "legacy" else k) for k, label in names.items()
+    ]
+    return panel(
+        "reply_direction",
+        "Audio embedding shifts",
+        rows,
+        ["Both ranked", "Both generated · chrF"],
+        "percent",
+        "small",
+    )
+
+
 def panels(root):
     if not (root / "wf_readout_test.json").exists():
         return []
-    return [*wave(root), *replies(root)]
+    return [*wave(root), streaming(root), *transfer(root), *replies(root), guidance(root)]

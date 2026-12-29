@@ -48,6 +48,15 @@ def test_reply_counts_share_the_same_denominator():
         ("wf_readout_test", "plan", "other"),
         ("wf_readout_test", "support/cremad/n", 1475),
         ("wf_readout_test", "single/contrasts/wide.self/equal_domain/listener_ce/valid", 5000),
+        ("wf_morgan_test", "actors", 7),
+        ("wf_morgan_test", "models/gated/self/open", 0.81),
+        ("wf_morgan_test", "contrasts/mv_wide/delta", 0.50),
+        ("wf_morgan_test", "all_eight/gated/self/mean", 0.71),
+        ("wf_stream_test", "arms/gated/corpora/all/top1", 65),
+        ("wf_stream_test", "arms/gated/corpora/all/time/ticks", 951),
+        ("wf_stream_test", "inputs/baseline", "wrong"),
+        ("direction_test", "arms/legacy/primary/both", 45),
+        ("direction_test", "lock", "different"),
         ("native_code_test", "readout", "changed"),
         ("context_reply_test", "arms/small/primary/both", 0),
         ("listener_reply_test", "arms/compact/primary/pairs", 110),
@@ -67,3 +76,20 @@ def test_mixed_or_corrupt_results_are_rejected(tmp_path, name, path, bad):
     target.write_text(json.dumps(value))
     with pytest.raises(ValueError):
         charts.panels(tmp_path)
+
+
+def test_transfer_distinguishes_the_offered_labels_and_calm_recall():
+    pages = indexed()
+    assert pages["wf_morgan"]["gated"]["values"] == pytest.approx([0.711597, 0.39861], abs=2e-5)
+    assert pages["wf_morgan"]["mv_wide"]["values"] == pytest.approx([0.62548, 0.335625], abs=1e-4)
+    assert "+5.46" in pages["wf_morgan"]["mv_wide"]["detail"]
+    assert pages["wf_open"]["gated"]["values"][3] == pytest.approx(10 / 10800)
+    assert pages["wf_open"]["guided_medium232"]["values"][3] > 0.45
+
+
+def test_actual_tick_latency_and_direction_trials():
+    pages = indexed()
+    assert pages["wf_ticks"]["gated"]["values"] == pytest.approx([33.522979, 35.101292, 52.300625])
+    assert pages["wf_ticks"]["wide"]["values"][1] == pytest.approx(29.36, abs=0.01)
+    assert pages["reply_direction"]["wf_gated"]["values"] == [45 / 71, 24 / 71]
+    assert pages["reply_direction"]["small"]["values"] == [46 / 71, 29 / 71]
