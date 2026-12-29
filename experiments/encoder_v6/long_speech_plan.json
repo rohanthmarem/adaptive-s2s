@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "study": "long_utterance_transfer",
+  "status": "retrospective_frozen_listener_no_new_fit",
+  "source": {
+    "repo": "besimple-ai/vocal-affect-bench",
+    "revision": "e26931dd335aa99932f1ba39bf1c00f6066b051e",
+    "url": "https://huggingface.co/datasets/besimple-ai/vocal-affect-bench",
+    "license": "LICENSE",
+    "license_scope": "audio_evaluation_only_no_voice_cloning",
+    "metadata_at_scoring": true,
+    "prior": "vocal_affect.json",
+    "prior_context": "context_replay.json",
+    "labels": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "surprised"
+    ],
+    "n": 280,
+    "per_class": 40,
+    "manifest": "565580f19e6d7f6635df66529f0a93876fc6f2405169f67644a9d306c0746d51",
+    "order": "sorted_audio_paths",
+    "rate": 16000,
+    "mono": true,
+    "tick": 1280,
+    "max_ticks": 1125
+  },
+  "inference": {
+    "history": "reset_per_clip_no_enrollment",
+    "causal": "four_20ms_frames_per_80ms_tick",
+    "right_pad": "zero_last_tick",
+    "clock": "one_whole_turn",
+    "acoustic": "normalize_20_and_24_only_per_frame",
+    "precision": "float32_no_tf32_float16_stem_storage",
+    "stats": "existing_mean_and_population_std",
+    "decision": "argmax_mean_three_calibrated_logits_over_seven_classes",
+    "omit": [
+      "calm"
+    ],
+    "train": "none",
+    "asr": false,
+    "prompt": false,
+    "tuning": false,
+    "early_exit": false
+  },
+  "models": {
+    "primary": "gated",
+    "comparison": "wide",
+    "arms": [
+      "gated",
+      "pair",
+      "wide",
+      "raw",
+      "project",
+      "small"
+    ],
+    "prior": "guided_medium232_live_full",
+    "external": "all_published_predictions_errors_are_incorrect",
+    "twentyfour": "pair_only_unselected_predeclared_suffix",
+    "fit_dependency": "deep_reader_fit.json_after_original_validation_selection"
+  },
+  "execution": {
+    "local": [
+      "acoustic_inputs",
+      "legacy_features",
+      "project_and_read",
+      "score"
+    ],
+    "remote": "frozen_wavlm_context_only",
+    "payload": [
+      "public_unlabelled_stem_blocks",
+      "LICENSE",
+      "prefix.pt",
+      "pair.pt",
+      "scripts_and_public_config"
+    ],
+    "gpu": "T4",
+    "timeout": 2200,
+    "block_size": 10,
+    "remote_outputs": [
+      "wf4",
+      "wf8",
+      "wf16",
+      "pair24",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "cpu_replay_ticks": 32,
+    "cpu_replay_atol": 0.003,
+    "cpu_replay_witness": [
+      0,
+      139,
+      279
+    ],
+    "full_repeat": [
+      0,
+      139,
+      279
+    ],
+    "full_repeat_atol": 0,
+    "separate_blind_prediction_seal": true
+  },
+  "metrics": {
+    "endpoint": "accuracy_equals_unweighted_recall",
+    "secondary": [
+      "per_class_recall",
+      "weighted_f1",
+      "confusion",
+      "wrong_to_right",
+      "right_to_wrong",
+      "ties",
+      "seeds",
+      "duration_quartiles"
+    ],
+    "primary_effect": "gated_minus_wide",
+    "secondary_effects": [
+      "pair_minus_gated",
+      "gated_minus_raw",
+      "gated_minus_project",
+      "gated_minus_small",
+      "gated_minus_guided_medium232_live_full"
+    ],
+    "draws": 10000,
+    "seed": 291232,
+    "unit": "utterance_stratified_by_true_class",
+    "interval": [
+      0.025,
+      0.975
+    ],
+    "material": 0.05,
+    "descriptive_screen": [
+      "effect_at_least_material",
+      "positive_lower_bound",
+      "three_seeds_positive"
+    ],
+    "speaker_ids": false,
+    "no_speaker_claim": true,
+    "no_leaderboard_claim": true,
+    "no_default_change": true
+  },
+  "pins": {
+    "scripts/v6_vab.py": "c5eb384e992868174a20af9c723a2bd05411e439cf01f3b6ba7993202c80ac73",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_deep_voice_stream.py": "cd55be259eb6045aa11f877f2961d78f1800b46157b6f4ae96708d22cc7bf279",
+    "scripts/v6_gated_compat.py": "0abb03c63587f6e64e11f63cce1eab3a94f4ca4100f064e8729d1c8819a0d8af",
+    "scripts/v6_chunk_features.py": "a261667e379b2d38854c48e73795e883bfe02eb1b958de0b96e82952353a3314",
+    "scripts/v6_morgan_capture.py": "d5ea2931230a7ed034ed4f72884487f14d23b816411151bc3907b0b394099ae9",
+    "scripts/v6_chunk_gpu.py": "31232780afcbf3b004af290d2d394485d3477e19ce98cbf0aa37ce9683341546",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "src/adaptive_s2s/voice_directions.py": "33ad57b86a8a3d0ffa7ff83dc90017b78acd20c985ab1efa1bc80f6563fc8c61",
+    "src/adaptive_s2s/deep_voice.py": "b7fc4b86d84222b886165452fa201ba1b9a195520e2d4051986501520ccd1ac8",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "experiments/encoder_v6/vab_protocol.json": "88a8c7835d53e7d8212517f45d2f5f7b201f90f6622d6f89c4c6dd6f46a7780d",
+    "experiments/encoder_v6/vocal_affect.json": "76859266112fb6c711cb401ad55c085589c3785c7c3dd8e35907a890a3585166",
+    "experiments/encoder_v6/wf_adapted_check.json": "70eec4e666879b371b2a809737ae7175e0aace6374c5cc061743da7a2c1ae497",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/deep_voice_adapters.json": "618a0f87615ade5cd1fbd9d80e020a33b376e19af54cda46fa29f8874f371d2b",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_directional_check.json": "48e3ec0d51fa1e83908be6ba07a2ce41e416e3bbc40f0329b434cd3ffc8bbee8"
+  }
+}
