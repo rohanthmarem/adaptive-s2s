@@ -1,0 +1,151 @@
+{
+  "id": "D18-SHADOW",
+  "state": "registered_synthetic_only_pending_separate_go",
+  "source": "d77d901f",
+  "receipts": "f5c5bd69",
+  "slots": {
+    "red": {
+      "origin": "separate_explicit_go_utc",
+      "duration_s": 120,
+      "date": "2026-12-29"
+    },
+    "green": {
+      "origin": "separate_explicit_go_utc",
+      "duration_s": 120,
+      "date": "2026-12-29"
+    }
+  },
+  "commands": {
+    "red": "exec /usr/bin/nice -n 19 .venv/bin/python -I -S -B -u scripts/decode_d18_shadow_checks.py --go-red <red_sha256> <release_utc> </dev/null",
+    "green": "exec /usr/bin/nice -n 19 .venv/bin/python -I -S -B -u scripts/decode_d18_shadow_checks.py --go-green <green_sha256> <release_utc> <red_result_sha256> </dev/null"
+  },
+  "attempts_per_phase": 1,
+  "retries": 0,
+  "failfast": true,
+  "red": "no_observer_attached",
+  "red_first_failure": "test_02_positive_overlap",
+  "red_counts": {
+    "tests": 3,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "red_expected_exit": 1,
+  "red_observed_credit_ms": 0,
+  "positive_fixture": {
+    "raw_ms": 100,
+    "capped_ms": 70,
+    "zero_cost_upper_ms": 80
+  },
+  "green": "same_test_bytes_plus_pinned_opt_in_observer_requires_exact_red_result",
+  "green_expected_exit": 0,
+  "test_cases": 10,
+  "behavioral_vectors": 38,
+  "guard": {
+    "free_inactive_gib": [
+      8,
+      7
+    ],
+    "free_swap_mib": 800,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "pressure": 1,
+    "cap_mib": 96,
+    "threads": 1,
+    "processes": 1,
+    "stable_s": 10,
+    "period_ms": 40,
+    "priority": 19,
+    "free_plus_file_backed_gib": [
+      4.75,
+      4
+    ]
+  },
+  "files": {
+    "scripts/decode_d18_launch.py": "8c4f8d778546330b87d0b0027b1d35f8e314a9118aecd759ec156957b9876166",
+    "scripts/decode_d18_guard.py": "33a505bdc6a1ecc585582cd780bb8f67b02350976f8d863fc195766849777332",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "857a6599bad6a47b5bebd5514fe881d533b0bd46105bb8ab0482bad40d27452f",
+    "tests/test_decode_d18_cases.json": "7b6d9b1b744b8c4fb9018984c086f530bfba361ae07799de44421b6ef9edb5db",
+    "experiments/decode/d18/proposal.json": "da8a3675c54964f933c8408d59b55dac06440aa234d99ab9f32421c0de7ebaa4",
+    "experiments/decode/d18/registration.json": "1ea243b169dc0e1afcb8930fb414665e018ab97b9dc3b26059f62042f8d20cef",
+    "experiments/decode/d18/synthetic.attempt.json": "55456180e329b3d43fd27fb17220661cfab0ebd36785a436137e1068b2219c5e",
+    "experiments/decode/d18/synthetic.result.json": "16dbc75f814de58f9d2931a1222318a1671a523d46de8b7538cb84eade6d1055",
+    "experiments/decode/d18/metadata.attempt.json": "95705a9cf82a18e26116481cb3ebb23bbd92f6a27633da7ee296c043ba7ce830",
+    "experiments/decode/d18/metadata.result.json": "a72c4dabdea2cec849b66a70d91872a7c3cb623ed17482aa15ecdc4157cad2e8",
+    "scripts/decode_d18_shadow_checks.py": "cb4056915918eac8b26037f245654cc61a87f6006c264d3334505e75da549b75",
+    "scripts/decode_d18_shadow_contract.py": "1f356ba799b3158d70bffde43e559300a70283dd56599b7d17cc3e3095d32fe8",
+    "tests/test_decode_d18_shadow.py": "e9089210dddff4716e8419545eabd9ea55439d6df7b2952fb9d182f03b6f604a",
+    "experiments/decode/d18/shadow.red.json": "dacb616adb270b82fdf4f065fdcaf7452b5bcfe77e677829b919ce95de5dcd2e",
+    "experiments/decode/d18/shadow.red.refusal.json": "5515c8d4136a81c0240e3cd3e5c38065437485bf9c93dc4297b4e54f6a2760f5",
+    "scripts/decode_d18_shadow_guard.py": "5f2b7ef7c2f9ce63a874e93a69301267392759dde05cc48694a8df946fa32478",
+    "experiments/decode/d18/shadow.red.r1.json": "4f4611e79e12d74cdc8a54fba42a957215302cfa12b3cc633ca9a7eb4d90d95c",
+    "experiments/decode/d18/shadow.red.attempt.json": "9fb7e60550c0a870b455e50d2e08f337cc14ce46e97a82a5d0ffb850ccf475ec",
+    "experiments/decode/d18/shadow.red.result.json": "989fd7e4ad0a159c1212a9f83d8b929a4013f5e7ad4ff316f19f357bd52ae264"
+  },
+  "ordered_ids_sha256": "a74c5fc1b085fb13c2feedc179f996f24dcb90d450d81efdde3c6258fcea8a78",
+  "aggregate_only": true,
+  "clocks": "subtract_own_scheduled_endpoint_packet_due_from_each_arm",
+  "strict_match": "same_current_sealed_first_endpoint_in_both_arms_exact_authoritative_projection_and_no_fallback",
+  "credit_ms": "max(0,min(stock_asr_return,tap_asr_return)-tap_ready)",
+  "zero_cost_upper_ms": "max(0,min(stock_asr_return,tap_asr_return)-tap_freeze)",
+  "zero_both": [
+    "invalid_study",
+    "no_observer",
+    "missing",
+    "split",
+    "abandoned",
+    "unfinished",
+    "revoked",
+    "changed",
+    "abstain",
+    "fallback"
+  ],
+  "late_exact_match": "zero_capped_credit_retain_ideal_upper_bound",
+  "denominator": 24,
+  "median": "mean_of_sorted_12th_and_13th_on_all_windows",
+  "threshold_ms": 50,
+  "required_before_further_study": [
+    "independent_reference_parity",
+    "cpu_ratio_at_most_1.1",
+    "no_extra_dropped_frames",
+    "no_authoritative_ready_p95_regression"
+  ],
+  "forbidden": [
+    "inventory",
+    "audio",
+    "source_transcripts",
+    "network",
+    "controllers",
+    "models",
+    "asr",
+    "timing_trials",
+    "production_edits",
+    "promotion"
+  ],
+  "amendment": {
+    "id": "D18-SHADOW-R2",
+    "scope": "synthetic_only_release_relative_and_free_plus_file_backed_after_preflight_stop",
+    "previous_red_commit": "9d6c8198",
+    "previous_green_commit": "aeb89141",
+    "previous_green_sha256": "aa4774b0391c5e02ca0e296898cb7c788cd3224390eb1e007a11bbc7b1e2acb4",
+    "previous_launcher_sha256": "6ab3557e6cc3994a32efff7802d912cf492329146a7bae67da27ff295b382617",
+    "previous_red_receipt_commit": "a5c019db",
+    "previous_attempts": 1,
+    "previous_tests_run": 0,
+    "previous_green_cancelled": true,
+    "release_format": "YYYY-MM-DDTHH:MM:SSZ",
+    "second_guard": "same_snapshot_free_plus_external_omit_inactive",
+    "pilot_unchanged": {
+      "cap_mib": 3072,
+      "free_inactive_gib": [
+        9.9,
+        8.9
+      ],
+      "file_backed_gib": [
+        5.3,
+        4
+      ]
+    },
+    "pilot_authorized": false
+  }
+}

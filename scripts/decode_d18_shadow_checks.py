@@ -7,7 +7,7 @@ import re
 import signal
 import sys
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
 
@@ -17,18 +17,21 @@ BASE_SHA = "8c4f8d778546330b87d0b0027b1d35f8e314a9118aecd759ec156957b9876166"
 CANDIDATE = Path("scripts/decode_d18_shadow.py")
 TEST = Path("tests/test_decode_d18_shadow.py")
 PREVIOUS = ROOT / "registration.json"
-RED = ROOT / "shadow.red.r1.json"
-GREEN = ROOT / "shadow.green.r1.json"
-HEADROOM = {"free_inactive_gib": [8.0, 7.0], "file_backed_gib": [4.75, 4]}
-SLOTS = {
-    "red": ["2026-12-29T05:55:00+00:00", "2026-12-29T05:57:00+00:00"],
-    "green": ["2026-12-29T05:57:06+00:00", "2026-12-29T05:58:42+00:00"],
-}
+RED = ROOT / "shadow.red.r2.json"
+GREEN = ROOT / "shadow.green.r2.json"
+SLOT = {"origin": "separate_explicit_go_utc", "duration_s": 120, "date": "2026-12-29"}
+R1 = ROOT / "shadow.red.r1.json"
+R1_RESULT = ROOT / "shadow.red.result.json"
+R1_ATTEMPT = ROOT / "shadow.red.attempt.json"
+RED_RESULT = ROOT / "shadow.red.r2.result.json"
+RED_ATTEMPT = ROOT / "shadow.red.r2.attempt.json"
 MODULES = {
+    Path("scripts/decode_d18_shadow_guard.py"),
     TEST, Path("scripts/decode_d18_shadow_contract.py"), Path("scripts/decode_d18_guard.py"),
     Path("scripts/decode_live_asr_gamma/efficient/thread_count.py"),
 }
 INPUTS = {
+    R1, R1_RESULT, R1_ATTEMPT,
     ROOT / "shadow.red.json", ROOT / "shadow.red.refusal.json",
     BASE, PREVIOUS, Path("scripts/decode_d18_shadow_checks.py"), Path("tests/test_decode_d18_cases.json"),
     ROOT / "proposal.json", *(ROOT / f"{stage}.{name}.json" for stage in ("synthetic", "metadata")
@@ -39,6 +42,13 @@ INPUTS = {
 def require(condition):
     if not condition:
         raise ValueError("registration")
+
+
+def window(release):
+    require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", release))
+    start = datetime.fromisoformat(release)
+    require(start.date().isoformat() == SLOT["date"])
+    return start, start + timedelta(seconds=SLOT["duration_s"])
 
 
 def bootstrap():
@@ -67,18 +77,26 @@ def receipt(base, stage, pins, contents):
     return report
 
 
-def require_red(base, registration, pin, prior):
-    result = base.parse(base.locked(ROOT / "shadow.red.result.json", prior))
-    attempt = base.parse(base.locked(ROOT / "shadow.red.attempt.json", result["attempt_sha256"]))
+def require_red(base, registration, pin, prior, green_begin):
+    result = base.parse(base.locked(RED_RESULT, prior))
+    attempt = base.parse(base.locked(RED_ATTEMPT, result["attempt_sha256"]))
     require(all(result[k] == v for k, v in attempt.items()))
-    require(result["phase"] == "shadow.red" and result["registration_sha256"] == pin
+    require(result["phase"] == "shadow.red.r2" and result["registration_sha256"] == pin
             and result["prior_sha256"] is None and result["expected_failure"] is True
             and result["passed"] is False and result["exit"] == 1 and "stop" not in result
             and result["counts"] == registration["red_counts"] and result["catalog_opens"] == 0
             and result["candidate_loaded"] is False and result["guard"]["stable_s"] >= 10
             and result["guard"]["growth_mib"] == 0 and result["guard"]["swapouts"] == result["guard"]["initial_swapouts"])
-    start, stop = map(datetime.fromisoformat, SLOTS["red"])
-    require(start <= datetime.fromisoformat(attempt["start"]) < datetime.fromisoformat(result["end"]) < stop)
+    start, stop = window(attempt["release"])
+    end = datetime.fromisoformat(result["end"])
+    require(start <= datetime.fromisoformat(attempt["start"]) < end < stop and end <= green_begin)
+    require(result["step"] == "checks" and result["ordered_ids_sha256"] == registration["ordered_ids_sha256"])
+    guard = result["guard"]
+    for index, record in enumerate((guard["preflight"], guard)):
+        require(record["min_free_inactive_gib"] >= registration["guard"]["free_inactive_gib"][index]
+                and record["min_free_plus_file_backed_gib"] >= registration["guard"]["free_plus_file_backed_gib"][index]
+                and record["min_free_swap_mib"] >= 800 and 0 < record["peak_bytes"] < 96 * 2**20
+                and record["pressure"] == record["threads"] == 1)
 
 
 def checks(stage, registration, report, data):
@@ -116,9 +134,9 @@ def checks(stage, registration, report, data):
         data["passed"] = True
 
 
-def run(stage, pin, prior):
+def run(stage, pin, release, prior):
     start = datetime.now(UTC)
-    begin, end = map(datetime.fromisoformat, SLOTS[stage])
+    begin, end = window(release)
     require(begin <= start < end and sys.platform == "darwin" and sys.flags.isolated and sys.flags.no_site
             and sys.dont_write_bytecode and os.getpriority(os.PRIO_PROCESS, 0) == 19
             and Path(__file__).absolute() == Path("scripts/decode_d18_shadow_checks.py").absolute()
@@ -127,7 +145,7 @@ def run(stage, pin, prior):
             and (prior is None if stage == "red" else re.fullmatch("[0-9a-f]{64}", prior or "")))
     base = bootstrap()
     signal.signal(signal.SIGTERM, base.interrupt)
-    phase = "shadow." + stage
+    phase = "shadow." + stage + ".r2"
     attempt = ROOT / f"{phase}.attempt.json"
     result = ROOT / f"{phase}.result.json"
     require(not attempt.exists() and not result.exists())
@@ -135,10 +153,11 @@ def run(stage, pin, prior):
     access = base.Access(phase)
     allowed = INPUTS | MODULES | {RED}
     if stage == "green":
-        allowed.update({GREEN, CANDIDATE, ROOT / "shadow.red.attempt.json", ROOT / "shadow.red.result.json"})
+        allowed.update({GREEN, CANDIDATE, RED_ATTEMPT, RED_RESULT})
     access.readable = {path.absolute() for path in allowed}
     sys.addaudithook(access)
     data = {"phase": phase, "start": start.isoformat(), "registration_sha256": pin, "prior_sha256": prior}
+    data["release"] = release
     data["attempt_sha256"] = base.save(attempt, data)
     data.update(passed=False, guard={}, step="pins", expected_failure=False, exit=75)
     guard = None
@@ -146,19 +165,18 @@ def run(stage, pin, prior):
         red_pin = pin
         if stage == "green":
             extension = base.parse(base.locked(GREEN, pin))
-            require(extension["phase"] == phase and extension["slot"] == SLOTS[stage])
+            require(extension["phase"] == phase and extension["slot"] == SLOT)
             red_pin = extension["red_sha256"]
         registration = base.parse(base.locked(RED, red_pin))
         pins = registration["files"]
-        require(registration["slots"] == SLOTS and registration["id"] == "D18-SHADOW"
+        require(registration["slots"] == {"red": SLOT, "green": SLOT} and registration["id"] == "D18-SHADOW"
                 and set(pins) == {str(p) for p in MODULES | INPUTS} and pins[str(BASE)] == BASE_SHA)
         blobs = {p: base.locked(p, pins[str(p)]) for p in MODULES}
         sources = base.PinnedSources(blobs)
         sys.meta_path.insert(0, sources)
-        from scripts.decode_d18_guard import LIMITS, Guard, Mac
+        from scripts.decode_d18_shadow_guard import LIMITS, Guard, Mac
 
-        require(registration["guard"] == LIMITS | HEADROOM)
-        LIMITS.update(HEADROOM)
+        require(registration["guard"] == LIMITS)
         data["step"] = "preflight"
         guard = Guard(Mac(), end, data["guard"])
         guard.start()
@@ -166,14 +184,17 @@ def run(stage, pin, prior):
         contents = {p: base.locked(p, pins[str(p)]) for p in INPUTS}
         original = base.parse(contents[ROOT / "shadow.red.json"])
         require(all(registration[key] == value for key, value in original.items()
-                    if key not in {"slots", "guard", "files"}))
+                    if key not in {"slots", "guard", "files", "commands"}))
         require(all(pins[path] == value for path, value in original["files"].items()
                     if path != "scripts/decode_d18_shadow_checks.py"))
-        require(original["guard"] | HEADROOM == LIMITS)
+        refused = base.parse(contents[R1_RESULT])
+        require(refused["registration_sha256"] == pins[str(R1)] and refused["attempt_sha256"] == pins[str(R1_ATTEMPT)]
+                and refused["step"] == "preflight" and refused["stop"]["guard"] == "file_backed_gib"
+                and refused["exit"] == 75 and "counts" not in refused and refused["catalog_opens"] == 0)
         receipt(base, "synthetic", pins, contents)
         metadata = receipt(base, "metadata", pins, contents)
         if stage == "green":
-            require_red(base, registration, red_pin, prior)
+            require_red(base, registration, red_pin, prior, begin)
             code = base.locked(CANDIDATE, extension["candidate_sha256"])
             sources.modules["scripts.decode_d18_shadow"] = (CANDIDATE, code)
         data["step"] = "checks"
@@ -199,6 +220,7 @@ def run(stage, pin, prior):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ("--go-red", "--go-green"):
+    if len(sys.argv) not in (4, 5) or sys.argv[1] not in ("--go-red", "--go-green"):
         raise SystemExit(64)
-    raise SystemExit(run(sys.argv[1].removeprefix("--go-"), sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None))
+    raise SystemExit(run(sys.argv[1].removeprefix("--go-"), sys.argv[2], sys.argv[3],
+                         sys.argv[4] if len(sys.argv) == 5 else None))
