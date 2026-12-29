@@ -1,0 +1,140 @@
+{
+  "study": "D30",
+  "phase": "passive_feasibility_only",
+  "version": 1,
+  "base_revision": "304e9a565268f25f6b4c4d64ac303fa70924ce59",
+  "panel": {
+    "corpus": "CREMA-D",
+    "source": "https://github.com/CheyneyComputerScience/CREMA-D",
+    "usage": "previously_exposed_public_development_only",
+    "split": "val",
+    "helper": "scripts.v6_audio_playback.inputs",
+    "order": "all_clips_in_existing_anonymized_validation_order",
+    "identity": "reply_inputs_val_panel_and_pcm_order_plus_audio_call_predictions_source_full_waveforms",
+    "clips": 50,
+    "actors": 13,
+    "scripts": 2,
+    "rerolls": 0,
+    "filter_by_result": false,
+    "manual_transcript_input": false,
+    "redistribute_audio": false
+  },
+  "comparison": {
+    "A": "unaltered_streaming_asr_and_gated_listener",
+    "B": "same_with_passive_line_events_and_completed_listener_tick_snapshots",
+    "order": "AB_even_zero_based_clip_index_BA_odd",
+    "pairs": 50,
+    "paced_passes": 100,
+    "shared_models": "one_cpu_listener_and_one_cpu_streaming_recognizer_sequential_fresh_turns",
+    "vad": "fresh_SileroStream_each_pass",
+    "endpoint": "TurnTaker_StaticTurnEnd_no_agent_no_speculation",
+    "end_silence_samples": 9728,
+    "sample_rate": 16000,
+    "frame_samples": 512,
+    "tick_samples": 1280,
+    "input": "entire_untrimmed_file_plus_FileSource_12s_zero_tail_until_first_endpoint_or_tail_exhaustion",
+    "clock": "monotonic_ns_frame_end_at_32ms_intervals_never_drop_or_skip",
+    "asr": "StreamingAdapter_TurnCapture_gamma232_Moonshine_CPU_native_times_false",
+    "asr_timeout_seconds": 1,
+    "update_interval_seconds": 1,
+    "manual_update": false,
+    "second_asr": false,
+    "fallback": false,
+    "listener": "v6_tone_listen.load_gated_TurnEncoder",
+    "control": "audio",
+    "torch_threads": 1,
+    "vocabulary": "local_pinned_tokenizer_only_after_capture",
+    "history": [],
+    "prompt_limit": 224,
+    "generation": false,
+    "tts": false,
+    "device_playback": false
+  },
+  "opportunity": {
+    "attempts_per_capture": 1,
+    "minimum_silence_samples": 2560,
+    "maximum_silence_samples": 5632,
+    "trigger": "first_eligible_frame_after_TurnTaker_step_before_advancing_capture",
+    "silence": "frame_end_minus_actual_last_voiced_frame_end",
+    "observable": "nonempty_ordered_line_text_and_latest_complete_gated_tick_from_one_finished_push_covering_last_voice",
+    "time_origin": "trigger_wall_clock_to_actual_endpoint_return",
+    "close": "seal_before_final_capture_resolve_and_ignore_flush_only_text_for_selection",
+    "identity": [
+      "same_capture_stream_and_callback_owner",
+      "prefix_sample_count_and_exact_float32_bytes_within_accepted_crop",
+      "no_new_voice_or_intervening_text_revision_after_offer",
+      "unchanged_final_accepted_ASR_text_with_only_Moonshine_whitespace_normalization",
+      "exact_rerendered_nonempty_valid_prompt_ids",
+      "same_final_hard_route_code",
+      "positive_wall_time_remaining_to_endpoint"
+    ],
+    "missing": "no_endpoint_or_symmetric_normal_decline_or_ineligible_or_revoked_offer_counts_zero",
+    "denominator": 50,
+    "required_numerator": 17,
+    "decision": "at_least_one_third_of_all_clips_and_all_pairs_identical_and_no_integrity_failure",
+    "interpretation": "opportunity_only_no_latency_or_stop_or_generation_claim"
+  },
+  "integrity": {
+    "require_equal": [
+      "endpoint_and_last_voice_sample_indices",
+      "capture_length_float32_bytes_and_all_consumed_samples",
+      "stream_status_final_text_and_word_times",
+      "single_use_stream_origin",
+      "final_float32_score_bytes_and_hard_code",
+      "prompt_ids"
+    ],
+    "stop": [
+      "first_pair_mismatch",
+      "source_input_or_asset_drift",
+      "missing_callback_API_or_invalid_event_sequence",
+      "foreign_handle_wrong_owner_or_superseded_capture",
+      "timeout_backlog_loss_or_worker_error",
+      "unconsumed_or_replayed_input",
+      "exception_or_external_guard_stop"
+    ],
+    "resume": false,
+    "retry": false,
+    "missing_results_pass": false,
+    "automatic_promotion": false
+  },
+  "receipts": {
+    "mode": "exclusive_new_directory_fsynced_start_then_single_aggregate_or_failure",
+    "retain": [
+      "revision_and_plan_identity",
+      "attempted_and_complete_counts",
+      "aggregate_opportunity_and_rejection_counts",
+      "observer_headroom_and_per_arm_pacing_ASR_wait_peak_pending_CPU_and_wall_summaries"
+    ],
+    "forbid": [
+      "transcript",
+      "audio",
+      "prompt_ids",
+      "utterance_or_actor_identifiers",
+      "individual_status_or_eligibility",
+      "tone_labels",
+      "individual_digests"
+    ]
+  },
+  "authorization": {
+    "source_only_now": true,
+    "requires_separate_go_for_each": ["synthetic_tests", "guarded_passive_cpu"],
+    "passive_requires": ["fresh_colab_pool_status", "external_live_resource_guard", "frozen_revision", "local_assets_only"],
+    "fixtures": "PYTHONPATH=src:. .venv/bin/python -B -m unittest discover -s tests -p 'test_v6_tone_draft*.py' -v",
+    "passive": "PYTHONPATH=src:scripts:. .venv/bin/python -B -m scripts.v6_tone_draft_passive --guarded --revision <full_source_commit> --out out/decode/tone_draft/passive",
+    "future_only": {
+      "implementation_authorized": false,
+      "requires": ["passive_gate", "D27_live_smoke", "fresh_TF32_off_oracle", "new_preregistration_and_GO"],
+      "candidate": "single_private_24_ID_or_320ms_maximum_draft_yielding_to_endpoint",
+      "design": "paced_whole_answer_ABBA_exact_tokens_PCM_and_cancellation",
+      "target_mean_pcm_saved_ms": 64,
+      "target_mean_nonquiet_pull_saved_ms": 32,
+      "maximum_p95_regression_ms": 32
+    }
+  },
+  "references": [
+    "https://pypi.org/project/moonshine-voice/0.1.6/",
+    "https://github.com/moonshine-ai/moonshine/blob/main/docs/using/transcription.md",
+    "https://www.isca-archive.org/interspeech_2026/udupa26_interspeech.pdf",
+    "https://docs.livekit.io/agents/logic/turns/tuning/"
+  ]
+}
