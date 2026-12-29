@@ -1,0 +1,132 @@
+{
+  "study": "tone_router",
+  "version": 1,
+  "preregistered": "2026-12-29T18:52:00Z",
+  "source_revision": "ef8bff6ee24ab0ad89fe9c0515790a1ceb34aaf3",
+  "scope": "speech_logits_to_frozen_context_readout",
+  "source": {
+    "order": ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "calm", "surprised"],
+    "order_checks": [
+      "src/adaptive_s2s/causal_prosody.py::AFFECT_LABELS",
+      "experiments/encoder_v6/listener_growth_plan.json#sets.classes",
+      "scripts/v6_mandarin_score.py::LABELS"
+    ],
+    "arms": {
+      "297M": {"listener": "gated", "mandarin": "gated", "persian": "gated"},
+      "178M": {"listener": "wide", "mandarin": "wide", "persian": "mv_wide"},
+      "10M": {"listener": "small", "mandarin": "small", "persian": "mv_small"}
+    },
+    "small": "five_views_of_same_guided_medium232_projection",
+    "distinct_reference_head": "guided_medium232",
+    "seeds": [81237, 81238, 81239],
+    "precision": "float32",
+    "logits": "joint_head_output_times_fitted_per_seed_inverse_temperature_once_upstream",
+    "inverse_temperature_range": [0.25, 3.0],
+    "fit": "minimum_development_visible_vote_cross_entropy_after_epoch_selection",
+    "fit_support": {"6": "first_six", "7": "merge_neutral_and_calm", "8": "full"},
+    "fit_sources": [
+      "experiments/encoder_v6/listener_reference_plan.json#training",
+      "experiments/encoder_v6/speaker_view_plan.json#training",
+      "experiments/encoder_v6/wf_readout_plan.json#selection",
+      "scripts/v6_reference_fit.py::scale",
+      "scripts/v6_speaker_views.py::estimate",
+      "src/adaptive_s2s/speaker_stream.py::SpeakerReadout.score"
+    ]
+  },
+  "first_turn": {
+    "enrollment": false,
+    "prior_speech_vector": "zeros",
+    "independent_clips": "fresh_session_per_clip",
+    "stream": {
+      "registered_speaker_turn_arms": ["gated", "wide"],
+      "small_uses_separate_head_path": "scripts/v6_long_speech_readout.py::resolve",
+      "sample_rate": 16000,
+      "samples_per_tick": 1280,
+      "tick_ms": 80,
+      "lookahead_ticks": 0,
+      "input": "latest_complete_tick_SpeakerTurn.scores_or_SpeakerSession.commit",
+      "shape": [3, 8],
+      "reduction": "scores.numpy().mean(axis=0, keepdims=True)",
+      "no_complete_tick": "no_route",
+      "session_history_if_enabled_separately": "up_to_eight_prior_committed_turn_vectors_divided_after_sum_by_count_plus_two",
+      "sources": [
+        "experiments/encoder_v6/wf_stream_plan.json#properties",
+        "experiments/encoder_v6/speaker_stream_plan.json#properties"
+      ]
+    },
+    "cache": {
+      "require_source_and_row_order_verification": true,
+      "axes": ["seed", "control", "order", "utterance", "label"],
+      "controls": ["self", "foreign", "empty", "repeated_current"],
+      "required": "empty_identical_across_all_orders",
+      "reduction": "z[:, controls.index('empty'), 0, :, :].mean(axis=0)",
+      "unfiltered_sources": [
+        "scripts/v6_gated_score.py::load",
+        "scripts/v6_speaker_views.py::path_for",
+        "scripts/v6_mandarin_readout.py::load",
+        "scripts/v6_persian_listen.py::read"
+      ],
+      "after_named_empty_selection": {
+        "source": "scripts/v6_speaker_views_score.py::methods",
+        "axes": ["seed", "order", "utterance", "label"],
+        "reduction": "values[:, 0, :, :].mean(axis=0)"
+      },
+      "older_arms_in_gated_score_methods": "self_only",
+      "long_speech": "scores_N_3_8_mean_axis_1_before_choose_excluding_prior",
+      "raw_reference_score_control_order": ["baseline", "self", "foreign", "empty", "repeated_current"],
+      "no_order_or_control_pooling": true
+    },
+    "ensemble": "arithmetic_mean_of_three_already_scaled_logits_per_utterance_before_softmax",
+    "individual_seed_results": "route_each_seed_separately_if_reported",
+    "selection_by_held_out_scores": false
+  },
+  "projection": {
+    "api": "inkling_duplex.tone_router.route_tone",
+    "input": "nonempty_finite_unmasked_numpy_N_8_float16_float32_float64_logits",
+    "order": ["neutral", "happy", "sad", "angry"],
+    "source_to_code": [3, 0, 0, 1, 0, 2, 0, 0],
+    "unrepresented_indices": [1, 2, 6, 7],
+    "hard": "codes_int64_N_map_first_argmax_of_eight_source_logits",
+    "mixture": "weights_float32_N_4_sum_full_eight_way_float64_softmax_mass_by_code",
+    "router_temperature": 1.0,
+    "unsupported_mass_destination": "neutral",
+    "flat_logits": {"hard": 3, "mixture": [0.625, 0.125, 0.125, 0.125]},
+    "threshold": null,
+    "domain_mask": false,
+    "probability_autodetection": false,
+    "excluded": ["probabilities", "class_slices", "recoded_scores", "masked_logits", "label_metadata", "text", "speaker_identity"]
+  },
+  "readout": {
+    "source": "experiments/encoder_v6/tone_readout_plan.json",
+    "arm": "context",
+    "order_check": "src/inkling_duplex/tone_mlx.py::LABELS",
+    "training_assignment_loss_temperature_only": 0.04,
+    "mlx_hard": "head.prepare(route.codes)",
+    "mlx_mixture": "head.prepare(route.weights)",
+    "torch_hard": "select_one_of_four_support_delta_rows_per_item",
+    "torch_mixture": "sum_weighted_support_deltas_before_token_softmax",
+    "application": "one_fixed_prepared_control_per_reply_each_step_on_same_training_support",
+    "decode": "greedy_full_vocabulary_first_argmax",
+    "extra_emotion_conditioning": false,
+    "controls": ["bypass", "fixed_neutral"],
+    "matched_swap_if_available": "outside_router_exchange_entire_routes_within_predeclared_same_transcript_pairs_keep_all_other_inputs_fixed",
+    "pair_selection_by_prediction": false,
+    "default_change": false
+  },
+  "limitations": {
+    "hard": "unsupported_winner_falls_back_to_learned_neutral_even_when_second_choice_supported",
+    "mixture": "interpolates_centered_logit_updates_from_discrete_training_codes_without_sampling",
+    "neutral": "includes_uncertainty_over_unrepresented_categories_and_is_distinct_from_bypass",
+    "uncertainty": "soft_weights_are_not_validated_four_way_confidences_under_transfer",
+    "mismatch": "perceived_speech_categories_and_synthetic_response_conditions_need_not_correspond",
+    "inference_of_user_intent_or_emotion": false,
+    "timing": "a_causal_complete_turn_score_is_not_evidence_for_an_earlier_prefix",
+    "reuse": "prior_listener_benchmarks_are_reused_diagnostics",
+    "causal_scaling_claim": false,
+    "response_quality_or_correctness_verified": false
+  },
+  "methods": {
+    "temperature_scaling": "https://proceedings.mlr.press/v70/guo17a.html",
+    "calibration_under_shift": "https://papers.nips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html"
+  }
+}
