@@ -248,6 +248,37 @@ class PairTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             totals.summary()
 
+    def test_interrupted_pair_cannot_be_replayed(self):
+        totals = draft.Totals()
+
+        def interrupted(arm):
+            if arm == "B":
+                raise RuntimeError("interrupted")
+            return self.pair(0)[0]
+
+        with self.assertRaises(RuntimeError):
+            totals.collect(0, interrupted)
+        self.assertEqual((totals.attempted, totals.completed, totals.pairs), (2, 1, 0))
+        with self.assertRaises(ValueError):
+            totals.collect(0, interrupted)
+
+    def test_normal_declines_are_counted_in_the_fixed_denominator(self):
+        totals = draft.Totals()
+        for i in range(50):
+            a, b = self.pair(i)
+            if i >= 16:
+                empty = draft.Evidence("no_endpoint", 0, 0, 0, b"")
+                a, b = [
+                    replace(row, proof=empty, verdict=None if row.arm == "A" else ("declined", None))
+                    for row in (a, b)
+                ]
+            rows = {a.arm: a, b.arm: b}
+            totals.collect(i, rows.__getitem__)
+        summary = totals.summary()
+        self.assertEqual(summary["outcomes"], {"opportunity": 16, "declined": 34})
+        self.assertFalse(summary["gate_passed"])
+        self.assertEqual(totals.attempted, totals.completed)
+
     def test_fixed_order_and_denominator_no_individual_labels(self):
         self.assertEqual([draft.order(i) for i in range(4)], ["AB", "BA", "AB", "BA"])
         for opportunities in (16, 17):
