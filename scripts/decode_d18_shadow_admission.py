@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REGISTRATION = Path("experiments/decode/d18/shadow.r2.admission.json")
+REGISTRATION = Path("experiments/decode/d18/shadow.r2.admission.archive.json")
 NATIVE = re.compile(
     r"llama-.+|whisper-.+|mlx_lm(?:\..*)?|mlx_audio(?:\..*)?|colab(?:-pool|-cli)?|torchrun|"
     r"accelerate|agentkit|pytest|ffmpeg|train|s2s|inkling-duplex"
@@ -65,37 +65,45 @@ def processes():
     for row in read("/bin/ps", "-axww", "-o", "pid=,ppid=,pgid=,state=,pcpu=,rss=,command=").splitlines():
         pid, ppid, pgid, state, cpu, rss, command = row.strip().split(None, 6)
         if int(pid) != os.getpid():
-            rows[int(pid)] = (int(ppid), int(pgid), state[0], float(cpu), int(rss), command.strip())
+            rows[int(pid)] = (int(ppid), int(pgid), state, float(cpu), int(rss), command.strip())
     return rows
 
 
+def verify_chain(links, rows, idle_rss_kib, issues):
+    if not any(link["pid"] in rows for link in links):
+        return
+    for link in links:
+        pid = link["pid"]
+        if pid not in rows:
+            issues.append([pid, "missing_link"])
+            continue
+        parent, group, state, cpu, rss, command = rows[pid]
+        arg = command.encode()
+        actual = parent, group, state[0], cpu, len(arg), hashlib.sha256(arg).hexdigest()
+        expected = link["ppid"], link["pgid"], "S", 0.0, link["bytes"], link["sha256"]
+        if actual != expected or ("state" in link and state != link["state"]):
+            issues.append([pid, "changed_link"])
+        elif not 0 < rss <= link["max_rss_kib"]:
+            issues.append([pid, "controller_rss"])
+        else:
+            idle_rss_kib[pid] = rss
+
+
 def classify(spec, rows):
-    pins = {link["pid"]: link for link in spec["chain"]}
-    groups = {link["pgid"] for link in pins.values()}
+    chains = (spec["chain"], (spec["archive"],))
+    pins = {link["pid"] for chain in chains for link in chain}
+    groups = {link["pgid"] for chain in chains for link in chain}
     idle_rss_kib = {}
     issues = []
-    if pins.keys() & rows.keys():
-        for pid, link in pins.items():
-            if pid not in rows:
-                issues.append([pid, "missing_link"])
-                continue
-            parent, group, state, cpu, rss, command = rows[pid]
-            arg = command.encode()
-            actual = parent, group, state, cpu, len(arg), hashlib.sha256(arg).hexdigest()
-            expected = link["ppid"], link["pgid"], "S", 0.0, link["bytes"], link["sha256"]
-            if actual != expected:
-                issues.append([pid, "changed_link"])
-            elif not 0 < rss <= link["max_rss_kib"]:
-                issues.append([pid, "controller_rss"])
-            else:
-                idle_rss_kib[pid] = rss
+    for chain in chains:
+        verify_chain(chain, rows, idle_rss_kib, issues)
     for pid, (parent, group, state, _, _, cmd) in rows.items():
         if pid in pins:
             continue
         if pid in spec["retired_pids"] or group in spec["retired_groups"] or parent in pins or group in groups:
             issues.append([pid, "unapproved_chain"])
             continue
-        reason = worker(cmd, state)
+        reason = worker(cmd, state[0])
         if reason:
             issues.append([pid, reason])
     return idle_rss_kib, issues
