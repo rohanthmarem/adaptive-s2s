@@ -1,0 +1,75 @@
+{
+  "sources": {
+    "experiments/encoder_v6/reversal_plan.json": "1cb654f40fed7127a4f9888f7fada2682030ee070b9ad447bb57d5c3a6af03e3",
+    "experiments/encoder_v6/qwen_lock.json": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+    "experiments/encoder_v6/reversal_core_plan.json": "994910c27339cacb3e5054bba992789f78ebfc71b84397a5d6b2fa92971e7d67",
+    "scripts/v6_reversal_inputs.py": "51de95a07fcf381a523ca47770153b6d8ddd56476f83c78cc9fc221033c7517d",
+    "scripts/v6_reversal_data.py": "bb3da98a23f042d791121df6be15596ef2fcb96f6cbf22e1c8dada226b91d107"
+  },
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "template": "674914580a9c74e4b0031003c75f7faf6bc91e81bcad441ca85695938407dfab",
+  "probe": "7ac33fe45112c53330123ce0bb06ff7d900c31559d50e2efbe14d28b52b7b437",
+  "inputs": {
+    "train": {
+      "sha": "dc735c4a9bb98fef84ad9eda665a730eab98819cf4e42ffc9a9f12d6378daeba",
+      "layout": {
+        "prompts": {
+          "shape": [
+            640,
+            256
+          ],
+          "dtype": "int64",
+          "tokens": 84280,
+          "longest": 143
+        },
+        "replies": {
+          "shape": [
+            640,
+            2,
+            64
+          ],
+          "dtype": "int64",
+          "tokens": 16920,
+          "longest": 17
+        }
+      }
+    },
+    "dev": {
+      "sha": "248df98463de064d91f3387276472f924abd90eb62d4a6e44f16db1b0edca230",
+      "layout": {
+        "prompts": {
+          "shape": [
+            160,
+            256
+          ],
+          "dtype": "int64",
+          "tokens": 21332,
+          "longest": 145
+        },
+        "no_cue": {
+          "shape": [
+            80,
+            256
+          ],
+          "dtype": "int64",
+          "tokens": 10106,
+          "longest": 138
+        },
+        "no_preference": {
+          "shape": [
+            80,
+            256
+          ],
+          "dtype": "int64",
+          "tokens": 8786,
+          "longest": 118
+        }
+      }
+    }
+  }
+}
