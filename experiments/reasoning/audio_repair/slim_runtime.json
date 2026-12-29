@@ -1,0 +1,235 @@
+{
+  "study": "P30",
+  "scope": "worker_local_dependency_resolution",
+  "registered_utc": "2026-12-29T09:42:31Z",
+  "launch_by_this_file": false,
+  "original": "1845176ca19e9776d799f7e8e439787d30434382",
+  "admission": "18ef826a886bf192a991ff2589007b1aaf0ed123",
+  "header": {
+    "pin": "6f7218a05193e92aefd623a91203af6f95877d52",
+    "receipt": "7f771b531493b4dac8be5ef5b8943ad57be60f9bca5c73690c7121114f816f2b",
+    "digest": "b30e0e919db8a7d195d077a74673d1075e43bc55aece77656e075d95b5dcdf0d",
+    "static_predicate_blob": "83b51f826affdad30fc39599e4492d82222708e9",
+    "actual_import_checked_in_parity": true
+  },
+  "bounds": {
+    "check-slim": [
+      150,
+      7,
+      5.5,
+      25
+    ],
+    "slim-reference": [
+      180,
+      7,
+      5.5,
+      60
+    ],
+    "slim-parity": [
+      3584,
+      10.5,
+      7,
+      120
+    ]
+  },
+  "tests": 20,
+  "original_fixture_count": 12,
+  "added_fixture_count": 8,
+  "runtime": {
+    "library": "out/encoder_v6/apple_inference/lib",
+    "roots": [
+      "src",
+      "out/encoder_v6/apple_inference/lib"
+    ],
+    "policy": "append_after_existing_search_locations",
+    "files": {
+      "mlx_lm/__init__.py": "e4d643c5735dcaa6e303d681d87aae6402966c74",
+      "mlx_lm/models/__init__.py": "99ae8f0c25c2f87be94548a7ed71ab6729dd9c5d",
+      "mlx_lm/models/qwen3_5.py": "83b51f826affdad30fc39599e4492d82222708e9",
+      "mlx_lm-0.32.2.dist-info/METADATA": "21e4ec22ca9d4c6e546fa8f46d8dc6bd026e9303",
+      "mlx_lm-0.32.2.dist-info/RECORD": "7ada0de2bc8b33dcd91436c6f3c6a384707ff4af"
+    },
+    "versions": {
+      "mlx-lm": "0.32.2"
+    },
+    "venv_versions": {
+      "mlx": "0.33.0",
+      "mlx-metal": "0.33.0",
+      "numpy": "2.5.5",
+      "torch": "2.16.0",
+      "transformers": "5.27.1",
+      "tokenizers": "0.23.3",
+      "jinja2": "3.1.6",
+      "huggingface-hub": "2.8.0",
+      "safetensors": "0.8.0"
+    },
+    "venv_metadata": {
+      "mlx-0.33.0.dist-info/METADATA": "9ad0be17bd298a8b72162186cd317ecf57e594a0",
+      "mlx_metal-0.33.0.dist-info/METADATA": "1c2847257fec697612e784424eb2e1c339973fc5"
+    }
+  },
+  "previous": {
+    "path": "experiments/reasoning/audio_repair/slim_cpu_result.json",
+    "blob": "5d9944b805cc132cc4c2b4c4086a3c23826af8c4",
+    "attempt": "0839708e935e9e48058c8cf31e7bb23b0648abc5",
+    "receipt": "fe18d97e0196613c10a8f6f5a5024fabda4c9fcfe41f4e30de9e6372a3bfedb0",
+    "stop": "worker_failure",
+    "failure": "mlx_lm_unavailable",
+    "weight_payload_reads": 0,
+    "metal": false,
+    "generation": false
+  },
+  "combined_guard": {
+    "explicit_go": true,
+    "one_attempt_per_stage": true,
+    "stop_on_first_failure": true,
+    "sequence": [
+      "check-slim",
+      "status",
+      "bind",
+      "slim-reference"
+    ],
+    "synthetic": {
+      "real_assets": false,
+      "imports_mlx": false,
+      "fixtures": 20,
+      "minimum_remaining_s": 40
+    },
+    "status": {
+      "host_guard_first": true,
+      "controllers": [],
+      "minimum_gib": 7,
+      "pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "stable_seconds": 5,
+      "pool_command": [
+        "colab-pool",
+        "status"
+      ],
+      "max_calls": 1,
+      "pool_timeout_s": 15,
+      "required_accounts": [
+        "FREE",
+        "FREE"
+      ],
+      "allocation": false
+    },
+    "binding": {
+      "condition": "all_guards_pass_and_slot_remains_open",
+      "pin_fresh_utc_status": true,
+      "new_registry": true,
+      "require_git_readback": true,
+      "max_status_age_at_supervisor_start_s": 30
+    },
+    "worker": {
+      "command": "scripts.reasoning_audio_repair.slim_stage slim-reference",
+      "limits": {
+        "combined_mib": 180,
+        "minimum_gib": {
+          "launch": 7,
+          "live": 5.5
+        },
+        "worker_seconds": 60,
+        "max_pressure": 1,
+        "swap_growth_mib": 0,
+        "new_swapouts": 0,
+        "preflight_seconds": 5,
+        "attempts": 1
+      },
+      "minimum_remaining_seconds": 75,
+      "require_fresh_preflight": true,
+      "source_changes": 0,
+      "required_controller_set": []
+    },
+    "controllers": [],
+    "allocation": false,
+    "metal": false,
+    "model_imports": false,
+    "private_outputs_only": true,
+    "requires_new_parity_go": true,
+    "requires_new_pilot_go": true,
+    "paired_decode_unchanged": [
+      5120,
+      12,
+      7,
+      300
+    ]
+  },
+  "files": {
+    "experiments/reasoning/audio_repair/paired_decode_admission.json": "8be1ec5ca9933895342c75c1bd6d2371d30bff89",
+    "experiments/reasoning/audio_repair/paired_decode_clock_stop.json": "9c4621bf580e942d4beb4c6b4dab0a5353d01d17",
+    "experiments/reasoning/audio_repair/paired_decode_first_window.json": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+    "experiments/reasoning/audio_repair/paired_decode_recheck.json": "3d93eb8a37d4b68f883a8ad7295a70ef1c0958dd",
+    "experiments/reasoning/audio_repair/paired_decode_recheck_stop.json": "65d57f24863a5837361ff60e4a53fb365ce0afab",
+    "experiments/reasoning/audio_repair/paired_headroom.json": "892fa838f4353d85f463fafe5e34678466b6695c",
+    "experiments/reasoning/audio_repair/paired_pilot.json": "3affa1bfc9b88f5700d46545ca1714c88ce9320b",
+    "experiments/reasoning/audio_repair/paired_prompt_gate.json": "2709e053131494ea3289a7d2f872ccc92a78c3ae",
+    "experiments/reasoning/audio_repair/paired_prompts.json": "5ee4f69a91498f4fc882430a424874c9d6d54b39",
+    "experiments/reasoning/audio_repair/protocol.json": "acd88ffdc68fb9376c644596968129181f579fc7",
+    "experiments/reasoning/audio_repair/sparse_interpretation.json": "77fda8bd51fc1aa7afb19236ea265341c2b31df6",
+    "experiments/reasoning/audio_repair/timing.json": "47c1f4ec247a725f69e92ea6595d197bda27be64",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/local_gpu.py": "6dd2e7cb674622b5f006a41b335a00ebd27697f8",
+    "scripts/reasoning_audio_repair/archive.py": "24bbc5aa9a4de8df4fb5c02562a1a3e12555e43b",
+    "scripts/reasoning_audio_repair/audio_only.py": "b85f062b4d8f532cc8468fad654eebeb022361b5",
+    "scripts/reasoning_audio_repair/blind.py": "e9be2a3427b9ac0964cf8273e2fa365694a3005a",
+    "scripts/reasoning_audio_repair/common.py": "73f9e8a43baeec365973892245aa4b6334541434",
+    "scripts/reasoning_audio_repair/cost.py": "51e84ae0d6cc432d0c71a1a153a27abd1d1dfb5c",
+    "scripts/reasoning_audio_repair/footer.py": "f7d31a63928d83f1e5c6329c8090c35d388111f1",
+    "scripts/reasoning_audio_repair/generation.py": "fa32617833612db6cd4832e7cd32460a06722feb",
+    "scripts/reasoning_audio_repair/grading.py": "bb6dd01cbc052aaf301d9ab9fa6aa7c3e0cc0a13",
+    "scripts/reasoning_audio_repair/guard.py": "687719c839fe5d972c8f8289676e4016477f60ea",
+    "scripts/reasoning_audio_repair/headers.py": "366355f5b99255b04b9e4e714989ff911f171407",
+    "scripts/reasoning_audio_repair/measure_asr.py": "555a126477b07661a4374387478a5273daf2924b",
+    "scripts/reasoning_audio_repair/paired.py": "516278f7f68e4a9f399473f6454724c1d6c645c2",
+    "scripts/reasoning_audio_repair/pcm.py": "ffee54951bb0e688c48948c31304d71e5e987735",
+    "scripts/reasoning_audio_repair/pilot_generation.py": "a9a7879057e57e8a4825794f795c1de638be1087",
+    "scripts/reasoning_audio_repair/pilot_inputs.py": "29d1a3359348c6e9701f4c0c561e87f06c522b53",
+    "scripts/reasoning_audio_repair/prefix.py": "11993299f8f8f1e28e578e3f144e902716eb2e61",
+    "scripts/reasoning_audio_repair/presence.py": "7e79826f93b2c9ddf855f67473e7e730602f7ca4",
+    "scripts/reasoning_audio_repair/recognition.py": "ebcb41ca4def5dc5b86cd5f83980709b5090baa0",
+    "scripts/reasoning_audio_repair/report.py": "9e555fa2e50475185da3d670d1662fe80f0515f6",
+    "scripts/reasoning_audio_repair/resume.py": "16648322547ea709d08843b6093d8cd82cbc92e8",
+    "scripts/reasoning_audio_repair/riff.py": "a9e2ecf614ccbffc8fbbd7b5f04a78eb6b342647",
+    "scripts/reasoning_audio_repair/stages.py": "69cb954cb17c8865ca981a69691632ac0dbb4670",
+    "scripts/reasoning_audio_repair/template_check.py": "1cd417e8eb12afb973bb75fa0335e0c639e2b867",
+    "scripts/reasoning_audio_repair/test_archive.py": "2dc0668a4c0c26aa9ff6c72abc587a70c8f63858",
+    "scripts/reasoning_audio_repair/test_dispatch.py": "cba8b42bb7ae5bb743775378657612d514528014",
+    "scripts/reasoning_audio_repair/test_footer.py": "5fd66486591cbcbb4bcff8a5ff1e75eaa0c41c94",
+    "scripts/reasoning_audio_repair/test_grading.py": "c8ecadbf2144009a4dc624114c9c02cc00fdf7df",
+    "scripts/reasoning_audio_repair/test_history.py": "898d2759b021ccdc16ca063d7810cf60c309d60a",
+    "scripts/reasoning_audio_repair/test_inputs.py": "d49d60fb789be50b9b386e5caea06ad1e4ba0823",
+    "scripts/reasoning_audio_repair/test_pcm.py": "5621026f7c9218d101d2abcd28a60691a3031ec2",
+    "scripts/reasoning_audio_repair/test_pilot.py": "b0f398b60f2f9e4c54b01115452ed5d7173e5587",
+    "scripts/reasoning_audio_repair/test_prefix.py": "7289e7e22bdc6c98ddf75e94bb54c760416d271a",
+    "scripts/reasoning_audio_repair/test_presence.py": "8519a7a92428e18e7195fa7f50a5536f219172c8",
+    "scripts/reasoning_audio_repair/test_resume.py": "120809f6f8286d28ac120bf1f35efa50cc9c960d",
+    "scripts/reasoning_audio_repair/test_riff.py": "a2dc1f09ab95624f8658eb287b6f1f1c87c96f43",
+    "scripts/reasoning_audio_repair/test_timing.py": "5f0e7d17cad867e2d99a4ac2b735145747c04b80",
+    "scripts/reasoning_audio_repair/test_transfer.py": "bf2db73debe7c521cd9d109d4a779b5f7cf36083",
+    "scripts/reasoning_audio_repair/test_weight_header.py": "861056900f3074c19aaa08890cbc25295ad86927",
+    "scripts/reasoning_audio_repair/timing_checks.py": "50bb3a25770c8e24ed9f30bc872476c3d83e2811",
+    "scripts/reasoning_audio_repair/transfer.py": "7859abf776ab3c0e295201e3d548548cf930110d",
+    "scripts/reasoning_audio_repair/weight_header.py": "70a3deb3978ddc92e793babc2b5a4ebaed0dcb03",
+    "scripts/reasoning_audio_repair/weight_stage.py": "0d33e2f2c567937517d3fc4e5337c6e7da7ba6b7",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "src/adaptive_s2s/audio_hnet.py": "654646eb5d1f7e6edd26a4395132182ef64b0727",
+    "src/inkling_duplex/apple_generation.py": "5c62565ba3b026c489b6c05072b8f85666eeeb60",
+    "src/inkling_duplex/qwen_audio_bridge.py": "c53333193f332e115811e66d2eb8f404ca670949",
+    "experiments/reasoning/audio_repair/weight_inventory.json": "7dbf7ab9a75e70aeefabdad679a55ec7010b9654",
+    "experiments/reasoning/audio_repair/paired_decode_later.json": "0c3c3bdb542c57e8536959c19eaa073eca031cfe",
+    "experiments/reasoning/audio_repair/paired_decode_later_stop.json": "53b63392fe15cc701dc555cf9e4be9293376ebfd",
+    "scripts/reasoning_audio_repair/slim_weights.py": "32748954692144199d9450c9684bd98b3ba6a086",
+    "scripts/reasoning_audio_repair/slim_stage.py": "7c61eee7c38bd24affef9810db2fa6983e8a66a3",
+    "scripts/reasoning_audio_repair/test_slim_weights.py": "1d5c8bcfd17fb8264398cec17c869ca16e391737",
+    "scripts/reasoning_audio_repair/apple_runtime.py": "29cbde2b6d7a189c2c1ea356f55e3f76f957a9d2",
+    "scripts/reasoning_audio_repair/test_apple_runtime.py": "f8d44b294d27696bb7c062a071e1657e6a2eee97"
+  }
+}
