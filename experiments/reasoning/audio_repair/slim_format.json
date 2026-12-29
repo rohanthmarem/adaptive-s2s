@@ -1,0 +1,192 @@
+{
+  "study": "P30",
+  "scope": "explicit_safetensors_format_and_bounded_fault_location",
+  "registered_utc": "2026-12-29T11:57:48Z",
+  "launch_by_this_file": false,
+  "source_commit": "7e33dc3bc16860e161106de50475375a2630e454",
+  "design": "a07fce5381728914ecacdd2aaf45457dc2e97750",
+  "load_only": "927b13e33882f142cea327664639d1f223962e03",
+  "failed_attempt": "2dfd5c7d9f025a7f68a3c143c3c8f07feae39f4b",
+  "failed_guard": "c19b789488d33e05045de6ade2c88cdbead2c5870f607ea882932f39a092e81a",
+  "preserve_no_start": "26b3676a423fe52556a5b1c7a2e909606ee791a5",
+  "hypothesis": {
+    "cause_confirmed": false,
+    "observed": "worker_failure_ValueError",
+    "site_unknown": true,
+    "possible_cause": "resolved_blob_loses_checkpoint_extension_before_mlx_format_dispatch",
+    "upstream": "https://github.com/ml-explore/mlx/blob/v0.33.0/python/src/load.cpp#L255-L300",
+    "api": "https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.load.html",
+    "path_from": "weight_header.cached_weight",
+    "format": "safetensors",
+    "alternate_load_attempts": 0
+  },
+  "files": {
+    "scripts/reasoning_audio_repair/slim_weights.py": "62332111fd8add04fbf4095893ab73c109d7a3ea",
+    "scripts/reasoning_audio_repair/slim_stage.py": "33cb7754ab31fb8cf8af75603e1fdb5475b03711",
+    "scripts/reasoning_audio_repair/test_slim_format.py": "87c176526655a65e2c5260195a9501aeb32d9196"
+  },
+  "original_files": {
+    "scripts/reasoning_audio_repair/slim_weights.py": "32748954692144199d9450c9684bd98b3ba6a086",
+    "scripts/reasoning_audio_repair/slim_stage.py": "7c61eee7c38bd24affef9810db2fa6983e8a66a3"
+  },
+  "inherited_files": "all_other_slim_runtime_files_exact",
+  "tests": 32,
+  "stage_module": "scripts.reasoning_audio_repair.slim_stage",
+  "synthetic": {
+    "stage": "check-slim",
+    "separate_go": true,
+    "real_assets": false,
+    "inputs": "temporary_synthetic_blobs_and_symlinks",
+    "libraries": [
+      "stdlib",
+      "numpy"
+    ],
+    "mlx_imports": false,
+    "model_imports": false,
+    "external_calls": false,
+    "legacy_tests": 20,
+    "new_tests": 12,
+    "minimum_remaining_s": 40,
+    "limits": {
+      "combined_mib": 150,
+      "minimum_gib": {
+        "launch": 7,
+        "live": 5.5
+      },
+      "worker_seconds": 25,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    },
+    "checks": [
+      "resolved_blob_exact_format_and_strict_install",
+      "direct_snapshot_same_dispatch",
+      "deny_byte_identical_untrusted_redirect",
+      "authenticate_even_omitted_bytes",
+      "reference_pin_before_load",
+      "signed_zero_cast_mismatch",
+      "no_fallback_or_error_text",
+      "require_layout_reference_and_metal_peak",
+      "scope_override_to_two_sources_one_fixture",
+      "require_current_fixture_proof",
+      "hide_custom_exception_types_and_messages",
+      "distinguish_header_and_cast_fault_sites"
+    ],
+    "control_limits": [
+      "mocked_loader_contract_only",
+      "no_claim_about_actual_cache_layout_or_metal"
+    ]
+  },
+  "diagnostic": {
+    "stage": "slim-parity",
+    "separate_go": true,
+    "automatic_launch": false,
+    "requires": [
+      "passing_check_slim_32_same_format_fix_and_supervisor",
+      "fresh_host_and_pool_status",
+      "original_cpu_reference_and_commitment",
+      "new_verified_slot_pin",
+      "exclusive_metal_lock"
+    ],
+    "limits": {
+      "combined_mib": 3584,
+      "minimum_gib": {
+        "launch": 10.5,
+        "live": 7
+      },
+      "worker_seconds": 120,
+      "max_pressure": 1,
+      "swap_growth_mib": 0,
+      "new_swapouts": 0,
+      "preflight_seconds": 5,
+      "attempts": 1
+    },
+    "minimum_remaining_s": 135,
+    "maximum_status_age_s": 30,
+    "minimum_disk_gib": 2,
+    "expected_accounts": [
+      "FREE",
+      "FREE"
+    ],
+    "status_calls": 1,
+    "status_timeout_s": 15,
+    "allocation": false,
+    "retained_reference": {
+      "stage": "slim-reference",
+      "record": "slim_slot_runtime_reference_095118",
+      "pin": "6682029fd73492ee8987354a69dd5fa21179a185",
+      "receipt": "2f653864f9065d53bc2280c37344f401d0ec9a3a9320e6253f4ea39efe29f95d",
+      "supervisor": "43766580c03f3f28d574b2c775144816a48a9445021c9daa1f9d738d26aed8b4",
+      "reference_pin": "30ebaac2bad00c089e3fc6c3fbd17b5f705dc55b084f7312fe86864460fdeda8",
+      "tensors": 335,
+      "postcast_bytes": 1545692352
+    },
+    "unchanged": [
+      "canonical_path_and_fd_stamp",
+      "source_hash",
+      "header_inventory",
+      "cpu_reference_recomputed",
+      "predicate_and_config_pins",
+      "visual_omissions",
+      "largest_first",
+      "per_tensor_source_shape_and_dtype",
+      "every_postcast_byte",
+      "restore_order",
+      "sanitize_once",
+      "strict_load_eval_freeze",
+      "constructor_only",
+      "mlx_cache_64_MiB",
+      "guard_and_worker_bounds"
+    ],
+    "new_success_fields": {
+      "checkpoint_layout": [
+        "blob",
+        "snapshot"
+      ]
+    },
+    "failure": {
+      "source_group": [
+        "stage",
+        "weights",
+        "runtime",
+        "header",
+        "worker"
+      ],
+      "source_line_if_local": true,
+      "allowlisted_exception_class_or_runtime": true,
+      "no_traceback_text": true,
+      "no_dynamic_error_strings": true,
+      "no_values_names_or_paths": true
+    },
+    "interpretation": "successful_blob_load_supports_but_does_not_prove_prior_failure_site"
+  },
+  "both": {
+    "cpu_threads": 1,
+    "controllers": [],
+    "stop_on_first_refusal": true,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "stop_margin_s": 2,
+    "new_registry_per_slot": true,
+    "require_git_readback": true,
+    "remote": false,
+    "tokenizer": false,
+    "prompts": false,
+    "generation": false,
+    "grading": false,
+    "weight_edits": false,
+    "live_edits": false
+  },
+  "pilot": {
+    "separate_go": true,
+    "unchanged_original_bounds": [
+      5120,
+      12,
+      7,
+      300
+    ],
+    "prompt_receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+    "authorized": false
+  }
+}
