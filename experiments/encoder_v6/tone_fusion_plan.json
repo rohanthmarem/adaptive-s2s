@@ -1,0 +1,113 @@
+{
+  "study": "P42",
+  "preregistered_utc": "2026-12-29T23:20:06Z",
+  "scope": "one_frozen_fusion_reused_internal_development_synthetic_references_metadata_cues",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": ["same_P36_internal_split", "conditional_attention", "support_mass_preserving_log_pool", "paired_metrics"]
+  },
+  "prior_development_aggregates": {
+    "source": "experiments/encoder_v6/tone_attention_validation.json",
+    "P40_context": {"window_both": 97, "likelihood_both": 48, "lexical_stop": 264},
+    "P36_context": {"window_both": 19, "likelihood_both": 281, "lexical_stop": 102},
+    "denominators": {"pairs": 438, "replies": 292},
+    "rationale": [
+      "P40_for_causal_state_and_completion_behavior",
+      "P36_for_conditional_lexical_discrimination",
+      "equal_log_pool_without_fitting_a_gain",
+      "conserve_support_mass_to_avoid_direct_stop_probability_change_at_fixed_prefix"
+    ]
+  },
+  "inputs": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "transformers": "5.27.1",
+    "frozen_tied_head_dtype": "float16",
+    "vocab": 248320,
+    "width": 1024,
+    "attention": "P40_context_final_frozen_rank4_v_proj_o_proj_layers_19_23",
+    "readout": "P36_context_final_frozen_rank8",
+    "support": "P36_original_order_training_only_4096_distinct_IDs_below_248044",
+    "authenticate_inputs_and_weights": "caller_before_construction",
+    "labels": ["neutral", "happy", "sad", "angry"],
+    "queries": 73,
+    "components": 59,
+    "targets": "unaltered_P36_permuted_development_columns_no_local_map_in_numerics",
+    "prompt_max": 224,
+    "cap": 192,
+    "stops": [248046, 248044],
+    "suffix_padding": -1
+  },
+  "schedule": {
+    "candidates": 1,
+    "training": false,
+    "position": "every_next_token_including_first_and_terminal_no_window_or_gold_gate",
+    "h": "current_post_norm_P40_hidden_with_code_c_on_every_prompt_and_continuation_position",
+    "z": "untouched_tied_head_on_h_cast_to_FP32",
+    "d": "0.5 * P36_context(h)[k]",
+    "bias_on_support_S": "d + logsumexp(z[S]) - logsumexp(z[S] + d)",
+    "bias_off_support": 0,
+    "precision": "FP32_low_rank_correction_partition_and_logp_autocast_disabled",
+    "arms_in_output_order": {
+      "fusion": {"attention_code": "c", "readout_code": "c"},
+      "shifted": {"attention_code": "c", "readout_code": "(c + 1) % 4"},
+      "p40": {"attention_code": "c", "readout_code": null}
+    },
+    "normalization": "full_vocab_log_softmax(z)[gold] + bias[gold]_by_conserved_support_partition",
+    "stop_invariance": "probability_at_identical_history_only_argmax_and_histories_unconstrained"
+  },
+  "numerics": {
+    "teacher": "one_uncached_four_code_forward_per_supplied_column_prompt_plus_answer_except_final_token_score_from_last_prompt_row_through_true_EOS",
+    "teacher_output": "CPU_float32_4_codes_x_4_supplied_columns_x_cap_zero_suffix",
+    "greedy": "fresh_native_cache_per_query_12_separate_rows_full_vocabulary_first_max_own_tokens_only_include_first_stop_or_cap",
+    "greedy_output": "CPU_int64_4_codes_x_cap_minus_one_suffix",
+    "projection_chunk_max": 64,
+    "upper_bounds_per_73_queries": {
+      "greedy_physical_steps": 14016,
+      "greedy_vocabulary_rows": 168192,
+      "teacher_physical_forwards": 292,
+      "teacher_vocabulary_rows": 224256,
+      "single_64_row_FP32_vocab_tensor_MiB": 60.625
+    },
+    "additional_training_or_decoder_pass_for_shifted_teacher": false,
+    "reference_checks": ["independent_dense_full_partition", "uncached_own_history_greedy", "stop_and_padding", "zero_readout_identity", "supplied_column_permutation", "bounded_slices"]
+  },
+  "evaluation": {
+    "method": "P40_metrics_same_labels_reference_join_and_eligibility",
+    "primary": "likelihood.both_mean_per_reply_including_terminal",
+    "paired_controls": ["p40", "shifted"],
+    "denominator": 438,
+    "strict_margin": 0.000001,
+    "paired_component_bootstrap": {"seed": 291780, "draws": 10000, "pointwise_percentiles": [0.025, 0.975]},
+    "teacher_min_net_wins_vs_p40": 22,
+    "teacher_lower_95_positive_vs": ["p40", "shifted"],
+    "preservation_point_checks_vs_p40": {
+      "window_both_delta_min": 0,
+      "lexical_stop_delta_min": -0.05,
+      "trigram_repetition_delta_max": 0.05
+    },
+    "window": {"skip": 8, "width": 24, "metric": "P40_chrF_both", "ineligible_is_miss": true},
+    "report": ["all_paired_intervals", "full_overlap", "teacher_top1", "diagonal_logp", "off_diagonal_logp", "caps", "lengths", "eligible_pairs"],
+    "comparison_anchor": "same_run_p40_bypass_report_any_drift_from_prior_17_row_batch",
+    "selection_on_replay": false,
+    "noninferiority_claim": false,
+    "acoustic_or_human_quality_claim": false,
+    "automatic_promotion": false
+  },
+  "git_blobs": {
+    "experiments/encoder_v6/tone_attention_plan.json": "7c7f3679d7446d0ffec686430d26487c105df5f3",
+    "experiments/encoder_v6/tone_attention_validation.json": "1e00ac810eae6c15c06f3aeb0ff67cb7d00cd399",
+    "experiments/encoder_v6/tone_readout_plan.json": "8f5aada9d718733158cbb4d4b15c2f2a102d979a",
+    "experiments/encoder_v6/tone_readout_validation.json": "63c648f7953cc8eaf2ffad92e299b6da5aee08bc",
+    "src/inkling_duplex/tone_attention.py": "bc88b12cbc8e8b3df4631bda95b1af1d633ea137",
+    "src/inkling_duplex/tone_readout.py": "e215777053f3721795147585a5a06061ab045a73",
+    "scripts/v6_tone_cache.py": "3a20af3cef6b9115765918e2b083ab4a6d08c39f",
+    "scripts/v6_tone_attention_eval.py": "c640a3c479f32144cf22fe8977af8633b1aaa243",
+    "scripts/v6_tone_attention_metrics.py": "8bf2b86e289d067dac2bd16e34a948c91e5fe71c",
+    "scripts/v6_quartet_contrasts.py": "a34f38ddc74b77e9d505122de9042a11e8c89b71",
+    "tests/test_v6_tone_attention_eval.py": "904b16a56f1ad3e663114bc76d279a0d24ce89b2"
+  }
+}
