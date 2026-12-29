@@ -1,0 +1,126 @@
+{
+  "study": "D21",
+  "implementation": "e49b24f0d53850ad57f6fdca381f57f64c8d72e6",
+  "git_blobs": {
+    "experiments/decode/turn_kv/design.json": "808d9530d3105d6388495b941fe599e6dbaf488d",
+    "experiments/encoder_v6/wf_stream_test.json": "37e99324d6a8885194be881b40fab3898ea40161",
+    "scripts/v6_turn_kv_bench.py": "27f64a52d84e5898d9bcb59ffbb4ea48eeab7cb1",
+    "tests/test_v6_turn_kv_bench.py": "cf97aa609c93db29dd83026c6023c550a98bf460",
+    "scripts/v6_gated_lineage.py": "9821adb19d7fc10d9365a85510a6177c7c2744ee",
+    "scripts/v6_speaker_stream.py": "85263083f118eeeab0fe4dbc9c67ccc912205403",
+    "scripts/v6_fused_listener.py": "13c45baf2361a00596142c6ce492bbe42bc5a0b5",
+    "scripts/v6_chunk_features.py": "e074eda5fb12e3f66f9c2c05451624f11cc2427e",
+    "scripts/v6_reference_vectors.py": "60ad8be2b1ceec4b24c1896eb6ed198d19d5956b",
+    "scripts/v6_listener_inputs.py": "3cc1e499a059547fad5334a75eef1214fabd8d3d",
+    "scripts/v6_speaker_history.py": "89a5a0cd8336f8200721cfc3532bf0078bd2ff58",
+    "src/adaptive_s2s/affect_runtime.py": "f4193ad265cc3630c4bee3f4e2f5a5a3202bb559",
+    "src/adaptive_s2s/speaker_views.py": "b60550de666265ee62ae04fe04252320d91efa17",
+    "scripts/v6_deep_voice_fidelity.py": "9d0e683fae16200f4b9c70ff7f4d2cadbaaff270",
+    "scripts/v6_deep_voice_pool.py": "5083d7c91d7c454667cc3630f8e852e57e01b0a8",
+    "scripts/v6_deep_voice_reader.py": "9299f98b9dfeffd6e1d6c8915be36b1e6359c320"
+  },
+  "execution": {
+    "guard": "parent_registration_and_explicit_clearance",
+    "host": "Apple M5",
+    "device": "cpu",
+    "threads": 1,
+    "inter_op": 1,
+    "precision": "stock_fp32_with_stock_fp16_stem_round_trip",
+    "batch": 1,
+    "warmup": 0,
+    "repetitions": 1,
+    "tuning": false,
+    "automatic_retry": false,
+    "change_default": false,
+    "test_cases": 28,
+    "test_command": "env PYTHONPATH=src PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -B -m pytest -q -x -p no:cacheprovider --import-mode=importlib tests/test_v6_turn_kv_bench.py",
+    "gated_command": "env PYTHONPATH=src OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -B -m scripts.v6_turn_kv_bench --arm gated",
+    "deep_separate_opt_in": "env PYTHONPATH=src OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -B -m scripts.v6_turn_kv_bench --arm deep",
+    "verification_append": "--verify",
+    "gated_estimated_seconds": [120, 300],
+    "excludes": ["ASR", "reply", "synthesis", "device_io", "pacing"]
+  },
+  "thread_env": [
+    "OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS"
+  ],
+  "eligibility": {
+    "gated": {
+      "listener_millions": 297,
+      "prior": "experiments/encoder_v6/wf_stream_test.json",
+      "anchor": "gated",
+      "loader": "scripts.v6_gated_timing.replay",
+      "requires_deep": false
+    },
+    "deep": {
+      "listener_millions": 398,
+      "prior": "experiments/encoder_v6/deep_stream_test.json",
+      "anchor": "pair",
+      "loader": "scripts.v6_deep_voice_stream",
+      "requires": ["committed_prior", "matching_gated_inputs", "pool.check.accepted", "own_prior_traces"],
+      "requires_gated_d21_run": false
+    },
+    "prior_checks": ["committed_sources", "frozen_selection", "lineage", "exact_tick_lengths", "all_and_per_corpus_pass", "archive_hash", "metadata", "stream_and_live_vectors_sha256"],
+    "prior_limits": {"score_max_error": 0.05, "vector_mean_error": 0.001, "top_label_agreement": 0.98, "p95_ms": 80}
+  },
+  "real_ticks": {
+    "cremad": [38, 36, 37, 34, 38, 35, 50, 33, 36, 60],
+    "ravdess": [43, 45, 45, 42, 45, 46, 43, 42, 47, 48],
+    "italian": [73, 36]
+  },
+  "recorded": {
+    "selection": "same_first_actor_first_ten_available_in_frozen_order",
+    "turns": 22,
+    "ticks_per_side": 952,
+    "order_counts": {"AB": 476, "BA": 476},
+    "after_32_ticks_per_side": 248,
+    "previously_exposed": true,
+    "accuracy_claim": false
+  },
+  "synthetic": {
+    "order": "last_separate_session",
+    "distribution": "numpy.default_rng.standard_normal_float32",
+    "seed": 210375,
+    "scale": 0.075,
+    "turns": 1,
+    "ticks_per_side": 375,
+    "order_counts": {"AB": 188, "BA": 187},
+    "after_32_ticks_per_side": 343,
+    "after_187_ticks_per_side": 188
+  },
+  "pairing": {
+    "A": "stock_incremental",
+    "B": "turn_owned_preallocated_fp32_kv",
+    "weights": "one_frozen_shared_model",
+    "allocation": "implicit_full_375_tick_capacity_first_push_per_turn",
+    "sessions": "independent_last_eight_commits_reset_per_corpus_and_synthetic",
+    "updates_per_arm_selection": 2654,
+    "order": "alternate_AB_BA_per_global_tick_begin_AB",
+    "samples_per_tick": 1280,
+    "hz": 16000,
+    "input": "separate_byte_identical_copies",
+    "start": "before_session_stream_on_first_tick_else_before_push",
+    "end": "after_three_calibrated_logits_or_session_commit_on_last_tick",
+    "outside_tick": ["input_loading", "model_load", "cached_wrapper_and_relative_table", "session_creation", "copies", "proofs", "journal"],
+    "deadline_ms": 80,
+    "miss": "wall_ns_gt_80000000",
+    "latency": ["median", "nearest_rank_p95", "max", "misses", "overrun", "cpu_sum", "wall_sum"],
+    "drift": "last_floor_quarter_p50_minus_first_floor_quarter_p50_ms_per_scope",
+    "paired_deltas": "cached_minus_stock_ms_all_and_by_order",
+    "memory": ["darwin_process_cumulative_peak_rss_bytes", "deduplicated_per_turn_kv_storage_bytes", "relative_table_bytes"],
+    "storage_is_physical_rss": false,
+    "performance": "descriptive_report_all_deadline_misses_and_regressions",
+    "combine_synthetic_and_recorded": false
+  },
+  "evidence": {
+    "path": "out/decode/turn_kv/{arm}",
+    "files": ["setup.json", "ticks.jsonl", "summary.json"],
+    "failure": "failure.json",
+    "on_failure": "stop_first_error_keep_flushed_pairs_and_partial_clock_no_overwrite",
+    "exact_every_tick": ["pcm", "three_calibrated_logits", "projected_vector"],
+    "exact_every_turn": ["all_bridge_ticks", "recorded_final_scores_and_vectors_against_sealed_trace"],
+    "replay": "reread_source_locks_pcm_and_prior_traces_rebuild_checks_and_summaries_from_journal",
+    "verification_retimes_or_builds_model": false,
+    "store_pcm_or_raw_predictions": false
+  }
+}

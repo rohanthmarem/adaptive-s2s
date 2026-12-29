@@ -88,6 +88,8 @@ class Turn:
     def push(self, tick):
         session = self.session
         session.lab.calls.append((session.side, self.count, session.history, digest(tick)))
+        if session.side == "B" and session.lab.fault == "push":
+            raise RuntimeError("synthetic partial update")
         session.lab.elapsed += 72 if session.side == "A" else 75
         self.count += 1
         self.value += float(tick[0])
@@ -137,12 +139,17 @@ def test_clock_includes_stream_and_commit_excludes_output_proofs():
     assert real["stock"]["all"]["p50_ms"] == 79
     assert real["stock"]["all"]["p95_ms"] == real["stock"]["all"]["max_ms"] == 80
     assert real["stock"]["all"]["misses"] == 0
+    assert real["stock"]["all"]["p95_within_deadline"] is True
+    assert real["cached"]["all"]["p95_within_deadline"] is False
     assert real["cached"]["all"]["misses"] == real["paired"]["new_misses"] == 3
     assert real["stock"]["all"]["cpu_ms"] == 156.5
     assert real["stock"]["first"]["ticks"] == 3
     assert real["stock"]["after_32"] is None
     assert real["paired"]["AB"]["ticks"] == real["paired"]["BA"]["ticks"] == 2
     assert result["synthetic"]["ticks"] == 3
+    assert real["exact"]["sealed_turns"] == real["exact"]["bridge_turns"] == 3
+    assert result["synthetic"]["exact"]["sealed_turns"] == 0
+    assert result["synthetic"]["exact"]["scores_and_vectors"] == 3
     assert result["peak_rss_bytes"] == 42
     assert real["stock"]["max_kv_bytes"] == 32
     assert real["cached"]["max_kv_bytes"] == 6000
@@ -235,6 +242,27 @@ def test_failure_is_terminal_and_preserves_the_first_pair(tmp_path, fault):
     assert lab.builds == 1
 
 
+def test_incomplete_update_retains_completed_side_clock_and_location(tmp_path):
+    lab = Lab("push")
+    root = tmp_path / "gated"
+    with pytest.raises(RuntimeError):
+        bench.run(root, "gated", False, lab.prepare, lab.now, lambda: 42)
+    record = json.loads((root / "failure.json").read_bytes())
+    assert record["side"] == "B" and record["tick"] == 0
+    assert record["completed"] == {"A": {"wall_ns": 78000000, "cpu_ns": 39000000}}
+    assert (root / "ticks.jsonl").read_bytes() == b""
+    with pytest.raises(ValueError):
+        bench.run(root, "gated", True, lab.prepare)
+    assert lab.builds == 1
+
+
+def test_unknown_arm_is_never_silently_promoted_to_gated(tmp_path):
+    lab = Lab()
+    with pytest.raises(ValueError):
+        bench.run(tmp_path / "wrong", "wrong", False, lab.prepare, lab.now, lambda: 42)
+    assert not lab.builds
+
+
 def test_preregistered_counts_and_independent_seeded_waveform():
     spec = json.loads(Path("experiments/decode/turn_kv/protocol.json").read_bytes())
     lengths = [n for row in spec["real_ticks"].values() for n in row]
@@ -245,6 +273,17 @@ def test_preregistered_counts_and_independent_seeded_waveform():
     assert wave.pcm.dtype == np.float32 and np.isfinite(wave.pcm).all()
     assert np.array_equal(bench.synthetic(spec).pcm, wave.pcm)
     assert np.std(wave.pcm) == pytest.approx(0.075, abs=0.001)
+
+
+def test_full_length_reserved_storage_and_order_balance():
+    lab = Lab()
+    lab.clips[-1] = bench.Clip("synthetic", 0, values(1280 * 375, 2), None)
+    result = bench.replay(lab.clips, lab.trace())["synthetic"]
+    assert result["stock"]["max_kv_bytes"] == result["cached"]["max_kv_bytes"] == 6000
+    assert result["stock"]["after_32"]["ticks"] == 343
+    assert result["cached"]["after_187"]["ticks"] == 188
+    assert [result["paired"][order]["ticks"] for order in ("AB", "BA")] == [188, 187]
+    assert result["paired"]["cached_minus_stock"]["p50_ms"] == 3
 
 
 @pytest.mark.parametrize("fault", ["ticks", "prior", "delay", "fidelity", "arm", "missing"])
