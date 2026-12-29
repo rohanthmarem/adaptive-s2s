@@ -144,6 +144,40 @@ def designs(keys, pairs):
     return {k: paired if k in PAIR else items for k in CFG["metrics"]}
 
 
+def first_turn(votes, scores, part):
+    rounds = part["rounds"]
+    actors = part["actors"]
+    if (
+        rounds.shape != (8, len(votes))
+        or actors.shape != (len(votes),)
+        or scores.shape != (3, 4, 8, len(votes), 8)
+        or not len(votes)
+    ):
+        raise ValueError("Incomplete first turn population")
+    start = rounds == 0
+    for speaker in np.unique(actors):
+        if not (start[:, actors == speaker].sum(axis=1) == 1).all():
+            raise ValueError("Expected one first turn per speaker and order")
+    empty = scores[:, 2][:, start]
+    if any(not np.array_equal(scores[:, i][:, start], empty) for i in (0, 1)):
+        raise ValueError("First turn already has enrollment information")
+    ids = np.nonzero(start)[1]
+    labels = votes[ids]
+    lp = recode(empty)
+    guess = lp.argmax(axis=-1)
+    majority = labels.max(axis=-1) > 0.5
+    correct = guess[:, majority] == labels[majority].argmax(axis=-1)
+    return {
+        "turns_per_seed": len(ids),
+        "unique_recordings": len(np.unique(ids)),
+        "majority_turns": int(majority.sum()),
+        "self_foreign_empty_exact": True,
+        "vote_ce": float(-(lp * labels).sum(axis=-1).mean()),
+        "expected_correct": float(labels[np.arange(len(ids)), guess].mean()),
+        "majority": float(correct.mean()) if correct.size else None,
+    }
+
+
 def evaluate():
     sealed = committed(study.PRED)
     if run.capture(False) != sealed:
@@ -152,7 +186,10 @@ def evaluate():
     layout = designs(keys, pairs)
     summary = {}
     metrics = {}
+    starts = {}
+    part = run.schedule(study.data.manifest()[0])
     for arm, scores in run.frozen():
+        starts[arm] = first_turn(votes, scores, part)
         for i, condition in enumerate(run.CONTROLS):
             label = f"{arm}.{condition}"
             values = measure(votes, pairs, scores[:, i])
@@ -184,6 +221,7 @@ def evaluate():
         "pairs": len(pairs),
         "ratings": int(len(keys) * ratings.N),
         "actors": len(layout["majority"].actors),
+        "first_turn": starts,
         "summary": summary,
         "contrasts": contrasts,
         "primary": primary,

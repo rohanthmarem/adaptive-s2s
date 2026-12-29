@@ -188,3 +188,41 @@ def test_too_few_crossed_script_draws_do_not_report_an_interval():
     x = np.broadcast_to(actors, (3, len(actors))).astype(float)
     with pytest.raises(ValueError, match="Too few supported crossed resamples"):
         score.effect(x, x + 0.12, design)
+
+
+def first_fixture():
+    p, _, x = panel()
+    p = np.tile(p, (2, 1))
+    part = {"actors": np.repeat(np.arange(2), 4), "rounds": np.tile(np.arange(4), (8, 2))}
+    controls = np.repeat(np.tile(x, (1, 1, 2, 1))[:, None], 4, axis=1)
+    return p, controls, part
+
+
+def test_first_turn_controls_aggregate_eight_randomized_starts_per_actor():
+    votes, bank, part = first_fixture()
+    bank[:, 3, :, :, 0] -= 6
+    rows = score.first_turn(votes, bank, part)
+    assert rows["turns_per_seed"] == 16
+    assert rows["majority_turns"] == 16
+    assert rows["unique_recordings"] == 2
+    assert rows["self_foreign_empty_exact"]
+    assert rows["majority"] == 1.0
+    assert rows["expected_correct"] == pytest.approx(0.65)
+    np.testing.assert_allclose(rows["vote_ce"], -score.recode(bank[0, 0, 0, 0]) @ votes[0])
+
+
+@pytest.mark.parametrize("fault", ["foreign", "self", "missing", "double", "orders", "actor"])
+def test_first_turn_cannot_peek_or_reassign_starts(fault):
+    votes, bank, part = first_fixture()
+    if fault in ("self", "foreign"):
+        bank[1, int(fault == "foreign"), 0, 4, 0] += 1
+    if fault == "missing":
+        part["rounds"][1, 0] = 1
+    if fault == "double":
+        part["rounds"][3, 2] = 0
+    if fault == "orders":
+        part["rounds"] = part["rounds"][:-1]
+    if fault == "actor":
+        part["actors"][0] = 1
+    with pytest.raises(ValueError):
+        score.first_turn(votes, bank, part)
