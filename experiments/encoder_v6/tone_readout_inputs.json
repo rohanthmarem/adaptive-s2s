@@ -1,0 +1,136 @@
+{
+  "pins": {
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "experiments/encoder_v6/sympatheia_lengths.json": "71498b9e30d573bdc772d2022ab716a82c7b66aa3794bf6c109f9d53c296bb25",
+    "src/inkling_duplex/tone_readout.py": "875b2e022e6a5a9f32bf9ac9a44451d4e12cac9105460a261be071722b22a115",
+    "scripts/v6_tone_data.py": "f05738e563c28503be5cf4f683bdbd13abf3810483f187457ceed71773f1a524"
+  },
+  "files": {
+    "train": {
+      "file": "train_tone.npz",
+      "sha": "7f426c664c1d4aec65b687e08d3e597cb27128dd8bd7581beb3f5dc9880d8a0c",
+      "shapes": {
+        "prompts": [
+          271,
+          224
+        ],
+        "targets": [
+          271,
+          4,
+          192
+        ],
+        "shuffled": [
+          271,
+          4
+        ]
+      }
+    },
+    "dev": {
+      "file": "dev_tone.npz",
+      "sha": "3dde47cd3d472bf4474bdbd597f25dc10688d6b10cf968259c96b8a8caeda372",
+      "shapes": {
+        "prompts": [
+          73,
+          224
+        ],
+        "targets": [
+          73,
+          4,
+          192
+        ]
+      }
+    },
+    "initial": {
+      "file": "initial_tone.npz",
+      "sha": "b13c161774517181b1f6e2944340b51a4e8fde492c38579a8763a3bff1084bff",
+      "shapes": {
+        "support": [
+          4096
+        ],
+        "A": [
+          8,
+          1024
+        ],
+        "b": [
+          8
+        ],
+        "G": [
+          4,
+          8
+        ],
+        "B": [
+          4096,
+          8
+        ]
+      }
+    },
+    "local": {
+      "file": "local_tone.npz",
+      "sha": "eaef34c2fd60e3231c99ba464e6da0b37222e63f1584aa8480dfcc02ee19f34e",
+      "shapes": {
+        "order": [
+          73,
+          4
+        ],
+        "components": [
+          73
+        ]
+      }
+    }
+  },
+  "cap": 192,
+  "tokenizer": {
+    "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c"
+  },
+  "stops": [
+    248046,
+    248044
+  ],
+  "coverage": {
+    "train": {
+      "tokens": 122203,
+      "inside": 116484,
+      "fork_tokens": 3252,
+      "fork_inside": 3010,
+      "pairs": 1626,
+      "both_inside": 1395
+    },
+    "dev": {
+      "tokens": 32112,
+      "inside": 29895,
+      "fork_tokens": 876,
+      "fork_inside": 785,
+      "pairs": 438,
+      "both_inside": 351
+    }
+  },
+  "clusters": {
+    "train": 229,
+    "dev": 59,
+    "shared": 0
+  },
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics"
+    ],
+    "verbatim_training_text_in_git": false
+  }
+}
