@@ -46,7 +46,7 @@ def checksums(slots, ids, tokens, *, encoder="listener"):
             raise ValueError("Invalid delivery vectors")
     elif (
         slots.ndim != 3
-        or slots.shape[2] != {"listener": 12, "context": 1284}.get(encoder)
+        or slots.shape[2] != {"listener": 12, "context": 1284, "direction": 329}.get(encoder)
         or not validate_mask(slots).all()
     ):
         raise ValueError("Invalid timed features")
@@ -132,6 +132,20 @@ def check(encoder="listener"):
             job.data.DESIGN,
             reader.pool.FIT,
         ]
+    elif encoder == "direction":
+        from scripts import v6_direction_live as listener
+
+        job = listener.job
+        package = [
+            Path("scripts/v6_direction_live.py"),
+            Path("src/inkling_duplex/speech_direction.py"),
+            Path("scripts/v6_direction_data.py"),
+            Path("scripts/v6_gated_stream.py"),
+            Path("src/adaptive_s2s/gated_stream.py"),
+            job.base.receipt("small", "predictions"),
+            listener.reader.pool.FIT,
+            job.slots.DESIGN,
+        ]
     elif encoder == "context":
         from scripts import v6_context_reply_live as listener
 
@@ -154,16 +168,18 @@ def check(encoder="listener"):
 
     if encoder in native.NATIVE:
         design, inputs = job.data.DESIGN, job.data.INPUTS
+    elif encoder == "direction":
+        design, inputs = job.slots.DESIGN, job.slots.INPUTS
     else:
         job = listener.job
         design, inputs = listener.slots.DESIGN, listener.slots.LOCK
     source = committed(job.PREDICTIONS)
-    checkpoint = listener.check(
-        job.folder(source["job"]) / (listener.ARM + ".pt"),
-        source,
-        stream.ps.committed(design),
-        stream.ps.committed(inputs),
-    )
+    settings = (source, stream.ps.committed(design), stream.ps.committed(inputs))
+    if encoder == "direction":
+        listener.load(stream.verified(), False)
+        checkpoint = listener.check(*settings)
+    else:
+        checkpoint = listener.check(job.folder(source["job"]) / (listener.ARM + ".pt"), *settings)
     blob = capture_blob()
     calls = {}
     observed = []
@@ -199,7 +215,7 @@ def check(encoder="listener"):
 
 def main(verify, encoder="listener"):
     receipt = CONTEXT if encoder == "context" else RECEIPT
-    if encoder in native.NATIVE:
+    if encoder in (*native.NATIVE, "direction"):
         receipt = smoke.BASE / f"{encoder.replace('-', '_')}_reply_call.json"
     result = check(encoder)
     if verify:
@@ -216,7 +232,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--verify", action="store_true")
     cli.add_argument(
-        "--encoder", choices=("context", "listener", *native.NATIVE), default="listener"
+        "--encoder",
+        choices=("context", "listener", "direction", *native.NATIVE),
+        default="listener",
     )
     options = cli.parse_args()
     main(options.verify, options.encoder)

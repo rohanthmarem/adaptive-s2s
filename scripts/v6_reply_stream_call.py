@@ -39,6 +39,10 @@ class Responder:
         audio = args.control != "text"
         if args.encoder in native.NATIVE:
             self.weights, runtime = native.load(args.encoder, stamp, audio)
+        elif args.encoder == "direction":
+            from scripts import v6_direction_live
+
+            self.weights, runtime = v6_direction_live.load(stamp, audio)
         elif args.encoder == "context":
             from scripts import v6_context_reply_live
 
@@ -135,7 +139,7 @@ def arguments(argv=None):
     parser.add_argument("--out", type=Path)
     parser.add_argument(
         "--encoder",
-        choices=(*stream.PLAN["models"], "listener", "context", *native.NATIVE),
+        choices=(*stream.PLAN["models"], "listener", "context", "direction", *native.NATIVE),
         required=True,
     )
     parser.add_argument("--backend", choices=("mlx", "folded"), default="mlx")
@@ -167,17 +171,15 @@ def arguments(argv=None):
             parser.error("Native tokens require MLX and audio, zero or text")
     elif args.control == "zero":
         parser.error("Zero embeddings require native tokens")
-    if args.control == "original" and args.encoder != "context":
-        parser.error("Original audio prefix requires the context encoder")
+    if args.control == "original" and args.encoder not in {"context", "direction"}:
+        parser.error("Original audio prefix requires context or direction")
     if args.slot_proof and (
         not args.file
         or not args.out
-        or args.encoder not in {"listener", "context", *native.NATIVE}
+        or args.encoder not in {"listener", "context", "direction", *native.NATIVE}
         or args.control != "audio"
     ):
-        parser.error(
-            "Slot verification requires a listener, context or native call with audio, file and output"
-        )
+        parser.error("Slot verification needs a supported encoder, audio, file and output")
     args.asr = "stream"
     return args
 
