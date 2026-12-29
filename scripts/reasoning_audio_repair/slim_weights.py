@@ -150,7 +150,7 @@ def load_checked(path, fd, weights, inventory, expected_hash):
     require(Path(apple_generation.__file__).resolve() == runtime,
             "decoder_path")
     model = qwen3_5.Model(qwen3_5.ModelArgs.from_dict(config))
-    tensors = mx.load(str(path))
+    tensors = mx.load(str(path), format="safetensors")
     require(len(tensors) == inventory["payload"]["tensors"], "loaded_count")
     text = mlx_text(mx, tensors, weights, model.cast_predicate)
     require(identity(weights) == expected_hash, "reference_pin")
@@ -178,6 +178,7 @@ def verify(inventory, expected_hash=None):
             require(check_id(expected_hash) == reference_pin, "reference_pin")
             decoder = load_checked(path, fd, weights, inventory, expected_hash)
             report["load_and_compare_ns"] = time.perf_counter_ns() - ready
+            report["checkpoint_layout"] = "blob" if path.name == digest else "snapshot"
         require(stamp(os.fstat(fd)) == before == stamp(os.stat(path)), "checkpoint_changed")
         return decoder, report
     finally:

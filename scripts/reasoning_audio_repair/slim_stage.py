@@ -20,7 +20,8 @@ REFERENCE = "slim-reference"
 PARITY = "slim-parity"
 BOUNDS = {CHECK: (150, 7, 5.5, 25), REFERENCE: (180, 7, 5.5, 60), PARITY: (3584, 10.5, 7, 120)}
 PREVIOUS = {REFERENCE: CHECK, PARITY: REFERENCE}
-TESTS = 20
+BASE_TESTS = 20
+TESTS = BASE_TESTS + 12
 
 
 def pinned(path, digest):
@@ -45,18 +46,54 @@ def runtime_design(digest):
     return design
 
 
+def format_sources(files, changes):
+    directory = Path(__file__).resolve().parent.relative_to(ROOT)
+    revised = {str(directory / file) for file in ("slim_weights.py", "slim_stage.py")}
+    fixture = str(directory / "test_slim_format.py")
+    require(set(changes) == revised | {fixture} and revised <= files.keys() and fixture not in files,
+            "format_scope")
+    return files | changes
+
+
+def format_design(record, design):
+    amendment = pinned(CONFIG.with_name("slim_format.json"), record["format_fix"])
+    charter = pinned(CONFIG.with_name("slim_load_only.json"), amendment["load_only"])
+    stopped = pinned(CONFIG.with_name("slim_load_only_stop_114946.json"), amendment["failed_attempt"])
+    require(stopped["load_only_registry"] == amendment["load_only"]
+            and stopped["design"] == charter["design"] == record["design"]
+            and stopped["guard"]["previous"] == charter["previous"]["receipt"]
+            and stopped["guard"]["freeze"] == charter["dependency"]["supervisor"]
+            and stopped["guard"]["ok"] is False and stopped["guard"]["failure"] == "ValueError"
+            and charter["bounds"] == design["bounds"][PARITY]
+            and amendment["tests"] == TESTS, "format_history")
+    return format_sources(design["files"], amendment["files"]), charter
+
+
+def format_fixture(record):
+    link = record["format_fixture"]
+    require(link["stage"] == CHECK and re.fullmatch(r"slim_slot_[a-z0-9_]+", link["record"]), "fixture_slot")
+    spec = pinned(CONFIG.with_name(link["record"] + ".json"), link["pin"])
+    proof = stages.guard_receipt(CHECK, link["pin"], link["receipt"])
+    require(spec["stage"] == CHECK and spec["design"] == record["design"]
+            and spec["format_fix"] == record["format_fix"] and proof["freeze"] == checkpoint(Path(__file__))
+            and proof["report"] == {"tests": TESTS} and proof["previous"] is None
+            and proof["max_pressure"] == 1 and proof["growth_mib"] == proof["new_swapouts"] == 0
+            and proof["controller_count"] == 0, "format_fixture")
+
+
 def registration(stage, name, digest, previous):
     require(re.fullmatch(r"slim_slot_[a-z0-9_]+", name) and re.fullmatch(r"[0-9a-f]{40}", digest), "slim_slot")
     record = pinned(CONFIG.with_name(name + ".json"), digest)
     design = runtime_design(record["design"])
     require(record["stage"] == stage and record["study"] == design["study"] == "P30"
             and record["controllers"] == [] and design["bounds"][stage] == list(BOUNDS[stage])
-            and design["tests"] == TESTS and design["files"], "slim_design")
+            and design["tests"] == BASE_TESTS and design["files"], "slim_design")
+    files, charter = format_design(record, design)
     bounds = BOUNDS[stage]
     require(record["limits"]["minimum_gib"] == {"launch": bounds[1], "live": bounds[2]}
             and record["limits"]["combined_mib"] == bounds[0] and record["limits"]["worker_seconds"] == bounds[3],
             "admission_bounds")
-    for item, expected in design["files"].items():
+    for item, expected in files.items():
         path = ROOT / item
         require(path.resolve() == path and path.is_relative_to(ROOT) and path.stat().st_size <= 2**20
                 and git_blob(path) == expected, "source_pin")
@@ -67,8 +104,16 @@ def registration(stage, name, digest, previous):
     require(link["receipt"] == previous and re.fullmatch(r"slim_slot_[a-z0-9_]+", link["record"]), "parent")
     prior = pinned(CONFIG.with_name(link["record"] + ".json"), link["pin"])
     proof = stages.guard_receipt(PREVIOUS[stage], link["pin"], previous)
+    if stage == PARITY:
+        require(link == charter["previous"] and proof["previous"] == charter["dependency"]["fixtures"]
+                and proof["report"]["reference_pin"] == charter["dependency"]["reference"], "original_reference")
+        format_fixture(record)
+        supervisor = charter["dependency"]["supervisor"]
+    else:
+        require(prior["format_fix"] == record["format_fix"], "fixture_revision")
+        supervisor = checkpoint(Path(__file__))
     require(prior["design"] == record["design"] and prior["stage"] == PREVIOUS[stage]
-            and proof["freeze"] == checkpoint(Path(__file__)) and proof["max_pressure"] == 1
+            and proof["freeze"] == supervisor and proof["max_pressure"] == 1
             and proof["new_swapouts"] == proof["growth_mib"] == proof["controller_count"] == 0, "parent_checks")
     status = record["status"]
     host = status["host"]
@@ -91,8 +136,9 @@ def registration(stage, name, digest, previous):
 def validate(stage, report, inventory, reference):
     keys = {"tensors", "bytes", "reference_ns", "checkpoint", "reference_pin"}
     if stage == PARITY:
-        keys.update({"load_and_compare_ns", "metal_peak_bytes"})
-        require(report["reference_pin"] == reference and report["load_and_compare_ns"] > 0
+        keys.update({"load_and_compare_ns", "metal_peak_bytes", "checkpoint_layout"})
+        require(report["checkpoint_layout"] in ("blob", "snapshot")
+                and report["reference_pin"] == reference and report["load_and_compare_ns"] > 0
                 and report["metal_peak_bytes"] > 0, "comparison")
     require(set(report) == keys and report["tensors"] == inventory["text"]["tensors"]
             and report["bytes"] == inventory["postcast_payload_bytes"] and report["reference_ns"] > 0
@@ -163,7 +209,8 @@ def run(args):
     command = [sys.executable, "-B", "-u", "-m"]
     if args.stage == CHECK:
         command.extend(["unittest", "-f", "scripts.reasoning_audio_repair.test_slim_weights",
-                        "scripts.reasoning_audio_repair.test_apple_runtime"])
+                        "scripts.reasoning_audio_repair.test_apple_runtime",
+                        "scripts.reasoning_audio_repair.test_slim_format"])
     else:
         os.environ["P30_SLIM_OWNER"] = str(os.getpid())
         command.extend(["scripts.reasoning_audio_repair.slim_stage", *sys.argv[1:], "--worker"])
@@ -195,6 +242,23 @@ def run(args):
     return int(not watch.log["ok"])
 
 
+def worker_failure(exc):
+    kinds = (Rejected, ValueError, TypeError, RuntimeError, ImportError, FileNotFoundError, OSError, MemoryError,
+             KeyError, AttributeError, SystemExit)
+    kind = next((cls.__name__ for cls in kinds if isinstance(exc, cls)), "runtime")
+    sites = ((globals(), "stage"), (vars(slim_weights), "weights"), (vars(apple_runtime), "runtime"),
+             (vars(weight_header), "header"))
+    where = "worker"
+    frame = exc.__traceback__
+    while frame is not None:
+        for namespace, label in sites:
+            if frame.tb_frame.f_globals is namespace:
+                where = f"{label}_L{frame.tb_lineno}"
+                break
+        frame = frame.tb_next
+    return f"{where}_{kind}"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=BOUNDS)
@@ -205,7 +269,12 @@ def main():
     args = parser.parse_args()
     try:
         return run(args)
-    except Exception as exc:
+    except (Exception, SystemExit) as exc:
+        if args.worker:
+            show({"rejected": worker_failure(exc)})
+            return 1
+        if isinstance(exc, SystemExit):
+            raise
         reason = str(exc) if isinstance(exc, Rejected) else type(exc).__name__
         show({"rejected": reason if re.fullmatch("[a-zA-Z_0-9]+", reason) else "runtime"})
         return 1
