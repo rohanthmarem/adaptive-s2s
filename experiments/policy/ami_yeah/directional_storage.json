@@ -1,0 +1,229 @@
+{
+  "id": "P31-D1-S1",
+  "date_utc": "2026-12-29",
+  "status": "prospective_storage_only_before_any_directional_data_or_original_evaluation_join",
+  "inherits": {
+    "proposal": "6b64cb8be1478bfa5cea9bf68265a844ddbfa8ef",
+    "directional": "0d2d081907586595d2cccfb3af62a673c0eaa8b6",
+    "census": "6b9a4153ebbe1f47978334426b541018c0062535",
+    "headers": "5158b5626ecfea93e4dab566a3267745706c8ff6",
+    "science": "c63b305c46d0c67feb49564e9be5ccc4d4e7063a",
+    "c1_permit": "c9701f12c64b87efcb25681e86a3c753a549a838",
+    "c1_tests": "e53278aac37660afce756062b4ca45738f224a46",
+    "c1_seal": "60de978fa596210c94a5e5817826e0f7ee9c8048",
+    "double": "43d38e53a907e82fd395ed650640c9abdd4135bb",
+    "directional_fp32": "128ef4aecbe79fd2c9d3c4a28004f9a8491868f7"
+  },
+  "immutable": {
+    "unchanged": [
+      "directions",
+      "weights",
+      "provenance",
+      "precision_tests",
+      "prefix_identity",
+      "manual_word_cohort",
+      "header_digest",
+      "pcm_alignment",
+      "all_gates",
+      "both_heads",
+      "all_controls",
+      "statistics",
+      "one_shared_reference_join",
+      "c1"
+    ],
+    "raw_layer24_fp32": "failed_and_closed",
+    "extension": "descriptive_common_offset_pair_minus_acted_only",
+    "scoring": "explicit_go_after_separate_all_arm_seals_and_independent_blind_validation",
+    "no_analysis_or_membership_change": true
+  },
+  "amendment": {
+    "purpose": "bound_local_storage_while_preserving_all_views_at_validation",
+    "applies_only_to": [
+      "durable_frame_retention",
+      "shard_boundaries",
+      "replay_schedule"
+    ],
+    "old": "retain_raw_lower_outputs_and_export_all_upper_frame_directions",
+    "new": "retain_all_raw_lower_and_directional_upper_frames_in_memory_through_hashing_and_validation_then_release_nonoracle_frames",
+    "preserved_per_eligible_window": [
+      "exact_pcm16_sha256",
+      "fp16_stem",
+      "fp32_four_frame_mean_of_each_layer24_branch",
+      "raw_lower_frame_hash_coverage",
+      "unit_upper_frame_hash_coverage"
+    ],
+    "persisted_on_oracle_groups": [
+      "raw8",
+      "raw16",
+      "pair20",
+      "pair24",
+      "acted20",
+      "acted24",
+      "aligned20",
+      "aligned24"
+    ],
+    "inference": "no_new_tap_no_magnitude_no_surrogate_no_fallback_no_selected_scores",
+    "raw_pcm_saved": false
+  },
+  "budget": {
+    "bytes": 3221225472,
+    "private_cap_bytes": 3019898880,
+    "retained_reserve_bytes": 201326592,
+    "source_max_windows": 10078,
+    "max_ticks_per_window": 16,
+    "max_ticks": 161248,
+    "stem_bytes_per_tick": 4096,
+    "means_bytes_per_tick": 12288,
+    "oracle_bytes_per_tick": 131072,
+    "oracle_max_ticks": 768,
+    "max_array_bytes": 2742550528,
+    "max_shards": 316,
+    "shard_metadata_and_archive_allowance_bytes_per_stage": 131072,
+    "sidecars_and_receipts_bytes": 67108864,
+    "include": [
+      "immutable_shards",
+      "sampled_replay_references",
+      "private_manifest",
+      "failed_attempts",
+      "temporary_files",
+      "archive_headers",
+      "fit_outputs",
+      "committed_receipts"
+    ],
+    "enforcement": "preflight_projection_and_check_existing_usage_including_staging_before_each_atomic_publish_no_duplicate_full_export"
+  },
+  "schedule": {
+    "order": "fit_calibration_evaluation_then_floor_order_and_p31_anchor_order",
+    "limits": {
+      "windows": 128,
+      "ticks": 512,
+      "batch": 8
+    },
+    "fill": "greedy_by_order_close_before_next_limit_or_partition_change",
+    "batching": "stable_sort_ticks_within_shard_then_contiguous_groups_of_at_most_eight_restore_source_order",
+    "oracle": "before_convolution_per_split_one_group_with_largest_maximum_ticks_then_one_different_group_with_largest_max_minus_min_ticks_if_available",
+    "tie": "minimum_sha256_of_canonical_json_line_of_ordered_opaque_window_keys_in_group",
+    "outcomes": "no_role_or_score_access_for_any_selection",
+    "persistence": "private_numerical_data_local_only_receipts_and_aggregate_hashes_in_git",
+    "resume": "fresh_go_and_committed_prefix_receipt_only_verify_complete_ordered_chain_skip_all_complete_shards_stop_on_any_gap_or_ambiguity",
+    "staging": "write_once_partial_directories_preserve_any_failure_no_automatic_recomputation",
+    "stop": "abort_on_any_eligibility_pcm_nonfinite_norm_digest_weight_fidelity_or_support_failure_never_prune"
+  },
+  "oracle": {
+    "exact_layout": [
+      "independent_fresh_network_after_export_lock",
+      "reread_same_source_pcm_and_verified_stem",
+      "raw_shared_prefix_bit_identical",
+      "all_frame_hashes_and_retained_views",
+      "layer24_means"
+    ],
+    "separate_checks": [
+      "single_reset_vs_batched",
+      "exact_reset_same_layout",
+      "zero_padding",
+      "exact_prefix_invariance_to_changed_future_from_whole_tick_boundary"
+    ],
+    "single": "compare_each_sampled_window_and_each_arm_against_its_own_unpadded_reset_output",
+    "tolerance": "unchanged_all_original_and_directional_limits",
+    "full": "independent_rebuild_every_window_every_source_hash_every_shard_shape_and_finiteness_verify_retained_frame_digests_and_sampled_norms_and_means",
+    "scope": "deterministic_full_frame_replay_for_registered_sample_only_hash_and_live_invariant_coverage_for_remaining_frames",
+    "fail": "reject_entire_extension_no_replacement",
+    "synthetic": {
+      "seed": 20261229031,
+      "ticks": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        9,
+        12,
+        16
+      ],
+      "sample_domain": "seeded_float32_local_mono",
+      "activations": "no_real_examples_or_train_artifacts_other_than_frozen_weights_and_proofs"
+    },
+    "future": "at_1280_times_max_1_floor_ticks_div_2_modify_remaining_waveform_same_length_one_tick_has_no_later_tick_report_count",
+    "checks": "fresh_identical_group_layout_exact_stem_and_all_views_and_means_then_unpadded_single_reset_whole_waveforms_and_future_change",
+    "loader": "fresh_model_in_new_process_after_blind_validation_of_committed_sealed_context_export",
+    "nontarget": "stored_raw_directions_and_lower_taps_not_prediction_features",
+    "stem": "retain_signed_0.0002_teacher_stem_comparison_and_0.003_stored_fp16_batch_single_tolerance"
+  },
+  "limits_mib_seconds_gib": {
+    "checks": [
+      180,
+      90,
+      8
+    ],
+    "accept": [
+      1536,
+      120,
+      9
+    ],
+    "inventory": [
+      320,
+      180,
+      9
+    ],
+    "probe": [
+      5120,
+      240,
+      11
+    ],
+    "stem": [
+      3072,
+      600,
+      11
+    ],
+    "context": [
+      5120,
+      1800,
+      11
+    ],
+    "validate": [
+      384,
+      300,
+      9
+    ],
+    "oracle": [
+      5120,
+      480,
+      11
+    ]
+  },
+  "guard": {
+    "active_free_plus_inactive_gib": 7,
+    "stable_admission_seconds": 5,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "swapout_delta": 0,
+    "hardware": "cpu_only_one_thread_mac_no_remote",
+    "controllers": "unmodified_host9_retired_pids_no_additional_groups",
+    "deadline": "original_guard_and_no_additional_shard_if_under_15s_or_3x_slowest_this_pass",
+    "stage_order": [
+      "checks",
+      "accept",
+      "inventory",
+      "probe",
+      "stem",
+      "context",
+      "validate",
+      "oracle"
+    ],
+    "separate_external_go": true,
+    "precision": "signed_float64_then_fp32_before_accept_preserve_all_three_raw_fp32_failures",
+    "accept": "signed_receipts_plus_verified_frozen_adapter_and_pretrained_source_digests_before_inventory"
+  },
+  "new_tests": 30,
+  "stages": {
+    "checks": "original_44_14_continuation_plus_directional_synthetic_only",
+    "accept": "signed_frozen_dependencies_with_offline_local_weight_integrity_checks_no_ami_audio_or_dialog_acts",
+    "inventory": "reverify_word_and_header_digest_legacy_support_and_pcm_alignment_before_extracting_stem",
+    "probe": "synthetic_cpu_equivalence_before_any_real_model_input",
+    "stem": "commit_frozen_fp16_causal_stem",
+    "context": "shared_prefix_and_three_upper_branches_no_feature_use_except_24_unit_means",
+    "validate": "independent_rebuild_and_verify_entire_chain_and_reduced_payloads_without_models",
+    "oracle": "fresh_model_resets_and_single_trajectory_replay_of_locked_sample",
+    "blocked": "no_fit_scoring_reference_or_unblinding_entry_point"
+  }
+}
