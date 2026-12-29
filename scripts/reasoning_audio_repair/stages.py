@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, load, now, offline, require, seal, show
+from .guard import git_blob, supervise, window
+
+
+STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550}
+PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census"}
+TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
+MODULE = "scripts.reasoning_audio_repair."
+
+
+def registered(name, digest, stage, receipt_pin):
+    require(re.fullmatch(r"[a-z0-9_]{1,64}", name), "slot_name")
+    path = CONFIG.with_name(name + ".json")
+    require(path.resolve() == path and git_blob(path) == digest, "slot_changed")
+    record = json.loads(path.read_bytes())
+    require(record["stage"] == stage and record["study"] == "P30" and record["files"], "slot_scope")
+    for file, key in record["files"].items():
+        source = ROOT / file
+        require(source.resolve() == source and source.is_relative_to(ROOT) and git_blob(source) == key,
+                "source_changed")
+    if stage in PREVIOUS:
+        parent = record["previous"]
+        previous = PREVIOUS[stage]
+        require(parent["stage"] == previous, "previous_stage")
+        receipt = WORK / "checks" / parent["pin"] / previous / "receipt.json"
+        require(re.fullmatch(r"[0-9a-f]{40}", parent["pin"]) and receipt.resolve() == receipt, "previous_path")
+        evidence = load(receipt, "guard", check_id(receipt_pin))
+        require(evidence["pin"] == parent["pin"] and evidence["stage"] == previous and evidence["ok"],
+                "prior_failure")
+        if previous == "transfer":
+            require(record["source"] == evidence["report"]["pin"], "missing_source")
+        if previous == "census":
+            require(record["index"] == evidence["report"]["pin"], "missing_index")
+    return record
+
+
+def arguments(record):
+    stage = record["stage"]
+    if stage == "check-inputs":
+        return ["-m", "unittest", "-f", *[MODULE + unit for unit in TESTS]]
+    footer = ["--footer-pin", check_id(record["footer"])]
+    if stage == "transfer":
+        result = ["-S", "-m", MODULE + "transfer", *footer]
+        if "resume" in record:
+            item = record["resume"]
+            require(type(item["bytes"]) is int and 0 <= item["bytes"] <= SOURCE["bytes"], "invalid_offset")
+            result.extend(["--offset", str(item["bytes"]), "--prefix-sha256", check_id(item["sha256"])])
+        return result
+    require(stage in ("census", "prepare"), "unsupported_stage")
+    command = ["-m", MODULE + "archive", stage, *footer, "--source-pin", check_id(record["source"])]
+    if stage == "prepare":
+        command.extend(["--index-pin", check_id(record["index"])])
+    return command
+
+
+def aggregate(record, output):
+    require(output.stat().st_size < 65536, "oversized_report")
+    raw = output.read_bytes()
+    stage = record["stage"]
+    if stage == "check-inputs":
+        count = record["tests"]
+        require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
+        return {"tests": count}
+    info = json.loads(raw)
+    check_id(info["pin"])
+    if stage == "transfer":
+        require(set(info) == {"pin", "sha256", "bytes", "received", "stage_ns"}
+                and info["sha256"] == SOURCE["sha256"] and info["bytes"] == SOURCE["bytes"]
+                and info["received"] == SOURCE["bytes"] - record.get("resume", {}).get("bytes", 0)
+                and type(info["stage_ns"]) is int, "bad_transfer")
+    elif stage == "census":
+        require(set(info) == {"pin", "tasks", "estimates"} and info["tasks"] == SOURCE["target_rows"]
+                and set(info["estimates"]) == {"index", "text", "audio_upper", "criteria"}, "bad_index")
+        for group, cost in info["estimates"].items():
+            keys = {"bytes", "max_single_column_raw", "groups", "selected_rows_upper"}
+            if group == "audio_upper":
+                keys.add("uncompressed_bytes")
+            require(set(cost) == keys and all(type(x) is int and x > 0 for x in cost.values()), "bad_estimate")
+    elif stage == "prepare":
+        require(set(info) == {"pin", "tasks", "stored", "turns", "frames"}
+                and info["tasks"] == SOURCE["target_rows"]
+                and all(type(info[k]) is int and info[k] > 0 for k in ("stored", "turns", "frames")),
+                "bad_preparation")
+    else:
+        raise ValueError("unsupported_stage")
+    return info
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stage", choices=STEPS)
+    parser.add_argument("--record", required=True)
+    parser.add_argument("--pin", required=True)
+    parser.add_argument("--prior-receipt")
+    args = parser.parse_args()
+    record = registered(args.record, args.pin, args.stage, args.prior_receipt)
+    limits = window(*record["window"], STEPS[args.stage])
+    require(limits["combined_mib"] == record["limits"]["combined_mib"], "memory_limit")
+    if args.stage == "transfer":
+        limits["disk_gib"] = {"launch": 25, "live": 18}
+        require(record["limits"]["disk_gib"] == limits["disk_gib"], "disk_limits")
+    os.umask(0o077)
+    local = {k: os.environ[k] for k in ("LANG", "LC_ALL", "PATH", "TZ", "TMPDIR") if k in os.environ}
+    os.environ.clear()
+    os.environ.update(local)
+    offline()
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from scripts.reasoning_styletalk_stage import Guard, code
+
+    class SteadyGuard(Guard):
+        def check(self, launch=False, child=0):
+            super().check(launch, child)
+            require(self.low == initial_swap, "swap_changed")
+            if "disk_gib" in limits:
+                floor = limits["disk_gib"]["launch" if launch else "live"]
+                free = shutil.disk_usage(ROOT).free / 1024**3
+                self.log["minimum_disk_gib"] = min(self.log.get("minimum_disk_gib", free), free)
+                require(free >= floor, "disk_headroom")
+
+    watch = SteadyGuard({"schema": limits}, args.pin, checkpoint(Path(__file__)))
+    initial_swap = watch.low
+    folder = WORK / "checks" / args.pin / args.stage
+    require(folder.resolve() == folder, "slot_directory")
+    folder.mkdir(parents=True)
+    output = folder / "run.log"
+    watch.log.update(stage=args.stage, limits=limits, previous=args.prior_receipt)
+    try:
+        supervise(watch, [sys.executable, "-B", "-u", *arguments(record)], output)
+        registered(args.record, args.pin, args.stage, args.prior_receipt)
+        watch.log["report"] = aggregate(record, output)
+        watch.check()
+        watch.log["ok"] = True
+    except Exception as error:
+        watch.log["stop"] = str(error) if isinstance(error, Rejected) else code(error)
+        if args.stage != "check-inputs" and output.is_file() and output.stat().st_size < 128:
+            match = re.fullmatch(rb'\{"rejected":"([a-zA-Z_0-9]+)"\}\s*', output.read_bytes())
+            if match:
+                watch.log["failure"] = match.group(1).decode()
+    watch.log["end_utc"] = now()
+    if output.is_file():
+        watch.log["output_sha256"] = checkpoint(output)
+    key = seal(folder / "receipt.json", "guard", watch.log)
+    show({"receipt": key, **watch.log})
+    return int(not watch.log["ok"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
