@@ -1,0 +1,133 @@
+{
+  "study": "tone_recovery",
+  "version": 1,
+  "target": "requested_user_emotion_from_response_text",
+  "scope": "synthetic_neutral_queries_reused_internal_development",
+  "promote": false,
+  "changes_p40_gate": false,
+  "excluded_claims": [
+    "realized_response_strategy",
+    "emotional_appropriateness",
+    "answer_quality",
+    "semantic_topic_generalization",
+    "independent_generator_test"
+  ],
+  "sources": {
+    "paper": "https://arxiv.org/pdf/2606.00851#page=16",
+    "demo": "https://susameddin.github.io/sympatheia/",
+    "metadata": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/main/README.md",
+    "dataset": "susameddin/Sympatheia-18k",
+    "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+    "path": "Neutral/metadata/text_pairs_train.jsonl",
+    "sha256": "aa234d6e1c1e44151b7aa295a76dc42898858bea2aa0515cef7dfd16f53b3a05",
+    "license": "CC-BY-4.0",
+    "strategy_annotations": false,
+    "topic_identifiers": false
+  },
+  "inputs": {
+    "labels": ["neutral", "happy", "sad", "angry"],
+    "train_queries": 271,
+    "dev_queries": 73,
+    "dev_components": 59,
+    "answers": 292,
+    "pairs": 438,
+    "cap": 192,
+    "stops": [248046, 248044],
+    "reserved_start": 248044,
+    "vocabulary": 248320,
+    "references": "committed_tone_readout_inputs_verify_train_dev_local_and_canonical_source_quartets",
+    "reference_order": "inverse_per_query_permutation_on_development_answers_only",
+    "generations": "committed_tone_attention_predictions_and_linked_tone_readout_context",
+    "generation_order": "unchanged_canonical_cue_axis",
+    "generation_validity": "ordinary_nonempty_decoded_words_with_terminal_stop_including_stop_at_cap",
+    "no_features_from": ["ids", "filenames", "metadata", "cue", "logp", "answer_position", "other_responses"]
+  },
+  "holdout": {
+    "unit": "full_source_collision_component",
+    "topic_proxy": "normalized_alphabetic_query_words_of_length_at_least_three",
+    "stop_words": "about above after again against all also any are around ask asking back because been before being below between both but can cant could couldnt did didnt does doesnt doing dont down each else ever every few for from get getting give going good got had has have havent help here her him his how into just know like make many might more most much must need now off often one only other our out over please really same say should some something still such take tell than that thats the their them then there these they thing things think this those through too trying under until upon use very want was way well were what whats when where which while who why will with without would you your youre",
+    "max_train_query_df_fraction": 0.1,
+    "df_population": "all_original_train_queries_before_any_filter",
+    "exclusion": "remove_every_train_component_sharing_any_topic_word_with_any_query_in_the_dev_component",
+    "empty_topic": "abstain_on_that_query",
+    "min_complete_train_quartets": 80,
+    "insufficient_train": "abstain_on_component",
+    "generator_train_unchanged": true
+  },
+  "features": {
+    "normalization": "v6_sympatheia_source.normalize",
+    "sentence_end": "[.!?]+[\\\"'’”)]*(?=\\s|$)",
+    "opening_words_min": 8,
+    "opening": "through_first_sentence_end_or_eight_words_whichever_is_longer_use_eight_if_no_boundary",
+    "body_words": 16,
+    "body": "next_complete_window_after_opening_requires_sentence_end",
+    "mask": ["all_query_words", "emotion_words", "all_overlapping_trigrams_from_retained_train_openings"],
+    "emotion_words": "angry angrier angriest angrily anger angered angering anxious anxiously anxiety content contented contentedly contentment disgust disgusted disgusting disgusts excite excited excitedly exciting excitement frustrate frustrated frustrating frustration happy happier happiest happiness happily neutral neutrally neutrality relax relaxed relaxing relaxation sad sadder saddest sadly sadness surprise surprised surprises surprising surprisingly tired tiredness tiring",
+    "ngrams": [1, 2],
+    "bridge_masked_gaps": false,
+    "training": "complete_quartets_with_four_full_body_windows_and_at_least_one_unmasked_word_each",
+    "zero_body_vector": "abstain_at_evaluation",
+    "lexical": "binary_l2_normalized_order_by_descending_train_component_df_then_lexicographic",
+    "min_train_components": 3,
+    "max_dimensions": 2048,
+    "controls": {
+      "full": "unmasked_full_response",
+      "opening": "unmasked_opening_only",
+      "length": "words_characters_periods_questions_exclamations_other_punctuation",
+      "echo": "query_word_and_adjacent_bigram_matches_counts_and_fractions",
+      "emotion": "binary_emotion_word_indicators",
+      "query": "query_only_identical_for_all_four_codes"
+    },
+    "numeric_controls": "length_echo_and_emotion_standardized_by_retained_training_mean_and_population_sd_zero_sd_maps_to_one",
+    "control_support": "same_training_quartets_score_all_lexically_valid_responses_in_supported_queries"
+  },
+  "ridge": {
+    "labels": "one_hot_four_outputs",
+    "intercept": false,
+    "lambda": 1.0,
+    "dtype": "float64",
+    "solver": "one_factorization_per_design_and_split_all_label_permutations_as_simultaneous_rhs",
+    "shuffle_design": "body",
+    "shuffles": 199,
+    "shuffle_seed": 296413,
+    "shuffle_order": "numpy_default_rng_permuted_last_axis_draw_query_code_shared_over_all_splits_and_arms",
+    "shuffle_p95": "empirical_inverse_cdf_190th_of_199"
+  },
+  "metrics": {
+    "margin": 0.000001,
+    "top1": "own_score_exceeds_all_three_rivals_by_more_than_margin",
+    "both": "each_response_own_score_exceeds_the_other_code_score_by_more_than_margin",
+    "pair_order": "all_six_unordered_code_pairs_per_query",
+    "ties_invalid_and_abstentions": "zero_credit_keep_full_denominator",
+    "interval": "paired_percentile_95_linear_resample_whole_dev_components_retain_all_query_multiplicities",
+    "draws": 10000,
+    "seed": 291780,
+    "common_coverage": "paired_point_deltas_restricted_to_pairs_eligible_in_both_arms_with_explicit_denominator"
+  },
+  "positive_control": {
+    "first_stage": "reference_only_before_any_generation_seal_or_prediction_access",
+    "minimum_body_pair_coverage": 0.8,
+    "minimum_body_top1": 0.4,
+    "body_both_strictly_above_shuffle_p95": true,
+    "minimum_body_both_delta": 0.1,
+    "strictly_positive_lower_95": ["length", "echo"],
+    "failure": "seal_aggregate_reference_result_abstain_without_opening_generations_or_retuning"
+  },
+  "comparison": {
+    "second_stage": "require_passing_reference_receipt_and_exact_independent_replay_before_generation_access",
+    "primary": ["context", "shuffled"],
+    "secondary_controls": ["shared", "zero", "final_only", "readout"],
+    "endpoint": "body_both",
+    "descriptive": ["controls", "common_coverage", "permutation_null", "duplicate_pairs", "stop_and_abstention_counts"],
+    "identical_generation_strict_hits": 0,
+    "aggregate_only": true,
+    "no_tuning": true
+  },
+  "execution": {
+    "threads": 1,
+    "memory_mib": 850,
+    "offline": true,
+    "output_directory": "out/encoder_v6/tone/recovery",
+    "write_once": ["probe.json", "score.json"]
+  }
+}
