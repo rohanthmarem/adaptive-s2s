@@ -1,0 +1,275 @@
+{
+  "study": "P30",
+  "scope": "header_only_after_bound_synthetic",
+  "registered_utc": "2026-12-29T09:06:38Z",
+  "source_commit": "0ba3dd20",
+  "controller_policy": "per_group_absent_or_exact_sleeping_zero_cpu",
+  "controllers": [
+    {
+      "pid": 42529,
+      "parent": 33802,
+      "group": 42529,
+      "bytes": 340,
+      "sha256": "46d43d9917db59257f158dc979ffdf08958b5dbc2beba6ba1d0a7e1075d214a9",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 42531,
+      "parent": 42529,
+      "group": 42529,
+      "bytes": 58,
+      "sha256": "bee4dbfd7c6b2a8c3e6b98b5abfc43739dc93a86a5ad5cf451547ccb75a215e1",
+      "max_rss_kib": 399360
+    },
+    {
+      "pid": 42806,
+      "parent": 42531,
+      "group": 42529,
+      "bytes": 3663,
+      "sha256": "b46cd3029d39739a16fc8a9b20ae06f6f9b282203b09050fd31530cfb1307be8",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 43032,
+      "parent": 42806,
+      "group": 42529,
+      "bytes": 292,
+      "sha256": "5d74e656d78d2923a3d5d40c8f255c2071e815b5973f7942cafed7313f989059",
+      "max_rss_kib": 102400
+    }
+  ],
+  "controller_accounting": {
+    "scope": "all_absent",
+    "admission": "reject_previous_chain_or_any_detected_controller"
+  },
+  "tests": 12,
+  "windows": {
+    "check-weight": [
+      "2026-12-29T09:04:00Z",
+      "2026-12-29T09:05:20Z"
+    ],
+    "weight": [
+      "2026-12-29T09:08:00Z",
+      "2026-12-29T09:09:30Z"
+    ]
+  },
+  "limits": {
+    "combined_mib": 150,
+    "minimum_gib": {
+      "launch": 9,
+      "live": 7
+    },
+    "max_pressure": 1,
+    "new_swapouts": 0,
+    "preflight_seconds": 5,
+    "stop_margin_seconds": 2,
+    "attempts": 1,
+    "cpu_threads": 1,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "swap_growth_mib": 0
+  },
+  "supervisor": "scripts.reasoning_audio_repair.weight_stage",
+  "separate_go_required": [
+    "check-weight",
+    "weight"
+  ],
+  "check_worker": [
+    "-S",
+    "-m",
+    "unittest",
+    "-f",
+    "scripts.reasoning_audio_repair.test_weight_header"
+  ],
+  "header_worker": [
+    "-S",
+    "-m",
+    "scripts.reasoning_audio_repair.weight_header"
+  ],
+  "access": {
+    "synthetic_only_first": true,
+    "file_count": 1,
+    "cache": "protocol.decoder.repository_revision_weights",
+    "reads": [
+      {
+        "offset": 0,
+        "length": 8
+      },
+      {
+        "offset": 8,
+        "length": "declared_header_length"
+      }
+    ],
+    "max_header_bytes": 1048576,
+    "max_entries": 8192,
+    "verify_alignment": true,
+    "coverage": "all_declared_offsets",
+    "tensor_value_reads": 0,
+    "model_imports": 0,
+    "payload_sha256_checked": false,
+    "config_or_tokenizer": false,
+    "local_only": true,
+    "pilot": false,
+    "grading": false,
+    "remote": false
+  },
+  "predicate_blob": "83b51f826affdad30fc39599e4492d82222708e9",
+  "predicate_source": "out/encoder_v6/apple_inference/lib/mlx_lm/models/qwen3_5.py",
+  "predicate_rule": {
+    "exclude_prefixes": [
+      "model.visual.",
+      "vision_tower."
+    ],
+    "F32_suffix": "A_log",
+    "other": "F16",
+    "before_sanitize": true,
+    "static_reference_only": true,
+    "runtime_import_must_be_verified_before_use": true
+  },
+  "interpretation": {
+    "unavoidable_conversion_input": "every_retained_bf16_element",
+    "conditional_casts": "retained_f16_or_f32_disagreeing_with_static_predicate",
+    "optimistic_saving": "bytes_of_cast_inputs_if_all_live_at_once",
+    "guaranteed_resident_saving_bytes": 0,
+    "decision": "no_copy_if_zero_or_small_no_cast_advantage",
+    "no_duplicate_checkpoint_authorization": true
+  },
+  "forbidden": [
+    "unselected_assets",
+    "read_past_declared_header",
+    "deserialize_weights",
+    "model_or_tokenizer_imports",
+    "write_checkpoint",
+    "user_content",
+    "manual_predictions",
+    "controller_changes",
+    "unapproved_retry"
+  ],
+  "files": {
+    "experiments/reasoning/audio_repair/paired_decode_admission.json": "8be1ec5ca9933895342c75c1bd6d2371d30bff89",
+    "experiments/reasoning/audio_repair/paired_decode_clock_stop.json": "9c4621bf580e942d4beb4c6b4dab0a5353d01d17",
+    "experiments/reasoning/audio_repair/paired_decode_first_window.json": "4d524cba1f9201a360df6541a29f055c34a8b9bd",
+    "experiments/reasoning/audio_repair/paired_decode_recheck.json": "3d93eb8a37d4b68f883a8ad7295a70ef1c0958dd",
+    "experiments/reasoning/audio_repair/paired_decode_recheck_stop.json": "65d57f24863a5837361ff60e4a53fb365ce0afab",
+    "experiments/reasoning/audio_repair/paired_headroom.json": "892fa838f4353d85f463fafe5e34678466b6695c",
+    "experiments/reasoning/audio_repair/paired_pilot.json": "3affa1bfc9b88f5700d46545ca1714c88ce9320b",
+    "experiments/reasoning/audio_repair/paired_prompt_gate.json": "2709e053131494ea3289a7d2f872ccc92a78c3ae",
+    "experiments/reasoning/audio_repair/paired_prompts.json": "5ee4f69a91498f4fc882430a424874c9d6d54b39",
+    "experiments/reasoning/audio_repair/protocol.json": "acd88ffdc68fb9376c644596968129181f579fc7",
+    "experiments/reasoning/audio_repair/sparse_interpretation.json": "77fda8bd51fc1aa7afb19236ea265341c2b31df6",
+    "experiments/reasoning/audio_repair/timing.json": "47c1f4ec247a725f69e92ea6595d197bda27be64",
+    "scripts/guard_spoken_reasoning.py": "9c9d4a7e543f3d8c1626f4edc21f9fa326b83099",
+    "scripts/local_gpu.py": "6dd2e7cb674622b5f006a41b335a00ebd27697f8",
+    "scripts/reasoning_audio_repair/archive.py": "24bbc5aa9a4de8df4fb5c02562a1a3e12555e43b",
+    "scripts/reasoning_audio_repair/audio_only.py": "b85f062b4d8f532cc8468fad654eebeb022361b5",
+    "scripts/reasoning_audio_repair/blind.py": "e9be2a3427b9ac0964cf8273e2fa365694a3005a",
+    "scripts/reasoning_audio_repair/common.py": "73f9e8a43baeec365973892245aa4b6334541434",
+    "scripts/reasoning_audio_repair/cost.py": "51e84ae0d6cc432d0c71a1a153a27abd1d1dfb5c",
+    "scripts/reasoning_audio_repair/footer.py": "f7d31a63928d83f1e5c6329c8090c35d388111f1",
+    "scripts/reasoning_audio_repair/generation.py": "fa32617833612db6cd4832e7cd32460a06722feb",
+    "scripts/reasoning_audio_repair/grading.py": "bb6dd01cbc052aaf301d9ab9fa6aa7c3e0cc0a13",
+    "scripts/reasoning_audio_repair/guard.py": "687719c839fe5d972c8f8289676e4016477f60ea",
+    "scripts/reasoning_audio_repair/headers.py": "366355f5b99255b04b9e4e714989ff911f171407",
+    "scripts/reasoning_audio_repair/measure_asr.py": "555a126477b07661a4374387478a5273daf2924b",
+    "scripts/reasoning_audio_repair/paired.py": "516278f7f68e4a9f399473f6454724c1d6c645c2",
+    "scripts/reasoning_audio_repair/pcm.py": "ffee54951bb0e688c48948c31304d71e5e987735",
+    "scripts/reasoning_audio_repair/pilot_generation.py": "a9a7879057e57e8a4825794f795c1de638be1087",
+    "scripts/reasoning_audio_repair/pilot_inputs.py": "29d1a3359348c6e9701f4c0c561e87f06c522b53",
+    "scripts/reasoning_audio_repair/prefix.py": "11993299f8f8f1e28e578e3f144e902716eb2e61",
+    "scripts/reasoning_audio_repair/presence.py": "7e79826f93b2c9ddf855f67473e7e730602f7ca4",
+    "scripts/reasoning_audio_repair/recognition.py": "ebcb41ca4def5dc5b86cd5f83980709b5090baa0",
+    "scripts/reasoning_audio_repair/report.py": "9e555fa2e50475185da3d670d1662fe80f0515f6",
+    "scripts/reasoning_audio_repair/resume.py": "16648322547ea709d08843b6093d8cd82cbc92e8",
+    "scripts/reasoning_audio_repair/riff.py": "a9e2ecf614ccbffc8fbbd7b5f04a78eb6b342647",
+    "scripts/reasoning_audio_repair/stages.py": "69cb954cb17c8865ca981a69691632ac0dbb4670",
+    "scripts/reasoning_audio_repair/template_check.py": "1cd417e8eb12afb973bb75fa0335e0c639e2b867",
+    "scripts/reasoning_audio_repair/test_archive.py": "2dc0668a4c0c26aa9ff6c72abc587a70c8f63858",
+    "scripts/reasoning_audio_repair/test_dispatch.py": "cba8b42bb7ae5bb743775378657612d514528014",
+    "scripts/reasoning_audio_repair/test_footer.py": "5fd66486591cbcbb4bcff8a5ff1e75eaa0c41c94",
+    "scripts/reasoning_audio_repair/test_grading.py": "c8ecadbf2144009a4dc624114c9c02cc00fdf7df",
+    "scripts/reasoning_audio_repair/test_history.py": "898d2759b021ccdc16ca063d7810cf60c309d60a",
+    "scripts/reasoning_audio_repair/test_inputs.py": "d49d60fb789be50b9b386e5caea06ad1e4ba0823",
+    "scripts/reasoning_audio_repair/test_pcm.py": "5621026f7c9218d101d2abcd28a60691a3031ec2",
+    "scripts/reasoning_audio_repair/test_pilot.py": "b0f398b60f2f9e4c54b01115452ed5d7173e5587",
+    "scripts/reasoning_audio_repair/test_prefix.py": "7289e7e22bdc6c98ddf75e94bb54c760416d271a",
+    "scripts/reasoning_audio_repair/test_presence.py": "8519a7a92428e18e7195fa7f50a5536f219172c8",
+    "scripts/reasoning_audio_repair/test_resume.py": "120809f6f8286d28ac120bf1f35efa50cc9c960d",
+    "scripts/reasoning_audio_repair/test_riff.py": "a2dc1f09ab95624f8658eb287b6f1f1c87c96f43",
+    "scripts/reasoning_audio_repair/test_timing.py": "5f0e7d17cad867e2d99a4ac2b735145747c04b80",
+    "scripts/reasoning_audio_repair/test_transfer.py": "bf2db73debe7c521cd9d109d4a779b5f7cf36083",
+    "scripts/reasoning_audio_repair/test_weight_header.py": "861056900f3074c19aaa08890cbc25295ad86927",
+    "scripts/reasoning_audio_repair/timing_checks.py": "50bb3a25770c8e24ed9f30bc872476c3d83e2811",
+    "scripts/reasoning_audio_repair/transfer.py": "7859abf776ab3c0e295201e3d548548cf930110d",
+    "scripts/reasoning_audio_repair/weight_header.py": "70a3deb3978ddc92e793babc2b5a4ebaed0dcb03",
+    "scripts/reasoning_audio_repair/weight_stage.py": "0d33e2f2c567937517d3fc4e5337c6e7da7ba6b7",
+    "scripts/reasoning_direct_store.py": "c2e6187cb4a4f57b12dd00053cbdfb9bfa33da41",
+    "scripts/reasoning_styletalk.py": "9bda15eef985eaa749d53889b728d34a40a9c450",
+    "scripts/reasoning_styletalk_stage.py": "e5fcbd6aa69a1129ab02336ec0d00e21b5fb556a",
+    "scripts/spoken_reasoning.py": "45367c4d256fe1396a936bb09efa6561d440fa8c",
+    "scripts/spoken_reasoning_numbers.py": "fcb1da1cb2dfcea9b3b350a4aaa5ccae90e9f9af",
+    "scripts/synthesis_focus_guard.py": "f09024d038585a9b0f2e8b4f04c7365a8098f40d",
+    "scripts/synthesis_focus_slot.py": "d4b7f359cfb9d7823a162e73fd42c44613801904",
+    "src/adaptive_s2s/audio_hnet.py": "654646eb5d1f7e6edd26a4395132182ef64b0727",
+    "src/inkling_duplex/apple_generation.py": "5c62565ba3b026c489b6c05072b8f85666eeeb60",
+    "src/inkling_duplex/qwen_audio_bridge.py": "c53333193f332e115811e66d2eb8f404ca670949"
+  },
+  "check_minimum_gib": {
+    "launch": 7,
+    "live": 5.5
+  },
+  "header_held": false,
+  "previous_no_start": {
+    "path": "experiments/reasoning/audio_repair/weight_slots.json",
+    "blob": "b833c142225f4d0d0bbb9eeaae462013db28d243",
+    "evidence": "experiments/reasoning/audio_repair/weight_fixture_admission.json",
+    "evidence_blob": "62827fb65a778a2783aa04daa640b66adb2eb855",
+    "receipt": "f0c8839435baf546c56e1b32878376a407d34c6bee4dae46efcd39c488c9ad59",
+    "workers": 0
+  },
+  "controllers_must_be_absent": true,
+  "header_minimum_gib": {
+    "launch": 7,
+    "live": 5.5
+  },
+  "synthetic": {
+    "controller_count": 4,
+    "controller_rss_kib": {
+      "42529": 1088,
+      "42531": 91104,
+      "42806": 20704,
+      "43032": 27488
+    },
+    "end_utc": "2026-12-29T09:04:20+00:00",
+    "freeze": "c9f3cfa3ee85e14e8c8ef8ab601c5b57cd79c7570ca9f831d2859c711797abaf",
+    "growth_mib": 0,
+    "limits": {
+      "combined_mib": 150,
+      "minimum_gib": {
+        "launch": 7,
+        "live": 5.5
+      },
+      "pressure": 1,
+      "window_utc": [
+        "2026-12-29T09:04:00+00:00",
+        "2026-12-29T09:05:18+00:00"
+      ]
+    },
+    "max_pressure": 1,
+    "min_gib": 8.624252319335938,
+    "new_swapouts": 0,
+    "ok": true,
+    "output_sha256": "ddbc5bf15c26bf2c15a86c04aa1c4eb9dbb31a4d245c800b95a5282be426a476",
+    "peak_mib": 59.3125,
+    "pin": "1d8420b87add330f2ec58dcf98d487ea71d78160",
+    "previous": null,
+    "receipt": "e2890115c62cce376fafe90cf8ebdcfb26b6f405ce07b59609c98a63c6748c54",
+    "report": {
+      "tests": 12
+    },
+    "samples": 53,
+    "stage": "check-weight",
+    "start": "2026-12-29T09:04:14.912+00:00"
+  },
+  "synthetic_registry": "experiments/reasoning/audio_repair/weight_slots_synthetic.json",
+  "synthetic_command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.weight_stage check-weight --record weight_slots_synthetic --pin 1d8420b87add330f2ec58dcf98d487ea71d78160",
+  "admission_scope": "header_minimum_gib_for_stdlib_header_only_no_change_to_other_stages"
+}
