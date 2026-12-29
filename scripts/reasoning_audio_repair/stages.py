@@ -12,8 +12,10 @@ from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, 
 from .guard import git_blob, supervise, window
 
 
-STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550, "headers": 550}
-PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census", "headers": "census"}
+STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550, "headers": 550,
+         "check-riff": 150, "riff": 550}
+PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census", "headers": "census",
+            "riff": "check-riff"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
@@ -37,6 +39,11 @@ def registered(name, digest, stage, receipt_pin):
         evidence = load(receipt, "guard", check_id(receipt_pin))
         require(evidence["pin"] == parent["pin"] and evidence["stage"] == previous and evidence["ok"],
                 "prior_failure")
+        if previous == "check-riff":
+            spec = CONFIG.with_name("riff_check.json")
+            tests = json.loads(spec.read_bytes())
+            require(git_blob(spec) == parent["pin"] and tests["files"] == record["files"]
+                    and tests["tests"] == evidence["report"]["tests"], "missing_riff_test")
         if previous == "transfer":
             require(record["source"] == evidence["report"]["pin"], "missing_source")
         if previous == "census":
@@ -46,6 +53,8 @@ def registered(name, digest, stage, receipt_pin):
 
 def arguments(record):
     stage = record["stage"]
+    if stage == "check-riff":
+        return ["-S", "-m", "unittest", "-f", MODULE + "test_riff"]
     if stage == "check-inputs":
         return ["-m", "unittest", "-f", *[MODULE + unit for unit in TESTS]]
     footer = ["--footer-pin", check_id(record["footer"])]
@@ -56,8 +65,8 @@ def arguments(record):
             require(type(item["bytes"]) is int and 0 <= item["bytes"] <= SOURCE["bytes"], "invalid_offset")
             result.extend(["--offset", str(item["bytes"]), "--prefix-sha256", check_id(item["sha256"])])
         return result
-    if stage == "headers":
-        return ["-m", MODULE + "headers", *footer, "--source-pin", check_id(record["source"]),
+    if stage in ("headers", "riff"):
+        return ["-m", MODULE + stage, *footer, "--source-pin", check_id(record["source"]),
                 "--index-pin", check_id(record["index"])]
     require(stage in ("census", "prepare"), "unsupported_stage")
     command = ["-m", MODULE + "archive", stage, *footer, "--source-pin", check_id(record["source"])]
@@ -70,7 +79,7 @@ def aggregate(record, output):
     require(output.stat().st_size < 65536, "oversized_report")
     raw = output.read_bytes()
     stage = record["stage"]
-    if stage == "check-inputs":
+    if stage in ("check-inputs", "check-riff"):
         count = record["tests"]
         require(f"Ran {count} tests in ".encode() in raw and raw.strip().endswith(b"\nOK"), "missing_tests")
         return {"tests": count}
@@ -89,6 +98,24 @@ def aggregate(record, output):
             if group == "audio_upper":
                 keys.add("uncompressed_bytes")
             require(set(cost) == keys and all(type(x) is int and x > 0 for x in cost.values()), "bad_estimate")
+    elif stage == "riff":
+        require(set(info) == {"pin", "tasks", "slots", "counts", "layouts", "differences"}
+                and info["tasks"] == SOURCE["target_rows"] and info["slots"] == 936, "bad_slot_count")
+        counts = info["counts"]
+        require(all(re.fullmatch(r"[a-z_]{1,32}", k) and type(v) is int and v >= 0 for k, v in counts.items())
+                and sum(counts.values()) == info["slots"] and counts["null"] == 336, "bad_slot_summary")
+        for key, group in info["layouts"].items():
+            require(re.fullmatch(r"\d+(_\d+){4}", key) and all(
+                re.fullmatch(r"[a-z_]{1,32}", field) and type(value) is int and value >= 0
+                for field, value in group.items()), "bad_layout")
+        require(sum(x["clips"] for x in info["layouts"].values()) == counts.get("read", 0), "bad_count")
+        for field, row in info["differences"].items():
+            require(field in ("header_bytes", "physical_minus_data", "physical_minus_riff", "riff_minus_data")
+                    and set(row) == {"min", "max", "total", "negative", "equal", "positive", "repeated"}
+                    and all(type(value) is int for k, value in row.items() if k != "repeated")
+                    and len(row["repeated"]) <= 6
+                    and all(re.fullmatch(r"-?\d+", k) and type(v) is int and v > 1
+                            for k, v in row["repeated"].items()), "bad_difference")
     elif stage == "headers":
         require(set(info) == {"pin", "tasks", "nulls", "failures", "layouts"}
                 and info["tasks"] == SOURCE["target_rows"] and type(info["nulls"]) is int,
@@ -154,7 +181,7 @@ def main():
         watch.log["ok"] = True
     except Exception as error:
         watch.log["stop"] = str(error) if isinstance(error, Rejected) else code(error)
-        if args.stage != "check-inputs" and output.is_file() and output.stat().st_size < 128:
+        if not args.stage.startswith("check-") and output.is_file() and output.stat().st_size < 128:
             match = re.fullmatch(rb'\{"rejected":"([a-zA-Z_0-9]+)"\}\s*', output.read_bytes())
             if match:
                 watch.log["failure"] = match.group(1).decode()
