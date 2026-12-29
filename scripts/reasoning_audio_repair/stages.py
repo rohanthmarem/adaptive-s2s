@@ -12,8 +12,8 @@ from .common import CONFIG, ROOT, SOURCE, WORK, Rejected, check_id, checkpoint, 
 from .guard import git_blob, supervise, window
 
 
-STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550}
-PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census"}
+STEPS = {"check-inputs": 550, "transfer": 150, "census": 200, "prepare": 550, "headers": 550}
+PREVIOUS = {"transfer": "check-inputs", "census": "transfer", "prepare": "census", "headers": "census"}
 TESTS = ("test_transfer", "test_inputs", "test_grading", "test_archive")
 MODULE = "scripts.reasoning_audio_repair."
 
@@ -56,6 +56,9 @@ def arguments(record):
             require(type(item["bytes"]) is int and 0 <= item["bytes"] <= SOURCE["bytes"], "invalid_offset")
             result.extend(["--offset", str(item["bytes"]), "--prefix-sha256", check_id(item["sha256"])])
         return result
+    if stage == "headers":
+        return ["-m", MODULE + "headers", *footer, "--source-pin", check_id(record["source"]),
+                "--index-pin", check_id(record["index"])]
     require(stage in ("census", "prepare"), "unsupported_stage")
     command = ["-m", MODULE + "archive", stage, *footer, "--source-pin", check_id(record["source"])]
     if stage == "prepare":
@@ -86,6 +89,15 @@ def aggregate(record, output):
             if group == "audio_upper":
                 keys.add("uncompressed_bytes")
             require(set(cost) == keys and all(type(x) is int and x > 0 for x in cost.values()), "bad_estimate")
+    elif stage == "headers":
+        require(set(info) == {"pin", "tasks", "nulls", "failures", "layouts"}
+                and info["tasks"] == SOURCE["target_rows"] and type(info["nulls"]) is int,
+                "bad_header_report")
+        for item in info["layouts"]:
+            require(set(item) == {"format", "channels", "rate", "bits", "stride", "clips", "frames", "duration_ms"}
+                    and all(type(x) is int for x in item.values()), "bad_header_summary")
+        require(all(re.fullmatch(r"[a-z_]{1,32}", k) and type(v) is int
+                    for k, v in info["failures"].items()), "bad_header_failure")
     elif stage == "prepare":
         require(set(info) == {"pin", "tasks", "stored", "turns", "frames"}
                 and info["tasks"] == SOURCE["target_rows"]
