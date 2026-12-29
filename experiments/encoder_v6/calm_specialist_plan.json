@@ -1,0 +1,89 @@
+{
+  "study": "calm_specialist",
+  "version": 1,
+  "stage": "posthoc_prior_scored_cohorts_fixed_no_tuning",
+  "motivation": "six_actor_open_inventory_calm_collapse_and_competing_listener_risks",
+  "reading": [
+    "https://arxiv.org/abs/1503.02531",
+    "https://arxiv.org/abs/2312.15185"
+  ],
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "calm",
+    "surprised"
+  ],
+  "generalist": "gated",
+  "specialist": "guided_medium232",
+  "condition": "self",
+  "primary": "anchor",
+  "rules": {
+    "anchor": "z[calm]=gated[neutral]+small[calm]-small[neutral]",
+    "family": "reallocate_only_gated_calm_plus_neutral_mass_by_small_binary_posterior",
+    "balanced": "as_anchor_using_arithmetic_mean_of_source_log_odds",
+    "constant": "as_anchor_with_an_equal_odds_specialist",
+    "reverse": "as_anchor_with_negated_specialist_log_odds",
+    "original": [
+      "gated",
+      "guided_medium232"
+    ],
+    "temperature": "unchanged_calibrated_per_seed",
+    "pooling": "same_seed_position_same_order_no_cross_example_inputs",
+    "fit": false,
+    "selection": false,
+    "parameters": 0
+  },
+  "cohorts": {
+    "source": "existing_scored_speaker_disjoint_splits",
+    "listener": {
+      "cremad": 1476,
+      "ravdess": 300,
+      "italian": 1334
+    },
+    "morgan": {
+      "actors": 6,
+      "contains_neutral": false,
+      "clips": 1800,
+      "decisions_per_clip": 24
+    },
+    "uncertainty": "same_unadjusted_speaker_cluster_bootstrap_and_two_sided_exact_64_sign_flips_on_Morgan_no_independent_replicate"
+  },
+  "gate": {
+    "open_gain": 0.05,
+    "exact_max": 0.05,
+    "each_seed_positive": true,
+    "minimum_vs_specialist": 0,
+    "restricted_noninferiority": -0.02,
+    "calm_min_gain": 0.2,
+    "listener_upper": 0.01,
+    "neutral_min_delta": -0.05,
+    "listener_measure": "upper_95_paired_equal_corpus_listener_CE_difference",
+    "neutral_measure": "equal_corpus_top_one_neutral_recall_on_strict_neutral_majorities_all_eight_labels_unmasked",
+    "specificity": "minimum_open_gain_and_exact_test_against_gated_and_positive_change_over_constant_and_reverse",
+    "must_pass_all": true
+  },
+  "limits": {
+    "no_promotion": true,
+    "no_architecture_claim": true,
+    "no_new_speech_or_listeners": true,
+    "exploratory": true,
+    "no_reranking": true
+  },
+  "pins": {
+    "experiments/encoder_v6/morgan_predictions.json": "6ccaa469f09c58a1bb345e8cc2c6a585f1939c31bf231c17e300c9f1b2dd8862",
+    "experiments/encoder_v6/morgan_test.json": "f25e7e07a48a1bf2391d3132bd18a8db88f1e69ea4463242d780d7d72ac3ce93",
+    "experiments/encoder_v6/wf_morgan_predictions.json": "2aa0907e97587a95b9340daf3d3af76ce541076281b5064e8c1ba2b15a3b3679",
+    "experiments/encoder_v6/wf_morgan_test.json": "7cfca03e985e1cd9fc7c5e5d4ffc74d01137d1a732a719c635885c5caadbe6c8",
+    "experiments/encoder_v6/listener_reference_predictions.json": "d37c08659b8ea2cf129dfc3e894a9622a451e95fe791dc24ce32e8e6f812e49a",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "scripts/v6_morgan_score.py": "d359b9108ecd2909dcb4fa72d045f915a165dd109f9d04e7ad1c7bf84ff9354f",
+    "scripts/v6_gated_morgan_score.py": "f2f12bb509e71dd9e1f60de079db0c198264098bae5fc8655d98674ab66bfe4b",
+    "scripts/v6_reference_score.py": "a2e5ab3f29a33b18e1bdf2dec17bdf7b76c3e4806c4eb5a7ca0e05f1d99a2923",
+    "scripts/v6_gated_score.py": "75d63cb5e76ffafd62f9009e1b1b5641d06a72a9a82270f62a198694d5bc32ac"
+  }
+}
