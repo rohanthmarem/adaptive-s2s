@@ -1,0 +1,295 @@
+{
+  "study": "P30",
+  "status": {
+    "exit_code": 0,
+    "allocation": false,
+    "observed_utc": "2026-12-29T05:59:12Z",
+    "route": "fixed_cpu_offline_asr",
+    "host": {
+      "pressure": 1,
+      "minimum_gib": 11.012161254882812,
+      "swap_used_mib": 9149.3125,
+      "controllers": 2,
+      "new_swapouts": 0,
+      "swap_change_mib": 0
+    },
+    "ready": true,
+    "colab_pool": {
+      "accounts_free": 1,
+      "accounts_busy": 1,
+      "memory_gb": 11,
+      "swap_used_mb": 9149,
+      "swap_total_mb": 10240,
+      "load": [
+        3.34,
+        3.55,
+        3.83
+      ],
+      "guide": "high_swap_offload_heavy_over_4GB"
+    }
+  },
+  "registry_blobs": {
+    "readiness_stop": "833c88ad8832f1b4b4dc326b0702a35c17577860",
+    "unused": "8387d674888bfa9717a4ec31e59c698769bdc489",
+    "interrupted_attempt": "f4bb92896f2d6b88d0086fe5d1a85eeadf765d7c",
+    "prefix_audit": "65d91bbbaab055505f0b87a78f673c3ec86ab991"
+  },
+  "source_receipts": {
+    "preparation": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+    "pilot": "ce5624f12d0de061122a00f85ba1eaa409899f2f3796f70cc8dcfbed21fdf771",
+    "interrupted": "fdd38a559435e760fbbc5a678c1f9a33b858a50c76ccd636f387b98e935bbdd7",
+    "prefix": "ce657d63c48a4ab627e0e7a4a23a87552b791a3562e6ae332175036753f03cce"
+  },
+  "clock": "whole_utterance_input_and_recognition_offline",
+  "clips": {
+    "pilot": 19,
+    "interrupted_prefix": 160,
+    "new": 421,
+    "final": 600
+  },
+  "cohort": {
+    "tasks": 117,
+    "sparse": 1,
+    "exclusions": 0
+  },
+  "access": {
+    "manual_inspection": false,
+    "cached_text_decoding": false,
+    "reference_decoding": false,
+    "rubrics": false,
+    "answer_generation": false
+  },
+  "worker_budget": {
+    "prior_charged_s": 368,
+    "cap_s": 1800,
+    "original_ceiling_s": 2385
+  },
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-resume --record resume_check --pin 610dd125df4c34258db28edee671d149696c74bb",
+      "controller_count": 2,
+      "end_utc": "2026-12-29T05:52:12+00:00",
+      "freeze": "fef298a3707a3fd7f8248a99c79c202f7a64b92baf8b80d7f1e752d962ea7bd2",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 8,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T05:52:00+00:00",
+          "2026-12-29T05:53:18+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 9.094818115234375,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "a765d1f5f411918e16313a4e024547e1762daa0eb6dd2c6b79b7f7d587f757d1",
+      "peak_mib": 62.46875,
+      "pin": "610dd125df4c34258db28edee671d149696c74bb",
+      "previous": null,
+      "receipt": "5d466b3eb38942d9596f161a4517e4f1c8ed12c69d7c6b5f77242946df454aa1",
+      "report": {
+        "tests": 14
+      },
+      "samples": 71,
+      "stage": "check-resume",
+      "start": "2026-12-29T05:52:06.386+00:00",
+      "swap_fall_mib": 0
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages resume-asr --record resume_slot --pin 0af7566e407ac51e7dd56f5c8532e87f7c5e42f6 --prior-receipt 5d466b3eb38942d9596f161a4517e4f1c8ed12c69d7c6b5f77242946df454aa1",
+      "controller_count": 2,
+      "end_utc": "2026-12-29T06:21:41+00:00",
+      "freeze": "fef298a3707a3fd7f8248a99c79c202f7a64b92baf8b80d7f1e752d962ea7bd2",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1850,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T06:04:00+00:00",
+          "2026-12-29T06:36:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 8.090316772460938,
+      "minimum_disk_gib": 21.92324447631836,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "269e71ce407ede1454f901c1b8d758a8e4a5c75a1318e9fb9645b84f2688aa5e",
+      "peak_mib": 678.6105880737305,
+      "pin": "0af7566e407ac51e7dd56f5c8532e87f7c5e42f6",
+      "previous": "5d466b3eb38942d9596f161a4517e4f1c8ed12c69d7c6b5f77242946df454aa1",
+      "receipt": "68cdfd4a8a4a8e25e5beb9a87d2dfd3d9da06b54ce2a82a6fefe2370d2056f55",
+      "report": {
+        "asr_ns": 1436146934703,
+        "cached_clips": 179,
+        "computed_ns": 1045044425412,
+        "cost": {
+          "dialogues": 117,
+          "duration_s": {
+            "count": 600,
+            "max": 182.22933333333333,
+            "mean": 30.241327774352794,
+            "p50": 25.4905,
+            "p95": 69.15297916666667
+          },
+          "final_clip_ms": {
+            "count": 117,
+            "max": 9454.103375,
+            "mean": 2872.814413119658,
+            "p50": 2488.866542,
+            "p95": 6317.737084
+          },
+          "input_ms": {
+            "count": 600,
+            "max": 33.149375,
+            "mean": 7.108224645,
+            "p50": 6.0505415,
+            "p95": 15.760375
+          },
+          "per_clip_ms": {
+            "count": 600,
+            "max": 18660.761667,
+            "mean": 2393.578224505,
+            "p50": 2120.574042,
+            "p95": 4782.287167
+          },
+          "phase_by_rate": {
+            "24000": {
+              "input_ns": 12972460,
+              "recognition_ns": 4347348332
+            },
+            "44100": {
+              "input_ns": 378331207,
+              "recognition_ns": 132511660996
+            },
+            "48000": {
+              "input_ns": 3147425163,
+              "recognition_ns": 1182906835335
+            },
+            "96000": {
+              "input_ns": 101632623,
+              "recognition_ns": 26342944793
+            },
+            "192000": {
+              "input_ns": 624573334,
+              "recognition_ns": 85773210460
+            }
+          },
+          "read_check_resample_seconds": 4.264934787,
+          "real_time_factor": 0.0791492437886592,
+          "recognition_ms": {
+            "count": 600,
+            "max": 18631.126375,
+            "mean": 2386.46999986,
+            "p50": 2115.4258545000002,
+            "p95": 4769.478292
+          },
+          "recognition_real_time_factor": 0.078914193770418,
+          "recognition_seconds": 1431.881999916,
+          "total_clip_seconds": 1436.146934703,
+          "turns": 600,
+          "unique_pcm_with_rate": 600,
+          "work": {
+            "frames": 1010683032,
+            "nominal_30s_windows": 899,
+            "rates": {
+              "24000": {
+                "frames": 911360,
+                "seconds": 37.973333333333336,
+                "turns": 5,
+                "windows": 5
+              },
+              "44100": {
+                "frames": 80602694,
+                "seconds": 1827.7254875283447,
+                "turns": 67,
+                "windows": 96
+              },
+              "48000": {
+                "frames": 723794783,
+                "seconds": 15079.057979166666,
+                "turns": 466,
+                "windows": 729
+              },
+              "96000": {
+                "frames": 25033459,
+                "seconds": 260.7651979166667,
+                "turns": 15,
+                "windows": 17
+              },
+              "192000": {
+                "frames": 180340736,
+                "seconds": 939.2746666666667,
+                "turns": 47,
+                "windows": 52
+              }
+            },
+            "seconds": 18144.796664611677,
+            "unique": 600
+          }
+        },
+        "frames": 1010683032,
+        "model_load_ns": 394117792,
+        "new": {
+          "input_ns": 3214330241,
+          "recognition_ns": 1041830095171,
+          "work": {
+            "frames": 772380027,
+            "nominal_30s_windows": 641,
+            "rates": {
+              "44100": {
+                "frames": 70118982,
+                "seconds": 1589.9995918367347,
+                "turns": 49,
+                "windows": 77
+              },
+              "48000": {
+                "frames": 496886850,
+                "seconds": 10351.809375,
+                "turns": 310,
+                "windows": 495
+              },
+              "96000": {
+                "frames": 25033459,
+                "seconds": 260.7651979166667,
+                "turns": 15,
+                "windows": 17
+              },
+              "192000": {
+                "frames": 180340736,
+                "seconds": 939.2746666666667,
+                "turns": 47,
+                "windows": 52
+              }
+            },
+            "seconds": 13141.84883142007,
+            "unique": 421
+          }
+        },
+        "pin": "afa8a20973855c110f9a625a115e31c30ee216f1ee3ef67899b460115b35cb9a",
+        "prefix": "7c3e6c30017ec554e0b46d7bfa997179976611ad00b348f059e9e277935415c6",
+        "stage_ns": 1045935241750,
+        "total_ns": 1045990769542,
+        "unique_clips": 600
+      },
+      "samples": 32202,
+      "stage": "resume-asr",
+      "start": "2026-12-29T06:04:09.907+00:00",
+      "swap_fall_mib": 8,
+      "worker_seconds": 1800
+    }
+  ]
+}
