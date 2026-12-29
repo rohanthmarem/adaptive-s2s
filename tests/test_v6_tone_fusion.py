@@ -138,6 +138,26 @@ class FusionTests(unittest.TestCase):
                 self.assertTrue(torch.equal(greedy[arm], greedy["p40"]))
                 self.assertTrue((ties[arm] == 0).all())
 
+    def test_all_lexical_first_choices_conserve_support_and_complement_mass(self):
+        evaluator = self.evaluator(cap=2)
+        low = evaluator.score(self.prompt, torch.tensor([[0, 7], [1, 7], [2, 7], [3, 7]]))
+        high = evaluator.score(self.prompt, torch.tensor([[4, 7], [5, 7], [6, 7], [0, 7]]))
+        posterior = {
+            arm: torch.cat((low[arm][:, :, 0], high[arm][:, :3, 0]), dim=1).double().exp()
+            for arm in OUTPUTS
+        }
+        raw = posterior["p40"]
+        for arm in ("fusion", "shifted"):
+            corrected = posterior[arm]
+            self.assertFalse(torch.equal(corrected, raw))
+            self.assertTrue(torch.equal(corrected[:, [0, 6]], raw[:, [0, 6]]))
+            torch.testing.assert_close(
+                corrected[:, self.support].sum(1),
+                raw[:, self.support].sum(1),
+                rtol=1e-6,
+                atol=1e-7,
+            )
+
     def test_stop_at_first_decision_retained_for_both_terminal_ids(self):
         self.readout.B.mul_(0.25)
         evaluator = self.evaluator(chunk=64)
