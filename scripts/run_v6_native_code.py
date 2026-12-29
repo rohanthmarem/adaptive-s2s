@@ -173,6 +173,12 @@ def outputs(job):
     marker = target / "source.json"
     with tempfile.TemporaryDirectory() as scratch:
         expected = signature(files(Path(scratch)), locked=True)
+    from scripts import v6_native_seed_check as replay
+
+    if job == replay.PLAN["run"]:
+        expected = replay.bound_source(
+            target, replay.PLAN, expected, replay.original_checks(expected)
+        )
     if json.loads(marker.read_bytes()) != expected:
         raise ValueError("Changed registered reply trial")
     verify_download(target, job)

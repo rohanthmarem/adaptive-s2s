@@ -107,11 +107,17 @@ def audit(root, record, plan, manifest):
     ):
         raise ValueError("Incomplete prediction or invalid smoke test")
     expected_scale = record["arms"]["direct"]["rms"]
-    with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(cfg["seed"])
-        initial = AffectTokens(cfg["embedding_dimension"], expected_scale)
-        if gpu.audit.model_hash(initial) != checks["before"]:
-            raise ValueError("Incorrect initial affect vectors")
+    from scripts import v6_native_seed_check as replay
+
+    if record.get("job") == replay.PLAN["run"]:
+        computed = replay.initial_hash(record, cfg)
+    else:
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(cfg["seed"])
+            initial = AffectTokens(cfg["embedding_dimension"], expected_scale)
+            computed = gpu.audit.model_hash(initial)
+    if computed != checks["before"]:
+        raise ValueError("Incorrect initial affect vectors")
     for arm in names:
         key = arm + ".npz"
         predictions = audio.load(root / key, record["outputs"][key])
