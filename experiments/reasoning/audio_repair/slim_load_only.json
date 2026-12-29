@@ -1,0 +1,148 @@
+{
+  "study": "P30",
+  "scope": "single_local_load_only_tensor_comparison",
+  "authorization": "new_explicit_exclusive_parent_release",
+  "launch_by_this_file": false,
+  "design": "a07fce5381728914ecacdd2aaf45457dc2e97750",
+  "original": "1845176ca19e9776d799f7e8e439787d30434382",
+  "stage": "slim-parity",
+  "bounds": [
+    3584,
+    10.5,
+    7,
+    120
+  ],
+  "stages": {
+    "requires": [
+      "slim-reference",
+      "fresh_successful_status",
+      "exclusive_local_gpu_lock"
+    ],
+    "expected_pool": [
+      "FREE",
+      "FREE"
+    ],
+    "steps": [
+      "independently_recompute_CPU_reference",
+      "require_identical_CPU_commitment",
+      "bind_runtime_predicate_module_path_contents",
+      "verify_config_and_model_type",
+      "original_mx_load",
+      "drop_visual_prefixes",
+      "pop_largest_first",
+      "original_predicate_astype_eval",
+      "digest_each_loaded_tensor_in_blocks",
+      "verify_all_335_raw_names_dtypes_shapes_and_postcast_bytes",
+      "restore_original_mapping_order",
+      "original_sanitize_once",
+      "strict_load_eval_freeze",
+      "AppleDecoder_constructor_only",
+      "record_Metal_peak_and_guard_peak"
+    ],
+    "prompts": 0,
+    "generation_requests": 0,
+    "retain_model": false
+  },
+  "guard": {
+    "cpu_threads": 1,
+    "pressure": 1,
+    "preflight_seconds": 5,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "swap_rule": "zero_rise_from_running_minimum",
+    "controllers": [],
+    "launch_attempts_per_slot": 1,
+    "minimum_disk_gib_nonfixture": 2,
+    "stop_margin_seconds": 2
+  },
+  "status": {
+    "host_guard_first": true,
+    "controllers": [],
+    "minimum_gib": 10.5,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "stable_seconds": 5,
+    "pool_command": [
+      "colab-pool",
+      "status"
+    ],
+    "max_calls": 1,
+    "pool_timeout_s": 15,
+    "required_accounts": [
+      "FREE",
+      "FREE"
+    ],
+    "allocation": false
+  },
+  "bind": {
+    "minimum_remaining_s": 135,
+    "max_status_age_s": 30,
+    "registry_readback": true,
+    "disallowed_inputs": [
+      "tokenizer",
+      "prompts",
+      "answers",
+      "audio",
+      "rubrics",
+      "generation",
+      "scoring"
+    ]
+  },
+  "evidence": {
+    "matches": [
+      "signed_source",
+      "cpu_reference_pin",
+      "335_input_names_shapes_dtypes",
+      "postcast_bytes",
+      "runtime_qwen3_5_source",
+      "strict_keyset"
+    ],
+    "metrics": [
+      "reference_ns",
+      "load_and_compare_ns",
+      "metal_peak_bytes",
+      "peak_mib",
+      "min_gib",
+      "max_pressure",
+      "growth_mib",
+      "new_swapouts"
+    ],
+    "no_claims": [
+      "generated_token_equivalence",
+      "serving_latency",
+      "quality",
+      "end_to_end_memory",
+      "throughput",
+      "production_readiness"
+    ]
+  },
+  "pilot": {
+    "new_go_required": true,
+    "automatic_launch": false,
+    "original_bounds": [
+      5120,
+      12,
+      7,
+      300
+    ],
+    "frozen_prompt_receipt": "3026e4917a7bf600928c6b41ef681137b933387185ea4a3c3b7e2114799b9622",
+    "source_pins": 56
+  },
+  "previous": {
+    "stage": "slim-reference",
+    "record": "slim_slot_runtime_reference_095118",
+    "pin": "6682029fd73492ee8987354a69dd5fa21179a185",
+    "receipt": "2f653864f9065d53bc2280c37344f401d0ec9a3a9320e6253f4ea39efe29f95d"
+  },
+  "dependency": {
+    "fixtures": "d08a096539ee17d0ad9f627e0aa96fbbefbd4316696ceaeaa604eb6110b0b317",
+    "reference": "30ebaac2bad00c089e3fc6c3fbd17b5f705dc55b084f7312fe86864460fdeda8",
+    "source": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "proof": "92b938bcd6de54ab79314b30c22d57bff81691aa",
+    "supervisor": "43766580c03f3f28d574b2c775144816a48a9445021c9daa1f9d738d26aed8b4"
+  },
+  "registered_utc": "2026-12-29T09:51:47Z",
+  "command": "scripts.reasoning_audio_repair.slim_stage slim-parity",
+  "status_then_new_binding": true
+}
