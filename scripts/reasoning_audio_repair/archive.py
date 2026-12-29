@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import re
+import wave
+from collections import defaultdict
+from contextlib import contextmanager
+from pathlib import Path
+
+from . import footer
+from .common import SOURCE, WORK, check_id, checkpoint, load, offline, rank, require, seal, sha, show, write_once
+
+
+INDEX = WORK / "inventory.json"
+PREPARED = WORK / "prepared.json"
+RUBRICS = WORK / "criteria.json"
+MAX_AUDIO_BYTES = 64 * 1024**2
+FIRST, LAST = SOURCE["user_turns"]
+
+
+def fields(summary):
+    result = {}
+    for name in summary["columns"]:
+        top = name.split(".")[0]
+        normalized = top.lower()
+        require(result.setdefault(normalized, top) == top, "ambiguous_columns")
+    return result
+
+
+def identify(names, *keys):
+    present = [names[k] for k in keys if k in names]
+    require(len(present) == 1, "missing_or_ambiguous_field")
+    return present[0]
+
+
+def turns(names, speaker, kind):
+    last = LAST if speaker == "user" else LAST - 1
+    return [identify(names, f"{speaker}_turn_{i}_{kind}") for i in range(1, last + 1)]
+
+
+def axis(value):
+    require(isinstance(value, str), "axis_type")
+    return re.sub(r"[\s_-]+", " ", value.strip().casefold())
+
+
+def select(items, count=SOURCE["rows"], targets=SOURCE["target_rows"]):
+    seen, rows = set(), []
+    for group, offset, identifier, label in items:
+        require(type(identifier) in (int, str) and str(identifier).strip(), "identifier")
+        key = rank("task", identifier)
+        require(key not in seen, "duplicate_task")
+        seen.add(key)
+        if axis(label) == axis(SOURCE["axis"]):
+            rows.append([group, offset, key])
+    require(len(seen) == count and len(rows) == targets, "cohort_changed")
+    return rows
+
+
+def projection_cost(summary, selected):
+    names = fields(summary)
+    groups = {group for group, _, _ in selected}
+    ids = [identify(names, "id", "task_id"), identify(names, "axis")]
+    text = turns(names, "user", "transcript") + turns(names, "assistant", "transcript")
+    audio = turns(names, "user", "audio")
+    return {"index": footer.projection(summary, ids, range(len(summary["groups"]))),
+            "text": footer.projection(summary, text, groups),
+            "audio": footer.projection(summary, audio, groups),
+            "criteria": footer.projection(summary, [identify(names, "rubric", "rubrics")], groups)}
+
+
+@contextmanager
+def verified_archive(path, summary):
+    import pyarrow.parquet as pq
+
+    def identity():
+        st = path.stat()
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    require(path.is_file() and path.stat().st_size == SOURCE["bytes"], "source_size")
+    before = identity()
+    require(checkpoint(path) == SOURCE["sha256"], "source_digest")
+    with path.open("rb") as stream:
+        stream.seek(-summary["footer_bytes"], 2)
+        tail = stream.read(summary["footer_bytes"])
+        require(sha(tail) == summary["footer_sha256"], "source_footer")
+        stream.seek(0)
+        with pq.ParquetFile(stream, **footer.parquet_options()) as archive:
+            require(footer.summarize(archive.metadata, tail) == summary, "metadata_drift")
+            yield archive
+    require(identity() == before, "source_replaced")
+
+
+def batches(archive, group, columns):
+    count = 0
+    for batch in archive.iter_batches(batch_size=1, columns=columns, row_groups=[group], use_threads=False):
+        require(batch.num_rows == 1 and set(batch.schema.names) == set(columns), "projection_failed")
+        yield count, batch
+        count += 1
+    require(count == archive.metadata.row_group(group).num_rows, "incomplete_group")
+
+
+def census(archive, summary):
+    names = fields(summary)
+    key, category = identify(names, "id", "task_id"), identify(names, "axis")
+    return select((group, i, b[key][0].as_py(), b[category][0].as_py())
+                  for group in range(len(summary["groups"]))
+                  for i, b in batches(archive, group, [key, category]))
+
+
+def selected_groups(index):
+    groups = defaultdict(dict)
+    for group, offset, key in index:
+        require(offset not in groups[group], "duplicate_offset")
+        groups[group][offset] = check_id(key)
+    return groups
+
+
+def checked_text(value):
+    require(value is None or type(value) is str, "invalid_text")
+    text = (value or "").strip()
+    require(len(text) <= 65536 and "\x00" not in text, "text_bounds")
+    return text
+
+
+def history(users, assistant):
+    users = [checked_text(text) for text in users]
+    while users and not users[-1]:
+        users.pop()
+    require(FIRST <= len(users) <= LAST and all(users), "missing_user_turn")
+    prior = [checked_text(text) for text in assistant[:len(users) - 1]]
+    require(len(prior) == len(users) - 1 and all(prior), "incomplete_assistant_history")
+    return {"reference": users, "prior": prior}
+
+
+def wav_info(data):
+    require(type(data) is bytes and len(data) <= MAX_AUDIO_BYTES, "audio_size")
+    with wave.open(io.BytesIO(data), "rb") as handle:
+        require(handle.getcomptype() == "NONE" and handle.getnchannels() == 1
+                and handle.getsampwidth() == 2 and handle.getframerate() == 48000, "unexpected_pcm")
+        frames = handle.getnframes()
+        require(0 < frames <= MAX_AUDIO_BYTES // 2, "frames")
+        handle.setpos(frames - 1)
+        require(len(handle.readframes(1)) == 2, "truncated_pcm")
+    return {"sha256": sha(data), "frames": frames}
+
+
+def audio_path(digest):
+    return WORK / "waves" / (check_id(digest) + ".wav")
+
+
+def embedded(scalar):
+    import pyarrow as pa
+
+    if scalar.is_valid and pa.types.is_struct(scalar.type):
+        scalar = scalar["bytes"]
+    require(scalar.is_valid and (pa.types.is_binary(scalar.type) or pa.types.is_large_binary(scalar.type)),
+            "expected_embedded_audio")
+    buffer = scalar.as_buffer()
+    require(0 < buffer.size <= MAX_AUDIO_BYTES, "audio_limit")
+    return buffer.to_pybytes()
+
+
+def prepare(archive, summary, index):
+    names = fields(summary)
+    user = turns(names, "user", "transcript")
+    prior = turns(names, "assistant", "transcript")
+    audio = turns(names, "user", "audio")
+    records = {}
+    for group, offsets in selected_groups(index).items():
+        for i, batch in batches(archive, group, user + prior):
+            if i in offsets:
+                record = history([batch[c][0].as_py() for c in user], [batch[c][0].as_py() for c in prior])
+                records[offsets[i]] = {**record, "audio": []}
+        for turn, column in enumerate(audio):
+            wanted = {i: key for i, key in offsets.items() if len(records[key]["reference"]) > turn}
+            if not wanted:
+                break
+            for i, batch in batches(archive, group, [column]):
+                if i in wanted:
+                    data = embedded(batch[column][0])
+                    info = wav_info(data)
+                    write_once(audio_path(info["sha256"]), data)
+                    records[wanted[i]]["audio"].append(info)
+                    del data
+    require(len(records) == len(index) and all(len(r["audio"]) == len(r["reference"]) for r in records.values()),
+            "missing_turn_audio")
+    return records
+
+
+def criteria(raw):
+    if isinstance(raw, str):
+        raw = json.loads(raw)
+    require(isinstance(raw, list) and 0 < len(raw) <= 128, "rubric_structure")
+    values = [checked_text(s) for s in raw]
+    require(all(values), "empty_criterion")
+    return values
+
+
+def read_criteria(archive, summary, index):
+    column = identify(fields(summary), "rubric", "rubrics")
+    records = {}
+    for group, offsets in selected_groups(index).items():
+        for i, batch in batches(archive, group, [column]):
+            if i in offsets:
+                records[offsets[i]] = criteria(batch[column][0].as_py())
+    require(len(records) == len(index), "incomplete_criteria")
+    return records
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stage", choices=("census", "prepare", "criteria"))
+    parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--footer-pin", required=True)
+    parser.add_argument("--index-pin")
+    parser.add_argument("--generation-pin")
+    args = parser.parse_args()
+    offline()
+    summary = load(WORK / "footer.json", "footer", args.footer_pin)
+    if args.stage != "census":
+        index = load(INDEX, "index", check_id(args.index_pin))
+        require(index["footer"] == args.footer_pin, "wrong_footer")
+    if args.stage == "criteria":
+        from .generation import frozen
+
+        frozen(check_id(args.generation_pin), args.index_pin)
+    with verified_archive(args.archive, summary) as archive:
+        if args.stage == "census":
+            selected = census(archive, summary)
+            costs = projection_cost(summary, selected)
+            record = {"footer": args.footer_pin, "rows": selected, "estimates": costs}
+            report = {"tasks": len(selected), "estimates": costs}
+            path, kind = INDEX, "index"
+        elif args.stage == "prepare":
+            records = prepare(archive, summary, index["rows"])
+            record = {"index": args.index_pin, "tasks": records}
+            report = {"tasks": len(records), "turns": sum(len(v["audio"]) for v in records.values()),
+                      "frames": sum(i["frames"] for v in records.values() for i in v["audio"])}
+            path, kind = PREPARED, "prepared"
+        else:
+            records = read_criteria(archive, summary, index["rows"])
+            record = {"generation": args.generation_pin, "tasks": records}
+            report = {"tasks": len(records), "criteria": sum(map(len, records.values()))}
+            path, kind = RUBRICS, "criteria"
+    show({"pin": seal(path, kind, record), **report})
+
+
+if __name__ == "__main__":
+    main()
