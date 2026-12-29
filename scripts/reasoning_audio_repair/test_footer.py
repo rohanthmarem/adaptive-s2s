@@ -50,6 +50,7 @@ class FooterTest(unittest.TestCase):
             with self.assertRaises(Rejected):
                 footer.interval(SimpleNamespace(open=lambda *args, **kwargs: answer), 0, 7, 32)
         self.assertTrue(footer.allowed("https://cas-bridge.xethub.hf.co/file"))
+        self.assertTrue(footer.allowed("https://us.aws.cdn.hf.co/file"))
         for url in ("http://huggingface.co/file", "https://huggingface.co.test/file",
                     "https://user@huggingface.co/file", "https://huggingface.co:777/file"):
             self.assertFalse(footer.allowed(url))

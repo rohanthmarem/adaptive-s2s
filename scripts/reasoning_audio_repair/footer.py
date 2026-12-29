@@ -20,7 +20,7 @@ def allowed(url):
     return (info.scheme == "https" and info.username is None and info.password is None
             and info.port in (None, 443) and info.hostname in {
                 "huggingface.co", "cas-bridge.xethub.hf.co", "cdn-lfs.hf.co", "cdn-lfs.huggingface.co",
-                "cdn-lfs-us-1.hf.co", "cdn-lfs-eu-1.hf.co"
+                "cdn-lfs-us-1.hf.co", "cdn-lfs-eu-1.hf.co", "us.aws.cdn.hf.co", "us.gcp.cdn.hf.co"
             })
 
 
