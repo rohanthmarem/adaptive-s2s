@@ -1,0 +1,88 @@
+{
+  "study": "P30",
+  "tokenizer_workers": 0,
+  "tokenizer_calls": 0,
+  "archived_registry": "experiments/reasoning/audio_repair/paired_prompts_first_window.json",
+  "registry_git_blob": "46128d6f7908b234d423da0018fcb3bbe20c7a2f",
+  "original_commit": "b2783556",
+  "model_executions": 0,
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-dispatch --record dispatch_check --pin 74ccb090b5d27e378bb2abc29d1b322c14a4697e",
+      "controller_count": 4,
+      "controller_rss_kib": {
+        "66586": 1088,
+        "66588": 83376,
+        "66764": 20704,
+        "70023": 37152
+      },
+      "end_utc": "2026-12-29T06:45:14+00:00",
+      "freeze": "2749c6900e0cd0380f7ff878eda663a2378edf7e0e7e59339ba0bca2c3333b1f",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 8,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T06:45:00+00:00",
+          "2026-12-29T06:46:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 10.930007934570312,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "8f9a2151fb4dc4c5f9cac79b35596125dac4ab99875a2c9f66d9b6bd485f0d70",
+      "peak_mib": 64.296875,
+      "pin": "74ccb090b5d27e378bb2abc29d1b322c14a4697e",
+      "previous": null,
+      "receipt": "ec125624b70120cbabe85b8afbd643c5be3c3d77d729cafaf79110fd018d9e9c",
+      "report": {
+        "tests": 22
+      },
+      "samples": 69,
+      "stage": "check-dispatch",
+      "start": "2026-12-29T06:45:08.861+00:00",
+      "swap_fall_mib": 0
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages paired-prompts --record paired_prompts --pin 46128d6f7908b234d423da0018fcb3bbe20c7a2f --prior-receipt ec125624b70120cbabe85b8afbd643c5be3c3d77d729cafaf79110fd018d9e9c",
+      "end_utc": "2026-12-29T06:55:20+00:00",
+      "freeze": "2749c6900e0cd0380f7ff878eda663a2378edf7e0e7e59339ba0bca2c3333b1f",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1150,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T06:55:10+00:00",
+          "2026-12-29T06:57:08+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 8.703598022460938,
+      "minimum_disk_gib": 20.201385498046875,
+      "new_swapouts": 0,
+      "ok": false,
+      "peak_mib": 31.859375,
+      "pin": "46128d6f7908b234d423da0018fcb3bbe20c7a2f",
+      "previous": "ec125624b70120cbabe85b8afbd643c5be3c3d77d729cafaf79110fd018d9e9c",
+      "receipt": "bcdbad045f3a30293c75bece9cb0b539200347ca7fb5269a9b9a3a5ef44b958e",
+      "samples": 11,
+      "stage": "paired-prompts",
+      "start": "2026-12-29T06:55:19.642+00:00",
+      "stop": "available",
+      "swap_fall_mib": 0
+    }
+  ]
+}
