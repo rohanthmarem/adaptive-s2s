@@ -209,6 +209,27 @@ class FusionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.evaluator()
 
+    def test_misaligned_causal_states_and_truncated_heads_are_rejected(self):
+        evaluator = self.evaluator()
+        forward = type(self.lm.model).forward
+
+        def missing_prefill(model, **kwargs):
+            out = forward(model, **kwargs)
+            out.last_hidden_state = out.last_hidden_state[:, 1:]
+            return out
+
+        with patch.object(type(self.lm.model), "forward", missing_prefill):
+            with self.assertRaises(ValueError):
+                evaluator.score(self.prompt, self.targets)
+            with self.assertRaises(ValueError):
+                evaluator.greedy(self.prompt)
+        native = self.lm.head.forward
+        with patch.object(self.lm.head, "forward", lambda x: native(x)[:, :-1]):
+            with self.assertRaises(ValueError):
+                evaluator.score(self.prompt, self.targets)
+            with self.assertRaises(ValueError):
+                evaluator.greedy(self.prompt)
+
     def test_nonfinite_full_logits_or_missing_cache_never_return_a_partial_result(self):
         evaluator = self.evaluator()
         forward = type(self.lm.model).forward
