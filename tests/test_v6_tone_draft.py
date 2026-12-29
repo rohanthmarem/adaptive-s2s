@@ -104,6 +104,12 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.watch.attach(Stream())
 
+    def test_accepted_turn_cannot_skip_observation(self):
+        watch = draft.Observer()
+        watch.seal(400)
+        with self.assertRaises(ValueError):
+            watch.grade(FINAL, int, lambda _: FINAL.prompt)
+
     def test_interim_revision_that_reverts_is_never_reused(self):
         self.seed()
         self.stream.emit("LineTextChanged", "revised")

@@ -124,6 +124,20 @@ class TimelineTests(unittest.TestCase):
         result, _, capture = self.timeline(endpoint=False)
         self.assertIsNone(result.bounds)
         capture.resolve.assert_not_called()
+        capture.reset.assert_called_once_with()
+
+    def test_no_endpoint_cannot_hide_dropped_samples_or_cancelled_worker_errors(self):
+        result, _, _ = self.timeline(endpoint=False)
+        clean = dict(status="cancelled", error=None, received=4096, consumed=4096, start_sample=0)
+        for invalid in (
+            [clean, clean],
+            [clean | {"consumed": 3584}],
+            [clean | {"error": "ReleaseFailure"}],
+            [clean | {"status": "timeout"}],
+        ):
+            with self.assertRaises(ValueError):
+                passive._evidence(result, invalid, None, None, None)
+        self.assertEqual(passive._evidence(result, [], None, None, None).status, "no_endpoint")
 
     def test_observation_never_refeeds_frames_or_moves_the_endpoint(self):
         reference, direct, _ = self.timeline(observed=False)
