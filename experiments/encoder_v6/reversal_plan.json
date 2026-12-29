@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "study": "reversal_speech_policy",
+  "core": "experiments/encoder_v6/reversal_core_plan.json",
+  "scope": "synthetic_development_known_delivery_without_stt_or_audio_not_end_to_end",
+  "transfer": "separately_locked_audio_intervention_only_no_held_audio_in_fit",
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "transformers": "5.27.1",
+    "class": "Qwen3_5ForCausalLM",
+    "frozen_eval": true,
+    "tied_bias_free_head": true,
+    "dtype": "float16",
+    "vocab": 248320,
+    "hidden": 1024,
+    "intermediate": 3584,
+    "layers": 24,
+    "stops": [
+      248046,
+      248044
+    ]
+  },
+  "task": {
+    "name": "reversible_reminder",
+    "behavior": [
+      "direct_next_step",
+      "ask_permission_for_next_step"
+    ],
+    "cue": [
+      "neutral",
+      "sad"
+    ],
+    "origin": "prior_user_rule_then_confirmation_then_private_current_delivery_and_current_words",
+    "crossing": [
+      "preference",
+      "cue"
+    ],
+    "per_quartet": [
+      "direct_if_neutral_and_neutral",
+      "direct_if_neutral_and_sad",
+      "direct_if_sad_and_neutral",
+      "direct_if_sad_and_sad"
+    ],
+    "counterbalance": [
+      "first_rule",
+      "first_action",
+      "cue",
+      "clause_order",
+      "facts",
+      "override_direction"
+    ],
+    "held_changes": [
+      "topic",
+      "numeric_fact",
+      "current_inquiry_wording",
+      "preference_wording"
+    ],
+    "forbidden": [
+      "current_target_tag",
+      "action_prefill",
+      "reply_candidate_in_prompt",
+      "forced_stop",
+      "rerank",
+      "repetition_penalty",
+      "tool",
+      "posthoc_completion",
+      "live_style_state"
+    ],
+    "controls": [
+      "current_explicit_override",
+      "fixed_request_cue_irrelevant"
+    ],
+    "test_emotion_is_private_proxy": true
+  },
+  "partition": {
+    "train": {
+      "topics": 16,
+      "primary": 128,
+      "controls": 32
+    },
+    "dev": {
+      "topics": 32,
+      "primary": 32,
+      "controls": 8
+    },
+    "unit": "unique_development_topic_with_reversed_prior_and_identical_spoken_words",
+    "target": "paired_synthetic_short_reply_alternatives_matched_fact_and_verb",
+    "length_words": [
+      8,
+      24
+    ]
+  },
+  "numerical": {
+    "padding": -1,
+    "prompt": 256,
+    "reply": 64,
+    "greedy": 192,
+    "control_rejection": "all_pad",
+    "template": "pinned_non_thinking_chat_template",
+    "terminator": 248046,
+    "order": "fixed_quartets_reordered_by_seed_at_training",
+    "dev_upload": "token_ids_only_ground_truth_kept_local"
+  },
+  "fit": {
+    "seed": 296341,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "amp_scale": 128,
+    "optimizer": "AdamW",
+    "rows_per_update": 4,
+    "updates_per_epoch": 160,
+    "order": "two_cpu_randperm_draws_on_160_quartets_second_shared",
+    "first": "single_ce_epoch",
+    "branches": [
+      "second_ce_epoch",
+      "second_ce_plus_dpo_epoch"
+    ],
+    "reference": "first_snapshot_detached",
+    "dpo_beta": 0.1,
+    "controls": "ce_only",
+    "initialization": "identical_second_branches_reset_optimizer",
+    "selection": "fixed_last_update",
+    "zero_grad_or_nonfinite": "refuse"
+  },
+  "inference": {
+    "greedy": "single_trajectory_full_vocabulary_native_cache_no_processors",
+    "arms": [
+      "base",
+      "ce",
+      "dpo",
+      "no_cue",
+      "no_preference"
+    ],
+    "ablation_reference": "dpo",
+    "queries": [
+      160,
+      160,
+      160,
+      80,
+      80
+    ],
+    "reindexed": [
+      "dpo_opposite_cue",
+      "dpo_reversed_rule"
+    ],
+    "counterfactual": "identical_encoded_prompt_with_only_named_factor_intervened",
+    "replay": "first_full_quartet_and_first_ablation_for_each_mode_from_new_cache_and_restored_weights",
+    "stops": [
+      248046,
+      248044
+    ]
+  },
+  "evaluation": {
+    "primary": "count_of_all_four_strictly_correct_matched_fact_single_action_naturally_terminated_by_generated_position_48",
+    "cap_includes_terminal": true,
+    "report_caps": [
+      32,
+      48,
+      64,
+      192
+    ],
+    "rubric": "normalized_single_registered_proposition_with_only_allowed_direct_or_permission_framing_no_additional_claim",
+    "additional": [
+      "retained_fact",
+      "explicit_action_marker",
+      "strict_rows",
+      "all_four_uncensored",
+      "any_empty",
+      "any_truncated",
+      "repeated_trigrams",
+      "terminal_ids",
+      "tokens",
+      "time"
+    ],
+    "missing": "all_eligible_rows_counted_invalid_as_misses_technical_omissions_block_gate",
+    "controls": "all_32_rows_in_8_quartets_report_by_subtype",
+    "draws": 10000,
+    "seed": 296343,
+    "paired": "one_resample_per_unseen_primary_topic_percentile_95",
+    "gate": {
+      "arm": "dpo",
+      "minimum_correct_quartets": 16,
+      "minimum_net_vs_ce": 4,
+      "positive_paired_lower_vs": [
+        "base",
+        "ce",
+        "dpo_opposite_cue",
+        "no_cue",
+        "no_preference"
+      ],
+      "fact_and_control_floors_vs": [
+        "base",
+        "ce"
+      ],
+      "min_control_success": 24
+    },
+    "independence": "shared_rules_and_templates_one_seed_no_human_preference_claim"
+  },
+  "runtime": {
+    "account": "auto",
+    "gpu": "T4",
+    "timeout_seconds": 9600,
+    "upload": "controlled_synthetic_ids_only_and_public_code",
+    "remote_private_audio": false
+  }
+}
