@@ -139,8 +139,10 @@ class ReversalFitTests(unittest.TestCase):
             changed[0, index] = value
             with self.assertRaises(ValueError):
                 fit.validate(changed, y, flags)
-        for row in ([], [248046], [7], [7, -1, 248046], [248044, 248046],
-                    [248046, 248046], [10, 11, 248046], [248320, 248046]):
+        for row in (
+            [], [248046], [7], [7, -1, 248046], [248044, 248046],
+            [248046, 248046], [10, 11, 248046], [248320, 248046],
+        ):
             changed = y.copy()
             changed[0, 1] = -1
             changed[0, 1, :len(row)] = row
@@ -185,6 +187,12 @@ class ReversalFitTests(unittest.TestCase):
             self.assertEqual(report["order_sha256"], digest)
         self.assertGreater(stats["dpo"]["dpo"], 0)
         self.assertNotEqual(stats["ce"]["state_sha256"], stats["dpo"]["state_sha256"])
+        common = stats["first"]["state_sha256"]
+        self.assertEqual(stats["dpo"]["reference_sha256"], common)
+        self.assertEqual(stats["ce"]["start_sha256"], common)
+        self.assertEqual(stats["dpo"]["start_sha256"], common)
+        self.assertIsNone(stats["first"]["reference_sha256"])
+        self.assertIsNone(stats["ce"]["reference_sha256"])
 
     def test_reference_only_sees_eligible_pairs_and_controls_are_invariant(self):
         lm, inputs = TinyLM().half(), small()
@@ -226,6 +234,19 @@ class ReversalFitTests(unittest.TestCase):
                 with self.assertRaises((ValueError, FloatingPointError)):
                     fit._train(lm, small(), stops=(2, 0))
                 step.assert_not_called()
+
+    def test_unscale_precedes_global_clipping_and_extreme_gradients_fail(self):
+        p = nn.Parameter(torch.zeros(2))
+        optimizer = torch.optim.SGD([p], lr=1.0)
+        p.grad = torch.tensor([3.0, 4.0]) * 128
+        self.assertEqual(fit._step(optimizer, (p,)), 5.0)
+        torch.testing.assert_close(p.detach(), torch.tensor([-0.6, -0.8]))
+        before = p.detach().clone()
+        for value in (1e-45, float("inf"), float("nan")):
+            p.grad = torch.full_like(p, value)
+            with self.assertRaises((FloatingPointError, RuntimeError)):
+                fit._step(optimizer, (p,))
+            self.assertTrue(torch.equal(p.detach(), before))
 
     def test_strict_frozen_reload_does_not_alias_or_accept_a_swapped_branch(self):
         lm = TinyLM()
