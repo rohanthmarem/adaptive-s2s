@@ -1,0 +1,206 @@
+{
+  "initial_sha256": "556b62e5755398bb229f9731f3559516913d3f320a451cad86ebc6ae9f5789ab",
+  "job": "95745f20da32487683e621aaece0aa69",
+  "source": {
+    "scripts/v6_tone_attention_report.py": "330c465c4b27d08a653711581f0f102179b355eabef9e549e19da1af1cdb14c4",
+    "scripts/v6_attention_initial.py": "d008f1e43d0c35e2bfbafa5a76a3ae720a85dfea7cb4239e679b3b54b6804731",
+    "scripts/v6_tone_attention_metrics.py": "9640d9000d9201282a8deabc02766e8b5a9facb8ee250f4142c6f18126e6c593",
+    "scripts/v6_tone_metrics.py": "71217a988fd76e07c6dc9f49d987238e6e9b513c369fc42204eceeaaece10956",
+    "scripts/v6_quartet_contrasts.py": "527977dc5e39c219f4be3f6b846701cbe9eef74b986892fe4c12d0c716ce71b6",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "scripts/v6_tone_report.py": "7941a072f1c6f0eacb435ea5252500cebe9fa89a1ebd3e9a3358b4dd8a974dc0"
+  },
+  "baseline": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+  "plan": "377366b274220b247104710a8cb1c3b5cea899697cb1144473fbd14dffd62e5d",
+  "scope": "reused_development_metadata_cues_synthetic_references_no_live_promotion",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census",
+      "padded_token_ids_with_stop",
+      "frequency_support",
+      "randomized_reference_columns",
+      "conditional_language_model_readout",
+      "aggregate_metrics",
+      "conditional_attention_updates"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "worker": {
+    "device": "Tesla T4",
+    "hardware": {
+      "compute": "float16",
+      "requested": "T4"
+    },
+    "job": "95745f20da32487683e621aaece0aa69",
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "outputs": {
+      "context.npz": "7d3a3310a9aa2d6540745c0a95472b58b09e49787cadf7660ced4a39b5a937d8",
+      "context.pt": "0b9f682659ada1269e2b67e5ff0124a9d9b6165f3d6244bb17d284bb91154349",
+      "final_only.npz": "796f61d383321c4fe90e1d4c5c1b4b481867f2bf12b60a457764374fc5cbda72",
+      "shared.npz": "e5c9637fd6c9eb5f3ab7ba8d53ce1b895994a3dc8c7c50314dcce8fda76589a3",
+      "shared.pt": "17529fad1fc931e10144acf0fddd571a31d1af1c2b19aab5558eb621442b6fa9",
+      "shuffled.npz": "393e0b04acbeb9218a7fb7e75df823304797959bc5b53b17c7ff6fe54edc4552",
+      "shuffled.pt": "d4fb4478db3f4695ae4f25980c27dec2407836ba1c9df86e5b0bf2bd82a97885",
+      "zero.npz": "8cb379e7ee0a90ecf52053f215dcf577a69c2cb1b332b798367df5a7f34f7aa0"
+    },
+    "peak_bytes": 2482007552,
+    "plan": "377366b274220b247104710a8cb1c3b5cea899697cb1144473fbd14dffd62e5d",
+    "seconds": 1540.090775089,
+    "source": "ad392ebbab30038904ed2d2845310f0bb82dc5f4c9c8e72e9062d1ffa236e406",
+    "study": "tone_attention",
+    "torch": "2.14.1+cu130",
+    "training": {
+      "context": {
+        "epochs": [
+          {
+            "grad_norm": 0.9923627221496343,
+            "loss": 2.4113771310400876,
+            "nll": 2.401129685204847,
+            "stop_nll": 0.10247445835240487
+          },
+          {
+            "grad_norm": 1.017116364517775,
+            "loss": 2.3045609300564354,
+            "nll": 2.2969140597375115,
+            "stop_nll": 0.07646870318923929
+          },
+          {
+            "grad_norm": 1.0305359343761007,
+            "loss": 2.251667656744117,
+            "nll": 2.245681360199003,
+            "stop_nll": 0.05986296545114451
+          }
+        ],
+        "grad_norm": 1.0133383403478367,
+        "loss": 2.3225352392802137,
+        "movement": {
+          "A": 6.886429250360584,
+          "B": 3.610078368716921,
+          "G": 1.60458103997488,
+          "total": 7.939159524933765
+        },
+        "nll": 2.3145750350471204,
+        "ordinary": 363357,
+        "ordinary_nll": 2.341830286939991,
+        "peak_grad": 2.936183452606201,
+        "queries": 271,
+        "rows": 3252,
+        "seconds": 199.621206126,
+        "steps": 813,
+        "stop_nll": 0.07960204233092956,
+        "stops": 3252,
+        "token_nll": 2.321763245510646,
+        "tokens": 366609
+      },
+      "shared": {
+        "epochs": [
+          {
+            "grad_norm": 0.9827625937347483,
+            "loss": 2.415387269383987,
+            "nll": 2.4051529446211246,
+            "stop_nll": 0.102343247628623
+          },
+          {
+            "grad_norm": 0.9871333718739752,
+            "loss": 2.3162361927327915,
+            "nll": 2.3085344629534057,
+            "stop_nll": 0.0770172977938602
+          },
+          {
+            "grad_norm": 0.9935716861288486,
+            "loss": 2.269205939034095,
+            "nll": 2.263213402230801,
+            "stop_nll": 0.05992536803293368
+          }
+        ],
+        "grad_norm": 0.9878225505791907,
+        "loss": 2.3336098003836243,
+        "movement": {
+          "A": 6.967305663187886,
+          "B": 3.66396156198195,
+          "G": 0.0,
+          "total": 7.8719732298815135
+        },
+        "nll": 2.325633603268444,
+        "ordinary": 363357,
+        "ordinary_nll": 2.35302470586476,
+        "peak_grad": 2.852123260498047,
+        "queries": 271,
+        "rows": 3252,
+        "seconds": 199.60597998800006,
+        "steps": 813,
+        "stop_nll": 0.07976197115180562,
+        "stops": 3252,
+        "token_nll": 2.3328597676825567,
+        "tokens": 366609
+      },
+      "shuffled": {
+        "epochs": [
+          {
+            "grad_norm": 0.9824812407863096,
+            "loss": 2.415458718142077,
+            "nll": 2.405205834395771,
+            "stop_nll": 0.102528837463059
+          },
+          {
+            "grad_norm": 0.9865318552154456,
+            "loss": 2.316389444025536,
+            "nll": 2.3086758482500196,
+            "stop_nll": 0.07713595775516216
+          },
+          {
+            "grad_norm": 0.9946155768039042,
+            "loss": 2.2691205811052972,
+            "nll": 2.2631363191287894,
+            "stop_nll": 0.05984261976507736
+          }
+        ],
+        "grad_norm": 0.9878762242685531,
+        "loss": 2.333656247757637,
+        "movement": {
+          "A": 6.97108951861405,
+          "B": 3.663889482534426,
+          "G": 0.28666524247323744,
+          "total": 7.880504563668451
+        },
+        "nll": 2.3256726672581935,
+        "ordinary": 363357,
+        "ordinary_nll": 2.3530589122262673,
+        "peak_grad": 2.8297674655914307,
+        "queries": 271,
+        "rows": 3252,
+        "seconds": 200.04295615700005,
+        "steps": 813,
+        "stop_nll": 0.07983580499443284,
+        "stops": 3252,
+        "token_nll": 2.3328943157237405,
+        "tokens": 366609
+      }
+    },
+    "transformers": "5.27.1",
+    "unchanged": true,
+    "validation": {
+      "replay": true,
+      "times": {
+        "generated": 717.322118689,
+        "token_logp": 183.04338515799986
+      },
+      "tokens": 133972
+    }
+  },
+  "zero_changed": 0,
+  "zero_match": true,
+  "zero_teacher_max": 0.05464649200439453,
+  "shared_teacher_max": 0.0
+}
