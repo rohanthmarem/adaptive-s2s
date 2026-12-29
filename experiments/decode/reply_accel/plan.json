@@ -1,0 +1,85 @@
+{
+  "study": "reply_accel_q8",
+  "status": "source_only_unmeasured",
+  "default_enabled": false,
+  "run_authorized": false,
+  "source_git_blobs": {
+    "src/inkling_duplex/reply_accel.py": "f76f7ef6e8925d95855498201ed0245a19709bf1",
+    "tests/test_reply_accel.py": "ebdedecf8cac64602ddfab82260dc65d16101793",
+    "tests/test_v6_tone_generate.py": "2ce5d5d9fc13499b1e55e0740234cde8a614b2f3",
+    "scripts/v6_tone_generate.py": "91ab41e9bab9a9a5f961d855d64caa8dfa2e0729",
+    "scripts/v6_tone_reply.py": "942ad0c61c3c68dc9113da7ef2b1152f39f504b7",
+    "src/inkling_duplex/tone_mlx.py": "ac1aeabea6688e47455ca7a39edb1d0d277f15f1",
+    "src/inkling_duplex/tone_reply.py": "0ea3917ace5fadbdc92356e72a2a9e94610ea288",
+    "experiments/decode/phrase_delivery/plan.json": "ca0f4fd3fa045cfd2fd980aececc2874aa21df53",
+    "scripts/v6_phrase_timing.py": "a01071d7f9e913344a2a772d3fd5b5afd5ef6c0f",
+    "scripts/v6_voice_timing.py": "d9aca443e71873d469f0b0528227ac038bfe059c",
+    "scripts/v6_tone_prefetch.py": "e46a413430238a121e088be25d4d7164b4a57daf",
+    "scripts/v6_prefetch_timing.py": "f1c71676ecbeebc3454299de88168c857f893ecb"
+  },
+  "projection": {
+    "mlx": "0.33.0",
+    "MLX_ENABLE_TF32_before_import": "0",
+    "mode": "affine",
+    "bits": 8,
+    "group_size": 64,
+    "dense_shape": [248320, 1024],
+    "dense_input_lookup": "fp16",
+    "candidate_retains_dense_bytes": 508559360,
+    "additional_packed_bytes_including_fp16_scales_and_biases": 270172160,
+    "bytes_are_layout_only": true,
+    "fp32_contextual_readout": "unchanged",
+    "greedy_vocabulary": 248320,
+    "token_parity_guaranteed": false
+  },
+  "synthetic_checks": {
+    "cpu": "PYTHONPATH=src:. .venv/bin/python -B -m unittest -v tests.test_reply_accel.ReplyAccelTests",
+    "native": "MLX_ENABLE_TF32=0 RUN_REPLY_ACCEL_MLX=1 PYTHONPATH=src:. .venv/bin/python -B -m unittest -v tests.test_reply_accel.NativeReplyAccelTests",
+    "cases": [13, 3],
+    "negative_control": "same_full_vocabulary_q8_rounding_can_flip_argmax"
+  },
+  "future_paired_measurement": {
+    "requires_separate_go_and_existing_hardware_guards": true,
+    "panel": "D27_ten_exposed_AMI_validation_turns_in_original_order",
+    "service": "one_shared_frozen_decoder_one_owner_thread_one_lease",
+    "A": "original_ToneGenerator",
+    "B": "q8_generator_on_owner_once_then_reuse_view_until_lease_exit",
+    "control": "audio",
+    "mode": "early",
+    "prefetch": false,
+    "measure_both_with": "scripts.v6_prefetch_timing.measure",
+    "trial_arm_both": "reference",
+    "order_per_turn": "ABBA",
+    "requests": 40,
+    "additional_cancel_after_token_one": [[0, "AB"], [5, "BA"]],
+    "identity": "scripts.v6_prefetch_timing._identity",
+    "exact_required": [
+      "waveform_asr_prompt_and_tone", "all_token_ids_including_stop", "terminal_status",
+      "decoded_text", "causal_phrase_positions_and_bytes", "per_phrase_and_whole_pcm",
+      "first_nonquiet_sample_index", "zero_post_cancel_publications_and_audio"
+    ],
+    "retain": "all_trials_including_misses_errors_length_caps_and_first_divergence",
+    "timing_claim_requires": "all_ten_complete_eligible_exact_quartets_and_four_clean_cuts",
+    "primary_s": "with_asr_buffer_onset_estimate",
+    "origin": "offline_recognition_start",
+    "nonquiet_abs_gt": 0.0001,
+    "sample_rate": 24000,
+    "physical_playback_measured": false,
+    "secondary_s": [
+      "asr_s", "first_step", "token_active_s", "token_wall_s", "first_nonzero_pcm_s",
+      "buffer_onset_estimate", "with_asr_return_onset_estimate", "elapsed_s", "cpu_s"
+    ],
+    "report": [
+      "setup_and_pack_s", "peak_rss_and_mlx_active_bytes", "first_AB_including_pack_for_B",
+      "all_ABBA_per_turn_mean_B_minus_mean_A", "warm_BA_per_turn_B_minus_A",
+      "median_nearest_rank_p95_max", "all_regressions_and_denominators"
+    ],
+    "automatic_promotion": false
+  },
+  "sources": [
+    "https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantize.html",
+    "https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.quantized_matmul.html",
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/mlx/ops.cpp",
+    "https://raw.githubusercontent.com/ml-explore/mlx/v0.33.0/mlx/backend/metal/kernels/quantized.h"
+  ]
+}
