@@ -358,5 +358,10 @@
   "vocal_recall": "Per-class recall shows 297M gets 2/40 happy clips right, calls 25/40 happy clips surprised, and gets 33/40 surprised clips right.",
   "vocal_duration": "This chart splits the same 280 clips by duration into four groups of 70 from shortest to longest. Topic, reader, and class mix may vary across these groups.",
   "prompt_pairs": "On 71 reused neutral vs expressive pairs, 297M learned speech prompts rank both on 39/71 and generate both closer by chrF on 20/71, vs 46/71 and 29/71 for 10M.",
-  "prompt_emotion": "Across 44 secondary expressive vs expressive pairs, 297M ranks both on 10/44 vs 2/44 and generates both closer on 15/44 vs 11/44 by chrF, an automated measure only."
+  "prompt_emotion": "Across 44 secondary expressive vs expressive pairs, 297M ranks both on 10/44 vs 2/44 and generates both closer on 15/44 vs 11/44 by chrF, an automated measure only.",
+  "action_dev": "Action-based initial vectors scored 1/30 on pair ranking and 4/30 on chrF. Label rotation scored 10/30 on pair ranking and 8/30 on chrF across 30 pairs.",
+  "action_dev_controls": "In post hoc checks, 6 of 45 disabled scores drifted slightly. All 16 ranking comparisons held, and generated tokens stayed identical.",
+  "reft_dev": "The hidden-state update scored 15/30 on pair ranking and 8/30 on chrF. A simple shift scored 14/30 on pair ranking and 7/30 on chrF across 30 pairs.",
+  "reft_dev_controls": "The 297M sound encoder update ranked 15/30 pairs, shuffled cues ranked 1/30, and oracle labels ranked 16/30. A Linux replay passed after a Mac mismatch.",
+  "reft_dev_scripts": "Both-ranked pairs reached 1/13 on one script and 14/17 on the other. These results use reused development data and cannot generalize."
 }
