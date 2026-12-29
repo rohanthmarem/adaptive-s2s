@@ -1,0 +1,257 @@
+{
+  "study": "sympatheia_train_only_source",
+  "version": 1,
+  "status": "pretoken_census_only",
+  "acquired_utc": "2026-12-29T15:52:24+00:00",
+  "census_utc": "2026-12-29T16:03:07+00:00",
+  "source": {
+    "repo": "susameddin/Sympatheia-18k",
+    "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+    "path": "Neutral/metadata/text_pairs_train.jsonl",
+    "license": "CC-BY-4.0",
+    "readme_sha256": "68ddbb3e4bf1a7870a89cb6be8fe0b8004808636d604aee5d435624fff8b9f54",
+    "size": 3327050,
+    "blob": "2de4ba8e4200d9c2a3040216045d4332438700cf",
+    "sha256": "aa234d6e1c1e44151b7aa295a76dc42898858bea2aa0515cef7dfd16f53b3a05"
+  },
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "sha256": {
+    "scripts/v6_sympatheia_source.py": "29466b68398290e2b89f87acb0078a3cc236df1f4a6fb24c7636a72605442d2c",
+    "tests/test_v6_sympatheia_source.py": "3e1d4ff35ebf63347571f586319dd311f51e9ce13c23156d0f5190bef57da982"
+  },
+  "acquisition": {
+    "network": "anonymous_https_same_origin",
+    "release_manifest": "metadata_tree_authorized_entry_only",
+    "get_counts": {
+      "file_metadata": 1,
+      "documentation": 1,
+      "train": 1
+    },
+    "download_bounds_bytes": {
+      "file_metadata": 65536,
+      "documentation": 32768,
+      "train": 4194304
+    },
+    "initial_integrity": [
+      "pinned_revision",
+      "card_license",
+      "train_path",
+      "byte_size",
+      "git_blob_sha1",
+      "record_sha256"
+    ],
+    "replay_integrity": [
+      "pinned_size",
+      "pinned_sha256"
+    ],
+    "raw_storage": "ignored_out_only",
+    "provenance_receipt_sha256": "1dd6d8deaf05d797b261173ad1c4d4b91fcd0b9e8092560edc2b54315879bcf4",
+    "excluded": [
+      "audio",
+      "encoded_files",
+      "other_subsets",
+      "external_evaluation",
+      "models",
+      "tokenizers"
+    ]
+  },
+  "protocol": {
+    "public_split": "Neutral_train_only",
+    "internal_labels": [
+      "train",
+      "dev"
+    ],
+    "condition_field": "user_emotion",
+    "query_style": "Neutral",
+    "condition_ids": {
+      "neutral": 0,
+      "happy": 1,
+      "sad": 2,
+      "angry": 3
+    },
+    "fearful": "absent_no_imputation",
+    "source_fields": [
+      "query_index",
+      "query_style",
+      "query_text",
+      "response_index",
+      "response_text",
+      "user_emotion"
+    ],
+    "eligibility": [
+      "complete_four_code_group",
+      "safe_nonempty_text",
+      "distinct_normalized_answers",
+      "distinct_surface_plan_bodies"
+    ],
+    "order": "link_all_twelve_conditions_before_exclusions",
+    "union": "transitive_same_normalized_query_or_answer_across_roles_or_shared_plan_key",
+    "surface": "NFKC_casefold_remove_apostrophes_and_join_alphanumeric_runs",
+    "plan": "mask_digit_runs_and_match_interior_clause_sequence_or_last_clause_if_at_most_two_or_any_shared_clause_of_at_least_eight_words",
+    "semantic_action_annotation": false,
+    "semantic_distinctness_verified": false,
+    "answer_quality_or_factuality_verified": false,
+    "independent_human_prosody_evidence": false,
+    "seed": "sympatheia-neutral-train-component-v1",
+    "dev_rule": "first_round_n_components_over_five_by_ascending_sha256_of_nul_joined_seed_and_sorted_normalized_queries",
+    "split_uses_token_lengths": false,
+    "source_text_changes": false,
+    "clip_or_truncate": false
+  },
+  "documentation": {
+    "claimed_queries": 350,
+    "claimed_rows": 4200,
+    "missing_neutral_rows": 6
+  },
+  "census": {
+    "raw": {
+      "rows": 4194,
+      "query_groups": 350,
+      "distinct_queries": 350,
+      "distinct_answers": 4194,
+      "normalized_queries": 350,
+      "normalized_answers": 4194,
+      "row_counts_by_condition": {
+        "Angry": 350,
+        "Anxious": 350,
+        "Content": 350,
+        "Disgusted": 350,
+        "Excited": 350,
+        "Frustrated": 350,
+        "Happy": 350,
+        "Neutral": 344,
+        "Relaxed": 350,
+        "Sad": 350,
+        "Surprised": 350,
+        "Tired": 350
+      },
+      "group_size_histogram": {
+        "11": 6,
+        "12": 344
+      },
+      "shared_code_rows": 1394
+    },
+    "linkage": {
+      "components": 294,
+      "development_components": 59,
+      "largest": 7,
+      "linked_queries": 85,
+      "shared_text_keys": 0,
+      "shared_plan_keys": 43
+    },
+    "pretoken": {
+      "excluded_groups": {
+        "missing_shared_code": 6
+      },
+      "retained": {
+        "groups": 344,
+        "answers": 1376,
+        "distinct_queries": 344,
+        "distinct_answers": 1376,
+        "distinct_plan_bodies": 1376,
+        "unordered_pairs": 2064
+      },
+      "train": {
+        "groups": 271,
+        "answers": 1084,
+        "distinct_queries": 271,
+        "distinct_answers": 1084,
+        "distinct_plan_bodies": 1084,
+        "unordered_pairs": 1626
+      },
+      "dev": {
+        "groups": 73,
+        "answers": 292,
+        "distinct_queries": 73,
+        "distinct_answers": 292,
+        "distinct_plan_bodies": 292,
+        "unordered_pairs": 438
+      },
+      "max_whitespace_words_per_group": {
+        "min": 63,
+        "p50": 107,
+        "p90": 127,
+        "p95": 131,
+        "max": 154
+      },
+      "groups_with_all_answers_at_most_n_words": {
+        "39": 0,
+        "63": 1,
+        "127": 312,
+        "191": 344
+      }
+    }
+  },
+  "qa": {
+    "one_isolated_stdlib_process": true,
+    "python_version": [
+      3,
+      12,
+      13
+    ],
+    "unicode": "15.0.0",
+    "peak_bytes": 68108288,
+    "ceiling_mib": 140,
+    "distinct_source_reply_indices": 4194,
+    "max_raw_line_bytes": 1332,
+    "alternate_graph_traversal": "breadth_first_components_same_keys",
+    "bfs_components": 294,
+    "cross_partition_keys": 0,
+    "raw_partition_groups": {
+      "train": 277,
+      "dev": 73
+    },
+    "exact_verbatim_four_answer_groups": {
+      "train": 271,
+      "dev": 73
+    },
+    "independent_membership_matches": {
+      "train": true,
+      "dev": true
+    },
+    "census_replay_counts_equal": true,
+    "synthetic_tests_run": false,
+    "tokenizer_run": false,
+    "integrated_model_run": false
+  },
+  "future_limits": {
+    "primary_prompt": 224,
+    "primary_reply": 64,
+    "primary_generation": 40,
+    "reply_stop_slots": 1,
+    "strict_group_rejection": true,
+    "sensitivity_joint_caps": [
+      40,
+      64,
+      96,
+      128,
+      192,
+      256
+    ],
+    "render_prompt_required_for_full_prompt_claim": true,
+    "query_only_is_provisional": true,
+    "status": "unmeasured_pending_separate_authorization"
+  },
+  "offline_replay": [
+    ".venv/bin/python",
+    "-I",
+    "-B",
+    "-S",
+    "scripts/v6_sympatheia_source.py",
+    "census"
+  ]
+}
