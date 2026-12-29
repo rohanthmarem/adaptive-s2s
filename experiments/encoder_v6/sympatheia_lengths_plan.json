@@ -1,0 +1,98 @@
+{
+  "study": "sympatheia_turn_lengths",
+  "version": 1,
+  "source": "susameddin/Sympatheia-18k",
+  "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+  "registered": "2026-12-29 16:21:45 UTC",
+  "scope": "released_neutral_training_queries_only_no_test_dev_or_additional_files",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "project": "https://github.com/susameddin/sympatheia",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "train_only_selection",
+      "four_conditions",
+      "surface_collision_grouping",
+      "internal_component_split",
+      "aggregate_counts",
+      "prompt_rendering_and_token_count_census"
+    ],
+    "verbatim_training_text_in_git": false
+  },
+  "format": "render_audio_prompt_without_markers_or_history",
+  "system": "You are a helpful assistant. Respond directly to the user.",
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "prompt": 224,
+  "stops": [
+    "<|im_end|>",
+    "<|endoftext|>"
+  ],
+  "limits": [
+    40,
+    64,
+    96,
+    128,
+    192,
+    256
+  ],
+  "original": {
+    "reply": 64,
+    "generation": 40
+  },
+  "choice": {
+    "preferred": 192,
+    "alternative": 256,
+    "minimum_fraction": 0.75,
+    "minimum_internal_groups": 35,
+    "rule": "prefer_192_if_each_partition_retains_at_least_minimum_fraction_otherwise_256_or_halt_insufficient_coverage"
+  },
+  "training": "all_four_complete_targets_no_truncation_zero_history_text_only_with_true_condition_separate",
+  "diagnostics": [
+    "label_balance",
+    "all_pairs",
+    "label_order_prior",
+    "full_text_roundtrip",
+    "distinct_replies",
+    "first_different_token_by_pair",
+    "target_token_length_distribution",
+    "token_budget",
+    "causal_positions"
+  ],
+  "prohibited": [
+    "unreleased_splits",
+    "changing_preassigned_partition",
+    "marking_emotion_in_chat_text",
+    "answer_clipping",
+    "outcome_or_model_scoring",
+    "upload"
+  ],
+  "pins": {
+    "scripts/v6_sympatheia_source.py": "29466b68398290e2b89f87acb0078a3cc236df1f4a6fb24c7636a72605442d2c",
+    "experiments/encoder_v6/sympatheia_source.json": "03e78cb84e5be3d3176703d762b77545602913fb14e1f9160b883766042b8ee7",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "experiments/encoder_v6/qwen_lock.json": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_nv_hold.py": "872f6e99f7f473e653e95687fca2b90d79acd411270c7c7d6a29de97bd5ee908",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf"
+  }
+}
