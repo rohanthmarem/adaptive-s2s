@@ -143,3 +143,24 @@ def test_reader_rejects_array_and_schedule_changes(tmp_path, monkeypatch):
         with pytest.raises(ValueError):
             transfer.write(name, inputs, z, True)
     assert not transfer.path_for("raw").exists()
+
+
+def test_morgan_evidence_resolves_scripts_relative_to_the_git_root(monkeypatch):
+    def committed_path(path):
+        if path.is_absolute():
+            raise ValueError("Absolute path cannot address a committed Git source")
+        return path.as_posix()
+
+    fake = {
+        "fit": str(transfer.pool.job.FIT),
+        "replay": "scripts/v6_gated_replay.py",
+        "max_errors": {"future": [0.0], "reset": [0.0]},
+    }
+    monkeypatch.setattr(transfer, "committed", lambda path: fake)
+    monkeypatch.setattr(transfer.pool, "sha", committed_path)
+    monkeypatch.setattr(transfer.fit, "signature", lambda: {"test": 1})
+    monkeypatch.setattr(transfer.torch, "get_num_threads", lambda: 1)
+    assert transfer.evidence("raw")["branch"] == "raw"
+    fake["replay"] = "other.py"
+    with pytest.raises(ValueError):
+        transfer.evidence("wf")

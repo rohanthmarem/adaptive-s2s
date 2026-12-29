@@ -112,7 +112,7 @@ def results():
         "protocol": digest(study.PLAN),
         "predictions": digest(study.PRED),
         "reference": digest(data.RESULT),
-        "implementation": study.pool.sha(Path(__file__)),
+        "implementation": study.pool.sha(Path(__file__).resolve().relative_to(Path.cwd())),
         "clips": len(y),
         "actors": prior.TALKERS,
         "orders": 8,

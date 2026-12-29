@@ -55,7 +55,7 @@ def evidence(branch):
     proof = committed(pool.replay.CHECK)
     if (
         proof["fit"] != pool.sha(pool.job.FIT)
-        or proof["replay"] != pool.sha(Path(pool.replay.__file__))
+        or proof["replay"] != pool.sha(Path(pool.replay.__file__).resolve().relative_to(Path.cwd()))
         or any(proof["max_errors"]["future"] + proof["max_errors"]["reset"])
     ):
         raise ValueError("Missing validated encoder")
