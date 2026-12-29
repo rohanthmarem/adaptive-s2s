@@ -1,0 +1,51 @@
+{
+  "study": "tone_branch_fit_cpu",
+  "scope": "train_only",
+  "collection": "da1210d3d6054330964787284ac9a54a",
+  "receipt": "5cce94d25fb7b6feb970e4061a65c812d2eeeb34ab4d8410a0b28b710a02c66f",
+  "train_sha": "7f426c664c1d4aec65b687e08d3e597cb27128dd8bd7581beb3f5dc9880d8a0c",
+  "registration": "experiments/encoder_v6/tone_branch_plan.json",
+  "sources": [
+    "src/adaptive_s2s/audio_hnet.py",
+    "src/adaptive_s2s/utterance_tokens.py",
+    "src/inkling_duplex/qwen_audio_bridge.py",
+    "src/inkling_duplex/tone_readout.py",
+    "src/inkling_duplex/utterance_bridge.py",
+    "scripts/v6_decoder_device.py",
+    "scripts/v6_prosem_qwen_gpu.py",
+    "scripts/v6_reply_reduction.py",
+    "scripts/v6_tone_cache.py",
+    "scripts/v6_tone_gpu.py",
+    "src/inkling_duplex/tone_branch.py",
+    "scripts/v6_tone_rollout_gpu.py",
+    "experiments/encoder_v6/tone_branch_plan.json",
+    "scripts/v6_cache.py",
+    "scripts/v6_prosem.py",
+    "scripts/v6_translate_corpus.py",
+    "scripts/v6_translate_metrics.py",
+    "scripts/v6_tone_branch_data.py",
+    "experiments/encoder_v6/prosem_plan.json",
+    "experiments/encoder_v6/prosem_translation_plan.json",
+    "scripts/v6_tone_branch_fit.py",
+    "scripts/run_v6_tone_cpu.py"
+  ],
+  "hardware": {
+    "account": "auto",
+    "gpu": false,
+    "device": "cpu",
+    "threads": 1,
+    "transformers": "5.27.1"
+  },
+  "training_replays": 2,
+  "require_exact": [
+    "numeric_training_arrays",
+    "checkpoint_tensors",
+    "model_hash",
+    "training_trace",
+    "diagnostics",
+    "environment"
+  ],
+  "development_access": false,
+  "transfer_private": false,
+  "promote": false
+}
