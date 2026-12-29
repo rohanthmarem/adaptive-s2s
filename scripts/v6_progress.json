@@ -343,5 +343,10 @@
   "wf_morgan": "On 1,800 reused Morgan recordings from 6 actors across four intended deliveries, 297M reached 71.2% and 178M reached 62.6%, a gain of 8.61 percentage points (95% actor CI +5.46 to +12.09).",
   "wf_open": "On the same Morgan test across all eight labels, 297M scored 39.9% and the original 10M scored 43.3%. Averaged over seeds and orders, 297M recognized 0.09% of intended calm examples.",
   "wf_ticks": "On one M5 CPU thread across 952 ticks per model over 22 recorded turns, neither model missed 80ms. Timing excludes transcription and generation, and this makes no speedup claim.",
-  "reply_direction": "On 71 automatically judged matched pairs, 297M steering ranked both correctly in 45 pairs and placed both closer by chrF to their references in 24. Prior 10M results were 46 and 29."
+  "reply_direction": "On 71 automatically judged matched pairs, 297M steering ranked both correctly in 45 pairs and placed both closer by chrF to their references in 24. Prior 10M results were 46 and 29.",
+  "shemo_frozen": "On 2,998 reused ShEMO clips from 87 speakers without Persian training, frozen 297M gets 53.33% equal-class recall vs 44.96% for 178M (+8.37 pp, 95% CI +5.94 to +10.77).",
+  "shemo_recall": "ShEMO spans six classes with 38 fear and 1,058 anger clips. Ma et al. trained on Persian utterance splits, so cross-paper scores are not directly comparable.",
+  "calm_neutral": "The specialist raised Morgan calm recall from 0.09% to 68.44% and cut Italian neutral recall from 80.48% to 5.70%. Neutral mean weights three corpora equally, not for deployment.",
+  "reply_guidance": "On 71 reused same-word pairs, contrastive decoding changed 109 of 110 replies. By automated chrF, 297M had both replies closer to own references on 25 pairs vs 29 for 10M.",
+  "reply_centroids": "With 8 297M acoustic tokens per clip, both replies score closer to own references by chrF on 27 of 71 pairs vs 15 shuffled and 29 for 10M. Oracle is diagnostic, no human grading."
 }

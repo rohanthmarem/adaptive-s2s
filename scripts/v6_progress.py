@@ -21,6 +21,7 @@ if __package__:
     from .v6_dialogue_evidence import panels as dialogue_charts
     from .v6_scaling_charts import panels as scaling_charts
     from .v6_wave_charts import panels as wave_charts
+    from .v6_listening_checks_charts import panels as listening_checks_charts
     from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
@@ -39,6 +40,7 @@ else:
     from v6_dialogue_evidence import panels as dialogue_charts
     from v6_scaling_charts import panels as scaling_charts
     from v6_wave_charts import panels as wave_charts
+    from v6_listening_checks_charts import panels as listening_checks_charts
     from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
@@ -2446,7 +2448,9 @@ SUITES = {
     "English transfer": ("savee_shared", "savee_actors", "savee_clips"),
     "Polish transfer": ("polish_width",),
     "Causal WavLM": ("wavlm_loss", "wavlm_majority", "wavlm_history", "wf_ticks"),
-    "Morgan transfer": ("wf_morgan", "wf_open"),
+    "Persian transfer": ("shemo_frozen", "shemo_recall"),
+    "Morgan transfer": ("wf_morgan", "wf_open", "calm_neutral"),
+    "Response controls": ("reply_centroids", "reply_guidance"),
     "Speech to replies": ("reply_ablation", "reply_tokens", "reply_direction"),
     "Listener scaling": ("hearing_loss", "hearing_controls", "hearing_agreement", "hearing_cost"),
     "Translation loss": ("korean_joint",),
@@ -2793,6 +2797,7 @@ def panels():
     result.extend(dialogue_charts(ROOT))
     result.extend(scaling_charts(ROOT))
     result.extend(wave_charts(ROOT))
+    result.extend(listening_checks_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
