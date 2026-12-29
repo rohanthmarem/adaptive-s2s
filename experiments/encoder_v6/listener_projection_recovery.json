@@ -1,0 +1,43 @@
+{
+  "phase": "frame_projection_development_only",
+  "reason": "guard_stopped_after_basis_and_data_writes_before_readback",
+  "source_commit": "5647f371",
+  "command": [
+    "listener_frames",
+    "reduce development",
+    3545,
+    9.01,
+    4
+  ],
+  "original_exit": 1,
+  "original_guard_rss_mib": 3637.1908416748047,
+  "original_swap_mib": [
+    9898.625,
+    9898.625
+  ],
+  "admission_mib": 3545,
+  "plan": "experiments/encoder_v6/listener_attention_plan.json",
+  "allowed": [
+    "development_only",
+    "replay_original_pair_and_wave_cache_validators",
+    "exact_fit_basis_and_projection_per_source",
+    "verify_recomputed_projection_hashes_shapes_values",
+    "compare_one_branch_at_a_time",
+    "inspect_entire_frame_sequence_partition",
+    "no_change_to_existing_banks",
+    "emit_original_metadata_schema",
+    "stop_before_fit_on_any_mismatch"
+  ],
+  "unchanged": [
+    "extraction",
+    "validation_criteria",
+    "split",
+    "speaker_history",
+    "plan",
+    "models",
+    "comparison_rules",
+    "seeds"
+  ],
+  "no_initial_fit": true,
+  "no_target_read": true
+}
