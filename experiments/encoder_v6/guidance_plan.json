@@ -1,0 +1,215 @@
+{
+  "study": "speech_guidance",
+  "status": "exploratory_precommitted_no_tuning_reused_evaluation_scenarios",
+  "primary": "wf_gated",
+  "arms": [
+    "wf_gated",
+    "legacy",
+    "small_contrast",
+    "direction",
+    "guided_medium232",
+    "mv_wide",
+    "permuted",
+    "reverse",
+    "exchanged",
+    "clock",
+    "silent",
+    "text",
+    "isolated"
+  ],
+  "design_parent": "speech_direction",
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "embedding_dimension": 1024,
+    "audio_start_pad_end": [
+      248070,
+      248076,
+      248071
+    ],
+    "pad": 248044,
+    "transformers": "5.27.1",
+    "projector_hidden": 256,
+    "body": "Qwen3_5ForCausalLM",
+    "weights": "float16",
+    "dropout": false
+  },
+  "ancestor_sha": "80c5933b0e4f553053495b8ed2c5cda8f99043825f668771d21150b75c5150ad",
+  "cohort": {
+    "train": {
+      "pairs": 405,
+      "speakers": 59,
+      "scripts": 7,
+      "clips": 647,
+      "expressive_pairs": 226,
+      "replies": 34
+    },
+    "val": {
+      "pairs": 30,
+      "speakers": 13,
+      "scripts": 2,
+      "clips": 50,
+      "expressive_pairs": 11,
+      "replies": 9
+    },
+    "test": {
+      "pairs": 71,
+      "speakers": 18,
+      "scripts": 3,
+      "clips": 110,
+      "expressive_pairs": 44,
+      "replies": 15
+    }
+  },
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fearful"
+  ],
+  "decoding": {
+    "method": "greedy",
+    "max_new_tokens": 40,
+    "batch": 8,
+    "stopping": [
+      "<|im_end|>",
+      "<|endoftext|>"
+    ],
+    "margin": 0.000001
+  },
+  "execution": {
+    "backend": "colab_pool_auto_T4",
+    "batch": 8,
+    "runtime_seconds": 3800,
+    "training": false,
+    "reload": "restore_exact_paired_unchanged_decoder_and_verify_no_state_mutation"
+  },
+  "inference": {
+    "strategy": "two_prefix_acoustic_guidance",
+    "positive": "unchanged_paired_small_plus_frozen_wf_gated_training_direction",
+    "negative": "valid_320_channels_replaced_by_training_mean_with_clock_energy_quality_and_ids_unchanged_without_direction",
+    "alpha": 1,
+    "relative_probability": 0.1,
+    "logits": "pos_plus_alpha_times_pos_minus_reference_float32",
+    "sampling": "greedy_with_plausibility_band_at_each_step",
+    "teacher_forced": "unfiltered_finite_combined_full_vocab_length_normalized_log_likelihood",
+    "cache": "distinct_incremental_caches_same_emitted_shared_token_prefix",
+    "inspection": "replay_zero_guidance_against_legacy_and_require_identical_greedy_and_decisions_max_logp_error_1e-5",
+    "tuning": "none",
+    "controls": {
+      "legacy": "original_10M_no_contrast",
+      "small_contrast": "unshifted_10M_with_same_contrast",
+      "direction": "original_shifted_297M_no_contrast",
+      "guided_medium232": "shifted_by_10M_posterior_with_contrast",
+      "mv_wide": "shifted_by_178M_posterior_with_contrast",
+      "permuted": "same_script_next_posterior_keep_local_10M_slots_and_clocks",
+      "reverse": "reverse_only_the_297M_shift",
+      "exchanged": "exchange_entire_acoustic_inputs_within_equal_text_ids",
+      "clock": "reference_only",
+      "silent": "all_centered_reference_constant_projected_bias_valid_audio_length_kept",
+      "text": "no_audio_paired_adapters",
+      "isolated": "subtract_only_the_unshifted_10M_acoustic_branch_from_the_shifted_297M_branch"
+    },
+    "exchanged": "roll_each_text_group_by_one_row_including_all_audio_ids_clocks_and_both_branches",
+    "implementation": "two_branches_on_original_batch_shape_two_kv_caches_per_arm_shared_emitted_tokens_including_after_per_item_stop"
+  },
+  "evaluation": {
+    "pairs": 71,
+    "reused_clips": 110,
+    "scenarios": 3,
+    "actors": 18,
+    "uncertainty": "paired_actor_bootstrap_all_71_same_actor_same_script_pairs_10000_draws_seed_2684_unadjusted",
+    "baseline": "same_job_legacy_reconstructed_local_against_reply_lora_small_paired",
+    "primary": "both_strictly_closer_free_reply_chrF_with_both_correct_by_teacher_forced_log_probability_also_required",
+    "secondary": [
+      "both_closer_chrF",
+      "signed_assignment",
+      "identical_generation",
+      "truncated",
+      "per_scenario",
+      "expressive_only",
+      "exchanged_acoustic_prompt_id_and_slot_consistency",
+      "text_and_unshuffled_direction_and_original_identity"
+    ],
+    "conditions": {
+      "targets": [
+        "legacy",
+        "direction",
+        "exchanged",
+        "clock",
+        "text"
+      ],
+      "both_delta": 0.05,
+      "free_delta": 0.05,
+      "positive_both_and_free_lower_bounds": true,
+      "improved_scenarios_minimum": 2
+    },
+    "bigger_claim_requires_previous_and_same_conditions_versus": [
+      "guided_medium232",
+      "mv_wide",
+      "permuted",
+      "reverse",
+      "small_contrast"
+    ],
+    "no_default": true,
+    "unsupported_claims": [
+      "human_preference",
+      "free_helpfulness",
+      "live_ASR",
+      "new_speakers_since_previous_studies"
+    ],
+    "improvement_unit": "strict_both_correct_score_complete_matched_pair_not_individual_turn_rate",
+    "weighting_only": "same_teacher_forced_contrast_strength_as_greedy",
+    "additional": "each_arm_has_fixed_geometry_and_gain_no_model_selection",
+    "controls": [
+      "legacy",
+      "small_contrast",
+      "direction",
+      "guided_medium232",
+      "mv_wide",
+      "permuted",
+      "reverse",
+      "exchanged",
+      "clock",
+      "silent",
+      "text",
+      "isolated"
+    ],
+    "oracle": "none",
+    "exposure": "acted_equals_modal_audio_rating_and_act_agreement_at_least_half_selected_prior_to_experiment",
+    "counterfactual": "whole_input_derangement_preserves_full_text_prompts_retain_all_expressive_only_comparisons",
+    "timing": "context_and_baseline_slot_counts_align_except_exchanged_and_text",
+    "aggregate": "resample_matched_pairs_by_speaker_without_crossing_script_or_changing_legacy_weighting",
+    "selection_caveat": "reused_three_scenarios_not_independent_replications",
+    "sensitivity": "silent_subtracts_unconditional_valid_audio_embeddings_with_no_clock_features",
+    "identity": "exact_legacy_greedy_and_decisions_match_max_logp_difference_1e-5__also_direction_and_text_replay_from_frozen_job",
+    "verification": "hash_locked_inference_then_exact_saved_report_replay",
+    "runtime": "separate_arm_walltime_no_realtime_claim",
+    "truncation_guard": "no_additional_truncated_replies_relative_to_legacy",
+    "oversight": "retain_failed_directions_and_identity_checks_all_scenarios",
+    "empty_guard": "no_more_empty_replies_than_legacy"
+  },
+  "reading": [
+    "https://arxiv.org/abs/2506.07233",
+    "https://arxiv.org/abs/2603.09232",
+    "https://arxiv.org/abs/2607.00247",
+    "https://aclanthology.org/2026.findings-acl.733/"
+  ],
+  "pins": {
+    "experiments/encoder_v6/direction_plan.json": "1e5a1a80e5047ed2a93dd5f31b13ee24eca52a462eaee1b41e37ee1b41f5a509",
+    "experiments/encoder_v6/direction_inputs.json": "4381436df51be9716f2bb558182d9f53950e90c0d7600f3c8cd00dbf47903df6",
+    "experiments/encoder_v6/direction_predictions.json": "4fef3dbe4aae655b7cbb5d04fbb0a5414be34534aef96941f661b46b9d589758",
+    "experiments/encoder_v6/direction_test.json": "204f750087a9f8a4c7050bc463dd943525c0e47e2c1a0770080049a13a417911",
+    "scripts/run_v6_direction.py": "f7468672e46be530de4e36c33087ed6aa801716848f906affc7bbb7e75642425",
+    "scripts/v6_direction_gpu.py": "258c9586c611f1755e2d01e01d67e22257b22ebd0ee51993c057be8622b60918",
+    "scripts/v6_direction_data.py": "904067f0767ae04b782fa2de6dc8103c1b6a8aa7e5257b65d57e7ff4d33807ec",
+    "scripts/v6_direction_report.py": "4fc9e5f2fcc9ed775f5748604ce107753a34e1055dac45019c5b9b46ba3aed01",
+    "scripts/v6_translate_gpu.py": "4e5b3e3b2c9246d817c700ce51f486752532b895b887d4ad0672f7efc16a17b8",
+    "scripts/v6_reply_metrics.py": "085c85ed90f4c4860c800b43b6841dbb7e22dbe4c05e48d2673dc5f3ddf8210c",
+    "src/inkling_duplex/acoustic_generation.py": "93fd7f8c2e1f293fa1c75e8caa6b9fa7eb6e5c72ac07d1ee9119654e7d989630",
+    "src/inkling_duplex/timed_bridge.py": "cc888e8bf9bbea8b26b6d1b4b46f8abebf74eec20036eb2fedfc6827d54d7337",
+    "src/inkling_duplex/speech_direction.py": "a868157e8335b43c13083e57411b7af07970c5fd1b5dc9111540c1d208011ad4",
+    "src/inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348"
+  }
+}
