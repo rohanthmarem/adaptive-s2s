@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "past_calm_bias",
+  "sources": [
+    "https://arxiv.org/abs/2612.37347",
+    "https://arxiv.org/abs/2202.01252"
+  ],
+  "condition": "self",
+  "primary": "excess",
+  "generalist": "gated",
+  "specialist": "guided_medium232",
+  "labels": [
+    "angry",
+    "disgusted",
+    "fearful",
+    "happy",
+    "neutral",
+    "sad",
+    "calm",
+    "surprised"
+  ],
+  "cohorts": {
+    "source": "existing_scored_speaker_disjoint_splits",
+    "listener": {
+      "cremad": 1476,
+      "ravdess": 300,
+      "italian": 1334
+    },
+    "morgan": {
+      "actors": 6,
+      "contains_neutral": false,
+      "clips": 1800,
+      "decisions_per_clip": 24
+    },
+    "uncertainty": "same_unadjusted_speaker_cluster_bootstrap_and_two_sided_exact_64_sign_flips_on_Morgan_no_independent_replicate"
+  },
+  "study": "exploratory_posthoc_reused_hearing_and_actor_panels_no_hidden_new_holdout",
+  "pins": {
+    "experiments/encoder_v6/morgan_predictions.json": "6ccaa469f09c58a1bb345e8cc2c6a585f1939c31bf231c17e300c9f1b2dd8862",
+    "experiments/encoder_v6/morgan_test.json": "f25e7e07a48a1bf2391d3132bd18a8db88f1e69ea4463242d780d7d72ac3ce93",
+    "experiments/encoder_v6/wf_morgan_predictions.json": "2aa0907e97587a95b9340daf3d3af76ce541076281b5064e8c1ba2b15a3b3679",
+    "experiments/encoder_v6/wf_morgan_test.json": "7cfca03e985e1cd9fc7c5e5d4ffc74d01137d1a732a719c635885c5caadbe6c8",
+    "experiments/encoder_v6/listener_reference_predictions.json": "d37c08659b8ea2cf129dfc3e894a9622a451e95fe791dc24ce32e8e6f812e49a",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "scripts/v6_morgan_score.py": "d359b9108ecd2909dcb4fa72d045f915a165dd109f9d04e7ad1c7bf84ff9354f",
+    "scripts/v6_gated_morgan_score.py": "f2f12bb509e71dd9e1f60de079db0c198264098bae5fc8655d98674ab66bfe4b",
+    "scripts/v6_reference_score.py": "a2e5ab3f29a33b18e1bdf2dec17bdf7b76c3e4806c4eb5a7ca0e05f1d99a2923",
+    "scripts/v6_gated_score.py": "75d63cb5e76ffafd62f9009e1b1b5641d06a72a9a82270f62a198694d5bc32ac",
+    "experiments/encoder_v6/calm_specialist_plan.json": "7becf4685b8ab8f9e9c7ab6535d9a0a9ca5ca1c5f91e77fd0b62ac2b10bbaaad",
+    "experiments/encoder_v6/calm_specialist_test.json": "850153efa47970813c8fded9b72c0beb0daad5f7dbeab5fd3340c37771b4fa63",
+    "src/adaptive_s2s/calm_specialist.py": "1fd9e0fefa9d8d83b0f24bcf0323a29116cc695f8c642848b4c4f0cded30c249",
+    "scripts/v6_calm_specialist_score.py": "dee8e7ce4eb7e6e717cad6d5dba0b11e88155ca7d7caa997417c7ea32408db75"
+  },
+  "inputs": "frozen_per_seed_unadjusted_self_logits_per_recording_at_time_of_prediction",
+  "order": "existing_eight_independent_actor_permutations_last_eight_prior_logits_same_seed_order_only_stop_on_inconsistent_chains",
+  "evidence": "a=small.calm-small.neutral",
+  "weight": "p_generalist(calm)+p_generalist(neutral)_all_eight_softmax",
+  "offset": "max(0,sum(weight*a)/sum(weight))_past_only_zero_at_first_turn",
+  "split": "preserve_generalist_neutral_plus_calm_exp_mass_exactly_at_log_odds_a_minus_offset",
+  "arms": [
+    "gated",
+    "guided_medium232",
+    "family",
+    "balanced",
+    "excess",
+    "foreign",
+    "unweighted",
+    "symmetric",
+    "large_only",
+    "reverse",
+    "constant"
+  ],
+  "controls": {
+    "foreign": "replace_history_indices_only_by_original_other_speaker_indices",
+    "unweighted": "all_weights_one",
+    "symmetric": "no_maximum_with_zero",
+    "large_only": "use_generalist_odds_for_prior_and_current",
+    "reverse": "negate_current_specialist_odds_keep_past_offset",
+    "constant": "zero_odds",
+    "family": "original_mass_preserving_specialist",
+    "balanced": "prior_study_average_log_odds_keep_primary_neutral"
+  },
+  "gate": {
+    "open_gain": 0.05,
+    "exact_max": 0.05,
+    "each_seed_positive": true,
+    "minimum_vs_specialist": 0,
+    "restricted_noninferiority": -0.02,
+    "calm_min_gain": 0.2,
+    "listener_upper": 0.01,
+    "neutral_min_delta": -0.05,
+    "listener_measure": "upper_95_paired_equal_corpus_listener_CE_difference",
+    "neutral_measure": "equal_corpus_top_one_neutral_recall_on_strict_neutral_majorities_all_eight_labels_unmasked",
+    "specificity": "higher_open_vs_reverse_and_constant_and_higher_mean_neutral_recall_vs_uncorrected_family",
+    "must_pass_all": true,
+    "history_claim": "separately_requires_pass_and_positive_open_gain_vs_foreign_with_paired_exact_p_le_0.05"
+  },
+  "report": "new_per_seed_actor_metrics_with_same_paired_bootstrap_including_regressions"
+}
