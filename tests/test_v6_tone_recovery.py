@@ -1,3 +1,5 @@
+import json
+import sys
 from dataclasses import replace
 from itertools import product
 
@@ -262,3 +264,40 @@ def test_numeric_binding_and_aggregate_receipts_are_write_once(tmp_path):
     run.publish(receipt, {"ok": True})
     with pytest.raises(FileExistsError):
         run.publish(receipt, {"ok": False})
+
+
+def test_cli_replays_reference_receipt_before_any_sealed_generation_read(monkeypatch, tmp_path):
+    train, _ = synthetic()
+    dev = tuple(query(i, component=100 + i % 2) for i in range(100, 173))
+    instance = files.Inputs(train, dev, {"source": "synthetic"}, {}, str)
+    reads = []
+
+    def get_inputs():
+        reads.append("references")
+        return instance
+
+    def get_generations(inputs):
+        assert inputs is instance
+        reads.append("generations")
+        fixed = tuple((q.replies[0],) * 4 for q in dev)
+        arms = dict.fromkeys(metrics.ARMS, fixed)
+        arms["context"] = tuple(q.replies for q in dev)
+        return arms, {}, {"seal": "synthetic"}
+
+    monkeypatch.setattr(files, "load_inputs", get_inputs)
+    monkeypatch.setattr(files, "load_generations", get_generations)
+    monkeypatch.setattr(run, "PROBE", tmp_path / "probe.json")
+    monkeypatch.setattr(run, "SCORE", tmp_path / "score.json")
+    monkeypatch.setattr(sys, "argv", ["recovery", "--probe"])
+    run.main()
+    assert reads == ["references"] and not run.SCORE.exists()
+    assert json.loads(run.PROBE.read_bytes())["gate"]["passed"]
+    monkeypatch.setattr(sys, "argv", ["recovery", "--score"])
+    run.main()
+    assert reads == ["references", "references", "generations"]
+    result = json.loads(run.SCORE.read_bytes())
+    assert result["reference_sha256"] == files.digest(run.PROBE)
+    assert result["paired"]["shuffled"]["net_count"] == 438
+    assert result["promote"] is False
+    for path in (run.PROBE, run.SCORE):
+        assert OPENING not in path.read_text() and dev[0].prompt not in path.read_text()
