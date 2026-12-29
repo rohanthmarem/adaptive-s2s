@@ -1,0 +1,512 @@
+{
+  "id": "D18b-status",
+  "entry": "scripts/decode_d18b_status.py",
+  "status_monitor": "scripts/decode_d18b_pool.py",
+  "plan_only": true,
+  "activated": [],
+  "opt_in": true,
+  "measurement_changed": false,
+  "promotion": false,
+  "model_authorized": false,
+  "setup_authorized": false,
+  "synthetic_authorized": false,
+  "command": [
+    "colab-pool",
+    "status"
+  ],
+  "cli_sha256": "0c81cdcce45ac137f74a87eb8e4c94e2a9e7722e770b6ca3ade4332c3b3d779e",
+  "status_timeout_s": 18,
+  "period_s": 0.04,
+  "suites": {
+    "tests.test_decode_d18b_pool": 27,
+    "tests.test_decode_d18b_status": 10
+  },
+  "controls": {
+    "required": 37,
+    "attempts": 1,
+    "retries": 0,
+    "fail_fast": true,
+    "skips": 0,
+    "scope": "stdlib_synthetic",
+    "wall_s": 120,
+    "limits": {
+      "profile": "D18b-reserve32",
+      "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+      "original_mib": 512,
+      "combined_mib": 480,
+      "original_max_kib": 102399,
+      "service_max_kib": 131071,
+      "floors": {
+        "free_inactive_gib": [
+          9.93125,
+          8.93125
+        ],
+        "file_backed_gib": [
+          5.33125,
+          4.03125
+        ],
+        "free_swap_mib": 832
+      }
+    },
+    "controllers_absent": true,
+    "model": false,
+    "status_command": false,
+    "setup": false,
+    "measurement": false,
+    "isolated_command": [
+      "/usr/bin/nice",
+      "-n",
+      "19",
+      ".venv/bin/python",
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "scripts/decode_d18b_status.py",
+      "--go-synthetic",
+      "SLOT_SHA256",
+      "RELEASE_UTC"
+    ],
+    "evidence": [
+      "errno_copy_length",
+      "resident_usage_v0",
+      "root_during_exit",
+      "child_during_exit",
+      "independent_bsd_start_group_parent",
+      "unknown_child_rejected",
+      "unrecognized_inflight_rejected",
+      "reused_pid_rejected",
+      "process_tree_rss",
+      "status_output",
+      "timeout",
+      "guard_fault_drain",
+      "failed_reap",
+      "late_members",
+      "setup_refusal",
+      "prior_links",
+      "grant_release"
+    ]
+  },
+  "previous": {
+    "schedule_commit": "85a7eb8a",
+    "refusal_commit": "f1b6dc23",
+    "schedule_sha256": "597b824012a97bddd419c63c5aef6e83e29761aa35439a6c568e4636b255fe86",
+    "refusal_sha256": "589f20b7d934260e50e4c04bec8327247fb58366bf051b93e2629a75c2abde56",
+    "step": "status",
+    "stop": "proc_pidinfo_size_mismatch",
+    "exit": 75,
+    "command_pid": 29907,
+    "status_tree_samples": 11,
+    "status_tree_peak_bytes": 64454656,
+    "verified_drain_at_refusal": false,
+    "root_poll_at_failure": null,
+    "pid_at_failure": null,
+    "errno_at_failure": null,
+    "departure_at_failure": null,
+    "exposed_measurement_windows": 0,
+    "measurement_workers": 0,
+    "credit_ms": 0,
+    "status_confirmation": false,
+    "retained_original_failures": {
+      "D18": {
+        "commit": "d09d727e",
+        "valid_windows": 0,
+        "credit_ms": 0,
+        "reuse": false
+      },
+      "D18b_first_synthetic": {
+        "commit": "a53d115e",
+        "exit": 75,
+        "reason": "free_inactive",
+        "launches": 0,
+        "reuse": false
+      },
+      "preparation": {
+        "commit": "d84cf0e1",
+        "sha256": "a879c96c7e46772a179f52ec3b2f647453fa04266d6a180fd1d1f885ddd8b6d1",
+        "windows": 24,
+        "reselection": false
+      },
+      "bridge_first_refusal": {
+        "commit": "3a2dbe6c",
+        "exit": 75,
+        "reason": "other_job",
+        "launches": 0,
+        "member_known": false,
+        "reuse": false
+      },
+      "isolated_synthetic": {
+        "slot_commit": "06ac9477",
+        "result_commit": "cd210787",
+        "counts": {
+          "catalog_opens": 0,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "tests": 95
+        }
+      },
+      "bridge_synthetic": {
+        "slot_commit": "be61a09c",
+        "result_commit": "e1ca52c2",
+        "counts": {
+          "catalog_opens": 0,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "tests": 28
+        }
+      }
+    },
+    "prior_control_counts": [
+      95,
+      28,
+      10,
+      55
+    ],
+    "earlier_controller_refusal_commit": "b49a72dd",
+    "earlier_controller_refusal": "8a44a30d37fe969f711ddfe1b9d09c35f6954a1ea28628fe672b390c1dfeafff",
+    "earlier_profile": "cb61d16618219faab4c7bdcd79c9c4455d4c6697163c2c043d416aef38f68023",
+    "earlier_binding_commit": "e0f4bc8c",
+    "earlier_binding_result": "d97747ad62aa5b81b8118276131ea85a092e1c439f5391fd9ce9ccfa0d477057",
+    "earlier_checks_commit": "129d5c71",
+    "earlier_checks": {
+      "slot": "dded85c881b3e1c5551f45bd64febe43e60fc7a8dbde62a972510a6645f0e028",
+      "attempt": "2f5b04afb801d381801c17429dd0bd0a32bbefa78df9c08672dfed9b8d65b630",
+      "result": "3571035a202bcc805a8545d6a9c0d5e00b98c3c0360f8aabbee70ab220e6bce4"
+    }
+  },
+  "setup": {
+    "separate_explicit_go": true,
+    "only_after_controls": true,
+    "launches": 1,
+    "retries": 0,
+    "delegation": false,
+    "remote_allocation": false,
+    "shell": false,
+    "new_session": true,
+    "capture": "status_digest_and_two_free_labels_only",
+    "status_elapsed_limit_includes_drain": true,
+    "accounting": {
+      "limits": {
+        "profile": "D18b-reserve32",
+        "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+        "original_mib": 400,
+        "combined_mib": 368,
+        "original_max_kib": 102399,
+        "service_max_kib": 131071,
+        "floors": {
+          "free_inactive_gib": [
+            9.93125,
+            8.93125
+          ],
+          "file_backed_gib": [
+            5.33125,
+            4.03125
+          ],
+          "free_swap_mib": 832
+        }
+      },
+      "group": "own_sid_and_direct_children",
+      "rss": "sampled_full_group_plus_supervisor_high_water_and_reaped_child_peak",
+      "sampler": "PROC_PIDTASKALLINFO",
+      "fallback": "PROC_PIDTBSDINFO_with_zombies_and_proc_pid_rusage_v0_for_diagnosis_and_terminal_rss_only",
+      "source": "CLI_resolve_and_sha256_before_Popen",
+      "preserve_previous_memory_guards": true,
+      "pressure": 1,
+      "stable_s": 10,
+      "swap_growth_mib_from_low": 0,
+      "new_swapouts": 0,
+      "controllers_absent": true,
+      "service": {
+        "original": {
+          "pid": 1310,
+          "ppid": 1,
+          "pgid": 1310,
+          "state": "Ss",
+          "bytes": 191,
+          "sha256": "d1f485a35a92513f2898f5c9e92f6392d2c286b1c8f2e4e192697af720b42414",
+          "max_rss_kib": 102399
+        },
+        "new_max_rss_kib": 131071,
+        "only_changed_field": "archive.max_rss_kib",
+        "permitted_increase_kib": 28672,
+        "identity_required": [
+          "pid",
+          "ppid",
+          "pgid",
+          "state",
+          "bytes",
+          "sha256"
+        ],
+        "cpu_percent": 0,
+        "admission": "absent_or_single_exact_idle_at_preflight_and_each_worker_admission",
+        "unrecognized_controllers": "refuse",
+        "any_remote_chain": "refuse",
+        "retired_and_extra_members": "refuse",
+        "store_commands": false,
+        "controller_rss_trace": "matched_out_of_range_links_only"
+      }
+    },
+    "failure": {
+      "log": [
+        "PID",
+        "read_monotonic_ns",
+        "returned_bytes",
+        "expected_bytes",
+        "errno",
+        "root_exit_at_read",
+        "root_exit_before_absence_checks",
+        "bsd",
+        "usage",
+        "pgid",
+        "kill_zero",
+        "groups",
+        "confirmation_ns",
+        "charged_bytes"
+      ],
+      "prohibit": [
+        "permission_error",
+        "partial_read",
+        "unknown_errno",
+        "live_usage",
+        "new_identity",
+        "no_evidence",
+        "nonzero_status",
+        "incomplete_output",
+        "admission_error",
+        "late_group_member"
+      ],
+      "only_recoverable": {
+        "return_bytes": 0,
+        "errno": "ESRCH",
+        "prior_or_terminal_identity": [
+          "pid",
+          "ppid",
+          "pgid",
+          "birth",
+          "positive_rss"
+        ],
+        "bsd": "ESRCH_or_same_clean_zombie",
+        "rusage": "ESRCH_or_terminal_clocks",
+        "absence": [
+          "getpgid_ESRCH",
+          "kill_zero_ESRCH",
+          "two_group_membership_absences"
+        ],
+        "root_extra": [
+          "waitpid_clean_exit",
+          "killpg_zero_ESRCH",
+          "two_empty_group_observations"
+        ],
+        "required_exit_at_completion": "direct_status_process_zero",
+        "descendant_wait_status": "verify_zero_when_available_never_infer",
+        "status_rows": [
+          "mac_FREE",
+          "vm_FREE"
+        ],
+        "confirmation_ns_max": 40000000,
+        "retained_charge": "max_prior_observed_or_terminal_rss"
+      }
+    },
+    "cleanup": {
+      "always": true,
+      "on_exception": [
+        "stop_owned_group_if_running",
+        "wait_direct_child",
+        "close_pipe",
+        "account_child_peak",
+        "drain_group",
+        "retain_primary_and_all_cleanup_faults"
+      ],
+      "drain_limit_ms_exclusive": 200,
+      "required_empty_polls": 2,
+      "late_member_invalid_even_after_cleanup": true,
+      "accept_cleanup_errors": false
+    }
+  },
+  "comparison": {
+    "scope": "secondary_post_shutdown_replication",
+    "status_only_change": true,
+    "profile": "D18b-reserve32",
+    "worker_source": "scripts/decode_d18b_reserved.py",
+    "arm_order": [
+      [
+        "A",
+        "stock"
+      ],
+      [
+        "A",
+        "tap"
+      ],
+      [
+        "B",
+        "tap"
+      ],
+      [
+        "B",
+        "stock"
+      ]
+    ],
+    "denominator": 24,
+    "previous_pairs_reused": 0,
+    "stop_on_first_failure": true,
+    "attempts": 1,
+    "retries": 0,
+    "host_requested_s": 720,
+    "worker_limit_s": 480,
+    "grant_commit_lead_s": 8,
+    "guard": {
+      "profile": "D18b-reserve32",
+      "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+      "original_mib": 3072,
+      "combined_mib": 3040,
+      "original_max_kib": 102399,
+      "service_max_kib": 131071,
+      "floors": {
+        "free_inactive_gib": [
+          9.93125,
+          8.93125
+        ],
+        "file_backed_gib": [
+          5.33125,
+          4.03125
+        ],
+        "free_swap_mib": 832
+      }
+    },
+    "earlier_main_guards": {
+      "free_inactive_gib": [
+        9.9,
+        8.9
+      ],
+      "file_backed_gib": [
+        5.3,
+        4
+      ],
+      "file_backed_metric": "raw_vm_external_only",
+      "free_swap_mib": 800,
+      "swap_growth_mib_from_running_minimum": 0,
+      "new_swapouts": 0,
+      "pressure": 1,
+      "stable_s": 10,
+      "period_ms": 40,
+      "owned_combined_rss_mib": 3072,
+      "synthetic_adjustments_apply": false,
+      "simultaneous_model_jobs": 1
+    },
+    "receipt_directory": "experiments/decode/d18b/reserve/status",
+    "inputs_unchanged": true,
+    "analysis_unchanged": true,
+    "promotion": false
+  },
+  "d19_identity": {
+    "after_d18b_release": true,
+    "separate_go": true,
+    "registration_sha256": "d976359b8fd13202be09aab630fe4446f226036cb8b9ec4d66c7963b8f3a1ecd",
+    "prior": {
+      "slot": "dded85c881b3e1c5551f45bd64febe43e60fc7a8dbde62a972510a6645f0e028",
+      "attempt": "2f5b04afb801d381801c17429dd0bd0a32bbefa78df9c08672dfed9b8d65b630",
+      "result": "3571035a202bcc805a8545d6a9c0d5e00b98c3c0360f8aabbee70ab220e6bce4"
+    },
+    "entry": "scripts/decode_d19_veto.py",
+    "stage": "identity",
+    "wall_s": 120,
+    "guard": {
+      "profile": "D18b-reserve32",
+      "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+      "original_mib": 400,
+      "combined_mib": 368,
+      "original_max_kib": 102399,
+      "service_max_kib": 131071,
+      "floors": {
+        "free_inactive_gib": [
+          9.93125,
+          8.93125
+        ],
+        "file_backed_gib": [
+          5.33125,
+          4.03125
+        ],
+        "free_swap_mib": 832
+      }
+    },
+    "installed_metadata_and_binary_hashes_only": true,
+    "model": false,
+    "mlx_import": false,
+    "metal": false,
+    "allocation": false
+  },
+  "sources": [
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/proc_info.c",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_resource.c",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/resource.h",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/proc_info.h",
+    "https://github.com/apple-oss-distributions/xnu/blob/main/libsyscall/wrappers/libproc/libproc.c"
+  ],
+  "files": {
+    "scripts/decode_d18b_reserved.py": "adc441b425dc12b42e8cced70a9b484402ea8c5a3110458a57af42f5e2158a94",
+    "tests/test_decode_d18b_reserved.py": "40f679f1dd0e7da7f0299c041120972bc64a077c112f3d43751e405ee19b4352",
+    "scripts/decode_d19_release.py": "e2ef3478698672223fcd0070d029d9c0091440560f0d38c51a662d29e86b2d90",
+    "tests/test_decode_d19_release.py": "218f804638bdcfd58558db6b92fd357ee460b90c96627159a66b828c606a9d2f",
+    "scripts/decode_d19_veto.py": "8a4ccb5a79cb33639c90cdb253b0433128cee74d5cacdbdbdf3745758c0f2451",
+    "tests/test_decode_d19_veto.py": "9f330cb04cc3ef49a6b51c9022256aeaf711a74b2e5c5088b958fc69113d63f0",
+    "experiments/decode/d18b/reserve/proposal.json": "cb61d16618219faab4c7bdcd79c9c4455d4c6697163c2c043d416aef38f68023",
+    "scripts/decode_d18b_reserve.py": "5c956bbafdca0bb397370c0440fbaf4a6e9681662b60c4e98cb28e36c026539a",
+    "tests/test_decode_d18b_reserve.py": "1ae9cd4bde6e6bf786efd71def4fb082baedb23304d8933e05987c00cf6dd461",
+    "scripts/decode_d18b_bridge_slot.py": "20e2f301c620424b103be72d026bc488ee3a5d49ca563d06eb6bee0d355f6b41",
+    "scripts/decode_d19_synthetic.py": "9e086771db515b5ec4d85d7e00675ceb3c77585d756bc9e61ae9803597a477db",
+    "experiments/decode/d19/proposal.json": "45fa3a4ca6f8a6fa89aa18d40747d578345cf2cb4b805fa248cfd79ffac8f1c4",
+    "experiments/decode/d18/pilot.controllers.json": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+    "scripts/decode_live_asr_gamma/efficient/thread_count.py": "857a6599bad6a47b5bebd5514fe881d533b0bd46105bb8ab0482bad40d27452f",
+    "scripts/decode_d18_pilot.py": "18560240ccd967634b418167c8a1006fd88256250e86cdfaa25c5df2365e117d",
+    "scripts/decode_d18_pilot_guard.py": "afcd6c632c1b3c692ff98399f58feabf428ba4c9e1fee26a87dba835e7feb4ac",
+    "scripts/decode_d18_supervision.py": "df944a23e1c980317d13690857f0c2d3589a8186ad9d09a43613f2e60dae6148",
+    "scripts/decode_d18_shadow_contract.py": "1f356ba799b3158d70bffde43e559300a70283dd56599b7d17cc3e3095d32fe8",
+    "scripts/decode_d18_shadow_admission.py": "a437163721f267911255fe12a7b28ecc49097486d6aa2990eaaddb9d008f4ee3",
+    "scripts/decode_d18_launch.py": "8c4f8d778546330b87d0b0027b1d35f8e314a9118aecd759ec156957b9876166",
+    "scripts/decode_d18_guard.py": "33a505bdc6a1ecc585582cd780bb8f67b02350976f8d863fc195766849777332",
+    "scripts/decode_d18_inputs.py": "f682c1df24eea9a29a98f854551c752233df2d132ad69042c865817270b14f05",
+    "scripts/decode_d18_meta.py": "71b907c24e5c33c0fda5b733297c69f404d7c1bb91c9bf1c85f2966f137b64e0",
+    "scripts/decode_d18_compare.py": "3739f659fd345f0d7204eccd63c7adda3df3c41654378aa043e5bdb84464d48b",
+    "scripts/decode_d18b.py": "c87515b892d255c4a184f45c73a6c4170ae97edee21b4e55fd7ba5d1cb6fcbb0",
+    "scripts/decode_d18b_synthetic.py": "58534be4ca33db4ba415b635362d398a1218854bc5a234cbef45baed90c8f50a",
+    "scripts/decode_d18b_shutdown.py": "b2961f5b0a709a5d5fda17635ac6243bb16ce8fe340564e825a4cd61f4567c46",
+    "scripts/decode_d19.py": "5b5cb55e11fb7ae556b9432b0562f7298157aaae4b323d988df4186258747594",
+    "scripts/decode_d19_memory.py": "a21e3a02cf3b38b2eabf07c6519cd3ccdc83173ddb5b5b5a52cfa421177556ad",
+    "scripts/decode_d19_audit.py": "1c5da32a95332801b01864f36c03fc85e3de0635ca62fe82ba8e9499fdeabec5",
+    "tests/test_decode_d19.py": "c316c0c342b725a18913b0f7a2edb3293dc6bcda577c9ca4568504364967f17b",
+    "scripts/v6_native_code_map.py": "12a1595351eb6dd74b0cb668ca63f9db0be7b6c987b5d90d34a27191d80aeffd",
+    "scripts/v6_native_code_live.py": "99b615512bf5d4ba0f57fc1b70d8d65c8c29d6a5d3035dd525fbc742979e35dd",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_reply_stream_call.py": "4da8c7e17836492824979ed92a1987d0ccefaebc7109bad6a880ae7679921c3c",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+    "src/inkling_duplex/affect_tokens.py": "c904351b66e09df48dec77244905f24afbdd75332b96d5e5adb5694c3ee0eee5",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
+    "scripts/v6_audio_call.py": "90ace5eb907759f9c0d8cc45aece62d16d6f368506fdab61ad719305e4cd119d",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "scripts/decode_d18b_bound.py": "c92485eb8e0ee4ad453b3bdb36d0418b37319a076c816d9592deb077ac7e8fa3",
+    "scripts/decode_d18b_bridge.py": "0d129ee89e8ed90994027a95f934589cb728f7e2454a5fef741df92fa5887806",
+    "experiments/decode/d18b/bridge/r1/binding.json": "06cc9c7d3a539740e41a7a6bedfaea7ac4883fdcc46f776cece8fcfb47557748",
+    "experiments/decode/d18b/bridge/r1/binding/pilot.setup.schedule.json": "e29a33a4611e3c917eb3c889a89515f706e9d778f667853f1975ef122f99ae94",
+    "experiments/decode/d18b/bridge/r1/binding/pilot.setup.refused.json": "8a44a30d37fe969f711ddfe1b9d09c35f6954a1ea28628fe672b390c1dfeafff",
+    "experiments/decode/d19/synthetic.slot.json": "1d1bbb0fefe7c6b8e170a20676fa13ed0def91f68777716ab33639d48d0b848c",
+    "experiments/decode/d19/synthetic.attempt.json": "e5bbf66083f09a0fb4d117b74b23ccbbe168f9edb7e7d1112dbd0744c26b8cee",
+    "experiments/decode/d19/synthetic.result.json": "b76e6ce11f95b64464f6b66a7f6ac2b3dfc63707f5da6b61c6979268450dc13a",
+    "experiments/decode/d18b/reserve/pilot.setup.schedule.json": "597b824012a97bddd419c63c5aef6e83e29761aa35439a6c568e4636b255fe86",
+    "experiments/decode/d18b/reserve/pilot.setup.refused.json": "589f20b7d934260e50e4c04bec8327247fb58366bf051b93e2629a75c2abde56",
+    "experiments/decode/d19/retention/checks.slot.json": "dded85c881b3e1c5551f45bd64febe43e60fc7a8dbde62a972510a6645f0e028",
+    "experiments/decode/d19/retention/checks.attempt.json": "2f5b04afb801d381801c17429dd0bd0a32bbefa78df9c08672dfed9b8d65b630",
+    "experiments/decode/d19/retention/checks.result.json": "3571035a202bcc805a8545d6a9c0d5e00b98c3c0360f8aabbee70ab220e6bce4",
+    "experiments/decode/d19/retention/registration.json": "d976359b8fd13202be09aab630fe4446f226036cb8b9ec4d66c7963b8f3a1ecd",
+    "scripts/decode_d18b_pool.py": "384e51d86677ac6ef31fbbb1f0338ec995d4047834d8991451f1961150f129d6",
+    "scripts/decode_d18b_status.py": "84b13608c05ab68352514ca7a920aff15f722ff05821081d770ecdf0967e57e8",
+    "tests/test_decode_d18b_pool.py": "8bbe5b335549070ab67636184741826434eb3fe5a5ac5916e19a36372e10e0da",
+    "tests/test_decode_d18b_status.py": "479f7cce5d922a5955a9aab027d8d9d0f8c4fe76ee277a1734d6248b5cb518e9"
+  }
+}
