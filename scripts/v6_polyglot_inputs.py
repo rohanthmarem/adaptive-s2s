@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from adaptive_s2s.polyglot_mel import PER_TICK, StreamMel, pack, unpack
+from adaptive_s2s.polyglot_mel import PER_TICK, StreamMel, unpack
 from scripts.v6_cache import cached, digest, save
 
 PLAN = Path("experiments/encoder_v6/polyglot_plan.json")
@@ -19,6 +19,7 @@ MEL = "preprocessor_config.json"
 FILES = [
     PLAN,
     Path("scripts/v6_polyglot_inputs.py"),
+    Path("scripts/v6_polyglot_source.py"),
     Path("src/adaptive_s2s/polyglot_mel.py"),
     Path("scripts/v6_gated_features.py"),
     Path("scripts/train_causal_v4.py"),
@@ -78,16 +79,17 @@ def part(path, ticks, meta, reader=None, model=None):
     elif reader is None or model is None:
         raise ValueError("Missing mel pack")
     else:
-        save(path, meta, pack(model, reader(), ticks))
+        from scripts.v6_polyglot_source import stream_pack
+
+        save(path, meta, stream_pack(model, reader(), ticks))
     with np.load(path, allow_pickle=False) as z:
         unpack(z, ticks)
     return digest(path)
 
 
 def build(seconds, verify=False):
-    from scripts import v6_gated_features as wf
-    from scripts.v6_nv_hold import write_once
-    from scripts.v6_rav_ratings_data import committed
+    from scripts import v6_polyglot_source as wf
+    from scripts.v6_rav_ratings_data import committed, write_once
 
     start = time.monotonic()
     settings, files = guard()
@@ -116,7 +118,7 @@ def build(seconds, verify=False):
         meta = {"pins": files, "range": [a, b], "split": parent["split"]}
 
         def reader(selection=ids[a:b]):
-            return [read(k) for k in selection]
+            return (read(k) for k in selection)
 
         packs[path.name] = part(path, ticks[a:b], meta, None if verify else reader, model)
         print("Verified" if verify else "Packed", i + 1, len(groups), b, flush=True)
