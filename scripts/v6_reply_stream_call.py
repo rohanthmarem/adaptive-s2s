@@ -8,6 +8,7 @@ from pathlib import Path
 from time import perf_counter
 
 from scripts import v6_audio_call as voice
+from scripts import v6_native_code_live as native
 from scripts import v6_reply_stream as stream
 
 reply = stream.reply
@@ -36,7 +37,9 @@ class Responder:
         self.control = args.control
         self.slot_proof = [] if getattr(args, "slot_proof", False) else None
         audio = args.control != "text"
-        if args.encoder == "context":
+        if args.encoder in native.NATIVE:
+            self.weights, runtime = native.load(args.encoder, stamp, audio)
+        elif args.encoder == "context":
             from scripts import v6_context_reply_live
 
             self.weights, runtime = v6_context_reply_live.load(stamp, audio)
@@ -50,7 +53,7 @@ class Responder:
         self.source = TurnEncoder(runtime) if audio else None
         stack.enter_context(stream.lease(args.backend))
         self.model = reply.load_decoder(stream.engine(args.backend))
-        if args.control != "disabled":
+        if args.encoder not in native.NATIVE and args.control != "disabled":
             stack.enter_context(self.weights.connect(self.model, args.backend))
         stack.callback(self.close)
 
@@ -68,16 +71,23 @@ class Responder:
             reply.plain(previous)
         with torch.inference_mode():
             start = perf_counter()
-            values = None
-            origin = "text"
-            if self.source is not None:
-                output, origin = self.source.take(wave, text)
-                values = stream.slots(output.bridge_ticks(), len(wave), self.weights.width)
-            elapsed = perf_counter() - start
-            mode = {"disabled": "audio", "original": "zero"}.get(self.control, self.control)
-            ids, features = reply.prepare(
-                self.render, text, previous, self.weights.bridge, values, mode
-            )
+            output, origin = (None, "text") if self.source is None else self.source.take(wave, text)
+            if self.weights.name in native.NATIVE:
+                ids, features, values = self.weights.prepare(
+                    self.render, text, previous, output, self.control
+                )
+                elapsed = perf_counter() - start
+            else:
+                values = (
+                    None
+                    if output is None
+                    else stream.slots(output.bridge_ticks(), len(wave), self.weights.width)
+                )
+                elapsed = perf_counter() - start
+                mode = {"disabled": "audio", "original": "zero"}.get(self.control, self.control)
+                ids, features = reply.prepare(
+                    self.render, text, previous, self.weights.bridge, values, mode
+                )
             tokens, timing = reply.generate(
                 self.model, ids, features, self.stops, stream.engine(self.backend)
             )
@@ -124,12 +134,14 @@ def arguments(argv=None):
     inputs.add_argument("--mic", action="store_true")
     parser.add_argument("--out", type=Path)
     parser.add_argument(
-        "--encoder", choices=(*stream.PLAN["models"], "listener", "context"), required=True
+        "--encoder",
+        choices=(*stream.PLAN["models"], "listener", "context", *native.NATIVE),
+        required=True,
     )
     parser.add_argument("--backend", choices=("mlx", "folded"), default="mlx")
     parser.add_argument(
         "--control",
-        choices=("audio", "text", "disabled", "original"),
+        choices=("audio", "text", "disabled", "original", "zero"),
         default="audio",
         help="Original keeps the frozen speech bridge and decoder adapters, disabled removes the decoder adapters",
     )
@@ -150,16 +162,21 @@ def arguments(argv=None):
         parser.error("Only file mode permits recording")
     if args.replay and args.control == "text":
         parser.error("No audio to replay in text mode")
+    if args.encoder in native.NATIVE:
+        if args.backend != "mlx" or args.control not in {"audio", "zero", "text"}:
+            parser.error("Native tokens require MLX and audio, zero or text")
+    elif args.control == "zero":
+        parser.error("Zero embeddings require native tokens")
     if args.control == "original" and args.encoder != "context":
         parser.error("Original audio prefix requires the context encoder")
     if args.slot_proof and (
         not args.file
         or not args.out
-        or args.encoder not in {"listener", "context"}
+        or args.encoder not in {"listener", "context", *native.NATIVE}
         or args.control != "audio"
     ):
         parser.error(
-            "Slot verification requires a recorded listener or context call with audio, file and output"
+            "Slot verification requires a listener, context or native call with audio, file and output"
         )
     args.asr = "stream"
     return args

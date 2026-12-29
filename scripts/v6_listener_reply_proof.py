@@ -8,6 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from scripts import v6_native_code_live as native
 from scripts import v6_reply_stream as stream
 from scripts import v6_reply_stream_smoke as smoke
 from scripts.v6_cache import digest
@@ -33,12 +34,26 @@ def checksums(slots, ids, tokens, *, encoder="listener"):
 
     from inkling_duplex.timed_bridge import validate_mask
 
+    if encoder in native.NATIVE:
+        from inkling_duplex.affect_tokens import SLOTS, native_span
+
+        native_span(ids)
+        if (
+            slots.shape != (1, SLOTS, native.Span.embedding)
+            or not torch.isfinite(slots).all()
+            or torch.any(slots.abs().amax(-1) == 0)
+        ):
+            raise ValueError("Invalid delivery vectors")
+    elif (
+        slots.ndim != 3
+        or slots.shape[2] != {"listener": 12, "context": 1284}.get(encoder)
+        or not validate_mask(slots).all()
+    ):
+        raise ValueError("Invalid timed features")
     if (
         slots.dtype != torch.float32
         or slots.ndim != 3
         or slots.shape[0] != 1
-        or slots.shape[2] != {"listener": 12, "context": 1284}.get(encoder)
-        or not validate_mask(slots).all()
         or ids.dtype != torch.long
         or ids.ndim != 2
         or ids.shape[0] != 1
@@ -104,7 +119,20 @@ def compare(live, replay):
 
 
 def check(encoder="listener"):
-    if encoder == "context":
+    if encoder in native.NATIVE:
+        from scripts import run_v6_native_code as job
+        from scripts import v6_native_code_live as listener
+
+        reader, _ = native.frontend(encoder)
+        package = [
+            Path("scripts/v6_native_code_live.py"),
+            Path("scripts/v6_native_code_map.py"),
+            Path("src/inkling_duplex/affect_tokens.py"),
+            Path("scripts/" + reader.__name__.split(".")[-1] + ".py"),
+            job.data.DESIGN,
+            reader.pool.FIT,
+        ]
+    elif encoder == "context":
         from scripts import v6_context_reply_live as listener
 
         listener.job.checkpoint()
@@ -124,12 +152,17 @@ def check(encoder="listener"):
     else:
         raise ValueError("Unknown recorded call encoder")
 
-    source = committed(listener.job.PREDICTIONS)
+    if encoder in native.NATIVE:
+        design, inputs = job.data.DESIGN, job.data.INPUTS
+    else:
+        job = listener.job
+        design, inputs = listener.slots.DESIGN, listener.slots.LOCK
+    source = committed(job.PREDICTIONS)
     checkpoint = listener.check(
-        listener.job.folder(source["job"]) / (listener.ARM + ".pt"),
+        job.folder(source["job"]) / (listener.ARM + ".pt"),
         source,
-        stream.ps.committed(listener.slots.DESIGN),
-        stream.ps.committed(listener.slots.LOCK),
+        stream.ps.committed(design),
+        stream.ps.committed(inputs),
     )
     blob = capture_blob()
     calls = {}
@@ -153,8 +186,8 @@ def check(encoder="listener"):
                 *package,
                 Path("scripts/v6_reply_stream_smoke.py"),
                 Path("scripts/v6_listener_reply_proof.py"),
-                listener.job.PREDICTIONS,
-                listener.slots.LOCK,
+                job.PREDICTIONS,
+                inputs,
             )
         },
         "input": scenario,
@@ -166,6 +199,8 @@ def check(encoder="listener"):
 
 def main(verify, encoder="listener"):
     receipt = CONTEXT if encoder == "context" else RECEIPT
+    if encoder in native.NATIVE:
+        receipt = smoke.BASE / f"{encoder.replace('-', '_')}_reply_call.json"
     result = check(encoder)
     if verify:
         if committed(receipt) != result:
@@ -180,6 +215,8 @@ def main(verify, encoder="listener"):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--verify", action="store_true")
-    cli.add_argument("--encoder", choices=("context", "listener"), default="listener")
+    cli.add_argument(
+        "--encoder", choices=("context", "listener", *native.NATIVE), default="listener"
+    )
     options = cli.parse_args()
     main(options.verify, options.encoder)

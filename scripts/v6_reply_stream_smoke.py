@@ -47,6 +47,8 @@ def parity(stream, replay):
 
 
 def capture(encoder, expected, name, fallback="whisper"):
+    from scripts.v6_native_code_live import NATIVE
+
     path = CALLS / f"mr_{encoder}_{name}"
     model, timeline, wav = (path / p for p in ("model.json", "turns.json", "turns.wav"))
     report, log = [json.loads(p.read_bytes()) for p in (model, timeline)]
@@ -75,6 +77,8 @@ def capture(encoder, expected, name, fallback="whisper"):
         raise ValueError(f"Unexpected recorded call or recognition {name}")
     edges = audio.split_samples(endpoints)
     sounds = audio.segments(wav, edges)
+    if encoder in NATIVE:
+        from inkling_duplex.affect_tokens import SLOTS
     turns = []
     for i, (event, r, s, delay, last, chunk) in enumerate(
         zip(
@@ -100,7 +104,7 @@ def capture(encoder, expected, name, fallback="whisper"):
             and r["prompt_tokens"] > r["audio_tokens"]
             and r["input_samples"] == s["received"] == s["consumed"]
             and r["ignored_tail_samples"] == s["received"] % 1280
-            and r["audio_tokens"] == slot_count(s["received"])
+            and r["audio_tokens"] == (SLOTS if encoder in NATIVE else slot_count(s["received"]))
             and s["status"] == "ok"
             and not s["error"]
             and user["text"] == event["heard"]
