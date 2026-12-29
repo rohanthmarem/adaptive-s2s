@@ -1,0 +1,83 @@
+{
+  "study": "D21",
+  "mechanism": "turn_owned_fp32_gated_kv",
+  "opt_in": true,
+  "source_base": "ad8d733516af5077af4a46f3c54bf0fa89c54c7a",
+  "git_blobs": {
+    "src/adaptive_s2s/gated_wave.py": "c9e358f8aa6a9eff2eaf9e884445916c3252ccfc",
+    "src/adaptive_s2s/gated_stream.py": "32fd3b4a084d9d0a690f55b18724954d43feaf55",
+    "src/adaptive_s2s/speaker_stream.py": "9bf22ecfb70abfa287539c2620052855b4ad9429",
+    "src/adaptive_s2s/deep_voice.py": "16e76fe222017dfd86fe2cca5f329615ceaedba7",
+    "src/adaptive_s2s/voice_directions.py": "89295a7b35838e482e4e2c1f4850a80ce4e08454",
+    "src/adaptive_s2s/chunk_teacher.py": "466f149047e17234ddf10a04d30d8b99291e803a",
+    "src/adaptive_s2s/causal_frontend.py": "c6f51ffa96fa87badeac40721639317a414431ea",
+    "src/adaptive_s2s/chunk_acoustics.py": "0f080e31b80b38daa7258f21ad41da96299ef35a",
+    "scripts/v6_gated_stream.py": "e1a32db50d800591bbfd6f8b462a7a7dc2bf7c81",
+    "scripts/v6_gated_timing.py": "0a5a10df5ce35f7a6539694b6dfd4a67a33f2d9e",
+    "scripts/v6_gated_pool.py": "9b4196cd8dcb0cdb1380c79599acf51bdb87d037",
+    "scripts/v6_deep_voice_stream.py": "5079c7ed39dcbedb69e4aa6772b56cc6dd366d5b",
+    "scripts/v6_deep_voice_gpu.py": "1e952889b03c429ecc6165d26e9753ca2d41f9a7",
+    "src/adaptive_s2s/turn_kv.py": "a247db5589a70c9cbb4ae4e5e807916d9a237602",
+    "tests/test_turn_kv.py": "97b9065b8b5c6ad0a1bef21d44fd7643f46e88b0"
+  },
+  "branches": {
+    "gated": {
+      "listener_millions": 297,
+      "selector": "gated_stream.SelectedContext",
+      "trunk_taps": [4, 8, 12, 16],
+      "selected": [4, 8, 16],
+      "kv_bytes": {"1": 524288, "187": 98041856, "375": 196608000}
+    },
+    "pair": {
+      "listener_millions": 398,
+      "selector": "voice_directions.Selection",
+      "trunk_taps": [8, 16, 20, 24],
+      "selected": [8, 16, 24],
+      "unit_normalize_before_pooling": [24],
+      "kv_bytes": {"1": 786432, "187": 147062784, "375": 294912000}
+    }
+  },
+  "contract": {
+    "factory": "adaptive_s2s.turn_kv.cached_selection",
+    "source": "immutable_merged_causal_eval_cpu_fp32",
+    "batch": 1,
+    "tick_ms": 80,
+    "frames_per_tick": 4,
+    "stem_roundtrip": ["float16", "float32"],
+    "max_ticks": 375,
+    "width": 1024,
+    "heads": 16,
+    "tail_frames": 64,
+    "tail_bytes_per_turn": 262144,
+    "kv_axes": ["layer", "key_or_value", "batch", "head", "frame", "channel"],
+    "relative_bias": "suffix_of_frozen_four_query_table_before_per_layer_gates",
+    "relative_table_bytes_per_wrapper": {"1": 1024, "187": 191488, "375": 384000},
+    "visibility": "all_previous_and_all_four_current_frames",
+    "eviction": false,
+    "allocation": "begin(ticks) or implicit max_ticks on first step",
+    "step": "consume_cursor_publish_after_last_layer",
+    "reset": "consume_cursor_reuse_storage_from_offset_zero",
+    "cancel_or_partial_failure": "revoke_cursor_release_storage",
+    "overflow": "reject_before_write",
+    "snapshot": "diagnostic_copy_only"
+  },
+  "synthetic": {
+    "execution": "parent_guard_only",
+    "command": "env PYTHONPATH=src PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python -B -m pytest -q -x -p no:cacheprovider --import-mode=importlib tests/test_turn_kv.py",
+    "expected_cases": 24,
+    "weights": "synthetic",
+    "checkpoint_access": false,
+    "dataset_access": false,
+    "branch_fixture": {"stem": 512, "width": 16, "heads": 2, "depths": [16, 24], "rank": 2},
+    "long_fixture": {"stem": 12, "width": 16, "heads": 2, "depth": 3, "ticks": 375},
+    "reference": "stock_incremental_same_weights",
+    "exact": ["raw_taps", "selected_taps", "conv_tail", "keys", "values", "relative_bias"],
+    "negative_controls": [
+      "poisoned_unused_storage", "future_tick_changes", "same_tick_dependence",
+      "foreign_stale_or_busy_cursor", "mid_layer_and_final_layer_cancellation",
+      "partial_write_failure", "capacity_overflow", "invalid_input", "unmerged_trunk"
+    ],
+    "performance_claim": false,
+    "full_model_parity_claim": false
+  }
+}
