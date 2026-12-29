@@ -1,0 +1,188 @@
+{
+  "id": "D18b-r1-114530",
+  "explicit_go": true,
+  "source": "e0f4bc8c",
+  "entry": "scripts/decode_d18b_bound.py",
+  "prior_sha256": "a879c96c7e46772a179f52ec3b2f647453fa04266d6a180fd1d1f885ddd8b6d1",
+  "registration_sha256": "f8456ebb36ad8eb291488418aeabd71753fdf2845b0dc836f2e251c01d96f43c",
+  "bridge_sha256": "d2f666bef83868b9895fc41574bc8401841a655d70b60a87b1c82116c45a7ed9",
+  "continuation_sha256": "71b01064c8e8d89ac6c7a255dabcba9eb5e2ecab26e30d57a94c876e5ed8b14a",
+  "synthetic_slot_sha256": "de7a6fac85bdb66a2ec200f5d0a080bf027e917a5063ceadbee4f2ce57f1b730",
+  "synthetic_attempt_sha256": "7ba49e358bbb310cf98ba0b27d1a71ba6a0bb0da2cd3d612089ca7a92dcaef67",
+  "synthetic_result_sha256": "735a77ba7b45a09147cb194a8528e2dcf51385514309147c830a7aa9a5c7d4d8",
+  "bridge_slot_sha256": "fae9f28e5f3490fa67dc5952cf5fa2066f880f3404bb6e57046d0047d990b143",
+  "bridge_attempt_sha256": "d96b5b8e89366044f746ee16aa8a069febdf0ea579f7a7b81ea7d9e920a618de",
+  "bridge_result_sha256": "90699fe9f76660fba6a42b38f11a99a307d8b052a41ed6246d18817ac87e951c",
+  "binding_sha256": "06cc9c7d3a539740e41a7a6bedfaea7ac4883fdcc46f776cece8fcfb47557748",
+  "binding_slot_sha256": "28a9867bb8812c866de1227a9380037ee784e81c38416b75fae46db6a3b47758",
+  "binding_attempt_sha256": "491990125af2ce644d1959869681bc6bf4f68b65924cb583adea4bbff4377498",
+  "binding_result_sha256": "d97747ad62aa5b81b8118276131ea85a092e1c439f5391fd9ce9ccfa0d477057",
+  "setup": "2026-12-29T11:45:30Z",
+  "measurement_latest": "2026-12-29T11:49:00Z",
+  "latest_deadline": "2026-12-29T11:57:00Z",
+  "host_reserved_until": "2026-12-29T11:57:30Z",
+  "time_binding": "earliest_available_after_setup_and_prelaunch_grant_with_full_480s_before_receipts",
+  "account_status": "original_bounded_synchronous_18s_with_child_peak",
+  "setup_cap_mib": 400,
+  "guard": {
+    "free_inactive_gib": [
+      9.9,
+      8.9
+    ],
+    "file_backed_gib": [
+      5.3,
+      4
+    ],
+    "file_backed_metric": "raw_vm_external_only",
+    "free_swap_mib": 800,
+    "swap_growth_mib_from_running_minimum": 0,
+    "new_swapouts": 0,
+    "pressure": 1,
+    "stable_s": 10,
+    "period_ms": 40,
+    "owned_combined_rss_mib": 3072,
+    "synthetic_adjustments_apply": false,
+    "simultaneous_model_jobs": 1
+  },
+  "setup_idle_helpers": {
+    "pid_ppid_pgid": [
+      [
+        21062,
+        20957,
+        20957
+      ],
+      [
+        80744,
+        80632,
+        80632
+      ],
+      [
+        8824,
+        8804,
+        8804
+      ],
+      [
+        77626,
+        77624,
+        77624
+      ]
+    ],
+    "bytes": 235,
+    "sha256": "32ec067756b6ef41a3ccb0754f3cfc89eebce62ae846eddbab07ffd343dd2267",
+    "states": [
+      "S",
+      "I"
+    ],
+    "cpu_pct": 0,
+    "max_rss_kib_exclusive": 102400,
+    "absence_allowed": true,
+    "no_controller_exemption": true
+  },
+  "preserve": {
+    "D18": {
+      "commit": "d09d727e",
+      "valid_windows": 0,
+      "credit_ms": 0,
+      "reuse": false
+    },
+    "D18b_first_synthetic": {
+      "commit": "a53d115e",
+      "exit": 75,
+      "reason": "free_inactive",
+      "launches": 0,
+      "reuse": false
+    },
+    "preparation": {
+      "commit": "d84cf0e1",
+      "sha256": "a879c96c7e46772a179f52ec3b2f647453fa04266d6a180fd1d1f885ddd8b6d1",
+      "windows": 24,
+      "reselection": false
+    },
+    "bridge_first_refusal": {
+      "commit": "3a2dbe6c",
+      "exit": 75,
+      "reason": "other_job",
+      "launches": 0,
+      "member_known": false,
+      "reuse": false
+    },
+    "isolated_synthetic": {
+      "slot_commit": "06ac9477",
+      "result_commit": "cd210787",
+      "counts": {
+        "catalog_opens": 0,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "tests": 95
+      }
+    },
+    "bridge_synthetic": {
+      "slot_commit": "be61a09c",
+      "result_commit": "e1ca52c2",
+      "counts": {
+        "catalog_opens": 0,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "tests": 28
+      }
+    }
+  },
+  "requires": {
+    "results": "experiments/decode/d18b/bridge/r1/binding/pilot.measurement",
+    "supervisor": "scripts.decode_d18b_shutdown.Supervisor",
+    "requires": [
+      "bridge_slot_sha256",
+      "bridge_attempt_sha256",
+      "bridge_result_sha256",
+      "setup_guard",
+      "status_checked_at",
+      "status_exit",
+      "status_sha256",
+      "registration_sha256",
+      "prior_sha256",
+      "release",
+      "deadline",
+      "binding_sha256",
+      "binding_slot_sha256",
+      "binding_attempt_sha256",
+      "binding_result_sha256"
+    ],
+    "setup_after_checks": true,
+    "synthetic_override": false,
+    "guard_unchanged": true,
+    "denominator": 24,
+    "order": [
+      [
+        "A",
+        "stock"
+      ],
+      [
+        "A",
+        "tap"
+      ],
+      [
+        "B",
+        "tap"
+      ],
+      [
+        "B",
+        "stock"
+      ]
+    ],
+    "previous_read_credit": false,
+    "scoring_change": false,
+    "model_change": false,
+    "setup_after_binding": true,
+    "separate_go": true
+  },
+  "guard_override": false,
+  "cpu_only": true,
+  "threads": 1,
+  "controllers_absent": true,
+  "attempts": 1,
+  "retries": 0,
+  "stop_on_first_failure": true,
+  "promotion": false
+}
