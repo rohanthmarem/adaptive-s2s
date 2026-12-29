@@ -1,0 +1,500 @@
+{
+  "id": "D18c-D19-observer",
+  "authorized_at_registration": false,
+  "promotion": false,
+  "production_edits": false,
+  "model_authorized": false,
+  "claims": false,
+  "observer_sha256": "7638f235ddf2fbf34e5c7470bbceb5f7cd474542a256bf5580dbd32322906eb6",
+  "observer_checks": {
+    "slot": "423d38cbfd6890715965c1d49b4370b0efedb67ff8a14943ad94863b0990d1a2",
+    "attempt": "3547f1031b95d1b14080fb918b4746c31ef1dc5b6f88fb14540817f848148658",
+    "result": "eba65fa0106d4087309ec72e139b015bc971f94a8bf7da0b0d0aefb04963a9ff"
+  },
+  "observer": {
+    "entry": "scripts/decode_d18b_status.py",
+    "commit": "21d8630f",
+    "controls": 37,
+    "result_commit": "2df056e6",
+    "status_monitor": "scripts/decode_d18b_pool.py",
+    "command": [
+      "colab-pool",
+      "status"
+    ],
+    "cli_sha256": "0c81cdcce45ac137f74a87eb8e4c94e2a9e7722e770b6ca3ade4332c3b3d779e",
+    "timeout_s": 18,
+    "period_s": 0.04,
+    "requires": {
+      "mac": "FREE",
+      "vm": "FREE"
+    },
+    "attempts": 1,
+    "after": [
+      "explicit_go",
+      "pinned_checks",
+      "admission",
+      "stable_preflight",
+      "cli_digest",
+      "fresh_admission"
+    ],
+    "before": [
+      "post_status_admission",
+      "tree_and_cleanup_verification",
+      "worker_launch"
+    ],
+    "retain_faults": true,
+    "fallback": false,
+    "status_required_for": [
+      "proof",
+      "allocation"
+    ],
+    "cleanup": "always_wait_account_drain_preserve_faults"
+  },
+  "limits": {
+    "stop_first": true,
+    "retries": 0,
+    "attempts_per_stage": 1,
+    "retained_refusals": true,
+    "controllers_absent": true,
+    "concurrent_jobs": 0,
+    "pressure": 1,
+    "free_swap_mib": 832,
+    "swap_growth_from_running_minimum_mib": 0,
+    "new_swapouts": 0,
+    "stable_s": 10,
+    "period_ms": 40,
+    "distinct_explicit_go_each_stage": true,
+    "parallel_stages": false,
+    "priority": 19,
+    "remote_jobs": false,
+    "downloads": false,
+    "held_files": false,
+    "service_policy_sha256": "cb61d16618219faab4c7bdcd79c9c4455d4c6697163c2c043d416aef38f68023",
+    "worker_drain": "scripts.decode_d18b_shutdown.Supervisor",
+    "drain_empty_polls": 2,
+    "drain_ms_exclusive": 200
+  },
+  "suites": {
+    "tests.test_decode_resource": 13,
+    "tests.test_decode_d18c": 28
+  },
+  "synthetic_guard": {
+    "profile": "D18b-reserve32",
+    "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+    "original_mib": 512,
+    "combined_mib": 480,
+    "original_max_kib": 102399,
+    "service_max_kib": 131071,
+    "floors": {
+      "free_inactive_gib": [
+        9.93125,
+        8.93125
+      ],
+      "file_backed_gib": [
+        5.33125,
+        4.03125
+      ],
+      "free_swap_mib": 832
+    }
+  },
+  "synthetic": {
+    "entry": "scripts/decode_resource.py",
+    "slot": "experiments/decode/d18c/pilot.synthetic.slot.json",
+    "command": [
+      "/usr/bin/nice",
+      "-n",
+      "19",
+      ".venv/bin/python",
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "scripts/decode_resource.py",
+      "--go-synthetic",
+      "SLOT_SHA256",
+      "START_UTC"
+    ],
+    "stage": "synthetic",
+    "wall_s": 120,
+    "stdlib_only": true,
+    "required": 41,
+    "skipped": 0,
+    "catalog_opens": 0,
+    "prior_observer_required": true,
+    "slot_fields": [
+      "entry",
+      "suites",
+      "stage",
+      "attempts",
+      "retries",
+      "start",
+      "deadline",
+      "resource_plan_sha256",
+      "limits"
+    ],
+    "required_true": [
+      "explicit_go",
+      "controllers_absent",
+      "stop_first"
+    ],
+    "required_false": [
+      "model",
+      "status_command",
+      "setup",
+      "measurement"
+    ],
+    "limits_from": "synthetic_guard",
+    "identity": false,
+    "allocation": false
+  },
+  "original_grant_sha256": "77e71d95eba05a8d340ba78fd1917bd19776b55cd3e7337f6a52b3e99adb0b81",
+  "d18c": {
+    "entry": "scripts/decode_d18c.py",
+    "order": [
+      [
+        "A",
+        "stock"
+      ],
+      [
+        "A",
+        "tap"
+      ]
+    ],
+    "wall_s": 240,
+    "guard": {
+      "free_inactive_gib": [
+        9.5,
+        7.5
+      ],
+      "file_backed_gib": [
+        5,
+        4.03125
+      ],
+      "combined_mib_exclusive": [
+        192,
+        2560
+      ],
+      "free_swap_mib": 832,
+      "pressure": 1,
+      "stable_s": 10,
+      "period_ms": 40,
+      "growth_mib": 0,
+      "new_swapouts": 0
+    },
+    "exposure_sha256": "d9624bd3395328316cb4a29ec6136c6ebbb2a5c3c08f009a6f1b1d6d232e2ac2",
+    "pcm_sha256": "313779aa658f337396ab0a82fa08848203e01d641470287090e3ac6b9e5cc485",
+    "ordered_ids_sha256": "a12be663771c0213cb38d58b1d3e097e18fea11d88cbd8eae2110e7d361189be",
+    "windows_per_arm": 12,
+    "packets_per_arm": 1410,
+    "min_tap_dispatches": 1,
+    "score": false,
+    "reuse": false
+  },
+  "proof": {
+    "role": "unscored_resource_only",
+    "slot": "experiments/decode/d18c/proof.slot.json",
+    "slot_id": "D18c-resource",
+    "command": [
+      "/usr/bin/nice",
+      "-n",
+      "19",
+      ".venv/bin/python",
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "scripts/decode_d18c.py",
+      "--go-proof",
+      "SLOT_SHA256"
+    ],
+    "slot_fields": [
+      "id",
+      "entry",
+      "start",
+      "deadline",
+      "attempts",
+      "retries",
+      "order",
+      "guard",
+      "resource_plan_sha256",
+      "resource_checks"
+    ],
+    "required_true": [
+      "explicit_go",
+      "controllers_absent",
+      "cpu_only",
+      "stop_first",
+      "resource_go"
+    ],
+    "required_false": [
+      "remote_jobs",
+      "promotion",
+      "score"
+    ],
+    "controls": [
+      "slot",
+      "attempt",
+      "result"
+    ],
+    "markers": [
+      "proof.attempt.json",
+      "proof.grant.json",
+      "proof.workers.json",
+      "proof.result.json"
+    ],
+    "exclusive_create": true,
+    "original_or_replication_markers_changed": false,
+    "previous": [
+      "d09d727e",
+      "f1b6dc23"
+    ],
+    "previous_accepted_windows": 0,
+    "previous_failure": "descendant",
+    "previous_completed_arm": [
+      "A",
+      "stock"
+    ],
+    "previous_received": 12,
+    "previous_preparation_sha256": "a879c96c7e46772a179f52ec3b2f647453fa04266d6a180fd1d1f885ddd8b6d1",
+    "prior_control_counts": [
+      95,
+      28,
+      10,
+      55,
+      37
+    ],
+    "prior_worker_registration_sha256": "f8456ebb36ad8eb291488418aeabd71753fdf2845b0dc836f2e251c01d96f43c",
+    "order_source": "first_two_entries_of_original_pacing",
+    "pcm_access": "AMI_train_development_block_A",
+    "selection": "pinned_training_inventory_then_original_block_seal",
+    "exposed": true,
+    "actors": 10,
+    "recordings": 9,
+    "seconds_per_arm": 45.12,
+    "samples_per_arm": 721920,
+    "gamma_ssl_overlap_seconds": 45.12,
+    "novelty_claim": false,
+    "block_B_audio": false,
+    "held": false,
+    "pacing": {
+      "rate_hz": 16000,
+      "packet_samples": 512,
+      "packet_ms": 32,
+      "quiet_frames": 19
+    },
+    "controls_per_phase": [
+      "fresh_preflight_10s",
+      "same_initial_swapouts",
+      "carry_lowest_swap_used",
+      "admission_recheck",
+      "stop_on_first_failure"
+    ],
+    "combined_accounting": "parent_high_water_plus_sampled_group_or_reaped_child_high_water_including_drain",
+    "threshold_order": [
+      "setup_and_each_worker_admission",
+      "active_worker_and_drain"
+    ],
+    "phases": [
+      "checked_status",
+      "fresh_stock",
+      "fresh_tap"
+    ],
+    "worker_count": 2,
+    "training": false,
+    "asr": true,
+    "precursor_projection": true,
+    "language_model": false,
+    "playback": false,
+    "reply_generation": false,
+    "stock_tap_parity": [
+      "ordered_ids",
+      "pcm_seal",
+      "warmup",
+      "runtime",
+      "window_fields",
+      "reference",
+      "partials",
+      "updates",
+      "projection",
+      "status",
+      "fallback",
+      "abstention",
+      "no_drops"
+    ],
+    "per_window_data": "transient_only",
+    "persist": [
+      "guard_and_status_evidence",
+      "arm_completion_and_counts",
+      "worker_rss_and_threads",
+      "stage_and_disposition",
+      "source_and_receipt_pins"
+    ],
+    "forbidden": [
+      "outputs",
+      "identifiers",
+      "model_timing",
+      "per_window_values",
+      "raw_audio",
+      "credit",
+      "score",
+      "promotion",
+      "extrapolation",
+      "reuse_for_measurement"
+    ],
+    "disposition": {
+      "refused_before_worker": "no_worker_started",
+      "interrupted_unscored": "worker_started_and_any_fault",
+      "unexercised_tap": "complete_without_tap_dispatch",
+      "resource_only": "complete_both_arms_and_all_checks_with_dispatch"
+    },
+    "acceptance_unlocks": [],
+    "valid_windows": 0,
+    "reusable_pairs": 0,
+    "markers_are_immutable": true,
+    "requires_future_asr_go": true,
+    "safety_source": "experiments/decode/d18/pilot.measurement.slot.json",
+    "once_before_real_work": [
+      "colab-gpu-offload",
+      "checked_colab_pool_status"
+    ]
+  },
+  "d19": {
+    "worker": "scripts/decode_d19_veto.py",
+    "observer_entry": "scripts/decode_resource.py",
+    "registration_sha256": "d976359b8fd13202be09aab630fe4446f226036cb8b9ec4d66c7963b8f3a1ecd",
+    "guard": {
+      "profile": "D18b-reserve32",
+      "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+      "original_mib": 512,
+      "combined_mib": 480,
+      "original_max_kib": 102399,
+      "service_max_kib": 131071,
+      "floors": {
+        "free_inactive_gib": [
+          9.93125,
+          8.93125
+        ],
+        "file_backed_gib": [
+          5.33125,
+          4.03125
+        ],
+        "free_swap_mib": 832
+      }
+    },
+    "wall_s": 180,
+    "identity_route_changed": false
+  },
+  "identity": {
+    "route": "original_only",
+    "command": [
+      "/usr/bin/nice",
+      "-n",
+      "19",
+      ".venv/bin/python",
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "scripts/decode_d19_veto.py",
+      "--go",
+      "identity",
+      "SLOT_SHA256"
+    ],
+    "stage": "identity",
+    "wall_s": 120,
+    "guard": {
+      "profile": "D18b-reserve32",
+      "source": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e",
+      "original_mib": 400,
+      "combined_mib": 368,
+      "original_max_kib": 102399,
+      "service_max_kib": 131071,
+      "floors": {
+        "free_inactive_gib": [
+          9.93125,
+          8.93125
+        ],
+        "file_backed_gib": [
+          5.33125,
+          4.03125
+        ],
+        "free_swap_mib": 832
+      }
+    },
+    "requires": {
+      "slot": "dded85c881b3e1c5551f45bd64febe43e60fc7a8dbde62a972510a6645f0e028",
+      "attempt": "2f5b04afb801d381801c17429dd0bd0a32bbefa78df9c08672dfed9b8d65b630",
+      "result": "3571035a202bcc805a8545d6a9c0d5e00b98c3c0360f8aabbee70ab220e6bce4"
+    },
+    "manual_review_required": true,
+    "metal": false,
+    "models": false,
+    "mlx_import": false
+  },
+  "allocation": {
+    "slot": "experiments/decode/d19/retention/allocation.slot.json",
+    "command": [
+      "/usr/bin/nice",
+      "-n",
+      "19",
+      ".venv/bin/python",
+      "-I",
+      "-S",
+      "-B",
+      "-u",
+      "scripts/decode_resource.py",
+      "--go-allocation",
+      "SLOT_SHA256"
+    ],
+    "inherited": "entire_original_d19_allocation_protocol",
+    "prior_checks": [
+      29,
+      55,
+      37,
+      41
+    ],
+    "extra_slot_fields": [
+      "observer_entry",
+      "resource_go",
+      "resource_plan_sha256",
+      "resource_checks"
+    ],
+    "original_worker_and_attempt_paths": true,
+    "alternative_attempts": 0,
+    "identity_digest_required": true,
+    "separate_reviewed_identity": true,
+    "local_gpu_lock": true,
+    "mlx_core_only": true,
+    "real_weights": false,
+    "shapes": [
+      104,
+      128,
+      160
+    ],
+    "order": [
+      "original",
+      "compact",
+      "compact",
+      "original"
+    ],
+    "layers_live": 18,
+    "bitwise_exact": true,
+    "min_every_shape_bytes": 22421504,
+    "required_release_delta": 0,
+    "first_unfunded_quartet": "veto",
+    "qualified": "funded_prefill_only",
+    "model_authorized": false,
+    "once_before_metal": [
+      "colab-gpu-offload",
+      "checked_colab_pool_status"
+    ]
+  },
+  "files": {
+    "scripts/decode_resource.py": "5aa76b01e6657d9e1397a0d97f6eab2e25f3fa156354251f2a85b31c3939bbb2",
+    "scripts/decode_d18c.py": "25fe53b56177fc74a2b66dc3f43f9dc66095398bc81f69f84dc3dd3cdb96a94c",
+    "scripts/decode_d18c_guard.py": "a1263cbc8380d2c5c8680705be4c2dddf5a3cc845ddfa547a5d19f20ba8e9de2",
+    "tests/test_decode_resource.py": "0e844dd9f11cb95904f40ab5e18c6e25a1c02ce3b337643b3cdb3f36b3f6fc46",
+    "tests/test_decode_d18c.py": "a42b72b29f31a85421f75034f1cd0c5653d6d66511478fb83f5ae23f23c194e8",
+    "experiments/decode/d18/pilot.controllers.json": "4abdc41932543b9db9190118488274f5f9aff4916955e960492df88db912843e"
+  }
+}
