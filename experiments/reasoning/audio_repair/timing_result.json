@@ -1,0 +1,261 @@
+{
+  "study": "P30",
+  "recorded_utc": "2026-12-29T03:47:15Z",
+  "implementation": "263aaa2e",
+  "preflight": "19c01d5e",
+  "timing_registry": "d75e69ec",
+  "pilot_registry": "b05c5a9b",
+  "protocol": "acd88ffdc68fb9376c644596968129181f579fc7",
+  "settings": "47c1f4ec247a725f69e92ea6595d197bda27be64",
+  "preparation": {
+    "pin": "f82e50cd6929b846d9506e100caad2551dd53989",
+    "receipt": "afb48d89c623f56a76bbd8f13213f2a3cb841adab5542c156c34faa65ca32f97",
+    "template_receipt": "c301f5a3b203b2b7ba4687157ce2e74a90f00c487d2cffcd00efdbdf8e434cd3",
+    "prepared": "61e7d83060809453948f1be955a84e18d599eeedc4446ca08b57b6d724440af4"
+  },
+  "status_command": "colab-pool status",
+  "status": {
+    "exit_code": 0,
+    "allocation": false,
+    "observed_utc": "2026-12-29T03:41:07Z",
+    "route": "fixed_cpu_offline_asr",
+    "host": {
+      "pressure": 1,
+      "minimum_gib": 10.651824951171875,
+      "swap_used_mib": 9834.625,
+      "controllers": 0,
+      "new_swapouts": 0,
+      "swap_change_mib": 0
+    },
+    "ready": true,
+    "colab_pool": {
+      "accounts_free": 2,
+      "memory_gb": 10.9,
+      "swap_used_mb": 9835,
+      "swap_total_mb": 11264,
+      "load": [
+        3.77,
+        3.84,
+        4.02
+      ],
+      "guide": "high_swap_offload_heavy_over_4GB"
+    }
+  },
+  "pilot_only": true,
+  "visibility": "aggregate_resources",
+  "reference_values_deserialized": false,
+  "criteria_opened": false,
+  "answers_generated": 0,
+  "external_submissions": 0,
+  "asr_text_published": false,
+  "alternative_selections": 0,
+  "hypothesis_tested": false,
+  "unseen_rate_hz": [
+    24000,
+    44100,
+    96000,
+    192000
+  ],
+  "forecast_is_observation": false,
+  "results": [
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages check-timing --record timing_check --pin 0ff25c0b9cd3fc62845bf4f114a76edb31b7cd99",
+      "controller_count": 4,
+      "end_utc": "2026-12-29T03:35:11+00:00",
+      "freeze": "9b1d360f47dbc5a1f251afc5a456e071aafbb70a2dcaafb97e1f790c76b91ae2",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 150,
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T03:35:00+00:00",
+          "2026-12-29T03:36:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 9.984603881835938,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "1194974f7565a5ef05a6d847d97aca565d978125b95771b9daf1e2d78e2ac909",
+      "peak_mib": 61.265625,
+      "pin": "0ff25c0b9cd3fc62845bf4f114a76edb31b7cd99",
+      "previous": null,
+      "receipt": "07eeaee572198c99520a0eedc8d6771d7e142fbed4ef11e2fec79b41c6d36a02",
+      "report": {
+        "tests": 16
+      },
+      "samples": 57,
+      "stage": "check-timing",
+      "start": "2026-12-29T03:35:06.514+00:00"
+    },
+    {
+      "command": ".venv/bin/python -B -u -m scripts.reasoning_audio_repair.stages pilot-asr --record pilot_asr_slot --pin 2c9b93d62ed7ffd6913c5b131407cf3da3afeb29 --prior-receipt 07eeaee572198c99520a0eedc8d6771d7e142fbed4ef11e2fec79b41c6d36a02",
+      "controller_count": 0,
+      "end_utc": "2026-12-29T03:45:30+00:00",
+      "freeze": "9b1d360f47dbc5a1f251afc5a456e071aafbb70a2dcaafb97e1f790c76b91ae2",
+      "growth_mib": 0,
+      "limits": {
+        "combined_mib": 1850,
+        "disk_gib": {
+          "launch": 2,
+          "live": 2
+        },
+        "minimum_gib": {
+          "launch": 9,
+          "live": 7
+        },
+        "pressure": 1,
+        "window_utc": [
+          "2026-12-29T03:43:00+00:00",
+          "2026-12-29T03:52:58+00:00"
+        ]
+      },
+      "max_pressure": 1,
+      "min_gib": 10.667892456054688,
+      "minimum_disk_gib": 22.983882904052734,
+      "new_swapouts": 0,
+      "ok": true,
+      "output_sha256": "5f8edc8fb1844356ed58f00433ae286b7b636697b86661049b312a2c98b2169e",
+      "peak_mib": 719.390625,
+      "pin": "2c9b93d62ed7ffd6913c5b131407cf3da3afeb29",
+      "previous": "07eeaee572198c99520a0eedc8d6771d7e142fbed4ef11e2fec79b41c6d36a02",
+      "receipt": "ce5624f12d0de061122a00f85ba1eaa409899f2f3796f70cc8dcfbed21fdf771",
+      "report": {
+        "asr_ns": 29955110791,
+        "cached_clips": 0,
+        "computed_ns": 29955110791,
+        "cost": {
+          "dialogues": 6,
+          "duration_s": {
+            "count": 19,
+            "max": 43.861333333333334,
+            "mean": 17.75607456140351,
+            "p50": 16.128,
+            "p95": 43.861333333333334
+          },
+          "final_clip_ms": {
+            "count": 6,
+            "max": 4960.218833,
+            "mean": 2239.800506833333,
+            "p50": 1713.0799375000001,
+            "p95": 4960.218833
+          },
+          "input_ms": {
+            "count": 19,
+            "max": 7.143791,
+            "mean": 3.406383736842105,
+            "p50": 3.529583,
+            "p95": 7.143791
+          },
+          "per_clip_ms": {
+            "count": 19,
+            "max": 4960.218833,
+            "mean": 1576.584778473684,
+            "p50": 1277.823333,
+            "p95": 4960.218833
+          },
+          "phase_by_rate": {
+            "48000": {
+              "input_ns": 64721291,
+              "recognition_ns": 29890389500
+            }
+          },
+          "read_check_resample_seconds": 0.064721291,
+          "real_time_factor": 0.0887912907225968,
+          "recognition_ms": {
+            "count": 19,
+            "max": 4955.882375,
+            "mean": 1573.1783947368422,
+            "p50": 1274.073958,
+            "p95": 4955.882375
+          },
+          "recognition_real_time_factor": 0.08859944743397677,
+          "recognition_seconds": 29.8903895,
+          "total_clip_seconds": 29.955110791,
+          "turns": 19,
+          "unique_pcm_with_rate": 19,
+          "work": {
+            "frames": 16193540,
+            "nominal_30s_windows": 20,
+            "rates": {
+              "48000": {
+                "frames": 16193540,
+                "seconds": 337.36541666666665,
+                "turns": 19,
+                "windows": 20
+              }
+            },
+            "seconds": 337.36541666666665,
+            "unique": 19
+          }
+        },
+        "forecast": {
+          "estimated_input_s": 3.974711138402979,
+          "estimated_overhead_s": 1.3296783067894735,
+          "estimated_work_s": {
+            "dialogues": 554.1695496335,
+            "nominal_30s_windows": 1316.5271192644502,
+            "rate_and_nominal_30s_windows": 1317.657329663403,
+            "rate_and_seconds": 1581.7032799248625,
+            "seconds": 1581.14480495894,
+            "unique": 915.9957562932104
+          },
+          "remaining_dialogues": 111,
+          "reserved_s": 2385,
+          "unseen_rate_clips": 134,
+          "work": {
+            "frames": 994489492,
+            "nominal_30s_windows": 879,
+            "rates": {
+              "24000": {
+                "frames": 911360,
+                "seconds": 37.973333333333336,
+                "turns": 5,
+                "windows": 5
+              },
+              "44100": {
+                "frames": 80602694,
+                "seconds": 1827.7254875283447,
+                "turns": 67,
+                "windows": 96
+              },
+              "48000": {
+                "frames": 707601243,
+                "seconds": 14741.6925625,
+                "turns": 447,
+                "windows": 709
+              },
+              "96000": {
+                "frames": 25033459,
+                "seconds": 260.7651979166667,
+                "turns": 15,
+                "windows": 17
+              },
+              "192000": {
+                "frames": 180340736,
+                "seconds": 939.2746666666667,
+                "turns": 47,
+                "windows": 52
+              }
+            },
+            "seconds": 17807.431247945013,
+            "unique": 581
+          }
+        },
+        "frames": 16193540,
+        "model_load_ns": 436963791,
+        "pin": "ae78e493793697ce362aeb83bdba86b1a9ecfdafbfc4afee089e71ffef506920",
+        "stage_ns": 30406119541,
+        "total_ns": 30420343875,
+        "unique_clips": 19
+      },
+      "samples": 984,
+      "stage": "pilot-asr",
+      "start": "2026-12-29T03:44:54.627+00:00"
+    }
+  ]
+}
