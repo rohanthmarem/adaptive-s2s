@@ -475,6 +475,11 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     )
     device = lm_model.get_input_embeddings().weight.device
     bridge = Qwen35AudioBridge(bridge_cfg).to(device=device)
+    if args.init_hnet_checkpoint is not None:
+        if args.chunker != "hnet":
+            raise ValueError("--init-hnet-checkpoint requires --chunker hnet")
+        hnet_payload = torch.load(args.init_hnet_checkpoint, map_location=str(device), weights_only=True)
+        bridge.chunker.load_state_dict(hnet_payload["state_dict"], strict=True)
     loaded_mib = torch.cuda.max_memory_allocated() / (1024 * 1024) if torch.cuda.is_available() else 0.0
     print(
         json.dumps(
@@ -714,6 +719,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--hnet-ratio", type=float, default=4.0)
     p.add_argument("--max-chunk-ticks", type=int, default=12)
     p.add_argument("--ratio-weight", type=float, default=0.05)
+    p.add_argument("--init-hnet-checkpoint", type=Path, default=None)
     p.add_argument("--model-id", default=QWEN35_MODEL_ID)
     p.add_argument("--quant", choices=("4bit", "bf16"), default="4bit")
     p.add_argument("--projector-hidden", type=int, default=1024)

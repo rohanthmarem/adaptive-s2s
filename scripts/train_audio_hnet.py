@@ -149,10 +149,42 @@ def train_hnet_on_tensors(
     return hnet, summary
 
 
+def load_hnet_items_from_manifest(
+    manifest_path: Path,
+    tick_cache_path: Path,
+) -> tuple[list[tuple[Tensor, Tensor, Tensor]], list[tuple[Tensor, Tensor, Tensor]]]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from phase6_audio_dataset import load_manifest
+
+    payload = torch.load(tick_cache_path, map_location="cpu", weights_only=True)
+    entries = payload["entries"]
+    train_items: list[tuple[Tensor, Tensor, Tensor]] = []
+    val_items: list[tuple[Tensor, Tensor, Tensor]] = []
+    seen_train: set[str] = set()
+    seen_val: set[str] = set()
+    for row in load_manifest(manifest_path):
+        if not (row.needs_audio and row.audio_path and row.audio_path in entries):
+            continue
+        item = entries[row.audio_path]
+        triple = (item["hidden"].float(), item["energy"].float(), item["snr"].float())
+        if row.split == "train" and row.audio_path not in seen_train:
+            seen_train.add(row.audio_path)
+            train_items.append(triple)
+        elif row.split == "val" and row.audio_path not in seen_val:
+            seen_val.add(row.audio_path)
+            val_items.append(triple)
+    if not train_items or not val_items:
+        raise ValueError("Need non-empty train and val audio items for H-Net pretraining")
+    return train_items, val_items
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, default=None)
+    parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument("--tick-cache", type=Path, default=None)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--plot-out", type=Path, default=None)
     parser.add_argument("--target-ratio", type=float, default=4.0)
     parser.add_argument("--max-chunk-ticks", type=int, default=12)
     parser.add_argument("--steps", type=int, default=500)
@@ -162,9 +194,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
-    payload = torch.load(args.cache, map_location="cpu", weights_only=True)
-    train_items = [(x["hidden"].float(), x["energy"].float(), x["snr"].float()) for x in payload["train"]]
-    val_items = [(x["hidden"].float(), x["energy"].float(), x["snr"].float()) for x in payload["val"]]
+    if args.cache is not None:
+        payload = torch.load(args.cache, map_location="cpu", weights_only=True)
+        train_items = [(x["hidden"].float(), x["energy"].float(), x["snr"].float()) for x in payload["train"]]
+        val_items = [(x["hidden"].float(), x["energy"].float(), x["snr"].float()) for x in payload["val"]]
+    elif args.manifest is not None and args.tick_cache is not None:
+        train_items, val_items = load_hnet_items_from_manifest(args.manifest, args.tick_cache)
+    else:
+        raise ValueError("Provide either --cache or both --manifest and --tick-cache")
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     hnet, summary = train_hnet_on_tensors(
@@ -192,6 +229,32 @@ def main() -> None:
         args.out / "audio_hnet.pt",
     )
     (args.out / "hnet_pretrain_metrics.json").write_text(json.dumps(summary, indent=2))
+    if args.plot_out is not None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from plot_audio_hnet import save_boundary_comparison_html
+
+        h0, e0, s0 = val_items[0]
+        dev = torch.device(device)
+        uniform = UniformTickChunker(width=hnet.width, stride=max(1, round(args.target_ratio))).to(dev)
+        with torch.inference_mode():
+            u_out = uniform(
+                h0.unsqueeze(0).to(dev), energy=e0.unsqueeze(0).to(dev), snr=s0.unsqueeze(0).to(dev)
+            )
+            h_out, _ = hnet(
+                h0.unsqueeze(0).to(dev),
+                energy=e0.unsqueeze(0).to(dev),
+                snr=s0.unsqueeze(0).to(dev),
+                reconstruct=False,
+            )
+        save_boundary_comparison_html(
+            args.plot_out,
+            title="Phase 6B: Uniform 320 ms vs. Causal Audio H-Net",
+            transcript="Held-out validation clip",
+            energy=e0.tolist(),
+            uniform_spans=u_out.chunk_spans[0],
+            hnet_spans=h_out.chunk_spans[0],
+            hnet_probs=h_out.boundary_probs[0].cpu().tolist(),
+        )
     print(json.dumps({"val_hnet": summary["val_hnet"], "val_uniform": summary["val_uniform"]}, indent=2))
 
 
