@@ -1,0 +1,108 @@
+{
+  "id": "D18-CPU-PILOT-CONTROLLERS",
+  "scope": "external_read_only_admission_for_one_cpu_study",
+  "source": "coordinator_sanitized_ps_axww_identity",
+  "allow_only_all_links_or_wholly_absent": true,
+  "state_first_character": [
+    "S",
+    "I"
+  ],
+  "cpu_percent_at_admission": 0,
+  "exact": [
+    "pid",
+    "ppid",
+    "pgid",
+    "bytes",
+    "sha256"
+  ],
+  "bytes_and_digest": "utf8_stripped_command",
+  "chain": [
+    {
+      "pid": 12191,
+      "ppid": 33802,
+      "pgid": 12191,
+      "bytes": 341,
+      "sha256": "820c94e802e62a59ba01dc3ce663155f3074ecdc026420d32e3f8181ac041faa",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 12193,
+      "ppid": 12191,
+      "pgid": 12191,
+      "bytes": 59,
+      "sha256": "e3535aad5ed1676bdd71c522fa2c987a3e2ec37caae020b8cbe3fc0cc6113857",
+      "max_rss_kib": 675840
+    },
+    {
+      "pid": 12612,
+      "ppid": 12193,
+      "pgid": 12191,
+      "bytes": 3421,
+      "sha256": "41d918e9a9c6e42389b5e4a87ee4e416c9bce66cd5cbfd6628aa3ca773d02c3b",
+      "max_rss_kib": 102400
+    },
+    {
+      "pid": 13208,
+      "ppid": 12612,
+      "pgid": 12191,
+      "bytes": 293,
+      "sha256": "88b7ffc12082acd5936dcf1683839c8a8f5371e17e49143215d3f84cc4660719",
+      "max_rss_kib": 102400
+    }
+  ],
+  "archive": {
+    "pid": 1310,
+    "ppid": 1,
+    "pgid": 1310,
+    "state": "Ss",
+    "bytes": 191,
+    "sha256": "d1f485a35a92513f2898f5c9e92f6392d2c286b1c8f2e4e192697af720b42414",
+    "max_rss_kib": 102399
+  },
+  "archive_independent": "whole_exact_service_or_absent_Ss_0pct",
+  "retired_pids": [
+    23955,
+    24802,
+    69667,
+    70089,
+    66586,
+    66588,
+    66764,
+    70023
+  ],
+  "retired_groups": [
+    23955,
+    69667,
+    66586
+  ],
+  "extra_link_or_group_member": "refuse",
+  "unrecognized_ml_worker_experiment_controller_or_active_job": "refuse",
+  "host_guard_counts_all_load": true,
+  "known_controller_rss_separate_from_owned_cap": true,
+  "command_lines_persisted": false,
+  "previous_admission_registration_sha256": "ecca34f5d13424880039fc2b03e7de8a7963d5374c3a18da91795bee264d87ab",
+  "worker_classifier_source_sha256": "a437163721f267911255fe12a7b28ecc49097486d6aa2990eaaddb9d008f4ee3",
+  "worker_classifier_reference": "worker_and_processes_only_no_synthetic_guard_or_chain",
+  "reference_cases": {
+    "permit": [
+      "both_absent",
+      "archive_alone_exact",
+      "all_remote_links_idle_or_sleeping",
+      "independent_archive_and_remote_chain_both_exact"
+    ],
+    "reject": [
+      "partial_chain",
+      "changed_identity",
+      "changed_parent",
+      "changed_group",
+      "new_child",
+      "extra_group_member",
+      "active_link",
+      "nonzero_cpu",
+      "rss_exceeds_member_cap",
+      "archiver_changed",
+      "unapproved_controller",
+      "unknown_experiment"
+    ]
+  }
+}
