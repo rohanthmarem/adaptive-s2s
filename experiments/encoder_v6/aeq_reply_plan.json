@@ -1,0 +1,247 @@
+{
+  "study": "aeq_reply",
+  "schema": 1,
+  "stage": "language_only_before_acoustic_join",
+  "selection": false,
+  "promotion": false,
+  "groups": 109,
+  "order": "ascending_script_number",
+  "replay": [
+    0,
+    54,
+    108
+  ],
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "zero"
+  ],
+  "codes": [
+    0,
+    1,
+    2,
+    3,
+    null
+  ],
+  "teacher_columns": [
+    "neutral",
+    "amused",
+    "anger"
+  ],
+  "stops": [
+    248046,
+    248044
+  ],
+  "cap": 192,
+  "MLX_ENABLE_TF32": "0",
+  "language_sha256": "c4744bc9bb4f6d4d2337621cdd3bfa97dd4aa6e03d75238455df4962863348ba",
+  "context_sha256": "617badb6eb35a80d8e783bb5e855a0fb1ea144b1c7edbef356fd327df42b0271",
+  "tone_mlx_sha256": "3a6420042364ad46907fe2953575a767b2fc4382b3ba4b93ef5f7bdd6288fb6d",
+  "provenance": {
+    "verifier": "scripts.v6_aeq_f64.collect",
+    "joint_deliveries": 436,
+    "full_receipt_byte_match": true,
+    "input": "scripts.v6_aeq_language.pack",
+    "verify": "scripts.v6_aeq_language.fingerprint",
+    "prompt_cap": 224,
+    "history_turns": 0,
+    "audio_tokens": 0,
+    "comparison": "exact_ordered_token_ids_of_all_prompts_and_all_stopped_references",
+    "microphone": false,
+    "listener": false,
+    "acoustic_outputs": false,
+    "joins": false,
+    "chrF": false
+  },
+  "model": {
+    "backend": "mlx",
+    "loader": "scripts.v6_tone_reply.language",
+    "lease": "scripts.v6_reply_stream.lease",
+    "loads_per_active_process": 1,
+    "env_before_import": true,
+    "online": false,
+    "name": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "tensor_sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "text_weights": "float16",
+    "readout": "frozen_context",
+    "zero": "None_bypass",
+    "vocabulary": 248320,
+    "stopping": "unmodified_native_stops",
+    "calibration": false,
+    "runtime_pin": [
+      "platform",
+      "python",
+      "mlx",
+      "mlx-lm",
+      "torch",
+      "transformers",
+      "tokenizers",
+      "numpy",
+      "tf32=0"
+    ]
+  },
+  "teacher": {
+    "function": "scripts.v6_tone_teacher.score",
+    "calls": 109,
+    "projection_rows": 16,
+    "metric": "stop_inclusive_mean_log_probability",
+    "reference_last_id": 248046,
+    "prompts_shared_with_generation": true,
+    "fresh_forward_per_reference": true,
+    "score_count": 1635,
+    "stopped_target_tokens": 8089,
+    "all_arms_token_scores": 40445
+  },
+  "generate": {
+    "function": "scripts.v6_tone_generate.ToneGenerator.stream",
+    "mode": "greedy",
+    "fresh_cache_per_arm": true,
+    "retain_terminal": true,
+    "preserve_all_nonstop_ids": true,
+    "keep_empty_and_capped": true,
+    "rerolls": 0,
+    "postprocessing": false,
+    "sequence_count": 545,
+    "maximum_token_count": 104640
+  },
+  "checkpoint": {
+    "root": "out/encoder_v6/aeq/reply",
+    "publish": "local_exclusive_hard_link",
+    "session": "plan_sha256_then_32_private_random_bytes",
+    "authentication": "HMAC-SHA256",
+    "serialization": "little_endian",
+    "header": "<BIIQ32s32s32s32s",
+    "fields": [
+      "phase",
+      "position",
+      "script_number",
+      "pid",
+      "plan_sha256",
+      "runtime_sha256",
+      "input_sha256",
+      "previous_sha256"
+    ],
+    "request_bytes": 177,
+    "record_bytes": 7977,
+    "payload_bytes": 7800,
+    "seal_bytes": 96,
+    "payload": [
+      "scores_f64_c",
+      "generated_i64_c"
+    ],
+    "chain": "sha256_header_and_numeric_payload",
+    "chain_origin": [
+      "zero_32_bytes",
+      "last_capture_chain"
+    ],
+    "limit": "maximum_new_prompts_this_invocation",
+    "until": "unix_seconds_before_starting_next_prompt",
+    "stop_after_reservation": "permanent_failure_without_complete_authenticated_record",
+    "resume": "only_after_exact_valid_prefix",
+    "replay": "different_pid_from_every_capture_process_exact_numeric_payload_bytes",
+    "drift": "preserve_and_halt",
+    "seal": "authenticated_plan_and_last_chain",
+    "public": "only_aggregate_hashes_counts_and_caps_after_both_seals",
+    "result": "experiments/encoder_v6/aeq_reply.json"
+  },
+  "load": {
+    "returns": [
+      "scores",
+      "generated",
+      "numbers",
+      "labels",
+      "stops"
+    ],
+    "scores": {
+      "shape": [
+        109,
+        5,
+        3
+      ],
+      "dtype": "float64",
+      "axes": [
+        "script",
+        "code",
+        "reference"
+      ]
+    },
+    "generated": {
+      "shape": [
+        109,
+        5,
+        192
+      ],
+      "dtype": "int64",
+      "padding": -1,
+      "axes": [
+        "script",
+        "code",
+        "step"
+      ]
+    },
+    "numbers": {
+      "shape": [
+        109
+      ],
+      "dtype": "int64",
+      "digest": "sha256_compact_json_integer_list"
+    },
+    "labels": "tuple",
+    "stops": "tuple"
+  },
+  "commands": [
+    "MLX_ENABLE_TF32=0 PYTHONPATH=src .venv/bin/python -B -u -m scripts.v6_aeq_reply capture",
+    "MLX_ENABLE_TF32=0 PYTHONPATH=src .venv/bin/python -B -u -m scripts.v6_aeq_reply replay",
+    "PYTHONPATH=src .venv/bin/python -B -u -m scripts.v6_aeq_reply freeze"
+  ],
+  "sha256": {
+    "experiments/encoder_v6/aeq_f64_plan.json": "e2ee2bbce1c1d9ed508d2076fa13dd129eb8bc1574e47655ef5a40eb374912a3",
+    "experiments/encoder_v6/aeq_f64.json": "7566dcadad4c3fc93ce8e57bd1d8fd1fae5776ce8dfe12608273a62f1ce804ac",
+    "experiments/encoder_v6/aeq_identity_plan.json": "6095f0de312310c385421b9d79d373843f0637be4dd02f2fd4f0a4b4a9ab6f42",
+    "experiments/encoder_v6/aeq_language_plan.json": "faabc78b0bd9ed83f128865269f24bda8b6ca5152956e2f7438d9371f73365d4",
+    "experiments/encoder_v6/aeq_language.json": "ec6a4c51f14d845861a40184b067999490bc8de97cbd0ff866f327d068bb4fae",
+    "experiments/encoder_v6/aeq_match_plan.json": "7ff0c63bd180dc509023b6487a16d370b9b96b4afbb342d3ae9bb9630fffab7d",
+    "experiments/encoder_v6/aeq_metrics_plan.json": "e27be10543bf5bc200da48e46b09596450563f61dc3aa7bb12e43487fab7bcb2",
+    "experiments/encoder_v6/aeq_provenance_plan.json": "87e82f0ba13b28eff60ac13b970a60928e922d458f784e34aacc566993d5987c",
+    "experiments/encoder_v6/aeq_source_plan.json": "8cf6a54819464bf2d111f039b082a837ae6a9d74d5a58dbca7de6f28daad48f0",
+    "experiments/encoder_v6/aeq_source.json": "c43925867fc37025def67e40d8ce684d3b6240d1358af142d1409847a79bc655",
+    "experiments/encoder_v6/qwen_lock.json": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "experiments/encoder_v6/reply_stream_plan.json": "82e3cf75364ed9da89039d0c6bcf1faf15634fd2633318f7ba7789e8db18c7cc",
+    "experiments/encoder_v6/sympatheia_lengths_plan.json": "0d57c8d06894a0bf70be4b74365b7974892c551d300c80bd913bbb8348a1b657",
+    "experiments/encoder_v6/tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "experiments/encoder_v6/tone_readout_predictions.json": "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e",
+    "experiments/encoder_v6/tone_rollout_plan.json": "7457aad4f4c04ec3619c1c045cc4bd5962d3573e8ddb4abd1c206a9931975414",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "scripts/run_v6_tone_rollout.py": "674f04a600d86176e02e862d0f346baa7be18ef3bcb4b969414e574f9671e0a0",
+    "scripts/v6_aeq_f64.py": "0c85ea61b737d4cf01ff466a26f132c23e12d13ebae778b933683031468897ae",
+    "scripts/v6_aeq_language.py": "bd65ade887bd47b05a48adfabba70fd5502fe9952430c6195862eb8b634b825f",
+    "scripts/v6_aeq_match.py": "2ddacd4dfe00d211957807e43b6c6e386bb61736eebd98374e59c3b2287d7ea2",
+    "scripts/v6_aeq_metrics.py": "370993d23d56ec74d08ef831bca9bccfc14724ada44648e319ea280c96008347",
+    "scripts/v6_aeq_pcm.py": "22498ea7e3ae055b4aacc8fa39cea410b414193a2d0ad2665f378141cf616898",
+    "scripts/v6_aeq_reply.py": "fdebad02f82f9616ba2be9a8c680f86b91de145d1bede7c4305cb33f403377fe",
+    "scripts/v6_aeq_source.py": "8f8079c693714bf5c4b78dbf237dd59d64c6d996c97dacdab41e14e451b08827",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_reply_corpus.py": "37cf482ee219b3b76849b09136def2e4b8d9c398789e69224a88cfeee5dc9c9d",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_sympatheia_lengths.py": "de0064470e2722eba225f356578265df46664d90f12fdf12afade79d991f1366",
+    "scripts/v6_sympatheia_source.py": "29466b68398290e2b89f87acb0078a3cc236df1f4a6fb24c7636a72605442d2c",
+    "scripts/v6_tone_data.py": "f05738e563c28503be5cf4f683bdbd13abf3810483f187457ceed71773f1a524",
+    "scripts/v6_tone_generate.py": "bd9fc59ae413ce60d9f1c4003e09b77c76a37dfe373b46fe5360685b9c2e4539",
+    "scripts/v6_tone_reply.py": "5ee1fd4784334045977f175c0644ed161561d9a24678c4629cbd8e2283c04eb3",
+    "scripts/v6_tone_teacher.py": "672d5639349acea32fd1639cd627dca26745b9042833b755d3098428190341e8",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+    "src/inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "tests/test_v6_aeq_language.py": "0d90bffd21deb3e351957fdb7d82b9485bcb78ce1de4364a45f266112821f2e6",
+    "tests/test_v6_aeq_reply.py": "b2efc29b5963cce812bb3d265f825bce19c8f3860be3d50d77e43c5830e0260f"
+  }
+}
