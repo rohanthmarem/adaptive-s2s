@@ -149,18 +149,31 @@ def committed_order():
     return json.loads(path.read_bytes())["ids"]
 
 
+def raw_context(teacher):
+    if teacher.causal or any(p.requires_grad for p in teacher.parameters()):
+        raise ValueError("Expected frozen unrestricted teacher")
+    shape = teacher.shape
+    with torch.device("meta"):
+        model = wave.GatedContext(shape, causal=True)
+    weights = teacher.state_dict()
+    weights["position.weight"] = weights["position.weight"][:, :, : shape.kernel // 2 + 1]
+    model.load_state_dict(weights, assign=True)
+    return model.requires_grad_(False).eval()
+
+
 def model_for(branch):
     if branch not in TAPS:
         raise ValueError("Unknown gated model")
     state = source.proof.pretrained()
     frontend = source.proof.stem(state)
     teacher = wave.GatedContext.from_ssl(state)
+    if branch == "raw":
+        return frontend, raw_context(teacher)
     model = wave.convert(teacher)
-    if branch == "wf":
-        path = job.frozen()
-        if digest(path) != committed(replay.CHECK)["weights"]:
-            raise ValueError("Altered trained weights")
-        wave.load_adaptation(model, torch.load(path, map_location="cpu", weights_only=True))
+    path = job.frozen()
+    if digest(path) != committed(replay.CHECK)["weights"]:
+        raise ValueError("Altered trained weights")
+    wave.load_adaptation(model, torch.load(path, map_location="cpu", weights_only=True))
     return frontend, wave.merge(model)
 
 
