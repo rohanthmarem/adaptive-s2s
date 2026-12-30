@@ -66,6 +66,24 @@ def test_wrong_norm_cannot_certify(monkeypatch):
         export.extract(model, np.asarray([[1, 2, 4]]), ToneAdapter(8))
 
 
+def test_normalization_replay_checks_the_entire_native_grid(monkeypatch):
+    model = Toy().half().eval().requires_grad_(False)
+    monkeypatch.setattr(export, "TOKENS", (3, 4))
+    monkeypatch.setattr(export, "WIDTH", 8)
+    native = model.norm.forward
+
+    def changed(x):
+        result = native(x)
+        if x.ndim == 3:
+            result[:, 0, 0] += 0.25
+        return result
+
+    monkeypatch.setattr(model.norm, "forward", changed)
+    with pytest.raises(ValueError, match="Native RMSNorm"):
+        export.extract(model, np.asarray([[1, 2, 4]]), ToneAdapter(8))
+    assert not model.norm._forward_pre_hooks
+
+
 def test_return_contract():
     data = {k: np.ones((n, export.WIDTH), np.float16) for k, n in export.COUNTS.items()}
     data.update(

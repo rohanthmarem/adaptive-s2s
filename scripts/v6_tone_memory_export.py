@@ -145,9 +145,17 @@ def extract(model, ids, adapter):
     pending = []
     max_error = 0.0
     margin_error = 0.0
+    compact_changes = 0
+    cpu_rows = rows.cpu()
+    cpu_scale = 1 + norm.weight.detach().float().cpu()
 
     def save(module, args):
-        pending.append(args[0][:, -1].detach().clone())
+        pending.append(args[0].detach().clone())
+
+    def normalize(value, scale):
+        y = value.float()
+        scaled = y * torch.rsqrt(y.square().mean(-1, keepdim=True) + norm.eps)
+        return (scaled * scale).half()
 
     with torch.inference_mode():
         handle = norm.register_forward_pre_hook(save)
@@ -157,29 +165,28 @@ def extract(model, ids, adapter):
                 for start in range(0, len(index), 16):
                     ix = index[start : start + 16]
                     x = torch.from_numpy(ids[ix, :n]).to(device)
-                    final = model.model(input_ids=x, use_cache=False).last_hidden_state[
-                        :, -1
-                    ]
+                    grid = model.model(input_ids=x, use_cache=False).last_hidden_state
                     if len(pending) != 1:
                         raise ValueError("Expected a single final RMSNorm")
-                    before = pending.pop()
-                    if before.dtype != torch.float16 or before.shape != (
-                        len(ix),
+                    native = pending.pop()
+                    if native.dtype != torch.float16 or native.shape != (
+                        *x.shape,
                         WIDTH,
                     ):
                         raise ValueError("Unexpected text state")
-                    raw[ix] = before.cpu().numpy()
-                    y = before.float()
-                    scaled = y * torch.rsqrt(
-                        y.square().mean(-1, keepdim=True) + norm.eps
-                    )
-                    restored = (scaled * (1 + norm.weight.float())).half()
-                    if not torch.equal(restored, final):
+                    if not torch.equal(
+                        normalize(native, 1 + norm.weight.float()), grid
+                    ):
                         raise ValueError(
                             "Native RMSNorm differs from exported reconstruction"
                         )
-                    direct = head(final).index_select(1, tokens).float()
-                    pair = F.linear(restored.float(), rows)
+                    before = native[:, -1].contiguous().cpu()
+                    raw[ix] = before.numpy()
+                    final = grid[:, -1]
+                    direct = head(final).index_select(1, tokens).float().cpu()
+                    restored = normalize(before, cpu_scale)
+                    compact_changes += (restored != final.cpu()).sum().item()
+                    pair = F.linear(restored.float(), cpu_rows)
                     error = (direct - pair).abs()
                     if (
                         not torch.isfinite(error).all()
@@ -205,6 +212,7 @@ def extract(model, ids, adapter):
         "tokens": int(sizes.sum()),
         "zero": 0,
         "disabled": 0,
+        "compact_changed_coordinates": compact_changes,
         "logit_error": max_error,
         "margin_error": margin_error,
     }
@@ -388,6 +396,8 @@ def recover(job):
             or stage["tokens"] != stats[k]["tokens"]
             or stage["zero"] != 0
             or stage["disabled"] != 0
+            or type(stage["compact_changed_coordinates"]) is not int
+            or not 0 <= stage["compact_changed_coordinates"] <= WIDTH * COUNTS[k]
             or not all(
                 math.isfinite(stage[t]) and 0 <= stage[t] <= 0.0625
                 for t in ("margin_error", "logit_error")
