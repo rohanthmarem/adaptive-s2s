@@ -1,0 +1,194 @@
+{
+  "study": "D59B",
+  "scope": "separate_owner_only_same_exposed_input",
+  "owner_only": true,
+  "baseline": {
+    "experiments/decode/d59/plan.json": "af2ca405673900b89150aa9027d02b5624753771e02afa75ab0e1e266e43c563",
+    "experiments/decode/d59/protocol.json": "345993a11efb9cbadf185b6cc3766f9ee1f3b041ffaccd970665127afdf7df4e"
+  },
+  "terminal_d59": {
+    "path": "out/decode/d59/synthetic/guard.json",
+    "sha256": "224b0f6cb8edd87e36ae558d8285cd82043a0f55eeea38f43eea7782994ca2b2",
+    "verified_by_owner": true,
+    "status": "hold",
+    "stage": "synthetic",
+    "swap_free_mib": 745.4375,
+    "required_mib": 810,
+    "grants": 0,
+    "workers": 0,
+    "receipts": 0,
+    "samples": 0,
+    "other_stages": 0,
+    "retry": 0
+  },
+  "inheriting": "all_D59_conditions_and_analysis_except_study_identity_output_paths_admission_provenance_and_added_synthetic_checks",
+  "reuse": [
+    "audio",
+    "audit",
+    "dispatch",
+    "metrics",
+    "pace",
+    "reference"
+  ],
+  "wire": {
+    "study": "D59B",
+    "engine": "D59",
+    "engine_result_private": true,
+    "engine_bindings": "relative_imports_in_distinct_namespace",
+    "held_guard_required_before_and_after_every_stage": true
+  },
+  "output": "out/decode/d59b",
+  "aggregate": "experiments/decode/d59b/result.json",
+  "pooling": false,
+  "input": {
+    "exposed_unique_recordings": 1,
+    "file": "out/encoder_v6/smoke30/ami.wav",
+    "source": "D48",
+    "rate": 16000,
+    "samples": 79680,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "last_samples": 320,
+    "scheduled_end_ns": 4980000000,
+    "input_file_reads": 1,
+    "future_samples": false,
+    "replay": false,
+    "asr": "D48_worker",
+    "max_inflight_including_executing": 4,
+    "reads_per_native_phase": 1,
+    "independent_units": 1
+  },
+  "independent_new_recordings": 0,
+  "production_changed": false,
+  "promotion": false,
+  "playback": false,
+  "quality_claim": false,
+  "live_latency_claim": false,
+  "attempts": {
+    "order": [
+      "synthetic",
+      "screen",
+      "pace",
+      "export",
+      "verify"
+    ],
+    "per_stage": 1,
+    "retry": 0,
+    "owner_only": true,
+    "negative_screen_skips_pace": true,
+    "failed_integrity_retained_stop": true
+  },
+  "order": [
+    "control",
+    "control",
+    "tiles",
+    "clause",
+    "clause",
+    "tiles",
+    "control",
+    "clause",
+    "control",
+    "tiles",
+    "tiles",
+    "control",
+    "clause"
+  ],
+  "triples_stock_tiles_clause": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      6,
+      5,
+      4
+    ],
+    [
+      8,
+      9,
+      7
+    ],
+    [
+      11,
+      10,
+      12
+    ]
+  ],
+  "guard": {
+    "group": "out/encoder_v6/voice_lane30.py",
+    "pace": "scripts/local_gpu.py",
+    "pressure": 1,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "free_swap_mib": 810,
+    "ram_start_margin_mib": 3250,
+    "backing_start_margin_mib": 250,
+    "ram_active_mib": 3750,
+    "backing_active_mib": 2580,
+    "stable_seconds": 6,
+    "model_processes": 1,
+    "MLX_ENABLE_TF32": "0",
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "downloads": false,
+    "screen": "scripts/local_gpu.py"
+  },
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "screen": [
+      6144,
+      246
+    ],
+    "pace": [
+      6144,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "owner_outer_guard": {
+    "required": true,
+    "free_swap_mib": 810,
+    "all_D59_limits": true
+  },
+  "before_stage": [
+    "registration_and_provenance",
+    "strict_existing_chain_and_no_collisions",
+    "fresh_independent_guard_sample_before_exclusive_claim",
+    "no_auto_recheck"
+  ],
+  "after_claim": [
+    "one_attempt",
+    "retained_on_hold_failure_or_interruption",
+    "repeat_original_guard_including_six_seconds_stability",
+    "no_swap_growth_or_swapouts_from_pre_stage",
+    "stop_on_first_issue"
+  ],
+  "synthetic": {
+    "frozen_D59_checks": 45,
+    "additional_checks": "identity_refusal_parity_stage_consumption_and_publication",
+    "no_models": true
+  },
+  "screen": "one_unchanged_D59_screen_after_full_synthetic_pass",
+  "pace": "only_after_eligible_screen_no_replacement_or_exclusion",
+  "negative_screen": [
+    "export",
+    "verify"
+  ],
+  "command_prefix": "MLX_ENABLE_TF32=0 .venv/bin/python -B -u -m scripts.decode_d59b"
+}
