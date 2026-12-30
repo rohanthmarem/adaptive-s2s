@@ -14,6 +14,27 @@ from scripts.v6_cache import digest
 SOURCE = Path("scripts/v6_polyglot_reader.py")
 
 
+def provider(split, inputs):
+    if inputs.get("split") != split:
+        raise ValueError("Different feature partition")
+    if set(inputs) == {"pins", "split", "torch", "numpy", "reference"}:
+        return pool
+    from scripts import v6_polyglot_bank as bank
+
+    if not bank.accepts(inputs):
+        raise ValueError("Unrecognized acoustic feature provider")
+    return bank
+
+
+def registered(stamp=None):
+    from scripts.v6_rav_ratings_data import committed
+
+    inputs = committed(pool.INPUTS)["inputs"]
+    if stamp is not None and digest(pool.INPUTS) != stamp["reader"][str(pool.INPUTS)]:
+        raise ValueError("Development feature receipt changed")
+    return provider(pool.DEV, inputs)
+
+
 def shared(source, parent):
     if parent != source | {"projection": parent["projection"]}:
         raise ValueError("Projection lineage changed")
@@ -96,6 +117,9 @@ def signature(base):
         Path("scripts/v6_gated_lineage.py"),
         base.pool.FIT,
     ]
+    source = registered()
+    if source is not pool:
+        paths.extend(source.SOURCES)
     return {"reader": {str(path): sha(path) for path in paths}, "earlier": base.signature()}
 
 
@@ -111,7 +135,7 @@ def training(base, request=None, seconds=None):
     stamp = signature(base)
     raw = base.prior.src.development()
     previous = shared(stamp["earlier"], committed(base.pool.FIT)["metadata"])
-    features = pool.development()
+    features = registered(stamp).development()
     bases, records = projections(
         features,
         raw["train"],
@@ -176,11 +200,14 @@ def predictions(base, parts, build=False):
     trained, bases = training(base)
     if committed(pool.FIT) != trained:
         raise ValueError("Unmatched development estimates")
+    backend = registered(trained["metadata"])
     stamp = lineage.deep(parts, base.pool.sha(pool.FIT))
     sources = {}
     arrays = {arm: {} for arm in mix.ARMS}
     for domain in base.DOMAINS:
-        data, source = pool.combine(domain)
+        data, source = backend.combine(domain)
+        if provider(domain, source["inputs"]) is not backend:
+            raise ValueError("Different development and evaluation feature providers")
         if source["rows"] != len(parts[domain]["actors"]):
             raise ValueError("Changed speaker trajectories")
         mapped = reduce(data, bases, base)
@@ -188,6 +215,8 @@ def predictions(base, parts, build=False):
         for arm, model in trained["models"].items():
             scores = predict(base, arm, mapped, parts[domain], model, trained["metadata"])
             spec = stamp | {"arm": arm, "domain": domain, "views": source["hashes"]}
+            if backend is not pool:
+                spec |= {"provider": backend.PROVIDER, "export": source["inputs"]["export"]}
             arrays[arm][domain] = base.seal(path_for(arm, domain), spec, scores, build)
         del mapped
     return stamp | {"arrays": arrays, "sources": sources}
