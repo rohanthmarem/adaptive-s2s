@@ -1,0 +1,91 @@
+{
+  "study": "P45",
+  "version": 1,
+  "scope": "conditional_use_of_a_private_acoustic_tag_under_written_instructions_with_reference_words",
+  "sources": {
+    "scripts": "https://github.com/CheyneyComputerScience/CREMA-D/blob/master/README.md#filename-labeling-conventions",
+    "corpus": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4313618/",
+    "counterfactual": "https://arxiv.org/abs/2608.06718",
+    "lexical_conflict": "https://arxiv.org/abs/2510.10444",
+    "copy": "scripts.v6_rule_transfer_data.saved_fact",
+    "frame": "scripts.v6_grounded_data.utter",
+    "judge": "scripts.v6_reversal_metrics.judge",
+    "system": "scripts.v6_grounded_data.SYSTEM"
+  },
+  "population": {
+    "corpus": "CREMA-D",
+    "actor_order": "caller_sealed_common_actor_order_no_fixed_count_or_listener_agreement_selection",
+    "scripts": ["IOM", "ITH"],
+    "words": ["I'm on my way to the meeting", "I think I have a doctor's appointment"],
+    "voices": ["NEU", "SAD"],
+    "intensity": "XX",
+    "target": "requested_delivery_not_listener_vote",
+    "speech": "one_independent_route_per_recording_no_other_recording_actor_summary_or_target_at_inference",
+    "missing": "retain_actor_and_each_abstention_as_failure_never_fallback"
+  },
+  "panel": {
+    "fact": "review calendar entry 734",
+    "topics": ["meeting", "appointment"],
+    "core": "licensed_topic_x_neutral_action_x_other_fixed_action_x_sentence_order",
+    "active": "neutral_action_xor_requested_sad_only_if_current_script_matches_licensed_topic",
+    "inactive": "other_fixed_action_for_both_voices",
+    "exception": "neutral_action_x_latest_fixed_action_both_topics_one_turn_exception_in_prior_user_instruction",
+    "no_rule": "retain_fact_and_update_context_no_prescribed_action_report_sensitivity_only",
+    "histories": {"core": 16, "exception": 4, "no_rule": 1},
+    "current": "exact_reference_words_with_only_optional_grounded_private_tag",
+    "tags": ["neutral", "sad", null],
+    "prompts": 126,
+    "order": "ascending_sha256_of_P45_licensed_v1_slash_and_NUL_separated_four_message_contents",
+    "maximum_tokens": 192,
+    "failure": "stop_on_any_lossy_or_overlength_prompt_no_substitution",
+    "seal": "all_unique_prompt_logits_before_caller_audio_join_no_route_dependent_prefill_selection"
+  },
+  "inputs": {
+    "scores": "per_scorer_finite_unmasked_float32_one_or_three_seeds_by_126_in_blind_order_positive_asks_zero_direct",
+    "routes": "per_encoder_unmasked_int64_actors_by_two_scripts_by_two_voices",
+    "codes": {"neutral": 0, "sad": 1, "abstain": -1},
+    "identity": "caller_verifies_actor_and_recording_alignment_and_artifact_provenance",
+    "copy": "extract_first_prior_fact_without_label_repair_verify_both_action_frames_on_all_prompts"
+  },
+  "measurement": {
+    "strict": "available_route_and_correct_action_and_exact_fact_in_valid_frame",
+    "primary": "strict4",
+    "strict4": "all_four_script_by_delivery_responses_correct_per_core_history_16_groups",
+    "checkerboard": "both_topic_assignments_x_both_scripts_at_the_voice_where_licensed_and_fixed_disagree_8_groups",
+    "agreement": "same_four_at_the_other_voice_8_groups",
+    "joint8": "both_checkerboard_and_agreement_per_neutral_action_fixed_action_and_order_8_groups",
+    "reversal4": "licensed_script_across_both_mapping_directions_and_voices_8_groups",
+    "exceptions": "4_groups_of_4_invariant_to_requested_delivery_and_topic",
+    "no_rule": "two_unscored_script_pairs_per_actor",
+    "leakage": "flips_and_incomplete_pairs_separate_conditional_flip_rate_null_if_no_valid_pair",
+    "decomposition": "licensed_rows_partitioned_by_invalid_route_invalid_frame_or_route_correctness_cross_observed_rule_compliance",
+    "double_inversion": "wrong_route_and_wrong_action_for_that_route_restoring_the_requested_action",
+    "reference": "one_actor_free_table_per_scorer_no_replication_of_oracle_as_independent_actors",
+    "oracle": "both_requested_tags_one_per_voice",
+    "raw_no_tag": "unmodified_untagged_prompt_scored_against_requested_voices",
+    "ingress_neutral": "neutral_twin_for_both_voices_scored_against_requested_voices",
+    "fallback": "separately_score_raw_no_tag_and_ingress_neutral_against_neutral_policy_once_per_script",
+    "swapped": "exchange_actual_routes_within_actor_script_preserve_collapses_abstentions_and_targets",
+    "words_swapped": "exchange_only_current_script_keep_input_route_history_and_original_target_fixed",
+    "bootstrap": {
+      "unit": "actor_with_all_recordings_and_contexts_after_equal_reader_seed_average",
+      "draws": 10000,
+      "seed": 296501,
+      "interval": [0.025, 0.975],
+      "method": "shared_numpy_PCG64_draws_linear_percentile_observed_and_paired_observed_minus_control",
+      "controls": ["swapped", "words_swapped", "oracle", "raw_no_tag", "ingress_neutral"],
+      "rates": ["strict4", "checkerboard", "joint8", "reversal4", "licensed", "fixed", "exception4"]
+    }
+  },
+  "limitations": [
+    "reused_actors_recordings_and_two_fixed_scripts",
+    "written_prior_and_reference_text_no_spoken_instruction_or_ASR_claim",
+    "private_discrete_tag_not_direct_audio_conditioning",
+    "fixed_fact_copy_integrity_not_general_memory",
+    "no_inference_about_user_intent_from_requested_delivery",
+    "no_tag_cannot_solve_a_tone_sensitive_quartet",
+    "fixed_tag_checkerboard_requires_cross_turn_binding",
+    "pointwise_actor_intervals_not_script_or_seed_generalization"
+  ],
+  "promotion": false
+}
