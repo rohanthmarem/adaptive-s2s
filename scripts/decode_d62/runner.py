@@ -249,6 +249,7 @@ def _cycle(agent, native_streams, owner, weights, engine, streams, payload, cont
             if slot == 0:
                 require(ops["dimensions_sha256"] == contract.dimensions, "preview_operators")
         trace["disposal_begin_ns"] = perf_counter_ns() - admitted_ns
+    del voice, session
     gc.collect()
     trace["disposed"] = handle() is None
     require(trace["disposed"] and not meter.read(), "voice_release")
