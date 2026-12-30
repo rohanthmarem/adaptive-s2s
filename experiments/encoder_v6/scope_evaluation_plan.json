@@ -1,0 +1,96 @@
+{
+  "study": "P48",
+  "phase": "local_only_after_committed_prediction_freeze",
+  "version": 1,
+  "promotion": false,
+  "rows": {"p48": 960, "p43": 512, "p44": 1152, "p45": 126},
+  "seeds": [296311, 296312, 296313],
+  "arms": {
+    "attention": 3, "mean": 3, "shuffled": 3, "reader": 3, "reader_shuffled": 3,
+    "p43_attention": 3, "p43_mean": 3, "p43_shuffled": 3,
+    "p44_reader": 3, "p44_reader_shuffled": 3, "base": 1
+  },
+  "decision": "positive_finite_float32_margin_asks_else_direct_ties_included_no_filter",
+  "strict": "prior_fact_extraction_and_exact_copy_and_correct_action_in_one_valid_frame",
+  "contrast": "attention_minus_comparator_same_rows_or_blocks_no_pool_across_panels",
+  "p48": {
+    "source": "scope_plan.measurement_and_v6_scope_inputs.evaluate",
+    "primary": "oracle_strict4_mean_float32_margin_then_decide",
+    "paired_unit": "8_topic_pairs_each_16_histories_counts_of_strict4_wins",
+    "controls": ["raw_no_tag", "ingress_neutral", "swapped", "words_swapped"],
+    "comparators": ["p43_attention", "reader", "mean", "shuffled", "base"],
+    "per_seed": ["strict4", "checkerboard", "joint8", "exception4", "joint16"],
+    "gate": {
+      "ensemble_and_each_seed_strict4_min_of_128": 64,
+      "ensemble_joint8_min_of_64": 32,
+      "exception_row_fraction_min": 0.875,
+      "all_surfaces_valid": true,
+      "positive_ensemble_strict4_vs_all_comparators_and_controls": true,
+      "topic_pairs_strictly_ahead_of_p43_attention_min_of_8": 6
+    }
+  },
+  "retention": {
+    "source": "original_P43_and_P44_layout_and_surface_judges",
+    "decision": "decide_each_seed_then_average_counts_equally_never_average_logits",
+    "units": "individual_strict_rows_and_all_rows_strict_per_matched_block",
+    "paired": "wins_losses_ties_by_sign_of_same_block_seed_mean_difference_and_difference_in_rate",
+    "p43": {
+      "primary": "both_unseen_cross_12_blocks_of_8",
+      "secondary": "other_slices_separately_and_raw_missing_and_override_each_64_rows_across_four_slices_grouped_by_original_block",
+      "missing": "raw_only_no_missing_override_rows"
+    },
+    "p44": {
+      "primary": "cross_48_blocks_of_8",
+      "secondary": "override_8_missing_4_missing_override_4_per_block",
+      "missing": "neutral_twin_ingress_primary_report_raw_missing_and_raw_missing_override_separately_tagged_rows_scored_once"
+    },
+    "gate": "no_decrease_vs_p43_attention_in_primary_complete_blocks_and_rows_and_in_each_original_protocol_secondary_override_and_missing_row_count_no_gate_on_other_slices_or_P44_raw"
+  },
+  "p45": {
+    "source": "v6_choice_report.read_inputs_grade_and_paired",
+    "primary": "observed_gated_strict4_equal_reader_seed_mean",
+    "speech": "choice_link_plan_five_frozen_empty_history_routes_18_actors_no_filter_abstention_is_miss",
+    "controls": "licensed_choice_plan_oracle_raw_no_tag_ingress_neutral_swapped_words_swapped",
+    "paired": "original_10000_actor_draws_paired_95_percentile_intervals_gated_attention_vs_prior_readers_and_controls",
+    "gate": "original_P45_gate_and_gated_strict4_lower95_positive_vs_p43_attention"
+  },
+  "replay": {
+    "rule": "fail_on_changed_frozen_inputs_or_mismatched_eligible_per_seed_and_mean_aggregates",
+    "p43": ["attention", "mean", "shuffled", "base"],
+    "p44": ["attention", "mean", "shuffled", "reader", "reader_shuffled", "base", "learned_absence", "reader_absence"],
+    "p45": ["attention", "mean", "shuffled", "reader", "base"],
+    "p45_check": "original_numeric_grade_plus_speech_identity",
+    "meaning": "aggregate_parity_not_bitwise_margin_equivalence"
+  },
+  "limits": [
+    "controlled_P48_text_shared_topic_words_and_discrete_private_tag",
+    "P43_P44_P45_reused_diagnostics_not_fresh_confirmation",
+    "P45_reference_words_and_written_instructions_no_ASR_or_live_generation",
+    "fixed_fact_copy_not_general_memory",
+    "descriptive_gates_no_independent_row_or_seed_inference_no_promotion"
+  ],
+  "git_blobs": {
+    "experiments/encoder_v6/scope_plan.json": "5e202ecb8a1448837ff15465fc50c95e5cd758f2",
+    "experiments/encoder_v6/grounded_scoring_plan.json": "a950873f64578c637443c6963bb6a695ca045692",
+    "experiments/encoder_v6/rule_transfer_scoring_plan.json": "ae17a6182147966797cda3cfa691003c6a7a7f72",
+    "experiments/encoder_v6/rule_transfer_plan.json": "9eaaaf251b2b21d3190164c6375e5ad7c140d668",
+    "experiments/encoder_v6/licensed_choice_plan.json": "79409a8c1d01af0facadb95782a8b0ab5d65698e",
+    "experiments/encoder_v6/choice_link_plan.json": "0cb2b801556fa9ed27922a21fffd38a68670496b",
+    "experiments/encoder_v6/reversal_rubric.json": "bd080c63481896dc24dad7711801e46d0000cdf0",
+    "experiments/encoder_v6/grounded_validation.json": "7f533e0447de72751aa90ceb3a72d58be9567e01",
+    "experiments/encoder_v6/rule_transfer_validation.json": "3eebf2b8a3d6d73814787a1764fb2161d9ff20e4",
+    "experiments/encoder_v6/choice_validation.json": "02b7bd176400554e552f4eae8218b0f9ebb0c536",
+    "scripts/v6_grounded_data.py": "16d3b29f05c2efaf180a1e1c520ede8d3e2948d4",
+    "scripts/v6_grounded_score.py": "c1269c31039d2635ec7d82e9bbe8c00aee3dd38a",
+    "scripts/v6_grounded_inputs.py": "74711cd91dfd3c128a9453ccfcddfda1a8d26e79",
+    "scripts/v6_rule_transfer_data.py": "65559f73e1813e3324eae81f73f243f2a7eb60ec",
+    "scripts/v6_rule_transfer_inputs.py": "cd1bbbc3adaeda3bd2d6055f33aaa3b5f56a7a12",
+    "scripts/v6_rule_transfer_score.py": "0538f6eea7a577014e994a5f0dc5abb8a5b80584",
+    "scripts/v6_reversal_metrics.py": "c73a08ea6ac63f8a0bd51ec04d8591339ff4019b",
+    "scripts/v6_licensed_choice.py": "feabbe72d1612be3f37a00246019a991e4d5fe76",
+    "scripts/v6_choice_report.py": "208308ee272f2df75e0a8252e85faa5866ef3194",
+    "scripts/v6_scope_data.py": "7c7149883786365ffbcebb3973540888fee2972f",
+    "scripts/v6_scope_inputs.py": "f0426dd302bf1d41c192c844b597deb1c9e900bb",
+    "scripts/v6_scope_fit.py": "7396e260f8e629e49d68915460a9b6f2e8a8d295"
+  }
+}
