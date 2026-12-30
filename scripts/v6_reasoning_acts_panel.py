@@ -13,7 +13,7 @@ from scripts import v6_reasoning_acts_text as text
 
 PLAN = Path(__file__).resolve().parents[1] / "experiments/encoder_v6/reasoning_acts_plan.json"
 PLAN_SHA = "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166"
-WORKER_SHA = "36d0204c3444d086eac05d645cf040bad75bd90a4b15338268f43fa0f476a331"
+WORKER_SHA = "16cac618fd46d52e4a8776a71aa45ab7fff325e8ce51af928c2cc40b8e860983"
 FACT = re.compile(
     r'"([A-Za-z]+(?: [A-Za-z]+)*)" (has|lacks) approval and (has been reviewed|still awaits review)\.'
 )

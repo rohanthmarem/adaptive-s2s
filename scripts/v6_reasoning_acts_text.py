@@ -137,6 +137,32 @@ def parameters_sha(model):
     return digest.hexdigest()
 
 
+def _terminal_states(raw, grid, norm, shape):
+    import torch
+
+    if (
+        raw.dtype != torch.float16 or grid.dtype != raw.dtype or raw.device != grid.device
+        or raw.shape != shape or grid.shape != shape
+    ):
+        raise ValueError(
+            f"Native normalization layout mismatch expected={shape} "
+            f"input={tuple(raw.shape)}/{raw.dtype}/{raw.device} "
+            f"output={tuple(grid.shape)}/{grid.dtype}/{grid.device}"
+        )
+    x = raw.float()
+    normalized = x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + norm.eps)
+    restored = (normalized * (1.0 + norm.weight.float())).type_as(raw)
+    if not torch.equal(restored, grid):
+        different = restored != grid
+        raise ValueError(
+            f"Native normalization parity failure shape={shape} stride={raw.stride()} "
+            f"dtype={raw.dtype} mismatches={different.count_nonzero().item()} "
+            f"terminal_mismatches={different[:, -1].count_nonzero().item()} "
+            f"max_abs={(restored.float() - grid.float()).abs().max().item():.8g}"
+        )
+    return raw[:, -1].contiguous().cpu(), grid[:, -1].contiguous()
+
+
 def capture(model, tokenizer, template):
     import torch
 
@@ -161,7 +187,7 @@ def capture(model, tokenizer, template):
     pending = []
 
     def snapshot(_module, args):
-        pending.append(args[0][:, -1].detach().clone())
+        pending.append(args[0].detach())
 
     def normalize(x, weight):
         h = x.float()
@@ -175,14 +201,11 @@ def capture(model, tokenizer, template):
                 for offset in range(0, len(rows), 16):
                     ix = rows[offset:offset + 16]
                     ids = torch.tensor([sequences[i] for i in ix], dtype=torch.long, device=device)
-                    final = model.model(input_ids=ids, use_cache=False).last_hidden_state[:, -1].contiguous()
+                    grid = model.model(input_ids=ids, use_cache=False).last_hidden_state
                     if len(pending) != 1:
                         raise ValueError("Expected one final normalization per batch")
-                    raw = pending.pop()
-                    if raw.dtype != torch.float16 or not torch.equal(normalize(raw, norm.weight), final):
-                        raise ValueError("Native normalization parity failure")
+                    before, final = _terminal_states(pending.pop(), grid, norm, (*ids.shape, WIDTH))
                     direct = head(final).index_select(1, token_rows).float().cpu()
-                    before = raw.cpu()
                     compact = torch.nn.functional.linear(normalize(before, scale).float(), selected.float())
                     error = (direct - compact).abs()
                     if not torch.isfinite(error).all() or (error > (direct.abs() + 1) / 1024).any():
