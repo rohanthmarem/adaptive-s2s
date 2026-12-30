@@ -42,6 +42,7 @@ class BridgeConfig:
     projector_hidden: int = 1024
     chunker_kind: str = "uniform"
     uniform_stride: int = 4
+    include_contour: bool = False
     hnet_target_ratio: float = 4.0
     hnet_max_chunk_ticks: int = 12
     audio_start_id: int = QWEN35_AUDIO_START_ID
@@ -90,10 +91,17 @@ def resolve_audio_token_ids(tokenizer: Any) -> tuple[int, int, int]:
 
 
 class AudioSoftTokenProjector(nn.Module):
-    def __init__(self, encoder_width: int, llm_dim: int, hidden_dim: int = 1024):
+    def __init__(
+        self,
+        encoder_width: int,
+        llm_dim: int,
+        hidden_dim: int = 1024,
+        *,
+        in_dim: int | None = None,
+    ):
         super().__init__()
         self.encoder_width = int(encoder_width)
-        self.in_dim = self.encoder_width + CHUNK_SCALARS
+        self.in_dim = int(in_dim) if in_dim is not None else (self.encoder_width + CHUNK_SCALARS)
         self.llm_dim = int(llm_dim)
         self.hidden_dim = int(hidden_dim)
         self.fc1 = nn.Linear(self.in_dim, self.hidden_dim)
@@ -116,7 +124,11 @@ class Qwen35AudioBridge(nn.Module):
         super().__init__()
         self.cfg = cfg
         if cfg.chunker_kind == "uniform":
-            self.chunker: nn.Module = UniformTickChunker(width=cfg.encoder_width, stride=cfg.uniform_stride)
+            self.chunker: nn.Module = UniformTickChunker(
+                width=cfg.encoder_width,
+                stride=cfg.uniform_stride,
+                include_contour=cfg.include_contour,
+            )
         else:
             self.chunker = CausalAudioHNet(
                 width=cfg.encoder_width,
@@ -127,6 +139,7 @@ class Qwen35AudioBridge(nn.Module):
             encoder_width=cfg.encoder_width,
             llm_dim=cfg.llm_dim,
             hidden_dim=cfg.projector_hidden,
+            in_dim=int(self.chunker.out_dim),
         )
 
     def encode_chunks(

@@ -28,6 +28,12 @@ class UniformChunkState:
     count: int
     start_tick: int
     total_ticks: int
+    first_h: Tensor | None = None
+    last_h: Tensor | None = None
+    first_energy: Tensor | None = None
+    last_energy: Tensor | None = None
+    prior_sum_h: Tensor | None = None
+    prior_chunks: int = 0
 
 
 @dataclass
@@ -90,13 +96,16 @@ def cartesia_ratio_loss(
 
 
 class UniformTickChunker(nn.Module):
-    def __init__(self, width: int, stride: int = 4):
+    def __init__(self, width: int, stride: int = 4, *, include_contour: bool = False):
         super().__init__()
         if width < 1 or stride < 1:
             raise ValueError("width and stride must be positive")
         self.width = int(width)
         self.stride = int(stride)
-        self.out_dim = self.width + CHUNK_SCALARS
+        self.include_contour = bool(include_contour)
+        self.out_dim = (
+            (3 * self.width + CHUNK_SCALARS + 1) if self.include_contour else (self.width + CHUNK_SCALARS)
+        )
 
     def pack(
         self,
@@ -131,7 +140,38 @@ class UniformTickChunker(nn.Module):
         means = values.sum(2) / counts.clamp_min(1).to(hidden.dtype)[..., None]
         timing = torch.stack((counts.cumsum(1), counts), dim=-1) * TICK_SECONDS
         timing = timing.masked_fill(~active[..., None], 0).to(hidden.dtype)
-        return torch.cat((means[..., :width], timing, means[..., width:]), dim=-1), active
+        if not self.include_contour:
+            return torch.cat((means[..., :width], timing, means[..., width:]), dim=-1), active
+
+        mean_h = means[..., :width]
+        first_v = values[:, :, 0, : width + 1]
+        last_idx = (counts - 1).clamp_min(0)[..., None, None].expand(batch, groups, 1, width + 1)
+        last_v = values[..., : width + 1].gather(2, last_idx).squeeze(2)
+        delta_v = (last_v - first_v).masked_fill(~active[..., None], 0)
+        delta_h = delta_v[..., :width]
+        delta_e = delta_v[..., width : width + 1]
+
+        active_h = mean_h.masked_fill(~active[..., None], 0)
+        prev_sum_h = active_h.cumsum(1) - active_h
+        prev_chunks = active.long().cumsum(1) - active.long()
+        prev_mean_h = prev_sum_h / prev_chunks.clamp_min(1).to(hidden.dtype)[..., None]
+        innov_h = torch.where(prev_chunks[..., None] > 0, mean_h - prev_mean_h, torch.zeros_like(mean_h))
+        innov_h = innov_h.masked_fill(~active[..., None], 0)
+        return (
+            torch.cat(
+                (
+                    mean_h,
+                    delta_h,
+                    innov_h,
+                    timing,
+                    means[..., width : width + 1],
+                    delta_e,
+                    means[..., width + 1 :],
+                ),
+                dim=-1,
+            ),
+            active,
+        )
 
     def forward(
         self,
@@ -159,6 +199,37 @@ class UniformTickChunker(nn.Module):
             ratio_loss=hidden.new_zeros(()),
         )
 
+    def _pack_stream_chunk(
+        self,
+        sum_h: Tensor,
+        sum_e: Tensor,
+        sum_s: Tensor,
+        count: int,
+        total_ticks: int,
+        first_h: Tensor,
+        last_h: Tensor,
+        first_e: Tensor,
+        last_e: Tensor,
+        prior_sum_h: Tensor | None,
+        prior_chunks: int,
+    ) -> tuple[Tensor, Tensor]:
+        c_t = sum_h.new_tensor(float(count))
+        mean_h = sum_h / c_t
+        mean_e = sum_e / c_t
+        mean_s = sum_s / c_t
+        if not self.include_contour:
+            return _pack_chunk_vector(mean_h, total_ticks, c_t, mean_e, mean_s), mean_h
+        delta_h = last_h - first_h
+        delta_e = last_e - first_e
+        if prior_chunks > 0 and prior_sum_h is not None:
+            innov_h = mean_h - (prior_sum_h / float(prior_chunks))
+        else:
+            innov_h = torch.zeros_like(mean_h)
+        elapsed = torch.full_like(mean_e, total_ticks * TICK_SECONDS)
+        duration = c_t.to(dtype=mean_h.dtype) * TICK_SECONDS
+        scalars = torch.stack((elapsed, duration, mean_e, delta_e, mean_s), dim=-1).to(dtype=mean_h.dtype)
+        return torch.cat((mean_h, delta_h, innov_h, scalars), dim=-1), mean_h
+
     def step(
         self,
         h_tick: Tensor,
@@ -174,13 +245,17 @@ class UniformTickChunker(nn.Module):
         s_val = (
             h_tick.new_ones(()) if snr_tick is None else snr_tick.to(device=h_tick.device, dtype=h_tick.dtype)
         )
-        if state is None:
+        if state is None or state.count == 0:
             sum_h = h_tick
             sum_e = e_val
             sum_s = s_val
             count = 1
-            start_tick = 0
-            total_ticks = 1
+            start_tick = 0 if state is None else state.start_tick
+            total_ticks = 1 if state is None else state.total_ticks + 1
+            first_h = h_tick
+            first_e = e_val
+            prior_sum_h = None if state is None else state.prior_sum_h
+            prior_chunks = 0 if state is None else state.prior_chunks
         else:
             sum_h = state.sum_h + h_tick
             sum_e = state.sum_energy + e_val
@@ -188,11 +263,27 @@ class UniformTickChunker(nn.Module):
             count = state.count + 1
             start_tick = state.start_tick
             total_ticks = state.total_ticks + 1
+            first_h = h_tick if state.first_h is None else state.first_h
+            first_e = e_val if state.first_energy is None else state.first_energy
+            prior_sum_h = state.prior_sum_h
+            prior_chunks = state.prior_chunks
 
         if count == self.stride:
-            c_t = h_tick.new_tensor(float(count))
-            chunk = _pack_chunk_vector(sum_h / c_t, total_ticks, c_t, sum_e / c_t, sum_s / c_t)
+            chunk, mean_h = self._pack_stream_chunk(
+                sum_h,
+                sum_e,
+                sum_s,
+                count,
+                total_ticks,
+                first_h,
+                h_tick,
+                first_e,
+                e_val,
+                prior_sum_h,
+                prior_chunks,
+            )
             span = (start_tick, total_ticks)
+            next_prior_sum = mean_h if prior_sum_h is None else (prior_sum_h + mean_h)
             next_state = UniformChunkState(
                 sum_h=torch.zeros_like(h_tick),
                 sum_energy=h_tick.new_zeros(()),
@@ -200,21 +291,49 @@ class UniformTickChunker(nn.Module):
                 count=0,
                 start_tick=total_ticks,
                 total_ticks=total_ticks,
+                prior_sum_h=next_prior_sum,
+                prior_chunks=prior_chunks + 1,
             )
             return chunk, span, next_state
 
-        return None, None, UniformChunkState(sum_h, sum_e, sum_s, count, start_tick, total_ticks)
+        return (
+            None,
+            None,
+            UniformChunkState(
+                sum_h=sum_h,
+                sum_energy=sum_e,
+                sum_snr=sum_s,
+                count=count,
+                start_tick=start_tick,
+                total_ticks=total_ticks,
+                first_h=first_h,
+                last_h=h_tick,
+                first_energy=first_e,
+                last_energy=e_val,
+                prior_sum_h=prior_sum_h,
+                prior_chunks=prior_chunks,
+            ),
+        )
 
     def flush(self, state: UniformChunkState | None) -> tuple[Tensor | None, tuple[int, int] | None]:
         if state is None or state.count == 0:
             return None, None
-        c_t = state.sum_h.new_tensor(float(state.count))
-        chunk = _pack_chunk_vector(
-            state.sum_h / c_t,
+        first_h = state.sum_h if state.first_h is None else state.first_h
+        last_h = state.sum_h if state.last_h is None else state.last_h
+        first_e = state.sum_energy if state.first_energy is None else state.first_energy
+        last_e = state.sum_energy if state.last_energy is None else state.last_energy
+        chunk, _ = self._pack_stream_chunk(
+            state.sum_h,
+            state.sum_energy,
+            state.sum_snr,
+            state.count,
             state.total_ticks,
-            c_t,
-            state.sum_energy / c_t,
-            state.sum_snr / c_t,
+            first_h,
+            last_h,
+            first_e,
+            last_e,
+            state.prior_sum_h,
+            state.prior_chunks,
         )
         return chunk, (state.start_tick, state.total_ticks)
 

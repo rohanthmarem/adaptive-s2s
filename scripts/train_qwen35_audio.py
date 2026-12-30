@@ -493,6 +493,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         projector_hidden=args.projector_hidden,
         chunker_kind=args.chunker,
         uniform_stride=args.stride,
+        include_contour=args.chunk_contour,
         hnet_target_ratio=args.hnet_ratio,
         hnet_max_chunk_ticks=args.max_chunk_ticks,
         audio_start_id=start_id,
@@ -750,6 +751,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--arm", choices=("paired", "text_only", "random_shuffled"), default="paired")
     p.add_argument("--chunker", choices=("uniform", "hnet"), default="uniform")
     p.add_argument("--stride", type=int, default=4)
+    p.add_argument("--chunk-contour", action="store_true")
     p.add_argument("--hnet-ratio", type=float, default=4.0)
     p.add_argument("--max-chunk-ticks", type=int, default=12)
     p.add_argument("--ratio-weight", type=float, default=0.05)

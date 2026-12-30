@@ -87,6 +87,48 @@ def test_uniform_chunker_causality_and_streaming_equivalence() -> None:
     assert torch.allclose(torch.stack(streamed, dim=0), full.embeddings[0], atol=1e-6)
 
 
+def test_uniform_contour_causality_and_streaming_equivalence() -> None:
+    torch.manual_seed(23)
+    width = 384
+    chunker = UniformTickChunker(width=width, stride=4, include_contour=True)
+    assert chunker.out_dim == 3 * width + 5
+
+    h = torch.randn(1, 14, width)
+    e = torch.rand(1, 14)
+    s = torch.rand(1, 14)
+    full = chunker(h, energy=e, snr=s)
+    assert full.embeddings.shape == (1, 4, 3 * width + 5)
+
+    h_alt = h.clone()
+    e_alt = e.clone()
+    h_alt[:, 8:] = torch.randn_like(h_alt[:, 8:])
+    e_alt[:, 8:] = torch.rand_like(e_alt[:, 8:])
+    alt = chunker(h_alt, energy=e_alt, snr=s)
+    assert torch.equal(full.embeddings[:, :2], alt.embeddings[:, :2])
+    assert not torch.equal(full.embeddings[:, 2], alt.embeddings[:, 2])
+
+    state = None
+    streamed = []
+    spans = []
+    for t in range(h.size(1)):
+        chunk, span, state = chunker.step(h[0, t], e[0, t], s[0, t], state)
+        if chunk is not None:
+            streamed.append(chunk)
+            spans.append(span)
+    tail_chunk, tail_span = chunker.flush(state)
+    assert tail_chunk is not None and tail_span is not None
+    streamed.append(tail_chunk)
+    spans.append(tail_span)
+    assert spans == full.chunk_spans[0]
+    assert torch.allclose(torch.stack(streamed, dim=0), full.embeddings[0], atol=1e-5)
+
+    bridge = Qwen35AudioBridge(
+        BridgeConfig(encoder_width=width, llm_dim=64, projector_hidden=96, include_contour=True)
+    )
+    soft, valid, _, _ = bridge.encode_chunks(h, energy=e, snr=s)
+    assert soft.shape == (1, 4, 64) and int(valid.sum().item()) == 4
+
+
 def test_hnet_router_strict_causality_and_streaming_equivalence() -> None:
     torch.manual_seed(11)
     width = 320
