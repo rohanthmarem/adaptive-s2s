@@ -16,7 +16,8 @@ from inkling_duplex.first_sentence import CAP, FirstSentence, Proposal, native_s
 from inkling_duplex.tone_reply import ToneReplies
 
 
-P40 = "406c2cdfb84c58feb41361df01e283aafc1adf5dc7e60f7d99019be241bbd80e"
+P40 = "7dc00d782882620853199f15d19320d6fee810882e92213f37481d64f63d6011"
+P40_JOB = "95745f20da32487683e621aaece0aa69"
 STOPS = (248046, 248044)
 CUTS = (1, 16, 32, 64, 128)
 
@@ -194,8 +195,16 @@ def _screen(ids, vocab):
 
 def screen_p40(receipt: bytes, archive: bytes, vocab) -> dict:
     if type(receipt) is not bytes or hashlib.sha256(receipt).hexdigest() != P40:
-        raise ValueError("Expected the original P40 prediction receipt")
-    expected = json.loads(receipt)["training_receipt"]["outputs"]["context.npz"]
+        raise ValueError("Expected the original P40 attention prediction receipt")
+    record = json.loads(receipt)
+    worker = record.get("worker", {})
+    if (
+        record.get("job") != P40_JOB
+        or worker.get("job") != P40_JOB
+        or worker.get("study") != "tone_attention"
+    ):
+        raise ValueError("Expected the original P40 attention job")
+    expected = worker["outputs"]["context.npz"]
     if type(archive) is not bytes or hashlib.sha256(archive).hexdigest() != expected:
         raise ValueError("Expected the frozen P40 context archive")
     with np.load(io.BytesIO(archive), allow_pickle=False) as pack:
@@ -205,12 +214,15 @@ def screen_p40(receipt: bytes, archive: bytes, vocab) -> dict:
     if ids.shape != (73, 4, CAP):
         raise ValueError("Expected every P40 validation situation")
     report = _screen(ids, vocab)
-    if (report["natural_stops"], report["trigrams"], report["repeated_trigrams"]) != (
-        102, 45646, 6006
-    ):
+    counts = ("natural_stops", "capped", "trigrams", "repeated_trigrams")
+    if tuple(report[key] for key in counts) != (264, 28, 30001, 2375):
         raise ValueError("Divergence from the frozen P40 validation report")
     return {
         "study": "D37_eligibility",
+        "version": 2,
+        "job": P40_JOB,
+        "source": "tone_attention",
+        "arm": "context",
         "predictions_sha256": P40,
         "archive_sha256": expected,
         "acoustic_evidence": False,

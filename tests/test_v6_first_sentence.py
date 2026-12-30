@@ -12,6 +12,8 @@ from scripts import v6_first_sentence as study
 
 
 STOP, OTHER = study.STOPS
+ATTENTION_JOB = "95745f20da32487683e621aaece0aa69"
+READOUT_JOB = "50d9d16be9774eb49e1cac81d23a466f"
 
 
 class Vocabulary:
@@ -62,7 +64,8 @@ def capture(panel):
     np.savez(archive, generated=panel, token_logp=np.zeros(1))
     raw = archive.getvalue()
     outputs = {"context.npz": hashlib.sha256(raw).hexdigest()}
-    receipt = json.dumps({"training_receipt": {"outputs": outputs}}).encode()
+    worker = {"study": "tone_attention", "job": ATTENTION_JOB, "outputs": outputs}
+    receipt = json.dumps({"job": ATTENTION_JOB, "worker": worker}).encode()
     return receipt, raw
 
 
@@ -198,16 +201,34 @@ class FirstSentenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "situation"):
                 study.screen_p40(receipt, raw, Vocabulary())
 
+    def test_p36_readout_and_mixed_worker_provenance_are_rejected_before_loading(self):
+        self.assertEqual(
+            study.P40, "7dc00d782882620853199f15d19320d6fee810882e92213f37481d64f63d6011"
+        )
+        self.assertEqual(study.P40_JOB, ATTENTION_JOB)
+        receipt, raw = capture(np.tile(row(1, STOP), (1, 4, 1)))
+        worker = json.loads(receipt)["worker"]
+        for record in (
+            {"job": READOUT_JOB, "training_receipt": {"outputs": worker["outputs"]}},
+            {"job": READOUT_JOB, "worker": worker},
+            {"job": ATTENTION_JOB, "worker": {**worker, "job": READOUT_JOB}},
+            {"job": ATTENTION_JOB, "worker": {**worker, "study": "tone_readout"}},
+        ):
+            forged = json.dumps(record).encode()
+            with patch.object(study, "P40", hashlib.sha256(forged).hexdigest()):
+                with self.assertRaisesRegex(ValueError, "attention job"):
+                    study.screen_p40(forged, raw, Vocabulary())
+
     def test_all_quartets_and_frozen_aggregates_are_mandatory(self):
         class Generated(Vocabulary):
             def decode(self, ids, **kwargs):
                 return f"Plan {ids[0]} today. We continue."
 
         rows = np.arange(1000, 1000 + 292 * 192, dtype=np.int64).reshape(292, 192)
-        rows[:31, :] = 1000
-        rows[31, :150] = 1001
-        for i in range(190, 292):
-            stop_at = 96 if i < 250 else 95
+        rows[:12, :] = 1000
+        rows[12, :110] = 1001
+        for i in range(28, 292):
+            stop_at = 96 if i < 157 else 95
             rows[i, stop_at] = STOP
             rows[i, stop_at + 1:] = -1
         panel = rows.reshape(73, 4, 192)
@@ -215,10 +236,14 @@ class FirstSentenceTests(unittest.TestCase):
         with patch.object(study, "P40", hashlib.sha256(receipt).hexdigest()):
             report = study.screen_p40(receipt, raw, Generated())
         self.assertTrue(report["meets_share"])
-        self.assertEqual((report["replies"], report["matched"], report["usable"]), (292, 102, 102))
-        self.assertEqual(report["native_calls_checked"], 204)
-        self.assertEqual(report["would_discard"], {"incomplete": 190})
-        self.assertEqual(report["usable_situations"], 26)
+        self.assertEqual((report["version"], report["job"]), (2, ATTENTION_JOB))
+        self.assertEqual((report["source"], report["arm"]), ("tone_attention", "context"))
+        self.assertEqual((report["natural_stops"], report["capped"]), (264, 28))
+        self.assertEqual((report["trigrams"], report["repeated_trigrams"]), (30001, 2375))
+        self.assertEqual((report["replies"], report["matched"], report["usable"]), (292, 264, 264))
+        self.assertEqual(report["native_calls_checked"], 528)
+        self.assertEqual(report["would_discard"], {"incomplete": 28})
+        self.assertEqual(report["usable_situations"], 66)
         rows[0, 0] = 1002
         receipt, raw = capture(panel)
         with patch.object(study, "P40", hashlib.sha256(receipt).hexdigest()):
