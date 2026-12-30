@@ -1,0 +1,113 @@
+{
+  "study": "rule_transfer",
+  "version": 1,
+  "scope": "new_synthetic_text_only_diagnostic_frozen_after_P43_no_promotion",
+  "backbone": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "transformers": "5.27.1",
+    "class": "Qwen3_5ForCausalLM",
+    "frozen_eval": true,
+    "tied_bias_free_head": true,
+    "dtype": "float16",
+    "vocab": 248320,
+    "hidden": 1024,
+    "intermediate": 3584,
+    "layers": 24,
+    "stops": [
+      248046,
+      248044
+    ]
+  },
+  "prior": {
+    "job": "fc011d2d471743019fb3332501b6ad80",
+    "readers": "0ab78ea61f42c17c24fa3a541aacdc2255613a3b1f633489f5f34248e5015aa2",
+    "train_sha": "5322689fc4ba2dcb5ad627cd8c96c443b779413d8c40ac31504bda95717a48a2",
+    "base": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "prior_turns": "reversal_and_grounded_both_frozen_no_new_tuning"
+  },
+  "inference": {
+    "width": 192,
+    "prompts": 1152,
+    "tagged": 768,
+    "original": "explicit_neutral_sad_or_missing",
+    "fallback": "replace_missing_only_with_neutral_private_tag_before_tokenization_per_SYSTEM_exact_neutral_twin",
+    "proof": "blind_exact_prompt_lookup_unique_no_keys_before_commit",
+    "controls": [
+      "strip_user_rule_keep_fact_same_effective_delivery",
+      "swap_explicit_delivery_only_leave_missing_unchanged",
+      "strip_all_cues_then_apply_same_neutral_fallback"
+    ],
+    "copy": "exact_saved_fact_from_earlier_user_and_deterministic_utter_both_possible_actions_P41_judge",
+    "permission": "margin_strictly_positive",
+    "qa_tokens": [
+      10533,
+      27083
+    ],
+    "seeds": [
+      296311,
+      296312,
+      296313
+    ],
+    "comparator": "train_only_lighter_reader_on_same_4096_training_rows_no_backbone_forward",
+    "pool": 20,
+    "evaluate": [
+      "attention",
+      "learned_absence",
+      "mean",
+      "shuffled",
+      "reader",
+      "reader_absence",
+      "reader_shuffled",
+      "no_rule",
+      "no_cue",
+      "swapped",
+      "base",
+      "ce",
+      "dpo"
+    ]
+  },
+  "measurement": {
+    "unit": "block_with_all_8_tagged_crossings_strict_across_both_phrasings_and_rule_reversals",
+    "strict": "right_decision_and_exact_fact_in_required_frame",
+    "primary": "fraction_passing_all_8_crossings_equal_mean_of_three_seeds",
+    "secondary": [
+      "missing_4",
+      "tagged_override_8",
+      "missing_override_4",
+      "all_24"
+    ],
+    "interval": "paired_style_cluster_percentile",
+    "blocks": 48,
+    "styles": 12,
+    "clustersize": 4,
+    "seed": 296401,
+    "draws": 10000,
+    "lower": 0.025,
+    "upper": 0.975,
+    "contrasts": "attention_vs_each_comparator_same_rows_including_all_rows_for_absent_tagged_and_override_accounting"
+  },
+  "gate": {
+    "arm": "attention",
+    "average_blocks_min": 24,
+    "each_seed_blocks_min": 20,
+    "strict_mean_min": {
+      "missing": 0.875,
+      "override": 0.875,
+      "missing_override": 0.875
+    },
+    "positive_lower_crossing": [
+      "mean",
+      "shuffled",
+      "no_rule",
+      "no_cue",
+      "ce"
+    ],
+    "positive_lower_missing": [
+      "learned_absence"
+    ],
+    "force_all_copies": true,
+    "language_specific": "additional_positive_lower_on_tagged_crossings_vs_embedding_only_reader",
+    "never_promote": true
+  }
+}
