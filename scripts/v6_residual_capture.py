@@ -148,13 +148,26 @@ def persian():
     return arrays, part, old[:, indices]
 
 
+def lineage(population, old, record, trained, baseline):
+    stamp = population | {"fit": trained, "baseline": baseline}
+    if any(old[k] != v for k, v in population.items()) or any(
+        record[k] != v for k, v in stamp.items()
+    ):
+        raise ValueError("Different reference features, speakers or trained model")
+
+
 def panels():
     record = committed(pool.PRED)
     parts = base.prior.src.prior.panel(False)
     population = pool.existing.study.ref.inputs(parts)
-    if any(record[k] != v for k, v in population.items()) or set(parts) != set(
-        base.DOMAINS
-    ):
+    lineage(
+        population,
+        committed(pool.existing.PRED),
+        record,
+        reader.sha(pool.FIT),
+        reader.sha(pool.existing.PRED),
+    )
+    if set(parts) != set(base.DOMAINS):
         raise ValueError("Different held speakers")
     for domain in base.DOMAINS:
         rows, source = pool.combine(domain)

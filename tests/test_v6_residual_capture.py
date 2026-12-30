@@ -62,3 +62,18 @@ def test_diagnostic_packet_reproduces_every_axis(tmp_path):
         c.save_check(path, m, z, False)
     with pytest.raises(ValueError):
         c.save_check(path, m, z[0], False)
+
+
+def test_anchor_fit_is_newer_than_reference_but_speech_order_is_identical():
+    old = {"fit": "historical", "trajectory": {"corpus": "row1"}, "reader": "old"}
+    gated = old | {"fit": "gated", "baseline": "old-checksum"}
+    c.lineage(old, old, gated, "gated", "old-checksum")
+    for record in (
+        gated | {"trajectory": {"corpus": "row2"}},
+        gated | {"fit": "historical"},
+        gated | {"baseline": "changed"},
+    ):
+        with pytest.raises(ValueError):
+            c.lineage(old, old, record, "gated", "old-checksum")
+    with pytest.raises(ValueError):
+        c.lineage(old, old | {"fit": "other"}, gated, "gated", "old-checksum")
