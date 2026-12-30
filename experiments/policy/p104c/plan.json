@@ -1,0 +1,67 @@
+{
+  "study": "P104C",
+  "registered_utc": "2026-12-30",
+  "amendment": "P104B_single_AppleDouble_answer_member_only",
+  "scope": "owner_local_read_only_B_sources_no_network_no_training_no_model_no_prediction_no_new_data",
+  "parent": {
+    "study": "P104B",
+    "catalog_commit": "b4ea765244992b3be7c947e27278455cd6a84764",
+    "sha256": {
+      "plan": "83c6f0b2afe89745c0d998a93f61047abe3775b8353f983be312bf72da73eac8",
+      "sources": "73a9307748ec81ba6982bff3d8b5c48bec33e828705b3b448e931f60cacc354b",
+      "synthetic": "83445663b94d2bc3820a574fd443ddfe2163f41fb70f18e553b08a7d91a4289a",
+      "fetch": "7c6845cc3e260ba022138825cc6a3a28b186daa35b4814acebf0c9cccb499473",
+      "catalog": "5c8ee137d75d70562f06a4f3901061a4c790838dd8fc2219568725b8a09920d5"
+    },
+    "roster_sha256": "59f2ad6c3b40b2cca5356c2fdaec4779c594ff416f0bc5651baf2f0a4bfe7356",
+    "census": {
+      "status": "blocked_exit_4_UnicodeDecodeError_no_score",
+      "event_files_sha256": [
+        "7ebf69f9f5e3d617a2b5225f3fc3fb83d07d41d5c98e674ca5d1a77564e6639c",
+        "fc2f235eda21db774965f79e6725011e8c4eedcc20ce9e532af28b9274a394d6"
+      ],
+      "journal": "exact_two_events_bound_to_committed_B_lineage_begin_then_terminal_failed_zero_blocks_full_window_charge_no_new_B_receipt"
+    }
+  },
+  "admission": {
+    "archive": "answers.zip",
+    "bytes": 183127,
+    "sha256": "729704cd2831e38cfcdc684f82f726610fa3801159a99a9fa188b1fb004618fb",
+    "data_bytes": {
+      "answers/phase1-test_emovdb_balanced.json": 84714,
+      "answers/phase2-test_emovdb_balanced.json": 106427
+    },
+    "metadata": {
+      "path": "__MACOSX/answers/._phase2-test_emovdb_balanced.json",
+      "target": "answers/phase2-test_emovdb_balanced.json",
+      "bytes": 219,
+      "prefix_hex": "0005160700020000",
+      "sha256": "6430fbd4edf8a54cbd58500dea0df48fdb406d9da9a5cdb5b6a0ad3e57f21188"
+    },
+    "sequence": [
+      "verify_B_pins_and_complete_original_zip_size_digest_and_archive_safety_before_filtering",
+      "require_exact_original_paths_and_sizes_for_all_three_target_matches_no_alias_no_unexpected_match",
+      "verify_metadata_target_relationship_size_prefix_CRC_and_SHA256_before_either_answer_document",
+      "omit_only_this_one_member_by_identity_then_use_frozen_P104_archive_keys_in_original_order",
+      "any_other_parse_or_integrity_error_is_terminal_no_alternate_decoder_or_fallback"
+    ]
+  },
+  "invariants": {
+    "census": "verify_exact_B_roster_digest_and_reproduce_committed_population_before_opening_local_keys_use_P104_panel_census_unchanged",
+    "verify": "fresh_C_workspace_rebuild_from_both_release_archives_and_official_origins_then_exact_B_roster_population_and_full_census_with_join_hash_replay_even_on_veto",
+    "restrictions": "inherit_all_P104_scope_denominators_key_audits_pairing_controls_thresholds_vetoes_restrictions_and_aggregate_only_publication_no_raw_values_or_error_dumps",
+    "decision": "support_audit_only_never_authorize_model_or_training"
+  },
+  "execution": {
+    "private": "out/policy/p104/p104c",
+    "public": "experiments/policy/p104c",
+    "stages": ["synthetic", "census", "verify"],
+    "max_seconds": {"synthetic": 88, "census": 30, "verify": 210},
+    "time": "retain_two_synthetic_seconds_223_fetch_seconds_13_catalog_seconds_and_full_failed_B_census_reservation_close_B_census_budget_split_only_unused_240s_verification_window_30_for_corrected_join_210_for_independent_rebuild_no_increment",
+    "synthetic": "rerun_28_frozen_tests_plus_synthetic_only_metadata_admission_and_replay_checks_before_real_join",
+    "fetch": "none_retain_prior_303901441_charged_bytes_including_failed_P104_attempt_no_refresh_or_remote_fallback",
+    "guard": "same_P104_external_owner_guards_internal_pressure_1_zero_swap_growth_and_new_outs_256MiB_global_lock_shared_720000000_byte_cap",
+    "publication": "separate_immutable_C_journals_and_aggregates_git_commit_each_before_child_hold_only_on_resource_guard_unclosed_windows_charged_in_full_terminal_other_errors"
+  },
+  "sources": ["scripts/policy_p104c.py", "tests/test_policy_p104c.py"]
+}
