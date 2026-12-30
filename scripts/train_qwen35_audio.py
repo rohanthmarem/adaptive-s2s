@@ -505,6 +505,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         encoder_width=encoder_width,
         llm_dim=llm_dim,
         projector_hidden=args.projector_hidden,
+        projector_dropout=args.projector_dropout,
         chunker_kind=args.chunker,
         uniform_stride=args.stride,
         include_contour=args.chunk_contour,
@@ -560,7 +561,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         chunker_params1 = [p for p in bridge.chunker.parameters() if p.requires_grad]
         if chunker_params1:
             stage1_groups.append({"params": chunker_params1, "lr": args.router_lr})
-        opt1 = torch.optim.AdamW(stage1_groups, weight_decay=0.01)
+        opt1 = torch.optim.AdamW(stage1_groups, weight_decay=args.weight_decay)
         base_lrs1 = [float(g["lr"]) for g in opt1.param_groups]
         cycle1 = _ShuffledCycle(stage1_pool, rng)
         bridge.train()
@@ -631,9 +632,11 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         if args.quant == "4bit" and torch.cuda.is_available():
             import bitsandbytes as bnb
 
-            opt2: torch.optim.Optimizer = bnb.optim.PagedAdamW8bit(param_groups, weight_decay=0.01)
+            opt2: torch.optim.Optimizer = bnb.optim.PagedAdamW8bit(
+                param_groups, weight_decay=args.weight_decay
+            )
         else:
-            opt2 = torch.optim.AdamW(param_groups, weight_decay=0.01)
+            opt2 = torch.optim.AdamW(param_groups, weight_decay=args.weight_decay)
         base_lrs2 = [float(g["lr"]) for g in opt2.param_groups]
         cycle2 = _ShuffledCycle(balanced_prepared, rng)
         partners = build_pair_partner_map(prepared)
@@ -839,6 +842,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--model-id", default=QWEN35_MODEL_ID)
     p.add_argument("--quant", choices=("4bit", "bf16"), default="4bit")
     p.add_argument("--projector-hidden", type=int, default=1024)
+    p.add_argument("--projector-dropout", type=float, default=0.0)
+    p.add_argument("--weight-decay", type=float, default=0.01)
     p.add_argument("--stage1-steps", type=int, default=100)
     p.add_argument("--stage2-steps", type=int, default=200)
     p.add_argument("--grad-accum", type=int, default=4)

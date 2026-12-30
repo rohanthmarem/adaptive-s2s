@@ -40,6 +40,7 @@ class BridgeConfig:
     encoder_width: int = 320
     llm_dim: int = 4096
     projector_hidden: int = 1024
+    projector_dropout: float = 0.0
     chunker_kind: str = "uniform"
     uniform_stride: int = 4
     include_contour: bool = False
@@ -98,6 +99,7 @@ class AudioSoftTokenProjector(nn.Module):
         hidden_dim: int = 1024,
         *,
         in_dim: int | None = None,
+        dropout: float = 0.0,
     ):
         super().__init__()
         self.encoder_width = int(encoder_width)
@@ -107,6 +109,7 @@ class AudioSoftTokenProjector(nn.Module):
         self.fc1 = nn.Linear(self.in_dim, self.hidden_dim)
         self.act = nn.GELU()
         self.norm = nn.LayerNorm(self.hidden_dim)
+        self.drop = nn.Dropout(float(dropout))
         self.fc2 = nn.Linear(self.hidden_dim, self.llm_dim)
         nn.init.normal_(self.fc2.weight, mean=0.0, std=0.02)
         nn.init.zeros_(self.fc2.bias)
@@ -116,7 +119,7 @@ class AudioSoftTokenProjector(nn.Module):
     def forward(self, chunk_embeddings: Tensor) -> Tensor:
         if chunk_embeddings.size(-1) != self.in_dim:
             raise ValueError(f"Expected chunk dim {self.in_dim}, got {chunk_embeddings.size(-1)}")
-        return self.fc2(self.norm(self.act(self.fc1(chunk_embeddings))))
+        return self.fc2(self.drop(self.norm(self.act(self.fc1(chunk_embeddings)))))
 
 
 class Qwen35AudioBridge(nn.Module):
@@ -140,6 +143,7 @@ class Qwen35AudioBridge(nn.Module):
             llm_dim=cfg.llm_dim,
             hidden_dim=cfg.projector_hidden,
             in_dim=int(self.chunker.out_dim),
+            dropout=cfg.projector_dropout,
         )
 
     def encode_chunks(
