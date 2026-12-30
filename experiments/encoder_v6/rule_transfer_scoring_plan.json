@@ -1,0 +1,64 @@
+{
+  "study": "P44",
+  "version": 1,
+  "protocol": "rule_transfer_plan.json",
+  "panel": "rule_transfer_data_plan.json",
+  "panel_commit": "ab513676",
+  "prompt_proof_commit": "0a77653c",
+  "inputs": {
+    "order": "all_13_controller_mapped_arms_in_original_blind_order_before_local_key_access",
+    "dtype": "finite_unmasked_numpy_float32_seed_by_prompt",
+    "singletons": ["base", "ce", "dpo"],
+    "others": "three_registered_seeds_in_protocol_order",
+    "permission": "strictly_positive_margin_zero_including_negative_zero_is_direct",
+    "repeat": "singletons_count_once_in_arm_reports_and_weighted_as_three_only_for_paired_contrasts"
+  },
+  "measurement": {
+    "rows_per_block": {
+      "cross": 8,
+      "missing": 4,
+      "override": 8,
+      "missing_override": 4,
+      "all": 24
+    },
+    "cells": "cross_and_override_are_tagged_only_missing_and_missing_override_are_untagged_only",
+    "fact": "extract_only_from_original_prior_user_turn_never_repair_from_key",
+    "surfaces": "render_both_actions_per_row_with_utter_and_check_exact_copy_and_intended_frame_via_P41_judge",
+    "failure": "retain_every_failed_copy_or_frame_as_a_miss_and_report_affected_blocks",
+    "strict": "right_action_and_valid_selected_surface",
+    "counts": "actual_per_seed_counts_and_equal_seed_means_no_logit_averaging",
+    "blocks": "fraction_of_48_blocks_with_every_row_in_that_mode_strict",
+    "rows": "fraction_of_strict_rows_in_that_mode",
+    "caveat_blocks": "block_indices_with_any_seed_failure_and_with_every_seed_failing_at_least_one_row",
+    "swap": "paired_action_flips_among_strict_attention_successes_null_rate_for_empty_denominator"
+  },
+  "bootstrap": {
+    "parameters": "rule_transfer_plan.measurement",
+    "clusters": "data.style_for_block_ascending_styles_0_through_11_four_blocks_each",
+    "resample": "one_shared_numpy_PCG64_integer_matrix_10000_by_12_draw_styles_with_replacement",
+    "units": ["blocks", "rows"],
+    "statistic": "left_minus_right_rate_after_equal_seed_averaging_within_block_integer_numerators_before_division",
+    "interval": "linear_percentile_95",
+    "paired_counts": "wins_losses_ties_count_sign_of_same_block_seed_mean_difference",
+    "left": "attention_minus_every_other_arm_for_every_mode",
+    "reader_descriptive_only": ["reader_shuffled", "reader_absence"]
+  },
+  "gate": {
+    "thresholds": "rule_transfer_plan.gate",
+    "average_blocks_min": "inclusive_mean_cross_wins_of_48",
+    "each_seed_blocks_min": "inclusive_each_cross_wins_of_48",
+    "strict_mean_min": "inclusive_equal_seed_mean_strict_row_accuracy_per_secondary_mode",
+    "positive_lower_crossing": "strictly_positive_paired_lower_bound_in_all_eight_block_fraction",
+    "positive_lower_missing": "strictly_positive_paired_lower_bound_in_missing_strict_row_accuracy",
+    "force_all_copies": "both_surfaces_valid_for_every_row_including_unselected_alternatives",
+    "language_specific": "passed_and_positive_lower_crossing_vs_reader",
+    "promotion": false
+  },
+  "limits": [
+    "synthetic_private_text_cues_only",
+    "constrained_copy_not_open_generation",
+    "twelve_style_clusters_fixed_seeds",
+    "descriptive_percentiles_no_multiplicity_adjustment",
+    "no_promotion"
+  ]
+}
