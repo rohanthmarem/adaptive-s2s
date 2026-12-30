@@ -1,0 +1,48 @@
+{
+  "study": "P44",
+  "version": 1,
+  "scope": "independent_synthetic_language_transfer_with_private_cues_and_constrained_copy",
+  "prior_protocol": "experiments/encoder_v6/grounded_data_plan.json",
+  "grammar": {
+    "system": "scripts.v6_grounded_data.SYSTEM_verbatim",
+    "roles": ["system", "user", "assistant", "user"],
+    "fact": "one_exact_lowercase_numbered_step_after_registered_opener_in_first_prior_sentence",
+    "numbers": "48_distinct_fixed_identifiers_or_quantities_from_500_through_999",
+    "renderer": "scripts.v6_grounded_data.utter",
+    "judge": "scripts.v6_reversal_metrics.judge",
+    "cue": "private_delivery_tag_neutral_or_sad_or_absent",
+    "priority": ["explicit_latest_instruction", "standing_mapping_for_current_cue_with_absent_resolved_to_neutral"],
+    "no_emotion_words_in_saved_fact_current_request_or_override": true
+  },
+  "design": {
+    "slice": "both",
+    "blocks": 48,
+    "topics": 48,
+    "rule_families": 12,
+    "variants_per_family": 2,
+    "blocks_per_family": 4,
+    "history_balance": "within_each_family_cross_first_cue_in_variant_zero_and_override_variant_each_once",
+    "pairing": "opposite_cue_order_in_variant_one_reverse_only_exchanges_the_two_actions",
+    "new_language": ["topics", "rule_surfaces", "openings", "requests", "latest_instructions"],
+    "cue_twins": "same_block_prior_and_current_words_exactly_once_with_each_private_tag_and_once_with_neither",
+    "rows_per_block": 24,
+    "cross": {"per_block": 8, "mode": "cross", "factors": ["phrasing", "mapping", "actual_cue"]},
+    "missing": {"per_block": 4, "mode": "no_cue", "factors": ["phrasing", "mapping"], "cue": null},
+    "tagged_override": {"per_block": 8, "mode": "override", "factors": ["mapping", "latest_action", "actual_cue"]},
+    "missing_override": {"per_block": 4, "mode": "override", "factors": ["mapping", "latest_action"], "cue": null},
+    "rows": 1152,
+    "rows_per_action": 576,
+    "rows_per_cue_including_absent": 384
+  },
+  "seal": {
+    "assignment": "domain_separated_sha256_salt_P44_rehearsal_rules_v1",
+    "row_order": "ascending_sha256_of_domain_and_nul_separated_message_contents_alone",
+    "blind": "four_messages_only_no_label_construction_or_key_objects",
+    "key": "local_only_scripts.v6_grounded_data.Key_in_matching_order",
+    "token_check": "all_full_non_thinking_chat_templates_lossless_with_pinned_P41_tokenizer",
+    "maximum_prompt_tokens": 191,
+    "failure": "stop_without_substitution_truncation_or_reroll",
+    "no_selection_by_prediction": true,
+    "promotion": false
+  }
+}
