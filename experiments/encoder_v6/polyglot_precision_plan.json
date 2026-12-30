@@ -1,0 +1,464 @@
+{
+  "study": "polyglot_stream_cpu64",
+  "stage": "preregistered_after_two_failed_native_implementations_before_pooling",
+  "lineage": {
+    "training": "a6e852edf02664989a9f52ecca55216a4bb052c3a406ba81a6417daf1050cbca",
+    "prior": "polyglot_plan.json",
+    "settings": {
+      "seed": 296109,
+      "oracle": "HuggingFace_WhisperEncoder_matching_unpadded_logmel_and_exact_frozen_tensor_subset",
+      "offline_float32_abs": 0.003,
+      "stream_float32_abs": 0.003,
+      "merged_float32_abs": 0.003,
+      "logmel_abs": 0.0001,
+      "ticks": 16,
+      "signals": 2,
+      "atol_double": 1e-7,
+      "reset_exact": true,
+      "future_exact": true,
+      "cache": "prefixes_only",
+      "required": [
+        "frontend",
+        "teacher",
+        "padding",
+        "merged",
+        "batch",
+        "step",
+        "future",
+        "reset",
+        "reload"
+      ]
+    }
+  },
+  "previous": {
+    "native_pass": false,
+    "macos_float32_teacher": {
+      "observed_at_first_failure": 0.005340576171875,
+      "limit": 0.003,
+      "tap": 8
+    },
+    "linux_cpu": {
+      "max_errors": {
+        "frontend": {
+          "reference": 0,
+          "online": 0,
+          "future": 0,
+          "reset": 0
+        },
+        "teacher": [
+          0.0000073909759521484375,
+          0.00152587890625,
+          0.0006189346313476562
+        ],
+        "teacher_padding": [
+          0.000013113021850585938,
+          0.00079345703125,
+          0.000041961669921875
+        ],
+        "raw_float32": {
+          "merged": [
+            0,
+            0,
+            0
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            0.00000286102294921875,
+            0.00042724609375,
+            0.000057220458984375
+          ],
+          "online": [
+            0.000013828277587890625,
+            0.00215911865234375,
+            0.0007162094116210938
+          ],
+          "split": [
+            0.000009059906005859375,
+            0.0025634765625,
+            0.0003523826599121094
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "raw_float64": {
+          "merged": [
+            0,
+            0,
+            0
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            1.6653345369377348e-15,
+            5.329070518200751e-15,
+            2.042810365310288e-14
+          ],
+          "online": [
+            1.4654943925052066e-14,
+            4.774847184307873e-12,
+            7.389644451905042e-13
+          ],
+          "split": [
+            8.43769498715119e-15,
+            5.4285465012071654e-12,
+            7.540634783254063e-13
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "adapted_float32": {
+          "merged": [
+            0.00000667572021484375,
+            0.006591796875,
+            0.0004444122314453125
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            0.00000286102294921875,
+            0.004608154296875,
+            0.00006413459777832031
+          ],
+          "online": [
+            0.000004291534423828125,
+            0.00835418701171875,
+            0.00040149688720703125
+          ],
+          "split": [
+            0.000004291534423828125,
+            0.0037841796875,
+            0.0002665519714355469
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "adapted_float64": {
+          "merged": [
+            1.0658141036401503e-14,
+            1.652722403377993e-11,
+            7.887024366937112e-13
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            1.9984014443252818e-15,
+            1.687538997430238e-14,
+            2.842170943040401e-14
+          ],
+          "online": [
+            1.1546319456101628e-14,
+            1.77351466845721e-11,
+            5.506706202140776e-13
+          ],
+          "split": [
+            7.105427357601002e-15,
+            1.4665602066088468e-11,
+            4.050093593832571e-13
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "adapter": "a6e852edf02664989a9f52ecca55216a4bb052c3a406ba81a6417daf1050cbca",
+      "torch": "2.14.1+cpu",
+      "transformers": "5.24.1",
+      "pass_thresholds": {
+        "seed": 296109,
+        "oracle": "HuggingFace_WhisperEncoder_matching_unpadded_logmel_and_exact_frozen_tensor_subset",
+        "offline_float32_abs": 0.003,
+        "stream_float32_abs": 0.003,
+        "merged_float32_abs": 0.003,
+        "logmel_abs": 0.0001,
+        "ticks": 16,
+        "signals": 2,
+        "atol_double": 1e-7,
+        "reset_exact": true,
+        "future_exact": true,
+        "cache": "prefixes_only",
+        "required": [
+          "frontend",
+          "teacher",
+          "padding",
+          "merged",
+          "batch",
+          "step",
+          "future",
+          "reset",
+          "reload"
+        ]
+      }
+    },
+    "linux_attention_diagnostic": {
+      "native": {
+        "reference": [
+          0.0000073909759521484375,
+          0.00152587890625,
+          0.0006189346313476562
+        ],
+        "offline_padding": [
+          0.000013113021850585938,
+          0.00079345703125,
+          0.000041961669921875
+        ],
+        "adapted": {
+          "merged": [
+            0.00000667572021484375,
+            0.006591796875,
+            0.0004444122314453125
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            0.00000286102294921875,
+            0.004608154296875,
+            0.00006413459777832031
+          ],
+          "online": [
+            0.000004291534423828125,
+            0.00835418701171875,
+            0.00040149688720703125
+          ],
+          "split": [
+            0.000004291534423828125,
+            0.0037841796875,
+            0.0002665519714355469
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "seconds": 16.615335686000094
+      },
+      "eager": {
+        "reference": [
+          0,
+          0,
+          0
+        ],
+        "offline_padding": [
+          0.00000762939453125,
+          0.00164794921875,
+          0.0000705718994140625
+        ],
+        "adapted": {
+          "merged": [
+            0.000006198883056640625,
+            0.0105133056640625,
+            0.0003476142883300781
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0.0000010728836059570312,
+            0.00000762939453125,
+            0.0000095367431640625
+          ],
+          "padding": [
+            0.00000286102294921875,
+            0.0021820068359375,
+            0.000029087066650390625
+          ],
+          "online": [
+            0.00000476837158203125,
+            0.00592041015625,
+            0.0002689361572265625
+          ],
+          "split": [
+            0.0000050067901611328125,
+            0.0029296875,
+            0.00013875961303710938
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "seconds": 14.319256599999903
+      },
+      "high_attention": {
+        "reference": [
+          0.0000057220458984375,
+          0.002960205078125,
+          0.0006570816040039062
+        ],
+        "offline_padding": [
+          0.00000667572021484375,
+          0.00030517578125,
+          0.00003910064697265625
+        ],
+        "adapted": {
+          "merged": [
+            0.000003814697265625,
+            0.010894775390625,
+            0.0005373954772949219
+          ],
+          "future": [
+            0,
+            0,
+            0
+          ],
+          "prefix": [
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            0.000005245208740234375,
+            0.00189208984375,
+            0.000020742416381835938
+          ],
+          "online": [
+            0.0000059604644775390625,
+            0.00601959228515625,
+            0.0002903938293457031
+          ],
+          "split": [
+            0.000003814697265625,
+            0.005859375,
+            0.00015401840209960938
+          ],
+          "reset": [
+            0,
+            0,
+            0
+          ],
+          "reload": [
+            0,
+            0,
+            0
+          ]
+        },
+        "seconds": 15.17028199899994
+      },
+      "cast_cache": [
+        0,
+        0,
+        0
+      ],
+      "native_to_double": [
+        0.000009506940841674805,
+        0.0081787109375,
+        0.0001983642578125
+      ],
+      "scale": [
+        4.46834,
+        1249.71021,
+        29.57548
+      ],
+      "double_teacher": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "kernel": {
+    "device": "cpu",
+    "threads": 1,
+    "mkldnn": false,
+    "storage": "unchanged_fp16_mel",
+    "weights": "cast_loaded_FP32_adapters_and_weights_to_double_before_merge",
+    "internal": "FP64_entire_encoder_and_cache",
+    "output": "FP32_once_at_each_requested_tap_only",
+    "oracle": "HF_eager_converted_to_double_by_assigning_same_double_weights",
+    "online": "1_and_3_ticks_including_partial_last_chunk",
+    "teacher_reference_abs": 1e-7,
+    "require_native_double": true,
+    "require_cast_interface": true,
+    "require_original_limits": true,
+    "original_FP32_dispatch": "rejected",
+    "pooled": "unchanged_FP32_moments",
+    "selection": "frozen_prior_contrasts_and_controls_no_selection",
+    "timing": "separate_no_speed_claim"
+  },
+  "extra_seed": 296110
+}
