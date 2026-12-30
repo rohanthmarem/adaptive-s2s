@@ -1,0 +1,104 @@
+{
+  "study": "P90",
+  "version": 1,
+  "drafted_utc": "2026-12-30T12:33:04Z",
+  "scope": "IFADV_annotation_feasibility_only",
+  "permitted_input": "public_listing_then_20_normalized_grids_only_after_source_lock",
+  "audio": false,
+  "training": false,
+  "predictions": false,
+  "promotion": false,
+  "references": {
+    "release": "https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/",
+    "speaker_codes_and_rights": "https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/Documents/LREC2008RvSetal.pdf",
+    "functions": "https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/VideoAnnotatie/ManualVideoCorpusAnnotatieHTML/beschrijvingen.html",
+    "feedback": "https://www.isca-archive.org/interspeech_2010/truong10_interspeech.pdf",
+    "praat": "https://www.fon.hum.uva.nl/praat/manual/TextGrid_file_formats.html"
+  },
+  "attribution": {
+    "authors": ["R. J. J. H. van Son", "W. Wesseling", "E. Sanders", "H. van den Heuvel"],
+    "work": "The IFADV corpus: a free dialog video corpus",
+    "year": 2008,
+    "holder": "Nederlandse Taalunie",
+    "license_as_reported": "GPL-2.0",
+    "redistribute_data": false,
+    "label_quality": "impressionistic_contextual_judgments_no_validated_optimal_response_or_consent_claim"
+  },
+  "inventory": {
+    "base": "https://www.fon.hum.uva.nl/IFA-SpokenLanguageCorpora/IFADVcorpus/Annotations/dbl/",
+    "suffix": ".ort.awd.dbl",
+    "files": 20,
+    "listing_bytes_max": 65536,
+    "grid_bytes_max": 1572864,
+    "total_bytes_max": 27262976,
+    "order": "integer_session_ascending",
+    "manifest": "absolute_ASCII_HTTPS_urls_each_terminated_by_LF",
+    "url_bytes": 1998,
+    "url_git_blob": "c91e892dda5afd0072cc367f00159e38edcda92d",
+    "stages": ["catalog_offline", "owner_download_only_verified_list", "seal_bytes_sha256_without_text_decode", "owner_pin_seal_sha256", "census_verify_all_before_parse_recheck_on_read"]
+  },
+  "privacy": {
+    "local_only": ["urls", "files", "per_file_digests", "tier_names", "speaker_keys", "turns", "edges", "pair_indices"],
+    "publish": "aggregate_counts_and_lock_digests_only",
+    "participant_keys": "Table_4_session_free_M_or_F_two_digits_and_letter_code_require_consistent_one_to_one_letter_mapping",
+    "participants": 34,
+    "recorded_groups": {"F": 24, "M": 10},
+    "reported_minors": 2,
+    "age_source": "none_authorized_in_grids_no_inference_from_speaker_code",
+    "audio_eligible_now": 0,
+    "future_requirement": "separately_verify_both_participants_at_recording_at_least_18_and_channel_mapping_exclude_unknown_or_minor_then_recount_with_original_components_before_any_audio"
+  },
+  "annotation": {
+    "format": "Praat_ooTextFile_long_or_short_one_field_per_line_UTF8_or_BOM_marked_UTF16_0_to_900_seconds",
+    "strict": "named_orthography_and_function_interval_tiers_per_distinct_speaker_no_guess_from_content_or_tier_position",
+    "identity_only": "audit_explicit_A_and_B_session_bound_tier_codes_before_function_recovery_require_roster_marginals_and_consistency_report_only_counts_pending_independent_confirmation",
+    "schema_stop": "any_unverified_grid_roster_or_either_speaker_missing_exact_recognized_join_blocks_all_panels_preserve_aggregate_diagnostics",
+    "join": "same_recording_speaker_and_exact_start_end_in_rounded_nanoseconds_no_nearest_no_ASR",
+    "unlinked": "retain_as_occupied_never_label_from_timing",
+    "overlap": "any_nonempty_partner_annotation_intersecting_interval_expanded_by_20ms_either_side_excludes_it",
+    "duration": "80ms_minimum_one_complete_tick_no_upper_trim_no_padding",
+    "word": "whole_chunk_NFC_casefold_remove_terminal_dot_comma_question_exclamation_ellipsis_only_then_one_alphabetic_token_no_markup_or_filler_cleanup",
+    "functions": "require_recognized_source_single_base_b_c_h_r_f_k_i_m_o_optionally_modified_by_u_or_a_no_partial_matches_unknown_or_unlabeled_excluded",
+    "exposure": "no_lexical_content_or_per_participant_output_no_partner_history_or_following_gap_as_input"
+  },
+  "panels": {
+    "meaning": {
+      "primary": "same_ja_speaker_and_dialogue_singleton_r_vs_singleton_k",
+      "interpretation": ["elicited_response_including_possible_self_reply", "minimal_feedback"],
+      "secondary": "all_exact_single_words_r_vs_k"
+    },
+    "action": {
+      "primary": "same_exact_single_word_speaker_and_dialogue_next_partner_singleton_r_vs_singleton_c",
+      "interpretation": ["observed_elicited_response", "observed_continuation_of_current_topic"],
+      "next": "immediate_next_occupied_interval_in_start_time_order_unique_onset_other_speaker_clean_both_no_skipping_no_gap_target",
+      "secondary": ["within_exact_source_function", "ja_only"],
+      "u": "elicitation_also_covers_collaborative_completion_never_a_standalone_question_label"
+    },
+    "selection": "chronological_first_disjoint_eligible_episodes_then_pair_kth_occurrence_of_each_side_within_recording_speaker_exact_word_independently_per_panel",
+    "reuse": "none_within_panel_across_panels_report_input_intersection",
+    "exclusions": "count_coverage_before_and_after_filters_by_reason_never_replace_failed_panel_by_secondary"
+  },
+  "split": {
+    "unit": "connected_component_full_dyadic_participant_graph_before_filtering",
+    "folds": 5,
+    "allocation": "descending_component_recording_count_tiebreak_SHA256_of_ASCII_P90_fold_colon_comma_joined_sorted_session_numbers_then_lightest_recording_fold_lowest_index",
+    "mode": "fixed_group_crossfit_each_component_test_once_train_on_complement_no_selection_by_labels"
+  },
+  "support_each_primary": {
+    "pairs_min": 48,
+    "speakers_min": 12,
+    "components_min": 8,
+    "test_pairs_per_fold_min": 3,
+    "train_pairs_per_fold_min": 32,
+    "component_share_max": 0.25,
+    "purpose": "feasibility_only_roughly_ten_pairs_per_test_fold_and_eight_independent_blocks_for_future_directional_sign_inference_no_power_claim"
+  },
+  "future_only": {
+    "duration_control": "one_log_interval_length_scalar_direction_from_training_pair_mean_difference_only_center_threshold_at_mean_training_class_midpoint_ties_abstain",
+    "current_exposure": "paired_duration_comparison_counts_and_equal_complete_80ms_tick_counts_only",
+    "fixed_controls": ["same_prompt_no_audio", "duration_only", "P40_hard", "P86_frozen", "within_pair_audio_swap", "speaker_matched_unrelated_delivery", "zero_gain"],
+    "direction": "pair_signed_difference_of_reply_minus_alternative_log_odds_both_answer_orders_ties_half_in_direction_zero_in_strict",
+    "absolute": "both_examples_correct_in_both_orders_count_missing_as_failure_cluster_by_connected_component",
+    "new_protocol_before_audio": true
+  }
+}
