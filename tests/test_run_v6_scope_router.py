@@ -146,17 +146,18 @@ def test_receipts_never_overwrite(tmp_path):
 
 def synthetic_rows():
     table = {k: np.zeros(shape, dtype=dtype) for k, (dtype, shape) in packets.fields("fresh").items()}
+    indices = np.arange(len(table["ids"]))
     table["ids"][:] = -1
     table["ids"][:, :6] = np.arange(6)
-    table["ids"][:, 1] = np.arange(960)
+    table["ids"][:, 1] = indices
     table["prior"][:, 1:3] = True
     table["current"][:, 4:6] = True
-    table["cue"][:] = np.arange(960) % 3
+    table["cue"][:] = indices % 3
     table["sentences"][:] = -1
     table["sentences"][:, :4, 0] = np.arange(4)
-    table["sentences"][:, 0, 0] = 100 + np.arange(960) // 6
+    table["sentences"][:, 0, 0] = 100 + indices // 6
     table["request"][:] = -1
-    table["request"][:, 0] = 31 + np.arange(960) // 3 % 2
+    table["request"][:, 0] = 31 + indices // 3 % 2
     return table
 
 
@@ -192,7 +193,7 @@ def test_disjoint_checks_sentence_reordering_and_request_reuse(monkeypatch):
     monkeypatch.setattr(packets, "PANELS", ("p48", "fresh"))
     tables = {}
     for j, name in enumerate(packets.ROWS):
-        table = {k: v[:2].copy() for k, v in synthetic_rows().items()}
+        table = synthetic_rows()
         table["ids"][:, 1] += 10 * j
         table["sentences"][:, :4, 0] += 1000 * j
         table["request"][:, 0] += 100 * j
