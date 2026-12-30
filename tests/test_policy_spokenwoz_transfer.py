@@ -72,6 +72,10 @@ class BankTests(unittest.TestCase):
         report, packet, groups = apply(book, dialogue())
         self.assertEqual(report["events"]["assigned"], 2)
         self.assertEqual(report["events"]["requested"], 2)
+        self.assertEqual(report["audit"]["unique_same_field_other_call"], 2)
+        self.assertEqual(report["audit"]["disjoint_lexemes"], 2)
+        self.assertEqual(report["audit"]["identical_lexemes"], 0)
+        self.assertEqual(sum(report["by_field"][k]["assigned"] for k in report["by_field"]), 2)
         self.assertEqual(len(groups), 3)
         one, four, two = [z[2] for z in groups]
         self.assertEqual(four.targets, (1, 0, 1, 2))

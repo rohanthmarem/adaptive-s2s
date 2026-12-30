@@ -1,5 +1,8 @@
 import os
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts import policy_spokenwoz as p87
@@ -9,11 +12,19 @@ with patch.dict(os.environ, p87.ENV):
     import torch
 
 from scripts import policy_spokenwoz_data as data
+from scripts import policy_spokenwoz_link as guard
 from scripts import policy_spokenwoz_link_audit as legacy
 from scripts import policy_spokenwoz_link_model as p91
+from scripts import policy_spokenwoz_link_steps as steps
+from scripts import policy_spokenwoz_transfer as run
 from scripts import policy_spokenwoz_transfer_capture as capture
 from scripts import policy_spokenwoz_transfer_data as study
 from scripts import policy_spokenwoz_transfer_model as model
+
+if __package__:
+    from .test_policy_spokenwoz_transfer import DEV, FIT, FIXED, dialogue
+else:
+    from test_policy_spokenwoz_transfer import DEV, FIT, FIXED, dialogue
 
 
 def inputs():
@@ -143,3 +154,100 @@ class RoutingTests(unittest.TestCase):
         changed = decision | {"routes": {**decision["routes"], "linked": 2}}
         with self.assertRaises(ValueError):
             capture.readout(c, changed)
+
+
+class TinyEncoder:
+    def __init__(self, env):
+        self.env = env
+
+    def vector(self, text):
+        rng = np.random.default_rng(int(data.digest(text.encode())[:8], 16))
+        return "ok", rng.normal(size=(len(data.words(text)), 384)).astype("<f2")
+
+    def admit(self, cell):
+        return "ok"
+
+
+def frozen_flat(prompt):
+    paths = dict.fromkeys(data.HEADS, [])
+    paths["forced_choice"] = [0]
+    return {"status": "ok", "paths": paths, "trace": "a" * 64, "blind": "b" * 64, "overlap": [False] * 3}
+
+
+class TransferChainTests(unittest.TestCase):
+    def test_resume_every_stage_grade_only_after_verified_dual_forecast_and_exact_replay(self):
+        sizes = {"fit": 2, "calibration": 1, "dev": 1, "fixed": 1}
+        lineage = study.SPEC["lineage"]
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.dict(lineage["sizes"], sizes, clear=True),
+            patch.dict(lineage["recipient_sets"], dict.fromkeys(study.EVAL, 1), clear=True),
+            patch.object(study, "WORK", Path(temp).resolve() / "current"),
+            patch.object(legacy, "WORK", Path(temp).resolve() / "prior"),
+            patch.object(steps, "WORK", Path(temp).resolve() / "prior"),
+            patch.object(steps, "Backend", TinyEncoder),
+            patch.object(steps, "environment", return_value=None),
+            patch.object(legacy, "development", return_value={"val"}),
+            patch.object(p87.reader, "Pinned", return_value=frozen_flat),
+            patch.object(steps, "restore_models", return_value={k: p91.initialize()[0] for k in p91.ARMS}),
+        ):
+            names = study.partition(["alpha", "beta", "gamma", "delta", "epsilon"])
+            alternate = ("Could you specify a district?", "How should I narrow the menu?")
+            templates = iter((FIT, alternate))
+            train = []
+            for name, role in names.items():
+                query = next(templates) if role == "fit" else {"dev": DEV, "fixed": FIXED, "calibration": ("Area?", "Food?")}[role]
+                train.append((name, dialogue(query, "West")))
+            held = [("test", dialogue(first="South"))]
+            dev = [("val", dialogue(first="East"))]
+            report, packet, _ = legacy.enumerate_cells(row for _, row in train)
+            frame = {"train": report, "held": legacy.enumerate_cells([held[0][1]])[0], "packets": {}}
+            raw = b"".join(c.encoded() for c in packet)
+            p87.publish(legacy.packet_path("train"), raw)
+            frame["packets"]["train"] = {"rows": len(packet), "sha256": data.digest(raw), "bytes": len(raw)}
+            plan = steps.Layout(packet)
+            prefix = "e" * 64
+            series = steps.Series(steps.WORK / "chunks" / "embed-train", prefix, lambda: None)
+            for i in range(plan.count):
+                series.append(*plan.compute(i, TinyEncoder({}), lambda: None))
+            previous = {
+                "audit": {"result": frame},
+                "embed-train": {"binding": prefix, "result": {"embeddings": series.digest, "chunks": len(series)}},
+            }
+            env = {"python": sys.version, "numpy": np.__version__}
+            records = {}
+
+            def invoke(stage, limit=None):
+                budget = guard.Budget(300, sample=lambda: (1, 0, 0))
+                prior = guard.Context("fit", "x", previous, env, budget, None)
+                ctx = run.Context(stage, study.key(stage), records, env, budget, limit, prior, {})
+                result = run.process(ctx)
+                if not result.get("paused"):
+                    records[stage] = {"binding": ctx.binding, "result": result}
+                return result
+
+            with (
+                patch.object(legacy, "train_stream", side_effect=lambda check: iter(train + dev)),
+                patch.object(legacy, "held_stream", side_effect=lambda check: iter(held)) as fixed,
+            ):
+                invoke("bank")
+                self.assertTrue(invoke("fit", 1)["paused"])
+                invoke("fit")
+                fixed.assert_not_called()
+                lock = invoke("freeze")
+                self.assertEqual(lock["rows"], 14)
+                self.assertTrue(invoke("embed", 1)["paused"])
+                invoke("embed")
+                invoke("predict")
+                self.assertTrue(invoke("verify", 1)["paused"])
+                with self.assertRaises((KeyError, ValueError)):
+                    invoke("score")
+                self.assertEqual(fixed.call_count, 1)
+                proof = invoke("verify")
+                self.assertTrue(proof["verified"])
+                self.assertEqual(fixed.call_count, 1)
+                report = invoke("score")
+                self.assertEqual(set(report), {"dev", "fixed"})
+                self.assertEqual(report["dev"]["quartet"]["all_state"]["n"], 1)
+                self.assertEqual(report["fixed"]["quartet"]["all_state"]["n"], 1)
+                self.assertEqual(data.canonical(report), data.canonical(invoke("replay")))
