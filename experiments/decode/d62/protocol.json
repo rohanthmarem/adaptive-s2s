@@ -1,0 +1,189 @@
+{
+  "study": "D62",
+  "version": 1,
+  "kind": "live_audio_tiles_plus_clipped_mtp_panel",
+  "owner_only": true,
+  "production_changed": false,
+  "playback": false,
+  "asr_queue_capacity": 8,
+  "attempts": {
+    "order": [
+      "synthetic",
+      "run",
+      "score",
+      "verify"
+    ],
+    "max_per_stage": 1,
+    "retry": 0,
+    "stop": "first_hold_error_drift_or_inexact_output_keep_all_receipts",
+    "retain_negative": "all_completions_slowdowns_misses_discards_and_gate_failures"
+  },
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "run": [
+      6144,
+      360
+    ],
+    "score": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "guard": {
+    "inherit": "D56_D61_voice_lane30_all_phases",
+    "gpu": [
+      "run"
+    ],
+    "preflight": [
+      "run"
+    ],
+    "metal": "local_gpu.acquire_gpu",
+    "chip": "Apple M5",
+    "MLX_ENABLE_TF32": "0",
+    "HF_HUB_OFFLINE": "1",
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "models": 1,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "pressure": 1,
+    "stable_seconds": 6,
+    "free_swap_mib": 810,
+    "ram_start_margin_mib": 3250,
+    "backing_start_margin_mib": 250,
+    "ram_active_mib": 3750,
+    "backing_active_mib": 2580,
+    "download": false
+  },
+  "input": {
+    "file": "out/encoder_v6/smoke30/ami.wav",
+    "rate": 16000,
+    "samples": 79680,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "last_samples": 320,
+    "scheduled_end_ns": 4980000000,
+    "asr": "D48_worker",
+    "asr_queue_capacity": 8,
+    "binding": "runtime_slim_pilot_bind_decode_d48_lane_and_decode_d48_metrics_CAPACITY",
+    "frozen_d48_modified": false,
+    "preserves": [
+      "80ms_ARRIVALS",
+      "non_blocking_foreground_push",
+      "single_thread_FIFO_ASR",
+      "full_drain",
+      "D48_PCM_and_alignment_checks"
+    ]
+  },
+  "authority": {
+    "d56_plan": "870cc3ef9b2d038b6acb2914102ffee68826a1b0b097a1256beb89d76ac4cd13",
+    "d56_native": "9d4bde1feecae03573a5e274a40f38c61c54da88aa3cc9584bcca921568af4bd",
+    "d56_result": "19925de81eef51d5017f92fd245576a60d07915f8f0121693c4da5d8f435b141",
+    "d56_candidate_sha256": "26006e82d072e176d8bdf811eb059231cd035ed93635e99e9d8d046f623c9545",
+    "d56_control_median_end_to_ready_ns": 1676872125,
+    "d56_control_warm_end_to_ready_ns": [
+      1685593375,
+      1664050208,
+      1668150875,
+      1743448208
+    ],
+    "d56_tiles_median_end_to_ready_ns": 1571979041.5,
+    "d58_interrupted": "4bb9c6a3d8cb9a92d09b6f438fbb313c447360b79677bfadac26f700caa2f352",
+    "d61_projection_delta_ms": -200.61,
+    "d61_projection_ready_ms": 1480.54,
+    "signature_sha256": "538b013798c9c8bd5e8692ecc4991504d12744b4e15c8bd977969eecd3d77786",
+    "pcm_sha256": "09fd2139e4d147b08765747070514982ca50a216d5ae519bfa30e21a67bcb90b",
+    "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+    "token_sha256": "f1f8b0ad775186be2b72bd76edf44b1d78288b4b3011c8ec80dace0113834d32",
+    "words_sha256": "06717bacb3b65156887a16d9bfd2ac129eee1dc4059eabf55c29d923724689c4",
+    "dimensions_sha256": "e1ab8237a50969d190ccab4cf0a40ded1a5e85b322c03350354ffc777d1bf846",
+    "samples": 436896,
+    "sample_rate": 24000,
+    "prompt_tokens": 44,
+    "generated_count": 69,
+    "offer_after": 34,
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "checkpoint_sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696"
+  },
+  "panel": {
+    "arms": [
+      "tiles",
+      "tiles_clip"
+    ],
+    "audit_before_timed": true,
+    "audit_arm": "tiles_clip",
+    "audit_scalar_shadow": true,
+    "order": [
+      "tiles",
+      "tiles",
+      "tiles_clip",
+      "tiles_clip",
+      "tiles",
+      "tiles_clip",
+      "tiles",
+      "tiles",
+      "tiles_clip"
+    ],
+    "separate_first_index": 0,
+    "pairs": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        7,
+        8
+      ]
+    ],
+    "voice_library": "out/decode/d56/build/synthesis.dylib",
+    "mtp_arm": "clip",
+    "mtp_clip_vocab": 32768,
+    "mtp_retire_at_offer_after": 34,
+    "mtp_retire_before_preview_synthesis": true,
+    "mtp_tensors": 15,
+    "mtp_dtype": "float16"
+  },
+  "gates": {
+    "equivalence": {
+      "identical_token_sha256": true,
+      "identical_text_sha256": true,
+      "identical_sentence_sha256": true,
+      "offer_after": 34,
+      "identical_signature_sha256": true,
+      "identical_pcm_sha256": true,
+      "frames": 436896,
+      "wav_readback": true,
+      "projected_stall_ns": 0,
+      "verify_shadow_exact_on_audit": true
+    },
+    "latency": {
+      "all_earlier_vs_tiles": 4,
+      "paired_median_vs_tiles_at_most_ns": -80000000,
+      "paired_median_vs_control_at_most_ns": -200000000,
+      "warm_median_at_most_ns": 1489400000,
+      "strict_reference_below_ns": 1200000000,
+      "d56_control_median_ns": 1676872125,
+      "paired_last_release_worst_at_most_ns": 80000000
+    }
+  }
+}
