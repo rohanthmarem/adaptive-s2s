@@ -1,0 +1,160 @@
+{
+  "study": "D32",
+  "status": "preregistered_unmeasured",
+  "scope": "single_row_observed_prompt_to_P43_action",
+  "execution": "parent_only_after_separate_authorization",
+  "git_blobs": {
+    "src/inkling_duplex/action_prefix.py": "9e1ea530fd3b9c3f379f103867073e75b9b26a88",
+    "tests/test_action_prefix.py": "02390f6798ba23c6b0f32ad2f8d94d2fe25880c9",
+    "scripts/run_v6_grounded.py": "d9a3ec555c7c9a15089948dc9c82e2c179f0bfab",
+    "scripts/v6_grounded_extract.py": "746ae645a97123ecc40dd241677de3abf64caf89",
+    "scripts/v6_grounded_fit.py": "80a31093e13e690f9074ea4f0f1f341bd119ce24",
+    "scripts/v6_grounded_inputs.py": "74711cd91dfd3c128a9453ccfcddfda1a8d26e79",
+    "scripts/v6_grounded_score.py": "c1269c31039d2635ec7d82e9bbe8c00aee3dd38a",
+    "scripts/v6_prosem_qwen_gpu.py": "5a60071c6e07d286aff8786931d11a03c27254e4",
+    "scripts/v6_reply_reduction.py": "3c456a3caa5c7c627124baee015a0cffa410fdc9",
+    "src/inkling_duplex/grounded.py": "9c38d7c3583f1d9b1c4b82fb5a2304e68ef69314"
+  },
+  "required_synthetic_checks": {
+    "commands": [
+      "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=tests:src:. python -B -m unittest -v test_action_prefix.PrefixTests",
+      "OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 RUN_ACTION_PREFIX_QWEN=1 PYTHONPATH=tests:src:. python -B -m unittest -v test_action_prefix.NativePrefixTests"
+    ],
+    "passed_per_command": [14, 1],
+    "skips": 0,
+    "native": {
+      "weights": "synthetic_Qwen3_5TextConfig_cpu",
+      "seed": 641,
+      "length_and_exclusive_end": [[7, 5], [65, 63], [129, 127], [192, 192]],
+      "control_full_tap_exact": true,
+      "selected_states_atol": 0.003,
+      "selected_states_rtol": 0.002,
+      "selected_states_max_relative_l2": 0.002,
+      "action_logit_atol": 0.001,
+      "action_logit_rtol": 0,
+      "action_mismatches": 0
+    }
+  },
+  "inputs": {
+    "source": "P43_grounded_actions",
+    "protocol_sha256": "c87b6184035bf306a96ce270dae2f57e6c6594a34f4a6da40ac5e348e91eff5d",
+    "sealed_inputs_sha256": "63cc88fc9c22f4890aff94757a19c53aa501425aa930ac94aaa0a152459978b7",
+    "base_model_hash": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "bind_before_launch": [
+      "P43_verified_source_sha256",
+      "P43_completed_job_and_complete_json_sha256",
+      "source.json.files.original.npz",
+      "complete.json.outputs.readers.pt",
+      "source.json.tokenizer.config.json",
+      "D32_runner_sha256"
+    ],
+    "data": "original.npz",
+    "observed": true,
+    "blind_fields": ["ids", "prior", "current", "cue"],
+    "ids_shape": [512, 192],
+    "action_tokens": [10533, 27083],
+    "reader": "v6_grounded_fit.restore(states, 'cuda')['attention'][0]",
+    "reader_seed": 296311,
+    "reader_parameters": 20495,
+    "reader_dtype": "float32",
+    "ask_if": "logit > 0",
+    "other_variants": false,
+    "labels": false,
+    "training": false,
+    "held_out_claim": false
+  },
+  "environment": {
+    "device": "single_T4",
+    "backbone": "v6_prosem_qwen_gpu.load_model(P43_backbone, P43_source)",
+    "transformers": "5.27.1",
+    "attention": "sdpa",
+    "embedding_dtype": "float16",
+    "model_instances": 1,
+    "frozen_eval": true,
+    "use_cache": false,
+    "autocast": false,
+    "compile": false,
+    "concurrency": 1,
+    "record": ["torch", "cuda", "device", "transformers", "cpu_threads", "tf32", "sdpa_backends"]
+  },
+  "arms": {
+    "A": {
+      "bind": "ActionReference(lm, reader, (10533, 27083))",
+      "tokens": "full_unpadded",
+      "layers": 24,
+      "tap": "v6_grounded_extract._forward(capture=True)",
+      "final_norm": true,
+      "last_position_vocabulary_projection": true,
+      "first_batch_replay_in_timing": false
+    },
+    "B": {
+      "bind": "ActionPrefix(lm, reader)",
+      "tokens": "start_through_last_current_user_token_inclusive",
+      "layers": 20,
+      "tap": "native_last_hidden_state",
+      "final_norm": false,
+      "last_position_vocabulary_projection": false
+    },
+    "C": {
+      "bind": "ActionPrefix(lm, reader, trim_suffix=False)",
+      "tokens": "full_unpadded",
+      "layers": 20,
+      "timed": false,
+      "role": "structural_parity_control_only"
+    }
+  },
+  "setup": {
+    "record_separately": ["model_load_ms", "reader_load_ms", "bind_ms_by_arm", "first_call_ms_by_arm", "allocated_and_reserved_bytes_by_stage"],
+    "identity_checks_before_and_after": ["v6_reply_reduction.model_hash", "parameter_ids", "parameter_versions", "requires_grad_false", "grad_none", "reader_export_exact", "hooks_unchanged"],
+    "audit_rows_zero_based_in_order": [0, 1, 127, 128, 255, 256, 510, 511],
+    "warmup": "one_call_per_arm_per_audit_row_in_ABC_order",
+    "untimed_features_by_audit_row": ["A", "B", "C"],
+    "oracle": "v6_grounded_extract.collect(lm, row, (10533, 27083))",
+    "required_exact_vs_oracle": ["A_full_tap", "C_full_tap", "A_reader_logit", "C_reader_logit", "all_masks_cues_lengths"],
+    "report_B_vs_oracle": ["prior_current_states_max_abs", "prior_current_states_relative_l2", "last_current_state_max_abs"],
+    "warmup_action_and_logit_gate": true,
+    "keep_all_audit_rows_in_timing": true
+  },
+  "timing": {
+    "paired_microbenchmarks": 1,
+    "order": "original_file_order_zero_based_even_AB_odd_BA",
+    "rows_per_call": 1,
+    "repeats_per_arm_per_row": 1,
+    "pairs": 512,
+    "timed_calls": 1024,
+    "prepare_outside_clock": "same_numpy_row_slices_shape_1_by_192_for_both_arms",
+    "per_call_order": [
+      "torch.cuda.synchronize()",
+      "start_perf_counter_ns",
+      "logit = arm(row).item()",
+      "ask = logit > 0",
+      "torch.cuda.synchronize()",
+      "stop_perf_counter_ns"
+    ],
+    "include": ["input_validation", "host_to_device", "decoder", "feature_assembly", "fp32_reader", "device_to_host", "threshold"],
+    "exclude": ["file_io", "model_load", "binding", "tokenization", "warmup", "audit", "grammar", "tts"],
+    "per_row": ["index", "order", "full_length", "exclusive_end", "A_ns", "B_ns", "A_logit", "B_logit", "A_ask", "B_ask"],
+    "report": ["arm_wall_sum", "arm_p50", "arm_p95", "arm_max", "paired_delta_ms_p50_p95", "paired_ratio_A_over_B_p50", "paired_ratio_by_order_p50", "paired_slower_count", "worst_regression_ms", "full_and_trimmed_token_totals", "process_cpu_seconds", "peak_cuda_allocated_and_reserved_bytes", "max_abs_logit_delta", "action_mismatches", "failures"],
+    "quantiles": "numpy_linear",
+    "delta_sign": "B_minus_A",
+    "outlier_removal": false
+  },
+  "decision": {
+    "required_pairs": 512,
+    "all_finite": true,
+    "max_action_mismatches": 0,
+    "max_abs_logit_delta": 0.001,
+    "relative_logit_tolerance": 0,
+    "speedup_requires": ["parity_pass", "paired_ratio_A_over_B_p50_gt_1", "B_p95_le_A_p95", "B_wall_sum_lt_A_wall_sum"],
+    "failure": "preserve_partial_evidence_and_veto",
+    "rerolls_or_row_exclusions": false,
+    "fallback_arm_selection": false,
+    "production_change": false
+  },
+  "sources": [
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L1168-L1245",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/masking_utils.py#L824-L943",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/utils/output_capturing.py#L221-L349",
+    "https://docs.python.org/3.12/library/copy.html"
+  ]
+}
