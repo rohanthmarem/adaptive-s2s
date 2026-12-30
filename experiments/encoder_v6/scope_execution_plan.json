@@ -1,0 +1,66 @@
+{
+  "study": "scope_transfer",
+  "family": "P48_local_reader_transfer",
+  "promotion": false,
+  "linked": {
+    "experiments/encoder_v6/choice_predictions.json": "9ae3faf62f98ea707eea5f322edf403e4288665407ca8092b574ced9c5241058",
+    "experiments/encoder_v6/rule_transfer_predictions.json": "a48832e75c7445f68bfbc1e54d29938920371043fb92011e0324d4629c1d47bf",
+    "experiments/encoder_v6/scope_plan.json": "b0bc4a5640da928c989e066fccd1c75e13511b9d75f82be9ba4f2e9ff126a6fc",
+    "experiments/encoder_v6/scope_evaluation_plan.json": "815d2802266a227b682006a638a93bb0a77c5bf79d7902ce72a6e8e18f7dae74",
+    "experiments/encoder_v6/grounded_predictions.json": "b31a21e6e9f2debd625b5d4d6a75512705c67567dbddb4652e41445163f6137a",
+    "experiments/encoder_v6/scope_inputs.json": "13a9cb03e9d91010662ecfead7d95e70f77cf5c4144534ad0b9f2d0d2063efce",
+    "scripts/v6_scope_fit.py": "cf7a7cf0b7af971a7c4b1ff3db00f9378aad1f4c317950ffa8acc91d00635e94",
+    "scripts/v6_scope_evaluation.py": "b55909b92f585360cc6afff73889c13316502c67f6bca5af499e27878317088e",
+    "scripts/v6_scope_inputs.py": "f1642520993e56c34e7d9792d5aeff851ce76e741723fe64ec06e9b4f734c667",
+    "scripts/v6_scope_data.py": "9424a9cc86a8d44b61cffbe736a5a0f94de931800507a70c45d04b1110c12344",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52"
+  },
+  "inputs": {
+    "reader.pt": "69dd82355aa257a5aae44aa6f6161381334c4e6bc5ad161d900dbb876602668e",
+    "readers.pt": "0ab78ea61f42c17c24fa3a541aacdc2255613a3b1f633489f5f34248e5015aa2",
+    "p45.npz": "8347f421306442a747ec4621f7c31696283c5a53dc52d73356b8a9a280889c19",
+    "p44.npz": "9d5b2ed4ff59f59d49fb7d3ebfcab1b39e999fe7a4a2f7ec33f11deec213eb25",
+    "p43.npz": "c81e8942f33d7923289a35c8847a8d6166f847af52ce019a61bd41520d326935",
+    "p48.npz": "5dbb86da4893d2881723e1924f51b7da52e6d221eefbcf442d65674cc14f8c99",
+    "train.npz": "d98a96d87d5f8d20ccc069384ea4dbff4f05a6c36cceac5c9a762747bd916df7"
+  },
+  "code": {
+    "v6_grounded_extract.py": "2afe8e183cbca0b3cb8069a780948639c2b3174087d3891b7bc2c1ed72737b6b",
+    "v6_grounded_fit.py": "fbe03ec450a2ef7034a39084a55dd280297aa3ed707fb78ded2352cec3abea46",
+    "v6_rule_reader_fit.py": "e9121e1762892cb06e39ef8f6d96f5a636563f328cbca01ee05e70e4b13eca4d",
+    "v6_prosem_qwen_gpu.py": "0b91c6503ce755aa1cb30cb793ea199e72b4f5852031a5347a17ff228575e9db",
+    "v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "inkling_duplex/grounded.py": "e3865de1c5aac9fe01a3d4e2fda73f7ad70869c3f5d98586e3526db61d338551",
+    "inkling_duplex/rule_reader.py": "dd0ddb4f1838fa624c08cf0ad33d2ec929ee58f460d7849e2664237b56357733",
+    "inkling_duplex/utterance_bridge.py": "78188d9bd68cd8e1c99c4509c19bfba4eeb87a5c22ef0efbbe75813cd210b348",
+    "inkling_duplex/qwen_audio_bridge.py": "b6efbfa6aca279c4a502866e881a33271a78abc5988da315acbf8d6d41f4b3bf",
+    "adaptive_s2s/audio_hnet.py": "0c2f323cdc87a1c7a43430a4b63eac838ebf280d9146099bd32e50f601a2927a",
+    "adaptive_s2s/utterance_tokens.py": "e8fe658769f285e67471c886a561be2a691ad24b0a8171e31399ca8271767725"
+  },
+  "train": {
+    "n": 4096,
+    "target": "training_only",
+    "seeds": [
+      296311,
+      296312,
+      296313
+    ],
+    "control": "flip_non_exception_polarity_in_one_of_each_paired_blocks_1536_rows",
+    "tap": 20,
+    "batch_max": 16
+  },
+  "blinded": {
+    "p48": 960,
+    "p43": 512,
+    "p44": 1152,
+    "p45": 126
+  },
+  "device": "T4",
+  "transformers": "5.27.1",
+  "budget_seconds": 3600,
+  "repeat": "all_four_panels_recomputed_from_separate_restores_compare_margins_and_backbone_features_exact",
+  "publication": "freeze_and_commit_all_generated_margins_before_any_key_join",
+  "acceptance": "scope_evaluation_plan.json"
+}
