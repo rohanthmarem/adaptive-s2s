@@ -1,0 +1,58 @@
+{
+  "study": "D54",
+  "phase": "source_only_frozen_before_owner_checks",
+  "plan_sha256": "2e831970a17199c15376b17a5a84e5ae8908edf83cfd0923a57bd4fb6188eebb",
+  "source_sha256": {
+    "scripts/decode_d54/audit.py": "81388867ca6b2c4a2ed64da1b2459c9853378a473d764a02951da8abe0a249f1",
+    "scripts/decode_d54/proof.py": "85d525967a2bf6800ebcf3e342478fc6d28cfb31453fd7dd80081b1a60f5b971",
+    "scripts/decode_d54/schema.py": "ea785673f0f70c4dae193b3ebf22f07d7aa9b2bec624a3477020227306f7fca8",
+    "tests/test_decode_d54.py": "14b697f4fed2637be1a06e2ba82384730297f34228bb4f98e805fe736d1f88d2",
+    "tests/test_decode_d54_schema.py": "4ddf82b23452406617587015b66e29cf64bda43038090ef4ca5d0fafd1c8307e"
+  },
+  "owner_gate": {
+    "external_guard": "owner_light_guard_required",
+    "order": [
+      "synthetic",
+      "graph"
+    ],
+    "synthetic": {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_decode_d54*.py",
+        "-f"
+      ],
+      "tests": 24,
+      "skips": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "graph": {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "scripts.decode_d54.audit",
+        "<implementation_sha256>"
+      ],
+      "allow_after": "exact_complete_guarded_synthetic_pass",
+      "max_runs": 1,
+      "stdout": "one_aggregate_json_object",
+      "attempt_on_veto": "retain_and_stop"
+    },
+    "hard_failure": "preserve_and_stop",
+    "automatic_retry": false
+  },
+  "later_clock_step": {
+    "authorized": false,
+    "source_implemented": false
+  },
+  "production": false,
+  "owner_results_accessed": false
+}
