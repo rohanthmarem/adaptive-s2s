@@ -226,13 +226,13 @@ def validate(examples):
             raise ValueError("Broken request contrast")
     for row in examples:
         if (
-            not row.request or len(row.sentences) != 3 or len(set(row.sentences)) != 3
-            or not -1 <= row.target < 3 or any(not s for s in row.sentences)
+            not row.request or len(row.sentences) < 2 or len(set(row.sentences)) != len(row.sentences)
+            or not -1 <= row.target < len(row.sentences) or any(not s for s in row.sentences)
         ):
             raise ValueError("Incomplete training history")
         if row.domain >= 0:
             if (
-                len(row.salience) != len(row.request) or not 0 < sum(row.salience) < len(row.request)
+                len(row.sentences) != 3 or len(row.salience) != len(row.request) or not 0 < sum(row.salience) < len(row.request)
                 or len(row.roles) != 3 or any(len(fields) != 5 for fields in row.roles)
             ):
                 raise ValueError("Incomplete transfer supervision")

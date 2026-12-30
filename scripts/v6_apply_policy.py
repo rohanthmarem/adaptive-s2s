@@ -128,7 +128,7 @@ def _alignment(sentences, request, vectors, scores, idf):
     blocks = []
     for words in sentences:
         content = np.stack([vectors[w] for w in words])
-        exact = np.equal.outer(request, words)
+        exact = np.array([[term == word for word in words] for term in request], bool)
         neighbor = np.zeros_like(exact)
         neighbor[1:, 1:] |= exact[:-1, :-1]
         neighbor[:-1, :-1] |= exact[1:, 1:]

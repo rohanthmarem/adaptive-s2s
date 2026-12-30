@@ -23,6 +23,7 @@ def _toy():
         np.array([r.domain for r in rows]), np.array([r.style for r in rows]),
         np.array([r.target for r in rows]), np.tile([False, True], (n, 1)),
         np.array([r.roles or ((False,) * model.ROLES,) * 3 for r in rows]),
+        np.array([len(r.sentences) for r in rows]),
     )
     rng = np.random.default_rng(79)
     raw = rng.normal(size=(n, 3, model.RAW))
@@ -57,6 +58,9 @@ class FoldTests(unittest.TestCase):
                 train_queries = {self.examples[i].request for i in np.flatnonzero(retained)}
                 test_queries = {self.examples[i].request for i in np.flatnonzero(hold)}
                 self.assertFalse(train_queries & test_queries)
+                train_clauses = {s for i in np.flatnonzero(retained) for s in self.examples[i].sentences}
+                test_clauses = {s for i in np.flatnonzero(hold) for s in self.examples[i].sentences}
+                self.assertFalse(train_clauses & test_clauses)
                 self.assertTrue(np.array_equal(hold[::2], hold[1::2]))
         np.testing.assert_array_equal(seen, np.ones_like(seen))
 
@@ -93,9 +97,30 @@ class FoldTests(unittest.TestCase):
             data.validate([replace(self.examples[0], salience=()), self.examples[1]])
         with self.assertRaises(ValueError):
             data.validate([self.examples[0], self.examples[3]])
+        with self.assertRaises(ValueError):
+            fit._separation(self.examples[:2], np.array([True, False]), np.array([False, True]))
 
 
 class LearnerTests(unittest.TestCase):
+    def test_pad_and_shuffle_respect_each_candidate_set(self):
+        count = np.array([2, 2, 4, 4, 4, 4, 3, 3])
+        target = np.array([1, 0, 3, 2, 0, 0, -1, -1])
+        source = np.array([False] * 6 + [True] * 2)
+        use = np.ones_like(source)
+        shuffled = fit._shuffle(target, source, use, count)
+        for size in (2, 3, 4):
+            self.assertCountEqual(target[count == size].tolist(), shuffled[count == size].tolist())
+        x = np.random.default_rng(515).normal(size=(len(target), 4, model.WIDTH))
+        extra = x.copy()
+        extra[np.arange(4) >= count[:, None]] = 1e6
+        labels = fit.Labels(source.astype(int) - 1, np.zeros_like(count), target, None, None, count)
+        for arm in ("matched", "no_contrast", "shuffled_support"):
+            a = fit.fit_head(x, labels, use, arm)
+            b = fit.fit_head(extra, labels, use, arm)
+            for before, after in zip(a, b, strict=True):
+                np.testing.assert_array_equal(before, after)
+            self.assertTrue((a[-1] < count).all())
+
     def test_folded_weighted_projection_matches_normal_equations(self):
         x = np.array([[1, 10, 2], [4, 10, 1], [5, 10, 0], [9, 10, 1]], float)
         target = np.array([1, -1, 1, -1])
@@ -118,9 +143,10 @@ class LearnerTests(unittest.TestCase):
         x[:2, :, 1] = 1
         targets = np.array([0, 1, -1, -1])
         mask = np.ones(4, bool)
-        rank = fit.ranking(x, targets, mask, mask, "matched")
+        sizes = np.full(4, 3)
+        rank = fit.ranking(x, targets, mask, mask, "matched", sizes)
         presence = fit.binary(x.max(axis=1), targets >= 0, 0.8)
         predicted = model.choices(*model.score(x, rank, presence))
         np.testing.assert_array_equal(predicted, targets)
         with self.assertRaises(ValueError):
-            fit.ranking(x, targets, mask, np.array([True, False, True, True]), "matched")
+            fit.ranking(x, targets, mask, np.array([True, False, True, True]), "matched", sizes)

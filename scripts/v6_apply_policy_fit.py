@@ -23,34 +23,38 @@ class Labels:
     targets: np.ndarray
     salience: np.ndarray
     roles: np.ndarray
+    sizes: np.ndarray
 
 
 def prepare(examples, p68, lexical, rank, *, rows, encoder):
     data.validate(examples)
     n = len(examples)
     width = max(len(row.request) for row in examples)
+    sizes = np.array([len(row.sentences) for row in examples], np.int64)
+    count = int(sizes.max())
     labels = Labels(
         np.array([r.domain for r in examples]), np.array([r.style for r in examples]),
-        np.array([r.target for r in examples]), np.zeros((n, width), bool), np.zeros((n, 3, model.ROLES), bool),
+        np.array([r.target for r in examples]), np.zeros((n, width), bool), np.zeros((n, count, model.ROLES), bool),
+        sizes,
     )
     views = [
         model.View(
-            np.empty((n, 3, model.RAW)), np.zeros((n, width, model.TOKEN)),
-            np.zeros((n, 3, width, model.CHANNELS)), np.zeros((n, width), bool),
+            np.zeros((n, count, model.RAW)), np.zeros((n, width, model.TOKEN)),
+            np.zeros((n, count, width, model.CHANNELS)), np.zeros((n, width), bool),
         ) for _ in range(2)
     ]
     for i, r in enumerate(examples):
         length = len(r.request)
         if r.domain >= 0:
             labels.salience[i, :length] = r.salience
-            labels.roles[i] = r.roles
+            labels.roles[i, :sizes[i]] = r.roles
         for view, alternative in zip(views, (None, lexical), strict=True):
             item = model.evidence(
                 p68, rank, r.sentences, r.request, rows=rows, encoder=encoder, lexical=alternative,
             ).view
-            view.raw[i] = item.raw[0]
+            view.raw[i, :sizes[i]] = item.raw[0]
             view.token[i, :length] = item.token[0]
-            view.match[i, :, :length] = item.match[0]
+            view.match[i, :sizes[i], :length] = item.match[0]
             view.valid[i, :length] = True
     return views[0], views[1], labels
 
@@ -98,8 +102,8 @@ def _aux_fit(view, inputs, labels, train, arm):
     if arm not in ("no_request", "no_topic"):
         ok = use[:, None] & view.valid
         span = binary(view.token[ok], labels.salience[ok])
-    x = inputs[use].reshape(-1, model.AUX)
-    y = labels.roles[use].reshape(-1, model.ROLES)
+    rows = use[:, None] & (np.arange(inputs.shape[1]) < labels.sizes[:, None])
+    x, y = inputs[rows], labels.roles[rows]
     role = np.column_stack([binary(x, target) for target in y.T])
     return span, role
 
@@ -119,12 +123,13 @@ def compose(view, labels, train, arm):
     return features, span, role, salience, concepts
 
 
-def _shuffle(target, added, train):
+def _shuffle(target, added, train, sizes):
     shuffled = target.copy()
     rng = np.random.Generator(np.random.PCG64(data.SEED))
     for mask in (added, ~added):
-        use = train & mask
-        shuffled[use] = rng.permutation(target[use])
+        for count in np.unique(sizes[train & mask]):
+            use = train & mask & (sizes == count)
+            shuffled[use] = rng.permutation(target[use])
     return shuffled
 
 
@@ -136,47 +141,54 @@ def _mass(added, weights):
     )
 
 
-def ranking(features, target, added, train, arm):
+def ranking(features, target, added, train, arm, sizes):
     if (
         not train.any() or len(train) % 2 or not np.array_equal(train[::2], train[1::2])
-        or features.ndim != 3 or features.shape[:2] != (len(train), 3)
-        or target.shape != train.shape or added.shape != train.shape
-        or (target[train] < -1).any() or (target[train] >= 3).any()
+        or features.ndim != 3 or features.shape[0] != len(train) or features.shape[2] != model.WIDTH
+        or target.shape != train.shape or added.shape != train.shape or sizes.shape != train.shape
+        or (sizes < 2).any() or (sizes > features.shape[1]).any() or not np.array_equal(sizes[::2], sizes[1::2])
+        or (target[train] < -1).any() or (target[train] >= sizes[train]).any()
     ):
         raise ValueError("Invalid P79 evidence panel")
     use = train & (target >= 0)
-    indices = np.flatnonzero(use)
-    if not len(indices):
+    if not use.any():
         raise ValueError("No supervised P79 ranking pairs")
+    columns = np.arange(features.shape[1])
+    valid = use[:, None] & (columns < sizes[:, None])
+    correct = columns == target[:, None]
     if arm == "no_contrast":
-        x = features[indices].reshape(-1, model.WIDTH)
-        valid = (target[indices, None] == np.arange(3)).ravel()
-        w = _mass(np.repeat(added[indices], 3), np.where(valid, 0.5, 0.25))
-        y = np.where(valid, 1.0, -1.0) - model.PRIOR * x[:, model.INCUMBENT]
+        i, j = np.nonzero(valid)
+        x = features[i, j]
+        w = _mass(added[i], np.where(correct[i, j], 0.5, 0.5 / (sizes[i] - 1)))
+        y = np.where(correct[i, j], 1.0, -1.0) - model.PRIOR * x[:, model.INCUMBENT]
         return ridge(x, y, w)
-    rivals = (target[indices, None] + np.array([1, 2])) % 3
-    preferred = features[indices, target[indices]]
-    diff = preferred[:, None, :] - features[indices[:, None], rivals]
+    i, j = np.nonzero(valid & ~correct)
+    diff = features[i, target[i]] - features[i, j]
     left = np.flatnonzero(use[::2] & use[1::2] & (target[::2] != target[1::2])) * 2
     right = left + 1
     switch = 0.5 * (
         features[left, target[left]] - features[left, target[right]]
         + features[right, target[right]] - features[right, target[left]]
     )
-    x = np.vstack((diff.reshape(-1, model.WIDTH), switch))
-    source = np.r_[np.repeat(added[indices], 2), added[left]]
-    mass = _mass(source, np.r_[np.full(2 * len(indices), 0.5), np.ones(len(left))])
+    x = np.vstack((diff, switch))
+    source = np.r_[added[i], added[left]]
+    mass = _mass(source, np.r_[1.0 / (sizes[i] - 1), np.ones(len(left))])
     return ridge(x, 1 - model.PRIOR * x[:, model.INCUMBENT], mass, intercept=False)
 
 
 def fit_head(features, labels, train, arm):
     added = labels.domain >= 0
     use = train & ~added if arm == "p49_only" else train
-    target = _shuffle(labels.targets, added, train) if arm == "shuffled_support" else labels.targets
-    rank = ranking(features, target, added, use, arm)
-    presence = binary(features[use].max(axis=1), target[use] >= 0, 0.8)
-    scores, active = model.score(features, rank, presence)
-    return rank, presence, model.choices(scores, active)
+    sizes = labels.sizes
+    target = _shuffle(labels.targets, added, train, sizes) if arm == "shuffled_support" else labels.targets
+    rank = ranking(features, target, added, use, arm, sizes)
+    pooled = np.max(features, axis=1, where=(np.arange(features.shape[1]) < sizes[:, None])[:, :, None], initial=-np.inf)
+    presence = binary(pooled[use], target[use] >= 0, 0.8)
+    result = np.empty(len(train), np.int64)
+    for count in np.unique(sizes):
+        rows = sizes == count
+        result[rows] = model.choices(*model.score(features[rows, :count], rank, presence))
+    return rank, presence, result
 
 
 def fit_subset(main, lexical, labels, train):
@@ -221,6 +233,22 @@ def _binary_counts(y, predictions):
     }
 
 
+def _separation(examples, fit, held):
+    def units(mask):
+        rows = [examples[i] for i in np.flatnonzero(mask)]
+        return {r.request for r in rows}, {s for r in rows for s in r.sentences}
+
+    training, training_facts = units(fit)
+    validation, validation_facts = units(held)
+    if training & validation or training_facts & validation_facts:
+        raise ValueError("Reused added wording across P79 train and transfer folds")
+    return {
+        "train_added": int(fit.sum()), "train_requests": len(training), "test_requests": len(validation),
+        "train_clauses": len(training_facts), "test_clauses": len(validation_facts),
+        "shared_requests": 0, "shared_clauses": 0,
+    }
+
+
 def crossfit(examples, main, lexical, labels):
     added = labels.domain >= 0
     all_rows = np.ones(len(examples), bool)
@@ -229,9 +257,10 @@ def crossfit(examples, main, lexical, labels):
     concepts = np.zeros_like(labels.roles)
     folds = {}
     for d, s, train, test in data.folds(labels.domain, labels.style, all_rows):
+        divided = _separation(examples, train & added, test)
         _, selected, aux = fit_subset(main, lexical, labels, train)
         oof[test], salience[test], concepts[test] = selected[test], aux["span"][test], aux["role"][test]
-        folds[f"{d}_{s}"] = _counts(labels.targets[test], oof[test, 0])
+        folds[f"{d}_{s}"] = _counts(labels.targets[test], oof[test, 0]) | divided
     if (
         len(folds) != 9 or not np.all(oof[~added] == -2)
         or (oof[added] < -1).any() or (oof[added] > 2).any()
@@ -252,7 +281,7 @@ def crossfit(examples, main, lexical, labels):
         "contrasts": {key: _counts(truth[use], oof[use, 0]) for key, use in subsets.items()},
         "topic_tokens": _binary_counts(labels.salience[tokens], salience[tokens]),
         "roles": {
-            name: _binary_counts(labels.roles[added, :, j], concepts[added, :, j])
+            name: _binary_counts(labels.roles[added, :3, j], concepts[added, :3, j])
             for j, name in enumerate(("active", "subject", "change", "broad", "contingent"))
         },
         "original_resubstitution": {
