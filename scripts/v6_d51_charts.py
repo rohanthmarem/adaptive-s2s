@@ -9,6 +9,7 @@ else:
 
 REPORTS = {
     "d51": "4b9814ca1c9b780e6925e2cfc68ef62460e48c44fdde19be1582c38f8ad1ab66",
+    "d52": "ee7e76812b4a7256f7c398bc34e084a775aed30ad16866e2fa23a5c300f1535c",
 }
 SUITES = {
     "ASR staging on M5": tuple(

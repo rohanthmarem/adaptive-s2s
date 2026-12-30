@@ -67,6 +67,16 @@ def test_d52_shapes_use_distinct_control_and_treatment_labels():
     assert all(p["id"].startswith("d52_") for p in pages)
 
 
+def test_d52_paired_cost_and_missed_deadlines(panels):
+    panel = panels["d52_deadlines"]
+    assert panel["baseline"] == "staged"
+    assert [r["values"][0] for r in panel["rows"]] == [n / 392 for n in (46, 44, 44, 37, 41)]
+    assert "+11.02 ms" in panels["d52_endpoint"]["rows"][3]["detail"]
+    assert "-4.12%" in panels["d52_cpu"]["rows"][3]["detail"]
+    assert "median end" in panels["d52_cpu"]["rows"][4]["detail"]
+    assert panels["d52_excess"]["rows"][4]["values"][0] == pytest.approx(2365.819250)
+
+
 def test_missing_reports_and_source_drift(tmp_path):
     root = tmp_path / "encoder_v6"
     root.mkdir()
