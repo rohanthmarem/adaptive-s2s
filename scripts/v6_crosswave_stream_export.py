@@ -22,6 +22,8 @@ bank = fit.bank
 pool = bank.pool
 PLAN = bank.SPEC.with_name("crosswave_stream_plan.json")
 PLAN_SHA = "7c3eef82e4518c8070de1a860a2c01d0bad82299db5856b5c1c30615e532ed32"
+AMENDMENT = PLAN.with_name("crosswave_stream_aligned_plan.json")
+AMENDMENT_SHA = "9c05d1a84133d8c20e1735d5ec560adb1ed0ca84c6c1b209c8313e23eb1644d5"
 EXPORT = PLAN.with_name("crosswave_stream_export.json")
 OUT = PLAN.with_name("crosswave_stream_test.json")
 ROOT = bank.ROOT / "stream"
@@ -31,6 +33,7 @@ CAPTURE = ROOT / "capture"
 ARM = "cross"
 VIEWS = ("small", "wide_delta", "x8", "x15", "x18")
 CODE = (
+    str(AMENDMENT),
     "src/adaptive_s2s/crosswave_stream.py",
     "scripts/v6_crosswave_stream.py",
     "scripts/v6_crosswave_stream_export.py",
@@ -45,9 +48,23 @@ CODE = (
 )
 
 
+def dependencies(cfg):
+    patch = committed(AMENDMENT)
+    name = "scripts/v6_crosswave_bank.py"
+    if (
+        pin(AMENDMENT) != AMENDMENT_SHA
+        or patch["base"] != PLAN_SHA
+        or patch["original"] != {name: cfg["pins"][name]}
+        or set(patch["replace"]) != {name}
+        or set(patch["add"]).intersection(cfg["pins"])
+    ):
+        raise ValueError("Changed D44B feature source")
+    return cfg["pins"] | patch["replace"] | patch["add"]
+
+
 def protocol():
     cfg = committed(PLAN)
-    if pin(PLAN) != PLAN_SHA or any(pin(Path(k)) != v for k, v in cfg["pins"].items()):
+    if pin(PLAN) != PLAN_SHA or any(pin(Path(k)) != v for k, v in dependencies(cfg).items()):
         raise ValueError("Changed D44 preregistration or frozen dependency")
     prior = wf.protocol()["verification"]
     design = cfg["properties"]
