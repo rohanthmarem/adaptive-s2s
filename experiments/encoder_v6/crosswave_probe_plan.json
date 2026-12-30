@@ -1,0 +1,217 @@
+{
+  "study": "P67",
+  "scope": "frozen_XLSR_18_block_causal_prefix_on_reused_ShEMO_2998",
+  "pins": {
+    "experiments/encoder_v6/persian_probe_plan.json": "7f3d594a0df9b3ef1b49c1b295d5d2a2409aa58aadee2f19775d59059f5be2e7",
+    "experiments/encoder_v6/persian_probe_test.json": "2d2c8c4c67ffc172acdd944b37778102dabb01c82cf071fa669e2e63d5f012b6",
+    "experiments/encoder_v6/persian_probe_predictions.json": "ad31e454780689791f55af30b484e886e170ba5893e9e179ed03a1d582f667ae",
+    "experiments/encoder_v6/crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "experiments/encoder_v6/crosswave_numeric_plan.json": "12242cf034dff3838975b538c186d1dd33018564183ef20c86aacbe91ffbaaa2",
+    "experiments/encoder_v6/crosswave_persian_plan.json": "1ea130809f512e98fb117133da0812fb75bdac29bf973a8ee4a7a0943cb0083e",
+    "scripts/v6_persian_probe.py": "1299c57667e60472a3416fc69418c8309cfa5593ba6e99dbe06297b3188b01de",
+    "scripts/v6_persian_probe_score.py": "66fff555f2fd234fa24af0a95cad79266d5360b3db3880b90410506cdb1806c6",
+    "scripts/v6_persian_fit.py": "42915ac4c58a01f9094ed5c8aed27b1c0bdfff3da17698cdbf902024411561d9",
+    "scripts/v6_crosswave_persian.py": "194cdbdb6ff9b25086f3612f1839db86e37e1888e5461d9a175218256c175c91",
+    "scripts/v6_persian_teacher.py": "2fed93f28ea4713810a05334b01ca58d4168bbcc3dd0e68c8e23d8bfb9cd089b",
+    "scripts/v6_crosswave_persian_audio.py": "108756bd558603700fadadf9eb3e3ccc2815d322b95e4755a35ca2b28d36cd8f"
+  },
+  "required_first": [
+    "crosswave_persian_features",
+    "crosswave_persian_predictions",
+    "crosswave_persian_test"
+  ],
+  "inputs": {
+    "views": [
+      "small",
+      "wide_delta",
+      "x8",
+      "x15",
+      "x18"
+    ],
+    "precision": "unchanged_P65_Persian_observations_only",
+    "join": "verify_identical_utterance_order_and_anchor_features_to_frozen_Persian_probe",
+    "training": "supervised_Persian_frozen_utterance_probe_only"
+  },
+  "arms": {
+    "cross": [
+      "small",
+      "wide_delta",
+      "x8",
+      "x15",
+      "x18"
+    ],
+    "acoustic_only": [
+      "x8",
+      "x15",
+      "x18"
+    ],
+    "x15": [
+      "x15"
+    ]
+  },
+  "baselines": {
+    "small": [
+      "small"
+    ],
+    "delta": [
+      "wide_delta"
+    ],
+    "mv_wide": [
+      "small",
+      "wide_delta",
+      "early",
+      "middle",
+      "final"
+    ],
+    "raw": [
+      "small",
+      "wide_delta",
+      "raw4",
+      "raw8",
+      "raw16"
+    ],
+    "gated": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "wf8": [
+      "wf8"
+    ],
+    "teacher": [
+      "teacher"
+    ],
+    "joint": [
+      "small",
+      "wide_delta",
+      "early",
+      "middle",
+      "final",
+      "wf4",
+      "wf8",
+      "wf16"
+    ]
+  },
+  "protocols": {
+    "speaker": {
+      "unit": "sorted_unique_speakers",
+      "n": 10
+    },
+    "clip": {
+      "unit": "kept_rows_in_acoustic_order",
+      "n": 10
+    },
+    "provided": {
+      "unit": "speaker_independent_split_csv",
+      "n": 1,
+      "groups": [
+        66,
+        8,
+        13
+      ]
+    }
+  },
+  "preprocess": {
+    "columns": "mean_and_population_sd_per_hidden_channel",
+    "train": "per_column_population_zscore_in_fit_only_then_clip_then_subtract_training_transformed_mean",
+    "clip": 6,
+    "epsilon": 0.000001,
+    "kernel": "average_centered_Gram_by_view_divide_each_by_width",
+    "method": "top_384_training_components_of_concatenated_views_via_train_gram_eigenvectors_sign_max_absolute_training_score_positive",
+    "rank": 384,
+    "scale": "unit_root_mean_square_across_training_matrix",
+    "compute": "cpu_one_thread_float64_return_float32"
+  },
+  "fit": {
+    "input": "one_pooled_vector_per_utterance_before_nonlinearity",
+    "seed": [
+      42,
+      43,
+      44
+    ],
+    "recipe": {
+      "type": "frame_linear_relu_masked_mean_linear",
+      "hidden": 256,
+      "optimizer": "RMSprop",
+      "lr": 0.0005,
+      "max_lr": 0.001,
+      "momentum": 0.9,
+      "cyclic_step_up_epochs": 10,
+      "epochs": 100,
+      "selection": "first_max_valid_correct",
+      "batch": 128,
+      "init": 42
+    },
+    "initializer": "reset_model_and_training_order_to_same_seed_each_fold_and_arm",
+    "selection": "validation_correct_count_only",
+    "target": "cross_entropy_six_way_unweighted"
+  },
+  "chain": [
+    "signed_previous_direct_score",
+    "fit_all_63_fold_arm_combinations_189_fits",
+    "freeze_fold_selection_and_out_of_fold_probabilities",
+    "commit",
+    "recompute_9_first_folds_all_27_fits_and_verify_all_hashes",
+    "commit_verification",
+    "replay_and_match_prior_probe_metrics_and_paired_draws",
+    "score",
+    "commit",
+    "verify"
+  ],
+  "endpoint": {
+    "protocol": "speaker",
+    "metric": "pooled_UAR_mean_of_individual_seeds",
+    "contrast": "cross_minus_gated",
+    "threshold": 0.02,
+    "ci_lower_positive": true,
+    "each_seed_positive": true,
+    "mandatory": [
+      "accuracy",
+      "weighted_f1",
+      "nll",
+      "confusion",
+      "speaker_accuracy",
+      "per_class_recall",
+      "delta_over_teacher",
+      "delta_over_small"
+    ],
+    "diagnostic": "clip_provided_other_arms_and_unadjusted_contrasts_no_model_selection",
+    "uncertainty": {
+      "draws": 10000,
+      "seed": 291201,
+      "method": "paired_bootstrap_test_speaker_clusters_conditional_on_fits_resample_missing_classes",
+      "quantiles": [
+        0.025,
+        0.975
+      ]
+    }
+  },
+  "secondary": [
+    "cross_minus_all_original_representations_including_teacher_and_wide",
+    "x15_minus_wf8",
+    "x15_minus_teacher",
+    "acoustic_only_minus_gated",
+    "cross_minus_acoustic_only"
+  ],
+  "paper": {
+    "url": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+    "wa": 79.97,
+    "ua": 66.04,
+    "wf1": 79.56,
+    "comparison": "different_pooling_tick_crop_fit_splits_and_duplicate_exclusions_fitted_here_on_2998_recordings_random_utterance_clip_only_approximation",
+    "methods": "https://aclanthology.org/2024.findings-acl.931.pdf#page=4",
+    "partitions": "https://aclanthology.org/2024.findings-acl.931.pdf#page=12"
+  },
+  "prohibitions": [
+    "select_using_held_metrics",
+    "expose_test_targets_to_fit_or_validation",
+    "pooling_or_seed_search",
+    "reroll",
+    "upload_Persian_audio_or_features",
+    "claim_superiority_to_paper_or_isolated_scale_effect",
+    "production_promotion"
+  ],
+  "deploy": false
+}
