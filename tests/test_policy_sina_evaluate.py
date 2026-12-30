@@ -2,10 +2,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 
+import scripts
 from scripts import policy_sina_common as common
 from scripts import policy_sina_evaluate as evaluate
 from scripts import policy_sina_readout as reader
@@ -82,6 +84,54 @@ class EvaluationTests(unittest.TestCase):
             path.write_bytes(common.encoded({"protocol_sha256": common.PLAN_SHA, **fields, field: "changed"}))
             with self.assertRaises(ValueError):
                 evaluate.capture_stamp(path, "start")
+        self.training.assert_not_called()
+        self.evaluation.assert_not_called()
+
+    def test_registration_replays_all_feature_digests_without_opening_labels(self):
+        manifest = tuple((f"{i:064x}", 1800) for i in range(len(self.rows)))
+        rows = [
+            dict(row, uid=uid, samples=n, record=uid, native=uid, wav=uid)
+            for row, (uid, n) in zip(self.rows, manifest, strict=True)
+        ]
+        key = self.folder / "cohort.json"
+        listener = self.folder / "synthetic.py"
+        listener.write_bytes(b"")
+        origin = {"study": "P75B", "sources": {}}
+        census = common.publish("census_b.json", {
+            **origin, "coverage": {"issues": []}, "dual_join_agreements": len(rows),
+        })
+        inputs = common.publish("input.json", {
+            **origin, "census_sha256": census, "cohort_sha256": common.store_once(key, common.encoded(rows)),
+            "sources": common.sources(evaluate.pack.__file__, evaluate.pcm.__file__),
+            "duplicate_groups": {"native": {"groups": 0}},
+        })
+        common.publish("capture.json", {
+            "study": "P75B", "stage": "terminal_views", "input_sha256": inputs,
+        })
+        n = len(rows)
+        data = {
+            "id": np.array([list(bytes.fromhex(uid)) for uid, _ in manifest], np.uint8),
+            "samples": np.full(n, 1800, np.int64), "ticks": np.full(n, 2, np.int64),
+            "prosody": np.full((n, 20), 0.16, np.float32),
+            **{arm: np.zeros((n, 5, 192), np.float32) for arm in reader.LISTENERS},
+            **{arm + "_logits": np.zeros((n, 3, 8), np.float32) for arm in reader.LISTENERS},
+        }
+        with (
+            patch.object(common, "BASE", self.folder),
+            patch.object(evaluate.binding, "lineage", return_value=({}, origin)),
+            patch.object(evaluate.pack, "KEY", key),
+            patch.object(evaluate.pcm, "manifest", return_value=manifest),
+            patch.object(evaluate, "READER", listener),
+            patch.object(scripts, "v6_sina_listen", SimpleNamespace(load=lambda: data), create=True),
+            patch.object(evaluate, "locked", new=self.real_lock),
+        ):
+            registration, _, _ = evaluate.register_data(common.PUBLIC / "capture.json")
+            self.assertEqual(set(registration["capsule_sha256"]), set(data))
+            stamp = common.publish(evaluate.REGISTER, registration)
+            self.assertEqual(evaluate.locked()[0], stamp)
+            data["late_logits"][0, 0, 1] = 1
+            with self.assertRaisesRegex(ValueError, "registered source"):
+                evaluate.fit("sicv2")
         self.training.assert_not_called()
         self.evaluation.assert_not_called()
 
