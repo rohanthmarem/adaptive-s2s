@@ -1,0 +1,208 @@
+{
+  "study": "P78",
+  "status": "previously_scored_exploratory_only",
+  "promotion": false,
+  "deployment": false,
+  "motivation": {
+    "source": "P74B.full.semantic",
+    "natural": {
+      "strict4": [
+        4122,
+        10752
+      ],
+      "both_polarities": [
+        908,
+        10752
+      ],
+      "joint_truth": [
+        0,
+        21504
+      ],
+      "known_act_strict4": [
+        5948,
+        10752
+      ],
+      "known_act_joint_truth": [
+        0,
+        21504
+      ]
+    },
+    "hypothesis": "separating_user_intent_from_two_independent_requirements_improves_counterfactual_question_truth_even_with_unchanged_acoustics"
+  },
+  "references": [
+    "https://proceedings.mlr.press/v119/koh20a.html",
+    "https://aclanthology.org/2020.emnlp-main.411/",
+    "https://aclanthology.org/2023.acl-short.154/",
+    "https://aclanthology.org/P19-1334/",
+    "https://aclanthology.org/2023.emnlp-main.741/"
+  ],
+  "training": {
+    "source": "scripts.v6_semantic_act_data.training",
+    "rows": 5328,
+    "folds": 66,
+    "selection": false,
+    "supervision": "P70_only_group_by_training_intervention_and_exact_query_match_direct_outcome_to_missing_component_keep_override_paired_with_its_own_facts",
+    "requests": "same_history_across_training_modes_except_instruction_use_changed_sentence_sets_for_request_override_and_background_supervision",
+    "facts": "per_unique_aligned_training_bag_and_pair_of_concept_values_plus_all_four_states_and_both_sentence_orders_when_independent_single_sentence_changes_are_disjoint",
+    "emissions": "empirical_P70_action_distribution_for_each_mode_by_both_requirements_true_or_not_and_act_require_unique_consensus_in_every_cell",
+    "crosschecks": [
+      "exclude_phrase_pair_and_both_test_augmentation_styles_in_both_roles_as_P70",
+      "derive_every_label_reference_and_augmented_example_from_retained_training_examples_only",
+      "all_three_act_actions_and_questions",
+      "opposite_query_pairs",
+      "concepts_and_override",
+      "held_separable_style_recombination_all_four_states_both_orders",
+      "state_size_peak_RSS_cold_warm_training_timings"
+    ]
+  },
+  "reader": {
+    "api": "scripts.v6_support_act.predict(state,messages,encoder)->float64[3,4]",
+    "input": "one_four_message_dialogue_per_inference_without_sibling_or_audio_labels",
+    "alignment": "P70_literal_query_mention_normalization_and_sentence_boundaries_history_for_instruction_local_for_facts_only",
+    "model": "same_offline_P70_frozen_qint8_arm64_nli_deberta_v3_xsmall_no_joint_quantization_of_unrelated_examples",
+    "concepts": [
+      "permission",
+      "review_complete",
+      "request_relevance",
+      "direct_or_inverse",
+      "override"
+    ],
+    "features": "fixed_balanced_natural_language_hypotheses_about_P70_concepts_entire_target_bag_and_largest_individual_contrast_per_requirement_plus_per_unit_intent_evidence_no_keyword_rules",
+    "fit": "class_balanced_ridge_float64_regularization_0.03_scale_floor_0.05_temperature_0.10_foreground_soft_attention_max_override_shared_requirement_head",
+    "composition": "marginalize_mode_and_product_of_two_yes_probabilities_with_learned_action_table_then_P54C_posterior_missing_local_uniform_no_action_preference",
+    "forbidden": [
+      "panel_text_or_key_inspection_by_author",
+      "train_or_select_on_held_rows",
+      "per_item_parameters",
+      "test_vocabulary",
+      "synonym_tables",
+      "word_triggers",
+      "manual_question_action_mapping",
+      "conditioning_on_panel_order_or_other_inputs",
+      "changes_to_acoustics_or_routes",
+      "private_data_export"
+    ]
+  },
+  "arms": [
+    "factor",
+    "lexical",
+    "collapsed",
+    "no_polarity",
+    "shuffled"
+  ],
+  "controls": {
+    "lexical": "P70_Dice_instead_of_NLI_same_hypotheses_and_factorization",
+    "collapsed": "direct_readiness_head_without_two_separate_requirements",
+    "no_polarity": "always_direct_if_not_override",
+    "shuffled": "permute_training_concept_targets_only_seed_7801"
+  },
+  "evaluation": {
+    "baseline": "sealed_P74B_semantic_and_p60_exact_alignment_and_metric_agreement",
+    "panels": {
+      "original": 96,
+      "transfer": 1536,
+      "natural": 1536
+    },
+    "counts": [
+      2016,
+      1983,
+      1797
+    ],
+    "batch": 48,
+    "missing": -2,
+    "tie": -1,
+    "primary": "natural.full.marginal.question_joint_truth",
+    "routes": [
+      "marginal",
+      "hard_route",
+      "light_marginal",
+      "no_audio",
+      "opposite_query"
+    ],
+    "postseal": [
+      "true_act",
+      "swap_S_Q",
+      "cyclic_posterior"
+    ],
+    "masks": [
+      "full",
+      "complete",
+      "native_complete"
+    ],
+    "matched": [
+      "strict4",
+      "both_polarities_strict8",
+      "joint_truth_where_defined",
+      "override",
+      "coverage",
+      "all_actions",
+      "worst_group_receipts",
+      "per_style_order_and_requirement",
+      "wins_losses_vs_P74B_actor_cluster_bootstrap_as_P54C"
+    ],
+    "diagnosis": [
+      "known_act_with_missing_adverse",
+      "postseal_concept_confusions",
+      "oracle_mode",
+      "oracle_permission",
+      "oracle_review",
+      "oracle_support",
+      "oracle_override",
+      "oracle_polarity",
+      "oracle_all_consistency_with_keys",
+      "separate_text_decisions_from_recording_weighted_counts"
+    ],
+    "checks": "positive_lower_actor_bootstrap_gain_vs_P74B_natural_joint_and_strict8_without_losing_more_than_0.05_absolute_original_or_transfer_strict4_report_P74B_absolute_gates_no_selection_no_release"
+  },
+  "operating": {
+    "threads": 1,
+    "max_rss_gib": 1.8,
+    "stages": [
+      "fit",
+      "predict",
+      "score",
+      "replay"
+    ],
+    "method": "hash_plan_and_sources_before_fit_commit_each_aggregate_before_next_stage_forecast_all_three_panels_before_key_join_replay_exact_fit_blind_forecasts_and_scores_private_numeric_arrays_only"
+  },
+  "limitations": [
+    "previously_scored_panels_not_new_validation",
+    "English_prior_fixed_glosses_shared_Kurdish_records",
+    "literal_reference_required",
+    "two_known_requirements_no_arbitrary_boolean_rules",
+    "conjunctive_independence_is_a_model_assumption",
+    "instruction_and_evidence_NLI_can_share_errors",
+    "oracle_substitutions_are_diagnostics",
+    "no_live_claim"
+  ],
+  "sources": [
+    "scripts/v6_support_act.py",
+    "scripts/v6_support_act_fit.py",
+    "scripts/v6_support_act_run.py",
+    "scripts/v6_support_act_score.py",
+    "tests/test_v6_support_act.py"
+  ],
+  "pins": {
+    "experiments/encoder_v6/semantic_act_plan.json": "8ee979da0030a322d2a317fb4e8da2facd17d8ca9d4c74673863313ea6b43d5b",
+    "experiments/encoder_v6/semantic_act_fit.json": "d06ac1a77a71981d056ae3e14655509457bd2b27d1031932fad1afbd562292e3",
+    "experiments/encoder_v6/semantic_transfer_plan.json": "87a50db71f39b4f91655f7b93bc9230923701501b802d0fecf09c5fa93a07891",
+    "experiments/encoder_v6/semantic_transfer_predict.json": "a4a9f70f5ed69ee5454d62183da46afa929e3ab83f80bd394ab48d8073c79c34",
+    "experiments/encoder_v6/semantic_transfer_score.json": "a68c278855ca316f440a1c15f98b131b1f96a8a0152bfe353aebde03d5f26422",
+    "experiments/encoder_v6/semantic_transfer_replay.json": "2be9f6e6b5dd70676c12f9fce1c7826d8402a7ec99a2d16ff277ab3214cf95df",
+    "scripts/v6_conditioned_act.py": "cf446046e08be9b68fb3a17013c3b5cbc094431244bd93ad9190d252abf41497",
+    "scripts/v6_conditioned_act_data.py": "e5d1e2a1e7f6fdd81ceb3caa95253ba29194fbb97b00c35404c07ea063c20291",
+    "scripts/v6_conditioned_act_run.py": "f8484cb104bc309abafd7ccb2279e4701b5d5bdd78eee3cf089a4024c66721c6",
+    "scripts/v6_conditioned_act_score.py": "d79c3c24b1900d250199eb42c5f75eb131131766cf1c3f333ff51a46d590e6f7",
+    "scripts/v6_act_transfer.py": "982ac9d9c4ba49c15607ce66b5bb5ddeba4a691d107a6854c3760bf345cda6d3",
+    "scripts/v6_act_transfer_score.py": "a61ee41b6ef87e307ead7e6bc652c984b0d440ff6a58ae289c5314357530a506",
+    "scripts/v6_reasoning_acts_store.py": "8066e3dfc87b7f772a508f8dec45476ae986bc547f4d467ab08b989d08ce1754",
+    "scripts/v6_reasoning_acts_inputs.py": "023744c421d3b6389d61135a981b1c4780fc4572fe189e9c4a8a5508b2bf1674",
+    "scripts/v6_reasoning_acts_score.py": "f798575caa7164b42094fff4dbd39437c7d6224d86bb94fc07d55fa67cec2c0d",
+    "scripts/v6_semantic_act.py": "0b2286af29de6dc09abd3ebf25c414c86e45907c341baf01710539e19a8c88d5",
+    "scripts/v6_semantic_act_data.py": "04dfa3af12ccb7e0806673f2937f31fc7be2154319a108e6b84761cde535961d",
+    "scripts/v6_semantic_act_encoder.py": "30c3be8fca07d9fbb6257e616e5924f7ce5db89c0515ce8e4e3dfd3a5e013889",
+    "scripts/v6_semantic_act_run.py": "426c8f1aafb99f2703d2348e97bc48c4683cd50fa450a9f431e169b59e43e847",
+    "scripts/v6_semantic_transfer.py": "e6dfce7f21bacd148a4e4c3239f414c940ac36a3837ab1f0a72111cf00dc405e",
+    "scripts/v6_semantic_transfer_score.py": "e1974410aca87d00e87bd2f381d91cd9976360f918fbf6d2b7c87257c0009bb1"
+  }
+}
