@@ -1,0 +1,371 @@
+{
+  "study": "D51",
+  "status": "prospective",
+  "component": "Moonshine frontend staging",
+  "production": false,
+  "release_enabled": false,
+  "playback": false,
+  "claim": {
+    "latency": "paced offline ASR owner with no concurrent listener, language decoder or TTS",
+    "quality": false,
+    "unseen_speech": false,
+    "first_audio": false
+  },
+  "source_sha256": {
+    "experiments/decode/live_asr/inputs.json": "d729942f0b6ebb9d11057ab67b7239debae549df90834d01613ccacf85345101",
+    "experiments/decode/live_asr/gamma/recordings.json": "64df85551ee34778371126082eb98c5e43bdd179794c34af7406df3371b744a0",
+    "experiments/decode/live_asr/gamma/exposure.json": "d0e1171d65741d1ee4ca24757547885ab11474cae700dd85c0f864f27d202911",
+    "experiments/decode/live_asr/gamma/efficient/replication/implementation.json": "0a7662c64b1b49c504668445dba7cf032717e5d34a93227d20737a66d8bf6a48",
+    "experiments/decode/live_asr/assets.json": "c908b482a3cf1bf39c46d748aa86f027dc5aa11a2695cb5afcd429db3db4be19",
+    "experiments/encoder_v6/spoken_runtime.json": "3364a3ae45df17538cbf1f2ac1145073832b319abf1da62eb0e9622e6a51c118",
+    "experiments/decode/d48/plan.json": "2c264cdee363f8db1ce7f098929d8c7d313938825620f24d8a0c82b72a2c474c",
+    "experiments/decode/d48/result.json": "5c70d5fec2de222e2795d4291894d1d59c3598bb18aef49e7017f673314e143e",
+    "experiments/decode/d49/result.json": "989185a3f0c06ec08fa3a35fc87b699251a3fb3e34af4b133bff06cc84c841ae",
+    "experiments/decode/d50/result.json": "07dc6ab20ddf79b93c50e37f491e154c26e6ec346de97ab6c7cf2fd5adf2f113",
+    "experiments/decode/live_asr/gamma/pool_partial/aggregate.json": "a1373b39772f77bdeb581774bef9ae63f1960bff8d08e4f4f8cfaf5b2488901a",
+    "experiments/decode/live_asr/gamma/cpu/replication/development.json": "9c7b45454327730debced66a4fa9800467016c91b7cb89c70e725ac47c71bfad",
+    "scripts/decode_d48_lane.py": "a9af8e4ac8f8457a6f616506cf51e61202700240d55b21191fcdbfafea3e8ee4",
+    "scripts/decode_live_asr_gamma/pipeline.py": "2a3994b55f4c29ef4af980b053a39b55803f70c2d40bd0626a4a1fff1f4e4237",
+    "scripts/decode_live_asr_panel.py": "3fe7b2bfa3b10fe3ba037acdb9d990286a77dd5cfcd474c9c42566675aa50507",
+    "scripts/decode_live_asr_models.py": "a00c3e1a8da73761db05fd7e03c13ab58dbaadd49ba09cbdf2b4a56fd8d2ecee",
+    "scripts/decode_live_asr_assets.py": "ac7ef73d6255872648e9bcd4d22fe56b1d26a95a215e0ea995da343b588faf87",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "src/adaptive_s2s/tick_alignment.py": "20c5edcc426117f280e59600da7cf64ca50527b1cd9ef3617ca620c74c597b5c",
+    "src/adaptive_s2s/affect_runtime.py": "6bdfe66a814fb54fadc0c609a59b17351c059ef0e123dfa8a23b93d793b18bc5",
+    "src/adaptive_s2s/word_focus.py": "6209381a46ae1077cbb7f368c2a0f0d3235e29684dcc7d6ca20597789957b504",
+    "scripts/v6_note_alignment.py": "cfeb15e80d339d4d46ead7667888c2a94d936b75cf16cbf81e6c2add46fd6cf5",
+    "src/inkling_duplex/speech.py": "7697da72bf3ac7f89d26b3f1bcf569216ef308c93b0a50887cfd9b2ed3645a81",
+    "scripts/reasoning_audio_repair/common.py": "7dae0203e0d65f3bdc6a8c0de776fe34b1b13c555a4b393c5f0af696f5dc3813",
+    "out/encoder_v6/voice_lane30.py": "1b95962f963c899d7579ca59613daeb122a6895df35f2eecaa433ff75c234f16",
+    "out/encoder_v6/sustained.py": "e9fb669750fb560c77ef99134de6c825ef89901afbccec1f5e3667ca3726d8e1"
+  },
+  "prior": {
+    "control": "D48 worker, one owner and at most four reserved input packets",
+    "d48": {
+      "asr_misses": 17,
+      "either_misses": 21,
+      "deadlines": 248
+    },
+    "d49_control": {
+      "asr_misses": 17,
+      "either_misses": 21,
+      "deadlines": 248
+    },
+    "d50_control": {
+      "asr_misses": 26,
+      "either_misses": 32,
+      "deadlines": 248
+    },
+    "d50_tiles": {
+      "asr_misses": 23,
+      "either_misses": 27,
+      "deadlines": 248
+    },
+    "calibration_reuse": false
+  },
+  "source": {
+    "name": "AMI Meeting Corpus",
+    "license": "CC BY 4.0",
+    "attribution": "AMI Consortium, AMI Meeting Corpus, scenario train, mixed headset, clipped and converted to float32",
+    "license_url": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+    "rate": 16000,
+    "type": "mono s16le",
+    "conversion": "little-endian float32 divided by 32768, no trimming, padding or VAD edits",
+    "id_order": "ascending fixed SHA-256 id in frozen AMI manifest",
+    "meeting_independent": true,
+    "team_independent": true,
+    "exposure": {
+      "previous_asr_panels": true,
+      "gamma232_ssl": "all selected samples",
+      "gamma20_fit_overlapping_samples": 0,
+      "gamma20_selection_overlapping_samples": 0,
+      "prior_speaker_or_recording_overlap_possible": true
+    },
+    "exclude_prior_float32_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060"
+  },
+  "qualification": {
+    "selection": "development long, minimum id per team, ascending id of those minima, first four",
+    "ordered": [
+      {
+        "id": "0163942b8d4b356cdcbedc81e548a0fd1670350d787fdcf00446e4901c406cf0",
+        "kind": "long",
+        "meeting": "ES2015b",
+        "pcm": "7a7dac151830dc15b9f59533bf8a496089c872008c30e71048e9ac0f6cff2b39",
+        "start": 10200640,
+        "stop": 10327200,
+        "team": "team_12"
+      },
+      {
+        "id": "02262c921a8a3e31869b19847d298df5aaceb6e86276e9d7a414bc92b8ad5cec",
+        "kind": "long",
+        "meeting": "ES2011c",
+        "pcm": "b4788725612d19e6289e8990ea5be2dbf6476afe5d4b737652f82fb1b8e5b2f5",
+        "start": 18950720,
+        "stop": 19061280,
+        "team": "team_08"
+      },
+      {
+        "id": "087ce1721e2b345ce15f15a765d4782c948690337a27a7be95f91723fb7c305f",
+        "kind": "long",
+        "meeting": "ES2009d",
+        "pcm": "d837833b02550bf33293d0e47385f63b4cab8a2ed6d0134c9dcf37bba8c88b03",
+        "start": 11228960,
+        "stop": 11368160,
+        "team": "team_06"
+      },
+      {
+        "id": "0883359b0f99d6b4558a7420e2194f1216bff92f9b6abe5523d4980e5d508db3",
+        "kind": "long",
+        "meeting": "TS3005b",
+        "pcm": "abd6da1d7b54dbfacab5afbbe0b12bf2c9ac455b21235fb8fea1dcd521bf265a",
+        "start": 17329760,
+        "stop": 17458240,
+        "team": "team_20"
+      }
+    ],
+    "samples_per_arm": 504800,
+    "deadline_denominator_per_arm": 392,
+    "packet": 1280,
+    "arms": [
+      "wheel",
+      "rebuilt",
+      "staged"
+    ],
+    "workers": [
+      [
+        "wheel",
+        0,
+        1
+      ],
+      [
+        "rebuilt",
+        0,
+        1
+      ],
+      [
+        "staged",
+        0,
+        1
+      ],
+      [
+        "staged",
+        2,
+        3
+      ],
+      [
+        "rebuilt",
+        2,
+        3
+      ],
+      [
+        "wheel",
+        2,
+        3
+      ]
+    ],
+    "warmup": 0,
+    "attempts": 1,
+    "exclude": [],
+    "worker": "fresh CPU process per pair of clips, new D48 ASR owner, model and stream per turn, serial workers, all startup retained",
+    "capture": "D48 owner observed alone, source scheduled from sample zero with 80 ms interarrivals and unpadded last packet. No listener, word or prompt oracle, voice model, HCRC or language decode.",
+    "timing": "integer ns, scheduled EOF at the final sample, actual dispatch after waiting measured separately, ASR completion measured from scheduled arrival through queue and work. Miss when completion is strictly after next scheduled arrival including a short residual. Final packet excluded only from this denominator. Sum of positive excess is packet lateness, never claimed as wall saved. Median is midpoint. Percentiles use nearest rank.",
+    "identity": [
+      "PCM bytes and sample count",
+      "ordered refresh sample positions and SHA-256 of every intermediate Moonshine text and completion flag",
+      "raw stop text and completion flag",
+      "normalized transcript",
+      "complete word intervals",
+      "successful status",
+      "all packets, queue joined, owner released"
+    ],
+    "negative": "Any mismatch or missing alignment remains in its assigned slot and disqualifies. Retain numerical clocks for mismatches. Fail closed on corrupt input, overrun, partial process, stale state, arm identity, guard or release failure. No alternate clips or retry."
+  },
+  "native": {
+    "revision": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "tag": "v0.1.6",
+    "ort": "libonnxruntime.1.23.2.dylib",
+    "compiler": "CMake Release Ninja arm64 macOS 15.0, single compile job, disconnected, cached Git tree and pinned LFS only",
+    "wheel": "pinned original",
+    "rebuilt": "D51 offline build with staging disabled",
+    "staged": "same rebuilt binary, same ORT, single-stream staging enabled",
+    "cadence_seconds": 1,
+    "hop": 512,
+    "group_chunks": 4,
+    "chunk": 1280,
+    "maximum_samples": 160000,
+    "threshold": 0,
+    "condition": "one 16 kHz stream with zero-based single VAD prefix, complete arrived hops only. No change to updates, lookahead, encoder, decoder, draft, ORT session configuration, finalization or partials.",
+    "checks": [
+      "shifted VAD start",
+      "second segment or re-entry",
+      "partial terminal hop",
+      "exact refresh stop",
+      "stale generation",
+      "discard before publication",
+      "same 1280 chunks processed once and in order",
+      "consumed prefix byte equality",
+      "inconsistent PCM fails closed"
+    ]
+  },
+  "gate": {
+    "all_arms_exact": true,
+    "comparisons": [
+      "staged/wheel",
+      "staged/rebuilt"
+    ],
+    "require_each": true,
+    "pooled_miss_ratio_max": 0.9,
+    "pooled_positive_excess_ratio_max": 0.8,
+    "positive_excess_improved_pairs_min": 3,
+    "worst_positive_excess_increase_ns_max": 10000000,
+    "paired_eof_recognition_median_increase_ns_max": 10000000,
+    "paired_eof_recognition_worst_increase_ns_max": 25000000,
+    "turn_cpu_total_ratio_max": 1.1,
+    "foreground_miss_increase_max": 0,
+    "zero_control_misses": "inconclusive, no qualification",
+    "failed_gates": "report all, no held test"
+  },
+  "limits": {
+    "synthetic": {
+      "seconds": 45,
+      "mib": 512
+    },
+    "build": {
+      "seconds": 180,
+      "mib": 2048
+    },
+    "asr": {
+      "seconds": 130,
+      "mib": 2560
+    },
+    "verify": {
+      "seconds": 30,
+      "mib": 512
+    },
+    "platform": "Darwin-arm64",
+    "stable_seconds": 6,
+    "pressure": 1,
+    "swap_free_min_mib": 810,
+    "swap_growth_mib": 0,
+    "swapouts_delta": 0,
+    "ram_admission_over_cap_mib": 3250,
+    "file_admission_over_cap_mib": 250,
+    "active_ram_mib": 3750,
+    "active_file_mib": 2580,
+    "guard": "single protected process group per invocation, external parent authorizes and executes each stage, no persistent server or download"
+  },
+  "reserved": {
+    "status": "locked metadata only, no held input access in this stage",
+    "requires": [
+      "all ASR gates",
+      "new parent clearance",
+      "separate preregistration of release integrity and end-to-end gates before exposure"
+    ],
+    "selection": "confirmation teams containing both long and main, first eight in lexical team order. Alternate long then main. Minimum id in assigned class per team.",
+    "ordered": [
+      {
+        "id": "29b8b4702b6cbcdd03912d5368b8ecd7b2af3502a92e66a44b78495623bb5ff2",
+        "kind": "long",
+        "meeting": "ES2004c",
+        "pcm": "57ac7fba3d41d79a868106ec17b09be47e956e137d423bcba235446b6ac1e142",
+        "start": 30601280,
+        "stop": 30732480,
+        "team": "team_01"
+      },
+      {
+        "id": "13ef799fd0f5b84f795e5f605bb1eac44e7eab6a4bf7453ea73303c252f15a46",
+        "kind": "main",
+        "meeting": "ES2008d",
+        "pcm": "5367f4a23af1b52dfc7aa0574e2571bf8f7bf7d2a803970069eb2ed7e3648ec2",
+        "start": 27267680,
+        "stop": 27338720,
+        "team": "team_05"
+      },
+      {
+        "id": "0a5eef98e0181082b538b67653e80215b4ca74b2f1406a08cd5f4d8bc131110b",
+        "kind": "long",
+        "meeting": "ES2016d",
+        "pcm": "b87f3fcfbebcd414c463c209b9aa5713e0e4006c1537fad7cac2472bb0db6268",
+        "start": 8758720,
+        "stop": 8854720,
+        "team": "team_13"
+      },
+      {
+        "id": "09424d67089f292d69782a64d9fab1c99875839764c90ecd41ac2fc810ae9e0b",
+        "kind": "main",
+        "meeting": "IS1008b",
+        "pcm": "66f973af905a5fee5489cc7aa2802a33c693e5a5fd5416518dc273cda4fb460a",
+        "start": 13204960,
+        "stop": 13278720,
+        "team": "team_14"
+      },
+      {
+        "id": "05f3756179f7903966276ecbd1285b0b9feabea3b40cd3c20a2a9b5b6086b14a",
+        "kind": "long",
+        "meeting": "TS3004c",
+        "pcm": "affbbfc5b549392b08131bd641426aa1ba141632c31cbcc2a85f1734608509af",
+        "start": 16579840,
+        "stop": 16690880,
+        "team": "team_27"
+      },
+      {
+        "id": "1f5d607016a15173d539df9c4e6540020cb1750976978bf60b558e7f56972b66",
+        "kind": "main",
+        "meeting": "TS3006b",
+        "pcm": "71d2f409577eb59526fff6965457467a63b7e7388a0b659f10941722f763d98b",
+        "start": 26704640,
+        "stop": 26769120,
+        "team": "team_28"
+      },
+      {
+        "id": "7c1f8bb9bc0bfc1e6c7543ab59480bf5c5902cb90dc9b264149747e8d96bd283",
+        "kind": "long",
+        "meeting": "TS3007b",
+        "pcm": "c326425c7bc1cdf74b59e8a47f125b3c410a62f044c1da8976b36cd2c964a4f4",
+        "start": 16318400,
+        "stop": 16440640,
+        "team": "team_29"
+      },
+      {
+        "id": "00b8e828f7263ef512bb6aed7188e40a365669e37136afce275e61b3fff49370",
+        "kind": "main",
+        "meeting": "TS3010d",
+        "pcm": "fc37282ea8db338fc4df6f207b7815f6fe717ac71dbe100b31ec79a2ed7024c4",
+        "start": 18341760,
+        "stop": 18409440,
+        "team": "team_32"
+      }
+    ],
+    "samples_per_arm": 737440,
+    "deadline_denominator_per_arm": 571,
+    "pair_order": [
+      "AB",
+      "BA",
+      "BA",
+      "AB",
+      "BA",
+      "AB",
+      "AB",
+      "BA"
+    ],
+    "arms": {
+      "A": "D48 unchanged wheel, original listener finish and serial preview",
+      "B": "staged ASR, same preview, final-only private listener flush during recognition with identity barrier"
+    },
+    "max_pairs_per_block": 4,
+    "seconds_per_block": 246,
+    "mib": 6144,
+    "required_clocks": [
+      "scheduled and observed arrival",
+      "model queue and execution",
+      "recognition",
+      "listener finish",
+      "recognition and cue authorized",
+      "prompt and text released",
+      "first verified nonzero PCM",
+      "final PCM and WAV readback",
+      "process and owner CPU",
+      "all cold and setup clocks"
+    ]
+  }
+}
