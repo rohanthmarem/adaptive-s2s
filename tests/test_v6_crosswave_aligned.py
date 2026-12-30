@@ -130,8 +130,8 @@ def test_changed_snapshot_on_second_construction_rejected():
         patch.object(
             export, "_reload", side_effect=ValueError("changed reload")
         ) as check,
+        pytest.raises(ValueError, match="changed reload"),
     ):
-        with pytest.raises(ValueError, match="changed reload"):
-            aligned.prepare("base", "path", "f" * 64, {})
+        aligned.prepare("base", "path", "f" * 64, {})
     assert events == [("oracle", s, "gpuA") for s in export.SEEDS]
     assert check.call_args.args[1] == "gpuB"
