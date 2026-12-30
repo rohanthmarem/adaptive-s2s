@@ -1,0 +1,156 @@
+{
+  "study": "P75",
+  "revision": 1,
+  "frozen_before_access": true,
+  "target": "listener_perceived_sincerity_of_an_acted_English_apology",
+  "exclude_claims": ["truth", "deception", "actual_intent", "natural_conversation", "unseen_scripts", "online_latency", "emotion2vec_paper_replication"],
+  "release": {
+    "title": "The Sincere Apology Corpus (SinA-C)",
+    "creators": ["Alice Baird", "Eduardo Coutinho"],
+    "doi": "https://doi.org/10.5281/zenodo.3241253",
+    "record": "https://zenodo.org/records/3241253",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "paper": "https://doi.org/10.21437/Interspeech.2019-1349",
+    "reference": "https://www.isca-archive.org/interspeech_2019/baird19b_interspeech.pdf",
+    "attribution": "Baird, Coutinho, Hirschberg and Schuller, Interspeech 2019, Sincerity in Acted Speech",
+    "changes": ["channel_mean", "resampling", "private_hash_index", "frozen_listener_features", "speaker_held_out_predictions", "paired_concordance"],
+    "directory": "out/policy/sina/release",
+    "md5": {
+      "sincerity-audio.zip": "3f7027a565679eaa1218b65756bab4a8",
+      "sincerity-baseline-partitions.zip": "33dedfcb97dc1346f5c9336ce139f436",
+      "sincerity-metadata.csv": "e2ac621c4bb46f81f85908f51f663b55"
+    },
+    "omit": ["sincerity-features.zip"],
+    "access": "operator_anonymous_download_only_no_accounts_no_uploads_no_remote_processing",
+    "visibility": "publish_only_source_digests_sanitized_schema_aggregate_counts_methods_and_results_no_ids_labels_individual_predictions_embeddings_or_audio"
+  },
+  "reference_audit": {
+    "table_1_clips": 912,
+    "utterances_section_2_3": [179, 163, 135, 147, 141, 147],
+    "table_1_positive_negative": [478, 434],
+    "release_and_section_2_5_positive_negative": [478, 438],
+    "release_and_section_2_5_implied_total": 916,
+    "speakers": 32,
+    "scripts": 6,
+    "styles": ["monotonic", "stress", "fast", "slow"],
+    "repeats": "retain_every_distinct_take_including_repeated_styles_no_complete_factorial_assumption",
+    "recording": "44100Hz_PCM16_mono_in_release_description_stereo_in_section_2_2_inspect_headers",
+    "CSIF": {
+      "order": ["train", "validation", "test"],
+      "speakers": [11, 11, 10],
+      "clips": [285, 370, 257],
+      "positive": [142, 184, 152],
+      "negative": [143, 186, 105],
+      "ambiguity": "section_3_2_reports_two_development_groups_of_10_table_1_reports_11_each"
+    },
+    "SICV": {
+      "order": [1, 2, 3],
+      "speakers": [10, 10, 12],
+      "clips": [248, 265, 399],
+      "positive": [129, 161, 188],
+      "negative": [119, 104, 211],
+      "ambiguity": "validation_aggregation_and_rotation_in_section_3_2_not_fully_specified_do_not_reuse_outer_labels_for_selection"
+    },
+    "different_challenge": "https://www.isca-archive.org/interspeech_2016/schuller16_interspeech.pdf",
+    "challenge_2016_development_test": [655, 256],
+    "challenge_2016_comparable": false
+  },
+  "order": [
+    "commit_protocol_before_acquisition",
+    "verify_release_md5_and_seal_sha256_counts_header_formats_and_redacted_schema_only",
+    "commit_inspection_before_binding_the_release_schema",
+    "verify_exact_one_to_one_membership_partition_authority_and_disjointness_no_scores",
+    "seal_private_native_and_resampled_uniqueness_and_join_aggregate_digests",
+    "commit_input_receipt_before_capture",
+    "seal_all_blind_captures_and_freeze_all_comparison_implementations_before_reading_targets",
+    "isolated_per_fold_fit_and_seal_all_predictions_before_common_scoring",
+    "aggregate_results_all_prespecified_arms_report_failures_keep_first_receipts"
+  ],
+  "integrity": {
+    "census": "count_all_archive_members_metadata_records_administrative_members_and_official_partitions_never_cast_or_report_annotation_values",
+    "require": ["unambiguous_release_join", "unique_recording_keys", "unique_native_pcm", "unique_resampled_pcm", "speaker_disjoint_within_each_split_family", "all_rows_accounted_for"],
+    "report": ["mismatch_912_916", "missing_and_extra_members", "repeat_coverage", "speaker_script_style_cells", "cross_style_comparisons", "partition_sizes", "census_vs_publication"],
+    "stop": "unrecognized_schema_or_population_or_partition_conflict_needs_public_blind_resolution_before_progress_no_alternate_random_split_no_repair_or_pilot",
+    "labels": "opaque_during_census_no_target_values_or_statistics_until_capture_and_readout_locks",
+    "ongoing": "no_silent_zero_fill_fallback_drop_or_reordered_join_stop_on_any_unresolved_missing_nonfinite_or_changed_input"
+  },
+  "pcm": {
+    "input": "PCM16LE_44100_Hz_one_or_two_channels",
+    "native_duplicate": "sha256_of_interleaved_native_sample_bytes_excluding_riff_container",
+    "transform": "float64_divide_32768_arithmetic_channel_mean_soxr_HQ_to_16000_no_trim_no_gain_no_padding",
+    "output": "finite_nonconstant_contiguous_little_endian_float32_vector",
+    "uid": "sha256_hex_of_exact_output_bytes",
+    "order": "ascending_uid",
+    "public_interface": "scripts.policy_sina_pcm.manifest()_and_clips()_without_metadata_partition_or_score_reader_imports"
+  },
+  "capture": {
+    "provider": "scripts.v6_sina_listen.load",
+    "order": "same_as_pcm",
+    "tick": "reset_each_clip_pad_only_last_1280_sample_tick_with_zeros_full_utterance_terminal_readout",
+    "schema": {
+      "id": "uint8[N,32]_raw_sha256",
+      "samples": "int64[N]_before_padding",
+      "ticks": "int64[N]_ceil_samples_div_1280",
+      "prosody": "float32[N,20]_P52_globals_and_DCT",
+      "arm": "float32[N,5,192]_pooled_cumulative_terminal_projected_views_repeat_one_small_view_five_times",
+      "arm_logits": "float32[N,3,8]_terminal_logits"
+    },
+    "listeners": ["small", "wide", "gated", "late"],
+    "params_millions": {"wide": 178, "gated": 297, "late": 297},
+    "excluded_from_predictors": ["id", "filename", "order", "speaker", "partition", "annotator", "requested_style", "gold", "cohort_statistics"]
+  },
+  "readout": {
+    "primary": "gated",
+    "primary_contrast": "gated_minus_prosody",
+    "arms": {
+      "text": "six_way_script_one_hot",
+      "duration": "log_unpadded_duration_seconds",
+      "prosody": "20_prosody",
+      "small": "960_views_plus_24_logits",
+      "wide": "960_views_plus_24_logits",
+      "gated": "960_views_plus_24_logits",
+      "late": "960_views_plus_24_logits",
+      "gated_shuffled": "permute_gated_scores_and_decisions_within_test_speaker_script_by_one_cyclic_shift_of_uid_order",
+      "chance": "constant_score_0_class_from_majority_of_fit_population_tie_negative"
+    },
+    "same_width_diagnostic": "first_192_coordinates_of_each_listener_first_view_separately_same_readout",
+    "primary_split": "SICV_crossfit_hold_each_author_fold_once",
+    "SICV_selection": "hold_one_whole_fold_out_select_C_on_both_remaining_train_validation_directions_by_pooled_validation_metric_refit_both_remaining_folds",
+    "CSIF_selection": "separate_publisher_train_validation_then_refit_train_plus_validation_for_publisher_test_only",
+    "isolation": "no_cross_fold_or_cross_scheme_choice_no_target_adaptation_no_speaker_centering_no_outer_tuning",
+    "labels": "released_per_listener_standardized_then_averaged_sincerity_continuous_positive_if_strictly_above_zero",
+    "transform": "center_and_scale_each_column_on_each_fit_set_population_sd_exact_constant_scale_one_before_class_balancing",
+    "regression": "sklearn_SVR_linear_epsilon_0.1_minimize_validation_RMSE",
+    "classification": "sklearn_SVC_linear_maximize_validation_UAR_upsample_minority_cyclic_uid_order_to_equal_train_counts",
+    "C": [1e-7, 1e-6, 1e-5, 0.0001, 0.001, 0.01, 0.1, 1.0],
+    "tie": "smaller_C",
+    "comparability": "protocol_reimplementation_with_new_inputs_no_exact_2019_replication_claim_unspecified_random_upsampling_rotation_and_pooling"
+  },
+  "paired": {
+    "eligible": "all_unordered_distinct_delivery_style_pairs_within_identical_speaker_and_script_including_every_cartesian_product_of_takes",
+    "target_tie": "count_and_report_separately_no_directional_comparison",
+    "prediction": "order_correct_1_incorrect_0_equal_0.5",
+    "weighting": "mean_over_nontied_take_pairs_then_style_pairs_then_scripts_then_speakers_with_support_report_each_denominator_including_empty_strata",
+    "sensitivity": ["micro_over_all_nontied_cross_style_pairs", "within_style_repeated_takes", "cross_style_pairs_by_style_combination", "all_delivery_pairs"],
+    "uncertainty": "paired_speaker_cluster_percentile_interval_resample_supported_speakers_with_replacement_10000_draws_numpy_default_rng_seed_7501_0.025_and_0.975_linear_conditional_on_fitted_predictions",
+    "scope": "one_primary_contrast_all_others_descriptive_no_model_or_live_promotion"
+  },
+  "table_2": {
+    "metrics": ["continuous_RMSE", "nRMSE_percent_divide_by_fixed_published_span_3.23", "Spearman_average_tie_ranks", "binary_UAR_percent"],
+    "report": "CSIF_test_and_SICV_out_of_fold_pooled_plus_per_fold_and_unweighted_fold_mean_undefined_metrics_null",
+    "span_ambiguity": "section_2_5_and_table_1_max_1.72_table_2_caption_1.71_min_minus_1.51",
+    "columns": ["eGeMAPS", "ComParE", "DS1", "DS2", "DS3", "DS4"],
+    "CSIF": [
+      [0.674, 0.571, 0.602, 0.572, 0.646, 0.597],
+      [20.9, 17.7, 18.6, 17.7, 20.0, 18.5],
+      [0.390, 0.420, 0.432, 0.487, 0.340, 0.417],
+      [70.2, 70.0, 69.8, 69.9, 65.9, 68.6]
+    ],
+    "SICV": [
+      [0.989, 0.489, 0.454, 0.395, 0.449, 0.416],
+      [30.6, 15.1, 14.1, 12.2, 13.9, 12.9],
+      [0.416, 0.542, 0.487, 0.594, 0.491, 0.572],
+      [72.0, 76.2, 75.9, 78.8, 75.1, 79.2]
+    ]
+  }
+}
