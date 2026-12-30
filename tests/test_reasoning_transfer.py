@@ -442,7 +442,7 @@ class ChainTests(unittest.TestCase):
         self.generate.side_effect = generate
         self.assertTrue(self.launch("generate")["passed"])
         self.assertEqual(tuple(self.generate.call_args.args[1]), (2, 3, 4, 5, 6))
-        with self.assertRaises(FileNotFoundError):
+        with self.assertRaisesRegex(ValueError, "Expected a local plain file"):
             self.launch("blind")
         self.assertFalse((owner.ROOT / "blind/replies.json").exists())
         self.assertTrue(self.judge())
