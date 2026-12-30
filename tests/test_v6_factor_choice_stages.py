@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -220,3 +221,128 @@ def test_no_grading_before_commit_and_exact_p49_parity_required():
     original["absolute"]["margins"][:, 0] = 0
     with patch.object(grade, "_key", return_value=(key, frames)), pytest.raises(ValueError, match="parity"):
         score._panel("p45", table, original, np.ones((1, 18), int), expected)
+
+
+def test_only_verified_archives_cross_stage_boundaries(tmp_path, monkeypatch):
+    from scripts import v6_acts_cue as audio
+
+    root = tmp_path.resolve()
+    for key, path in (("FIT", "fit.json"), ("PRED", "pred.json"), ("WEIGHTS", "fit.npz"), ("ARTIFACT", "pred.npz")):
+        monkeypatch.setattr(run, key, root / path)
+    monkeypatch.setattr(score, "SCORE", root / "grade.json")
+    recordings = tuple(
+        data.Recording("development", s, v, 2 * i + j, 3)
+        for i, s in enumerate(data.TRAIN_SCRIPTS) for j, v in enumerate(data.VOICES)
+    )
+    inv = data.Inventory("development", ("development",), recordings, (), ())
+    x = np.ones((8, 5, 192), np.float32)
+    dev = inputs.Bank(inv, x, x[:0], np.zeros(8, np.int8))
+    held = bank()
+    train = {
+        "slots": np.arange(640).reshape(1, 8, 20, 2, 2),
+        "text": np.repeat(np.arange(320), 2), "audio": np.tile(np.arange(8), 80),
+        "target": answers(8)[:, :20].ravel().astype(bool),
+    }
+    pack = {"train": np.eye(320, 1024, dtype=np.float16)}
+    for p, blocks in capture.p49.PANELS.items():
+        key = answers(blocks).clip(min=0)
+        pack[p] = np.eye(4, 1024, dtype=np.float16)[(key[..., 0] * 2 + key[..., 1]).ravel()[::-1]]
+    training = {
+        "export_arrays": run.fit.fingerprint(pack), "bank": run.fit.bank_hash(dev),
+        "join": run.fit.fingerprint(train), "coverage": dev.coverage(), "rows": 640, "pairs": 320,
+    }
+    local_join = inputs.local_join
+    monkeypatch.setattr(inputs, "local_join", lambda b, p: train if p == "train" else local_join(b, p))
+    monkeypatch.setattr(data, "panel", prompts)
+    monkeypatch.setattr(inputs, "_ordered", lambda split, _: [split])
+    monkeypatch.setattr(data, "inventory", lambda rows, split: inv)
+    monkeypatch.setattr(run, "_training", lambda: training)
+    monkeypatch.setattr(run, "signature", lambda: {"source": "synthetic"})
+    monkeypatch.setattr(run.fit, "exported", lambda: pack)
+    opened = []
+
+    def load(split):
+        opened.append(split)
+        return {"development": dev, "cremad": held}[split]
+
+    monkeypatch.setattr(inputs, "load_bank", load)
+
+    def text_fit(hidden, labels, counts, groups):
+        assert hidden is pack["train"] and labels.shape == (320, 2)
+        state = policy()
+        return {
+            "center": np.zeros(1024), "scale": np.ones(1024), "basis": np.empty((0, 1024)),
+            "anchors": np.eye(320, 1024), "weights": np.pad(state["weights"], ((0, 316), (0, 0))),
+        }
+
+    def cue_fit(b):
+        assert b is dev
+        state = {}
+        for arm, layers in audio.ARMS.items():
+            center = np.zeros(layers * audio.WIDTH)
+            weight = np.zeros_like(center)
+            center[0] = 0.5
+            weight[0] = -1 if arm == "shuffled" else 1
+            state[arm + "_weight"] = weight
+            state[arm + "_center"] = center
+            state[arm + "_scale"] = np.array([4.0])
+        return state
+
+    monkeypatch.setattr(run.choice, "fit", text_fit)
+    monkeypatch.setattr(audio, "fit", cue_fit)
+    p49 = capture.p49
+    original = {
+        "held_bank": run.fit.bank_hash(held), "held_coverage": held.coverage(), "sha": "fixture",
+        "joins": {p: run.fit.fingerprint(p49._join(held, p)) for p in p49.PANELS},
+        "panels": {p: {"available": dict.fromkeys(("absolute", "hard"), 18 * n * 84)} for p, n in p49.PANELS.items()},
+    }
+    pins = {}
+
+    def committed(path):
+        if path == p49.PRED:
+            return original
+        if path not in pins or pins[path] != run.digest(path):
+            raise ValueError("not committed")
+        return json.loads(path.read_bytes())
+
+    monkeypatch.setattr(run, "committed", committed)
+    monkeypatch.setattr(run, "sha", run.digest)
+    run.main(["--fit"])
+    with pytest.raises(ValueError, match="not committed"):
+        run.predict()
+    assert opened == ["development"] and not run.ARTIFACT.exists()
+    pins[run.FIT] = run.digest(run.FIT)
+    run.main(["--predict"])
+    with pytest.raises(ValueError, match="not committed"):
+        score._grade()
+    pins[run.PRED] = run.digest(run.PRED)
+    run.main(["--verify"])
+    capture_info, grids = run.frozen_predictions()
+    assert capture_info["joins"] == original["joins"]
+    references, parents, truth = {}, {}, {}
+    for p, n in p49.PANELS.items():
+        key = answers(n)
+        truth[p] = key, np.ones_like(key, bool)
+        parents[p], references[p] = parent(grids[p], *truth[p])
+    canonical = {"source": {}, "panels": references}
+    monkeypatch.setattr(score, "sha", run.digest)
+    monkeypatch.setattr(score, "committed", lambda path: canonical if path == grade.SCORE else committed(path))
+    monkeypatch.setattr(p49, "signature", dict)
+    monkeypatch.setattr(p49, "read", lambda source, pin: (original, parents))
+    monkeypatch.setattr(grade, "signature", dict)
+    monkeypatch.setattr(grade, "_key", truth.__getitem__)
+    monkeypatch.setattr(grade, "_bootstrap", lambda: np.ones((1, 18), np.int64))
+    score.main(["--score"])
+    pins[score.SCORE] = run.digest(score.SCORE)
+    score.main(["--verify"])
+    assert opened == ["development", "cremad"]
+    result = committed(score.SCORE)
+    assert result["evidence"]["passed"] and not result["promotion"]
+    assert all(f'"{k}"' not in score.SCORE.read_text() for k in ("margins", "actor_id", "messages", "targets"))
+    for stage in (run.train, run.predict, lambda: score.main(["--score"])):
+        with pytest.raises(FileExistsError):
+            stage()
+    for path in (run.ARTIFACT, run.WEIGHTS):
+        path.write_bytes(b"tampered")
+        with pytest.raises(ValueError, match="changed after registration"):
+            run.frozen_predictions()
