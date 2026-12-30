@@ -24,7 +24,9 @@ KEYS = tuple(f"{branch}{tap}" for branch in ("raw", "poly") for tap in (4, 8, 12
 TICKS = [16, 9, 16, 8, 13, 4, 1, 14]
 SEEDS = ("296109", "296110")
 VERSION = "5.27.1"
-GPU = "A100"
+HARDWARE = PLAN.with_name("polyglot_export_hardware.json")
+DEVICE_PIN = "c4927fbfdbb04d1a9184e59230f6751354c3c8b07e8180ae1dc89774bff3d744"
+GPU = "L4"
 BUDGET = 5400
 MODULES = (
     "scripts/v6_cache.py",
@@ -174,10 +176,14 @@ def blocks(rows, records, root):
     return result
 
 
+def matches(device):
+    return device.split() in ([GPU], ["NVIDIA", GPU])
+
+
 def public_specs():
     from scripts.v6_prosem import committed
 
-    if committed(PLAN) != PROTOCOL:
+    if committed(PLAN) != PROTOCOL or committed(HARDWARE) != DEVICE_PIN:
         raise ValueError("Unexpected export protocol")
     pins = json.loads(PLAN.read_bytes())["pins"]
     for path, key in pins.items():
@@ -227,7 +233,10 @@ def inputs(split):
         cal = receipt(CALIBRATION)
         lineage["calibration"] = committed(cal)
         previous = json.loads(cal.read_bytes())
-        if previous["record"]["gpu"] != GPU or previous["protocol"] != PROTOCOL:
+        if (
+            previous["record"]["gpu"] != GPU
+            or previous["protocol"] != PROTOCOL
+        ):
             raise ValueError("Device differs from the successful calibration")
         if split != DEV:
             lineage["fit"] = committed(portable.FIT)
@@ -417,7 +426,7 @@ def worker(run, study, source, root, out):
     torch.backends.cudnn.benchmark = False
     device = torch.cuda.get_device_name()
     if (
-        GPU not in device
+        not matches(device)
         or transformers.__version__ != VERSION
         or torch.is_autocast_enabled("cuda")
     ):
@@ -472,7 +481,7 @@ def audit(meta, record):
         record["study"] != STUDY
         or record["split"] != meta["split"]
         or record["gpu"] != GPU
-        or GPU not in record["device"]
+        or not matches(record["device"])
         or record["transformers"] != VERSION
         or cpu["transformers"] != VERSION
         or record["torch"] != cpu["torch"]

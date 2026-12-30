@@ -217,3 +217,14 @@ def test_preview_handles_a_symlinked_system_temporary_directory(tmp_path, monkey
     monkeypatch.setattr(remote, "stage", stage)
     with pytest.raises(RuntimeError, match="staged"):
         job.launch(job.CALIBRATION, True)
+
+
+def test_export_pins_single_replacement_accelerator():
+    hardware = json.loads(job.HARDWARE.read_bytes())
+    assert job.sha(job.PLAN) == hardware["protocol"] == job.PROTOCOL
+    assert job.sha(job.HARDWARE) == job.DEVICE_PIN
+    assert hardware["device"] == job.GPU == "L4"
+    assert job.matches("NVIDIA L4")
+    assert not job.matches("NVIDIA L40S")
+    assert not job.matches("NVIDIA A100-SXM4-40GB")
+    assert not job.matches("Tesla T4")
