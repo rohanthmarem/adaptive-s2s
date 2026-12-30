@@ -15,6 +15,12 @@ if __package__:
     from .v6_decision_charts import panels as decision_charts
     from .v6_delivery_charts import SUITES as delivery_suites
     from .v6_delivery_charts import panels as delivery_charts
+    from .v6_field_charts import SUITES as field_suites
+    from .v6_field_charts import panels as field_charts
+    from .v6_d51_charts import SUITES as staging_suites
+    from .v6_d51_charts import panels as staging_charts
+    from .v6_d53_charts import SUITES as advance_suites
+    from .v6_d53_charts import panels as advance_charts
     from .v6_dialogue_evidence import panels as dialogue_charts
     from .v6_evidence_charts import panels as evidence_charts
     from .v6_followup_charts import panels as followups
@@ -51,6 +57,12 @@ else:
     from v6_decision_charts import panels as decision_charts
     from v6_delivery_charts import SUITES as delivery_suites
     from v6_delivery_charts import panels as delivery_charts
+    from v6_field_charts import SUITES as field_suites
+    from v6_field_charts import panels as field_charts
+    from v6_d51_charts import SUITES as staging_suites
+    from v6_d51_charts import panels as staging_charts
+    from v6_d53_charts import SUITES as advance_suites
+    from v6_d53_charts import panels as advance_charts
     from v6_dialogue_evidence import panels as dialogue_charts
     from v6_evidence_charts import panels as evidence_charts
     from v6_followup_charts import panels as followups
@@ -2483,6 +2495,9 @@ SUITES = {
     **reasoning_suites,
     **decision_suites,
     **delivery_suites,
+    **field_suites,
+    **staging_suites,
+    **advance_suites,
     "Vocal Affect Bench": ("vocal_transfer", "vocal_recall", "vocal_duration"),
     "Learned speech prompts": ("prompt_pairs", "prompt_emotion"),
     "Strategy development": ("action_dev", "action_dev_controls", "reft_dev", "reft_dev_controls", "reft_dev_scripts"),
@@ -2853,6 +2868,9 @@ def panels():
     result.extend(reasoning_charts(ROOT))
     result.extend(decision_charts(ROOT))
     result.extend(delivery_charts(ROOT))
+    result.extend(field_charts(ROOT))
+    result.extend(staging_charts(ROOT))
+    result.extend(advance_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
