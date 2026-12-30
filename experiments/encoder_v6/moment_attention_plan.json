@@ -1,0 +1,214 @@
+{
+  "study": "P92",
+  "schema": "moment_attention_v1",
+  "registered_utc": "2026-12-30 13:15:42 UTC",
+  "scope": "Exploratory on the previously measured 3110 recording panel. Causal within each recording, earlier recordings in simulated history. No fresh speaker claim, promotion or deployment.",
+  "question": "Can learned soft selection of current audio ticks outperform the same 16-layer WavLM listener with utterance statistics alone?",
+  "source": [
+    "https://www.isca-archive.org/interspeech_2025/leygue25_interspeech.pdf",
+    "https://www.isca-archive.org/interspeech_2018/okabe18_interspeech.html"
+  ],
+  "data": {
+    "train": 10144,
+    "development": 2530,
+    "held": 3110,
+    "speakers": 111,
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "basis": "Frozen training PCA and same speaker histories. The extra current view uses the mean coordinates of the same fixed training projections.",
+    "features": "Five existing paths plus one 192-channel turn-local moment path",
+    "reuse": "wf_readout and deep_consensus"
+  },
+  "capture": {
+    "sources": [
+      8,
+      12,
+      16
+    ],
+    "check": [
+      4,
+      8,
+      12,
+      16
+    ],
+    "frozen": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16"
+    ],
+    "capacity": {
+      "samples": 64,
+      "ticks": 64,
+      "batch": 6,
+      "frames_per_batch": 1024
+    },
+    "layout": "Recording order then chronological ticks, concatenate 64 coordinates each from 8, 12 and 16. Store local FP16. Exactly one row per complete 80 ms tick including the original final padded tick.",
+    "transform": "Mean of four observed frames float32. Frozen source mean, std, clip6, center. First 1024 rows by first 64 columns of 192-axis matrix. Divide by sqrt(mean first 64 eigenvalues) independent of terminal feature power. Transform in float64 before storage.",
+    "evidence": "Bit equal old four pooled matrices every rebuilt block. Replay first middle last block per split fresh from source PCM. Compare one longest turn per replay block against a reset per-tick run on the same stem frames before storage.",
+    "tolerance": {
+      "hidden": 0.003,
+      "projected": 0.003
+    }
+  },
+  "training": {
+    "sources": "same_listener_reference_examples_exact_train_mask_history_and_visible_vote_loss",
+    "basis": "train_only_per_source_zscore_clip6_top192_principal_directions_ordered_by_variance_and_signed_max_absolute_positive",
+    "rank": 192,
+    "exponents": [
+      0,
+      0.25
+    ],
+    "post": "divide_by_eigenvalue_power_then_scale_per_view_to_unit_rms_on_training",
+    "design": "Identical six-view towers in all arms, first five equal to late. The sixth tower sees only weighted mean and weighted standard deviation of the current recording.",
+    "hidden": 96,
+    "fusion": 128,
+    "dropout": 0.3,
+    "whole_view_dropout": 0.15,
+    "residual": "joint_logits_plus_mean_of_active_individual_outputs",
+    "auxiliary": 0.2,
+    "epochs": 14,
+    "lr": 0.0013,
+    "weight_decay": 0.03,
+    "batch": 192,
+    "seed_source": "listener_reference_plan",
+    "selection": "per_seed_min_dev_equal_corpus_cross_entropy_then_one_temperature_per_seed_on_dev_then_lowest_mean_dev_loss_across_seeds_per_arm",
+    "augmentation": "same_reference_dropped_and_repeated_history_per_train_example_shared_order_and_draws",
+    "policy": "no_enrollment_samples_at_session_start_no_held_calibration_or_tuning",
+    "view_dropout_mask": "independent_bernoulli_per_sample_and_tower_always_keep_anchor_undropped_others_unscaled",
+    "auxiliary_loss": "mean_individual_head_visible_listener_ce_before_view_dropout",
+    "optimizer": "AdamW_constant_no_schedule_betas_0.9_0.999_eps1e-8",
+    "mix_temperature": "posthoc_single_scalar_on_joint_output_only",
+    "projection_eps": 0.00001,
+    "names": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "full_validation_epochs": 14,
+    "model_selection": "finite_first_minimum_stable_ties_training_seed_order_identical",
+    "validation_numerics": "scalar chosen after selecting the minimum raw development loss epoch per seed, compare variants on calibrated CE",
+    "network": [
+      "Six 384 to 96 hidden paths with the previous normalization and dropout",
+      "Sixth path concatenates weighted mean and population standard deviation with 1e-5 variance floor added before square root",
+      "Fusion 576 to 128 with the original auxiliary loss and 8-way residual output"
+    ],
+    "covariance": "population_float64_eigh_center_after_clipping",
+    "scale": "RMS per source and exponent over the whole score matrix",
+    "projection_score": "apply stored float64 basis and center to clipped zscores then return float32",
+    "seed_selection": "always report all three per arm",
+    "domain_weights": "sum_per_domain_one_third",
+    "implementation": "cpu_float32_pytorch_one_thread",
+    "drop_history_reference": "same reference recipe as listener_reference_plan with no normalization after projection",
+    "seeds": [
+      81237,
+      81238,
+      81239
+    ],
+    "attention": {
+      "heads": 4,
+      "hidden": 64,
+      "features": 192,
+      "score": "194 to 64 with tanh then 64 to 4 logits at each tick, mask padding, independent softmax over seen time. Channel k uses head k modulo 4.",
+      "position": "u = 2t / (n - 1) - 1 and u squared, t zero-based across complete observed ticks, u=0 for a single tick",
+      "permutation_seed": 92007,
+      "positions": "RandomState independent of training, single numpy.default_rng(92007) reset per split in recording order, permute coordinates within each turn",
+      "scope": "No future audio outside the observed prefix, no recurrent change or positional input to the backbone."
+    },
+    "arms": {
+      "ordered": "Learned content and elapsed fraction",
+      "uniform": "Force all valid logits to zero with the same six paths",
+      "content": "Replace both time coordinates by zero",
+      "permuted": "Permute only time coordinates before scoring in training, validation and evaluation"
+    }
+  },
+  "evidence": {
+    "primary": "ordered.self",
+    "mode": "single",
+    "endpoint": "equal_domain.listener_ce",
+    "selection": "No selection among arms. Same power, seed, epoch and inverse temperature selection protocol as wf_readout for each arm",
+    "additional": [
+      "ensemble",
+      "majority_accuracy",
+      "brier",
+      "switch_accuracy",
+      "switch_listener_ce"
+    ],
+    "paired": "Same prior speaker bootstrap, 10000 replicates, two-sided 95 percent percentile intervals. All historical endpoints must reproduce exactly. Exact ties require no advantage.",
+    "old": [
+      "late.self",
+      "gated.self",
+      "wide.self",
+      "small.self"
+    ],
+    "histories": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "gates": {
+      "upper_ci_below_zero_against": [
+        "late.self",
+        "gated.self",
+        "ordered.empty",
+        "ordered.foreign"
+      ],
+      "material_vs_late": -0.005,
+      "majority_not_worse_vs_late": true,
+      "improved_domains_vs_late": 2,
+      "weighting_upper_ci_below_zero_after_primary": [
+        "uniform.self"
+      ],
+      "chronology_upper_ci_below_zero_after_weighting": [
+        "content.self",
+        "permuted.self"
+      ],
+      "causal_size_claim": false
+    }
+  },
+  "execution": {
+    "cpu_threads": 1,
+    "device": "cpu",
+    "max_rss_mib": 4224,
+    "stages": [
+      "development",
+      "verify_development",
+      "preflight",
+      "fit",
+      "freeze",
+      "verify",
+      "held_feature_capture_and_verify_per_split",
+      "capture",
+      "replay",
+      "score",
+      "verify_score"
+    ],
+    "exposure": "Commit protocol then stage code before each execution. Commit and replay development ticks, fit and seal calibrated heads before any held tick capture. Commit and replay label-blind predictions before scoring. No changes to old results. Resume contiguous completed blocks only.",
+    "storage": "Private local checkpoints, commit aggregate receipts only."
+  },
+  "pins": {
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_pca.py": "86454a0c32b7a057bd287a27ba621a0915d3492ba0925af7e1e7106295167855",
+    "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+    "scripts/v6_gated_score.py": "75d63cb5e76ffafd62f9009e1b1b5641d06a72a9a82270f62a198694d5bc32ac",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_context_pool.py": "860d79ff18c96d9d821ad9dcf8469902374de5adc11e62c029d73ecb6bac3371",
+    "scripts/v6_consensus_score.py": "98e8610f0bf9fbfa29d82f2ac0a1495dd32c4aa7ae7cabe8fa1148f659a91f4a",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "experiments/encoder_v6/deep_consensus_test.json": "adfc7ed62410d81904a61122e555c2e1a50c2612c896c8578ec75c36f978fb77"
+  }
+}
