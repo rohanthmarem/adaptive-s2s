@@ -1,0 +1,44 @@
+{
+  "study": "P94B",
+  "registered_utc": "2026-12-30 14:32:32 UTC",
+  "prior": {
+    "plan": "6aed551c27a24328b025744b2fa5e625a7dbbd088a4930a6015a5381e03f8191",
+    "sources": "cef782d75da4ea3e8bc16edbf3dda988cbe0b9c69245833c369717022df449f2",
+    "stopped_project": "94a6d9770266ce060b237aa80e4a4191fd0aaf99e4734c86db959783d761eead",
+    "frame": "69ce9de6891865fa6f62bd65c2b81482f89552b5bcab16f88c7ae3bedc6715d4"
+  },
+  "status": "new_source_seal_required_before_any_new_projection",
+  "reason": "P94_project_rejected_an_all_zero_waveform_before_fitting",
+  "metadata_audit": {
+    "cremad": [
+      7442,
+      16000,
+      1,
+      2
+    ],
+    "ravdess": [
+      1440,
+      48000,
+      1,
+      2
+    ],
+    "all_zero_pcm": [
+      {
+        "corpus": "cremad",
+        "fold": 0,
+        "role": "train",
+        "samples": 41108
+      }
+    ],
+    "held_votes_decoded": false
+  },
+  "amendment": {
+    "population": "On the original training inventory only, exclude exactly one structurally empty voice file. Require every signed PCM16 sample to be zero, 41108 frames, 16 kHz mono, CREMA-D, fold 0, one of the four registered training scripts. Abort on quota discrepancy or any other invalid file. Never inspect votes to identify excluded material.",
+    "fit": "Rebuild training inventory without the missing take, remove its five edges and recompute shuffle within each actor and script by the original ordering. No refill. Training vote identity is checked after projection of eligible records. All other feature and fitting operations stay fixed.",
+    "check": "Match original actor sets, assert the training population reduced by exactly one take and five pairs, require every original held take, directed pair index, missing indicator and test assignment unchanged. Same sealed owner wording and quotas. No re-recording or substitutes.",
+    "scope": "P94B only. No global cache changes, no edits to past measurements or other training panels.",
+    "custody": "Separate immutable outputs audition_b_* with source SHA. Reuse the original blinded frame path with unchanged SHA. Retain P94 stop and source history. One attempt per stage. Unchanged gates, order, budgets, formula, weights, labels and interpretation from the pinned plan except this amendment."
+  },
+  "deployment": false,
+  "promotion": false
+}
