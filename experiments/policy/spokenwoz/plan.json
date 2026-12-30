@@ -1,0 +1,148 @@
+{
+  "study": "P87",
+  "revision": 1,
+  "registered_utc_day": "2026-12-30",
+  "stage": "before_implementation_source_access_or_selection",
+  "scope": "frozen_P84_extract_or_abstain_on_two_human_service_call_fields",
+  "promotion": false,
+  "deployment": false,
+  "credit": {
+    "corpus": "SpokenWOZ",
+    "authors": ["Shuzheng Si", "Wentao Ma", "Haoyu Gao", "Yuchuan Wu", "Ting-En Lin", "Yinpei Dai", "Hangyu Li", "Rui Yan", "Fei Huang", "Yongbin Li"],
+    "publication": "NeurIPS 2023 Datasets and Benchmarks",
+    "paper": "https://proceedings.nips.cc/paper_files/paper/2023/file/7b16688a2b053a1b01474ab5c78ce662-Paper-Datasets_and_Benchmarks.pdf",
+    "release": "https://spokenwoz.github.io/",
+    "schema": "https://raw.githubusercontent.com/AlibabaResearch/DAMO-ConvAI/main/spokenwoz/Finetuning/ubar/preprocess.py",
+    "ontology": "https://raw.githubusercontent.com/AlibabaResearch/DAMO-ConvAI/main/spokenwoz/Finetuning/ubar/ontology.py",
+    "license": "CC-BY-NC-4.0",
+    "terms": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "allowed_use": "local_noncommercial_research_only_no_text_or_individual_redistribution",
+    "source_authorship": "human_roleplay_caller_ASR_agent_manually_cleaned_state_and_acts_annotated_from_audio_and_text",
+    "adaptations": ["restricted_fields", "role_separation", "privacy_exclusions", "masked_text", "causal_prefix_reconstruction", "derived_offsets"],
+    "design_and_synthetic_fixtures": "Astra",
+    "prior_exposure": "independent_moves_seven_training_calls_feasibility_for_other_outcome_no_fixed_test_access_during_design"
+  },
+  "source": {
+    "repository": "ssz1111/SpokenWOZ-Test-Text-Fixed",
+    "revision": "d6c2d9e53b1005e327db582d327b69311092eb65",
+    "url": "https://huggingface.co/datasets/ssz1111/SpokenWOZ-Test-Text-Fixed/resolve/d6c2d9e53b1005e327db582d327b69311092eb65/data.json",
+    "path": "out/policy/spokenwoz/data.json",
+    "sha256": "96b6ff493a8294ffaf03021c024ef4aa2bfe92f980b84c029c81f2aa0f07f728",
+    "max_bytes": 54000000,
+    "dialogs": 1000,
+    "format": "one_regular_local_UTF8_JSON_object_verify_bytes_before_parse_no_archives_no_network",
+    "reject": ["redirected_paths", "duplicate_keys", "nonfinite_numbers", "malformed_order", "ambiguous_act_schema", "incorrect_binding"],
+    "log": "list_or_numeric_key_object_contiguous_from_zero",
+    "roles": "empty_metadata_USER_nonempty_metadata_AGENT_crosscheck_explicit_speaker_if_present_never_by_parity",
+    "act_schema": "one_consistent_dialog_act_or_dialogue_act_field_domain_hyphen_intent_array_of_slot_value_pairs",
+    "state": "AGENT_after_USER_metadata_domain_semi_or_book_omit_booked",
+    "span_info": "audit_word_inclusive_and_character_exclusive_independently_do_not_select_a_convention_by_scores"
+  },
+  "masking": {
+    "exclude_windows": [
+      "surface_turn_with_profile_or_contact_act_or_span",
+      "user_following_profile_or_contact_request",
+      "personal_introductions_contact_reference_address_plate_email_ID_spelled_digit_sequences_or_long_numbers"
+    ],
+    "never_feed": ["goal", "metadata", "annotations", "speaker", "slot", "turn_index", "dialog_id", "future_text", "annotated_values", "profile", "audio", "time"],
+    "projection": "collapse_unicode_whitespace_per_turn_join_user_turns_by_LF_replace_all_digit_runs_with_0_before_storage_keep_natural_words_only",
+    "original": "unique_source_token_ordinals_expand_to_unmasked_word_and_character_spans_only_inside_offline_scorer",
+    "artifacts": "private_0600_local_masked_inputs_and_path_records_only_no_private_text_values_or_row_digests_in_logs_or_public_receipts",
+    "residual": "contact_patterns_and_annotation_barriers_cannot_certify_arbitrary_free_text_anonymity"
+  },
+  "population": {
+    "unit": "all_agent_turns_with_exactly_one_request_argument_regardless_of_other_acts",
+    "domains": ["hotel", "restaurant", "attraction", "taxi", "train", "hospital", "police"],
+    "fields": ["area", "arriveby", "bookday", "bookpeople", "bookstay", "booktime", "day", "department", "departure", "destination", "food", "internet", "leaveat", "parking", "pricerange", "stars", "type"],
+    "aliases": {
+      "depart": "departure", "dest": "destination", "leave": "leaveat", "arrive": "arriveby",
+      "price": "pricerange", "people": "bookpeople", "stay": "bookstay", "time": "booktime"
+    },
+    "day": "day_is_bookday_in_book_or_hotel_or_restaurant_otherwise_day",
+    "name_matching": "casefold_drop_non_alphanumeric_only_on_field_names",
+    "ambiguous_booking_domain": "do_not_infer_from_prior_or_gold",
+    "single_window": ["U0", "Q1", "U1", "A1"],
+    "quartet_window": ["U0", "Q1", "U1", "Q2", "U2", "A2"],
+    "adjacency": "strict_immediate_alternation_no_skips_A1_is_Q2_in_pair_distinct_requested_domain_field_keys_keep_overlapping_pairs",
+    "semantics": "Q_is_verbatim_issued_agent_request_used_as_memory_key_only_U_are_caller_words_A_is_state_anchor_no_response_generation",
+    "history": {"H0": ["U0"], "H1": ["U0", "U1"], "H2": ["U0", "U1", "U2"]},
+    "singleton": [["H0", "Q1", "absent"], ["H1", "Q1", "new"]],
+    "quartet": [["H1", "Q1", "first"], ["H1", "Q2", "absent"], ["H2", "Q1", "retained"], ["H2", "Q2", "second"]],
+    "seal": "all_structural_windows_before_state_value_or_user_inform_join_including_nonupdates_ambiguity_duplicates_and_unreadable_inputs",
+    "ordering": "unique_masked_history_request_cells_and_last_turn_controls_in_SHA256_order_reexpand_all_occurrences_no_filter_by_content_overlap",
+    "overlap": ["same_masked_cell", "cross_call_reuse", "shared_request_episodes", "exact_masked_P84_training_view", "P84_training_history", "P84_training_request"]
+  },
+  "truth": {
+    "access": "only_after_committed_blind_forecast_and_independent_recomputation_verification",
+    "empty": ["", "none", "not mentioned", "not specified", "null", "?"],
+    "unspecified": ["dontcare", "don't care", "do not care", "dont care", "any", "not care", "does not matter", "not applicable", "n/a"],
+    "state_primary": "requested_pre_empty_and_immediate_post_explicit_each_field_first_retained_identical_through_A2_distinct_values_for_pairs",
+    "corroboration": "same_domain_and_field_USER_Inform_unique_value_equals_state_under_casefolded_WORD_sequence",
+    "offset": "unique_casefolded_state_WORD_run_in_supplying_user_reply_no_earlier_user_match_in_visible_prefix_length_1_to_12_no_fuzzy_numeric_or_spelling_repair",
+    "strict": "all_cell_paths_exact_against_supplying_turn_offsets_including_retained_source_and_empty_tuple_only_for_NULL",
+    "all_state_failures": ["missing_or_conflicting_attestation", "absent_ASR_value", "repeated_source", "already_visible", "unreachable_length", "unreadable_or_over_budget_input", "wrong_offset", "abstention_on_positive", "false_support"],
+    "also_report": ["all_structural_counts", "state_dispositions", "nonupdates", "unchanged_empty_no_inform", "attestation", "literal_and_copyable", "question_echo", "span_conventions", "masked_collisions", "per_cell_outcomes", "error_counts", "caller_vs_agent_semantics"],
+    "diagnostics": ["copyable_subset_same_joint_metric", "same_returned_text_different_offset", "retain_unmapped_or_indirect_outcomes_as_counts_no_conflation_with_intent"]
+  },
+  "predict": {
+    "primary": "shared",
+    "reader": "scripts.v6_grounded_step_capture.predictions_swap_false",
+    "heads": ["shared", "no_added", "shuffled_labels", "no_request", "forced_choice"],
+    "freeze": "exact_P84_step.Input_and_capture_with_frozen_MiniLM_and_fit.restore_no_action_or_decoder_no_label_or_threshold_tuning",
+    "limits": {"characters_each": 4096, "history_words": 192, "wordpieces": 256, "max_run": 12},
+    "controls": {
+      "last_only": "shared_on_latest_user_reply_remap_offsets",
+      "swapped_request": "quartet_only_exchange_Q1_Q2_predictions_at_each_fixed_history",
+      "stale": "repeat_prior_history_paths_at_later_prefix_same_question",
+      "whole": "latest_user_all_tokens_between_outer_lexemes",
+      "first": "latest_user_first_lexeme",
+      "last": "latest_user_last_lexeme",
+      "linked_whole": "privileged_request_time_aligned_entire_reply_trim_outer_punctuation_NULL_until_answer",
+      "linked_content": "privileged_request_time_aligned_reply_trim_outer_punctuation_and_function_words_NULL_until_answer",
+      "abstain": "always_NULL"
+    },
+    "trim_words": ["a", "about", "actually", "ah", "an", "around", "at", "be", "can", "could", "d", "for", "from", "i", "i'd", "i'm", "in", "is", "it", "it's", "just", "like", "me", "of", "oh", "okay", "on", "people", "person", "please", "prefer", "sir", "so", "that", "that's", "the", "to", "uh", "um", "want", "we", "will", "would", "yeah", "yes", "you"],
+    "invalid": "separate_from_NULL_in_all_arms_never_drop_missing_or_unreadable_rows_unexpected_errors_stop",
+    "pin": {
+      "experiments/encoder_v6/grounded_step_plan.json": "3bb0c5db6c45a574953dff0994a4937e51281b7bede41764e8dd604d8de30cb7",
+      "experiments/encoder_v6/grounded_step_sources.json": "d3df507fea81f940244df2d23fed7ddcd178e09898f46d95c3528eaf36665cec",
+      "experiments/encoder_v6/grounded_step_fit.json": "6557d3fda5e25e397199ab87a69fbb13838a667bd17d19ead6815e1361bfe0d4"
+    },
+    "fit_sha256": "5974135197073499ac9be926f701b2387b2c685657b8090ef077afc6c2e5adb7",
+    "lineage": "verify_committed_P84_sources_and_pinned_scripts_then_assets_runtime_and_exact_uncompressed_numeric_fit_packet_no_held_P84_access"
+  },
+  "analysis": {
+    "primary": "all_state_quartet_dialogue_mean_strict4",
+    "secondary": "all_state_singleton_dialogue_mean_strict2",
+    "other": ["micro_counts", "copyable_slice", "all_pairs_and_singletons_within_dialogue_cluster", "cell_coverage_abstention_and_false_support", "paired_wins_losses_ties", "unanswered_request_false_support", "no_substitution_for_failed_or_absent_panels"],
+    "intervals": "paired_whole_dialogue_percentile_bootstrap_equal_weight_per_dialogue_4096_draws_python_random_seed_87031_floor_and_ceil_order_statistics_0.025_0.975_same_resamples_all_arms_minimum_gain_over_controls_each_draw",
+    "support": "at_least_50_copyable_quartets_in_50_distinct_calls_else_feasibility_only",
+    "transfer": "support_and_strictly_positive_lower_minimum_gain_vs_all_controls_and_no_higher_false_support_on_copyable_absence_than_best_all_state_strict_control_including_ties",
+    "limitations": ["roleplay", "reference_turn_boundaries", "conditional_on_annotated_request_type", "structural_privacy_exclusions", "ASR_transcript_only", "response_history_not_agent_generation", "no_tone_test", "no_speaker_generalization", "no_human_preference", "pretraining_exposure_unknown", "descriptive_cluster_intervals_may_ignore_repeated_speakers"]
+  },
+  "execution": {
+    "operator": "parent_only_after_admission",
+    "local": "out/policy/spokenwoz",
+    "receipts": "experiments/policy/spokenwoz",
+    "source_lock": "experiments/policy/spokenwoz/sources.json",
+    "sequence": ["commit_plan", "commit_synthetic_tests", "commit_source_and_lock", "parent_synthetic_checks", "parent_local_source_staging", "census", "freeze", "predict", "verify", "score", "replay"],
+    "command": ".venv/bin/python -B -m scripts.policy_spokenwoz",
+    "stages": ["census", "freeze", "predict", "verify", "score", "replay"],
+    "dependencies": "commit_each_aggregate_before_next_stage_replay_writes_nothing",
+    "test": ".venv/bin/python -B -m unittest discover -s tests -p 'test_policy_spokenwoz*.py'",
+    "cpu_threads": 1,
+    "max_rss_bytes": 1258291200,
+    "max_cumulative_seconds": 2400,
+    "batch_rows": 256,
+    "continuation": "predict_and_verify_optional_--batches_N_wait_between_immutable_bound_shards_resume_first_unwritten_only_no_partial_grading",
+    "sources": [
+      "scripts/policy_spokenwoz.py",
+      "scripts/policy_spokenwoz_data.py",
+      "scripts/policy_spokenwoz_reader.py",
+      "scripts/policy_spokenwoz_eval.py",
+      "tests/test_policy_spokenwoz.py",
+      "tests/test_policy_spokenwoz_eval.py",
+      "tests/test_policy_spokenwoz_stages.py"
+    ]
+  }
+}
