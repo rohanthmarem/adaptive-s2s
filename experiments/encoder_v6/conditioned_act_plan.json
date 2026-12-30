@@ -1,0 +1,95 @@
+{
+  "study": "P60",
+  "status": "preregistered_exploratory_mechanism_check_on_previously_scored_P54C",
+  "deployment": false,
+  "promotion": false,
+  "references": {
+    "uncertain_spoken_intent": "https://robots.stanford.edu/papers/Roy00b.pdf",
+    "query_conditioned_memory": "https://arxiv.org/abs/1503.08895",
+    "word_frequency_interactions": "https://doi.org/10.1023/A:1012491419635"
+  },
+  "pins": {
+    "reasoning_acts_plan.json": "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166",
+    "acts_audio.json": "a92ba6fc7ab3f49148302fff15dd5e7641deeffe5b15a7ad7c8b5050f8a6126c",
+    "acts_fit.json": "f1a08479a9e81c0f164d3d83f4d2a34fb16b73e5b0db97854446f433cc7abb5c",
+    "acts_predict.json": "410fa2952f4d9b2c62438cf45e61993270a8f4ee941ff672585c1feb949640c4",
+    "acts_score.json": "5b136c414ead0286929d6e19b29636fb244b86db182b68511d365bad9ff8d933",
+    "acts_replay.json": "7274af0dc0c873ca9b0a8f81a4d22225ba27373abc3de430dd63985e994e61c0"
+  },
+  "known_P54C_full_strict4": {
+    "n": 2688, "continuous": 1304, "posterior": 610, "hard": 462,
+    "parsed_full": 1876, "parsed_light": 1128, "oracle_act": 2644
+  },
+  "chain": [
+    "commit_plan", "commit_source_and_synthetic_tests", "train_text_only", "commit_fit_receipt",
+    "verify_P54C_classifier_and_blind_posteriors", "predict_all_anonymous_combinations",
+    "commit_prediction_receipt", "load_committed_P54C_join", "score", "commit_score_receipt",
+    "reproduce_fit_and_predictions_and_independently_replay_counts"
+  ],
+  "fit": {
+    "train_phrase_numbers": [1, 2, 3, 4, 5, 6],
+    "rows": 144,
+    "supervision": "P54C_training_language_grid_only_equal_mass_per_distinct_message_for_each_of_three_acts",
+    "interventions": "full_original_training_cross_of_fact_assignment_missing_conjunct_mention_order_direct_negated_and_override",
+    "no_audio_fit": true,
+    "no_language_model": true,
+    "diagnostic": "three_leave_one_entire_phrase_pair_out_folds_rebuild_vocabulary_and_model_each_time_no_selection",
+    "words": "unicode_casefold_alphanumeric_unigrams_and_adjacent_bigrams_within_sentences_split_at_period_question_or_exclamation",
+    "global": "counts_in_prior_user_text",
+    "local": "counts_in_sentences_with_contiguous_current_utterance_word_match_excluding_the_match",
+    "selection": "retain_ngram_counts_varying_within_every_training_query_independently_per_view_no_targets",
+    "scale": "subtract_train_mean_divide_by_population_std_and_sqrt_retained_columns_per_view",
+    "readers": {
+      "product": "intercept_global_local_and_all_global_times_local_interactions",
+      "additive": "intercept_global_and_local",
+      "history_only": "intercept_global",
+      "local_only": "intercept_local"
+    },
+    "solver": "float64_minimum_L2_ridge_on_twelve_one_hot_columns_store_primal_weights",
+    "lambda": 0.01,
+    "temperature": 0.125,
+    "outputs": ["Yes", "No", "Okay", "Check"],
+    "acts": ["S", "Q", "E"],
+    "forbidden_reader_features": [
+      "task_specific_keywords", "phrase_indices", "quoted_fact_parser", "missing_or_ready_fields",
+      "polarity_fields", "mode", "answer_key", "speaker", "other_test_items", "recording_features"
+    ]
+  },
+  "prediction": {
+    "text": "P54C_public_messages_excluding_six_training_queries_in_original_hash_order",
+    "population": [2016, 96],
+    "alignment": "all_recordings_crossed_with_all_public_held_texts_no_matched_row_or_context_coordinates_until_committed_prediction",
+    "audio": "frozen_P54C_four_actor_fold_out_of_fold_classifier_verified_after_text_seal_use_committed_all_train_refit_full_and_light_posteriors_no_new_fit_or_calibration",
+    "primary": "marginal",
+    "marginal": "sum_a_P54C_full_act_posterior_a_times_product_reader_four_action_probabilities_given_text_and_a",
+    "hard_route": "argmax_same_full_act_posterior_then_same_product_reader",
+    "ablations": ["additive", "history_only", "local_only", "light_marginal", "no_audio", "opposite_query"],
+    "no_audio": "uniform_act_prior_times_product_reader",
+    "opposite_query": "same_history_other_final_public_line_same_posterior",
+    "postseal_only": ["cyclic_posterior", "true_act"],
+    "ties": "act_hard_route_tied_max_or_action_top_gap_at_most_1e-10_abstain_minus_one",
+    "missing": "all_zero_P54C_posterior_unavailable_minus_two_wrong_in_all_arms",
+    "no_selection": true
+  },
+  "grading": {
+    "reference": "reproduce_all_P54C_score_results_from_frozen_blind_and_joined_arrays_and_run_P54C_independent_replay",
+    "masks": {
+      "full": [168, 672, 2688, 48384],
+      "complete": [166, 661, 2644, 47592],
+      "native_complete": [150, 599, 2396, 43128]
+    },
+    "mask_fields": ["reported_actors", "triplets", "strict4_groups", "actions"],
+    "primary": "full_actor_mean_direct_strict4",
+    "secondary": "all_P54C_detail_metrics_including_negation_override_strict8_strict6_by_phrase_by_order_by_missing_and_coverage",
+    "paired": "marginal_and_hard_route_minus_each_other_and_all_P60_controls_and_17_P54C_references_paired_strict4_wins_losses_actor_mean_deltas_and_intervals",
+    "bootstrap": "P54C_PCG64_54103_10000_shared_reported_actor_draws_linear_95_percentiles",
+    "text_only": "all_96_held_messages_times_three_counterfactual_acts_once_no_actor_weighting_after_seal",
+    "replay": "P54C_independent_visible_language_and_triplet_grid_recount_primary_and_secondary_results_and_paired_effects",
+    "cost": "one_CPU_thread_NumPy_only_report_stage_seconds_peak_RSS_and_state_bytes",
+    "limitations": [
+      "P54C_already_seen", "same_constrained_English_templates", "exact_utterance_matching",
+      "small_fixed_vocabulary", "act_probabilities_uncalibrated", "shared_classifier_and_speech",
+      "reported_key_not_biometric_identity", "mechanism_only_no_new_held_validation_or_natural_reply_claim"
+    ]
+  }
+}
