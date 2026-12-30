@@ -99,6 +99,7 @@ class StageTests(unittest.TestCase):
         def view(row):
             return SimpleNamespace(
                 words=data.words(row.history), request=data.words(row.request), signature=lambda: "fixture",
+                sentence=tuple(i for i, line in enumerate(row.history.splitlines()) for _ in data.words(line)),
             )
 
         def capture(row, states, encoder, infer, clocks, *, swap):
@@ -114,7 +115,10 @@ class StageTests(unittest.TestCase):
         model.encoder = SimpleNamespace(tokenize=lambda _: None)
         model.predict, model.states, model.infer = capture, "fixture", None
         cell = data.Prompt("I need a room\nWest", "Which area")
-        self.assertEqual(model(cell)["status"], "ok")
+        model.histories.add(data.digest(data.canonical((data.words(cell.history), (0, 0, 0, 0, 1)))))
+        result = model(cell)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["overlap"], [False, True, False])
         self.assertEqual(model(data.Prompt("word " * 193, "Which area"))["status"], "over_words")
         self.assertEqual(model(data.Prompt("word", ""))["status"], "empty")
         self.assertEqual(calls, [(cell.history, cell.request, "fixture", False)])
