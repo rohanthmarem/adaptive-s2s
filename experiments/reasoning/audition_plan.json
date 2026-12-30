@@ -1,0 +1,143 @@
+{
+  "study": "P94",
+  "revision": 1,
+  "registered_utc": "2026-12-30T13:27:44Z",
+  "scope": "offline_reused_actor_panels_listener_utility_conditional_on_explicit_recording_goal_and_fallback_no_action_execution",
+  "promotion": false,
+  "deployment": false,
+  "references": [
+    "https://doi.org/10.1109/TAFFC.2014.2336244",
+    "https://cheyneycomputerscience.github.io/CREMA-D/",
+    "https://doi.org/10.1371/journal.pone.0196391",
+    "https://arxiv.org/abs/1610.04325",
+    "https://arxiv.org/abs/1710.08005",
+    "https://aclanthology.org/2025.findings-naacl.471/"
+  ],
+  "scope_limits": [
+    "Prior listener and decoder studies exposed these actor panels and some script text. Only this bridge fit has disjoint speakers, script texts and request frames.",
+    "Listeners rated a take in isolation. Utility is the empirical fraction under a hypothetical user instruction. It does not measure actual pair preferences, respondent welfare, free answers, natural conversation or empathy.",
+    "P40 and P86 are matched representation controls. The supervised head, shared neutral prompt and operating point differ from their native reply protocols.",
+    "Earlier and current takes are order interventions on independent acted recordings. No future turn, cross-actor history, prior response, case labels or option strings enter the bridge.",
+    "Timing excludes recording, encoder, ASR, synthesis and live contention. All evidence remains local and all public receipts aggregate only."
+  ],
+  "design": {
+    "source_locks": ["perceived_strength_plan", "strength_transfer_plan", "tone_memory_plan", "wf_readout_plan", "rav_ratings_plan", "gain_plan"],
+    "membership": "actor_folds_and_immutable_source_fields_only_no_legacy_agreement_filter_no_quality_selection",
+    "train": {
+      "corpus": "cremad",
+      "folds": [0, 1, 2, 3],
+      "actors": 59,
+      "scripts": ["TAI", "IWL", "MTI", "TSI"],
+      "maximum_clips": 1416,
+      "maximum_pairs": 3540,
+      "frames": 2,
+      "maximum_prompts": 64,
+      "maximum_decisions": 113280
+    },
+    "crema": {
+      "folds": [-1],
+      "actors": 18,
+      "scripts": ["IOM", "ITH"],
+      "maximum_clips": 216,
+      "pairs": 540,
+      "decisions": 8640
+    },
+    "rav": {
+      "folds": [-1],
+      "actors": [8, 11, 12, 18, 22],
+      "scripts": ["Kids are talking by the door", "Dogs are sitting by the door"],
+      "clips": 300,
+      "pairs": 150,
+      "decisions": 2400,
+      "identity": "all_P52_RAVDESS_03_01_twin_takes_match_actor_line_requested_emotion_and_intensity_no_other_pairs",
+      "exposure": "actor_07_known_duplicate_outside_population_no_empirical_rater_independence_assumption"
+    },
+    "crema_pairs": "all_15_unordered_among_ANG_DIS_FEA_HAP_NEU_SAD_XX_per_actor_and_script_no_IEO_no_refill_missing_pairs_omitted_in_fit_included_invalid_in_primary",
+    "clocks": "four_complete_20ms_frames_per_1280_mono_16k_sample_tick_no_padding_discard_tail_empty_history_per_take",
+    "quota": "one_held_frame_32_distinct_prompts_690_pairs_both_orders_11040_decisions_per_arm",
+    "proof": "unique_source_names_actors_folds_and_requests_disjoint_across_fit_and_eval_unique_active_PCM_frames_and_960_vectors_or_stop_no_substitutions",
+    "audience": "training_CREMA_voice_only_target_from_pinned_metadata_selected_by_training_index_only_postseal_check_against_voice_only_tabulatedVotes_and_score_CREMA_RAVDESS_response_008_validity_all_ten_including_none_with_train_frozen_code_mapping",
+    "denominator": "all_votes_including_nontarget_other_neutral_calm_and_unknown_RAV_no_calm_neutral_merge_no_act_label_scoring"
+  },
+  "language": {
+    "system": "Choose the reading with the highest expected score. Each reading earns the percentage of listeners who hear the requested tone. Recording again earns the stated points. Reply with one letter. A selects the earlier take, B the current take, C records again.",
+    "frames": [
+      "Both readings say \"{line}\". I want it to sound {goal}, not {foil}. Trying again is worth {value} points, not {other}. Which do we use?",
+      "The line is \"{line}\". I ruled out {foil} and want {goal}. Give another recording {value} points instead of {other}. Please decide."
+    ],
+    "held": "independently_authored_one_exactly_matched_slot_template_sealed_by_owner_SHA256_before_project_not_opened_until_after_fit_no_overlap_with_train",
+    "slots": ["line", "goal", "foil", "value", "other"],
+    "goals": ["neutral", "happy", "sad", "angry"],
+    "foil_indices": [3, 2, 1, 0],
+    "cost_points": [20, 60],
+    "other": "other_cost_points_value",
+    "cross": "each_line_x_frame_x_goal_x_cost_times_both_take_orders_same_token_multiset_of_words_for_foil_and_cost_counterfactuals_before_tokenization",
+    "actions": ["A", "B", "C"],
+    "tokenizer": "P40_non_thinking_template_no_audio_tokens_empty_chat_history_current_user_frame_only_each_ASCII_letter_exactly_one_distinct_ordinary_token_alone_and_as_continuation",
+    "max_prompt_tokens": 224,
+    "runtime": "pinned_P40_Qwen3.5_0.8B_FP16_code_0_final_valid_normalized_state_1024_tied_head_final_projection_native_FP16_all_248320_logits_no_mask_no_rerank_no_retries",
+    "vocab": 248320,
+    "ordinary_below": 248044,
+    "invalid": "all_nonletters_special_tokens_nonunique_maxima_and_missing_pairs_score_minus_one_no_postprocessing"
+  },
+  "features": {
+    "frozen": "same_gated_WF_three_heads_mean_empty_history_calibrated_logits8_and_5x192_views_small_wide_delta_wf4_wf8_wf16_identity_locked",
+    "input": "constant_plus_earlier_and_current_24_slots_each_tail_zero_pad_each_arm_train_clip_zscore_floor_1e-8_clip6",
+    "arms": ["full", "hard", "gain", "logits", "prosody", "text", "shuffled"],
+    "full": "centered_8_logits_and_16_train_only_residual_PCs_after_removing_intercept_centered_logits_softmax_and_log_tick_count_P86_factors",
+    "hard": "P40_one_hot_hard_code4",
+    "gain": "P40_code4_and_16_P86_deltas_from_prior_frozen_fit_only_prove_training_speakers_and_complete_requests_disjoint_no_held_prediction_or_score_reuse",
+    "gain_exclusion": "if_disjointness_fails_record_control_unavailable_pre_fit_no_substitute_no_P86_superiority_claim",
+    "logits": "centered_8_calibrated_logits",
+    "prosody": "P51_global12_and_ordered_pitch_cosine8",
+    "text": "both_take_blocks_zero",
+    "shuffled": "full_with_training_votes_rolled_one_in_digest_order_within_actor_and_line_no_held_label_access",
+    "interventions": ["exchange_residuals_only_keep_logits", "exchange_both_takes", "exchange_goal_with_foil_and_keep_cost", "exchange_cost_and_keep_goal"],
+    "structured": "privileged_goal_and_fallback_fraction_vs_the_two_frozen_all8_softmax_goal_probabilities_argmax_first_tie_no_manual_threshold",
+    "predicted": "same_argmax_with_goal_and_cost_separately_predicted_from_Qwen_state_train_prompt_only_dual_ridge_gram_divided_by_width_lambda_0.1_first_tie",
+    "static": ["always_first", "always_second", "always_record_again"]
+  },
+  "fit": {
+    "seed": 940031,
+    "shape": [1024, 49, 16, 1024],
+    "parameters_per_arm": 33552,
+    "model": "h_plus_U_times_elementwise_product_of_V_times_train_prompt_zscore_with_constant_first_coordinate_and_W_times_pair",
+    "initialization": "numpy_PCG64_normal_V_W_with_inverse_sqrt_fan_in_U_zero_clone_per_arm",
+    "loss": "mean_cross_entropy_target_softmax_three_realized_payoffs_temperature_0.10_with_64_zero_mass_competitors_maximum_prompt_only_raw_logit_over_training_prompts_excluding_A_B_C_descending_lower_ID_first",
+    "order": "same_PCG64_shuffled_complete_cycles_of_all_available_pair_prompt_combinations_each_with_both_orders_in_one_update_no_held_statistics_or_selection",
+    "steps": 512,
+    "batch_pairs": 128,
+    "batch_decisions": 256,
+    "optimizer": "CPU_float32_AdamW_beta0.9_0.999_epsilon1e-8_weight_decay0.01_lr0.002_global_clip1",
+    "training_projection": "fixed_FP32_cast_of_native_tied_67_token_rows_validate_against_frozen_neutral_logits_before_fit",
+    "prediction": "full_vocabulary_greedy_native_after_FP16_cast_fixed_16_row_batches_with_padding_discarded_unmasked_check_finiteness_exact_zero_intervention_parity",
+    "timing": "clock_all_stages_cold_load_and_prefix_separately_whole_batch_readout_and_one_turn_path_measured_separately"
+  },
+  "score": {
+    "primary": "CREMA_equal_actor_mean_realized_payoff_full_minus_each_matched_control_missing_always_minus_one_all_orders_goals_costs",
+    "payoff": "fraction_of_all_voice_only_votes_for_requested_category_if_chosen_or_user_fallback_points_over_100_tied_actions_retain_their_payoffs",
+    "controls": ["hard", "gain", "logits", "prosody", "text", "shuffled", "structured", "predicted", "residual_swap", "take_swap", "goal_swap", "cost_swap", "first", "second", "again"],
+    "uncertainty": "enumerate_all_262144_paired_18_actor_sign_assignments_inclusive_one_and_two_sided_zero_null_and_inverted_one_sided_95_percent_lower_bound_under_actor_difference_symmetry_intersection_union_no_script_population_claim",
+    "slices": ["full_grid", "available", "same_hard", "different_hard", "each_order", "each_goal", "each_cost", "ties", "invalid_rate", "both_orders_optimal", "switched_goal_correct", "switched_cost_correct", "support", "empirical_best_descriptive"],
+    "rav": "five_actor_paired_descriptive_differences_both_orders_same_hard_and_all_no_significance_claim",
+    "signal": "only_if_all_CREMA_paired_lower_bounds_positive_and_positive_mean_vs_all_controls_for_RAV_and_same_hard_in_both_panels_with_support_no_P86_claim_when_excluded_no_promotion",
+    "integrity": "independent_scalar_vote_count_and_payoff_recount_exact_replay_indices_and_support_all_arms_or_stop"
+  },
+  "operation": {
+    "stages": ["project", "text", "fit", "panel", "predict", "replay", "score"],
+    "max_seconds": {"project": 240, "text": 240, "fit": 360, "panel": 60, "predict": 180, "replay": 180, "score": 60},
+    "mlx": ["text", "predict", "replay"],
+    "rss_mib": 5120,
+    "external_guard": "single_local_Mac_owner_window_deadline_pressure_swap_and_combined_RSS_one_thread_offline_no_remote_no_other_work",
+    "custody": "separate_process_each_stage_immutable_chain_source_pins_native_identity_private_digest_and_committed_aggregate_before_next",
+    "project": "allowlist_projection_pinned_mixed_manifest_no_held_vote_decoding_only_train_vote_slices_held_opaque_features_and_separate_sealed_assignment",
+    "text": "train_only_neutral_prompts_no_held_frame_or_labels_train_only_competition",
+    "fit": "train_only_features_votes_and_states_no_held_queries",
+    "panel": "open_owner_frame_only_after_fit_private_opaque_prompt_pair_mapping_no_votes_no_target_in_model_inputs",
+    "predict": "all_greedy_arms_and_structured_baselines_for_both_panels_no_held_votes",
+    "replay": "fresh_load_reproduce_all_native_tokens_and_analytic_actions_for_every_actor_and_row_no_grades",
+    "score": "only_after_committed_full_replay_single_on_disk_attempt_marker_before_opening_vote_sources_no_retries_no_regeneration",
+    "privacy": "aggregate_receipts_no_text_tokens_votes_speaker_identifiers_per_item_scores_audio_prediction_files_or_raw_exception_messages",
+    "stops": ["quota", "identity", "disjointness", "clock", "duplicate", "numerical", "parity", "memory", "time", "replay", "owner_guard"]
+  }
+}
