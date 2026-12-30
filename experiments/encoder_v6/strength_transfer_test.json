@@ -1,0 +1,4709 @@
+{
+  "study": "P52",
+  "stage": "score",
+  "sources": {
+    "plan": "c9b1c40726bf14a58dcfdacdf4385d4bde5525a07ebd3e4316d4daf6d2c07005",
+    "code": {
+      "scripts/v6_strength_transfer.py": "17c28bb75107401adb698648d8af355f1c8f16d2093590d6813afe70b36e51e2",
+      "scripts/v6_strength_transfer_cache.py": "cd4ea269a2d8e6f47b80e49cf52c723263b54801a864c96cafa33b9ad1d291d3",
+      "scripts/v6_strength_transfer_fit.py": "d20c9f0f6242b33dbf00d24eab897ea8396ff9444d39d84ab7ca4c9e8fbc13d7",
+      "scripts/v6_strength_transfer_score.py": "3e846425a728798f12d139602526ad5314d5939c37e5bc60b97c465b8a897ebc",
+      "tests/test_v6_strength_transfer.py": "0dabf81e1226810cec9a981d1942cef35c2cefcd5dc130c81468a1beb1e64096"
+    }
+  },
+  "ancestors": {
+    "fit": "5acd09d75dd02bba0cf0895a58876500d93f48230d26c959eea9d807c0e636f9",
+    "predict": "60806538a1dcda09355c80df1ad79bb90b5372eb0227aa63436156611655e91c"
+  },
+  "runtime": {
+    "started_utc": "2026-12-30T05:04:24.038946+00:00",
+    "ended_utc": "2026-12-30T05:04:24.897219+00:00",
+    "seconds": 0.8581446250900626,
+    "peak_rss_mib": 49.78125,
+    "numpy": "2.5.5",
+    "python": "3.12.13"
+  },
+  "result": {
+    "worksheet": "Speech_Intensity",
+    "response_sha256": "59b3ea86bd48523b02e0243f221170b1b8a74eac9e5e531668e47090ac40b129",
+    "metrics": {
+      "actor_order": [
+        8,
+        11,
+        12,
+        18,
+        22
+      ],
+      "primary": "gated_20-minus-ordered",
+      "status": "legacy_five_actor_descriptive_no_selection_or_promotion",
+      "permutations": 32,
+      "resamples": 3125,
+      "minimum_two_sided_p": 0.0625,
+      "human": {
+        "clips": 300,
+        "pairs": 150,
+        "speakers": 5,
+        "ratings": 3000,
+        "histogram": {
+          "1": 192,
+          "2": 433,
+          "3": 972,
+          "4": 835,
+          "5": 568
+        },
+        "preferred_take_1": 62,
+        "preferred_take_2": 79,
+        "equal_means": 9,
+        "mean_first_minus_second": -0.07333333333333333,
+        "mean_absolute_difference": 0.43866666666666665,
+        "odd_even_concordance": 0.58,
+        "odd_even_either_tied": 36
+      },
+      "arms": {
+        "gated_20": {
+          "mean": 0.5966666666666667,
+          "per_actor": [
+            0.6333333333333333,
+            0.65,
+            0.6833333333333333,
+            0.5166666666666667,
+            0.5
+          ],
+          "ci95": [
+            0.5333333333333333,
+            0.66
+          ],
+          "wins": 85,
+          "losses": 56,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.23508342636132706,
+          "pooled_pearson": 0.5058034525938506,
+          "pooled_spearman": 0.43993056560364363,
+          "actor_centered_pearson": 0.4926296082065264
+        },
+        "wide_20": {
+          "mean": 0.49,
+          "per_actor": [
+            0.43333333333333335,
+            0.5166666666666667,
+            0.5833333333333334,
+            0.35,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.41,
+            0.5633333333333334
+          ],
+          "wins": 69,
+          "losses": 72,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0957635211858267,
+          "pooled_pearson": 0.19603227234967305,
+          "pooled_spearman": 0.13043451730328479,
+          "actor_centered_pearson": 0.24091534151979194
+        },
+        "small_20": {
+          "mean": 0.57,
+          "per_actor": [
+            0.5,
+            0.5166666666666667,
+            0.5833333333333334,
+            0.6166666666666667,
+            0.6333333333333333
+          ],
+          "ci95": [
+            0.5233333333333333,
+            0.6166666666666667
+          ],
+          "wins": 81,
+          "losses": 60,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.10129243474634075,
+          "pooled_pearson": 0.41074575188704954,
+          "pooled_spearman": 0.33390203663994483,
+          "actor_centered_pearson": 0.4826752891511337
+        },
+        "late_20": {
+          "mean": 0.5433333333333333,
+          "per_actor": [
+            0.4,
+            0.65,
+            0.6833333333333333,
+            0.4166666666666667,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.44,
+            0.6466666666666666
+          ],
+          "wins": 77,
+          "losses": 64,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.23025692451668553,
+          "pooled_pearson": 0.5812980788497749,
+          "pooled_spearman": 0.507869183991485,
+          "actor_centered_pearson": 0.5669753157184206
+        },
+        "raw_20": {
+          "mean": 0.43,
+          "per_actor": [
+            0.4,
+            0.55,
+            0.5166666666666667,
+            0.2833333333333333,
+            0.4
+          ],
+          "ci95": [
+            0.35333333333333333,
+            0.5133333333333333
+          ],
+          "wins": 60,
+          "losses": 81,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.0009080070982531101,
+          "pooled_pearson": 0.6465956368119272,
+          "pooled_spearman": 0.5585951157985819,
+          "actor_centered_pearson": 0.6247761078292035
+        },
+        "pair_20": {
+          "mean": 0.59,
+          "per_actor": [
+            0.5,
+            0.65,
+            0.7166666666666667,
+            0.48333333333333334,
+            0.6
+          ],
+          "ci95": [
+            0.5133333333333333,
+            0.6666666666666666
+          ],
+          "wins": 84,
+          "losses": 57,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.2466282995459922,
+          "pooled_pearson": 0.5676783181052019,
+          "pooled_spearman": 0.49458412297038284,
+          "actor_centered_pearson": 0.5740399428714712
+        },
+        "earlier_20": {
+          "mean": 0.6166666666666667,
+          "per_actor": [
+            0.5,
+            0.65,
+            0.7833333333333333,
+            0.5166666666666667,
+            0.6333333333333333
+          ],
+          "ci95": [
+            0.5333333333333333,
+            0.7033333333333334
+          ],
+          "wins": 88,
+          "losses": 53,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.2348826720340991,
+          "pooled_pearson": 0.49318050496925336,
+          "pooled_spearman": 0.4413773278238451,
+          "actor_centered_pearson": 0.5388668683392793
+        },
+        "acted_tail_20": {
+          "mean": 0.59,
+          "per_actor": [
+            0.4666666666666667,
+            0.65,
+            0.7166666666666667,
+            0.5166666666666667,
+            0.6
+          ],
+          "ci95": [
+            0.5133333333333333,
+            0.6666666666666666
+          ],
+          "wins": 84,
+          "losses": 57,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.25485203327539757,
+          "pooled_pearson": 0.5695107039928253,
+          "pooled_spearman": 0.5026292338087184,
+          "actor_centered_pearson": 0.5773807219558464
+        },
+        "aligned_tail_20": {
+          "mean": 0.5766666666666667,
+          "per_actor": [
+            0.43333333333333335,
+            0.65,
+            0.6833333333333333,
+            0.45,
+            0.6666666666666666
+          ],
+          "ci95": [
+            0.48333333333333334,
+            0.67
+          ],
+          "wins": 82,
+          "losses": 59,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.22568909262384634,
+          "pooled_pearson": 0.512311489622897,
+          "pooled_spearman": 0.4504861427622334,
+          "actor_centered_pearson": 0.552397953476032
+        },
+        "wave_only_20": {
+          "mean": 0.4166666666666667,
+          "per_actor": [
+            0.43333333333333335,
+            0.5166666666666667,
+            0.4166666666666667,
+            0.38333333333333336,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.36666666666666664,
+            0.47333333333333333
+          ],
+          "wins": 58,
+          "losses": 83,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.09272102707867058,
+          "pooled_pearson": 0.3298718259818066,
+          "pooled_spearman": 0.29517710873882047,
+          "actor_centered_pearson": 0.35138095460368945
+        },
+        "chunk_only_20": {
+          "mean": 0.47,
+          "per_actor": [
+            0.6333333333333333,
+            0.38333333333333336,
+            0.4166666666666667,
+            0.38333333333333336,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.39,
+            0.5633333333333334
+          ],
+          "wins": 66,
+          "losses": 75,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.12689766514047784,
+          "pooled_pearson": -0.17402401284259814,
+          "pooled_spearman": -0.20324249216671797,
+          "actor_centered_pearson": -0.15881635806164263
+        },
+        "deep_only_20": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.6,
+            0.5166666666666667,
+            0.5833333333333334,
+            0.2833333333333333,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.37333333333333335,
+            0.5766666666666667
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.09144329204197775,
+          "pooled_pearson": 0.5351106491235271,
+          "pooled_spearman": 0.4589559339568989,
+          "actor_centered_pearson": 0.5538378233312861
+        },
+        "gated_8": {
+          "mean": 0.5566666666666666,
+          "per_actor": [
+            0.4666666666666667,
+            0.5833333333333334,
+            0.65,
+            0.45,
+            0.6333333333333333
+          ],
+          "ci95": [
+            0.48333333333333334,
+            0.63
+          ],
+          "wins": 79,
+          "losses": 62,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.12099404659647592,
+          "pooled_pearson": 0.47617171908868333,
+          "pooled_spearman": 0.41046113207215573,
+          "actor_centered_pearson": 0.5099816208058044
+        },
+        "wide_8": {
+          "mean": 0.4166666666666667,
+          "per_actor": [
+            0.4666666666666667,
+            0.4166666666666667,
+            0.31666666666666665,
+            0.35,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.35,
+            0.48333333333333334
+          ],
+          "wins": 58,
+          "losses": 83,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.059459646645548626,
+          "pooled_pearson": -0.0013747719058176352,
+          "pooled_spearman": -0.021798922818782977,
+          "actor_centered_pearson": -0.040936629105845015
+        },
+        "small_8": {
+          "mean": 0.5233333333333333,
+          "per_actor": [
+            0.5666666666666667,
+            0.5833333333333334,
+            0.48333333333333334,
+            0.45,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.48,
+            0.5666666666666667
+          ],
+          "wins": 74,
+          "losses": 67,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.12573114844472189,
+          "pooled_pearson": 0.17934992267482552,
+          "pooled_spearman": 0.17279883121402667,
+          "actor_centered_pearson": 0.1662602143141372
+        },
+        "late_8": {
+          "mean": 0.5966666666666667,
+          "per_actor": [
+            0.5333333333333333,
+            0.6166666666666667,
+            0.65,
+            0.55,
+            0.6333333333333333
+          ],
+          "ci95": [
+            0.5566666666666666,
+            0.6366666666666667
+          ],
+          "wins": 85,
+          "losses": 56,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.12682304399509384,
+          "pooled_pearson": 0.441978658187013,
+          "pooled_spearman": 0.39776501456407715,
+          "actor_centered_pearson": 0.4613233954285668
+        },
+        "raw_8": {
+          "mean": 0.55,
+          "per_actor": [
+            0.7,
+            0.45,
+            0.65,
+            0.38333333333333336,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.44666666666666666,
+            0.6533333333333333
+          ],
+          "wins": 78,
+          "losses": 63,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.10516104017732074,
+          "pooled_pearson": 0.4805280331570872,
+          "pooled_spearman": 0.40286117884003597,
+          "actor_centered_pearson": 0.4488570565432172
+        },
+        "pair_8": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.4,
+            0.5833333333333334,
+            0.5166666666666667,
+            0.55,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.43666666666666665,
+            0.5566666666666666
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.06980065843377625,
+          "pooled_pearson": 0.3863925050969455,
+          "pooled_spearman": 0.344887413467336,
+          "actor_centered_pearson": 0.426268265421482
+        },
+        "earlier_8": {
+          "mean": 0.57,
+          "per_actor": [
+            0.5333333333333333,
+            0.55,
+            0.65,
+            0.5166666666666667,
+            0.6
+          ],
+          "ci95": [
+            0.53,
+            0.6166666666666667
+          ],
+          "wins": 81,
+          "losses": 60,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.15284765523739474,
+          "pooled_pearson": 0.4499394310889858,
+          "pooled_spearman": 0.4028714174649789,
+          "actor_centered_pearson": 0.48103639623225497
+        },
+        "acted_tail_8": {
+          "mean": 0.55,
+          "per_actor": [
+            0.5,
+            0.65,
+            0.6166666666666667,
+            0.5833333333333334,
+            0.4
+          ],
+          "ci95": [
+            0.4633333333333333,
+            0.6233333333333333
+          ],
+          "wins": 78,
+          "losses": 63,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.09643997442771368,
+          "pooled_pearson": 0.36596026552071975,
+          "pooled_spearman": 0.3300182591045148,
+          "actor_centered_pearson": 0.4037325820555171
+        },
+        "aligned_tail_8": {
+          "mean": 0.5166666666666667,
+          "per_actor": [
+            0.4666666666666667,
+            0.5833333333333334,
+            0.5833333333333334,
+            0.55,
+            0.4
+          ],
+          "ci95": [
+            0.45,
+            0.5766666666666667
+          ],
+          "wins": 73,
+          "losses": 68,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.07276728177085308,
+          "pooled_pearson": 0.3850977426770656,
+          "pooled_spearman": 0.34303822877111545,
+          "actor_centered_pearson": 0.42618698744177547
+        },
+        "wave_only_8": {
+          "mean": 0.6366666666666667,
+          "per_actor": [
+            0.5,
+            0.75,
+            0.7166666666666667,
+            0.55,
+            0.6666666666666666
+          ],
+          "ci95": [
+            0.5533333333333333,
+            0.72
+          ],
+          "wins": 91,
+          "losses": 50,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.25163768396799074,
+          "pooled_pearson": 0.5616716285589584,
+          "pooled_spearman": 0.4896299639708069,
+          "actor_centered_pearson": 0.6090305655286954
+        },
+        "chunk_only_8": {
+          "mean": 0.41,
+          "per_actor": [
+            0.43333333333333335,
+            0.31666666666666665,
+            0.31666666666666665,
+            0.45,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.34,
+            0.48
+          ],
+          "wins": 57,
+          "losses": 84,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.11700455000590129,
+          "pooled_pearson": -0.19463258204437192,
+          "pooled_spearman": -0.20328211119367118,
+          "actor_centered_pearson": -0.23912249994724172
+        },
+        "deep_only_8": {
+          "mean": 0.6233333333333333,
+          "per_actor": [
+            0.5,
+            0.6166666666666667,
+            0.8166666666666667,
+            0.48333333333333334,
+            0.7
+          ],
+          "ci95": [
+            0.5166666666666667,
+            0.73
+          ],
+          "wins": 89,
+          "losses": 52,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.28078114022526585,
+          "pooled_pearson": 0.6008384156577661,
+          "pooled_spearman": 0.5033664148046119,
+          "actor_centered_pearson": 0.5905465740760522
+        },
+        "gated_160": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.4666666666666667,
+            0.31666666666666665,
+            0.7166666666666667,
+            0.4166666666666667,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.38666666666666666,
+            0.6266666666666667
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.029674536816835597,
+          "pooled_pearson": 0.09633708592442045,
+          "pooled_spearman": 0.09495879476992976,
+          "actor_centered_pearson": 0.09877014751455881
+        },
+        "wide_160": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.6,
+            0.35,
+            0.5166666666666667,
+            0.35,
+            0.6
+          ],
+          "ci95": [
+            0.38333333333333336,
+            0.5833333333333334
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.05358386823780555,
+          "pooled_pearson": 0.20369769916602615,
+          "pooled_spearman": 0.173240872716999,
+          "actor_centered_pearson": 0.20515534026008908
+        },
+        "small_160": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.55,
+            0.4166666666666667,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.44666666666666666,
+            0.5466666666666666
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.05435005891771591,
+          "pooled_pearson": 0.31019811054322227,
+          "pooled_spearman": 0.24922549225838833,
+          "actor_centered_pearson": 0.3543924322457774
+        },
+        "late_160": {
+          "mean": 0.47,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.6833333333333333,
+            0.21666666666666667,
+            0.5
+          ],
+          "ci95": [
+            0.33,
+            0.6
+          ],
+          "wins": 66,
+          "losses": 75,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.0212828819228257,
+          "pooled_pearson": 0.2543387013238468,
+          "pooled_spearman": 0.18180058574812008,
+          "actor_centered_pearson": 0.21801864730110124
+        },
+        "raw_160": {
+          "mean": 0.5033333333333333,
+          "per_actor": [
+            0.5333333333333333,
+            0.31666666666666665,
+            0.65,
+            0.45,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.39666666666666667,
+            0.5933333333333334
+          ],
+          "wins": 71,
+          "losses": 70,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.010092660132673029,
+          "pooled_pearson": -0.16867323682751004,
+          "pooled_spearman": -0.15845184672329668,
+          "actor_centered_pearson": -0.2263661533570208
+        },
+        "pair_160": {
+          "mean": 0.47,
+          "per_actor": [
+            0.5333333333333333,
+            0.45,
+            0.6166666666666667,
+            0.31666666666666665,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.38333333333333336,
+            0.5566666666666666
+          ],
+          "wins": 66,
+          "losses": 75,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.0036667988299049752,
+          "pooled_pearson": 0.3822868931450989,
+          "pooled_spearman": 0.3016574905913074,
+          "actor_centered_pearson": 0.33440545075969147
+        },
+        "earlier_160": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.4666666666666667,
+            0.25,
+            0.75,
+            0.45,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.35333333333333333,
+            0.64
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.00925277279966707,
+          "pooled_pearson": 0.09023370994636742,
+          "pooled_spearman": 0.0712621650758487,
+          "actor_centered_pearson": 0.17841332122555176
+        },
+        "acted_tail_160": {
+          "mean": 0.5433333333333333,
+          "per_actor": [
+            0.5666666666666667,
+            0.45,
+            0.7166666666666667,
+            0.4166666666666667,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.4533333333333333,
+            0.6333333333333333
+          ],
+          "wins": 77,
+          "losses": 64,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0025569695444156073,
+          "pooled_pearson": 0.3599252429899045,
+          "pooled_spearman": 0.28517909148201603,
+          "actor_centered_pearson": 0.3103660471162112
+        },
+        "aligned_tail_160": {
+          "mean": 0.41,
+          "per_actor": [
+            0.5,
+            0.35,
+            0.55,
+            0.21666666666666667,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.3,
+            0.5066666666666667
+          ],
+          "wins": 57,
+          "losses": 84,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.06976388820563098,
+          "pooled_pearson": 0.2890827506917239,
+          "pooled_spearman": 0.2558356375530872,
+          "actor_centered_pearson": 0.2048708561422629
+        },
+        "wave_only_160": {
+          "mean": 0.43,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.45,
+            0.25,
+            0.5
+          ],
+          "ci95": [
+            0.34,
+            0.49
+          ],
+          "wins": 60,
+          "losses": 81,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.08893075810782577,
+          "pooled_pearson": 0.46726286304795217,
+          "pooled_spearman": 0.4183410894385852,
+          "actor_centered_pearson": 0.42228077033025246
+        },
+        "chunk_only_160": {
+          "mean": 0.4033333333333333,
+          "per_actor": [
+            0.6,
+            0.38333333333333336,
+            0.4166666666666667,
+            0.2833333333333333,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.3233333333333333,
+            0.51
+          ],
+          "wins": 56,
+          "losses": 85,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.051192327924599434,
+          "pooled_pearson": -0.0786750718932833,
+          "pooled_spearman": -0.09976137760458924,
+          "actor_centered_pearson": -0.08575866370679867
+        },
+        "deep_only_160": {
+          "mean": 0.4166666666666667,
+          "per_actor": [
+            0.5,
+            0.48333333333333334,
+            0.4166666666666667,
+            0.31666666666666665,
+            0.36666666666666664
+          ],
+          "ci95": [
+            0.3566666666666667,
+            0.4766666666666667
+          ],
+          "wins": 58,
+          "losses": 83,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.07187639954041988,
+          "pooled_pearson": 0.3513419895364339,
+          "pooled_spearman": 0.28066586109139685,
+          "actor_centered_pearson": 0.3592414042681467
+        },
+        "wf4_20": {
+          "mean": 0.42333333333333334,
+          "per_actor": [
+            0.43333333333333335,
+            0.5166666666666667,
+            0.48333333333333334,
+            0.31666666666666665,
+            0.36666666666666664
+          ],
+          "ci95": [
+            0.36,
+            0.4866666666666667
+          ],
+          "wins": 59,
+          "losses": 82,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.11374171876345816,
+          "pooled_pearson": 0.3259423214758551,
+          "pooled_spearman": 0.2977986418818255,
+          "actor_centered_pearson": 0.3538465295549567
+        },
+        "wf8_20": {
+          "mean": 0.43,
+          "per_actor": [
+            0.5666666666666667,
+            0.5833333333333334,
+            0.4166666666666667,
+            0.25,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.31666666666666665,
+            0.5433333333333333
+          ],
+          "wins": 60,
+          "losses": 81,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.004937353989030402,
+          "pooled_pearson": 0.4716582689997021,
+          "pooled_spearman": 0.3909725772296329,
+          "actor_centered_pearson": 0.4785204222951656
+        },
+        "wf12_20": {
+          "mean": 0.5833333333333334,
+          "per_actor": [
+            0.7,
+            0.65,
+            0.65,
+            0.4166666666666667,
+            0.5
+          ],
+          "ci95": [
+            0.48,
+            0.67
+          ],
+          "wins": 83,
+          "losses": 58,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.2011927534017017,
+          "pooled_pearson": 0.5878862163855574,
+          "pooled_spearman": 0.461773559025442,
+          "actor_centered_pearson": 0.5985944894152818
+        },
+        "wf16_20": {
+          "mean": 0.51,
+          "per_actor": [
+            0.6333333333333333,
+            0.6166666666666667,
+            0.5833333333333334,
+            0.2833333333333333,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.38,
+            0.6166666666666667
+          ],
+          "wins": 72,
+          "losses": 69,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.08118032863200232,
+          "pooled_pearson": 0.5070514925627404,
+          "pooled_spearman": 0.41894939730747915,
+          "actor_centered_pearson": 0.5840240799161767
+        },
+        "early_20": {
+          "mean": 0.5566666666666666,
+          "per_actor": [
+            0.6,
+            0.5166666666666667,
+            0.6166666666666667,
+            0.48333333333333334,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.5133333333333333,
+            0.6
+          ],
+          "wins": 79,
+          "losses": 62,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.14291434948813986,
+          "pooled_pearson": 0.2336485950103176,
+          "pooled_spearman": 0.2215366891517637,
+          "actor_centered_pearson": 0.2861990523920665
+        },
+        "middle_20": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.5666666666666667,
+            0.48333333333333334,
+            0.5833333333333334,
+            0.45,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.4033333333333333,
+            0.5566666666666666
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.011965231553908467,
+          "pooled_pearson": 0.1263968974678196,
+          "pooled_spearman": 0.136486434959789,
+          "actor_centered_pearson": 0.15653548700481615
+        },
+        "final_20": {
+          "mean": 0.41,
+          "per_actor": [
+            0.5333333333333333,
+            0.38333333333333336,
+            0.35,
+            0.38333333333333336,
+            0.4
+          ],
+          "ci95": [
+            0.36666666666666664,
+            0.47333333333333333
+          ],
+          "wins": 57,
+          "losses": 84,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.09134214197705826,
+          "pooled_pearson": -0.24002343069769158,
+          "pooled_spearman": -0.24772063697057572,
+          "actor_centered_pearson": -0.22737235011162166
+        },
+        "pair20_20": {
+          "mean": 0.4766666666666667,
+          "per_actor": [
+            0.6,
+            0.5833333333333334,
+            0.55,
+            0.31666666666666665,
+            0.3333333333333333
+          ],
+          "ci95": [
+            0.37,
+            0.5833333333333334
+          ],
+          "wins": 67,
+          "losses": 74,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.06578484313249558,
+          "pooled_pearson": 0.45257100989145443,
+          "pooled_spearman": 0.37249252694399204,
+          "actor_centered_pearson": 0.4908322983651734
+        },
+        "pair24_20": {
+          "mean": 0.5633333333333334,
+          "per_actor": [
+            0.6333333333333333,
+            0.55,
+            0.6833333333333333,
+            0.5166666666666667,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.49,
+            0.64
+          ],
+          "wins": 80,
+          "losses": 61,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.17473057472722914,
+          "pooled_pearson": 0.49317334638047305,
+          "pooled_spearman": 0.40428189934027375,
+          "actor_centered_pearson": 0.5043855763202427
+        },
+        "acted24_20": {
+          "mean": 0.61,
+          "per_actor": [
+            0.6,
+            0.5833333333333334,
+            0.75,
+            0.6833333333333333,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.5133333333333333,
+            0.6966666666666667
+          ],
+          "wins": 87,
+          "losses": 54,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.2247155190997406,
+          "pooled_pearson": 0.44671879235419903,
+          "pooled_spearman": 0.3547685768525088,
+          "actor_centered_pearson": 0.5083360427807248
+        },
+        "aligned24_20": {
+          "mean": 0.4766666666666667,
+          "per_actor": [
+            0.6333333333333333,
+            0.45,
+            0.45,
+            0.45,
+            0.4
+          ],
+          "ci95": [
+            0.42,
+            0.56
+          ],
+          "wins": 67,
+          "losses": 74,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.06114460226438549,
+          "pooled_pearson": 0.2677556143295247,
+          "pooled_spearman": 0.22671164632402271,
+          "actor_centered_pearson": 0.2617266269893125
+        },
+        "small_hard": {
+          "mean": 0.5133333333333333,
+          "per_actor": [
+            0.5166666666666667,
+            0.5166666666666667,
+            0.55,
+            0.45,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.48,
+            0.5366666666666666
+          ],
+          "wins": 16,
+          "losses": 12,
+          "ties": 122,
+          "human_ties": 9,
+          "model_ties": 121,
+          "both_tied": 8,
+          "decided": 28,
+          "delta_pearson": 0.054283853128421364,
+          "pooled_pearson": 0.21158762929052485,
+          "pooled_spearman": 0.13219206623422436,
+          "actor_centered_pearson": 0.2422990029988373
+        },
+        "small_logits": {
+          "mean": 0.49,
+          "per_actor": [
+            0.7333333333333333,
+            0.35,
+            0.4166666666666667,
+            0.45,
+            0.5
+          ],
+          "ci95": [
+            0.3933333333333333,
+            0.62
+          ],
+          "wins": 69,
+          "losses": 72,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.09938393561263364,
+          "pooled_pearson": 0.31699580764596963,
+          "pooled_spearman": 0.29339647831395715,
+          "actor_centered_pearson": 0.315615700272294
+        },
+        "small_posterior": {
+          "mean": 0.5166666666666667,
+          "per_actor": [
+            0.7333333333333333,
+            0.45,
+            0.48333333333333334,
+            0.48333333333333334,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.44666666666666666,
+            0.6266666666666667
+          ],
+          "wins": 73,
+          "losses": 68,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0357077198710782,
+          "pooled_pearson": 0.31083115616109075,
+          "pooled_spearman": 0.20162167332248612,
+          "actor_centered_pearson": 0.34249759167798133
+        },
+        "wide_hard": {
+          "mean": 0.5,
+          "per_actor": [
+            0.48333333333333334,
+            0.5166666666666667,
+            0.5333333333333333,
+            0.4666666666666667,
+            0.5
+          ],
+          "ci95": [
+            0.48,
+            0.52
+          ],
+          "wins": 11,
+          "losses": 11,
+          "ties": 128,
+          "human_ties": 9,
+          "model_ties": 126,
+          "both_tied": 7,
+          "decided": 22,
+          "delta_pearson": 0.037392684079480085,
+          "pooled_pearson": 0.21460533827097278,
+          "pooled_spearman": 0.16238002671419424,
+          "actor_centered_pearson": 0.2313208513816414
+        },
+        "wide_logits": {
+          "mean": 0.45666666666666667,
+          "per_actor": [
+            0.6666666666666666,
+            0.31666666666666665,
+            0.4166666666666667,
+            0.4166666666666667,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.36666666666666664,
+            0.5666666666666667
+          ],
+          "wins": 64,
+          "losses": 77,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.06641846490026841,
+          "pooled_pearson": 0.2921992893457782,
+          "pooled_spearman": 0.309743778508218,
+          "actor_centered_pearson": 0.30183537661156096
+        },
+        "wide_posterior": {
+          "mean": 0.47,
+          "per_actor": [
+            0.7,
+            0.35,
+            0.5166666666666667,
+            0.38333333333333336,
+            0.4
+          ],
+          "ci95": [
+            0.37333333333333335,
+            0.5933333333333334
+          ],
+          "wins": 66,
+          "losses": 75,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.030714992885380512,
+          "pooled_pearson": 0.29262808894835224,
+          "pooled_spearman": 0.22495193830665156,
+          "actor_centered_pearson": 0.32398586546732583
+        },
+        "gated_hard": {
+          "mean": 0.5166666666666667,
+          "per_actor": [
+            0.5,
+            0.55,
+            0.5333333333333333,
+            0.5,
+            0.5
+          ],
+          "ci95": [
+            0.5,
+            0.5366666666666666
+          ],
+          "wins": 13,
+          "losses": 8,
+          "ties": 129,
+          "human_ties": 9,
+          "model_ties": 126,
+          "both_tied": 6,
+          "decided": 21,
+          "delta_pearson": 0.04940436039690959,
+          "pooled_pearson": 0.19918865934640803,
+          "pooled_spearman": 0.1453647554441364,
+          "actor_centered_pearson": 0.2246245210978217
+        },
+        "gated_logits": {
+          "mean": 0.51,
+          "per_actor": [
+            0.8,
+            0.35,
+            0.5166666666666667,
+            0.31666666666666665,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.37,
+            0.6633333333333333
+          ],
+          "wins": 72,
+          "losses": 69,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.07221507670629711,
+          "pooled_pearson": 0.21426490727695932,
+          "pooled_spearman": 0.24222472116423507,
+          "actor_centered_pearson": 0.22927714148177883
+        },
+        "gated_posterior": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.7333333333333333,
+            0.5166666666666667,
+            0.48333333333333334,
+            0.35,
+            0.4
+          ],
+          "ci95": [
+            0.3933333333333333,
+            0.6233333333333333
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.014596387339275964,
+          "pooled_pearson": 0.2703798590487072,
+          "pooled_spearman": 0.1970122888889243,
+          "actor_centered_pearson": 0.30272925034755205
+        },
+        "late_hard": {
+          "mean": 0.52,
+          "per_actor": [
+            0.5,
+            0.55,
+            0.5,
+            0.5166666666666667,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.5033333333333333,
+            0.5366666666666666
+          ],
+          "wins": 14,
+          "losses": 8,
+          "ties": 128,
+          "human_ties": 9,
+          "model_ties": 126,
+          "both_tied": 7,
+          "decided": 22,
+          "delta_pearson": 0.12687431921425985,
+          "pooled_pearson": 0.22340486104008236,
+          "pooled_spearman": 0.11873155297475269,
+          "actor_centered_pearson": 0.24756326104586762
+        },
+        "late_logits": {
+          "mean": 0.55,
+          "per_actor": [
+            0.7333333333333333,
+            0.4166666666666667,
+            0.5166666666666667,
+            0.48333333333333334,
+            0.6
+          ],
+          "ci95": [
+            0.4633333333333333,
+            0.6533333333333333
+          ],
+          "wins": 78,
+          "losses": 63,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.10103134723315563,
+          "pooled_pearson": 0.3209887251013278,
+          "pooled_spearman": 0.3211705291021721,
+          "actor_centered_pearson": 0.3414116478247359
+        },
+        "late_posterior": {
+          "mean": 0.5433333333333333,
+          "per_actor": [
+            0.7333333333333333,
+            0.55,
+            0.55,
+            0.4166666666666667,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.45666666666666667,
+            0.6433333333333333
+          ],
+          "wins": 77,
+          "losses": 64,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.037427445512542526,
+          "pooled_pearson": 0.2837246670511142,
+          "pooled_spearman": 0.20943129578713354,
+          "actor_centered_pearson": 0.32520606716440126
+        },
+        "raw_hard": {
+          "mean": 0.52,
+          "per_actor": [
+            0.48333333333333334,
+            0.5333333333333333,
+            0.5166666666666667,
+            0.5,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.49666666666666665,
+            0.5466666666666666
+          ],
+          "wins": 16,
+          "losses": 10,
+          "ties": 124,
+          "human_ties": 9,
+          "model_ties": 123,
+          "both_tied": 8,
+          "decided": 26,
+          "delta_pearson": 0.0798299303742617,
+          "pooled_pearson": 0.22138440209206894,
+          "pooled_spearman": 0.16782019696778608,
+          "actor_centered_pearson": 0.2451228250495416
+        },
+        "raw_logits": {
+          "mean": 0.49666666666666665,
+          "per_actor": [
+            0.8,
+            0.2833333333333333,
+            0.5166666666666667,
+            0.4166666666666667,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.36333333333333334,
+            0.6666666666666666
+          ],
+          "wins": 70,
+          "losses": 71,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.12462200127602668,
+          "pooled_pearson": 0.1827082281254572,
+          "pooled_spearman": 0.18689541455126024,
+          "actor_centered_pearson": 0.1809437290646297
+        },
+        "raw_posterior": {
+          "mean": 0.5033333333333333,
+          "per_actor": [
+            0.6333333333333333,
+            0.5166666666666667,
+            0.45,
+            0.45,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.4533333333333333,
+            0.5733333333333334
+          ],
+          "wins": 71,
+          "losses": 70,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.026587301880229244,
+          "pooled_pearson": 0.27554910062019544,
+          "pooled_spearman": 0.2641825652484371,
+          "actor_centered_pearson": 0.30627159854285646
+        },
+        "pair_hard": {
+          "mean": 0.51,
+          "per_actor": [
+            0.5166666666666667,
+            0.5166666666666667,
+            0.55,
+            0.48333333333333334,
+            0.48333333333333334
+          ],
+          "ci95": [
+            0.49,
+            0.53
+          ],
+          "wins": 12,
+          "losses": 9,
+          "ties": 129,
+          "human_ties": 9,
+          "model_ties": 126,
+          "both_tied": 6,
+          "decided": 21,
+          "delta_pearson": 0.0540489845836785,
+          "pooled_pearson": 0.1876575321861945,
+          "pooled_spearman": 0.12985036474880418,
+          "actor_centered_pearson": 0.21652906764878538
+        },
+        "pair_logits": {
+          "mean": 0.5166666666666667,
+          "per_actor": [
+            0.7666666666666667,
+            0.38333333333333336,
+            0.55,
+            0.38333333333333336,
+            0.5
+          ],
+          "ci95": [
+            0.4066666666666667,
+            0.6466666666666666
+          ],
+          "wins": 73,
+          "losses": 68,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.06356029522748409,
+          "pooled_pearson": 0.27164361158292794,
+          "pooled_spearman": 0.3150740956850463,
+          "actor_centered_pearson": 0.2840962497694647
+        },
+        "pair_posterior": {
+          "mean": 0.5233333333333333,
+          "per_actor": [
+            0.7666666666666667,
+            0.5166666666666667,
+            0.48333333333333334,
+            0.4166666666666667,
+            0.43333333333333335
+          ],
+          "ci95": [
+            0.43666666666666665,
+            0.65
+          ],
+          "wins": 74,
+          "losses": 67,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0012460541351809518,
+          "pooled_pearson": 0.2802787955170976,
+          "pooled_spearman": 0.17063313945978667,
+          "actor_centered_pearson": 0.317926507147735
+        },
+        "duration": {
+          "mean": 0.47,
+          "per_actor": [
+            0.35,
+            0.5833333333333334,
+            0.5166666666666667,
+            0.43333333333333335,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.4,
+            0.5366666666666666
+          ],
+          "wins": 46,
+          "losses": 55,
+          "ties": 49,
+          "human_ties": 9,
+          "model_ties": 41,
+          "both_tied": 1,
+          "decided": 101,
+          "delta_pearson": 0.02393339262731596,
+          "pooled_pearson": 0.27674482613174073,
+          "pooled_spearman": 0.28832637921601584,
+          "actor_centered_pearson": 0.24383745281549257
+        },
+        "gated_acted": {
+          "mean": 0.42333333333333334,
+          "per_actor": [
+            0.5,
+            0.6166666666666667,
+            0.35,
+            0.35,
+            0.3
+          ],
+          "ci95": [
+            0.33,
+            0.54
+          ],
+          "wins": 59,
+          "losses": 82,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.16301522749691652,
+          "pooled_pearson": 0.31369152530782307,
+          "pooled_spearman": 0.2567243947138971,
+          "actor_centered_pearson": 0.32650735571921835
+        },
+        "gated_permuted": {
+          "mean": 0.4766666666666667,
+          "per_actor": [
+            0.6,
+            0.55,
+            0.4166666666666667,
+            0.4166666666666667,
+            0.4
+          ],
+          "ci95": [
+            0.41,
+            0.5533333333333333
+          ],
+          "wins": 67,
+          "losses": 74,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.043407410800128395,
+          "pooled_pearson": 0.39869686421049233,
+          "pooled_spearman": 0.33640560301730266,
+          "actor_centered_pearson": 0.38461221193920664
+        },
+        "ordered": {
+          "mean": 0.4766666666666667,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.48333333333333334,
+            0.38333333333333336,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.42333333333333334,
+            0.53
+          ],
+          "wins": 67,
+          "losses": 74,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.06477772139433399,
+          "pooled_pearson": 0.411879198739463,
+          "pooled_spearman": 0.34615922874829463,
+          "actor_centered_pearson": 0.3965856358659463
+        },
+        "energy": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.5666666666666667,
+            0.5166666666666667,
+            0.5166666666666667,
+            0.4166666666666667,
+            0.4
+          ],
+          "ci95": [
+            0.4266666666666667,
+            0.5366666666666666
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.01824913913957114,
+          "pooled_pearson": 0.221931144384757,
+          "pooled_spearman": 0.2054506964723516,
+          "actor_centered_pearson": 0.17950714197763176
+        },
+        "global": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.5166666666666667,
+            0.38333333333333336,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.42333333333333334,
+            0.5333333333333333
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.055740337650634075,
+          "pooled_pearson": 0.37475951973457555,
+          "pooled_spearman": 0.3087766736087141,
+          "actor_centered_pearson": 0.351756424724701
+        },
+        "sorted": {
+          "mean": 0.45666666666666667,
+          "per_actor": [
+            0.4666666666666667,
+            0.48333333333333334,
+            0.45,
+            0.35,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.39666666666666667,
+            0.5033333333333333
+          ],
+          "wins": 64,
+          "losses": 77,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.02547201192346299,
+          "pooled_pearson": 0.39298238320523293,
+          "pooled_spearman": 0.330090819794328,
+          "actor_centered_pearson": 0.3760810899629217
+        },
+        "shuffled": {
+          "mean": 0.48333333333333334,
+          "per_actor": [
+            0.5,
+            0.4166666666666667,
+            0.48333333333333334,
+            0.38333333333333336,
+            0.6333333333333333
+          ],
+          "ci95": [
+            0.41333333333333333,
+            0.5633333333333334
+          ],
+          "wins": 68,
+          "losses": 73,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0593341952811814,
+          "pooled_pearson": 0.3727127346755125,
+          "pooled_spearman": 0.30339560846477714,
+          "actor_centered_pearson": 0.34488997731927357
+        },
+        "acted": {
+          "mean": 0.5233333333333333,
+          "per_actor": [
+            0.4,
+            0.6166666666666667,
+            0.55,
+            0.5166666666666667,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.4533333333333333,
+            0.58
+          ],
+          "wins": 74,
+          "losses": 67,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.11452624384091382,
+          "pooled_pearson": 0.5186369782084151,
+          "pooled_spearman": 0.47156613604697784,
+          "actor_centered_pearson": 0.49511199992515714
+        },
+        "shift": {
+          "mean": 0.49,
+          "per_actor": [
+            0.5,
+            0.45,
+            0.48333333333333334,
+            0.45,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.45666666666666667,
+            0.53
+          ],
+          "wins": 69,
+          "losses": 72,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.05888780827819931,
+          "pooled_pearson": 0.382926055887822,
+          "pooled_spearman": 0.31377913220856446,
+          "actor_centered_pearson": 0.36514493733512704
+        },
+        "foreign": {
+          "mean": 0.5366666666666666,
+          "per_actor": [
+            0.5333333333333333,
+            0.55,
+            0.45,
+            0.5833333333333334,
+            0.5666666666666667
+          ],
+          "ci95": [
+            0.49,
+            0.57
+          ],
+          "wins": 76,
+          "losses": 65,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": -0.01939453702745785,
+          "pooled_pearson": 0.21093455682636642,
+          "pooled_spearman": 0.12745218392044183,
+          "actor_centered_pearson": 0.17160873469512508
+        },
+        "literal": {
+          "mean": 0.5,
+          "per_actor": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "wins": 0,
+          "losses": 0,
+          "ties": 150,
+          "human_ties": 9,
+          "model_ties": 150,
+          "both_tied": 9,
+          "decided": 0,
+          "delta_pearson": null,
+          "pooled_pearson": 0.5050927134773482,
+          "pooled_spearman": 0.49092835661803885,
+          "actor_centered_pearson": 0.5233971547893838
+        },
+        "first": {
+          "mean": 0.44333333333333336,
+          "per_actor": [
+            0.4,
+            0.45,
+            0.2833333333333333,
+            0.6166666666666667,
+            0.4666666666666667
+          ],
+          "ci95": [
+            0.35,
+            0.5433333333333333
+          ],
+          "wins": 62,
+          "losses": 79,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": null,
+          "pooled_pearson": -0.06424203555707773,
+          "pooled_spearman": -0.06056450922757961,
+          "actor_centered_pearson": -0.06657015183799689
+        },
+        "second": {
+          "mean": 0.5566666666666666,
+          "per_actor": [
+            0.6,
+            0.55,
+            0.7166666666666667,
+            0.38333333333333336,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.45666666666666667,
+            0.65
+          ],
+          "wins": 79,
+          "losses": 62,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": null,
+          "pooled_pearson": 0.06424203555707773,
+          "pooled_spearman": 0.06056450922757961,
+          "actor_centered_pearson": 0.06657015183799689
+        },
+        "gated_foreign": {
+          "mean": 0.5166666666666667,
+          "per_actor": [
+            0.5666666666666667,
+            0.6833333333333333,
+            0.48333333333333334,
+            0.31666666666666665,
+            0.5333333333333333
+          ],
+          "ci95": [
+            0.4033333333333333,
+            0.6133333333333333
+          ],
+          "wins": 73,
+          "losses": 68,
+          "ties": 9,
+          "human_ties": 9,
+          "model_ties": 0,
+          "both_tied": 0,
+          "decided": 141,
+          "delta_pearson": 0.0026416559436144645,
+          "pooled_pearson": 0.27905212967610443,
+          "pooled_spearman": 0.2340278115821799,
+          "actor_centered_pearson": 0.29001925796554184
+        }
+      },
+      "contrasts": {
+        "gated_20-minus-wide_20": {
+          "mean": 0.10666666666666667,
+          "per_actor": [
+            0.2,
+            0.13333333333333333,
+            0.1,
+            0.16666666666666666,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.17333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-small_20": {
+          "mean": 0.02666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            0.13333333333333333,
+            0.1,
+            -0.1,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.12666666666666668
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.8125,
+          "p_positive": 0.40625
+        },
+        "gated_20-minus-late_20": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            0.23333333333333334,
+            0.0,
+            0.0,
+            0.1,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.15333333333333332
+          ],
+          "actor_wins": 2,
+          "actor_losses": 1,
+          "actor_ties": 2,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "gated_20-minus-raw_20": {
+          "mean": 0.16666666666666666,
+          "per_actor": [
+            0.23333333333333334,
+            0.1,
+            0.16666666666666666,
+            0.23333333333333334,
+            0.1
+          ],
+          "ci95": [
+            0.11333333333333333,
+            0.22
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-pair_20": {
+          "mean": 0.006666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            0.0,
+            -0.03333333333333333,
+            0.03333333333333333,
+            -0.1
+          ],
+          "ci95": [
+            -0.06,
+            0.08
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5
+        },
+        "gated_20-minus-earlier_20": {
+          "mean": -0.02,
+          "per_actor": [
+            0.13333333333333333,
+            0.0,
+            -0.1,
+            0.0,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.1,
+            0.06
+          ],
+          "actor_wins": 1,
+          "actor_losses": 2,
+          "actor_ties": 2,
+          "p_two_sided": 1.0,
+          "p_positive": 0.75
+        },
+        "gated_20-minus-acted_tail_20": {
+          "mean": 0.006666666666666667,
+          "per_actor": [
+            0.16666666666666666,
+            0.0,
+            -0.03333333333333333,
+            0.0,
+            -0.1
+          ],
+          "ci95": [
+            -0.06,
+            0.09333333333333334
+          ],
+          "actor_wins": 1,
+          "actor_losses": 2,
+          "actor_ties": 2,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5
+        },
+        "gated_20-minus-aligned_tail_20": {
+          "mean": 0.02,
+          "per_actor": [
+            0.2,
+            0.0,
+            0.0,
+            0.06666666666666667,
+            -0.16666666666666666
+          ],
+          "ci95": [
+            -0.08666666666666667,
+            0.12
+          ],
+          "actor_wins": 2,
+          "actor_losses": 1,
+          "actor_ties": 2,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "gated_20-minus-wave_only_20": {
+          "mean": 0.18,
+          "per_actor": [
+            0.2,
+            0.13333333333333333,
+            0.26666666666666666,
+            0.13333333333333333,
+            0.16666666666666666
+          ],
+          "ci95": [
+            0.14,
+            0.22666666666666666
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-chunk_only_20": {
+          "mean": 0.12666666666666668,
+          "per_actor": [
+            0.0,
+            0.26666666666666666,
+            0.26666666666666666,
+            0.13333333333333333,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.24
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "gated_20-minus-deep_only_20": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.03333333333333333,
+            0.13333333333333333,
+            0.1,
+            0.23333333333333334,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.06,
+            0.18
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-gated_8": {
+          "mean": 0.04,
+          "per_actor": [
+            0.16666666666666666,
+            0.06666666666666667,
+            0.03333333333333333,
+            0.06666666666666667,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.05333333333333334,
+            0.12
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "gated_20-minus-wide_8": {
+          "mean": 0.18,
+          "per_actor": [
+            0.16666666666666666,
+            0.23333333333333334,
+            0.36666666666666664,
+            0.16666666666666666,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.06,
+            0.2866666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-small_8": {
+          "mean": 0.07333333333333333,
+          "per_actor": [
+            0.06666666666666667,
+            0.06666666666666667,
+            0.2,
+            0.06666666666666667,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.006666666666666667,
+            0.14666666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-late_8": {
+          "mean": 0.0,
+          "per_actor": [
+            0.1,
+            0.03333333333333333,
+            0.03333333333333333,
+            -0.03333333333333333,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.06
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 1.0,
+          "p_positive": 0.59375
+        },
+        "gated_20-minus-raw_8": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            -0.06666666666666667,
+            0.2,
+            0.03333333333333333,
+            0.13333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.04666666666666667,
+            0.14
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "gated_20-minus-pair_8": {
+          "mean": 0.1,
+          "per_actor": [
+            0.23333333333333334,
+            0.06666666666666667,
+            0.16666666666666666,
+            -0.03333333333333333,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.18
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-earlier_8": {
+          "mean": 0.02666666666666667,
+          "per_actor": [
+            0.1,
+            0.1,
+            0.03333333333333333,
+            0.0,
+            -0.1
+          ],
+          "ci95": [
+            -0.04,
+            0.08666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.625,
+          "p_positive": 0.3125
+        },
+        "gated_20-minus-acted_tail_8": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            0.0,
+            0.06666666666666667,
+            -0.06666666666666667,
+            0.1
+          ],
+          "ci95": [
+            -0.02,
+            0.10666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-aligned_tail_8": {
+          "mean": 0.08,
+          "per_actor": [
+            0.16666666666666666,
+            0.06666666666666667,
+            0.1,
+            -0.03333333333333333,
+            0.1
+          ],
+          "ci95": [
+            0.02,
+            0.13333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-wave_only_8": {
+          "mean": -0.04,
+          "per_actor": [
+            0.13333333333333333,
+            -0.1,
+            -0.03333333333333333,
+            -0.03333333333333333,
+            -0.16666666666666666
+          ],
+          "ci95": [
+            -0.11333333333333333,
+            0.05333333333333334
+          ],
+          "actor_wins": 1,
+          "actor_losses": 4,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.84375
+        },
+        "gated_20-minus-chunk_only_8": {
+          "mean": 0.18666666666666668,
+          "per_actor": [
+            0.2,
+            0.3333333333333333,
+            0.36666666666666664,
+            0.06666666666666667,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.05333333333333334,
+            0.32
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-deep_only_8": {
+          "mean": -0.02666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            0.03333333333333333,
+            -0.13333333333333333,
+            0.03333333333333333,
+            -0.2
+          ],
+          "ci95": [
+            -0.14,
+            0.07333333333333333
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.8125,
+          "p_positive": 0.6875
+        },
+        "gated_20-minus-gated_160": {
+          "mean": 0.1,
+          "per_actor": [
+            0.16666666666666666,
+            0.3333333333333333,
+            -0.03333333333333333,
+            0.1,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.02,
+            0.22666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.3125,
+          "p_positive": 0.15625
+        },
+        "gated_20-minus-wide_160": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.03333333333333333,
+            0.3,
+            0.16666666666666666,
+            0.16666666666666666,
+            -0.1
+          ],
+          "ci95": [
+            -0.02,
+            0.22
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-small_160": {
+          "mean": 0.1,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.13333333333333333,
+            0.1,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.16666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-late_160": {
+          "mean": 0.12666666666666668,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.0,
+            0.3,
+            0.0
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.22666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 0,
+          "actor_ties": 2,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "gated_20-minus-raw_160": {
+          "mean": 0.09333333333333334,
+          "per_actor": [
+            0.1,
+            0.3333333333333333,
+            0.03333333333333333,
+            0.06666666666666667,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.006666666666666667,
+            0.22666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "gated_20-minus-pair_160": {
+          "mean": 0.12666666666666668,
+          "per_actor": [
+            0.1,
+            0.2,
+            0.06666666666666667,
+            0.2,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.07333333333333333,
+            0.18
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-earlier_160": {
+          "mean": 0.1,
+          "per_actor": [
+            0.16666666666666666,
+            0.4,
+            -0.06666666666666667,
+            0.06666666666666667,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.04,
+            0.26
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "gated_20-minus-acted_tail_160": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            0.06666666666666667,
+            0.2,
+            -0.03333333333333333,
+            0.1,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.13333333333333333
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "gated_20-minus-aligned_tail_160": {
+          "mean": 0.18666666666666668,
+          "per_actor": [
+            0.13333333333333333,
+            0.3,
+            0.13333333333333333,
+            0.3,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.10666666666666667,
+            0.26666666666666666
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-wave_only_160": {
+          "mean": 0.16666666666666666,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.23333333333333334,
+            0.26666666666666666,
+            0.0
+          ],
+          "ci95": [
+            0.08,
+            0.24
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-chunk_only_160": {
+          "mean": 0.19333333333333333,
+          "per_actor": [
+            0.03333333333333333,
+            0.26666666666666666,
+            0.26666666666666666,
+            0.23333333333333334,
+            0.16666666666666666
+          ],
+          "ci95": [
+            0.10666666666666667,
+            0.26
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-deep_only_160": {
+          "mean": 0.18,
+          "per_actor": [
+            0.13333333333333333,
+            0.16666666666666666,
+            0.26666666666666666,
+            0.2,
+            0.13333333333333333
+          ],
+          "ci95": [
+            0.14,
+            0.22666666666666666
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-wf4_20": {
+          "mean": 0.17333333333333334,
+          "per_actor": [
+            0.2,
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.13333333333333333
+          ],
+          "ci95": [
+            0.14666666666666667,
+            0.2
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-wf8_20": {
+          "mean": 0.16666666666666666,
+          "per_actor": [
+            0.06666666666666667,
+            0.06666666666666667,
+            0.26666666666666666,
+            0.26666666666666666,
+            0.16666666666666666
+          ],
+          "ci95": [
+            0.08666666666666667,
+            0.24666666666666667
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-wf12_20": {
+          "mean": 0.013333333333333334,
+          "per_actor": [
+            -0.06666666666666667,
+            0.0,
+            0.03333333333333333,
+            0.1,
+            0.0
+          ],
+          "ci95": [
+            -0.03333333333333333,
+            0.06
+          ],
+          "actor_wins": 2,
+          "actor_losses": 1,
+          "actor_ties": 2,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "gated_20-minus-wf16_20": {
+          "mean": 0.08666666666666667,
+          "per_actor": [
+            0.0,
+            0.03333333333333333,
+            0.1,
+            0.23333333333333334,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.16666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-early_20": {
+          "mean": 0.04,
+          "per_actor": [
+            0.03333333333333333,
+            0.13333333333333333,
+            0.06666666666666667,
+            0.03333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.02,
+            0.09333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-middle_20": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.06666666666666667,
+            0.16666666666666666,
+            0.1,
+            0.06666666666666667,
+            0.16666666666666666
+          ],
+          "ci95": [
+            0.07333333333333333,
+            0.15333333333333332
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-final_20": {
+          "mean": 0.18666666666666668,
+          "per_actor": [
+            0.1,
+            0.26666666666666666,
+            0.3333333333333333,
+            0.13333333333333333,
+            0.1
+          ],
+          "ci95": [
+            0.10666666666666667,
+            0.2733333333333333
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-pair20_20": {
+          "mean": 0.12,
+          "per_actor": [
+            0.03333333333333333,
+            0.06666666666666667,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666
+          ],
+          "ci95": [
+            0.06666666666666667,
+            0.17333333333333334
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-pair24_20": {
+          "mean": 0.03333333333333333,
+          "per_actor": [
+            0.0,
+            0.1,
+            0.0,
+            0.0,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.0,
+            0.07333333333333333
+          ],
+          "actor_wins": 2,
+          "actor_losses": 0,
+          "actor_ties": 3,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "gated_20-minus-acted24_20": {
+          "mean": -0.013333333333333334,
+          "per_actor": [
+            0.03333333333333333,
+            0.06666666666666667,
+            -0.06666666666666667,
+            -0.16666666666666666,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.1,
+            0.06
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.9375,
+          "p_positive": 0.65625
+        },
+        "gated_20-minus-aligned24_20": {
+          "mean": 0.12,
+          "per_actor": [
+            0.0,
+            0.2,
+            0.23333333333333334,
+            0.06666666666666667,
+            0.1
+          ],
+          "ci95": [
+            0.04666666666666667,
+            0.19333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-small_hard": {
+          "mean": 0.08333333333333333,
+          "per_actor": [
+            0.11666666666666667,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.06666666666666667,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.02,
+            0.13
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-small_logits": {
+          "mean": 0.10666666666666667,
+          "per_actor": [
+            -0.1,
+            0.3,
+            0.26666666666666666,
+            0.06666666666666667,
+            0.0
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.24
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-small_posterior": {
+          "mean": 0.08,
+          "per_actor": [
+            -0.1,
+            0.2,
+            0.2,
+            0.03333333333333333,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.013333333333333334,
+            0.17333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.3125,
+          "p_positive": 0.15625
+        },
+        "gated_20-minus-wide_hard": {
+          "mean": 0.09666666666666666,
+          "per_actor": [
+            0.15,
+            0.13333333333333333,
+            0.15,
+            0.05,
+            0.0
+          ],
+          "ci95": [
+            0.04,
+            0.14666666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-wide_logits": {
+          "mean": 0.14,
+          "per_actor": [
+            -0.03333333333333333,
+            0.3333333333333333,
+            0.26666666666666666,
+            0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.02,
+            0.26
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-wide_posterior": {
+          "mean": 0.12666666666666668,
+          "per_actor": [
+            -0.06666666666666667,
+            0.3,
+            0.16666666666666666,
+            0.13333333333333333,
+            0.1
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.22666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-gated_hard": {
+          "mean": 0.08,
+          "per_actor": [
+            0.13333333333333333,
+            0.1,
+            0.15,
+            0.016666666666666666,
+            0.0
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.13333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-gated_logits": {
+          "mean": 0.08666666666666667,
+          "per_actor": [
+            -0.16666666666666666,
+            0.3,
+            0.16666666666666666,
+            0.2,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.23333333333333334
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "gated_20-minus-gated_posterior": {
+          "mean": 0.1,
+          "per_actor": [
+            -0.1,
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.1
+          ],
+          "ci95": [
+            -0.006666666666666667,
+            0.17333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-late_hard": {
+          "mean": 0.07666666666666666,
+          "per_actor": [
+            0.13333333333333333,
+            0.1,
+            0.18333333333333332,
+            0.0,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.006666666666666667,
+            0.14666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "gated_20-minus-late_logits": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            -0.1,
+            0.23333333333333334,
+            0.16666666666666666,
+            0.03333333333333333,
+            -0.1
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.16666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.5625,
+          "p_positive": 0.28125
+        },
+        "gated_20-minus-late_posterior": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            -0.1,
+            0.1,
+            0.13333333333333333,
+            0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.11333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.3125,
+          "p_positive": 0.15625
+        },
+        "gated_20-minus-raw_hard": {
+          "mean": 0.07666666666666666,
+          "per_actor": [
+            0.15,
+            0.11666666666666667,
+            0.16666666666666666,
+            0.016666666666666666,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.006666666666666667,
+            0.15
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-raw_logits": {
+          "mean": 0.1,
+          "per_actor": [
+            -0.16666666666666666,
+            0.36666666666666664,
+            0.16666666666666666,
+            0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.06,
+            0.26
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-raw_posterior": {
+          "mean": 0.09333333333333334,
+          "per_actor": [
+            0.0,
+            0.13333333333333333,
+            0.23333333333333334,
+            0.06666666666666667,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.17333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-pair_hard": {
+          "mean": 0.08666666666666667,
+          "per_actor": [
+            0.11666666666666667,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.03333333333333333,
+            0.016666666666666666
+          ],
+          "ci95": [
+            0.043333333333333335,
+            0.13
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-pair_logits": {
+          "mean": 0.08,
+          "per_actor": [
+            -0.13333333333333333,
+            0.26666666666666666,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.0
+          ],
+          "ci95": [
+            -0.05333333333333334,
+            0.18666666666666668
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "gated_20-minus-pair_posterior": {
+          "mean": 0.07333333333333333,
+          "per_actor": [
+            -0.13333333333333333,
+            0.13333333333333333,
+            0.2,
+            0.1,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.04,
+            0.16
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.3125,
+          "p_positive": 0.15625
+        },
+        "gated_20-minus-duration": {
+          "mean": 0.12666666666666668,
+          "per_actor": [
+            0.2833333333333333,
+            0.06666666666666667,
+            0.16666666666666666,
+            0.08333333333333333,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.056666666666666664,
+            0.21333333333333335
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-gated_acted": {
+          "mean": 0.17333333333333334,
+          "per_actor": [
+            0.13333333333333333,
+            0.03333333333333333,
+            0.3333333333333333,
+            0.16666666666666666,
+            0.2
+          ],
+          "ci95": [
+            0.09333333333333334,
+            0.26666666666666666
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-gated_permuted": {
+          "mean": 0.12,
+          "per_actor": [
+            0.03333333333333333,
+            0.1,
+            0.26666666666666666,
+            0.1,
+            0.1
+          ],
+          "ci95": [
+            0.06,
+            0.2
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-ordered": {
+          "mean": 0.12,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.13333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.18666666666666668
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-energy": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.06666666666666667,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.1,
+            0.1
+          ],
+          "ci95": [
+            0.08666666666666667,
+            0.14666666666666667
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "gated_20-minus-global": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.16666666666666666,
+            0.13333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            0.02,
+            0.17333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-sorted": {
+          "mean": 0.14,
+          "per_actor": [
+            0.16666666666666666,
+            0.16666666666666666,
+            0.23333333333333334,
+            0.16666666666666666,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            0.04666666666666667,
+            0.20666666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-shuffled": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.13333333333333333,
+            0.23333333333333334,
+            0.2,
+            0.13333333333333333,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.013333333333333334,
+            0.20666666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "gated_20-minus-acted": {
+          "mean": 0.07333333333333333,
+          "per_actor": [
+            0.23333333333333334,
+            0.03333333333333333,
+            0.13333333333333333,
+            0.0,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.006666666666666667,
+            0.16666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-shift": {
+          "mean": 0.10666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            0.2,
+            0.2,
+            0.06666666666666667,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.18666666666666668
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-foreign": {
+          "mean": 0.06,
+          "per_actor": [
+            0.1,
+            0.1,
+            0.23333333333333334,
+            -0.06666666666666667,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.03333333333333333,
+            0.15333333333333332
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "gated_20-minus-literal": {
+          "mean": 0.09666666666666666,
+          "per_actor": [
+            0.13333333333333333,
+            0.15,
+            0.18333333333333332,
+            0.016666666666666666,
+            0.0
+          ],
+          "ci95": [
+            0.03333333333333333,
+            0.16
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_20-minus-first": {
+          "mean": 0.15333333333333332,
+          "per_actor": [
+            0.23333333333333334,
+            0.2,
+            0.4,
+            -0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.0,
+            0.29333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "gated_20-minus-second": {
+          "mean": 0.04,
+          "per_actor": [
+            0.03333333333333333,
+            0.1,
+            -0.03333333333333333,
+            0.13333333333333333,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.02,
+            0.1
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "gated_20-minus-gated_foreign": {
+          "mean": 0.08,
+          "per_actor": [
+            0.06666666666666667,
+            -0.03333333333333333,
+            0.2,
+            0.2,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.013333333333333334,
+            0.17333333333333334
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.3125,
+          "p_positive": 0.15625
+        },
+        "wide_20-minus-ordered": {
+          "mean": 0.013333333333333334,
+          "per_actor": [
+            -0.06666666666666667,
+            0.06666666666666667,
+            0.1,
+            -0.03333333333333333,
+            0.0
+          ],
+          "ci95": [
+            -0.04,
+            0.06666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 0.875,
+          "p_positive": 0.4375
+        },
+        "small_20-minus-ordered": {
+          "mean": 0.09333333333333334,
+          "per_actor": [
+            0.0,
+            0.06666666666666667,
+            0.1,
+            0.23333333333333334,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.03333333333333333,
+            0.16666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "late_20-minus-ordered": {
+          "mean": 0.06666666666666667,
+          "per_actor": [
+            -0.1,
+            0.2,
+            0.2,
+            0.03333333333333333,
+            0.0
+          ],
+          "ci95": [
+            -0.03333333333333333,
+            0.16666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "raw_20-minus-ordered": {
+          "mean": -0.04666666666666667,
+          "per_actor": [
+            -0.1,
+            0.1,
+            0.03333333333333333,
+            -0.1,
+            -0.16666666666666666
+          ],
+          "ci95": [
+            -0.12666666666666668,
+            0.04666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.84375
+        },
+        "pair_20-minus-ordered": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            0.0,
+            0.2,
+            0.23333333333333334,
+            0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.03333333333333333,
+            0.19333333333333333
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "earlier_20-minus-ordered": {
+          "mean": 0.14,
+          "per_actor": [
+            0.0,
+            0.2,
+            0.3,
+            0.13333333333333333,
+            0.06666666666666667
+          ],
+          "ci95": [
+            0.05333333333333334,
+            0.23333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "acted_tail_20-minus-ordered": {
+          "mean": 0.11333333333333333,
+          "per_actor": [
+            -0.03333333333333333,
+            0.2,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.03333333333333333
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.2
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "aligned_tail_20-minus-ordered": {
+          "mean": 0.1,
+          "per_actor": [
+            -0.06666666666666667,
+            0.2,
+            0.2,
+            0.06666666666666667,
+            0.1
+          ],
+          "ci95": [
+            0.013333333333333334,
+            0.18
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.09375
+        },
+        "wave_only_20-minus-ordered": {
+          "mean": -0.06,
+          "per_actor": [
+            -0.06666666666666667,
+            0.06666666666666667,
+            -0.06666666666666667,
+            0.0,
+            -0.23333333333333334
+          ],
+          "ci95": [
+            -0.15333333333333332,
+            0.013333333333333334
+          ],
+          "actor_wins": 1,
+          "actor_losses": 3,
+          "actor_ties": 1,
+          "p_two_sided": 0.5,
+          "p_positive": 0.9375
+        },
+        "chunk_only_20-minus-ordered": {
+          "mean": -0.006666666666666667,
+          "per_actor": [
+            0.13333333333333333,
+            -0.06666666666666667,
+            -0.06666666666666667,
+            0.0,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.06,
+            0.06666666666666667
+          ],
+          "actor_wins": 1,
+          "actor_losses": 3,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.625
+        },
+        "deep_only_20-minus-ordered": {
+          "mean": 0.006666666666666667,
+          "per_actor": [
+            0.1,
+            0.06666666666666667,
+            0.1,
+            -0.1,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.08,
+            0.09333333333333334
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5
+        },
+        "small_8-minus-small_hard": {
+          "mean": 0.01,
+          "per_actor": [
+            0.05,
+            0.06666666666666667,
+            -0.06666666666666667,
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            -0.03,
+            0.05
+          ],
+          "actor_wins": 2,
+          "actor_losses": 1,
+          "actor_ties": 2,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5
+        },
+        "small_8-minus-small_logits": {
+          "mean": 0.03333333333333333,
+          "per_actor": [
+            -0.16666666666666666,
+            0.23333333333333334,
+            0.06666666666666667,
+            0.0,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.08666666666666667,
+            0.15333333333333332
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.625,
+          "p_positive": 0.3125
+        },
+        "small_8-minus-small_posterior": {
+          "mean": 0.006666666666666667,
+          "per_actor": [
+            -0.16666666666666666,
+            0.13333333333333333,
+            0.0,
+            -0.03333333333333333,
+            0.1
+          ],
+          "ci95": [
+            -0.08666666666666667,
+            0.09333333333333334
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5
+        },
+        "small_20-minus-small_hard": {
+          "mean": 0.056666666666666664,
+          "per_actor": [
+            -0.016666666666666666,
+            0.0,
+            0.03333333333333333,
+            0.16666666666666666,
+            0.1
+          ],
+          "ci95": [
+            0.0,
+            0.12
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "small_20-minus-small_logits": {
+          "mean": 0.08,
+          "per_actor": [
+            -0.23333333333333334,
+            0.16666666666666666,
+            0.16666666666666666,
+            0.16666666666666666,
+            0.13333333333333333
+          ],
+          "ci95": [
+            -0.08,
+            0.16666666666666666
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.375,
+          "p_positive": 0.1875
+        },
+        "small_20-minus-small_posterior": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            -0.23333333333333334,
+            0.06666666666666667,
+            0.1,
+            0.13333333333333333,
+            0.2
+          ],
+          "ci95": [
+            -0.1,
+            0.16
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5625,
+          "p_positive": 0.28125
+        },
+        "wide_8-minus-wide_hard": {
+          "mean": -0.08333333333333333,
+          "per_actor": [
+            -0.016666666666666666,
+            -0.1,
+            -0.21666666666666667,
+            -0.11666666666666667,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.15666666666666668,
+            -0.006666666666666667
+          ],
+          "actor_wins": 1,
+          "actor_losses": 4,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.9375
+        },
+        "wide_8-minus-wide_logits": {
+          "mean": -0.04,
+          "per_actor": [
+            -0.2,
+            0.1,
+            -0.1,
+            -0.06666666666666667,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.13333333333333333,
+            0.05333333333333334
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.625,
+          "p_positive": 0.8125
+        },
+        "wide_8-minus-wide_posterior": {
+          "mean": -0.05333333333333334,
+          "per_actor": [
+            -0.23333333333333334,
+            0.06666666666666667,
+            -0.2,
+            -0.03333333333333333,
+            0.13333333333333333
+          ],
+          "ci95": [
+            -0.18,
+            0.07333333333333333
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.8125
+        },
+        "wide_20-minus-wide_hard": {
+          "mean": -0.01,
+          "per_actor": [
+            -0.05,
+            0.0,
+            0.05,
+            -0.11666666666666667,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.07,
+            0.04666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.6875
+        },
+        "wide_20-minus-wide_logits": {
+          "mean": 0.03333333333333333,
+          "per_actor": [
+            -0.23333333333333334,
+            0.2,
+            0.16666666666666666,
+            -0.06666666666666667,
+            0.1
+          ],
+          "ci95": [
+            -0.12,
+            0.16666666666666666
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "wide_20-minus-wide_posterior": {
+          "mean": 0.02,
+          "per_actor": [
+            -0.26666666666666666,
+            0.16666666666666666,
+            0.06666666666666667,
+            -0.03333333333333333,
+            0.16666666666666666
+          ],
+          "ci95": [
+            -0.13333333333333333,
+            0.14666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.875,
+          "p_positive": 0.4375
+        },
+        "gated_8-minus-gated_hard": {
+          "mean": 0.04,
+          "per_actor": [
+            -0.03333333333333333,
+            0.03333333333333333,
+            0.11666666666666667,
+            -0.05,
+            0.13333333333333333
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.10666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "gated_8-minus-gated_logits": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            -0.3333333333333333,
+            0.23333333333333334,
+            0.13333333333333333,
+            0.13333333333333333,
+            0.06666666666666667
+          ],
+          "ci95": [
+            -0.14666666666666667,
+            0.18
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.6875,
+          "p_positive": 0.34375
+        },
+        "gated_8-minus-gated_posterior": {
+          "mean": 0.06,
+          "per_actor": [
+            -0.26666666666666666,
+            0.06666666666666667,
+            0.16666666666666666,
+            0.1,
+            0.23333333333333334
+          ],
+          "ci95": [
+            -0.11333333333333333,
+            0.18
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5625,
+          "p_positive": 0.28125
+        },
+        "late_8-minus-late_hard": {
+          "mean": 0.07666666666666666,
+          "per_actor": [
+            0.03333333333333333,
+            0.06666666666666667,
+            0.15,
+            0.03333333333333333,
+            0.1
+          ],
+          "ci95": [
+            0.04,
+            0.11666666666666667
+          ],
+          "actor_wins": 5,
+          "actor_losses": 0,
+          "actor_ties": 0,
+          "p_two_sided": 0.0625,
+          "p_positive": 0.03125
+        },
+        "late_8-minus-late_logits": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            -0.2,
+            0.2,
+            0.13333333333333333,
+            0.06666666666666667,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.08666666666666667,
+            0.14666666666666667
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5625,
+          "p_positive": 0.28125
+        },
+        "late_8-minus-late_posterior": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            -0.2,
+            0.06666666666666667,
+            0.1,
+            0.13333333333333333,
+            0.16666666666666666
+          ],
+          "ci95": [
+            -0.08,
+            0.14
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "late_20-minus-late_hard": {
+          "mean": 0.023333333333333334,
+          "per_actor": [
+            -0.1,
+            0.1,
+            0.18333333333333332,
+            -0.1,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.12
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "late_20-minus-late_logits": {
+          "mean": -0.006666666666666667,
+          "per_actor": [
+            -0.3333333333333333,
+            0.23333333333333334,
+            0.16666666666666666,
+            -0.06666666666666667,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.18,
+            0.16
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5625
+        },
+        "late_20-minus-late_posterior": {
+          "mean": 0.0,
+          "per_actor": [
+            -0.3333333333333333,
+            0.1,
+            0.13333333333333333,
+            0.0,
+            0.1
+          ],
+          "ci95": [
+            -0.17333333333333334,
+            0.11333333333333333
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5625
+        },
+        "raw_8-minus-raw_hard": {
+          "mean": 0.03,
+          "per_actor": [
+            0.21666666666666667,
+            -0.08333333333333333,
+            0.13333333333333333,
+            -0.11666666666666667,
+            0.0
+          ],
+          "ci95": [
+            -0.08,
+            0.14
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 0.625,
+          "p_positive": 0.3125
+        },
+        "raw_8-minus-raw_logits": {
+          "mean": 0.05333333333333334,
+          "per_actor": [
+            -0.1,
+            0.16666666666666666,
+            0.13333333333333333,
+            -0.03333333333333333,
+            0.1
+          ],
+          "ci95": [
+            -0.04,
+            0.14
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.4375,
+          "p_positive": 0.21875
+        },
+        "raw_8-minus-raw_posterior": {
+          "mean": 0.04666666666666667,
+          "per_actor": [
+            0.06666666666666667,
+            -0.06666666666666667,
+            0.2,
+            -0.06666666666666667,
+            0.1
+          ],
+          "ci95": [
+            -0.04,
+            0.13333333333333333
+          ],
+          "actor_wins": 3,
+          "actor_losses": 2,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "raw_20-minus-raw_hard": {
+          "mean": -0.09,
+          "per_actor": [
+            -0.08333333333333333,
+            0.016666666666666666,
+            0.0,
+            -0.21666666666666667,
+            -0.16666666666666666
+          ],
+          "ci95": [
+            -0.17,
+            -0.01
+          ],
+          "actor_wins": 1,
+          "actor_losses": 3,
+          "actor_ties": 1,
+          "p_two_sided": 0.25,
+          "p_positive": 0.9375
+        },
+        "raw_20-minus-raw_logits": {
+          "mean": -0.06666666666666667,
+          "per_actor": [
+            -0.4,
+            0.26666666666666666,
+            0.0,
+            -0.13333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.26666666666666666,
+            0.13333333333333333
+          ],
+          "actor_wins": 1,
+          "actor_losses": 3,
+          "actor_ties": 1,
+          "p_two_sided": 0.625,
+          "p_positive": 0.75
+        },
+        "raw_20-minus-raw_posterior": {
+          "mean": -0.07333333333333333,
+          "per_actor": [
+            -0.23333333333333334,
+            0.03333333333333333,
+            0.06666666666666667,
+            -0.16666666666666666,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.17333333333333334,
+            0.02666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.375,
+          "p_positive": 0.875
+        },
+        "pair_8-minus-pair_hard": {
+          "mean": -0.013333333333333334,
+          "per_actor": [
+            -0.11666666666666667,
+            0.06666666666666667,
+            -0.03333333333333333,
+            0.06666666666666667,
+            -0.05
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.04666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.75,
+          "p_positive": 0.65625
+        },
+        "pair_8-minus-pair_logits": {
+          "mean": -0.02,
+          "per_actor": [
+            -0.36666666666666664,
+            0.2,
+            -0.03333333333333333,
+            0.16666666666666666,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.2,
+            0.14
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.875,
+          "p_positive": 0.625
+        },
+        "pair_8-minus-pair_posterior": {
+          "mean": -0.02666666666666667,
+          "per_actor": [
+            -0.36666666666666664,
+            0.06666666666666667,
+            0.03333333333333333,
+            0.13333333333333333,
+            0.0
+          ],
+          "ci95": [
+            -0.20666666666666667,
+            0.09333333333333334
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.5625
+        },
+        "pair_20-minus-pair_hard": {
+          "mean": 0.08,
+          "per_actor": [
+            -0.016666666666666666,
+            0.13333333333333333,
+            0.16666666666666666,
+            0.0,
+            0.11666666666666667
+          ],
+          "ci95": [
+            0.016666666666666666,
+            0.14333333333333334
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.25,
+          "p_positive": 0.125
+        },
+        "pair_20-minus-pair_logits": {
+          "mean": 0.07333333333333333,
+          "per_actor": [
+            -0.26666666666666666,
+            0.26666666666666666,
+            0.16666666666666666,
+            0.1,
+            0.1
+          ],
+          "ci95": [
+            -0.10666666666666667,
+            0.2
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5625,
+          "p_positive": 0.28125
+        },
+        "pair_20-minus-pair_posterior": {
+          "mean": 0.06666666666666667,
+          "per_actor": [
+            -0.26666666666666666,
+            0.13333333333333333,
+            0.23333333333333334,
+            0.06666666666666667,
+            0.16666666666666666
+          ],
+          "ci95": [
+            -0.10666666666666667,
+            0.18666666666666668
+          ],
+          "actor_wins": 4,
+          "actor_losses": 1,
+          "actor_ties": 0,
+          "p_two_sided": 0.5,
+          "p_positive": 0.25
+        },
+        "pair_20-minus-earlier_20": {
+          "mean": -0.02666666666666667,
+          "per_actor": [
+            0.0,
+            0.0,
+            -0.06666666666666667,
+            -0.03333333333333333,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.04666666666666667,
+            -0.006666666666666667
+          ],
+          "actor_wins": 0,
+          "actor_losses": 3,
+          "actor_ties": 2,
+          "p_two_sided": 0.25,
+          "p_positive": 1.0
+        },
+        "pair_20-minus-acted_tail_20": {
+          "mean": 0.0,
+          "per_actor": [
+            0.03333333333333333,
+            0.0,
+            0.0,
+            -0.03333333333333333,
+            0.0
+          ],
+          "ci95": [
+            -0.02,
+            0.02
+          ],
+          "actor_wins": 1,
+          "actor_losses": 1,
+          "actor_ties": 3,
+          "p_two_sided": 1.0,
+          "p_positive": 0.75
+        },
+        "pair_20-minus-aligned_tail_20": {
+          "mean": 0.013333333333333334,
+          "per_actor": [
+            0.06666666666666667,
+            0.0,
+            0.03333333333333333,
+            0.03333333333333333,
+            -0.06666666666666667
+          ],
+          "ci95": [
+            -0.02666666666666667,
+            0.04666666666666667
+          ],
+          "actor_wins": 3,
+          "actor_losses": 1,
+          "actor_ties": 1,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "pair_20-minus-gated_20": {
+          "mean": -0.006666666666666667,
+          "per_actor": [
+            -0.13333333333333333,
+            0.0,
+            0.03333333333333333,
+            -0.03333333333333333,
+            0.1
+          ],
+          "ci95": [
+            -0.08,
+            0.06
+          ],
+          "actor_wins": 2,
+          "actor_losses": 2,
+          "actor_ties": 1,
+          "p_two_sided": 1.0,
+          "p_positive": 0.6875
+        },
+        "gated_8-minus-wide_8": {
+          "mean": 0.14,
+          "per_actor": [
+            0.0,
+            0.16666666666666666,
+            0.3333333333333333,
+            0.1,
+            0.1
+          ],
+          "ci95": [
+            0.05333333333333334,
+            0.24
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "gated_8-minus-small_8": {
+          "mean": 0.03333333333333333,
+          "per_actor": [
+            -0.1,
+            0.0,
+            0.16666666666666666,
+            0.0,
+            0.1
+          ],
+          "ci95": [
+            -0.04,
+            0.11333333333333333
+          ],
+          "actor_wins": 2,
+          "actor_losses": 1,
+          "actor_ties": 2,
+          "p_two_sided": 0.75,
+          "p_positive": 0.375
+        },
+        "pair_8-minus-earlier_8": {
+          "mean": -0.07333333333333333,
+          "per_actor": [
+            -0.13333333333333333,
+            0.03333333333333333,
+            -0.13333333333333333,
+            0.03333333333333333,
+            -0.16666666666666666
+          ],
+          "ci95": [
+            -0.14666666666666667,
+            0.0
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.25,
+          "p_positive": 0.90625
+        },
+        "pair_8-minus-acted_tail_8": {
+          "mean": -0.05333333333333334,
+          "per_actor": [
+            -0.1,
+            -0.06666666666666667,
+            -0.1,
+            -0.03333333333333333,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.09333333333333334,
+            -0.006666666666666667
+          ],
+          "actor_wins": 1,
+          "actor_losses": 4,
+          "actor_ties": 0,
+          "p_two_sided": 0.1875,
+          "p_positive": 0.96875
+        },
+        "pair_8-minus-aligned_tail_8": {
+          "mean": -0.02,
+          "per_actor": [
+            -0.06666666666666667,
+            0.0,
+            -0.06666666666666667,
+            0.0,
+            0.03333333333333333
+          ],
+          "ci95": [
+            -0.05333333333333334,
+            0.013333333333333334
+          ],
+          "actor_wins": 1,
+          "actor_losses": 2,
+          "actor_ties": 2,
+          "p_two_sided": 0.5,
+          "p_positive": 0.875
+        },
+        "pair_8-minus-gated_8": {
+          "mean": -0.06,
+          "per_actor": [
+            -0.06666666666666667,
+            0.0,
+            -0.13333333333333333,
+            0.1,
+            -0.2
+          ],
+          "ci95": [
+            -0.14666666666666667,
+            0.03333333333333333
+          ],
+          "actor_wins": 1,
+          "actor_losses": 3,
+          "actor_ties": 1,
+          "p_two_sided": 0.375,
+          "p_positive": 0.875
+        },
+        "gated_160-minus-wide_160": {
+          "mean": 0.013333333333333334,
+          "per_actor": [
+            -0.13333333333333333,
+            -0.03333333333333333,
+            0.2,
+            0.06666666666666667,
+            -0.03333333333333333
+          ],
+          "ci95": [
+            -0.07333333333333333,
+            0.12
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.875,
+          "p_positive": 0.4375
+        },
+        "gated_160-minus-small_160": {
+          "mean": 0.0,
+          "per_actor": [
+            -0.03333333333333333,
+            -0.13333333333333333,
+            0.16666666666666666,
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            -0.08,
+            0.09333333333333334
+          ],
+          "actor_wins": 1,
+          "actor_losses": 2,
+          "actor_ties": 2,
+          "p_two_sided": 1.0,
+          "p_positive": 0.625
+        },
+        "pair_160-minus-earlier_160": {
+          "mean": -0.02666666666666667,
+          "per_actor": [
+            0.06666666666666667,
+            0.2,
+            -0.13333333333333333,
+            -0.13333333333333333,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.13333333333333333,
+            0.10666666666666667
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.8125,
+          "p_positive": 0.71875
+        },
+        "pair_160-minus-acted_tail_160": {
+          "mean": -0.07333333333333333,
+          "per_actor": [
+            -0.03333333333333333,
+            0.0,
+            -0.1,
+            -0.1,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.11333333333333333,
+            -0.02666666666666667
+          ],
+          "actor_wins": 0,
+          "actor_losses": 4,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 1.0
+        },
+        "pair_160-minus-aligned_tail_160": {
+          "mean": 0.06,
+          "per_actor": [
+            0.03333333333333333,
+            0.1,
+            0.06666666666666667,
+            0.1,
+            0.0
+          ],
+          "ci95": [
+            0.02666666666666667,
+            0.09333333333333334
+          ],
+          "actor_wins": 4,
+          "actor_losses": 0,
+          "actor_ties": 1,
+          "p_two_sided": 0.125,
+          "p_positive": 0.0625
+        },
+        "pair_160-minus-gated_160": {
+          "mean": -0.02666666666666667,
+          "per_actor": [
+            0.06666666666666667,
+            0.13333333333333333,
+            -0.1,
+            -0.1,
+            -0.13333333333333333
+          ],
+          "ci95": [
+            -0.11333333333333333,
+            0.07333333333333333
+          ],
+          "actor_wins": 2,
+          "actor_losses": 3,
+          "actor_ties": 0,
+          "p_two_sided": 0.6875,
+          "p_positive": 0.75
+        }
+      }
+    }
+  }
+}
