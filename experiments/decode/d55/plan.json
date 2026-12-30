@@ -45,7 +45,7 @@
     "scripts/decode_d48_metrics.py": "840f2ff974d2561afb8a010bc349cb2c18f7f5d3d6581cefda9b765fc53c6684",
     "scripts/decode_d51/__init__.py": "6b4e9d5da45609e57154f46891d71643253b84c98209d7d02c88211d8abfe5b8",
     "scripts/decode_d51/observe.py": "2631681407c9177222f2dfd7dc180cc541c86d56be5823cae74a19071f4b5113",
-    "scripts/decode_d55/__init__.py": "649b2781ff755a662b1d9fb24435b8ef3bee89e3b9358c948a5cc64c21c0d5b0",
+    "scripts/decode_d55/__init__.py": "ffbbb1696bb0df310458a9a722fab024b814010fd3dedf02734311e47f1cf398",
     "scripts/decode_d55/__main__.py": "969195a4464ddc6991ba9f81e39be8dbe68274775bcc80f32efe28d24ba0b515",
     "scripts/decode_d55/audit.py": "cbd88e522074e2bae887a9a28eb5d234ad3b0593e17cf54c7e0e6d72c51fcc56",
     "scripts/decode_d55/capture.py": "41a0df9fafa98b999e50a43259ee68eb49a378bc77c021cceaa1df1f3e82021f",
@@ -83,10 +83,33 @@
     "src/inkling_duplex/tone_reply.py": "7cb4896becfc7be51eccb5baa31fb17d1ecb7267b008dcaad74d2ec4ce399da5",
     "src/inkling_duplex/tone_router.py": "6fa542090d8e14049f400ac808374305305b53cd47cc47e4f8ad5169c6a51ca4",
     "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
-    "tests/test_decode_d55_boundary.py": "b3d574a61dfdb1d9e5eb34249d3fe95c80274eee5f57ed4bb46753c8125f4100",
+    "tests/test_decode_d55_boundary.py": "0808a1f86478feda3e4d701eebd07fdf950466d88bb59e11ac56207ea53f78c3",
     "tests/test_decode_d55_inventory.py": "b897147966500ded400f8777fca347361d0bdb26660d8076430d6929378e6806",
     "tests/test_decode_d55_receipts.py": "72b5b8c62df95ef99b0c8c6cb2cb096964337dc97b5d43b28014b73969a2f222",
     "tests/test_decode_d55_score.py": "d9e2f310814b706028f5a39e617b17ac89addbec6e6d3ab029d921155cf2065b",
-    "tests/test_decode_d55_shadow.py": "61a99a99bdaa9a0d9c170753596027805a900890d47c5f87c68b778501aa9842"
+    "tests/test_decode_d55_shadow.py": "c32e8d3308261b82f13f595796cfce3b0748035e888ba7be391d9a9c6a37a8f6"
+  },
+  "before_inventory": {
+    "first_plan": "b55498ff5480e2fe0817f77da535501e57d0ed8cfbf1887c4a2f6643d9396276",
+    "failed_synthetic": {
+      "out/decode/d55/synthetic/admission.json": "cf6ac61b716c323800c8841e8b3ac1d9fb0489b1ca583965bfec6265385e5a21",
+      "out/decode/d55/synthetic/guard.json": "8f7bd00ef944dde99c31dc99f4444d63d0fdbb2c02c5150d75a3eca6efb0767d",
+      "out/decode/d55/synthetic/receipt.json": "ac318a79cfd467a381568c735f88f8af481b2243ad016a33f1e5b3776452e7db"
+    },
+    "diagnostic_unittest": {
+      "tests": 63,
+      "errors": {
+        "finish_begin_missing": 3,
+        "backward_tick_clock": 1
+      }
+    },
+    "fixture_changes": [
+      "complete_missing_finish_timestamp",
+      "advance_simulated_next_packet_clock_by_one_period"
+    ],
+    "new_output": "out/decode/d55b",
+    "gate_changes": [],
+    "inventory_attempts": 0,
+    "production_changes": []
   }
 }

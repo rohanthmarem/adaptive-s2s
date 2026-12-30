@@ -131,6 +131,7 @@ class DraftTests(TestCase):
     def test_missing_replacement_no_fallback(self):
         self.post()
         self.tick()
+        self.clock.time += 80 * MS
         self.post(4, "changed")
         self.tick(49)
         self.assertEqual(self.seal().ids, ())

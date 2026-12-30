@@ -91,7 +91,7 @@ def events():
                work=[dict(kind="render", stream=3, ordinal=0, start=x + 13, end=x + 14, deadline=x + PERIOD),
                      dict(kind="step", stream=3, ordinal=1, start=x + 16, end=x + 19, deadline=x + PERIOD)])
     return dict(origin=0, samples=4 * TICK, arm="shadow", closed=offsets[-1] + 60, sealed=offsets[-1] + 1,
-                packets=packets, updates=updates, draft=log)
+                finish_begin=offsets[-1] + 21, packets=packets, updates=updates, draft=log)
 
 
 class AuditTests(TestCase):
