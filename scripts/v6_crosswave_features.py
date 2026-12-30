@@ -165,9 +165,31 @@ def inventory():
 
 
 def convolve(waves, ticks, model):
-    from scripts.v6_chunk_features import convolve as extract
+    import torch
 
-    return extract(waves, ticks, model, "cpu", batch=2)
+    if len(waves) != len(ticks) or not len(ticks) or min(ticks) < 1:
+        raise ValueError("No complete recordings")
+    out = np.empty((4 * int(sum(ticks)), 512), np.float16)
+    start = 0
+    with torch.inference_mode():
+        for pcm, size in zip(waves, ticks, strict=True):
+            if (
+                pcm.shape != (1280 * size,)
+                or pcm.dtype != np.float32
+                or not np.isfinite(pcm).all()
+            ):
+                raise ValueError("Incorrect waveform for declared ticks")
+            state = None
+            for chunk in torch.from_numpy(pcm)[None].split(16 * 1280, dim=1):
+                frames, state = model.features(chunk, state)
+                n = chunk.size(1) // 320
+                if frames.shape != (1, n, 512) or frames.dtype != torch.float32:
+                    raise ValueError("Unexpected XLS-R convolution shape")
+                out[start : start + n] = frames[0].numpy()
+                start += n
+    if start != len(out) or not np.isfinite(out).all():
+        raise ValueError("Incomplete or non-finite convolution")
+    return out
 
 
 def encoder(folder, rows, ids, ticks):

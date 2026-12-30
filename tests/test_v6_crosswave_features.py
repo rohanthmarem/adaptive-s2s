@@ -88,13 +88,23 @@ def test_stem_bounds_simultaneous_audio_and_restores_order():
 
     class Echo:
         def features(self, pcm, state=None):
-            calls.append(tuple(pcm.shape))
-            return pcm[:, ::320, None].expand(-1, -1, 512), None
+            calls.append((*pcm.shape, state is not None))
+            return pcm[:, ::320, None].expand(-1, -1, 512), pcm[:, -1:]
 
     ticks = np.array([45, 1, 8, 12, 13, 4, 42, 6])
     waves = [np.full(n * 1280, i, dtype=np.float32) for i, n in enumerate(ticks)]
     result = data.convolve(waves, ticks, Echo())
-    assert calls and all(size <= 2 for size, _ in calls)
+    assert calls and all(size == 1 and n <= 16 * 1280 for size, n, _ in calls)
+    assert sum(not prior for _, _, prior in calls) == len(waves)
+    assert sum(prior for _, _, prior in calls) == 4
     assert result.dtype == np.float16
     assert result.shape == (4 * sum(ticks), 512)
     assert np.array_equal(result[:, 0], np.repeat(np.arange(8), ticks * 4))
+
+    with pytest.raises(ValueError):
+        data.convolve(waves, ticks + 1, Echo())
+    broken = [*waves]
+    broken[0] = broken[0].copy()
+    broken[0][0] = np.inf
+    with pytest.raises(ValueError):
+        data.convolve(broken, ticks, Echo())
