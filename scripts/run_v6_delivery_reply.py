@@ -137,7 +137,9 @@ def launch(receipt, preview):
     with tempfile.TemporaryDirectory(prefix="d43-") as directory:
         temp = Path(directory).resolve()
         if preview:
-            cmd = command(temp, temp / "preview", header)
+            uploads = temp / "uploads"
+            uploads.mkdir()
+            cmd = command(uploads, temp / "preview", header)
             print("D43 preview", cmd.count("--upload"), receipt["rows"], receipt["bytes"], LIMIT)
             return
         prior, started = history(receipt)

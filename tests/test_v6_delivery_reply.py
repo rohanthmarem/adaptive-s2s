@@ -135,6 +135,11 @@ class TestPacket(unittest.TestCase):
             header = gpu.header("1" * 32, "2" * 64, hashes)
             with patch.object(run, "SOURCES", files):
                 cmd = run.command(folder, temp / "t4", header)
+                with patch.object(run, "request", return_value=header), patch.object(run, "preflight") as pick:
+                    with patch("builtins.print") as emit:
+                        run.launch({"rows": gpu.ROWS, "bytes": packet.stat().st_size}, preview=True)
+                    pick.assert_not_called()
+                    emit.assert_called_once_with("D43 preview", 5, 630, 9, 720)
             self.assertEqual(cmd[2:6], ["--account", "auto", "--gpu", "T4"])
             self.assertEqual(cmd.count("--upload"), 5)
             self.assertEqual(cmd[cmd.index("--timeout") + 1], "720")
