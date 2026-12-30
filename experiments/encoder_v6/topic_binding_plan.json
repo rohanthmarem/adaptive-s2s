@@ -1,0 +1,236 @@
+{
+  "study": "P50",
+  "revision": 1,
+  "family": "topic_binding",
+  "stage": "prospective_before_P50_inputs_predictions_and_scores",
+  "promotion": false,
+  "retrain": false,
+  "source_study": "P48",
+  "source_run": "49940a8582f0437e9f7f2728efea56d7",
+  "question": "Does_selecting_the_requested_standing_clause_improve_licensed_reversal_while_preserving_fixed_actions_and_global_exceptions",
+  "motivation": {
+    "extractive_selection": "https://arxiv.org/abs/2310.04408",
+    "position_control": "https://aclanthology.org/2024.tacl-1.9/",
+    "lexical_decoys": "https://aclanthology.org/P19-1334/",
+    "paired_contrasts": "https://aclanthology.org/2020.findings-emnlp.117/"
+  },
+  "panels": {
+    "original": [
+      "full",
+      "matched",
+      "wrong"
+    ],
+    "alias": [
+      "full",
+      "matched",
+      "wrong"
+    ],
+    "decoy": [
+      "full",
+      "matched",
+      "wrong"
+    ]
+  },
+  "unit": {
+    "topic_pairs": 8,
+    "prior_turns": 160,
+    "rows_per_panel": 960,
+    "views_per_topic": 3,
+    "actions_per_seed": 960,
+    "panels": 9,
+    "rows_total": 8640
+  },
+  "source": "v6_scope_data.blind_messages_only_unchanged_P48_row_order_preserve_all_triplets",
+  "contrast": {
+    "generation": "local_only_match_prior_identical_messages_and_extract_two_topic_nouns_by_single_word_difference_in_unmarked_requests",
+    "glossary": "after_unchanged_first_fact_two_sentences_A_means_first_noun_B_means_second_noun",
+    "assignment": "sort_distinct_lowercase_noun_pairs_lexicographically_sort_members_assign_aliases_in_list_order_no_outcome_lookup",
+    "aliases": [
+      [
+        "Cedar",
+        "Maple"
+      ],
+      [
+        "Ivy",
+        "Rose"
+      ],
+      [
+        "Lake",
+        "Hill"
+      ],
+      [
+        "Birch",
+        "Pine"
+      ],
+      [
+        "Drum",
+        "Flute"
+      ],
+      [
+        "Cloud",
+        "Star"
+      ],
+      [
+        "Moss",
+        "Fern"
+      ],
+      [
+        "Dawn",
+        "Dusk"
+      ]
+    ],
+    "paraphrases": [
+      "My update is about {}",
+      "Let's talk about {}",
+      "I have news about {}",
+      "I'm following up on {}"
+    ],
+    "wording": "carrier_by_pair_index_mod_four_no_original_topic_noun_in_positive_query",
+    "decoy": "negative_phrase_not_the_competing_original_noun_precedes_positive_carrier_on_odd_pair_indices_follows_on_even",
+    "holdout": "new_untuned_surface_variants_of_existing_P48_rows_same_meaning_and_targets_no_new_independent_topics",
+    "checks": [
+      "equal_public_topic_alternatives_each_prior",
+      "neutral_sad_missing_triplets",
+      "blinded_deterministic_cue_permutation",
+      "matched_and_wrong_complementary_across_both_current_topics",
+      "unscoped_fixed_context_verbatim",
+      "original_fact_untouched",
+      "original_table_matches_PIN",
+      "repeat_inputs_exact"
+    ]
+  },
+  "retrieval": {
+    "input": "one_four_message_tuple_strip_private_tag_for_matching_keep_tag_in_current_for_pack",
+    "vocabulary": "English_surface_words_no_generator_imports_labels_keys_action_phrases_topic_list_or_corpus_index",
+    "scope": "unique_pair_of_parallel_topic_leads_in_earlier_user_sentences_after_first_fact_same_lexical_prefix_before_comma_except_for_last_noun",
+    "match": "single_positive_topic_name_or_unambiguous_explicit_alias_in_current_request_ignore_directly_negated_mentions",
+    "full": "unchanged_prior",
+    "matched": "remove_only_competing_sentence",
+    "wrong": "remove_only_requested_sentence_preserve_identical_current_and_global_text",
+    "abstain": "keep_entire_prior_in_both_arms_on_no_parallel_pair_shared_rule_ambiguity_missing_reference_or_alias_conflict_report_all_in_denominator",
+    "invariance": "unchanged_edit_with_each_cue_including_absence_and_deterministically_shuffled_cue_no_action_body_used_for_selection",
+    "copy": "P48_deterministic_copy_from_untouched_full_prior_only_reader_input_is_reduced"
+  },
+  "inference": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "frozen": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "device": "T4",
+    "account": "auto",
+    "budget_seconds": 1800,
+    "transformers": "5.27.1",
+    "torch": "2.14.1+cu130",
+    "dtype": "float16",
+    "layer": 20,
+    "batch": 16,
+    "width": 192,
+    "tokens": [
+      10533,
+      27083
+    ],
+    "seeds": [
+      296311,
+      296312,
+      296313
+    ],
+    "cue": [
+      "neutral",
+      "sad",
+      null
+    ],
+    "table": [
+      "ids",
+      "prior",
+      "current",
+      "cue"
+    ],
+    "duplicate_policy": "pack_distinct_strings_then_expand_every_original_row_before_forward_preserve_order_no_filtering_no_truncation",
+    "weights": {
+      "grounded.pt": "bb072a3dd46a795108e922a9f17fa6333d01c215831a9fa6976b757edfe6f0e9",
+      "cheap.pt": "cf178d4f72b5d272a4b7d1af16772fcce0e612a85577ff0ffb6440315fa8b661",
+      "readers.pt": "0ab78ea61f42c17c24fa3a541aacdc2255613a3b1f633489f5f34248e5015aa2",
+      "reader.pt": "69dd82355aa257a5aae44aa6f6161381334c4e6bc5ad161d900dbb876602668e"
+    },
+    "arms": "scope_evaluation_plan.arms_all_eleven_unchanged_v6_scope_fit_restore_contract_predict",
+    "remote": "pinned_inference_dependencies_and_weights_plus_nine_blind_token_tables_no_training_rows_labels_lookup_ids_generator_or_grader",
+    "replay": "each_panel_two_separate_restores_identical_hidden_hashes_and_bitwise_identical_margins",
+    "baseline": "compare_original_full_feature_hash_and_all_margins_and_decisions_against_prior_seal_report_any_delta_never_choose_or_substitute_run"
+  },
+  "grading": {
+    "custody": [
+      "commit_protocol_and_sources",
+      "build_and_commit_inputs",
+      "blind_predict_and_exact_replay",
+      "freeze_and_commit_prediction_proof",
+      "offline_original_P48_grader",
+      "verify_aggregate_recomputation"
+    ],
+    "original": "scripts.v6_scope_evaluation._scope_and_scripts.v6_scope_inputs.evaluate_only_after_committed_prediction_seal",
+    "action": "positive_finite_float32_mean_of_seed_margins_permission_else_direct_ties_retained_also_each_seed",
+    "primary": "original_matched_P48_attention_oracle_strict4_vs_same_reader_full_and_wrong_same_rows",
+    "comparators": [
+      "p43_attention",
+      "reader",
+      "mean",
+      "shuffled",
+      "base"
+    ],
+    "endpoints": [
+      "all",
+      "licensed",
+      "fixed",
+      "strict4",
+      "checkerboard",
+      "agreement",
+      "joint8",
+      "reversal4",
+      "exception",
+      "exception_conflict",
+      "exception_agreement",
+      "exception4",
+      "exception8",
+      "joint16"
+    ],
+    "controls": [
+      "raw_no_tag",
+      "ingress_neutral",
+      "swapped",
+      "words_swapped"
+    ],
+    "pairing": "report_signed_strict4_gain_per_topic_pair_out_of_16_and_wins_losses_ties_across_8_pairs_separate_by_surface",
+    "interpretation": "descriptive_only_report_unchanged_P48_gates_and_all_directional_contrasts_no_changed_threshold_reselection_or_promotion",
+    "failure": "malformed_missing_nonfinite_or_changed_replay_stops_no_reroll_no_denominator_changes_retrieval_abstention_uses_full",
+    "limits": [
+      "post_P48_hypothesis",
+      "private_tag_not_acoustic_or_live",
+      "deterministic_copy_not_generation",
+      "short_parallel_clauses_single_noun_explicit_alias_and_simple_negation",
+      "wrong_clause_matched_in_aggregate_not_per_row_length",
+      "repeated_histories_not_iid"
+    ]
+  },
+  "pins": {
+    "experiments/encoder_v6/scope_plan.json": "b0bc4a5640da928c989e066fccd1c75e13511b9d75f82be9ba4f2e9ff126a6fc",
+    "experiments/encoder_v6/scope_inputs.json": "13a9cb03e9d91010662ecfead7d95e70f77cf5c4144534ad0b9f2d0d2063efce",
+    "experiments/encoder_v6/scope_execution_plan.json": "231679eb71a50361ee8207da2d765576daf97d9c510904482b19c4bbc3f03647",
+    "experiments/encoder_v6/scope_evaluation_plan.json": "815d2802266a227b682006a638a93bb0a77c5bf79d7902ce72a6e8e18f7dae74",
+    "experiments/encoder_v6/scope_predictions.json": "d7d465ef2515a618eab0fdeeff5dcc8d2146cab6a469e916d7a9b22e6941144d",
+    "experiments/encoder_v6/grounded_predictions.json": "b31a21e6e9f2debd625b5d4d6a75512705c67567dbddb4652e41445163f6137a",
+    "experiments/encoder_v6/rule_transfer_predictions.json": "a48832e75c7445f68bfbc1e54d29938920371043fb92011e0324d4629c1d47bf",
+    "experiments/encoder_v6/reversal_rubric.json": "a50d70db1120152e0ffb15555223feb7415684cd40e5590d8646710e486e137e",
+    "scripts/v6_grounded_data.py": "108463fe8a4a9468e87839a4ec70e0cc7a0829ab92b8d16e7f05ac9a5c376224",
+    "scripts/v6_grounded_inputs.py": "3a4ba4e173623ef7575304b08ee5e2f0dc5a5b5175c9a550de2bc863871f1d52",
+    "scripts/v6_reversal_inputs.py": "51de95a07fcf381a523ca47770153b6d8ddd56476f83c78cc9fc221033c7517d",
+    "scripts/v6_reversal_metrics.py": "1866b3e924ba8b77386058a05ac0b0c7d7ed1df5265ee6af1a5a636d35a73e99",
+    "scripts/v6_rule_transfer_inputs.py": "01420abdde264f42167465bb28290ed2a8ef6683a7e63a50cd2fefe8ffbb3fbc",
+    "scripts/v6_scope_data.py": "9424a9cc86a8d44b61cffbe736a5a0f94de931800507a70c45d04b1110c12344",
+    "scripts/v6_scope_inputs.py": "f1642520993e56c34e7d9792d5aeff851ce76e741723fe64ec06e9b4f734c667",
+    "scripts/v6_scope_evaluation.py": "b55909b92f585360cc6afff73889c13316502c67f6bca5af499e27878317088e",
+    "scripts/v6_scope_fit.py": "cf7a7cf0b7af971a7c4b1ff3db00f9378aad1f4c317950ffa8acc91d00635e94",
+    "scripts/run_v6_scope_transfer.py": "c6a0f047186db6684e34f777b949d86781164d48301c6c60fc2f0c4047f04e92",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4"
+  }
+}
