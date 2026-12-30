@@ -1,0 +1,41 @@
+{
+  "study": "P92B",
+  "stage": "held_predictions",
+  "registered_utc": "2026-12-30 14:50:35 UTC",
+  "prior": {
+    "stage": "capture",
+    "error": "Different partition",
+    "reference_fit": "360eb0d01a",
+    "gated_fit": "452fe5deec",
+    "held_predictions_written": 0,
+    "held_grades": 0
+  },
+  "repair": "Verify the original fit on speaker_view_predictions, its successor on wf_readout_predictions, and the gated parent and moment fit on moment_attention_predictions. Preserve speaker order, parent predictions, source hashes, paired comparisons, and evaluation criteria.",
+  "reuse": "All original fitted parameters, development choices, ticks, and controls. No refit, replacement or changed example.",
+  "artifacts": [
+    "moment_attention_predictions",
+    "moment_attention_test"
+  ],
+  "sequence": [
+    "capture",
+    "replay",
+    "score",
+    "verify"
+  ],
+  "pins": {
+    "scripts/v6_gated_lineage.py": "9ab14b5bfcdb8fefd6215f107c057d03de479bfe2f882a2d517475ad0f4a1228",
+    "scripts/v6_moment_reader.py": "5fdaf424951320eec3c2bca7bb684048110734b5fcda36f2305ec8a8cc759748",
+    "scripts/v6_moment_capture.py": "3eec3b45e4b033c6bf41ccc943ade642499db8332ab83809c22e258cdf03c4f0",
+    "src/adaptive_s2s/moment_attention.py": "bd6aa65a9a5bb1b155a4ede2d12c2487625e6e4e57d99633c262ba84769f38c7",
+    "experiments/encoder_v6/speaker_view_predictions.json": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/moment_attention_plan.json": "02cd6d9987191c1c266e0577e701629cdaab636720101b7ee3192e66e3da438d",
+    "experiments/encoder_v6/moment_attention_fit.json": "1099211e645683f433f6e79a1fbe54b1dabc7727a13aa7d22704def65051d3a1",
+    "experiments/encoder_v6/moment_attention_development.json": "bb05d895237c5dd394ae3894b8e971bd017e83894d6fdc82f8d163790c48025d",
+    "experiments/encoder_v6/moment_attention_cremad.json": "d086b4fc100be53af2cf69b395e84f98f199fbaa43b8b1fc68890af9a869b068",
+    "experiments/encoder_v6/moment_attention_ravdess.json": "42eae3873533a98d91fff72358a7d156024831067c270545e66826963e4af324",
+    "experiments/encoder_v6/moment_attention_italian.json": "43337d5d725e0ddefbff9aad01257519532f34e462a9e043be9609ec4604bc3a"
+  }
+}
