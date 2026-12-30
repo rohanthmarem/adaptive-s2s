@@ -1,0 +1,58 @@
+{
+  "study": "P45",
+  "phase": "registered_new_composition_pre_worker_using_previously_scored_utterances",
+  "utc": "2026-12-30T02:30:17Z",
+  "roles": {
+    "gated": "primary_297M",
+    "guided_medium232": "178M_baseline",
+    "small": "10M_baseline",
+    "late": "alternate_readout_same_16_blocks",
+    "pair": "24_blocks"
+  },
+  "population": {
+    "corpus": "cremad",
+    "actors": 18,
+    "fold": -1,
+    "rows": 1476,
+    "subset": 72,
+    "selector": "all_IOM_ITH_neutral_sad_XX_actors_sorted_all_rows_required",
+    "screen_on_human_agreement": false,
+    "temperature": "frozen",
+    "condition": "empty",
+    "orders": "require_four_identical",
+    "seed_average": "FP32_mean_of_three_per_clip",
+    "decision": "logits[5]-logits[4]_positive_sad_negative_neutral_abs_lte_1e-6_abstain",
+    "human_sensitivity": "descriptive_exact_agreement_with_modal_label_only"
+  },
+  "selection": {
+    "reader": "attention",
+    "encoder": "gated",
+    "endpoint": "strict4",
+    "paired": "18_actor_draws_with_replacement_10000_P45",
+    "criteria": [
+      "strict4_lower95_above_swapped_and_words_swapped_and_ingress_neutral",
+      "strict4_lower95_above_guided_medium232_and_small",
+      "unfiltered_both_acts_per_rule_explicit_override_rate_gte_0.875",
+      "all_reference_frames_valid"
+    ],
+    "deployment": false,
+    "generalization_to_actors_or_scripts": false
+  },
+  "pins": {
+    "experiments/encoder_v6/speaker_view_plan.json": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+    "experiments/encoder_v6/speaker_view_predictions.json": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "experiments/encoder_v6/listener_reference_plan.json": "0f39f67e0f6593e2487f5d03e598fabd625e9284a11df4e8c337be64e325df12",
+    "experiments/encoder_v6/listener_reference_predictions.json": "d37c08659b8ea2cf129dfc3e894a9622a451e95fe791dc24ce32e8e6f812e49a",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_reader_predictions.json": "6fc19f89ad8141fd4a0ba5d23ec8f82622edb44d0f16a09c3bc1b09283e40806",
+    "experiments/encoder_v6/licensed_choice_plan.json": "ff69fcc504b411cd83ae9ab7aacbe4804dcb1267bdfd686708f2f78aba9c05fa",
+    "experiments/encoder_v6/choice_execution_plan.json": "d9ff73e5e487fa0a33ce25a0b7cf6195f40a77156661b0710d0b3a1ad82ad8ce",
+    "experiments/encoder_v6/rav_ratings_plan.json": "4fde41fcee824e7592a4da70dd2cb37c477de814964ee9247758ad8c39d65c4a",
+    "scripts/v6_licensed_choice.py": "6ff6e6b843da66ed043a6f4b302dafc171c5cf5d4119a32ba881572a3d1d86fa",
+    "scripts/v6_reversal_metrics.py": "1866b3e924ba8b77386058a05ac0b0c7d7ed1df5265ee6af1a5a636d35a73e99",
+    "scripts/v6_rule_transfer_data.py": "ddccc11723be99c1cad498c8d06aac52dacf8a873324993eba0529ea0830395e",
+    "scripts/v6_speaker_history.py": "4fe9bdf29c5ba4debfa3cf7adcd284ec9313cea55153f84b8e92b695d625505c"
+  }
+}
