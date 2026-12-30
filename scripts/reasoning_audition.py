@@ -13,13 +13,23 @@ from pathlib import Path
 from scripts import reasoning_gain as previous
 from scripts import reasoning_gain_store as store
 from scripts.reasoning_gain_store import (
-    Guard, check, committed, deadline, digest, encode, read, rss, save, sha, timestamp,
+    Guard,
+    check,
+    committed,
+    deadline,
+    digest,
+    encode,
+    read,
+    rss,
+    save,
+    sha,
+    timestamp,
 )
-
 
 ROOT = Path("out/reasoning/audition")
 FRAME = ROOT / "owner/frame.json"
-PRIVATE = ROOT / "sealed"
+PRIVATE = ROOT / "sealed_b"
+AMENDMENT = "42fdf4f2d5590151c0175670e9202e2c695fdeacbd8384e57b1fb5e02d3bb3ff"
 PUBLIC = Path("experiments/reasoning")
 STAGES = ("project", "text", "fit", "panel", "predict", "replay", "score")
 OUTPUTS = {
@@ -38,7 +48,7 @@ RATINGS_KEY = "experiments/encoder_v6/rav_ratings_key.json"
 
 
 def receipt(stage):
-    return PUBLIC / f"audition_{stage}.json"
+    return PUBLIC / f"audition_b_{stage}.json"
 
 
 def cache(name):
@@ -50,13 +60,23 @@ def check_sha(value):
     return value
 
 
+def amendment(frame):
+    raw = committed(receipt("amendment"))
+    check(sha(raw) == AMENDMENT, "Changed training eligibility")
+    prior = json.loads(raw)["prior"]
+    check(frame == prior["frame"], "Sealed evaluation request changed")
+    for field, name in (("sources", "sources"), ("stopped_project", "project"), ("plan", "plan")):
+        check(sha(committed(PUBLIC / f"audition_{name}.json")) == prior[field], "Prior evidence changed")
+
+
 def contract(stage, seal):
     from scripts.reasoning_audition_design import PLAN, PLAN_SHA, registration
 
     raw = committed(receipt("sources"))
     lock = json.loads(raw)
     check(
-        sha(raw) == check_sha(seal) and lock["study"] == "P94" and lock["plan_sha256"] == PLAN_SHA,
+        sha(raw) == check_sha(seal) and lock["study"] == "P94B" and lock["plan_sha256"] == PLAN_SHA
+        and lock["amendment_sha256"] == AMENDMENT,
         "Changed P94 source seal",
     )
     files = lock["blobs"]
@@ -102,7 +122,7 @@ def exclusive():
 
 def scope(stage, seal, frame, runtime, prior):
     return {
-        "stage": stage, "study": "P94", "seal": seal, "frame_sha256": frame,
+        "stage": stage, "study": "P94B", "seal": seal, "frame_sha256": frame,
         "runtime": runtime, "previous": dict(prior), "engine": "mlx" if stage in MLX else "cpu",
     }
 
@@ -221,7 +241,11 @@ def compute(stage, plan, frame_hash, get, guard, expected_native):
             frozen, report = neutral(session, language, get("prior"))
             artifacts = {"text": frozen}
         else:
-            from scripts.reasoning_audition_predict import native_predict, replay, seal_controls
+            from scripts.reasoning_audition_predict import (
+                native_predict,
+                replay,
+                seal_controls,
+            )
 
             bank, queries, bridge = get("acoustic"), get("queries"), get("bridge")
             blind, report = native_predict(session, bank, queries, bridge, language, guard)
@@ -250,6 +274,7 @@ def run(options):
     stage, seal, frame = options.stage, options.seal, check_sha(options.frame_sha256)
     guard = Guard(deadline(options.until) - 3)
     check(guard.left() > 5, "Insufficient time")
+    amendment(frame)
     plan = contract(stage, seal)
     operation = plan["operation"]
     expected, files, native = lineage(stage, seal, frame, previous._identity(), operation)

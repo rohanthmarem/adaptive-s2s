@@ -1,5 +1,6 @@
 import json
 import re
+import wave
 from collections import Counter
 from pathlib import Path
 
@@ -10,10 +11,14 @@ from scripts import reasoning_gain as previous
 from scripts import reasoning_gain_data as pools
 from scripts import reasoning_gain_store as store
 from scripts.reasoning_audition_design import (
-    HELD_LINES, TRAIN_LINES, WORDS, crema_grid, inventory, rav_grid,
+    HELD_LINES,
+    TRAIN_LINES,
+    WORDS,
+    crema_grid,
+    inventory,
+    rav_grid,
 )
 from scripts.reasoning_gain_store import check, committed, digest, read, sha
-
 
 FIELDS = ("id", "speaker", "text", "corpus", "n_ticks", "fold", "path", "sentence_code")
 SCALAR = re.compile(
@@ -53,7 +58,7 @@ def train_audience(record, raw):
     return mass[:6]
 
 
-def projection(raw):
+def projection(raw, *, parse_votes=True):
     records, votes, owners, identifiers = [], {}, {}, set()
     end = 0
     for match in ROW.finditer(raw):
@@ -72,7 +77,7 @@ def projection(raw):
                 re.fullmatch(re.escape(speaker + "_" + line) + r"_(ANG|DIS|FEA|HAP|NEU|SAD)_XX", name)
                 and row["text"] == WORDS[line] + ".", "Unexpected CREMA-D recording",
             )
-            if fold in (0, 1, 2, 3) and line in TRAIN_LINES:
+            if parse_votes and fold in (0, 1, 2, 3) and line in TRAIN_LINES:
                 votes[name] = train_audience(row, match[0])
         identifiers.add(name)
         records.append(row)
@@ -109,6 +114,41 @@ def rav_indices(records):
     return selected
 
 
+def empty_training_signal(row, root=Path("data/delivery/audio")):
+    path = Path(row["path"])
+    check(
+        row["corpus"] == "cremad" and row["fold"] in range(4) and row["sentence_code"] in TRAIN_LINES
+        and path.parent.absolute() == root.absolute() and path.resolve() == path.absolute()
+        and path.is_file() and path.suffix == ".wav" and 0 < path.stat().st_size <= 4_000_000,
+        "Unexpected training recording",
+    )
+    with wave.open(str(path), "rb") as stream:
+        count = stream.getnframes()
+        check(
+            stream.getframerate() == 16000 and stream.getnchannels() == 1
+            and stream.getsampwidth() == 2 and 0 < count <= 2_000_000, "Invalid training PCM",
+        )
+        raw = stream.readframes(count)
+    check(len(raw) == 2 * count, "Truncated training recording")
+    if raw.strip(b"\x00"):
+        return False
+    check(row["fold"] == 0 and count == 41108, "Unexpected silent take")
+    return True
+
+
+def without_silence(grid, by_name, original, records):
+    excluded = {records[i]["id"] for i in original["indices"] if empty_training_signal(records[i])}
+    check(len(excluded) == 1, "Silent training count changed")
+    active = inventory(grid, {k: v for k, v in by_name.items() if k not in excluded}, True)
+    check(
+        set(active["actors"]) == set(original["actors"])
+        and len(active["names"]) == len(original["names"]) - 1
+        and len(active["pairs"]) == len(original["pairs"]) - 5,
+        "Silent recording changed a different group",
+    )
+    return active
+
+
 def population(records, owners):
     check(
         Counter(r["corpus"] for r in records) == {"cremad": 7442, "ravdess": 1440}
@@ -118,7 +158,8 @@ def population(records, owners):
     held = sorted(a for a, f in owners.items() if a.startswith("cremad_") and f == -1)
     check(len(actors) == 59 and len(held) == 18 and set(held).isdisjoint(actors), "Speaker quotas")
     by_name = {r["id"]: i for i, r in enumerate(records) if r["corpus"] == "cremad"}
-    train = inventory(list(crema_grid(actors, TRAIN_LINES)), by_name, True)
+    grid = list(crema_grid(actors, TRAIN_LINES))
+    train = without_silence(grid, by_name, inventory(grid, by_name, True), records)
     crema = list(crema_grid(held, HELD_LINES[:2]))
     rav = list(rav_grid(RAV))
     names = rav_indices(records)
@@ -295,8 +336,14 @@ def prior():
 def project(guard):
     from scripts import v6_perceived_strength_data as data
 
-    records, owners, votes = projection(read(data.verified(data.META)))
+    raw = read(data.verified(data.META))
+    records, owners, _ = projection(raw, parse_votes=False)
     train, held = population(records, owners)
+    eligible = set(train["indices"])
+    votes = {
+        records[i]["id"]: train_audience(records[i], match[0])
+        for i, match in enumerate(ROW.finditer(raw)) if i in eligible
+    }
     check(set(votes) == set(train["names"]), "Train-only vote alignment")
     ids = train["indices"] + held["indices"]
     n = len(train["indices"])
@@ -323,6 +370,7 @@ def project(guard):
         "training": fit, "acoustic": blind, "index": index, "custody": custody,
         "prior": {k: old[k] for k in ("requests", "prefixes", "native")},
     }, quality | match | {
+        "excluded_silent_training": 1, "omitted_training_pairs": 5,
         "train_clips": n, "train_pairs": len(train["pairs"]), "train_actors": 59,
         "held_clips": len(held["indices"]), "held_pairs": len(held["pairs"]), "held_actors": 23,
         "available_pairs": int((held["pairs"].min(1) >= 0).sum()),
