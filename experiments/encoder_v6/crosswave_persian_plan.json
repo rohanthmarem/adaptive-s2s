@@ -1,0 +1,51 @@
+{
+  "study": "P65",
+  "version": 1,
+  "scope": "secondary_reused_ShEMO_radio_plays_academic_local_only_no_training_no_selection_no_promotion",
+  "primary": "cross.self",
+  "references": ["gated.self", "late.self"],
+  "pins": {
+    "crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "crosswave_adapters.json": "59d1e85223703a005e8056949de4ca7fce2b29054bdb4bf8eb959931b183c7b7",
+    "crosswave_adapted_check.json": "e639d9bf2166f4a7d2af3868620f23a31b1964e96556a9f1b7f38e57da5eb0fb",
+    "persian_plan.json": "81385b17415f4f818423a33ed6568a421b74087a5d6e0f5d4a801216dd0c94bc",
+    "persian_inputs.json": "ea5db5128613eac272d3c993bd73ce9128497302c33480674117cf5af047be4f",
+    "persian_features.json": "0143b730e5f5443d3da01a220bcda82a58216fd7f070ea909c455fe81bb1236c",
+    "persian_predictions.json": "58ab1049d6fef109693c8e5d1ef61f301c51861dd2dc06bbc1bf32695552c71f",
+    "persian_test.json": "8d68caf6e71d61dd9c6ec51810fe261f74ff332c4e016fb8ebe6ae8424debb8f"
+  },
+  "sources": {
+    "eligibility": "exact_persian_inputs_50_signal_blocks_2998_retained_87_speakers_both_duplicate_members_dropped",
+    "audio": "verified_float32_mono_PCM16_22050_or_44100_soxr_to_16000_complete_1280_sample_ticks_only_no_level_normalization",
+    "ticks": 152592,
+    "schedule": "original_opaque_ID_order_hash_and_three_character_speaker_prefix_only_then_persian_timeline_all_four_schedule_hashes",
+    "labels": "original_selected_roster_and_identity_check_after_committed_predictions_and_full_logit_replay",
+    "remote": false
+  },
+  "encoder": {
+    "runtime": "Darwin_arm64_one_CPU_thread_mkldnn_off_FP32_highest_math_attention_no_autocast",
+    "weights": "verified_official_HF_private_mmap_first_18_original_blocks_with_last_verified_adapter_FP32_UpdateLinear_merged_per_projection",
+    "stem": "original_P65_zero_80_sample_prefix_gain32_reset_per_clip_16_tick_chunks_4_frames_per_tick_FP32_to_binary16_then_FP32",
+    "taps_zero_based": [7, 14, 17],
+    "position": "full_kernel_weight_norm_then_causal_0_through_64_with_trained_updates",
+    "pool": "after_block_residual_before_stack_norm_valid_frames_listener_reference_FP32_mean_and_population_std",
+    "shard_ticks": 512,
+    "batch": "P65_stable_length_groups_at_most_6_clips_1024_padded_frames_longer_singletons_complete_four_frame_KV_steps",
+    "replay": "fresh_process_reopen_all_shards_exact_half_inputs_FP32_states_and_pools_for_shards_containing_first_and_last_of_each_original_rate_plus_first_longest_clip",
+    "independent": "those_clips_Apple_stem_stream_exact_FP16_and_unpadded_whole_context_P65_export_limits_on_each_primary_state_mean_and_std"
+  },
+  "reader": {
+    "required": "committed_crosswave_fit_verified_against_development_features_anchors_and_all_primary_choices",
+    "views": ["small", "wide_delta", "x8", "x15", "x18"],
+    "projection": "frozen_cross_training_PCA_rank192_selected_exponent_three_seeds_and_temperatures",
+    "controls": ["self", "foreign", "empty", "repeated_current"],
+    "replay": "exact_all_logits_and_prior_gated_late_archive_hashes_before_join"
+  },
+  "score": {
+    "support": [1058, 38, 201, 1027, 449, 225],
+    "full_indices": [0, 2, 3, 4, 5, 7],
+    "metrics": "unchanged_v6_persian_score_analyze_each_seed_and_order_then_average_all_four_controls",
+    "contrasts": "cross.self_minus_each_registered_reference_paired_UAR_persian_score_compare_identical_10000_speaker_weights_replace_missing_support_draws_unadjusted",
+    "claims": "source_filename_labels_only_known_speaker_random_order_enrollment_no_dialogue_preference_or_language_generalization_claim"
+  }
+}
