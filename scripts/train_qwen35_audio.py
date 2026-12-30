@@ -598,7 +598,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         lora_cfg = LoraConfig(
             r=args.lora_rank,
             lora_alpha=args.lora_alpha,
-            lora_dropout=0.05,
+            lora_dropout=args.lora_dropout,
             target_modules=lora_targets,
             bias="none",
             task_type="CAUSAL_LM",
@@ -623,6 +623,20 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         base_lrs2 = [float(g["lr"]) for g in opt2.param_groups]
         cycle2 = _ShuffledCycle(balanced_prepared, rng)
         partners = build_pair_partner_map(prepared)
+        val_prepared: list[PreparedSample] = []
+        if args.val_every > 0:
+            for vrow in all_rows:
+                if vrow.split == "val":
+                    vp, vu, vs, vr, vst = render_qwen35_turn_parts(tokenizer, vrow)
+                    vt = _resolve_ticks_for_row(
+                        vrow, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime
+                    )
+                    val_prepared.append(PreparedSample(vrow, vp, vu, vs, vr, vst, vt))
+        val_history: list[dict[str, Any]] = []
+        best_val_score: tuple[float, float, float] | None = None
+        best_val_step: int | None = None
+        best_bridge_state: dict[str, Tensor] | None = None
+        best_lora_state: dict[str, Tensor] | None = None
         lm_model.train()
         bridge.train()
         opt2.zero_grad()
@@ -675,6 +689,55 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 }
                 history.append(rec)
                 print(json.dumps(rec), flush=True)
+            if (
+                args.val_every > 0
+                and val_prepared
+                and (step % args.val_every == 0 or step == args.stage2_steps)
+            ):
+                from eval_qwen35_audio import evaluate_pairwise_contrast_nll
+
+                lm_model.eval()
+                bridge.eval()
+                val_res = evaluate_pairwise_contrast_nll(lm_model, bridge, val_prepared, use_audio=use_audio)
+                val_score = (
+                    float(val_res["pair_both_correct"]),
+                    float(val_res["accuracy"]),
+                    float(val_res["mean_margin"]),
+                )
+                is_best = best_val_score is None or val_score > best_val_score
+                if is_best:
+                    best_val_score = val_score
+                    best_val_step = step
+                    best_bridge_state = {k: v.detach().cpu().clone() for k, v in bridge.state_dict().items()}
+                    best_lora_state = {
+                        k: v.detach().cpu().clone() for k, v in lm_model.named_parameters() if v.requires_grad
+                    }
+                vrec = {
+                    "stage": 2,
+                    "event": "val",
+                    "step": step,
+                    "val_acc": float(val_res["accuracy"]),
+                    "val_pair_both": float(val_res["pair_both_correct"]),
+                    "val_margin": float(val_res["mean_margin"]),
+                    "is_best": is_best,
+                }
+                val_history.append(vrec)
+                print(json.dumps(vrec), flush=True)
+                lm_model.train()
+                bridge.train()
+
+        if best_bridge_state is not None and best_lora_state is not None:
+            bridge.load_state_dict(
+                {k: v.to(device=device) for k, v in best_bridge_state.items()}, strict=True
+            )
+            with torch.no_grad():
+                for name, param in lm_model.named_parameters():
+                    if name in best_lora_state:
+                        param.copy_(best_lora_state[name].to(device=param.device, dtype=param.dtype))
+            print(json.dumps({"event": "restored_best_val", "best_val_step": best_val_step}), flush=True)
+    else:
+        val_history = []
+        best_val_step = None
 
     args.out.mkdir(parents=True, exist_ok=True)
     bridge.save(args.out / "bridge.pt")
@@ -734,6 +797,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         "manifest_summary": val_summary,
         "inline_eval": inline_eval,
         "extra_eval": extra_eval,
+        "best_val_step": best_val_step,
+        "val_history": val_history,
         "history": history,
     }
     (args.out / "train_metrics.json").write_text(json.dumps(result, indent=2))
@@ -767,6 +832,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--lora-lr", type=float, default=5e-5)
     p.add_argument("--lora-rank", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
+    p.add_argument("--lora-dropout", type=float, default=0.05)
+    p.add_argument("--val-every", type=int, default=0)
     p.add_argument("--contrast-weight", type=float, default=0.0)
     p.add_argument("--contrast-margin", type=float, default=0.4)
     p.add_argument("--upsample-deliveries", default="")
