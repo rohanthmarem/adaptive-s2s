@@ -48,6 +48,13 @@ def predictions(records):
 
 
 class TruthTests(unittest.TestCase):
+    def test_second_field_must_be_empty_until_the_second_reply(self):
+        record = case()
+        record["log"][1]["metadata"]["hotel"]["book"]["people"] = "ten"
+        self.assertEqual(grading.outcome(*window(record)).state, "not_empty")
+        self.assertEqual(grading.outcome(*window(record, "singleton")).state, "eligible")
+        self.assertEqual(data.survey([record]), data.survey([case()]))
+
     def test_original_character_coordinates_and_unmasked_token_ordinals(self):
         turns, win = window(case())
         target = grading.outcome(turns, win)
