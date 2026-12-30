@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "panel": "P74",
+  "status": "prospective_third_wording_before_prediction_or_grading",
+  "scope": "existing_P54C_English_reference_glosses_first_action_only",
+  "independence": {
+    "author_access": ["P54C_protocol_meanings", "P62_public_and_key_sources"],
+    "excluded": ["other_wording_panel", "reader", "training_material", "predictions", "test_scores", "audio", "private_data"],
+    "new": "English_prior_wording_only",
+    "shared": ["recordings", "speakers", "glosses", "facts", "act_order", "decision_rule", "response_contract", "cell_coordinates"],
+    "limitations": ["authored_templates", "four_reused_glosses", "no_new_speaker_or_language_sample", "no_open_response_claim"]
+  },
+  "inputs_sha256": {
+    "experiments/encoder_v6/reasoning_acts_plan.json": "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166",
+    "scripts/v6_reasoning_acts_text.py": "16cac618fd46d52e4a8776a71aa45ab7fff325e8ce51af928c2cc40b8e860983",
+    "scripts/v6_act_transfer_panel.py": "bb1303afa5a2f904586f833e2c6e338829c768758793a4d02cacdd9729b2d446",
+    "scripts/v6_act_transfer_panel_key.py": "2bcc0e770de2d4c8085e72a06d205df79aa77917edec5268956a61c42d5dfe8d"
+  },
+  "public": {
+    "module": "scripts.v6_natural_act_panel",
+    "roles": ["system", "user", "assistant", "user"],
+    "fixed": ["original_system", "Understood.", "bare_gloss"],
+    "pairs": [["They are kind", "The boy is clever"], ["They are elderly", "They are employed"]],
+    "frames": ["facts_then_rule_then_exclamation_statement_question", "question_then_statement_exclamation_then_rule_then_facts"],
+    "layouts": ["review_and_signoff_per_line", "both_reviews_then_both_approvals_in_same_order"],
+    "polarity": ["is_to_isnt_only", "insert_not_only"],
+    "update": "append_next_line_acknowledgment_override_to_direct_history_only",
+    "identity": "ascending_sha256_utf8_nul_joined_four_message_contents",
+    "histories": 768,
+    "prompts": 1536,
+    "hashes_uint8": [1536, 32],
+    "forbidden": ["answers", "act", "speaker", "recording_id", "fact_coordinates", "mode_index"]
+  },
+  "key": {
+    "module": "scripts.v6_natural_act_panel_key",
+    "axes": ["2_frame_plus_layout", "2_pair_plus_side", "first_gloss_state", "second_gloss_state", "reverse_mention", "mode"],
+    "state": "2_approval_plus_review_complete",
+    "modes": ["direct", "negated", "override"],
+    "acts": ["statement", "question", "exclamation"],
+    "words": ["Yes", "No", "Okay", "Check"],
+    "decision": "both_required_for_direct_yes_either_missing_for_negated_yes",
+    "other_acts": ["statement_acknowledge", "exclamation_offer_check", "override_acknowledge_all"],
+    "all_rows_int64": [4, 4, 4, 4, 2, 3],
+    "all_targets_int64": [4, 4, 4, 4, 2, 3, 3],
+    "matched": "one_state_3_other_state_1_or_2",
+    "matched_order": ["missing_state_1_then_2", "ready_side_0_then_1", "reverse_0_then_1", "mode"],
+    "rows_int64": [4, 4, 24],
+    "targets_int64": [4, 4, 24, 3],
+    "verification": ["hash_bijection", "independent_reparse_of_written_instructions_and_quoted_facts", "P62_coordinate_and_target_agreement"]
+  },
+  "custody": ["freeze_public_and_key_sources_before_use", "public_messages_and_hashes_only_for_prediction", "parent_seals_all_three_panels_before_scoring", "no_outcome_based_rewording"]
+}
