@@ -7,7 +7,7 @@ else:
     from v6_perception_charts import entry, panel
 
 
-SHA256 = None
+SHA256 = "ecf2e5cda17c0880eb59a68db2c3b1dc91f60c3b70ce54fe34bfc9f72fca9d81"
 SUITES = {
     "ASR encoder timing on M5": (
         "d53_deadlines", "d53_partition", "d53_excess", "d53_endpoint", "d53_cpu", "d53_preview",
@@ -102,12 +102,14 @@ def pages(data):
         )], cost))
         if arm != "wheel":
             events = row["events"]
-            detail = f'{row["encoder_calls"]} encoder calls · native controls and treatment only'
+            detail = f'{row["encoder_calls"]} encoder calls · 0/15 launched'
             if arm == "early":
-                detail = (f'{row["encoder_calls"]} encoder calls · {row["ready_by_consumption"]} ready by use'
+                detail = (f'{row["encoder_calls"]} encoder calls · {events["private"]}/15 launched'
+                          f' · {events["committed"]} consumed · {events["discarded"]} discarded'
+                          f' · {row["ready_by_consumption"]} ready by use'
                           f' · ≥{row["ready_by_scheduled_demand_min"]} by scheduled demand'
                           f' · {row["discard_reasons"]["reason_unrecorded"]} discards without reason code')
-            preview.append(entry(arm, label, [events[k] for k in ("private", "committed", "discarded", "additional_encodes")],
+            preview.append(entry(arm, label, [events[k] / 15 for k in ("private", "committed", "discarded", "additional_encodes")],
                                  detail))
     return [
         panel("d53_deadlines", "D53 · Missed next packet", missed,
@@ -121,8 +123,8 @@ def pages(data):
         panel("d53_cpu", "D53 · Four turns · ASR only", cpu,
               ["Turn CPU ↓", "Owner CPU", "Foreground CPU", "Remaining CPU",
                "Full worker CPU", "Full worker wall", "Worker imports"], "seconds", "staged"),
-        panel("d53_preview", "D53 · Early encoder work", preview,
-              ["Launched", "Consumed", "Discarded", "Additional encodes"], "count", "staged"),
+        panel("d53_preview", "D53 · Early encoder work · 15 opportunities", preview,
+              ["Launched", "Consumed", "Discarded", "Additional encodes"], reference="staged"),
     ]
 
 

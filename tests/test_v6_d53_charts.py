@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -30,11 +31,26 @@ def test_chart_population_and_origins(summary):
     assert by_arm(pages["d53_deadlines"])["staged"]["values"][0] == 15 / 392
     assert by_arm(pages["d53_partition"])["staged"]["values"] == [1, 0, 0]
     assert "396" in by_arm(pages["d53_excess"])["early"]["detail"]
-    assert by_arm(pages["d53_preview"])["early"]["values"] == [15, 15, 0, 0]
+    assert pages["d53_preview"]["unit"] == "percent"
+    assert by_arm(pages["d53_preview"])["early"]["values"] == [1, 1, 0, 0]
+    assert "15/15 launched" in by_arm(pages["d53_preview"])["early"]["detail"]
     assert "wheel" not in by_arm(pages["d53_preview"])
     assert by_arm(pages["d53_cpu"])["early"]["values"][0] == 8
     assert "-110.00 ms" in by_arm(pages["d53_cpu"])["staged"]["detail"]
     assert "ASR" in pages["d53_endpoint"]["label"]
+
+
+def test_owner_pinned_displaced_misses():
+    pages = {p["id"]: p for p in charts.panels(Path("experiments/encoder_v6"))}
+    deadlines = by_arm(pages["d53_deadlines"])
+    assert [deadlines[arm]["values"][0] for arm in charts.LABELS] == [n / 392 for n in (46, 46, 34, 31)]
+    assert "failed" in deadlines["early"]["detail"]
+    groups = by_arm(pages["d53_partition"])
+    assert groups["staged"]["values"] == [12 / 15, 0, 22 / 362]
+    assert groups["early"]["values"] == [5 / 15, 7 / 15, 19 / 362]
+    row = by_arm(pages["d53_preview"])["early"]
+    assert row["values"] == [1, 1, 0, 0]
+    assert "≥8 by scheduled demand" in row["detail"]
 
 
 def test_only_pinned_summary_is_loaded(tmp_path, monkeypatch, summary):
