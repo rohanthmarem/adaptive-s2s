@@ -1,0 +1,100 @@
+{
+  "study": "P83B",
+  "version": 1,
+  "registered_utc": "2026-12-30T11:17:17Z",
+  "scope": "prospective_solver_repair_only",
+  "parent": "P83",
+  "pins": {
+    "experiments/encoder_v6/reply_token_plan.json": "85bfb88ca7006581d8b86a019431ad1bcd812c2e0d7a431354c52eeec0af10d2",
+    "experiments/encoder_v6/reply_token_sources.json": "ad6cf7847aacc69ece48ff0bcf07050235fcc92cb6d4673701c2ea3911a2cbf2",
+    "experiments/encoder_v6/reply_token_train.json": "c83086a8b58552756f3f515c628443640d00918af5a3f504e3641397c26e4d2b",
+    "experiments/encoder_v6/reply_token_stop.json": "85a143a714c5a684cf938376c2c8e39c4179ebf0270242cdf7fcbe7636f535f6",
+    "scripts/v6_reply_token_fit.py": "c856e8b3a530269ab3be08d43935ac07c039ffcd8409e0cfa318a3eee17f731f",
+    "scripts/v6_reply_token_run.py": "523db58e9d12afd2fb45cea1041928f689bc1e7084f8d60c4029adb533f4d399"
+  },
+  "sources": [
+    "scripts/v6_reply_token_solver.py",
+    "scripts/v6_reply_token_b.py",
+    "tests/test_v6_reply_token_b.py"
+  ],
+  "training": {
+    "original_commit": "3fff3b6b",
+    "stop_commit": "0da93928",
+    "archive": {
+      "bytes": 7038029,
+      "sha256": "e0746285cffb08ffe721bc14aabbacd56f7b23da31eb3acb8d2abf6cf81e6af0"
+    },
+    "refit_from_sealed_train_only": true,
+    "regenerate_train": false,
+    "allow_new_rows": false,
+    "relabel": false,
+    "selection": false,
+    "prior_failure_diagnostics": "stationarity_only_no_stage_or_optimizer_trace_available"
+  },
+  "solver": {
+    "stages": [
+      "oof_0",
+      "oof_1",
+      "oof_2",
+      "oof_3",
+      "oof_4",
+      "refit",
+      "prefix"
+    ],
+    "initial": "all_zero_float64",
+    "loss": "unchanged_scripts.v6_reply_token_fit.objective_sum_with_original_sample_weights_and_unit_l2_except_intercept",
+    "coordinates": "theta_equals_z_times_D",
+    "scale": "D_ij_equals_inverse_sqrt_of_penalty_i_plus_curvature_j_times_sum_n_weight_n_x_ni_squared",
+    "intercept": "column_of_ones_penalty_zero",
+    "penalty": 1,
+    "logit_curvature": 0.25,
+    "squared_curvature": 1,
+    "gradient": "g_z_equals_D_times_original_gradient",
+    "optimizer": "L-BFGS-B",
+    "options": {
+      "maxiter": 1200,
+      "maxcor": 6,
+      "ftol": 1e-14,
+      "gtol": 1e-7,
+      "maxls": 40
+    },
+    "threshold": 0.005,
+    "acceptance": "recompute_original_loss_and_max_abs_original_gradient_including_intercept_all_finite_and_max_at_most_threshold_no_optimizer_flag_substitution",
+    "failure": "stop_without_checkpoint_write_stage_nit_status_loss_max_abs_original_gradient_finite_flags_aggregate_only",
+    "derivative": {
+      "coverage": "every_fit_dense_acoustics_and_CSR_prefix",
+      "matrix": "original_and_transformed_coordinates_intercept_and_slopes_at_nonzero_point",
+      "generator": "PCG64",
+      "seed": 83086,
+      "central_step": 0.00003,
+      "atol": 0.00001,
+      "rtol": 0.000001,
+      "fixtures": "independent_dense_scalar_loss_and_finite_differences_dense_and_CSR_unscaled_acceptance_gate"
+    }
+  },
+  "operations": {
+    "journal": "verify_original_exact_four_files_hash_chain_bindings_stage_order_completion_and_stop_no_MLX_before_preflight_every_B_registration_and_reservation",
+    "continuation": "versioned_journal_bound_to_original_tail_and_charges_B_plan_B_sources_P83_train_and_stop_use_original_reserve_guard_and_global_budget_less_spent_report_cumulative",
+    "cpu_seconds": 5400,
+    "mlx_seconds": 3000,
+    "fit_mib": 600,
+    "production": "original_P83_run_execute_all_capture_replay_and_score_unchanged_versioned_artifacts_and_receipts_no_train_stage",
+    "stages": [
+      "fit",
+      "dev",
+      "panel",
+      "generate",
+      "references",
+      "teacher",
+      "replay",
+      "score"
+    ],
+    "release": "separate_parent_runs_only_after_source_lock_and_synthetic_checks",
+    "receipt_namespace": "reply_token_b",
+    "base_receipt_study": "P83",
+    "version_binding": "P83B",
+    "original_immutable": true
+  },
+  "deployment": false,
+  "promotion": false
+}
