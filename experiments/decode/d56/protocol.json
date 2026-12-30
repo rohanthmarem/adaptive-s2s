@@ -1,0 +1,299 @@
+{
+  "study": "D56",
+  "scope": "first_preview_CPU_and_synchronous_graph_construction_screen",
+  "machine": "Apple_M5",
+  "owner_only": true,
+  "production_changed": false,
+  "playback": false,
+  "promotion": false,
+  "quality_claim": false,
+  "live_latency_claim": false,
+  "lookahead_implemented": false,
+  "priors": {
+    "experiments/decode/d48/plan.json": "2c264cdee363f8db1ce7f098929d8c7d313938825620f24d8a0c82b72a2c474c",
+    "experiments/decode/d48/result.json": "5c70d5fec2de222e2795d4291894d1d59c3598bb18aef49e7017f673314e143e",
+    "experiments/decode/d49/plan.json": "3f688bc496d6fa7e94389caae41f64412766e176a8f38b6f1cae9edb54a263cc",
+    "experiments/decode/d49/protocol.json": "5b5aa9cf754725a3f8ecb5c7a6a613fff06cb676699890adf4d66dad643781a3",
+    "experiments/decode/d49/result.json": "989185a3f0c06ec08fa3a35fc87b699251a3fb3e34af4b133bff06cc84c841ae"
+  },
+  "prior_role": [
+    "identity",
+    "input",
+    "operator_dimensions",
+    "harness",
+    "no_timing_substitution_or_pooling"
+  ],
+  "input": {
+    "exposed_unique_recordings": 1,
+    "file": "out/encoder_v6/smoke30/ami.wav",
+    "source": "D48",
+    "rate": 16000,
+    "samples": 79680,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "last_samples": 320,
+    "scheduled_end_ns": 4980000000,
+    "input_file_reads": 1,
+    "future_samples": false,
+    "replay": false,
+    "asr": "D48_worker",
+    "max_inflight_including_executing": 4
+  },
+  "parity": {
+    "reference": "D49_protocol.control_and_D48_result",
+    "prompt_tokens": 44,
+    "token_count_including_stop": 69,
+    "head_after": 34,
+    "native_calls": [
+      229376,
+      65024,
+      81408,
+      48128
+    ],
+    "gap_samples": 4320,
+    "rate": 24000,
+    "samples": 436896,
+    "leading_zeros": 0,
+    "require": [
+      "same_arrivals_and_alignment",
+      "same_listener_prompt_all_ids_text_and_terminal_stop",
+      "one_native_stream_per_turn",
+      "no_prior_turn_state",
+      "exact_first_offer",
+      "no_rejected_dropped_discarded_or_stale_work",
+      "exact_segments_gaps_and_float32_PCM",
+      "independent_WAV_readback",
+      "all_D48_packet_and_memory_checks"
+    ]
+  },
+  "arms": {
+    "variants": [
+      "control",
+      "tiles"
+    ],
+    "both": [
+      "D48_unchanged_paced_worker_and_D39_preview",
+      "D49_fresh_session_per_cycle",
+      "one_serial_warmup_before_capture",
+      "one_CPU_ORT_thread_spin_off",
+      "one_fresh_language_lease",
+      "one_synchronous_eval_per_ID",
+      "same_build_clocks",
+      "no_predictive_or_extra_evaluation",
+      "no_response_memoization"
+    ],
+    "control": "unchanged_original_synthesis_dylib",
+    "tiles": "single_combined_library_Dispatch_SpeechConv_and_SpeechSnake_by_thread_local_scope",
+    "tiles_routes": [
+      "original_warmup",
+      "D49_first_preview",
+      "original_after_approval",
+      "original_after_approval",
+      "original_after_approval"
+    ],
+    "dispatch": "one_normalized_registration_with_frozen_implementations_and_per_call_op_counts",
+    "helper": "one_D49_helper_per_multislice_op_join_before_return_single_threaded_BLAS",
+    "ops_per_call": {
+      "conv": 48,
+      "snake": 48
+    },
+    "max_scratch_bytes": 8650752,
+    "graph": "D48_unmodified_kokoro",
+    "threads": 1,
+    "ort": "1.32.0",
+    "contraction": false,
+    "control_source": "scripts/synthesis_cpu.cpp",
+    "tiles_source": "scripts/decode_d49_tiles.cpp"
+  },
+  "order": [
+    "control",
+    "control",
+    "tiles",
+    "tiles",
+    "control",
+    "tiles",
+    "control",
+    "control",
+    "tiles"
+  ],
+  "separate_first_index": 0,
+  "pairs": [
+    [
+      1,
+      2
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      7,
+      8
+    ]
+  ],
+  "fixtures": {
+    "offline_headers": "out/synthesis/pinned",
+    "grid": "D49_protocol.attempts.fixture_grid",
+    "seed": 49001,
+    "cases": 20,
+    "baseline": "original_CPU_graph_synthetic_inputs",
+    "same_candidate_session_sequence": [
+      "serial",
+      "tiles",
+      "serial"
+    ],
+    "checks": [
+      "one_snake_one_conv",
+      "finite_immutable_inputs",
+      "40_distinct_reference_outputs",
+      "120_bytewise_matches",
+      "zero_helper_outside_tiles",
+      "full_tile_and_row_accounting",
+      "no_route_leakage"
+    ]
+  },
+  "timing": {
+    "unit": "ns",
+    "primary": "scheduled_input_end_to_first_nonzero_PCM_in_memory_queue_after_approval",
+    "delta": "tiles_minus_paired_contemporary_control",
+    "per_id": [
+      "array_entry",
+      "eval_entry",
+      "eval_exit",
+      "native_step_bounds"
+    ],
+    "build": "eval_entry-array_entry",
+    "eval": "synchronous_eval_including_submission_and_wait",
+    "exclude": [
+      "prefill_build_credit",
+      "item_and_callback_credit",
+      "second_model",
+      "async_eval",
+      "hypothetical_CPU_discount",
+      "historical_reference_subtraction"
+    ],
+    "startup": "admission_to_capture_and_first_release_separate",
+    "independent_units": 1
+  },
+  "forecast": {
+    "model": "fixed_duration_optimistic_single_successor_host_build_overlap_only",
+    "edge_i_1_based": "min(build[i],eval[i-1]) for i=2..69",
+    "head_credit": "sum edges 2..34",
+    "decision_credit": "sum edges 2..69",
+    "R": "first_release",
+    "Q": "private_first_voice_end",
+    "D": "terminal_decision",
+    "delta_ready": "max(D-decision_credit,Q-head_credit)-max(D,Q)",
+    "unchanged": [
+      "request_start",
+      "creation_wall",
+      "approval_checks",
+      "release_overhead",
+      "turn_CPU",
+      "request_CPU",
+      "last_release_guard",
+      "stall_guard"
+    ],
+    "comparison": "project_tiles_only_against_actual_same_pair_control",
+    "interpretation": "conditional_clock_model_no_async_measurement_or_hardware_speed_claim"
+  },
+  "gates": {
+    "paired_median_at_most_ns": -200000000,
+    "paired_worst_strictly_below_ns": 0,
+    "warm_tiles_median_at_most_ns": 1489400000,
+    "paired_last_release_worst_at_most_ns": 80000000,
+    "projected_stall_at_most_ns": 0,
+    "request_cpu_percent": 125,
+    "turn_cpu_percent": 110,
+    "scope": "both_actual_and_optimistic_reports_CPU_sums_and_tail_constraints_always_measured",
+    "veto": "if_projected_paired_target_or_absolute_target_unreachable",
+    "followup": "all_projected_gates_required_then_separate_registration_and_owner_GO",
+    "no_auto_run": true
+  },
+  "record": [
+    "one_cold_and_all_eight_warm",
+    "paired_signed_clock_and_count_differences",
+    "nearest_rank_p95_is_max",
+    "actual_D49_gates_including_150ms",
+    "all_observed_failures_and_regressions",
+    "all_per_ID_clock_intervals",
+    "all_operator_costs_and_routes",
+    "setup_disposal_last_release_stall_and_pacing",
+    "receipt_hash_chain_and_resource_usage"
+  ],
+  "guard": {
+    "group": "out/encoder_v6/voice_lane30.py",
+    "pace": "scripts/local_gpu.py",
+    "pressure": 1,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "free_swap_mib": 810,
+    "ram_start_margin_mib": 3250,
+    "backing_start_margin_mib": 250,
+    "ram_active_mib": 3750,
+    "backing_active_mib": 2580,
+    "stable_seconds": 6,
+    "model_processes": 1,
+    "MLX_ENABLE_TF32": "0",
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "downloads": false
+  },
+  "attempts": {
+    "order": [
+      "synthetic",
+      "build",
+      "fixture",
+      "pace",
+      "export",
+      "verify"
+    ],
+    "per_stage": 1,
+    "retry": 0,
+    "native_commit_before_pace": true,
+    "fail": "stop_retain_receipts_no_retry",
+    "timing_miss": "retain_all_as_negative",
+    "owner_only": true
+  },
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "build": [
+      768,
+      120
+    ],
+    "fixture": [
+      768,
+      90
+    ],
+    "pace": [
+      6144,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "sources": [
+    "https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/generate.py#L443-L455",
+    "https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/models/qwen3_5.py#L137-L181",
+    "https://ml-explore.github.io/mlx/build/html/usage/lazy_evaluation.html",
+    "https://developer.apple.com/documentation/accelerate/blassetthreading%28_%3A%29"
+  ]
+}
