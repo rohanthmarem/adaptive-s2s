@@ -1,0 +1,48 @@
+{
+  "study": "D60",
+  "registration": "44780c8624aee5a4502b6b55ee283956077b0ca2",
+  "implementation": "5714eb3de095ad59214bf17a4481734f9f68fb23",
+  "protocol_sha256": "6c280f51eed03ff588f82b566bd7062190dd776d18b77ead31f7f616031c693d",
+  "owner_only": true,
+  "analysis": "stdlib_frozen_clocks_only",
+  "timed_execution": false,
+  "inference": false,
+  "private_exports": false,
+  "tests": 23,
+  "commands": {
+    "synthetic": ".venv/bin/python -B -m unittest discover -s tests -p 'test_decode_d60.py' -f",
+    "replay": ".venv/bin/python -B -m scripts.decode_d60 replay",
+    "verify": ".venv/bin/python -B -m scripts.decode_d60 verify"
+  },
+  "output": "experiments/decode/d60/result.json",
+  "sources": {
+    "experiments/decode/d60/fixtures.json": "b176b12da8d6b97cba6b0661f25a782feb7c68076b1a3a66bdfadc0a7d42695e",
+    "experiments/decode/d60/protocol.json": "6c280f51eed03ff588f82b566bd7062190dd776d18b77ead31f7f616031c693d",
+    "scripts/decode_d60/__init__.py": "5ba858d90fb04e6c2fdf0c03afcc31ddea33931c6483c1d56362aeb68ab93e5a",
+    "scripts/decode_d60/__main__.py": "1ccb830b2ac40d011949823ea304e6c706aca37eda89e04e8e28491962b2711a",
+    "scripts/decode_d60/owner.py": "5a68494177f610d77485660a81f2e0b0fb6b6f81fe738586e98de56d84c6390a",
+    "tests/test_decode_d60.py": "729e0e8ab4d824b1f9fa79f9b1a3f9e5eea3534f70f485a18c552ce0c2980ee5"
+  },
+  "replay_dependencies": [
+    "experiments/decode/d51/protocol.json",
+    "experiments/reasoning/audio_repair/protocol.json",
+    "scripts/decode_d51/__init__.py",
+    "scripts/decode_d55/__init__.py",
+    "scripts/decode_d55/audit.py",
+    "scripts/decode_d55/guard.py",
+    "scripts/decode_d55/inventory.py",
+    "scripts/decode_d55/receipts.py",
+    "scripts/decode_d55/score.py",
+    "scripts/decode_d55/shadow.py",
+    "scripts/decode_d56/__init__.py",
+    "scripts/decode_d56/contract.py",
+    "scripts/decode_d56/guard.py",
+    "scripts/decode_d57/__init__.py",
+    "scripts/decode_d57/audit.py",
+    "scripts/decode_d57/guard.py",
+    "scripts/decode_d57/replay.py",
+    "scripts/decode_d57/score.py",
+    "scripts/reasoning_audio_repair/common.py",
+    "scripts/reasoning_audio_repair/weight_header.py"
+  ]
+}
