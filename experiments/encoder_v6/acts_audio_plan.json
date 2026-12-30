@@ -1,0 +1,146 @@
+{
+  "study": "P54-acoustic-inputs",
+  "revision": 1,
+  "stage": "metadata_headers_only_before_sample_processing",
+  "protocol_sha256": "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166",
+  "release": {
+    "dataset": "https://doi.org/10.17632/267dh85vpw.1",
+    "authors": [
+      "Ayub Othman Abdulrahman",
+      "Shanga Ismail Othman",
+      "Gazo Badran Yasin",
+      "Meer Salam Ali"
+    ],
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://data.mendeley.com/public-api/zip/267dh85vpw/download/1",
+    "rar_bytes": 1787170256,
+    "rar_sha256": "c1fe58aee2bb68c8358a5d33144639017e91f1200764c6ad410a7bc9996346be",
+    "changes": [
+      "issuer_key_intersection",
+      "speaker_phrase_holdout",
+      "mono",
+      "causal_resample",
+      "960ms_prefix_only",
+      "derived_acoustics_and_frozen_neural_features"
+    ]
+  },
+  "headers": {
+    "PCM32LE": [
+      [
+        16000,
+        1,
+        11975
+      ],
+      [
+        16000,
+        2,
+        90
+      ],
+      [
+        48000,
+        1,
+        595
+      ]
+    ],
+    "below_960ms": 15,
+    "statements_questions_exclamations": [
+      [
+        422,
+        423,
+        416
+      ],
+      [
+        425,
+        423,
+        421
+      ],
+      [
+        424,
+        424,
+        422
+      ],
+      [
+        426,
+        425,
+        420
+      ],
+      [
+        422,
+        424,
+        420
+      ],
+      [
+        423,
+        423,
+        420
+      ],
+      [
+        421,
+        423,
+        418
+      ],
+      [
+        423,
+        419,
+        420
+      ],
+      [
+        424,
+        423,
+        420
+      ],
+      [
+        423,
+        421,
+        422
+      ]
+    ],
+    "published_method": "https://doi.org/10.1016/j.dib.2025.111826",
+    "match_required": [
+      "folder",
+      "act",
+      "phrase",
+      "unique_embedded_file_key",
+      "Wave",
+      "Matrix",
+      "Raw Data",
+      "image"
+    ],
+    "omitted_incomplete_keys": 53
+  },
+  "input": {
+    "stereo": "float64_arithmetic_mean_before_float32",
+    "scale": 2147483648,
+    "downsample": "63_tap_hamming_windowed_sinc_at_7200_Hz_unity_DC_zero_initial_state_keep_output_2_mod_3_no_phase_compensation",
+    "prefix": 15360,
+    "ignore_tail": true,
+    "eligible": "require_every_take_at_least_960ms_else_zero_triplet",
+    "native": "all_three_headers_mono_16000",
+    "record_key": "SHA256_ASCII_P54-cell-v1:_then_key_colon_phrase_colon_act_letter",
+    "order": "ascending_record_key",
+    "dedup": "reject_selected_collisions_at_raw_WAV_PCM_or_mono_float32_prefix_and_valid_FP16_prosody_frames_or_joint_neural_vectors_before_scoring",
+    "article_grid_only": true
+  },
+  "listener": {
+    "architecture": "wf4_gated.self",
+    "reset": "per_utterance_empty_history",
+    "tick": 1280,
+    "reading": [
+      4,
+      8,
+      12
+    ],
+    "mode": "single_thread_m5_cpu_float32_no_fit",
+    "prosody": "v6_perceived_strength_features.contour_float16_causal_frames_twelve_ticks",
+    "replay": "all_converted_audio_from_original_archive_plus_first_and_last_valid_per_capture_block_fresh_session_full_features_bitwise",
+    "generated_files": "restricted_local_only_publish_aggregate_counts_and_hashes"
+  },
+  "policy": {
+    "retain_invalid_denominator": true,
+    "biometric_verification": false,
+    "subject_ids_public": false,
+    "remote_audio": false,
+    "voice_vectors_remote": false,
+    "prior_labels_used": false
+  }
+}
