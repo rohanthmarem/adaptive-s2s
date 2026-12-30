@@ -18,7 +18,6 @@ from scripts.reasoning_audio_repair.common import (
     require,
 )
 
-from .clause import ClipClauseRequest, verify_clause_delivery
 from .contract import (
     ASR_CAPACITY,
     CACHE_LIMIT_BYTES,
@@ -159,6 +158,8 @@ def _cycle(
     from scripts.decode_d59.pace import clause_voice
     from scripts.reasoning_audio_repair.slim_pilot import bind
     from scripts.v6_attention_reply import hard_cue
+
+    from .clause import ClipClauseRequest, verify_clause_delivery
 
     require(calls.KOKORO.resolve() == seal.CONTROL and not meter.read(), "voice_crossover")
     trace["library_sha256"] = seal.binary(BUILD / seal.LIBRARY)
@@ -382,8 +383,6 @@ def run_panel(report, start):
     from scripts.reasoning_audio_repair.slim_pilot import bind
     from scripts.v6_sentence_preview_record import voice_runtime
 
-    from .score import _d56_control_warm, assess
-
     spec = protocol()
     path = ROOT / spec["input"]["file"]
     require(path.resolve(strict=True) == path, "input_path")
@@ -561,6 +560,8 @@ def run_panel(report, start):
             paced.run(path, replies_dir, serving, admitted_ns)
 
     require(not retained and len(serving["timed_turns"]) == len(ORDER), "incomplete_panel")
+    from .score import _d56_control_warm, assess
+
     summary = assess(
         serving["audit_turn"],
         serving["timed_turns"],
