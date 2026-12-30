@@ -5,21 +5,21 @@ from scripts.v6_d55_receipt import project
 
 class ShadowReceipt(unittest.TestCase):
     def setUp(self):
-        self.stop = dict(
-            incomplete=True,
-            review=False,
-            completed=2,
-            paired=1,
-            pending=1,
-            peak=6140788736,
-            status={"accepted": 2},
-            private="discard",
-        )
-        self.error = dict(
-            error="Rejected",
-            status="stopped",
-            trace=[["decode_d48_lane.py", 103], ["common.py", 24]],
-        )
+        self.stop = {
+            "incomplete": True,
+            "review": False,
+            "completed": 2,
+            "paired": 1,
+            "pending": 1,
+            "peak": 6140788736,
+            "status": {"accepted": 2},
+            "private": "discard",
+        }
+        self.error = {
+            "error": "Rejected",
+            "status": "stopped",
+            "trace": [["decode_d48_lane.py", 103], ["common.py", 24]],
+        }
         self.blocks = [(8, 4800000000), (8, 5200000000), (8, 5500000000)]
 
     def test_only_completion_counts(self):
