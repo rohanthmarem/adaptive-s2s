@@ -9,7 +9,7 @@ class StoreTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name) / "run"
+        self.root = Path(temp.name).resolve() / "run"
         self.binding = "b" * 64
 
     def resume(self):
@@ -63,6 +63,17 @@ class StoreTests(unittest.TestCase):
         path.unlink()
         self.assertRaises(ValueError, self.resume)
 
+    def test_write_refusal_cannot_publish_a_phantom_journal_block(self):
+        from unittest.mock import patch
+
+        journal = self.resume()
+        journal.begin(15)
+        initial = journal.summary()
+        with patch("scripts.reasoning_gain_store.save", side_effect=OSError("refused")):
+            self.assertRaises(OSError, journal.put, {"n": 1})
+        self.assertEqual(journal.summary(), initial)
+        self.assertEqual(self.resume().summary(), initial)
+
     def test_explicit_utc_wall_budget(self):
         self.assertRaises(ValueError, encode, {"nonfinite": float("nan")})
         self.assertRaises(ValueError, deadline, "2027-01-01T00:00:00")
@@ -71,3 +82,48 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(reserve_seconds(100, 11), 11)
         self.assertRaises(ValueError, reserve_seconds, 4, 9)
         self.assertRaises(ValueError, reserve_seconds, 20, 0)
+
+
+class StageTests(unittest.TestCase):
+    def test_custody_envelopes_and_order_are_bound(self):
+        from unittest.mock import patch
+        from scripts import reasoning_gain_data as data
+
+        with TemporaryDirectory() as tmp, patch.object(data, "ROOT", Path(tmp).resolve()):
+            options = [{"id": "a", "options": [[5], [8]]}]
+            sealed = data._seal("references", options)
+            panel = {"queries": [{"id": "a"}], "seals": {"references": sealed}}
+            self.assertEqual(data.unlock(panel, "references"), options)
+            self.assertRaises(ValueError, data._seal, "references", list(reversed(options)) + options)
+            panel["queries"][0]["id"] = "b"
+            self.assertRaises(ValueError, data.unlock, panel, "references")
+
+    def test_replay_registered_on_opaque_ids_before_assignment(self):
+        from scripts.reasoning_gain import replay_indices
+
+        rows = [{"cap": 192 if i < 107 else 40, "id": f"{i:04}"} for i in range(178)]
+        self.assertEqual(replay_indices(rows), [0, 53, 106, 107, 142, 177])
+        rows[1], rows[2] = rows[2], rows[1]
+        self.assertRaises(ValueError, replay_indices, rows)
+
+    def test_stage_dispatch_never_admits_transfer_after_a_failed_gate(self):
+        from unittest.mock import patch
+        from scripts import reasoning_gain as runner
+        from scripts.reasoning_gain_store import digest
+
+        with TemporaryDirectory() as tmp, patch.object(runner, "ROOT", Path(tmp).resolve()):
+            scope = digest({
+                "manifest": "pin", "runtime": "runtime", "stage": "train", "previous": {}, "engine": "cpu",
+            })
+            journal = Journal(Path(tmp).resolve() / "journal/train", scope, 1)
+            journal.begin(14)
+            journal.put({"value": 1})
+            journal.close("complete", 1, 1)
+            proof = {
+                "study": "P86", "stage": "train", "runtime": "runtime", "scope": scope,
+                "manifest": "pin", "previous": {}, "engine": "cpu", "journal": journal.summary(),
+                "passed": False,
+            }
+            op = {"max_seconds": {"cpu": 50}, "engines": {"mlx": []}}
+            with patch.object(runner, "committed", return_value=encode(proof)):
+                self.assertRaises(ValueError, runner._prior, "listen", "pin", op, "runtime")

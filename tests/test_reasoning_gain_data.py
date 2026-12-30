@@ -29,7 +29,7 @@ class Listener:
         return Tensor(np.tile(np.arange(8, dtype=np.float32), (3, 1)))
 
     def vector(self):
-        return Tensor(np.arange(960, dtype=np.float32).reshape(5, 192))
+        return np.arange(960, dtype=np.float32)
 
 
 class DataTests(unittest.TestCase):
@@ -45,7 +45,7 @@ class DataTests(unittest.TestCase):
 
     def test_full_take_key_no_intensity_fallback(self):
         rows = [
-            dict(id="1001_DFA_ANG_" + level, n_ticks=12, path="data/delivery/audio/1001_DFA_ANG_" + level + ".wav")
+            dict(id="cremad_1001_DFA_ANG_" + level, n_ticks=12, path="data/delivery/audio/1001_DFA_ANG_" + level + ".wav")
             for level in ("XX", "HI", "MD")
         ]
         names = [rows[2]["path"], rows[0]["path"]]

@@ -139,3 +139,48 @@ class GainTests(unittest.TestCase):
         for rows in ([[0, 0.1, 0.1]], [[0.3, 0.2, 0]], [[0, 1e-7, 0]]):
             self.assertFalse(nonlinear(rows)["passed"])
         self.assertRaises(ValueError, nonlinear, [[0, np.nan, 0]])
+
+
+class OffsetTeacherTests(unittest.TestCase):
+    def test_teacher_includes_stop_and_shifts_from_last_prompt_row(self):
+        from contextlib import nullcontext
+        from scripts.reasoning_gain_apple import _teacher
+
+        class Toy:
+            _decoder = SimpleNamespace(text=None, classifier=None)
+
+            def lease(self, code):
+                return nullcontext(SimpleNamespace(advance=lambda ids: self._decoder.advance(ids, None, None)))
+
+        def backbone(ids, cache, input_embeddings):
+            np.testing.assert_array_equal(ids, [[55, 56, 57, 12, 45]])
+            states = np.zeros((1, 5, 1024), np.float16)
+            states[0, :, 0] = np.arange(5)
+            return states
+
+        def head(states):
+            np.testing.assert_array_equal(states[:, 0], [2, 3, 4])
+            result = np.zeros((3, 248320), np.float16)
+            result[np.arange(3), [12, 45, 248046]] = [2, 3, 4]
+            return result
+
+        mx = SimpleNamespace(
+            array=np.array, int32=np.int32, float16=np.float16, float32=np.float32,
+            all=np.all, max=np.max, eval=lambda *args: None, take_along_axis=np.take_along_axis,
+            isfinite=np.isfinite, logsumexp=lambda z, axis: np.log(np.exp(z).sum(axis=axis)),
+        )
+        generator = Toy()
+        generator._decoder = SimpleNamespace(text=None, classifier=head, backbone=backbone)
+        result = _teacher(mx, generator, 1, [55, 56, 57], [12, 45, 248046], lambda: None)
+        np.testing.assert_allclose(result, -np.log1p(248319 * np.exp(-np.arange(2, 5))), atol=2e-6)
+
+    def test_rejects_label_injection_and_checks_swap_hard_code(self):
+        from scripts.reasoning_gain_apple import conditions
+
+        state, x, y, ticks, _, _ = fitted()
+        query = {"id": "opaque", "prompt": [1], "cap": 40, "x": x[:2], "y": y[:2], "ticks": ticks[:2]}
+        self.assertRaises(ValueError, conditions, query | {"target": 0}, state)
+        rows, _ = conditions(query, state)
+        for i in (0, 1):
+            self.assertEqual(rows[i]["swap"].code, rows[i]["hard"])
+            np.testing.assert_array_equal(rows[i]["swap"].delta, rows[1 - i]["gain"].delta)
