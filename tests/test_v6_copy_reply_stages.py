@@ -32,6 +32,13 @@ class Codec:
         return "".join(map(chr, ids))
 
 
+@pytest.fixture
+def receipt_rss(monkeypatch):
+    usage = SimpleNamespace(ru_maxrss=32 * 1024 ** 2 if store.sys.platform == "darwin" else 32 * 1024)
+    monkeypatch.setattr(store, "resource", SimpleNamespace(RUSAGE_SELF=0, getrusage=lambda who: usage))
+    return usage
+
+
 def packed(sentences):
     ids = np.full((len(sentences), capture.WIDTH), -1, np.int64)
     masks = np.zeros_like(ids, bool)
@@ -164,7 +171,7 @@ def test_full_prompt_check_detects_same_prior_side_swap(monkeypatch):
         score.check_order("novel", prompts[::-1], ("q", "q"), Codec())
 
 
-def test_matched_pressure_budget_and_integrity(tmp_path):
+def test_matched_pressure_budget_and_integrity(tmp_path, receipt_rss):
     packet = tmp_path.resolve() / "artifact.npz"
     source = {"binding": "toy"}
     arrays = {"x": np.asarray([1, 2], np.uint8)}
@@ -186,6 +193,10 @@ def test_matched_pressure_budget_and_integrity(tmp_path):
     link.symlink_to(packet)
     with pytest.raises(ValueError):
         store.fields(link, lock["sha"], ("x",))
+    assert store.rss() == 32 * 1024 ** 2
+    receipt_rss.ru_maxrss *= 16
+    with pytest.raises(MemoryError):
+        store.rss()
 
 
 def test_attention_tie_and_noise_are_not_relabelled():
@@ -218,7 +229,7 @@ def test_training_stage_requests_only_unmodified_train_attention(monkeypatch):
         run._states(arrays)
 
 
-def test_local_orphan_fit_recovery_requires_same_state_and_source(tmp_path, monkeypatch):
+def test_local_orphan_fit_recovery_requires_same_state_and_source(tmp_path, monkeypatch, receipt_rss):
     for name in ("FIT", "PRED", "SCORE", "STATE", "FORECASTS"):
         monkeypatch.setattr(store, name, tmp_path.resolve() / getattr(store, name).name)
     source = {"plan": "toy-plan", "source": {"class": "synthetic"}}
@@ -242,7 +253,7 @@ def test_local_orphan_fit_recovery_requires_same_state_and_source(tmp_path, monk
     assert json.loads(store.FIT.read_bytes()) == result
 
 
-def test_predict_locks_before_grading_and_replays_only_masked_prior(tmp_path, monkeypatch):
+def test_predict_locks_before_grading_and_replays_only_masked_prior(tmp_path, monkeypatch, receipt_rss):
     for name in ("FIT", "PRED", "SCORE", "STATE", "FORECASTS"):
         monkeypatch.setattr(store, name, tmp_path.resolve() / getattr(store, name).name)
     source = {"plan": "toy-plan", "source": {"class": "synthetic"}}
