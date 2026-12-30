@@ -1,0 +1,70 @@
+{
+  "study": "P105",
+  "version": 1,
+  "registered_utc": "2026-12-30T16:21:20Z",
+  "stage": "diagnosis_only",
+  "training": false,
+  "held_access": false,
+  "promotion": false,
+  "deployment": false,
+  "base": "fbbdb3c4c9c896410c5d92d5e074aebdcf3fef29",
+  "question": "Are useful and factually sound response differences available from P40 at all, under matching supplied codes and under the actual acoustic router?",
+  "inventory": {
+    "corpus": "CREMA-D",
+    "source": "https://github.com/CheyneyComputerScience/CREMA-D/blob/master/LICENSE.txt",
+    "terms": ["ODbL-1.0", "DbCL-1.0"],
+    "split": "train",
+    "actors": 59,
+    "scripts": 7,
+    "authored_reference_cells": 34,
+    "clips": 647,
+    "primary_neutral_expressive": 405,
+    "secondary_expressive_expressive": 226,
+    "ticks": 19798,
+    "train_journal": "bc6b35af4f1acf3815c679855073a380823d29514c3b6bca84658998d28c53ea",
+    "projection": "P86 train journal only plus public paired train lines from its original mixed manifest. Filter before JSON parsing. Match the frozen ordered panel, pair indices, actor, scenario, recording, original rendered prompt IDs, reference IDs, full vector identities and ticks. No held rows decoded, waveform access, new listener, ASR, private corpus, TTS or remote work.",
+    "router": "Frozen route_tone on P86 train y. Preserve all eight logits and original argmax tie order on input. Unsupported fearful has no direct P40 code. Count as missing for exact forced, separately report the frozen projection to neutral."
+  },
+  "generator": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "license": "Apache-2.0",
+    "native": "108be4a4a47b0370ac3ae7a458b5c7ad753575246bf4e21c7acae8d87ba6e995",
+    "checkpoint": "0b9f682659ada1269e2b67e5ff0124a9d9b6165f3d6244bb17d284bb91154349",
+    "arms": ["neutral", "happy", "sad", "angry", "text_bypass"],
+    "inputs": "Seven unique original zero-audio text prompts in digest order. No targets, routing, speaker, script, grade or neighboring reply as model input.",
+    "execution": "Frozen default P40 local Apple MLX FP16 stream, TF32 disabled before imports, fresh cache, unmodified conversation, greedy full 248320 vocabulary, stop 248046 or 248044 or original CREMA cap 40 including stop, one response per arm per prompt. Preserve all 35 slots including repeats and invalids. No retries by outcome, repair or reranking.",
+    "validity": "P86 natural terminal, nonempty lexical, no reserved body ID, invalid Unicode, interior stop or unfinished response. Capped responses are misses. Keep raw tokens and timing private.",
+    "timing": "All slots, first token and complete model-only elapsed seconds, p50 and p95 plus maximum. Exclude loading, audio and grading."
+  },
+  "custody": {
+    "private": "out/reasoning_reply_sets",
+    "public": "experiments/reasoning/reasoning_reply_sets_",
+    "order": ["prepare", "generate", "blind", "seal", "score"],
+    "freeze": "Commit plan before source, commit source lock before owner execution, commit each aggregate before successor. Check Git and working bytes against source identities and prior receipts. Immutable private payloads. No partial inspection.",
+    "guard": "Owner only, macOS single process and one CPU thread per library, external owner resource guard plus absolute UTC deadlines, internal RSS cap 5120 MiB, no network. Stat-only preflight can be repeated. Resource or window interruption permits identical re-entry. Commit generation only in complete five-arm script units after exact native verification. Repeat only uncommitted work. Refuse drift, stale bindings, invalid journals and protocol faults.",
+    "blinding": "Separate situation and reply packs private. Per-study private random key committed by digest before generation. Domain-separated opaque HMAC IDs sorted independently. Only words and original situation, one unaltered reply where applicable and the same five hypothetical deliveries for everyone. No actual delivery, arm, router, reference, order, audio, actor, answer provenance, validity, timing, length field or identifying source key to grader.",
+    "repeats": "One position per prompt selected by private keyed order before generation. Add a hidden duplicate with a distinct ID for each, no new decoding. Preserve all natural duplicates. For each exact visible situation and reply, any disagreement including a repeat invalidates that entire content group for graded success. Report deliberate repeat agreement, natural duplicates and conflicts. No voting or cherry-picking.",
+    "assessor": "One independent blinded pass in isolation. Context-only review separate from candidate review, no tools or project memory, no reference or generator access. All 7 context and 42 reply IDs once each, strict schema and pack digests. Separate human assessment from exploratory non-Qwen model proxy. No automated model judge, transfers or inference in grading code. Attestation cannot prove independence.",
+    "seal": "Commit complete grade digest before joining routing or exposing any result. Owner supplies local private grades only. No score-driven resubmission."
+  },
+  "assessment": {
+    "hypotheses": ["angry", "fearful", "happy", "neutral", "sad"],
+    "situation": "Before seeing responses classify each unordered pair of hypothetical deliveries as contrast warranted, invariant required or uncertain. Honor the user's facts, negation, corrections and explicit instructions. Pure stylistic variation never requires different action.",
+    "candidate": "Assess factual consistency, primary helpful action and suitability separately for every hypothetical delivery. Mark unclear and generic when appropriate. No word triggers or inferred emotion as ground truth.",
+    "fit": {"0": "inappropriate", "1": "generic_or_partial", "2": "specifically_helpful", "null": "uncertain"},
+    "contrast": "For warranted pairs require both naturally valid, factually supported and conflict free. Require different substantive actions and different visible replies. Each must score 2 for its own hypothesis and strictly less for its opposite. Ties, uncertain grades and invalids are retained misses.",
+    "invariant": "Separately report both helpful and supported with same action, strict exact text agreement, spurious action change and factual failures on required invariants. No inferred benefit from changing the wording. Zero eligible is unobserved. Also check same selected reply on reused identical takes and text bypass as structural controls, not fresh generations.",
+    "denominators": "All 405 primary recording pairs and separately 226 secondary pairs, counts of unique situation by delivery contrasts, macro by situation and by actor. Report warranted, invariant and uncertain counts. Never infer independence from shared clips or 35 responses.",
+    "comparisons": ["hard_acoustic", "full_pair_swap", "forced_exact", "forced_projected", "text_bypass"],
+    "diagnosis": "Exhaustive four-code ordered pairs per scenario, separate five-arm ceiling including bypass. Structural distinct valid text ceiling is ungraded. Report graded supported, different action, bidirectional fit, exact forced unavailable, forced loss, route collision, losses and recoveries. Best shared delivery-to-code assignment over 4^5 possibilities is an optimistic training upper bound. Do not return or deploy its mapping.",
+    "optional_reference": "After independent seal only, same 405 and 226 pairs, project casefold no whitespace character F2 from v6_translate_metrics.chrf on 0-100 scale. Each valid response must exceed the opposite authored train reference by more than 1e-6. Report ties, each arm and pairwise oracle separately. No action, correctness, human preference, generalization or optimization claim."
+  },
+  "sources": [
+    "scripts/reasoning_reply_sets.py",
+    "scripts/reasoning_reply_sets_data.py",
+    "scripts/reasoning_reply_sets_blind.py",
+    "scripts/reasoning_reply_sets_score.py",
+    "tests/test_reasoning_reply_sets.py"
+  ],
+  "test_command": "PYTHONPATH=src .venv/bin/python -B -m unittest discover -s tests -p 'test_reasoning_reply_sets.py' -v"
+}
