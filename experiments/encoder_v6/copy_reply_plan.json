@@ -1,0 +1,256 @@
+{
+  "study": "P63",
+  "version": 1,
+  "scope": "exposed_development_diagnostic_only_synthetic_history_and_cached_actions",
+  "promotion": false,
+  "sources": [
+    "https://aclanthology.org/D15-1199/",
+    "https://aclanthology.org/P17-1099/",
+    "https://aclanthology.org/2020.spnlp-1.2/",
+    "https://aclanthology.org/2025.naacl-long.552/",
+    "https://aclanthology.org/2024.lrec-main.1219/"
+  ],
+  "rationale": {
+    "P46_saved": {
+      "rows": 384,
+      "reader_correct": 379,
+      "strict": 31,
+      "overclarify": 230,
+      "oracle_action_strict": 31
+    },
+    "D36_saved_strict": [
+      32,
+      48
+    ],
+    "D38_saved_strict": [
+      86,
+      96
+    ],
+    "D38_missing_numbers": 9,
+    "D38_other_action_errors": 1,
+    "D41": "identifier_CE_reweight",
+    "D43": "zero_shot_instruction",
+    "intervention": "train_contrast_on_evidence_paths_and_alternative_actions_with_no_extra_inference_paths"
+  },
+  "pins": {
+    "scripts/v6_grounded_data.py": "108463fe8a4a9468e87839a4ec70e0cc7a0829ab92b8d16e7f05ac9a5c376224",
+    "scripts/v6_free_reply_data.py": "5cf10811b7f587efaf15596b93863c4d88d51ed19e928a64304e5c51f727b3f8",
+    "scripts/v6_free_reply_judge.py": "825ab03afcf083b637c4abc58a5f86044d4f211b477c2fc67002fdba59e4d493",
+    "scripts/v6_free_reply_score.py": "822268cb4a290b0b19fab7864e3ef797e0ef4849c2f8559d8147a6d219a284a3",
+    "scripts/v6_reversal_inputs.py": "51de95a07fcf381a523ca47770153b6d8ddd56476f83c78cc9fc221033c7517d",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_tone_memory_data.py": "fb96adf7e40c34fe9e67ea398b2e90a56906bd211cce6c2964313c93355e5f78",
+    "scripts/v6_licensed_choice.py": "6ff6e6b843da66ed043a6f4b302dafc171c5cf5d4119a32ba881572a3d1d86fa",
+    "scripts/v6_rule_transfer_data.py": "ddccc11723be99c1cad498c8d06aac52dacf8a873324993eba0529ea0830395e",
+    "scripts/v6_tone_memory_inputs.py": "b5f4e88ab77aa372a473e968d1f99494935e0cb2d23879f363fa2b61eaf7b8d1",
+    "scripts/v6_tone_memory_fit.py": "eab9584e41e276cef73588b2d6af413a752ed030ef2d50ddc2573d7bd37d5d48",
+    "scripts/v6_tone_memory_capture.py": "92df9fbc292bab31450bceb4af611f319925e63068789806c0e383aaa7a2fbc4",
+    "scripts/v6_tone_memory_score.py": "19e7dd6ea4888098a05e3e5d0a53ec9d69fd4545f8dedb3c5e44bbb4faad0ab6",
+    "scripts/v6_factor_choice_run.py": "a57f646d52014aeb81b8792951e75e05bb947122360b4141c50336618e868826",
+    "scripts/v6_factor_choice_capture.py": "2cdf6e80295d5d650c3dc7a6c2b136df6c05a224e50c2064cffdd31ac86af7e6",
+    "scripts/v6_factor_choice_score.py": "7e26e52ee63799f01947188edb862693780c1a473289f22b18101a8ec1ea8c99",
+    "scripts/v6_delivery_reply_judge.py": "d3728e61c7c171860e1a2ae49fa9444d07580b62db29b615691062265e780b85",
+    "scripts/v6_delivery_reply_gpu.py": "06c02584d4aeda7969ef5015f2e05488980f05a6ea34f86a09e37cc35e46e765",
+    "scripts/v6_delivery_reply_inputs.py": "2a613b983d7f0e861c33828cd67836f82a4a9bd83333e01932ec9c50556fce79",
+    "scripts/v6_delivery_reply_score.py": "9f09fe696602f78353930e7ae5c6a32c78ded95134b55dcba994db9ca922758c",
+    "scripts/v6_fact_pointer_inputs.py": "8e460bde8d217e22c1d2ef1757af9f2b9390382c1dd84be856e30ab0930363af",
+    "scripts/v6_step_pointer_inputs.py": "499adf5ef78ee6388bb4ed7610bac9594eac07a286dc74f8427af3ede42a479b",
+    "scripts/v6_step_pointer.py": "9476a8e764ea7c93de3de44e3e42596ee4e004dfe2ae5e067a2790b10b360292",
+    "experiments/encoder_v6/free_reply_inputs.json": "8ffd8469df49b1dbce822acac68cad0be71ce844f6a7142a85794220945faee1",
+    "experiments/encoder_v6/free_reply_score_plan.json": "cb86baa100e129a57bdf8bd29b2f8ae66cd128ec9dcdae387e64a160d05bcd93",
+    "experiments/encoder_v6/free_reply_predictions.json": "d2fe73b7f4df2d7898d2cc224ef5a4b4546d95b09e55b67c593dbe68d26d4649",
+    "experiments/encoder_v6/free_reply_validation.json": "c07307560dd1892dd0ee063880e1e4545bb78c4f37cfa0fb401e3dddcea1f853",
+    "experiments/encoder_v6/factor_choice_predictions.json": "a87d1d953b287739e5767970fbd545f3f89e65e59f1527a9d53710c3d0f7fa2b",
+    "experiments/encoder_v6/factor_choice_score.json": "c3a2dc43edd1e07a02434f3fa48fd014dce7d6af80786a797b97fc6423455b2d",
+    "experiments/encoder_v6/tone_memory_inputs.json": "03f8918a2cf3d2bcec85e463db0e544953d63c126372a3a1ba215381a482a4d7",
+    "experiments/encoder_v6/tone_memory_plan.json": "8300b066118a0d9e306e8eb9eaf3aaa9bffc2ea2f945ab9dda0b2fbc6ebfc1e7",
+    "experiments/encoder_v6/qwen_lock.json": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+    "experiments/decode/fact_pointer/result.json": "301b21dc6cf974e503e9f56db0eb74f41bf8b06d2f965a0493a7da5b31bf6559",
+    "experiments/decode/step_pointer/predictions.json": "d1c0d22dafa3c1f69eddf25af9fec98e92e31d3aa0a5f54a96b89d94ebbec871",
+    "experiments/decode/step_pointer/result.json": "9619122f99022722564a51e3dfc4697cbc521a3a78f28e025c480972ddb1d172",
+    "experiments/decode/fact_weight/plan.json": "22c111eac79ba32e9cbb33155aa81e03d1801c63c6a8787b71e8e09d321ac407",
+    "experiments/decode/delivery_reply/plan.json": "16925056c5f256221acd6757e2434c07af35441c0270f9cdcc92ece7b085895c"
+  },
+  "training": {
+    "P46": "1024_train_examples_with_exactly_two_original_replies_and_train_attention_only_from_committed_P46_readout",
+    "P43": "train_only_one_prior_per_384_blocks_selected_by_first_appearance_in_sorted_train_for_evidence_only",
+    "P46_evidence": "deduplicate_complete_prior_384_distinct_ordered_by_first_appearance",
+    "alignment": "minimum_width_ordered_literal_token_subsequence_of_prior_matching_training_fact_earliest_start_tiebreak_empty_if_unsaved",
+    "supervision": "train_only_teacher_aligned_positions_for_copy_demonstrations_all_observed_P46_reader_errors_retained",
+    "excluded": [
+      "development_or_transfer_supervision",
+      "P43_nontrain_examples",
+      "other_panels",
+      "test_keys",
+      "acoustic_refits",
+      "pretrained_word_or_model_weights",
+      "previous_generations",
+      "tuning",
+      "early_stopping"
+    ],
+    "evidence": {
+      "model": "binary_linear_chain_CRF_over_all_prior_tokens_unrestricted_masks_one_adjacent_positive_transition_parameter",
+      "features": [
+        "local_lowercase_word_and_shape_radius_two",
+        "nearest_numeric_distance_capped",
+        "local_word_pairs",
+        "prior_bag",
+        "numeric_ordinal_cross_prior_bag"
+      ],
+      "identity": "all_decimal_values_masked_lexical_vocabulary_min_5_distinct_training_topics_otherwise_rare",
+      "ce": "mean_negative_log_likelihood_of_label_paths",
+      "contrast": "plus_0.5_mean_softplus_1_plus_wrong_path_minus_gold_over_the_two_P46_alternate_state_alignments_in_the_same_block_and_rule_no_replacement",
+      "decode": "exact_viterbi_including_empty_and_gapped_evidence"
+    },
+    "generation": {
+      "model": "autoregressive_log_linear_softmax_over_training_vocabulary_copy_next_with_learned_case_and_spacing_or_EOS",
+      "context": "last_two_operations_and_evidence_progress_cross_signed_reader_value_without_topic_identity",
+      "action": "P46_three_frozen_attention_heads_float32_mean_positive_maps_to_plus_one_otherwise_minus_one_optional_external_continuous_tanh_of_raw_margin_not_evaluated",
+      "ce": "mean_teacher_next_operation_negative_log_likelihood_including_natural_EOS",
+      "contrast": "plus_0.5_mean_softplus_1_plus_logsumexp_rivals_minus_logsumexp_admissible_training_next_operations_grouped_by_context_with_disjoint_opposite_action_and_absence_alternatives_plus_premature_EOS_while_evidence_remains",
+      "decode": "greedy_at_most_48_operations_no_EOS_or_copy_forcing_mask_only_unavailable_pointer_no_beam_rewrite_or_retry",
+      "audit": "reconstruct_from_source_indices_and_operations_validate_pointer_order_and_text_exactly_report_incomplete_consumption",
+      "forbidden": [
+        "reply_templates",
+        "answer_prefix_rules",
+        "test_fact_hint",
+        "scripted_acknowledgement",
+        "lookup_of_test_phrases",
+        "test_oracle_routing",
+        "postprocessing"
+      ]
+    },
+    "optimizer": {
+      "both": "full_batch_float64_Adam_from_zero",
+      "steps": 100,
+      "learning_rate": 0.05,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-8,
+      "l2_half_squared": 0.0001
+    },
+    "match": "identical_examples_labels_seedless_initialization_vocabularies_features_parameters_optimizer_steps_and_greedy_budget_only_loss_terms_differ"
+  },
+  "capture": {
+    "interface": "realize(state, prior_user_turns, action_margin, *, continuous=False)",
+    "visibility": "decode_only_prior_mask_from_hash_verified_P46_dev_and_P49_blind_numeric_prompts_no_current_request_cue_or_label_model_input_except_latent_action",
+    "panels": {
+      "p46": 512,
+      "p45": 42,
+      "novel": 168
+    },
+    "forecasts": [
+      "contrast_both_signs",
+      "ce_both_signs",
+      "no_action_zero_strength",
+      "no_copy_disable_pointer_both_signs",
+      "P46_only_interchange_two_visible_numeric_values_both_signs"
+    ],
+    "blinding": "freeze_every_forecast_before_route_or_target_join_no_prior_reply_paths_or_policy_predictions_at_capture",
+    "timing": "one_thread_individual_prior_to_first_piece_and_complete_including_tokenization_tagging_and_greedy_decode_alternating_matched_arms_report_median_p95_peak_RSS_and_states_exclude_file_IO_Qwen_tokenizer_route_audio_and_scoring",
+    "seals": [
+      "commit_protocol",
+      "commit_source_and_tests",
+      "fit_and_commit_aggregate",
+      "forecast_and_commit_aggregate",
+      "join_routes_and_keys_then_commit_aggregate_grade",
+      "replay_and_check"
+    ],
+    "privacy": "local_digest_bound_private_numeric_artifacts_and_public_aggregates_only"
+  },
+  "grading": {
+    "P46": {
+      "route": "pinned_float32_attention_positive_at_zero_cutoff_all_512_dev_rows",
+      "baseline": "pinned_P46_greedy_hinted_paths_same_route_verify_aggregate_parity",
+      "metrics": "frozen_P46_judge_raw_text_with_natural_EOS_and_native_48_token_budget_including_stop_special_and_invalid_failures_retained",
+      "primary": "saved_strict_paired_deltas_contrast_minus_CE_and_contrast_minus_P46_384_rows_in_32_topics",
+      "bootstrap": "original_P46_PCG64_296461_10000_shared_whole_topic_draws_linear_95pct",
+      "subsets": [
+        "all",
+        "saved",
+        "cross_saved",
+        "neither",
+        "override",
+        "no_cue",
+        "cross"
+      ],
+      "controls": [
+        "ce",
+        "P46_attention",
+        "no_action",
+        "no_copy",
+        "invert_action",
+        "interchanged_visible_identifiers"
+      ],
+      "D38": "separate_128_rows_same_D36_hash_order_seen_and_extra_report_paired_gains_losses_and_exact_baseline_parity_no_selection",
+      "secondary": [
+        "unconditional_exact_literal_fact_topic_and_identifier",
+        "wrong_number",
+        "extra_number",
+        "distractor",
+        "action",
+        "recognized_frame",
+        "unknown",
+        "premature_clarify",
+        "unsaved_hallucination",
+        "natural_stop",
+        "repeated_trigrams",
+        "copy_coverage",
+        "evidence_exact",
+        "cue_rule_override_no_cue_pairs",
+        "delexicalized_surface_reuse"
+      ],
+      "screen": [
+        "saved_strict_lower95_positive_vs_P46",
+        "positive_net_saved_strict_vs_CE_after_dropping_any_one_topic",
+        "neither_strict_nondecreasing_vs_both",
+        "no_neither_hallucinations",
+        "no_saved_distractor_increase_vs_CE"
+      ]
+    },
+    "P49": {
+      "route": "frozen_P57_matched_sign_and_all_missing_rows_retained_P45_and_novel_separately",
+      "controls": [
+        "shuffled",
+        "inverse",
+        "exchange",
+        "words_swapped",
+        "always_neutral",
+        "always_sad",
+        "uniform",
+        "permuted_text",
+        "ce",
+        "no_action",
+        "no_copy"
+      ],
+      "grading": "frozen_D43_supported_frame_and_literal_fact_check_separate_act_literal_and_identifier_metrics_on_unique_signs_and_routed_replies",
+      "units": "matched_P49_actor_paired_10000_bootstrap_PCG64_296501_paired_loss_vs_decision_only_ceiling_strict4_joint8_both_tie_policies_no_rule_content_only",
+      "screen": "no_loss_in_matched_strict4_or_joint8_vs_P57_decision_and_CE_on_either_panel_and_at_least_90pct_distinct_rule_prompts_faithful_under_both_signs"
+    },
+    "overlap": "report_distinct_topics_identifiers_full_facts_and_prior_text_pairwise_between_P43_training_subset_P46_training_P46_dev_and_both_P49_panels_separate_strict_saved_on_disjoint_topics_and_facts",
+    "decision": "all_screens_jointly_for_positive_diagnostic_only_no_promotion",
+    "limitations": [
+      "task_specific_english_short_reminders",
+      "explicit_prior_only_no_new_fact_or_history_correction_resolution",
+      "previously_evaluated_data",
+      "training_surface_reuse_expected",
+      "only_three_P49_fact_values_possible",
+      "cached_read_speech_decisions_no_new_ASR_or_live_latency",
+      "parser_coverage_not_human_fluency",
+      "single_joint_contrast_intervention"
+    ]
+  },
+  "resources": {
+    "device": "local_CPU_NumPy",
+    "threads": 1,
+    "stage_peak_limit_mib": 480,
+    "fit_target_mib": 200,
+    "offline": true,
+    "separate_bounded_stages": true,
+    "real_execution_by_parent": true
+  }
+}
