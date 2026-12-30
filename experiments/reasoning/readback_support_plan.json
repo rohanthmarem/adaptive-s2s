@@ -1,0 +1,73 @@
+{
+  "study": "P100B",
+  "revision": 1,
+  "scope": "metadata_support_only",
+  "parent_study": "P100",
+  "parent_plan": "35f726004a241cfcddbe114b71fc1648ee942dda15f2f5bd1e15cef17449e8ed",
+  "census": "9442e73e7e0ac79ff3f7401f11ef8de890184c2d55a5a2d356a2f44e29f0840a",
+  "schema": "2042659d72ef3b2cbad279108ffef04fa75f5a9c23a818314b87f6e3f8218107",
+  "refusal_sources": "54b107fb8875f99cbe103fef3283e3756e62402bd946b88ea3d9f32b098676e8",
+  "require_committed_refusal": true,
+  "observed_before_registration": ["P100 census and schema aggregates only", "50-row talker", "documented list conflict", "phone-only alignments", "status and transcription markers"],
+  "release": "https://zenodo.org/records/3736465",
+  "archive_sha256": {
+    "json": "1de3299baaa6a13d8bcd458a688c94f2288a0ecca8b5a6817a055b393f5a98a6",
+    "alignment": "2205fa509c74c9d5d74ece299af7da530d76f651e38391d2b364a7417b0d6309"
+  },
+  "evidence": {
+    "catalog": "https://spandh.dcs.shef.ac.uk/avlombard/",
+    "method": "https://staffwww.dcs.shef.ac.uk/people/g.brown/pdf/alghamdi_etal_2018_lombard.pdf",
+    "reported_method": "sect 2.3-2.4, repeated misreads, first correct rendition, human endpoint review and forced phonetic alignment",
+    "publisher_defines_TRANS": true,
+    "publisher_defines_STATUS_and_dash_jointly": false,
+    "status": "uncertain_publisher_marker_semantics",
+    "proxy_only": ["status equals correct after case folding", "trimmed transcription equals literal dash", "exact canonical target on a unique alignment filename of matching condition and speaker"],
+    "independent_confirmation_of_actual_words": false,
+    "verified_lexical_takes": 0
+  },
+  "identity": {
+    "roster": [2, 55],
+    "conditions": ["p", "l"],
+    "key": ["integer speaker from metadata and filename", "condition", "canonical announced GRID code, zero as z"],
+    "position": ["speaker", "block", "index", "subindex"],
+    "require_unique_key_and_position": true,
+    "discard_target_orphan_or_duplicate": true,
+    "discard_ambiguous_status_or_explicit_transcription": true,
+    "quarantine_all_whole_GRID_codes_in_non_dash_transcriptions": true,
+    "no_rekeying_or_free_text_correction": true,
+    "clock": {
+      "phone_labels_used_only_for_margins": ["sil", "sil_s"],
+      "unit_assumption": "seconds, provisional until WAV boundaries are known",
+      "finite_positive_nonoverlapping_intervals": true,
+      "rounding_slack_samples": 1,
+      "estimated_core_and_edge_limits": "inherit P100 audio, crop conservatively to inward complete ticks, no inference of words or take conditions from phones"
+    }
+  },
+  "lists": {
+    "before_row_exclusions": true,
+    "edge_minimum_shared_targets": 40,
+    "groups": "connected components of edges",
+    "force_train": "all nonsingleton components and all documented repeated list numbers",
+    "quarantine_every_target_crossing_components": true,
+    "disjoint_commands_within_shared_component": true,
+    "hold": "first 18 other singleton speakers in P100 held rank, assigned before quality exclusions",
+    "no_replacement": true
+  },
+  "budget": {
+    "inherit": "P100.population",
+    "per_speaker_minimum_provisional_pairs": 35,
+    "max_lost_original_pairs_fraction": 0.10,
+    "count_all_whole_speaker_losses_against_nominal": true,
+    "allocate": "capacity only, in numeric speaker order and P100 pair rank, no reuse, exclude whole speaker on any deficit",
+    "train": [36, 34, 6, 216],
+    "held": [18, 18, 4, 72],
+    "order": ["speakers", "list_groups", "pairs_per_speaker", "total_pairs"],
+    "report_original_shortfalls": true
+  },
+  "output": "aggregates_only_no_commands_or_speaker_ids",
+  "decision": "Ineligible for downstream use unless all original quotas and independent lexical support hold. Exit 1 on ineligibility, even for a complete audit.",
+  "permitted_followups": [],
+  "audio": false,
+  "inference": false,
+  "qualifies_signal": false
+}
