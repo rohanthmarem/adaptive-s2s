@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from concurrent.futures import Future
 from types import SimpleNamespace
 from unittest import TestCase
 
@@ -42,7 +43,7 @@ class Decoder:
 
     def push(self, x):
         case = self.test
-        if self.offset == 0:
+        if self.offset == case.hold * TICK:
             case.entered.set()
             if not case.resume.wait(3):
                 raise RuntimeError("missing release")
@@ -86,7 +87,7 @@ class Listener:
 
     def push(self, x):
         self.test.heard.append(x.tobytes())
-        if not self.test.entered.wait(3):
+        if len(self.test.heard) == self.test.hold + 1 and not self.test.entered.wait(3):
             raise RuntimeError("missing owner")
         self._last = np.full((1, 8), x[0], dtype="<f4")
         if self.test.slow and len(self.test.heard) == self.test.cap + 1:
@@ -102,8 +103,9 @@ class Listener:
 
 class Fixture:
     def __init__(self, arm="listen", *, cap=4, ticks=16, tail=480, refuse=False, fail=None,
-                 slow=False, declined=False, clock=None):
+                 slow=False, declined=False, clock=None, hold=0):
         self.clock, self.entered, self.resume = clock or Clock(), threading.Event(), threading.Event()
+        self.hold = hold
         self.cap, self.fail, self.slow, self.declined = cap, fail, slow, declined
         self.heard, self.blocks, self.waits = [], [], []
         self.cancelled = self.stops = 0
@@ -117,10 +119,11 @@ class Fixture:
         class Bound(bounded(n)):
             def wait_head(self, future, until):
                 test.waits.append((len(test.heard), until))
-                if refuse:
+                if refuse and test.entered.is_set():
                     test.clock.sleep(0.09)
                     return False
-                test.resume.set()
+                if test.entered.is_set():
+                    test.resume.set()
                 future.result(timeout=3)
                 return True
 
@@ -177,6 +180,25 @@ class RingTests(TestCase):
 
 
 class OrderingTests(TestCase):
+    def test_underlying_future_timeout_and_native_timeout_differ(self):
+        wait = bounded(TICK).wait_head
+        clock = SimpleNamespace(now=lambda: 11)
+        future = Future()
+        self.assertFalse(wait(clock, future, 10))
+        self.assertFalse(wait(clock, future, 12))
+        self.assertFalse(future.cancelled())
+        future.set_exception(TimeoutError("inside worker"))
+        with self.assertRaisesRegex(TimeoutError, "inside worker"):
+            wait(clock, future, 100)
+
+    def test_inflight_refresh_after_revocation_is_not_published(self):
+        case = Fixture("wait", cap=1, refuse=True, hold=12)
+        row = case.run()
+        self.assertEqual(len(row["packets"]), 14)
+        self.assertEqual(row["lane"]["suppressed"], 1)
+        self.assertEqual(row["updates"], [])
+        self.assertEqual(case.stops, 0)
+
     def test_real_owners_same_pcm_different_pressure_order(self):
         for cap in (1, 4):
             rows = []
