@@ -1,0 +1,154 @@
+{
+  "study": "P81",
+  "status": "exposed_panels_diagnostic_only",
+  "deployment": false,
+  "promotion": false,
+  "sources": [
+    "scripts/v6_intent_retrieval.py",
+    "scripts/v6_intent_retrieval_run.py",
+    "tests/test_v6_intent_retrieval.py"
+  ],
+  "references": [
+    "https://aclanthology.org/2020.emnlp-main.411/",
+    "https://aclanthology.org/2021.nlp4convai-1.2/",
+    "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+  ],
+  "contrast": "freeze_P78_polarity_approval_review_composition_and_acoustic_posterior_replace_only_override_decision",
+  "prior_diagnosis": {
+    "panel": "P78_natural",
+    "teacher_forced_act_all_three": 512,
+    "fix_support": 512,
+    "fix_override": 1408,
+    "denominator": 1536
+  },
+  "fit": {
+    "training": "P70_5328_only",
+    "roles": "P78_units_unique_ordinary_override_background_by_contrast_within_training_folds",
+    "keys": [
+      "turn_text_all_MiniLM_L6_v2_mean_pool_384",
+      "P78_role_45"
+    ],
+    "similarity": "concatenate_scores_by_weighted_mean_of_two_cosines_per_sentence_key_pair_zero_norm_scores_zero",
+    "unit": "max_similarity_each_role_minus_background_weight_times_nearest_background",
+    "score": "max_override_unit_minus_max_ordinary_unit_plus_bias",
+    "pool": "sigmoid_score_over_temperature",
+    "temperature": 0.04,
+    "mini_weights": [
+      0.5,
+      1,
+      0
+    ],
+    "background_weights": [
+      0.5,
+      0
+    ],
+    "bias": [
+      0.04,
+      -0.04,
+      0.12
+    ],
+    "selection": "P70_66_folds_exclude_phrase_and_novel_language_rebuild_banks_of_in_fold_units_only_choose_min_OOF_binary_log_loss_all_rows_ties_first_product_order_no_generalization_claim",
+    "shuffled": "PCG64_8101_permute_sorted_training_role_targets_keep_all_other_heads_unchanged",
+    "locked": "use_P78_committed_fit_only_for_final_prediction_and_postselection_checks"
+  },
+  "arms": [
+    "factor",
+    "lexical",
+    "collapsed",
+    "no_polarity",
+    "shuffled"
+  ],
+  "arm_map": {
+    "factor": "retrieved_override",
+    "lexical": "frozen_P78_lexical",
+    "shuffled": "permute_role_labels_only",
+    "collapsed": "P78_collapsed_support_with_retrieved_mode",
+    "no_polarity": "merge_inverse_into_direct_as_P78"
+  },
+  "evaluation": {
+    "baseline": "sealed_P74B_semantic_and_p60_exact_alignment_and_metric_agreement",
+    "panels": {
+      "original": 96,
+      "transfer": 1536,
+      "natural": 1536
+    },
+    "counts": [
+      2016,
+      1983,
+      1797
+    ],
+    "batch": 48,
+    "missing": -2,
+    "tie": -1,
+    "primary": "natural_full_joint_and_strict8",
+    "routes": [
+      "marginal",
+      "hard_route",
+      "light_marginal",
+      "no_audio",
+      "opposite_query"
+    ],
+    "postseal": [
+      "true_act",
+      "swap_S_Q",
+      "cyclic_posterior"
+    ],
+    "masks": [
+      "full",
+      "complete",
+      "native_complete"
+    ],
+    "matched": [
+      "strict4",
+      "both_polarities_strict8",
+      "joint_truth_where_defined",
+      "override",
+      "coverage",
+      "all_actions",
+      "worst_group_receipts",
+      "per_style_order_and_requirement",
+      "wins_losses_vs_P74B_actor_cluster_bootstrap_as_P54C"
+    ],
+    "diagnosis": [
+      "known_act_with_missing_adverse",
+      "postseal_concept_confusions",
+      "oracle_mode",
+      "oracle_permission",
+      "oracle_review",
+      "oracle_support",
+      "oracle_override",
+      "oracle_polarity",
+      "oracle_all_consistency_with_keys",
+      "separate_text_decisions_from_recording_weighted_counts"
+    ],
+    "checks": "positive_lower_actor_bootstrap_gain_vs_P74B_natural_joint_and_strict8_without_losing_more_than_0.05_absolute_original_or_transfer_strict4_report_P74B_absolute_gates_no_selection_no_release",
+    "prior": "exact_matching_text_recording_and_facts_with_sealed_P78_before_grading_report_same_P74B_contrasts",
+    "additional": "paired_lower_above_zero_shuffled_override_control_natural_joint_and_strict8_P74B_absolute_gates_and_natural_override_ge_0.9"
+  },
+  "operating": {
+    "threads": 1,
+    "max_rss_gib": 1.8,
+    "stages": [
+      "fit",
+      "predict",
+      "score",
+      "replay"
+    ],
+    "method": "hash_plan_and_sources_before_fit_commit_each_aggregate_before_next_stage_forecast_all_three_panels_before_key_join_replay_exact_fit_blind_forecasts_and_scores_private_numeric_arrays_only"
+  },
+  "pins": {
+    "scripts/v6_support_act.py": "3075dc65da8c5d19d118d7619303f80ae1c9fa6b9ea652dbd656568661f7cbef",
+    "scripts/v6_support_act_fit.py": "c64e706e395dfa2d6faa3eda8746725bf6f41f82761c42bb08a71b69c3a8c0e3",
+    "scripts/v6_support_act_run.py": "e833d73f904ecf570fdfc1be7b6ec579079ff85b56dcb16b2903ecbd21276743",
+    "scripts/v6_support_act_score.py": "abf01bab91126116cf4d4efa7457142f53bab1cfa6824340124e7e68ccfa0184",
+    "tests/test_v6_support_act.py": "5fb6396c7464649e7d6eb01741cea920db00528085e29afc3a48245f1e3db909",
+    "scripts/v6_turn_text.py": "28c5a8943b884e55af69afd6f68c690e453fac9b450419e535236fd61252c098",
+    "experiments/encoder_v6/turn_text_protocol.json": "f4a3858033165e07a2d804741b9b1c97faea1167911ea10b8dab0cae2bd01089",
+    "experiments/encoder_v6/support_act_plan.json": "99f52432966403606aee3a90c6cb9434fd54254d77f3e697a6098312460a4166",
+    "experiments/encoder_v6/support_act_sources.json": "35e9d367c6db07974eca7a42ba0abd1231fc107b0e33646b1e8c79321bb427f2",
+    "experiments/encoder_v6/support_act_fit.json": "78084544be005667a920906e782b33af38047379347734af6862508faa50a42a",
+    "experiments/encoder_v6/support_act_predict.json": "bc9273db0bbc7ffbc98eaf047835d0cf78c412c71de45d5428f31593f4d520f4",
+    "experiments/encoder_v6/support_act_score.json": "15b1908345d396fd08465aedc0263e7da69691a458818bf2fe7a12e9aa8cdaa3",
+    "experiments/encoder_v6/support_act_replay.json": "8cacf942edff0ab52ba3ffa31ca3ef4f27a8252602ad9afe73069a354515a90a"
+  }
+}
