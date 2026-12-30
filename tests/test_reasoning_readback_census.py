@@ -70,6 +70,10 @@ def test_duplicate_fields_fail_closed():
 
 def test_stop_receipt_is_exclusive_and_sanitized(tmp_path, monkeypatch):
     plan = synthetic(monkeypatch, tmp_path)
+    module = tmp_path / "scripts/reasoning_readback_census.py"
+    module.parent.mkdir()
+    module.write_bytes(Path(census.__file__).read_bytes())
+    monkeypatch.setattr(census, "__file__", str(module))
     monkeypatch.setattr(lock, "chain", lambda stage: (plan, {"stage": stage}, {}))
     monkeypatch.setattr(lock, "single_thread", lambda: None)
     monkeypatch.setattr(lock, "peak", lambda: 4096)
