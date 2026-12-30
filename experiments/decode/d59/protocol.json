@@ -1,0 +1,312 @@
+{
+  "study": "D59",
+  "scope": "first_private_SpokenReply_prefix_until_full_approval",
+  "owner_only": true,
+  "device": "Apple_M5",
+  "promotion": false,
+  "production_changed": false,
+  "quantization": false,
+  "playback": false,
+  "quality_claim": false,
+  "live_latency_claim": false,
+  "external_generalization": false,
+  "prior": {
+    "experiments/decode/d56/plan.json": "870cc3ef9b2d038b6acb2914102ffee68826a1b0b097a1256beb89d76ac4cd13",
+    "experiments/decode/d56/protocol.json": "364cf05bc7e85348e3e6b74b3f6b5146452f0bd872fcce919045ead2483f4f7f",
+    "experiments/decode/d56/native.json": "9d4bde1feecae03573a5e274a40f38c61c54da88aa3cc9584bcca921568af4bd",
+    "experiments/decode/d56/result.json": "19925de81eef51d5017f92fd245576a60d07915f8f0121693c4da5d8f435b141"
+  },
+  "input": {
+    "exposed_unique_recordings": 1,
+    "file": "out/encoder_v6/smoke30/ami.wav",
+    "source": "D48",
+    "rate": 16000,
+    "samples": 79680,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "last_samples": 320,
+    "scheduled_end_ns": 4980000000,
+    "input_file_reads": 1,
+    "future_samples": false,
+    "replay": false,
+    "asr": "D48_worker",
+    "max_inflight_including_executing": 4,
+    "reads_per_native_phase": 1,
+    "independent_units": 1
+  },
+  "frozen_identity": {
+    "reference": "D49_protocol.control_and_D48_result",
+    "prompt_tokens": 44,
+    "token_count_including_stop": 69,
+    "head_after": 34,
+    "native_calls": [
+      229376,
+      65024,
+      81408,
+      48128
+    ],
+    "gap_samples": 4320,
+    "rate": 24000,
+    "samples": 436896,
+    "leading_zeros": 0,
+    "require": [
+      "same_arrivals_and_alignment",
+      "same_listener_prompt_all_ids_text_and_terminal_stop",
+      "one_native_stream_per_turn",
+      "no_prior_turn_state",
+      "exact_first_offer",
+      "no_rejected_dropped_discarded_or_stale_work",
+      "exact_segments_gaps_and_float32_PCM",
+      "independent_WAV_readback",
+      "all_D48_packet_and_memory_checks"
+    ]
+  },
+  "shared": [
+    "D48_unchanged_paced_worker_and_D39_preview",
+    "D49_fresh_session_per_cycle",
+    "one_serial_warmup_before_capture",
+    "one_CPU_ORT_thread_spin_off",
+    "one_fresh_language_lease",
+    "one_synchronous_eval_per_ID",
+    "same_build_clocks",
+    "no_predictive_or_extra_evaluation",
+    "no_response_memoization"
+  ],
+  "language": [
+    "P40_D56_original_FP16",
+    "no_MTP",
+    "no_new_draft_or_quantization",
+    "fresh_turn",
+    "exact_cue_prompt_token_sequence_and_stop_text_sentence_hashes",
+    "no_future_inputs_or_preview_from_previous_trials"
+  ],
+  "phases": {
+    "synthetic": "in_memory_fake_voice_stream_and_clock_checks",
+    "screen": [
+      "one_paced_D56_stock_turn_identity_only",
+      "first_streaming_offer_reconstructed_from_its_causal_prefixes",
+      "prior_D56_warm_clocks_optimistic_gate",
+      "stop_before_reference_or_pace_if_missing_or_bound_veto",
+      "if_pass_one_untimed_serial_stock_render_of_approved_new_cut_with_unchanged_tail_as_PCM_oracle",
+      "stop_before_pace_on_reference_gate_miss"
+    ],
+    "pace": "conditional_only_on_complete_screen_fresh_resident_D56_and_no_oracle_inputs_on_request_path",
+    "export": "derive_from_local_receipts_verify_independent_PCM_readback_no_waveform_or_text_export",
+    "verify": "rederive_byte_identical_aggregate"
+  },
+  "decision": {
+    "selection": "first_SpokenReply_release_only_before_first_original_FirstSentence_offer_in_ordinary_nonterminal_ID_order",
+    "exclude": [
+      "unstable_UTF8",
+      "unsafe_or_revised_prefix",
+      "unbalanced_enclosure",
+      "forced_18_word_deadline",
+      "native_sentence_end",
+      "no_lexical_tail",
+      "not_strict_prefix_with_canonical_space",
+      "late_or_no_natural_offer",
+      "any_original_refusal_or_any_repeat"
+    ],
+    "approval": "unchanged_full_original_natural_prompt_and_decision_required_before_publication",
+    "jobs": "one_inflight_only_first_private_then_serial_in_order",
+    "fallback": "missing_uses_original_natural_preview_changed_discards_and_drains_then_fresh_approved_original_only_rejected_or_cancelled_never_publish_additional_audio",
+    "cancellation": "one_shot_ownership_discard_drain_exactly_once_no_post_revocation_release_no_double_commit",
+    "failure": "retain_every_planned_attempt_miss_refusal_fallback_and_waste_no_substitution_no_retry_integrity_failures_stop"
+  },
+  "screen": {
+    "clock_source": "D56_fixed_warm_control_tiles_pairs_only_no_historical_points_in_pace",
+    "issue": "first_eligible_ID_end_in_tile_steps_relative_to_request",
+    "lower_bound": "max(end_to_decision,end_to_ready-request_to_ready+issue)_zero_voice_and_release_cost_fixed_language_and_ASR",
+    "report": [
+      "prefix_to_approval_budget",
+      "prefix_to_native_offer_lead",
+      "overlap_upper_bound",
+      "duration_budget_for_80pct_stock_and_80pct_tiles",
+      "actual_D56_approval_floor",
+      "paired_signed_delta_and_worst"
+    ],
+    "require": [
+      "strict_earlier_private_offer",
+      "all_earlier_than_stock_and_tiles",
+      "paired_median_at_least_200ms_earlier_than_stock",
+      "median_at_most_80pct_of_stock_median",
+      "median_at_most_1489400000ns"
+    ]
+  },
+  "variants": {
+    "control": "unchanged_original_synthesis_dylib",
+    "tiles": "single_combined_library_Dispatch_SpeechConv_and_SpeechSnake_by_thread_local_scope",
+    "clause": "D56_tiled_first_private_clause_then_original_serial_remainder_and_unchanged_later_sentences",
+    "calls": {
+      "conv": 48,
+      "snake": 48
+    }
+  },
+  "order": [
+    "control",
+    "control",
+    "tiles",
+    "clause",
+    "clause",
+    "tiles",
+    "control",
+    "clause",
+    "control",
+    "tiles",
+    "tiles",
+    "control",
+    "clause"
+  ],
+  "first_separate": 0,
+  "triples_stock_tiles_clause": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      6,
+      5,
+      4
+    ],
+    [
+      8,
+      9,
+      7
+    ],
+    [
+      11,
+      10,
+      12
+    ]
+  ],
+  "audio": {
+    "rate": 24000,
+    "additional_native_pause_frames": 4320,
+    "format": "float32_mono_WAV",
+    "require": [
+      "exact_stock_and_tiles_PCM_and_native_lengths",
+      "clause_byte_identical_to_separate_stock_oracle_at_new_segmentation",
+      "strict_rejoin_original_head",
+      "exact_unchanged_later_PCM",
+      "all_real_frames_counted_including_one_additional_D56_native_pause",
+      "finite_nonempty_no_new_clipping",
+      "no_missing_or_duplicate_work",
+      "before_after_PAUSE_edge_jump_and_5ms_RMS",
+      "stall_also_checked_without_added_pause"
+    ],
+    "max_total_duration_change_percent": 5,
+    "max_head_duration_change_percent": 10,
+    "max_boundary_jump_full_scale": 0.02,
+    "baseline_allowance": "maximum_original_pause_edge_jump_or_threshold",
+    "listener_claim": false
+  },
+  "timing": {
+    "units": "ns",
+    "origin": "scheduled_end_of_79680_input_samples",
+    "primary": "first_verified_nonzero_in_memory_release_after_unchanged_full_decision",
+    "pair": "clause_minus_same_block_stock_and_tiles",
+    "statistics": [
+      "all_repetitions",
+      "median",
+      "nearest_rank_p95_is_worst",
+      "CPU_sums",
+      "one_cold_stock_separate",
+      "all_fallbacks_and_wasted_jobs"
+    ],
+    "record": [
+      "startup_warm_disposal",
+      "admitted_to_ready",
+      "pacing_overruns",
+      "approval_private_overlap_first_nonzero_projection",
+      "request_cpu_turn_cpu_cycle_wall",
+      "last_release_and_stall",
+      "duration_and_projected_playout_end",
+      "changed_join",
+      "memory_guards"
+    ]
+  },
+  "gates": {
+    "primary_reference": "contemporary_control",
+    "relative_median_percent_at_most": 80,
+    "paired_median_at_most_ns": -200000000,
+    "paired_worst_strictly_below_ns": 0,
+    "also_all_earlier_than_tiles": true,
+    "secondary_report_20pct_vs_tiles": true,
+    "absolute_median_at_most_ns": 1489400000,
+    "paired_last_release_worst_at_most_ns": 80000000,
+    "projected_stall_at_most_ns": 0,
+    "request_cpu_percent": 125,
+    "turn_cpu_percent": 110,
+    "sustained_references": [
+      "control",
+      "tiles"
+    ],
+    "pacing_max_full_tick_foreground_and_start_late_ns": 80000000,
+    "all_success_and_parity_required": true,
+    "no_promotion": true
+  },
+  "guard": {
+    "group": "out/encoder_v6/voice_lane30.py",
+    "pace": "scripts/local_gpu.py",
+    "pressure": 1,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "free_swap_mib": 810,
+    "ram_start_margin_mib": 3250,
+    "backing_start_margin_mib": 250,
+    "ram_active_mib": 3750,
+    "backing_active_mib": 2580,
+    "stable_seconds": 6,
+    "model_processes": 1,
+    "MLX_ENABLE_TF32": "0",
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "downloads": false,
+    "screen": "scripts/local_gpu.py"
+  },
+  "attempts": {
+    "order": [
+      "synthetic",
+      "screen",
+      "pace",
+      "export",
+      "verify"
+    ],
+    "per_stage": 1,
+    "retry": 0,
+    "owner_only": true,
+    "negative_screen_skips_pace": true,
+    "failed_integrity_retained_stop": true
+  },
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "screen": [
+      6144,
+      246
+    ],
+    "pace": [
+      6144,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "sources": [
+    "https://arxiv.org/abs/2009.02035"
+  ]
+}
