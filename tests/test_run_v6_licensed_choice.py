@@ -90,6 +90,34 @@ class Prepare(unittest.TestCase):
             with self.assertRaises(ValueError):
                 job.budget(table | replacement)
 
+    def test_preparation_immutable_header_binds_bytes_and_row_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            self.enterContext(patch.object(job, "ROOT", root / "local"))
+            self.enterContext(patch.object(job, "INPUTS", root / "inputs.json"))
+            proof = {"worker": job.digest(job.worker_source()), "sources": {"path": "f" * 64}}
+            self.enterContext(patch.object(job, "provenance", return_value=proof))
+            self.enterContext(patch("scripts.v6_prosem.committed", side_effect=job.sha))
+            table, report = job.encode(Tokenizer(), Template())
+            self.enterContext(patch.object(job, "pinned_table", return_value=(table, report)))
+            manifest = job.prepare()
+            self.assertEqual(job.prepare(), manifest)
+            meta = job.signature(JOB)
+            self.assertEqual(meta["inputs"], job.sha(job.INPUTS))
+            self.assertEqual(meta["files"]["prompts.npz"], manifest["table"]["sha"])
+            path = job.ROOT / "prompts.npz"
+            alternative = job.packed({k: v[::-1].copy() for k, v in table.items()})
+            path.write_bytes(alternative)
+            with self.assertRaises(ValueError):
+                job.signature(JOB)
+            with self.assertRaises(ValueError):
+                job.prepare()
+            self.assertEqual(path.read_bytes(), alternative)
+            path.write_bytes(job.packed(table))
+            job.INPUTS.write_bytes(job.json_bytes(manifest | {"extra": True}))
+            with self.assertRaises(ValueError):
+                job.signature(JOB)
+
     def test_blind_worker_contains_no_local_imports_or_panel_metadata(self):
         code = job.worker_source()
         body = ast.parse(code)
