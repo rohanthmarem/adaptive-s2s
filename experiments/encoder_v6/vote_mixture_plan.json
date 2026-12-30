@@ -1,0 +1,257 @@
+{
+  "study": "P99",
+  "schema": "listener_vote_mixture_v1",
+  "registered_utc": "2026-12-30 15:02:07 UTC",
+  "scope": "Exploratory on the previously measured 3110 recording panel. Causal within each recording, earlier recordings in simulated history. No fresh speaker claim, promotion or deployment.",
+  "question": "Does separating modal and remaining listener votes during training improve acoustic predictions beyond the best 16-layer model and matched 24-layer controls?",
+  "source": [
+    "https://www.isca-archive.org/interspeech_2026/omidi26_interspeech.pdf",
+    "https://www.isca-archive.org/interspeech_2024/tavernor24_interspeech.pdf"
+  ],
+  "data": {
+    "train": 10144,
+    "development": 2530,
+    "held": 3110,
+    "speakers": 111,
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "basis": "Exact frozen training PCA and speaker history, identical lower tap features between the 16 and 24 layer models, same weights for shared taps",
+    "features": "Seven 192-coordinate projections per recording, each based on pooled mean and standard deviation over observed ticks",
+    "reuse": "wf_readout and deep_reader"
+  },
+  "views": {
+    "split": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "pair20",
+      "pair24"
+    ],
+    "capacity": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "pair20",
+      "pair24"
+    ],
+    "same": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "pair20",
+      "pair24"
+    ],
+    "plain": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "pair20",
+      "pair24"
+    ],
+    "sixteen": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "wf12",
+      "wf16"
+    ],
+    "twenty": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "wf16",
+      "pair20"
+    ],
+    "aligned": [
+      "small",
+      "wide_delta",
+      "wf8",
+      "wf12",
+      "wf16",
+      "aligned20",
+      "aligned24"
+    ]
+  },
+  "training": {
+    "sources": "same_listener_reference_examples_exact_train_mask_history_and_visible_vote_loss",
+    "basis": "train_only_per_source_zscore_clip6_top192_principal_directions_ordered_by_variance_and_signed_max_absolute_positive",
+    "rank": 192,
+    "exponents": [
+      0,
+      0.25
+    ],
+    "post": "divide_by_eigenvalue_power_then_scale_per_view_to_unit_rms_on_training",
+    "design": "Two eight-class branches with one mixing logit on top of the same 24-layer pooled speech features and the same seven paths. No new backbone training and no new input at deployment.",
+    "hidden": 96,
+    "fusion": 128,
+    "dropout": 0.3,
+    "whole_view_dropout": 0.15,
+    "residual": "joint_logits_plus_mean_of_active_individual_outputs",
+    "auxiliary": 0.2,
+    "epochs": 14,
+    "lr": 0.0013,
+    "weight_decay": 0.03,
+    "batch": 192,
+    "seed_source": "listener_reference_plan",
+    "selection": "per_seed_min_dev_equal_corpus_cross_entropy_then_one_temperature_per_seed_on_dev_then_lowest_mean_dev_loss_across_seeds_per_arm",
+    "augmentation": "same_reference_dropped_and_repeated_history_per_train_example_shared_order_and_draws",
+    "policy": "no_enrollment_samples_at_session_start_no_held_calibration_or_tuning",
+    "view_dropout_mask": "independent_bernoulli_per_sample_and_tower_always_keep_anchor_undropped_others_unscaled",
+    "auxiliary_loss": "mean_individual_head_visible_listener_ce_before_view_dropout",
+    "optimizer": "AdamW_constant_no_schedule_betas_0.9_0.999_eps1e-8",
+    "mix_temperature": "posthoc_single_scalar_on_joint_output_only",
+    "projection_eps": 0.00001,
+    "names": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "full_validation_epochs": 14,
+    "model_selection": "finite_first_minimum_stable_ties_training_seed_order_identical",
+    "validation_numerics": "scalar chosen after selecting the minimum raw development loss epoch per seed, choose one projection power by mean calibrated CE per arm",
+    "network": [
+      "independent Linear(384,96) per view on current and current minus reference",
+      "LayerNorm, GELU, dropout, linear 96 to 8",
+      "mask, concatenate hidden states, Linear(672,128),LayerNorm,GELU,dropout,Linear(128,8)"
+    ],
+    "covariance": "population_float64_eigh_center_after_clipping",
+    "scale": "RMS per source and exponent over the whole score matrix",
+    "projection_score": "apply stored float64 basis and center to clipped zscores then return float32",
+    "seed_selection": "always report all three per arm",
+    "domain_weights": "sum_per_domain_one_third",
+    "implementation": "cpu_float32_pytorch_one_thread",
+    "drop_history_reference": "same reference recipe as listener_reference_plan with no normalization after projection",
+    "seeds": [
+      81237,
+      81238,
+      81239
+    ],
+    "loss": "Original visible vote loss on joint log probabilities plus 0.2 times the mean individual loss. Add the specified branch objective only in supervised mixture variants.",
+    "intervention": {
+      "model": "Run the entire original plain seven-view network first. From its pre-dropout fusion GELU state, use one new Linear(128,9) initialized by PyTorch after the base model. First eight values are the second branch logits, last is the mixing logit for the original branch. Use logaddexp(logsigmoid(mix)+logsoftmax(original), logsigmoid(-mix)+logsoftmax(second)). At inference return these eight finite scores before the same dev fitted scalar and original visible-category mapping. No corpus input, vote count, confidence input, speaker tag or transcript at inference.",
+      "targets": "y is the normalized empirical listener vote distribution in the original visible classes represented as eight coordinates. m is max(y). Tie weight w is uniform on the set of maxima. Assign m*w to the first branch and y-m*w to the second. A unanimous row contributes no second branch loss. No vote is discarded or given negative weight.",
+      "auxiliary_scale": 0.3,
+      "objective": "Use the same visible-label CE for each branch with these unnormalized subdistributions and add binary cross entropy with logits for predicted mixing weight against m. Add 0.3 times that sum per row before the original domain weighting.",
+      "controls": "plain is the unmodified P89 plain reader, exact dev and held replay required. capacity uses the two branches trained on joint and individual losses without branch objective. same assigns m*y and (1-m)*y with the same mixing target and auxiliary scale. sixteen, twenty and aligned use the same split targets with the corresponding P89 controls. Same seeds, history, dropout rules and optimizer. No P96 augmentation.",
+      "mechanism": "m estimates empirical peak vote share only. No latent rater identification, individual preference or calibrated confidence claim. The two-branch objective is an auxiliary surrogate, not a likelihood for an unobserved number of raters."
+    }
+  },
+  "evidence": {
+    "primary": "split.self",
+    "mode": "single",
+    "endpoint": "equal_domain.listener_ce",
+    "selection": "No selection among arms. Same power, seed, epoch and inverse temperature selection protocol as wf_readout for each arm",
+    "additional": [
+      "ensemble",
+      "majority_accuracy",
+      "brier",
+      "switch_accuracy",
+      "switch_listener_ce"
+    ],
+    "paired": "Same prior speaker bootstrap, 10000 replicates, two-sided 95 percent percentile intervals. All historical endpoints must reproduce exactly. Exact ties require no advantage.",
+    "old": [
+      "late.self",
+      "gated.self",
+      "wide.self",
+      "small.self",
+      "pair.self",
+      "earlier.self"
+    ],
+    "histories": [
+      "self",
+      "foreign",
+      "empty",
+      "repeated_current"
+    ],
+    "gates": {
+      "upper_ci_below_zero_against": [
+        "late.self",
+        "pair.self",
+        "plain.self",
+        "capacity.self",
+        "same.self",
+        "sixteen.self",
+        "split.empty",
+        "split.foreign"
+      ],
+      "material_vs_late": -0.005,
+      "majority_not_worse_vs_late": true,
+      "improved_domains_vs_late": 2,
+      "last_four_after_primary": [
+        "twenty.self"
+      ],
+      "adaptation_after_primary": [
+        "aligned.self"
+      ],
+      "causal_size_claim": false
+    }
+  },
+  "execution": {
+    "cpu_threads": 1,
+    "device": "cpu",
+    "max_rss_mib": 4096,
+    "stages": [
+      "preflight",
+      "fit",
+      "freeze",
+      "verify",
+      "capture",
+      "replay",
+      "score",
+      "verify_score"
+    ],
+    "exposure": "Lock source before preflight. Fit on development partition only. Commit development fit and calibrated weights hashes before capture. Commit label-blind prediction fingerprints before scoring. Verify in fresh processes.",
+    "storage": "Private local checkpoints, commit aggregate receipts only."
+  },
+  "pins": {
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_reader_fit.json": "a0ee813beeee52d6647943e1b92bab321615a82feeb48abea8b0d082592be943",
+    "experiments/encoder_v6/deep_reader_inputs.json": "36d87931f65c84500de1000cac2f20d48d1a304ede253b480f518e4d72af5918",
+    "experiments/encoder_v6/deep_reader_predictions.json": "6fc19f89ad8141fd4a0ba5d23ec8f82622edb44d0f16a09c3bc1b09283e40806",
+    "experiments/encoder_v6/deep_reader_test.json": "b1ff486940ddccb90aa75ea3fafe0d9753f1388d850cde621902bac674f90758",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+    "scripts/v6_gated_score.py": "75d63cb5e76ffafd62f9009e1b1b5641d06a72a9a82270f62a198694d5bc32ac",
+    "scripts/v6_gated_pca.py": "86454a0c32b7a057bd287a27ba621a0915d3492ba0925af7e1e7106295167855",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_lineage.py": "9ab14b5bfcdb8fefd6215f107c057d03de479bfe2f882a2d517475ad0f4a1228",
+    "scripts/v6_deep_voice_reader.py": "7ea2a22cf9abd27c77c79647f883d70a54b3ae737747c2221ebda1afe6a64406",
+    "scripts/v6_deep_voice_pool.py": "78c193706ecde4897dafd8e9ffd562bb4545a1a4584b01be438e6d12d4d457cd",
+    "scripts/v6_deep_voice_score.py": "ad40c2f390d96da261983b41858a14da424b9420c502d2468d1fdd0da7979c31",
+    "scripts/v6_reference_fit.py": "44a0c4e06700b8d1e651d710f72953670f6da9e56293479a1d037cb5ea869160",
+    "scripts/v6_reference_score.py": "a2e5ab3f29a33b18e1bdf2dec17bdf7b76c3e4806c4eb5a7ca0e05f1d99a2923",
+    "scripts/v6_polyglot_mix.py": "eb0b743238991af0401583966e8ed9c53b1c37b3168833c0b2850c0d661f91b5",
+    "experiments/encoder_v6/deep_consensus_plan.json": "36f1f56303b114d1293790b9eb67f686e69a9f300407e782d0c3117a1659696b",
+    "experiments/encoder_v6/deep_consensus_fit.json": "a13da9f2142391b3d1f004f62669686e4957e72b1d08ddc7c594f0008ea34f79",
+    "experiments/encoder_v6/deep_consensus_predictions.json": "3836da526cf3464614f259bf151828873098d2d4d75cda3ec9f4d467873719d8",
+    "experiments/encoder_v6/deep_consensus_test.json": "adfc7ed62410d81904a61122e555c2e1a50c2612c896c8578ec75c36f978fb77",
+    "src/adaptive_s2s/deep_consensus.py": "ce825b9f1bf1e5b956a02a8f015dba59cc9965e0eb626977e7fdbae44b033eb6",
+    "scripts/v6_consensus_reader.py": "85ea26cb91f954b927d8d985b27fe5677af329a3923de0cd4017fa1cb7720304",
+    "scripts/v6_consensus_score.py": "98e8610f0bf9fbfa29d82f2ac0a1495dd32c4aa7ae7cabe8fa1148f659a91f4a",
+    "tests/test_deep_consensus.py": "d1c83541dfe741fb9430e1dc283686ff5cc576f2d5fe3fa736f49b5cfa3c27e0",
+    "tests/test_v6_consensus_reader.py": "841126c427a45d42cfb112e96471fd3d350027add1fbb2de122d4a43b819509c"
+  }
+}
