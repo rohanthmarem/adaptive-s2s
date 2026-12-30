@@ -1,0 +1,48 @@
+{
+  "study": "D48",
+  "entrypoint": "scripts.decode_d48",
+  "protocol_sha256": "761450429c9057b6ded08dbaa56a52f8a13cc04bc5eebcfbbb9b883db3b0487f",
+  "d47_sha256": "f83f21fe0601ae2bbb1930903381522459a70e9e43d88e7e287b367ec2871b76",
+  "production_changed": false,
+  "playback": false,
+  "promotion": false,
+  "live_latency_claim": false,
+  "quality_claim": false,
+  "max_combined_mib": 6144,
+  "synthetic": {
+    "command": "PYTHONPATH=src .venv/bin/python -B -m unittest discover -s tests -p test_decode_d48.py -v",
+    "count": 15,
+    "payload": "fixtures_only_numpy_and_python_threads_no_models"
+  },
+  "runtime": {
+    "command": "MLX_ENABLE_TF32=0 .venv/bin/python -B -m scripts.decode_d48 --file <AMI> --out out/decode/d48/pace",
+    "guard": "out/encoder_v6/voice_lane30.py",
+    "mode": "pace",
+    "public_verification_requires": "pace_guard.json",
+    "replies": "replies/<index>-preview.wav",
+    "status": "matched_means_identity_only",
+    "gate": "summary.foreground_screen"
+  },
+  "sources": {
+    "experiments/decode/d48/protocol.json": "761450429c9057b6ded08dbaa56a52f8a13cc04bc5eebcfbbb9b883db3b0487f",
+    "experiments/decode/d47/plan.json": "ec334602a25ba93970f2e16eb5785068c61909c3411f812f83f88a0975bda261",
+    "experiments/decode/d47/result.json": "f83f21fe0601ae2bbb1930903381522459a70e9e43d88e7e287b367ec2871b76",
+    "experiments/decode/live_asr/assets.json": "c908b482a3cf1bf39c46d748aa86f027dc5aa11a2695cb5afcd429db3db4be19",
+    "scripts/decode_d47.py": "dbc54b5d2fee3be946c4419e0f1498286e0a2d9eba2b03baaa2d83886c73f852",
+    "scripts/decode_d47_clock.py": "de1c647cc5ff73aa5ba6fd0cdfb0348a53a280328fd4810e463f18723c183f9a",
+    "scripts/decode_d47_results.py": "f12e2270fa91380f9151d19aad0f2df57e599050aed8c233bd81e76b7927dcc1",
+    "scripts/decode_live_asr_gamma/pipeline.py": "2a3994b55f4c29ef4af980b053a39b55803f70c2d40bd0626a4a1fff1f4e4237",
+    "scripts/decode_live_asr_models.py": "a00c3e1a8da73761db05fd7e03c13ab58dbaadd49ba09cbdf2b4a56fd8d2ecee",
+    "scripts/v6_attention_reply.py": "1053a3c564fa2f3281661596450c687bfce43bcd373c3ec39304a845dcff3077",
+    "scripts/v6_audio_call.py": "90ace5eb907759f9c0d8cc45aece62d16d6f368506fdab61ad719305e4cd119d",
+    "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
+    "src/inkling_duplex/sentence_preview.py": "d9c3b4b21d9cee6e54e0ebacd63afb3ec9274d7490b2721b8b7b7094cc162dd1",
+    "scripts/decode_d48.py": "296179c3df3ecd9488117ba58862785fa6f35bd9402ded8f8165cb214c33776c",
+    "scripts/decode_d48_lane.py": "a9af8e4ac8f8457a6f616506cf51e61202700240d55b21191fcdbfafea3e8ee4",
+    "scripts/decode_d48_metrics.py": "840f2ff974d2561afb8a010bc349cb2c18f7f5d3d6581cefda9b765fc53c6684",
+    "tests/test_decode_d45_results.py": "150b167427705e5c2b9264618f0b7c38558d8943115fbc4a5b9e3096a306a0a2",
+    "tests/test_decode_d47_results.py": "02a89dd9a8b0e12d77db8d4a82d7d33a5fbf33977547b4be81bd28180c10c452",
+    "tests/test_decode_d48.py": "f0ad3aeba84b8714847c6b91fc387dac26af5a7ef55a2520e5c9a92e900d59c6",
+    "out/encoder_v6/voice_lane30.py": "1b95962f963c899d7579ca59613daeb122a6895df35f2eecaa433ff75c234f16"
+  }
+}
