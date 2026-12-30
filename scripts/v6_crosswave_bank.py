@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from scripts import run_v6_crosswave_aligned as export
 from scripts import v6_crosswave_pool as pool
 from scripts import v6_crosswave_portable as portable
 from scripts.v6_cache import digest
@@ -32,6 +33,9 @@ SOURCES = tuple(
         "v6_gated_pool",
         "v6_context_pool",
         "run_v6_crosswave_export",
+        "run_v6_crosswave_aligned",
+        "v6_crosswave_aligned",
+        "v6_crosswave_sweep",
     )
 )
 
@@ -118,7 +122,6 @@ def column(blocks, key, count, expected):
 def features(split):
     import torch
 
-    from scripts import run_v6_crosswave_export as export
     from scripts import v6_gated_pool as gated
 
     if (
