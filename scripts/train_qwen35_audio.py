@@ -217,6 +217,54 @@ def build_pair_partner_map(samples: list[PreparedSample]) -> dict[str, PreparedS
     return partners
 
 
+def augment_ticks(
+    ticks: EncodedTickCacheItem | None,
+    rng: np.random.Generator,
+    *,
+    noise_std: float = 0.0,
+    tick_drop: float = 0.0,
+    gain_jitter: float = 0.0,
+) -> EncodedTickCacheItem | None:
+    if ticks is None or ticks.noisy or (noise_std <= 0.0 and tick_drop <= 0.0 and gain_jitter <= 0.0):
+        return ticks
+    h = ticks.hidden.clone()
+    e = ticks.energy.clone()
+    s = ticks.snr.clone()
+    num_ticks = h.size(0)
+    if tick_drop > 0.0 and num_ticks > 4:
+        keep_mask = rng.random(num_ticks) >= float(tick_drop)
+        min_keep = max(4, num_ticks // 2)
+        if int(keep_mask.sum()) < min_keep:
+            keep_idx = np.sort(rng.choice(num_ticks, size=min_keep, replace=False))
+        else:
+            keep_idx = np.nonzero(keep_mask)[0]
+        idx_t = torch.from_numpy(keep_idx).long()
+        h = h.index_select(0, idx_t)
+        e = e.index_select(0, idx_t)
+        s = s.index_select(0, idx_t)
+    if noise_std > 0.0:
+        scale = h.std(dim=0, keepdim=True).clamp(min=0.05, max=2.0)
+        eps = torch.from_numpy(rng.standard_normal(h.shape).astype(np.float32))
+        h = h + float(noise_std) * scale * eps
+    if gain_jitter > 0.0:
+        g = float(math.exp(rng.uniform(-gain_jitter, gain_jitter)))
+        e = e * g
+        s = s + float(rng.uniform(-0.5 * gain_jitter, 0.5 * gain_jitter))
+    return EncodedTickCacheItem(hidden=h, energy=e, snr=s, noisy=False)
+
+
+def _with_ticks(sample: PreparedSample, ticks: EncodedTickCacheItem | None) -> PreparedSample:
+    return PreparedSample(
+        example=sample.example,
+        prefix_ids=sample.prefix_ids,
+        user_text_ids=sample.user_text_ids,
+        suffix_ids=sample.suffix_ids,
+        reply_ids=sample.reply_ids,
+        stop_id=sample.stop_id,
+        ticks=ticks,
+    )
+
+
 def compute_bridge_lm_loss(
     lm_model: nn.Module,
     bridge: Qwen35AudioBridge,
@@ -224,11 +272,15 @@ def compute_bridge_lm_loss(
     *,
     use_audio: bool = True,
     ratio_weight: float = 0.0,
+    aux_head: nn.Module | None = None,
+    aux_delivery_idx: int | None = None,
+    aux_delivery_weight: float = 0.0,
 ) -> tuple[Tensor, dict[str, float]]:
     embed_layer = lm_model.get_input_embeddings()
     device = embed_layer.weight.device
     embed_dtype = embed_layer.weight.dtype
 
+    aux_loss = torch.zeros((), device=device, dtype=torch.float32)
     if use_audio and sample.ticks is not None:
         h = sample.ticks.hidden.unsqueeze(0).to(device=device, dtype=torch.float32)
         e = sample.ticks.energy.unsqueeze(0).to(device=device, dtype=torch.float32)
@@ -240,6 +292,22 @@ def compute_bridge_lm_loss(
         num_audio = int(valid_audio[0].sum().item())
         ratio_loss = chunk_out.ratio_loss
         num_ticks = int(h.size(1))
+        if (
+            aux_head is not None
+            and aux_delivery_idx is not None
+            and aux_delivery_weight > 0.0
+            and not sample.ticks.noisy
+            and chunk_out.embeddings.size(1) > 0
+        ):
+            if bridge.cfg.append_summary_token:
+                rep = bridge.projector.summary_hidden(chunk_out.embeddings, chunk_out.valid_chunks)
+            else:
+                ch = bridge.projector.chunk_hidden(chunk_out.embeddings)
+                mask = chunk_out.valid_chunks.unsqueeze(-1).to(dtype=ch.dtype)
+                rep = (ch * mask).sum(dim=1) / mask.sum(dim=1).clamp_min(1.0)
+            logits = aux_head(rep)
+            target = torch.tensor([aux_delivery_idx], device=device, dtype=torch.long)
+            aux_loss = F.cross_entropy(logits, target)
     else:
         soft_audio = torch.zeros((1, 0, bridge.cfg.llm_dim), device=device, dtype=embed_dtype)
         valid_audio = torch.zeros((1, 0), device=device, dtype=torch.bool)
@@ -271,16 +339,142 @@ def compute_bridge_lm_loss(
     )
     outputs = lm_model(inputs_embeds=inputs_embeds, attention_mask=attention_mask, labels=labels)
     ce_loss = outputs.loss
-    total_loss = ce_loss + float(ratio_weight) * ratio_loss.to(device=ce_loss.device, dtype=ce_loss.dtype)
+    total_loss = (
+        ce_loss
+        + float(ratio_weight) * ratio_loss.to(device=ce_loss.device, dtype=ce_loss.dtype)
+        + float(aux_delivery_weight) * aux_loss.to(device=ce_loss.device, dtype=ce_loss.dtype)
+    )
     dur_s = num_ticks * TICK_SECONDS
     metrics = {
         "ce_loss": float(ce_loss.detach().item()),
         "ratio_loss": float(ratio_loss.detach().item()),
+        "aux_loss": float(aux_loss.detach().item()),
         "total_loss": float(total_loss.detach().item()),
         "num_audio_tokens": float(num_audio),
         "chunks_per_sec": float(num_audio / dur_s) if dur_s > 0 else 0.0,
     }
     return total_loss, metrics
+
+
+def backward_paired_2x2_step(
+    lm_model: nn.Module,
+    bridge: Qwen35AudioBridge,
+    sample_a: PreparedSample,
+    sample_b: PreparedSample,
+    *,
+    grad_accum: int,
+    ratio_weight: float,
+    reply_contrast_weight: float,
+    audio_swap_weight: float,
+    contrast_margin: float,
+    aux_head: nn.Module | None = None,
+    delivery_to_idx: dict[str, int] | None = None,
+    aux_delivery_weight: float = 0.0,
+) -> dict[str, float]:
+    ab = PreparedSample(
+        example=sample_a.example,
+        prefix_ids=sample_a.prefix_ids,
+        user_text_ids=sample_a.user_text_ids,
+        suffix_ids=sample_a.suffix_ids,
+        reply_ids=sample_b.reply_ids,
+        stop_id=sample_a.stop_id,
+        ticks=sample_a.ticks,
+    )
+    ba = PreparedSample(
+        example=sample_b.example,
+        prefix_ids=sample_b.prefix_ids,
+        user_text_ids=sample_b.user_text_ids,
+        suffix_ids=sample_b.suffix_ids,
+        reply_ids=sample_a.reply_ids,
+        stop_id=sample_b.stop_id,
+        ticks=sample_b.ticks,
+    )
+    lm_was_train = lm_model.training
+    bridge_was_train = bridge.training
+    lm_model.eval()
+    bridge.eval()
+    with torch.no_grad():
+        l_aa = compute_bridge_lm_loss(lm_model, bridge, sample_a, use_audio=True)[1]["ce_loss"]
+        l_ab = compute_bridge_lm_loss(lm_model, bridge, ab, use_audio=True)[1]["ce_loss"]
+        l_bb = compute_bridge_lm_loss(lm_model, bridge, sample_b, use_audio=True)[1]["ce_loss"]
+        l_ba = compute_bridge_lm_loss(lm_model, bridge, ba, use_audio=True)[1]["ce_loss"]
+    if lm_was_train:
+        lm_model.train()
+    if bridge_was_train:
+        bridge.train()
+
+    h_ra = max(0.0, l_aa - l_ab + float(contrast_margin))
+    h_rb = max(0.0, l_bb - l_ba + float(contrast_margin))
+    h_sa = max(0.0, l_aa - l_ba + float(contrast_margin))
+    h_sb = max(0.0, l_bb - l_ab + float(contrast_margin))
+    g_ra = 1.0 if h_ra > 0.0 else 0.0
+    g_rb = 1.0 if h_rb > 0.0 else 0.0
+    g_sa = 1.0 if h_sa > 0.0 else 0.0
+    g_sb = 1.0 if h_sb > 0.0 else 0.0
+
+    w_r = float(reply_contrast_weight)
+    w_s = float(audio_swap_weight)
+    c_aa = 1.0 + w_r * g_ra + w_s * g_sa
+    c_bb = 1.0 + w_r * g_rb + w_s * g_sb
+    c_ab = -(w_r * g_ra + w_s * g_sb)
+    c_ba = -(w_r * g_rb + w_s * g_sa)
+    inv_accum = 1.0 / float(max(1, grad_accum))
+
+    idx_a = delivery_to_idx.get(sample_a.example.delivery) if delivery_to_idx is not None else None
+    idx_b = delivery_to_idx.get(sample_b.example.delivery) if delivery_to_idx is not None else None
+
+    loss_aa, m_aa = compute_bridge_lm_loss(
+        lm_model,
+        bridge,
+        sample_a,
+        use_audio=True,
+        ratio_weight=ratio_weight / c_aa,
+        aux_head=aux_head,
+        aux_delivery_idx=idx_a,
+        aux_delivery_weight=aux_delivery_weight / c_aa,
+    )
+    if loss_aa.requires_grad:
+        (loss_aa * (c_aa * inv_accum)).backward()
+    del loss_aa
+
+    loss_bb, m_bb = compute_bridge_lm_loss(
+        lm_model,
+        bridge,
+        sample_b,
+        use_audio=True,
+        ratio_weight=ratio_weight / c_bb,
+        aux_head=aux_head,
+        aux_delivery_idx=idx_b,
+        aux_delivery_weight=aux_delivery_weight / c_bb,
+    )
+    if loss_bb.requires_grad:
+        (loss_bb * (c_bb * inv_accum)).backward()
+    del loss_bb
+
+    if c_ab != 0.0:
+        loss_ab, _ = compute_bridge_lm_loss(lm_model, bridge, ab, use_audio=True, ratio_weight=0.0)
+        if loss_ab.requires_grad:
+            (loss_ab * (c_ab * inv_accum)).backward()
+        del loss_ab
+
+    if c_ba != 0.0:
+        loss_ba, _ = compute_bridge_lm_loss(lm_model, bridge, ba, use_audio=True, ratio_weight=0.0)
+        if loss_ba.requires_grad:
+            (loss_ba * (c_ba * inv_accum)).backward()
+        del loss_ba
+
+    return {
+        "ce_loss": 0.5 * (m_aa["ce_loss"] + m_bb["ce_loss"]),
+        "ratio_loss": 0.5 * (m_aa["ratio_loss"] + m_bb["ratio_loss"]),
+        "aux_loss": 0.5 * (m_aa["aux_loss"] + m_bb["aux_loss"]),
+        "contrast_loss": 0.5 * (h_ra + h_rb),
+        "audio_swap_loss": 0.5 * (h_sa + h_sb),
+        "total_loss": (
+            0.5 * (m_aa["ce_loss"] + m_bb["ce_loss"]) + w_r * 0.5 * (h_ra + h_rb) + w_s * 0.5 * (h_sa + h_sb)
+        ),
+        "num_audio_tokens": 0.5 * (m_aa["num_audio_tokens"] + m_bb["num_audio_tokens"]),
+        "chunks_per_sec": 0.5 * (m_aa["chunks_per_sec"] + m_bb["chunks_per_sec"]),
+    }
 
 
 def _load_qwen_model_and_tokenizer(model_id: str, quant: str):
@@ -581,10 +775,20 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
     upsample_map = parse_upsample_spec(args.upsample_deliveries)
     balanced_prepared = apply_delivery_upsampling(prepared, upsample_map)
     stage1_pool = [s for s in balanced_prepared if s.ticks is not None]
+    delivery_vocab = sorted(
+        {s.example.delivery for s in prepared if s.ticks is not None and not s.ticks.noisy}
+    )
+    delivery_to_idx = {name: i for i, name in enumerate(delivery_vocab)}
+    aux_head: nn.Linear | None = None
+    if use_audio and args.aux_delivery_weight > 0.0 and len(delivery_vocab) >= 2:
+        aux_head = nn.Linear(args.projector_hidden, len(delivery_vocab)).to(device=device)
+
     if use_audio and args.stage1_steps > 0 and stage1_pool:
         stage1_groups: list[dict[str, Any]] = [
             {"params": list(bridge.projector.parameters()), "lr": args.projector_lr}
         ]
+        if aux_head is not None:
+            stage1_groups.append({"params": list(aux_head.parameters()), "lr": args.projector_lr})
         chunker_params1 = [p for p in bridge.chunker.parameters() if p.requires_grad]
         if chunker_params1:
             stage1_groups.append({"params": chunker_params1, "lr": args.router_lr})
@@ -592,12 +796,29 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         base_lrs1 = [float(g["lr"]) for g in opt1.param_groups]
         cycle1 = _ShuffledCycle(stage1_pool, rng)
         bridge.train()
+        if aux_head is not None:
+            aux_head.train()
         opt1.zero_grad()
         started = time.perf_counter()
         for step in range(1, args.stage1_steps + 1):
-            sample = cycle1.next()
+            raw_sample = cycle1.next()
+            aug_ticks = augment_ticks(
+                raw_sample.ticks,
+                rng,
+                noise_std=args.audio_noise_std,
+                tick_drop=args.tick_drop_prob,
+                gain_jitter=args.gain_jitter,
+            )
+            sample = _with_ticks(raw_sample, aug_ticks)
             loss, m = compute_bridge_lm_loss(
-                lm_model, bridge, sample, use_audio=True, ratio_weight=ratio_weight
+                lm_model,
+                bridge,
+                sample,
+                use_audio=True,
+                ratio_weight=ratio_weight,
+                aux_head=aux_head,
+                aux_delivery_idx=delivery_to_idx.get(sample.example.delivery),
+                aux_delivery_weight=args.aux_delivery_weight,
             )
             if loss.requires_grad:
                 (loss / args.grad_accum).backward()
@@ -605,7 +826,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 scale = cosine_warmup_scale(step, args.stage1_steps)
                 for group, base_lr in zip(opt1.param_groups, base_lrs1, strict=True):
                     group["lr"] = base_lr * scale
-                torch.nn.utils.clip_grad_norm_(bridge.parameters(), 1.0)
+                stage1_trainable = [p for group in stage1_groups for p in group["params"]]
+                torch.nn.utils.clip_grad_norm_(stage1_trainable, 1.0)
                 opt1.step()
                 opt1.zero_grad()
             if step % args.log_every == 0 or step == args.stage1_steps:
@@ -653,6 +875,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             param_groups.append(
                 {"params": list(bridge.projector.parameters()), "lr": args.projector_lr * 0.5}
             )
+            if aux_head is not None:
+                param_groups.append({"params": list(aux_head.parameters()), "lr": args.projector_lr * 0.5})
             chunker_params = [p for p in bridge.chunker.parameters() if p.requires_grad]
             if chunker_params:
                 param_groups.append({"params": chunker_params, "lr": args.router_lr})
@@ -665,8 +889,28 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         else:
             opt2 = torch.optim.AdamW(param_groups, weight_decay=args.weight_decay)
         base_lrs2 = [float(g["lr"]) for g in opt2.param_groups]
-        cycle2 = _ShuffledCycle(balanced_prepared, rng)
         partners = build_pair_partner_map(prepared)
+        if args.paired_contrast:
+            seen_pairs: set[str] = set()
+            stage2_items: list[PreparedSample] = []
+            for s in prepared:
+                pid = s.example.pair_id
+                if pid and s.example.example_id in partners:
+                    if pid in seen_pairs:
+                        continue
+                    seen_pairs.add(pid)
+                    p = partners[s.example.example_id]
+                    mult = max(
+                        upsample_map.get(s.example.delivery, 1),
+                        upsample_map.get(p.example.delivery, 1),
+                    )
+                    stage2_items.extend([s] * mult)
+                else:
+                    mult = upsample_map.get(s.example.delivery, 1)
+                    stage2_items.extend([s] * mult)
+            cycle2 = _ShuffledCycle(stage2_items, rng)
+        else:
+            cycle2 = _ShuffledCycle(balanced_prepared, rng)
         val_prepared: list[PreparedSample] = []
         if args.val_every > 0:
             for vrow in all_rows:
@@ -683,36 +927,111 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         best_lora_state: dict[str, Tensor] | None = None
         lm_model.train()
         bridge.train()
+        if aux_head is not None:
+            aux_head.train()
         opt2.zero_grad()
         started = time.perf_counter()
-        for step in range(1, args.stage2_steps + 1):
-            sample = cycle2.next()
-            loss, m = compute_bridge_lm_loss(
-                lm_model, bridge, sample, use_audio=use_audio, ratio_weight=ratio_weight
-            )
-            contrast_val = 0.0
-            partner = partners.get(sample.example.example_id)
-            if use_audio and args.contrast_weight > 0.0 and partner is not None and sample.ticks is not None:
-                alt = PreparedSample(
-                    example=sample.example,
-                    prefix_ids=sample.prefix_ids,
-                    user_text_ids=sample.user_text_ids,
-                    suffix_ids=sample.suffix_ids,
-                    reply_ids=partner.reply_ids,
-                    stop_id=sample.stop_id,
-                    ticks=sample.ticks,
+        step = 0
+        accum_count = 0
+        while step < args.stage2_steps:
+            prev_step = step
+            raw_sample = cycle2.next()
+            partner = partners.get(raw_sample.example.example_id)
+            if (
+                args.paired_contrast
+                and use_audio
+                and partner is not None
+                and raw_sample.ticks is not None
+                and partner.ticks is not None
+            ):
+                sample_a = _with_ticks(
+                    raw_sample,
+                    augment_ticks(
+                        raw_sample.ticks,
+                        rng,
+                        noise_std=args.audio_noise_std,
+                        tick_drop=args.tick_drop_prob,
+                        gain_jitter=args.gain_jitter,
+                    ),
                 )
-                alt_loss, _ = compute_bridge_lm_loss(lm_model, bridge, alt, use_audio=True, ratio_weight=0.0)
-                hinge = F.relu(loss - alt_loss + float(args.contrast_margin))
-                contrast_val = float(hinge.detach().item())
-                if contrast_val > 0.0:
-                    loss = loss + float(args.contrast_weight) * hinge
-                else:
-                    del alt_loss, hinge
-            m["contrast_loss"] = contrast_val
-            if loss.requires_grad:
-                (loss / args.grad_accum).backward()
-            if step % args.grad_accum == 0 or step == args.stage2_steps:
+                sample_b = _with_ticks(
+                    partner,
+                    augment_ticks(
+                        partner.ticks,
+                        rng,
+                        noise_std=args.audio_noise_std,
+                        tick_drop=args.tick_drop_prob,
+                        gain_jitter=args.gain_jitter,
+                    ),
+                )
+                m = backward_paired_2x2_step(
+                    lm_model,
+                    bridge,
+                    sample_a,
+                    sample_b,
+                    grad_accum=args.grad_accum,
+                    ratio_weight=ratio_weight,
+                    reply_contrast_weight=args.contrast_weight,
+                    audio_swap_weight=args.audio_swap_weight,
+                    contrast_margin=args.contrast_margin,
+                    aux_head=aux_head,
+                    delivery_to_idx=delivery_to_idx,
+                    aux_delivery_weight=args.aux_delivery_weight,
+                )
+                step = min(args.stage2_steps, step + 2)
+                accum_count += 2
+            else:
+                sample = _with_ticks(
+                    raw_sample,
+                    augment_ticks(
+                        raw_sample.ticks,
+                        rng,
+                        noise_std=args.audio_noise_std,
+                        tick_drop=args.tick_drop_prob,
+                        gain_jitter=args.gain_jitter,
+                    ),
+                )
+                loss, m = compute_bridge_lm_loss(
+                    lm_model,
+                    bridge,
+                    sample,
+                    use_audio=use_audio,
+                    ratio_weight=ratio_weight,
+                    aux_head=aux_head,
+                    aux_delivery_idx=delivery_to_idx.get(sample.example.delivery),
+                    aux_delivery_weight=args.aux_delivery_weight,
+                )
+                contrast_val = 0.0
+                if (
+                    use_audio
+                    and args.contrast_weight > 0.0
+                    and partner is not None
+                    and sample.ticks is not None
+                ):
+                    alt = PreparedSample(
+                        example=sample.example,
+                        prefix_ids=sample.prefix_ids,
+                        user_text_ids=sample.user_text_ids,
+                        suffix_ids=sample.suffix_ids,
+                        reply_ids=partner.reply_ids,
+                        stop_id=sample.stop_id,
+                        ticks=sample.ticks,
+                    )
+                    alt_loss, _ = compute_bridge_lm_loss(
+                        lm_model, bridge, alt, use_audio=True, ratio_weight=0.0
+                    )
+                    hinge = F.relu(loss - alt_loss + float(args.contrast_margin))
+                    contrast_val = float(hinge.detach().item())
+                    if contrast_val > 0.0:
+                        loss = loss + float(args.contrast_weight) * hinge
+                    else:
+                        del alt_loss, hinge
+                m["contrast_loss"] = contrast_val
+                if loss.requires_grad:
+                    (loss / args.grad_accum).backward()
+                step += 1
+                accum_count += 1
+            if accum_count >= args.grad_accum or step >= args.stage2_steps:
                 scale = cosine_warmup_scale(step, args.stage2_steps)
                 for group, base_lr in zip(opt2.param_groups, base_lrs2, strict=True):
                     group["lr"] = base_lr * scale
@@ -720,7 +1039,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
                 opt2.step()
                 opt2.zero_grad()
-            if step % args.log_every == 0 or step == args.stage2_steps:
+                accum_count = 0
+            if (prev_step // args.log_every) < (step // args.log_every) or step >= args.stage2_steps:
                 peak_mib = (
                     torch.cuda.max_memory_allocated() / (1024 * 1024) if torch.cuda.is_available() else 0.0
                 )
@@ -736,7 +1056,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
             if (
                 args.val_every > 0
                 and val_prepared
-                and (step % args.val_every == 0 or step == args.stage2_steps)
+                and ((prev_step // args.val_every) < (step // args.val_every) or step >= args.stage2_steps)
             ):
                 from eval_qwen35_audio import evaluate_pairwise_contrast_nll
 
@@ -748,7 +1068,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                     + 0.5 * float(val_res["accuracy"])
                     + 0.2 * min(float(val_res["mean_margin"]), 1.0)
                 )
-                eligible = step >= int(args.val_min_step) or step == args.stage2_steps
+                eligible = step >= int(args.val_min_step) or step >= args.stage2_steps
                 is_best = eligible and (best_val_score is None or val_score > best_val_score)
                 if is_best:
                     best_val_score = val_score
@@ -886,6 +1206,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--val-min-step", type=int, default=0)
     p.add_argument("--contrast-weight", type=float, default=0.0)
     p.add_argument("--contrast-margin", type=float, default=0.4)
+    p.add_argument("--paired-contrast", action="store_true")
+    p.add_argument("--audio-swap-weight", type=float, default=0.0)
+    p.add_argument("--aux-delivery-weight", type=float, default=0.0)
+    p.add_argument("--audio-noise-std", type=float, default=0.0)
+    p.add_argument("--tick-drop-prob", type=float, default=0.0)
+    p.add_argument("--gain-jitter", type=float, default=0.0)
     p.add_argument("--upsample-deliveries", default="")
     p.add_argument("--log-every", type=int, default=10)
     p.add_argument("--seed", type=int, default=42)

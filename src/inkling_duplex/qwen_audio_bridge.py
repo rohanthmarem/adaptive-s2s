@@ -149,13 +149,16 @@ class AudioSoftTokenProjector(nn.Module):
         self.feat_mean.copy_(mean.to(device=self.feat_mean.device))
         self.feat_std.copy_(std.to(device=self.feat_std.device))
 
-    def forward(self, chunk_embeddings: Tensor) -> Tensor:
+    def chunk_hidden(self, chunk_embeddings: Tensor) -> Tensor:
         if chunk_embeddings.size(-1) != self.in_dim:
             raise ValueError(f"Expected chunk dim {self.in_dim}, got {chunk_embeddings.size(-1)}")
         x = self.normalize_features(chunk_embeddings)
-        return self.fc2(self.drop(self.norm(self.act(self.fc1(x)))))
+        return self.drop(self.norm(self.act(self.fc1(x))))
 
-    def project_summary(self, chunk_embeddings: Tensor, valid_chunks: Tensor) -> Tensor:
+    def forward(self, chunk_embeddings: Tensor) -> Tensor:
+        return self.fc2(self.chunk_hidden(chunk_embeddings))
+
+    def summary_hidden(self, chunk_embeddings: Tensor, valid_chunks: Tensor) -> Tensor:
         x = self.normalize_features(chunk_embeddings)
         mask = valid_chunks.to(device=x.device, dtype=torch.bool)
         counts = mask.sum(dim=1).clamp_min(1)
@@ -165,7 +168,10 @@ class AudioSoftTokenProjector(nn.Module):
         last_idx = (counts - 1).view(-1, 1, 1).expand(-1, 1, x.size(-1))
         last_vec = x.gather(1, last_idx).squeeze(1)
         pair = torch.cat((mean_vec, last_vec), dim=-1)
-        return self.summary_fc2(self.drop(self.summary_norm(self.act(self.summary_fc1(pair)))))
+        return self.drop(self.summary_norm(self.act(self.summary_fc1(pair))))
+
+    def project_summary(self, chunk_embeddings: Tensor, valid_chunks: Tensor) -> Tensor:
+        return self.summary_fc2(self.summary_hidden(chunk_embeddings, valid_chunks))
 
 
 class Qwen35AudioBridge(nn.Module):

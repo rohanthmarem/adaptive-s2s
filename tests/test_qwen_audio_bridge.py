@@ -30,6 +30,8 @@ from phase6_audio_dataset import (
 from train_qwen35_audio import (
     EncodedTickCacheItem,
     PreparedSample,
+    augment_ticks,
+    backward_paired_2x2_step,
     build_pair_partner_map,
     compute_bridge_lm_loss,
     cosine_warmup_scale,
@@ -281,3 +283,85 @@ def test_eval_reply_scorers() -> None:
     assert bad["passed"] is False and bad["fabricated"] is True
     assert score_patronizing_leak("You sound stressed, take a deep breath.") is True
     assert score_patronizing_leak("Oh, got it—does the early swim still work for you?") is False
+
+
+def test_augment_ticks_and_paired_2x2_exact_gradient(tmp_path: Path) -> None:
+    rng = np.random.default_rng(7)
+    base = EncodedTickCacheItem(torch.randn(12, 32), torch.full((12,), 0.2), torch.ones(12), False)
+    aug = augment_ticks(base, rng, noise_std=0.05, tick_drop=0.25, gain_jitter=0.2)
+    assert aug is not None
+    assert 6 <= aug.hidden.size(0) <= 12
+    assert torch.isfinite(aug.hidden).all() and torch.isfinite(aug.energy).all()
+    noisy_item = EncodedTickCacheItem(base.hidden, base.energy, base.snr, True)
+    assert augment_ticks(noisy_item, rng, noise_std=0.1, tick_drop=0.3, gain_jitter=0.2) is noisy_item
+
+    rows = build_32clip_wiring_template(audio_root=str(tmp_path / "wavs"))[:2]
+    torch.manual_seed(11)
+    lm1 = MockHybridQwen35(vocab=128, dim=32).eval()
+    bridge1 = Qwen35AudioBridge(
+        BridgeConfig(
+            encoder_width=32,
+            llm_dim=32,
+            projector_hidden=48,
+            append_summary_token=True,
+            audio_start_id=120,
+            audio_pad_id=121,
+            audio_end_id=122,
+        )
+    ).eval()
+    aux1 = nn.Linear(48, 2)
+
+    lm2 = MockHybridQwen35(vocab=128, dim=32).eval()
+    lm2.load_state_dict(lm1.state_dict())
+    bridge2 = Qwen35AudioBridge(bridge1.cfg).eval()
+    bridge2.load_state_dict(bridge1.state_dict())
+    aux2 = nn.Linear(48, 2)
+    aux2.load_state_dict(aux1.state_dict())
+
+    ta = EncodedTickCacheItem(torch.ones(8, 32), torch.full((8,), 0.3), torch.ones(8), False)
+    tb = EncodedTickCacheItem(-torch.ones(8, 32), torch.full((8,), 0.1), torch.ones(8), False)
+    sa = PreparedSample(rows[0], [1, 2], [10, 11], [12], [20, 21], 2, ta)
+    sb = PreparedSample(rows[1], [1, 2], [10, 11], [12], [30, 31], 2, tb)
+    ab = PreparedSample(sa.example, sa.prefix_ids, sa.user_text_ids, sa.suffix_ids, sb.reply_ids, 2, ta)
+    ba = PreparedSample(sb.example, sb.prefix_ids, sb.user_text_ids, sb.suffix_ids, sa.reply_ids, 2, tb)
+    dmap = {rows[0].delivery: 0, rows[1].delivery: 1}
+
+    m = backward_paired_2x2_step(
+        lm1,
+        bridge1,
+        sa,
+        sb,
+        grad_accum=2,
+        ratio_weight=0.0,
+        reply_contrast_weight=0.2,
+        audio_swap_weight=0.25,
+        contrast_margin=1.5,
+        aux_head=aux1,
+        delivery_to_idx=dmap,
+        aux_delivery_weight=0.3,
+    )
+    assert m["contrast_loss"] > 0.0 and m["audio_swap_loss"] > 0.0 and m["aux_loss"] > 0.0
+
+    laa, _ = compute_bridge_lm_loss(
+        lm2, bridge2, sa, aux_head=aux2, aux_delivery_idx=0, aux_delivery_weight=0.3
+    )
+    lbb, _ = compute_bridge_lm_loss(
+        lm2, bridge2, sb, aux_head=aux2, aux_delivery_idx=1, aux_delivery_weight=0.3
+    )
+    laa_ce, _ = compute_bridge_lm_loss(lm2, bridge2, sa)
+    lbb_ce, _ = compute_bridge_lm_loss(lm2, bridge2, sb)
+    lab_ce, _ = compute_bridge_lm_loss(lm2, bridge2, ab)
+    lba_ce, _ = compute_bridge_lm_loss(lm2, bridge2, ba)
+    ref_loss = (
+        laa
+        + lbb
+        + 0.2 * (torch.relu(laa_ce - lab_ce + 1.5) + torch.relu(lbb_ce - lba_ce + 1.5))
+        + 0.25 * (torch.relu(laa_ce - lba_ce + 1.5) + torch.relu(lbb_ce - lab_ce + 1.5))
+    ) / 2.0
+    ref_loss.backward()
+
+    for (n1, p1), (_, p2) in zip(bridge1.named_parameters(), bridge2.named_parameters(), strict=True):
+        if p1.grad is not None or p2.grad is not None:
+            assert p1.grad is not None and p2.grad is not None, f"grad mismatch on {n1}"
+            assert torch.allclose(p1.grad, p2.grad, atol=1e-5), f"value mismatch on {n1}"
+    assert torch.allclose(aux1.weight.grad, aux2.weight.grad, atol=1e-5)
