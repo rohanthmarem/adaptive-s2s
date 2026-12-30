@@ -1,0 +1,99 @@
+{
+  "study": "P73",
+  "version": 1,
+  "scope": "exposed_development_diagnostic_only",
+  "promotion": false,
+  "sources": [
+    "https://proceedings.neurips.cc/paper/2004/hash/eb06b9db06012a7a4179b8f3cb5384d3-Abstract.html",
+    "https://aclanthology.org/D16-1008/",
+    "https://aclanthology.org/2022.naacl-main.90/"
+  ],
+  "antecedents": {
+    "plan": "cfb5abbb85cce84f0ac1df7f7cd64b1206ac880e22ea85dbfa7ca88218f4568c",
+    "fit": "0d823621b257591f0641a8d9cc3a6f3717995a70c61c954b39029c5f87e71563",
+    "predictions": "4f1a61ce50e141dd5a475924cc20ca0b79dec99ea0fcf35f27ef175ccbfadcdd",
+    "score": "4ec8d36a5831d42f38927605e4fb9d8b8c2624d18a7277177bd58a6789289d45"
+  },
+  "registration": [
+    "commit_plan_before_source",
+    "commit_implementation_and_synthetic_tests_before_fit",
+    "bind_P63_signature_and_committed_files_at_fit",
+    "commit_fit_before_forecasting",
+    "commit_all_blind_forecasts_before_route_target_or_old_forecast_join",
+    "commit_aggregate_grade_before_independent_replay"
+  ],
+  "inputs": {
+    "train": "P63_original_384_P43_and_384_P46_prior_histories_and_training_only_token_alignments_once_each",
+    "surface": "frozen_P63_contrast_operation_weights_vocabulary_contexts_and_greedy_generation_including_stop_and_null_behavior",
+    "inference": "prior_user_turn_words_only_for_selection_frozen_reader_margin_sign_only_for_realization",
+    "token_offsets": "P63_word_tokenization_and_literal_source_operations",
+    "forbidden": [
+      "test_conditioned_features",
+      "evaluation_lexicon_or_reference_lookup",
+      "query_or_action_input_to_selector",
+      "handwritten_digit_or_phrase_selection_rules",
+      "template_replies",
+      "post_decode_repair_or_reranking"
+    ]
+  },
+  "selector": {
+    "model": "globally_normalized_log_linear_semi_Markov_single_ordered_span_with_optional_interior_deletion",
+    "paths": ["null", "nonempty_contiguous_run", "nonempty_left_run_nonempty_skip_nonempty_right_run"],
+    "max_tokens_each_run_or_skip": 12,
+    "training_support": "reject_any_unreachable_training_alignment_or_P46_foil",
+    "features": [
+      "casefolded_words_across_at_least_five_training_topics_else_unknown",
+      "compressed_Unicode_category_sequences",
+      "local_token_and_adjacent_pair_context_within_two_words",
+      "document_word_presence_and_shape_counts_crossed_with_null_contiguous_or_gapped",
+      "outer_start_end_skip_start_end_and_kept_skipped_token_scores",
+      "run_role_crossed_with_length_and_shape_sequence"
+    ],
+    "loss": "mean_exact_path_negative_log_likelihood_plus_0.0001_times_sum_squared_weights",
+    "optimizer": {"name": "Adam", "init": 0, "steps": 96, "lr": 0.1, "beta1": 0.9, "beta2": 0.999, "eps": 1e-8, "batch": "full", "precision": "float64"},
+    "decode": "exact_max_sum_tie_order_null_contiguous_gapped_then_earlier_run_or_gap_start_shorter_length_then_shorter_flanks",
+    "selection": "one_fixed_fit_no_tuning_or_evaluation_feedback"
+  },
+  "capture": {
+    "panels": {"p46": 512, "p45": 42, "novel": 168},
+    "both_signs": ["span", "no_gap", "no_lexical", "no_copy"],
+    "no_gap": "same_weights_exclude_gapped_paths_at_decode",
+    "no_lexical": "same_weights_remove_word_features_from_token_and_document_scores_at_decode_keep_category_shapes",
+    "zero_strength": "no_action",
+    "p46_extra": "P63_visible_identifier_interchange_both_signs",
+    "timing": "alternating_arm_order_prior_to_selection_first_piece_and_completion_nanoseconds_p50_p95_excluding_disk_routes_native_budget_tokenizer_and_audio",
+    "artifacts": "no_overwrite_private_numeric_npz_embedded_receipts_and_public_aggregate_hashes_only"
+  },
+  "score": {
+    "parity": "replay_P63_cached_predictions_with_both_frozen_selectors_and_match_committed_P63_grade_exactly",
+    "P46": {
+      "main": "strict_saved_384_paired_span_minus_P63_contrast_and_CE",
+      "route": "P46_original_attention_float32_mean_positive_asks",
+      "paired": "P63_gains_losses_leave_one_topic_out_and_PCG64_296461_10000_shared_whole_topic_bootstrap",
+      "controls": ["P63_contrast", "P63_ce", "P46_attention", "no_gap", "no_lexical", "no_copy", "no_action", "invert_action", "visible_interchange"],
+      "all": "unchanged_P63_frozen_judge_EOS_and_48_token_budget_all_strata_and_pairs_disjointness_reuse_action_literal_copy_wrong_extra_missing_distractor_unknown_hallucination_clarification",
+      "challenge": "D38_seen_and_extra_separate_original_paired_comparisons_and_parity_only",
+      "screen": [
+        "P63_original_screen_against_CE_and_P46",
+        "positive_saved_strict_lower95_vs_P63_contrast_and_CE",
+        "neither_strict_nondecreasing_vs_P63_contrast",
+        "strictly_fewer_extra_numbers_on_saved_than_P63_contrast_and_CE"
+      ]
+    },
+    "P49": {
+      "panels": ["p45", "novel"],
+      "routes": "all_P63_P57_routes_missing_and_tie_policies_retained_no_rule_content_only",
+      "controls": ["decision", "P63_contrast", "P63_ce", "no_gap", "no_lexical", "no_copy", "no_action"],
+      "metrics": "P63_unique_prior_both_signs_and_matched_actor_paired_strict4_joint8_including_adverse_ties_10000_shared_actor_draws",
+      "screen": "P63_90pct_both_signs_and_no_paired_loss_vs_decision_and_both_P63_selectors_for_each_panel"
+    },
+    "selection_audit": {
+      "unit": "one_history_per_prompt_after_sign_invariance_check",
+      "strata": ["P46_original_groups", "P46_first_second_neither", "D38_seen_extra", "P49_each_panel_rule_and_no_rule"],
+      "counts": ["structurally_gap_eligible", "gap_enabled", "gold_requires_gap", "gold_reachable", "selected_gap", "multiple_gaps", "selected_null", "null_rate", "exact_evidence", "gap_required_exact", "false_null", "false_copy"]
+    },
+    "decision": "joint_screens_diagnostic_only_no_promotion",
+    "limitations": ["previously_exposed_synthetic_English_tasks", "one_deletion_only", "lexical_and_shape_transfer", "no_new_audio", "cached_routes", "parser_based_no_human_fluency_claim"]
+  },
+  "resources": {"local_cpu_threads": 1, "stage_rss_limit_mib": 480, "network": false, "execution": "parent_only"}
+}
