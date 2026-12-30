@@ -1,0 +1,92 @@
+{
+  "study": "P100",
+  "revision": 1,
+  "registration": "before archive inspection, independent of all P97 weights and outputs",
+  "construct": "Closed-world factual readback with a user-defined rule for vocal effort. Measured variable is recording condition, not intent, emotion, loudness or listener preference. Reference transcription only.",
+  "sources": {
+    "release": "https://zenodo.org/records/3736465/files/",
+    "doi": "10.5281/zenodo.3736465",
+    "version": "v1",
+    "license": "CC-BY-4.0",
+    "authors": "Alghamdi, Maddock, Marxer, Barker and Brown",
+    "design": "https://doi.org/10.1121/1.5042758",
+    "lists": "https://spandh.dcs.shef.ac.uk/avlombard/",
+    "md5": {
+      "lombardgrid_json.zip": "070bf2b1570d9381215e7e57d8f58a21",
+      "lombardgrid_alignment.zip": "0cd68f258d1dbf15f05c3681f8715bab",
+      "lombardgrid_audio.zip": "fa0cfc739705323b53ba50e148b3a144"
+    },
+    "transport": "Owner only. No mirrors, video, other archives or network at runtime. Verify release MD5 before decoding, bind SHA256 thereafter.",
+    "census": "Only JSON and alignment archives. Report aggregate structure, condition alphabet, counts, name formats, clock and word shapes. No audio, scores, example values or decisions. Bind schema in a separate source lock before prepare. Stop between stages.",
+    "ambiguity": "Use the documented l/p names. If JSON instead uses r for plain, require a single global one-to-one correspondence with p by independent keys. No guessed transcript, polarity, unit or join."
+  },
+  "population": {
+    "speakers": 54,
+    "target_pairs_per_speaker": 50,
+    "forced_train_lists": [[6, 29], [25, 26]],
+    "identity": "One unique speaker, six-slot command and condition per take. Reconcile announced code, actual TRANS, six alignment words and asset identity exactly after canonical GRID spelling and zero encoding. If the release supplies actual speech only for errors, require independent alignment verification of every non-error. No ASR repair.",
+    "reject_pair": ["WRONG or misread", "missing counterpart or evidence", "announced vs actual disagreement", "alignment mismatch", "non-unique recording", "invalid or overlapping speech clock"],
+    "fatal": ["systematic schema mismatch", "unexpected shared list", "cross-split same speaker or list", "ambiguous condition", "reused selected PCM or processed speech", "duplicate selected command", "budget shortfall", "unknown source"],
+    "max_unusable_pair_fraction": 0.10,
+    "max_unusable_pair_fraction_each": 0.30,
+    "selection": "SHA256 compact JSON UTF-8 arrays starting P100, then domain and keys. Sort ascending. Use all speakers. First 18 singletons by held rank are held, remaining 36 train. Force both shared lists into train and keep each intact in folds. Exclude any command in more than one list group, including across splits. Within repeated lists assign nonreused commands in numeric talker order. Choose first eligible by pair rank per speaker before opening audio. No reselection after audio checks, detection, teacher or scoring.",
+    "rank_domains": {"held": ["speaker_number"], "pair": ["speaker_number", "canonical_code"], "fold": ["smallest_list_speaker"], "pilot": ["smallest_list_speaker"]},
+    "train": {"speakers": 36, "list_groups": 34, "pairs_per_speaker": 6, "pairs": 216, "takes": 432, "main": 864, "override": 432},
+    "held": {"speakers": 18, "list_groups": 18, "pairs_per_speaker": 4, "pairs": 72, "takes": 144, "main": 288, "override": 144},
+    "overlap": "Both recordings in every pair must be the same talker saying the same actual command. Zero across-split speaker, list, selected command, waveform, fact values, user-rule families or role-name overlap. No same-talk calibration or same-voice retrieval. Independently evaluate each take with fresh state."
+  },
+  "audio": {
+    "mono_hz": 16000,
+    "samples_per_tick": 320,
+    "speech_s": [0.5, 5.0],
+    "margin_samples_each": 3200,
+    "background_samples_each": 1024,
+    "nonoverlap": "Require both edge windows completely outside speech and inside the 200 ms margins. No shared samples with speech. Fixed speech crop removes both margins and any extra aligned silence. Round inward to complete ticks. No gain, length, clock or condition exclusions after selection.",
+    "transform": "Check finite and nonsilent core. Subtract core mean and normalize core RMS. Model never sees the margins, filenames, speaker, recording order, original gain or absolute time. Future constant number of valid embeddings, no variable masks. Audit complete raw, cropped and normalized core digests before any probe."
+  },
+  "task": {
+    "layout": "Two rows keyed by distinct complete GRID commands. Exactly three unique four-digit facts per row. Shared destination plus one requested field, the other field and other row are distractors. No derivable number sequence. Balance correct row, field placement, override role and user rule order within each speaker. Same card, history and words over both takes. Each command has two reciprocal rules and one unconditional instruction naming one field and explicitly ignoring delivery.",
+    "role_counts_per_pair": {"normal_role_0": 1, "normal_role_1": 1, "projected_role_0": 1, "projected_role_1": 1, "ignore_both_takes_same_role": 2},
+    "blind": "Disjoint train and held user instructions, field names and fact values. No held wording in train loader, teacher, prompts, tuning or examples. No answer, condition, speaker, session, order, ID, control token, label index, forced choice or candidate replies in the student input. Only card and rule history, exact current words and fixed-shape speech. Score only after all ordered outputs are sealed.",
+    "grading": "Unconstrained greedy reply up to 24 tokens inclusive of stop. Require stop, exact destination then exact requested value from the correct row, once each. Closed-world numeric response with optional correct role words, punctuation and neutral connectors. Reject negation, unknown content, wrong labels, extra facts, repeated values and truncation. Separately count anchor, field, wrong-row, wrong-field, extra, repetition, unsupported and unfinished. No partial pass.",
+    "grounding": "Same facts and policies with a different current command must select the other row. Test with a paired word-only counterfactual in the teacher pilot. An unconditional rule must yield the same two facts for both deliveries.",
+    "future_training": "Student supervision restricted to train replies. Contrast each field completion against its same-destination foil. Match one quarter of the crossed difference in teacher log probability gaps across takes and rules, plus full reply loss and worst-cell signed margin. Zero interaction on override. No held access, no labels or generated outcome inspection for model selection."
+  },
+  "leakage": {
+    "scope": "Selected train only. Six outer folds in round-robin hash rank by list group. All normalization and fitting on other folds only. One ridge linear detector per view with fold z-score and mean squared loss plus 0.1 times squared slope norm. No tuning, paired differences, speaker normalization, calibration on test talkers or duration filtering.",
+    "views": ["core normalized spectral shape and periodicity", "edge absolute RMS and band powers", "edge relative shape", "clock and amplitude envelope", "unmodified speech loudness", "duration alone"],
+    "estimate": "Each take independently at score zero, tie half. Pair orientation is projected score higher than normal, tie half. Average within speaker then within shared-list group then equally across 34 groups. Bootstrap whole groups 20000 draws with replacement, NumPy PCG64 1003736465. Report percentile 95% intervals, two-sided. For veto use maximum over all edge views, both score directions and both metrics on every draw.",
+    "require_effort_balanced_min": 0.65,
+    "require_effort_orientation_min": 0.70,
+    "require_effort_both_lower_gt": 0.55,
+    "background_max_upper_lte": 0.65,
+    "scope_limit": "Clock and loudness are positive nuisance baselines for later direct comparison. Edge veto failure ends this protocol even if the speech detector succeeds. Finite controls cannot exclude every residual noise or speaker cue."
+  },
+  "teacher": {
+    "scope": "Train only. First 12 list groups by pilot rank, lowest member, first selected command. No held messages or assets. Frozen natural-language evidence for each delivery, before the rule, no answer hint, no role label. Identical user words, card and history otherwise. No model-side changes.",
+    "backbone": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "runtime": "Owner only, offline native MLX on M5, one thread, fresh cache per request, no thinking, greedy. No GPU training or launch code until separate approval.",
+    "main": 48,
+    "override": 24,
+    "other_row": 48,
+    "max_tokens_each": 24,
+    "max_total_new_tokens": 2880,
+    "max_prompt_tokens": 512,
+    "min_main_all_four": 9,
+    "min_override_both": 11,
+    "min_joint_other_row_correct_of_48": 40,
+    "min_anchor_of_120": 114,
+    "max_unfinished": 0,
+    "max_repeated": 0,
+    "record": "Aggregate only after private completion seal. Report load, first-token and completion cost, sums, median and p95, token counts, CPU and Metal peak, RSS and full-panel projections. No rerolls. Success is feasibility only."
+  },
+  "future_bar": {
+    "primary": "Correct all four main cells per held pair. Each held speaker contributes mean of exactly four pair indicators. Compare all arms on all pairs, no filtering.",
+    "comparators": ["direct matched P97-style CE plus ranking without distillation", "trained condition detector to natural cue", "duration and envelope", "loudness", "shuffled supervision", "G8", "text only", "background only"],
+    "minimum_mean_gain": 0.10,
+    "inference": "For every comparator require gain >=0.10 AND positive exact one-sided sign lower bound on median speaker difference at familywise 0.05 with Bonferroni over 8 comparisons. Invert Binomial(18,0.5) lower-tail, retain ties as nonwins. Also report raw wins, ties, losses, two-sided 95% sign intervals and speaker mean. No take-level inference.",
+    "veto": "Correct anchor and zero extra fact rate no worse than direct and text. No increase in repetition or truncation. >=95% of held override pairs both correct. On fixed-clock crossed audio at least 90% of initially perfect pairs with both rules must follow the donor in all four cells. No promotion on pilot or training. Prefer cheaper detector if tied.",
+    "limits": "This is a transcription-conditioned retrieval and policy experiment on controlled speech. It cannot establish natural intent, general empathy, live transfer or speaker-independent perception beyond this sample."
+  }
+}
