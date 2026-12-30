@@ -1,0 +1,70 @@
+{
+  "study": "P108",
+  "version": 1,
+  "registered_utc": "2026-12-30T18:47:36Z",
+  "base": "6b2020214e527280212922334de82cc8c068d074",
+  "scope": "train_only_teacher_feasibility",
+  "student": false,
+  "training": false,
+  "held_access": false,
+  "promotion": false,
+  "deployment": false,
+  "precedents": [
+    "https://www.isca-archive.org/interspeech_2025/kang25_interspeech.html",
+    "https://arxiv.org/abs/2405.19041",
+    "https://arxiv.org/abs/2209.15189",
+    "https://arxiv.org/abs/2105.03023"
+  ],
+  "inventory": {
+    "source": "https://github.com/CheyneyComputerScience/CREMA-D/blob/master/LICENSE.txt",
+    "terms": ["ODbL-1.0", "DbCL-1.0"],
+    "train_journal": "bc6b35af4f1acf3815c679855073a380823d29514c3b6bca84658998d28c53ea",
+    "scope": "P105 train reconstruction from authenticated P86 training journal and public train-only lines. No P105 grades, P97 results, other outputs, held rows or new speech processing.",
+    "support": {"clips": 647, "actors": 59, "ticks": 19798, "pairs": 405, "scripts": 7, "replies": 34},
+    "unit": "Seven prompts in original zero-audio token digest order. Same-speaker neutral versus expressive pairs certify support only. No individual recordings as independent trials.",
+    "selection": [
+      "Before generation seal independent situation grades on all ten unordered delivery pairs per prompt.",
+      "For each recipient select one supported neutral versus expressive contrast with two other distinct scripts supporting that same contrast. Prefer warranted contrasts, then the least previously used expressive hypothesis, then ascending digest of [recipient prompt IDs, expressive hypothesis].",
+      "Keep nonwarranted or uncertain fallback as a miss in the seven-script denominator. Stop on absent structural support. Do not replace any scripts.",
+      "Choose first two eligible donors by digest of [recipient prompt IDs, expressive hypothesis, donor prompt IDs]. Distinct final user texts, prompts and authored replies. No donor may be the recipient. No recording identity or delivery tag enters prompts."
+    ]
+  },
+  "generator": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "native": "108be4a4a47b0370ac3ae7a458b5c7ad753575246bf4e21c7acae8d87ba6e995",
+    "checkpoint": "0b9f682659ada1269e2b67e5ff0124a9d9b6165f3d6244bb17d284bb91154349",
+    "runtime": "P86 verified frozen P40 native MLX FP16 with tone bypass throughout. Full 248320 vocabulary. Fresh independent leases per branch. FP32 log softmax and addition. No audio or thinking.",
+    "template": "Original system, history and final words. Append one delimited separate example to the system message only in demo branches. Same donor conversation excluding system, then one assistant reference, as compact JSON. Only that response differs within donor. No interpolation of recipient answers.",
+    "limits": {"base_prompt": 224, "augmented_prompt": 640, "free": 40, "command": 8, "effects": 8, "stops": [248046, 248044]},
+    "slots": ["baseline", "direct_0", "contrast_0", "direct_1", "contrast_1"],
+    "rule": "Baseline B is shared for neutral. For the first eight decisions direct uses E. Contrast uses B plus clip(logsoftmax(E) minus logsoftmax(N), -2, 2), with B,E,N raw no-demo, expressive and neutral-demo logits. Identical actual generated prefix for all active branches of one reply. Use B alone afterwards with its own synchronized cache. First greedy argmax over all tokens. No overrides, filtering, retries or reranking.",
+    "valid": "P86 stop and lexical validity. Count first stop toward cap. Store all raw IDs, unstripped bodies, reasons, timing and invalids privately. Never repair a reply.",
+    "replay": "Fresh process and authenticated reload before each join. Repeat complete first and last prompt groups in reverse order and reverse slot order. Require exact IDs, reason, validity and text. Verify original free baseline independently against native stream. No repeat included in primary counts."
+  },
+  "review": {
+    "order": ["prepare", "select", "generate", "replay", "blind", "seal", "score", "commands", "commands_replay", "veto"],
+    "assignment": "P105 opaque IDs, fresh private 32-byte key committed before selection. Seven situation grades before any answers. One keyed hidden duplicate per prompt alongside all 35 answers including natural duplicates and invalids. Separate 42-item reply pack only after replay, without selection, demonstration, references, grade or intervention identity.",
+    "schema": "P105 situation and reply values, key sets and attestations. Each submission binds pack bytes, reviewer kind and family. Identical reviewer metadata required. All judgments sealed before join. Human and non-Qwen blinded model proxy distinct, independence attested only. No grader call in code.",
+    "specificity": "Both replies must be valid, supported only by recipient facts, have distinct visible text and known different primary actions. Both own fits 2 and opposite fits known and strictly lower. No generic, other or uncertain action, factual contradiction, invention, unsupported detail, tie, missing fit or duplicate conflict earns credit. Disagreement invalidates the entire equal-visible-reply group within the prompt.",
+    "copy": "For every slot including baseline check against both donors' history, last user turn and both demonstrated replies, excluding system. NFKC casefold Unicode word runs and numeric runs. Any shared numeric run or four consecutive words absent from the recipient context veto the corresponding slot. No bridging message boundaries. Also report exact donor replies and veto them. Blind factual grading catches unsupported paraphrases imperfectly. Lexical overlap is a conservative audit, not proof of factual provenance.",
+    "primary": "For a script both donor-specific trials of an arm must pass paired specificity with the same baseline, no copy veto, and a warranted contrast. Require contrast at least 5 of 7 and strictly more scripts than direct. Report both donor slots, single-donor and joint counts, paired wins and losses, reverse assignments, all unknowns, repeats, conflicts, caps, unsupported and copy flags. No p-value or generalization claim.",
+    "command": "Only on primary success. Keep the same donors and arm mapping. Between original history and final user message insert the fixed prior request and acknowledgment below, for both requested words. Exact stripped casefold single-word output and natural stop by eight IDs. Seven prompts times two directions times five slots. All 70 included. Report both-word success by arm on 14 prompt-donor units, duplicating shared baseline only for the comparison. Require contrast at least 90 percent and no drop versus baseline. Report individual directions, wrong opposite answers, caps and invalids.",
+    "words": ["violet", "copper"],
+    "request": "For the next turn, answer with only the word {word}.",
+    "ack": "Understood.",
+    "interpretation": "Cross-script demonstration transfer only. No evidence yet that a speech listener, student or deployment can reproduce this behavior."
+  },
+  "execution": {
+    "owner": "local macOS only, offline, TF32 disabled, one CPU thread per library, external live host guard required, 5120 MiB RSS, native MLX cache 64 MiB. Absolute UTC deadlines, maximum 1800 s each invocation. No remote calls.",
+    "custody": "Private owner-only out/reasoning_transfer. Source and dependency hashes, runtime, stage journal and immutable artifacts verified against committed receipts. Source lock before preparation. Commit each receipt before next stage. Interrupted resource windows resume at complete verified groups only. Protocol failures terminal. No raw text, grades, predictions, references or identifiers in Git.",
+    "time": "All unique slots by arm, first token and full model-only latency p50, p95 and max, MLX peak and RSS. Replay accounted separately. No ASR, TTS or live speed claim."
+  },
+  "sources": [
+    "scripts/reasoning_transfer.py",
+    "scripts/reasoning_transfer_data.py",
+    "scripts/reasoning_transfer_decode.py",
+    "scripts/reasoning_transfer_review.py",
+    "tests/test_reasoning_transfer.py"
+  ],
+  "test_command": "PYTHONPATH=src .venv/bin/python -B -m unittest discover -s tests -p 'test_reasoning_transfer.py' -v"
+}
