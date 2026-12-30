@@ -1,0 +1,66 @@
+{
+  "study": "P103H",
+  "version": 1,
+  "registered_utc": "2026-12-30T16:45:26Z",
+  "scope": "isolated_file_with_prior_text_no_playback",
+  "promotion": false,
+  "base": {
+    "study": "P103",
+    "source_revision": "f70dc8ef",
+    "source_pins_sha256": "b2b169aa9fb9cfc721f54b921c3953c60a463855de526c2a81ef52dbb523e656",
+    "p97_plan_sha256": "881de86f2476e686a3711ddc6c208e392117c162b99f0949d3538116fa04a47c",
+    "authorization": "committed_P103_binding_before_and_after",
+    "changes_to_existing_routes": false
+  },
+  "history": {
+    "source": "caller_snapshot_only",
+    "wire": "utf8_json_array",
+    "max_bytes": 65536,
+    "entry_keys": ["role", "text"],
+    "roles": ["assistant", "user"],
+    "required_last_role": "assistant",
+    "alternating": true,
+    "min_entries": 1,
+    "one_entry": "training_format",
+    "multiple_entries": "extrapolation",
+    "reject": [
+      "missing", "empty", "duplicate_keys", "wrong_types", "extra_fields", "blank_text",
+      "control_characters", "structural_role_injection", "reserved_markers", "invalid_utf8"
+    ],
+    "canonical": "utf8_json_sorted_keys_compact_ensure_ascii_false_ordered_array",
+    "drop_or_rewrite": false,
+    "automatic_append": false,
+    "system": "fixed_P103",
+    "current_user": "P103_joint_capture_final_asr",
+    "previous_pcm": false
+  },
+  "inference": {
+    "controls": ["audio", "text"],
+    "render": "P97_render",
+    "maximum_prompt_ids_each": 224,
+    "overflow": "reject_before_decode_no_truncation_or_fallback",
+    "listener": "P103_fresh_G960",
+    "sample_rate": 16000,
+    "tick_samples": 1280,
+    "ticks": "floor(input_samples/1280)",
+    "audio_placeholders": "ceil(ticks/4)+1",
+    "audio_span": "zero_based_half_open_placeholder_ids_including_summary_excluding_delimiters",
+    "text_span": null,
+    "text_arm_audio_access": "current_asr_only",
+    "mode": "complete",
+    "maximum_generated_ids_with_stop": 40,
+    "delivery": "P103_approved_current_turn_only"
+  },
+  "checks": {
+    "training_format": "synthetic_P97_utterance_ids_text_and_audio_exact",
+    "history_scope": "same_snapshot_for_main_and_both_text_reset_probes",
+    "audit": ["listener_reset", "torch_mlx_projection", "cached_full_logits_and_ids", "decoder_reset", "text_reset_on_audio"],
+    "fresh_process_replay": ["source_lock", "P103_proof", "history_sha256", "history_count", "history_support", "text_prompt_sha256", "audio_span"],
+    "privacy": "no_raw_history_text_transcript_prompt_token_ids_or_paths_in_receipts",
+    "release_conditions": ["prior_authorization_unchanged", "source_lock_unchanged", "P103_validation", "matching_replay_if_requested"],
+    "tests": "synthetic_only_by_owner",
+    "evaluation_access": false,
+    "new_training_or_tuning": false,
+    "semantic_or_generalization_claim": false
+  }
+}
