@@ -48,7 +48,7 @@ def preflight():
         lock["study"] != "P76" or lock["plan"] != PROTOCOL or set(lock["sources"]) != set(plan["source"])
         or plan["promotion"] or plan["deployment"] or plan["evaluation"]["held_selection"]
         or plan["selectors"] != list(model.SELECTORS) or plan["evaluation"]["panels"] != list(PANELS)
-        or plan["fitting"]["added"] != training.ADDED or plan["fitting"]["seed"] != training.SEED
+        or plan["fitting"]["augmented"] != training.ADDED or plan["fitting"]["seed"] != training.SEED
         or plan["ancestry"]["encoder_protocol"] != nli.PROTOCOL
         or sha(nli.PLAN.relative_to(nli.PROJECT)) != nli.PROTOCOL or plan["runtime"]["limit_bytes"] != nli.LIMIT
     ):
