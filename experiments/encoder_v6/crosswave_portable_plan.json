@@ -1,0 +1,80 @@
+{
+  "study": "P65",
+  "version": 1,
+  "pins": {
+    "experiments/encoder_v6/crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "experiments/encoder_v6/crosswave_export_plan.json": "6da360b1e879851c4a3bf87517ffb14429c0a10f4fa81f04c45ee80aae06b263",
+    "experiments/encoder_v6/crosswave_stem.json": "d63160bfe0b8eb92a509a1ec9098dd3b51ab800bb28a083b07f5d6ba7f4eaba1",
+    "experiments/encoder_v6/crosswave_check.json": "7b88806951f1dc4b6ae1e7f2ed6cd2aca73386fe9ca6e62079baea4e7115841c",
+    "experiments/encoder_v6/crosswave_inputs.json": "e800f4645800abb74387421eabadff4cdb93e8c10897eee3ac2b30ab3071c37d",
+    "experiments/encoder_v6/polyglot_portable_plan.json": "1bb2fec68ba65dab05df0f5a286b66ca84c39830d0ba773eb428bbb9a387c777",
+    "scripts/v6_crosswave_features.py": "a0e5026a5969a602fa9b9b0ad3cf4e183f111f5d0c5fec37839d663910313205",
+    "scripts/v6_crosswave_check.py": "6f087a7d39f9205fe7fa2483362d11462736b37e9664591efef1c1268121b7ae",
+    "scripts/v6_polyglot_portable.py": "f13bd18a4fd1ce8a4624da18e66ab5302b01c8252cb7dede30d5e38357155b6f",
+    "scripts/v6_polyglot_portable_source.py": "e3994acc22ec260f28bc21f734babb218924f4b2587341ca50bf3fe357155665",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19"
+  },
+  "stem": {
+    "hardware": "Darwin_arm64_cpu_one_thread",
+    "official": "transformers_5.27.1_Wav2Vec2FeatureEncoder",
+    "weights": "crosswave_stem",
+    "signals": "crosswave_hf._signals_unchanged_seed_and_both_lengths",
+    "compare": "per_record_16_tick_chunks_against_full_HF_feature_extractor_zero_80_sample_prefix_gain_32",
+    "fp32_atol": 0.0002,
+    "rtol": 0,
+    "exact": [
+      "one_device_replay",
+      "reset",
+      "future_invariance",
+      "fp16_packet_against_same_chunks"
+    ]
+  },
+  "authorization": {
+    "development": [
+      "verified_adapters",
+      "verified_adapted_parity",
+      "verified_apple_stem",
+      "committed_initial_data_free_GPU_calibration"
+    ],
+    "held": "committed_development_inputs_and_complete_four_arm_fit_before_any_held_recording",
+    "after_predictions": "no_new_preparation"
+  },
+  "geometry": "unchanged_polyglot_portable_audio_order_native_ticks_local_hashes_and_blocks_64",
+  "development": {
+    "training": {
+      "folds": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reuse": 5778,
+      "frames": 779792
+    },
+    "rows": 12674,
+    "ticks": 468136,
+    "blocks": 199
+  },
+  "packet": {
+    "members": [
+      "frames",
+      "lengths"
+    ],
+    "wave_chunk_ticks": 16,
+    "frames_per_tick": 4,
+    "width": 512,
+    "dtype": "float16",
+    "lengths": "int64",
+    "max_bytes": 44000000,
+    "reset": "new_state_each_clip",
+    "local_only": [
+      "all_PCM",
+      "identity_and_row_metadata",
+      "keys",
+      "ratings",
+      "prior_predictions"
+    ]
+  },
+  "replay": "fresh_process_original_PCM_all_rows_recompute_including_reuse_exact_NPZ_and_provenance_before_sealing",
+  "resume": "only_contiguous_source_bound_blocks_incomplete_runs_replay_before_sealing_fail_closed_on_any_mismatch"
+}
