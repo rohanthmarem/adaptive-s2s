@@ -1,0 +1,80 @@
+{
+  "job": "97cfa2c1e7e64031b91bf44411f2553c",
+  "source": {
+    "scripts/v6_tone_fusion_report.py": "7549b1a5c3faa3c9e7bb9d6edec6b1cbbf345dd6c312ec8b90f23e203002615d",
+    "scripts/v6_tone_fusion_metrics.py": "5ba8b81e01c620b0616fea29f3206d37ce2448a1c2c51a3784b128661fd52bd3",
+    "scripts/v6_tone_attention_metrics.py": "9640d9000d9201282a8deabc02766e8b5a9facb8ee250f4142c6f18126e6c593",
+    "scripts/v6_tone_attention_report.py": "330c465c4b27d08a653711581f0f102179b355eabef9e549e19da1af1cdb14c4",
+    "scripts/v6_tone_metrics.py": "71217a988fd76e07c6dc9f49d987238e6e9b513c369fc42204eceeaaece10956",
+    "scripts/v6_quartet_contrasts.py": "527977dc5e39c219f4be3f6b846701cbe9eef74b986892fe4c12d0c716ce71b6",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_translate_metrics.py": "4f9422f1cd5de88048e994e53aa669e6ade16e5ba49357091c8c64582f32b5c4",
+    "scripts/v6_tone_report.py": "7941a072f1c6f0eacb435ea5252500cebe9fa89a1ebd3e9a3358b4dd8a974dc0"
+  },
+  "baseline": "7dc00d782882620853199f15d19320d6fee810882e92213f37481d64f63d6011",
+  "plan": "771c67cb8f7ea4b454b0e2d50d895bdce00c618d5cedfdf1be308fe5beb398a1",
+  "scope": "one_frozen_fusion_reused_internal_development_synthetic_references_metadata_cues",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "same_P36_internal_split",
+      "conditional_attention",
+      "support_mass_preserving_log_pool",
+      "paired_metrics"
+    ]
+  },
+  "worker": {
+    "device": "Tesla T4",
+    "hardware": {
+      "compute": "float16",
+      "requested": "T4"
+    },
+    "job": "97cfa2c1e7e64031b91bf44411f2553c",
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "outputs": {
+      "fusion.npz": "5a7c03aee1b8b2eee4080cb1deb804813a04da7998100ad48b0fb00b75d3c579",
+      "p40.npz": "3ae49501982b765a4494c149f084ecb03b865dba965e272f5bf758e93fb04f19",
+      "shifted.npz": "8b69be96eab071cfbe7481198cdc1c25a54463629ab2670b0c176d0a4fde47bc"
+    },
+    "peak_bytes": 1919086080,
+    "plan": "771c67cb8f7ea4b454b0e2d50d895bdce00c618d5cedfdf1be308fe5beb398a1",
+    "seconds": 777.327186669,
+    "source": "dfe338e3635de2e162609c8ecb89a0a94d5a4b6d33cf29ed14c795b0cb1a57a6",
+    "study": "tone_fusion",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.27.1",
+    "unchanged": true,
+    "validation": {
+      "replay": true,
+      "times": {
+        "generated": 693.398461369,
+        "token_logp": 45.014128706000065
+      },
+      "tokens": 95177
+    }
+  },
+  "audit": {
+    "fixed_stop_tokens": 1168,
+    "off_support_tokens": 8868,
+    "replies": 292,
+    "changed_replies": 60,
+    "changed_by_cue": [
+      15,
+      17,
+      15,
+      13
+    ],
+    "changed_at_first": 1,
+    "changed_positions_including_padding": 4195,
+    "teacher_max_abs": 0.06595230102539062,
+    "teacher_max_by_cue": [
+      0.05876731872558594,
+      0.05360889434814453,
+      0.05923748016357422,
+      0.06595230102539062
+    ]
+  }
+}
