@@ -1,0 +1,115 @@
+{
+  "study": "P102",
+  "revision": 1,
+  "registered_utc": "2026-12-30T15:23:24Z",
+  "promotion": false,
+  "deployment": false,
+  "endpoint": "apply_explicit_requested_tone_and_retake_points_to_two_actual_same_speaker_same_script_takes",
+  "scope": [
+    "English_text_instruction_plus_sealed_recording_views",
+    "acted_audio_old_P94B_panel_exposed_at_aggregate_level",
+    "fresh_independently_authored_wording_only",
+    "no_ASR_no_live_audio_no_open_generation_no_empathy_or_user_preference_claim",
+    "no_held_selection_or_retraining"
+  ],
+  "lineage": {
+    "base_plan": "6aed551c27a24328b025744b2fa5e625a7dbbd088a4930a6015a5381e03f8191",
+    "p94b": {
+      "amendment": "42fdf4f2d5590151c0175670e9202e2c695fdeacbd8384e57b1fb5e02d3bb3ff",
+      "sources": "b3f1908b139a781bd3244aae41f8c65d142c75ad340eebf4a642772a761f5d42",
+      "project": "924e0345a5912b3723262e1305bcc5f27aea05b7bb5947ec228c7c10d19d2234",
+      "text": "c412128a64c576dc00575ac84ca4ffcd88e864f3a8b4fafcefdedb56661c772f",
+      "fit": "950a8106d78e33fde86c0f2b16bfd999361f04f8767a0c0f39d4d3d987d109ab"
+    },
+    "context_only": "P94B_native_full_is_the_frozen_low_rank_native_action_model_without_instruction_probe. Its_separate_64_prompt_final_state_ridge_got_13_of_32_joint_instructions. Do_not_attribute_probe_failures_to_native_full.",
+    "permitted_parent_inputs": "SHA_bound_corrected_P94B_training_and_bridge_for_fit. index_for_panel. acoustic_and_frozen_bridge_for_forecast. index_custody_and_official_selected_votes_only_for_final_score. No_earlier_private_prompts_keys_predictions_or_mixed_records.",
+    "restrictions": "verify_sealed_project_identity_unique_1925_active_waveforms_and_vectors_zero_previous_overlap_1_train_silent_and_5_train_pairs_excluded_no_held_exclusions. Reconstruct_exact_actor_line_filename_cartesian_product_and_two_orders. Require_full_coverage_disjoint_train_actors_and_scripts_unique_nonreused_acoustic_rows.",
+    "references": [
+      "https://aclanthology.org/2026.acl-long.1955/",
+      "https://aclanthology.org/2021.findings-emnlp.167/",
+      "https://proceedings.neurips.cc/paper_files/paper/2019/hash/8ca01ea920679a0fe3728441494041b9-Abstract.html"
+    ]
+  },
+  "language": {
+    "system": "unchanged_P94_non_thinking_generation_prefix_code_zero",
+    "private_path": "out/policy/audition_reader/owner/frames.json",
+    "owner_sha256": "20cc0b8bc85347b0544638a9a4055a4765e1b2138a6d20bafc9b0f2a0ced7c8e",
+    "owner": "independent_owner_manual_fallback_after_Neon_unavailable_digest_only_supplied_no_author_text_for_implementer",
+    "contract": "UTF8_object_frames_only. Each_trimmed_printable_ASCII_template_1_to_280_exact_slots_line_goal_foil_value_other_once_no_markup_no_interleaving_between_goal_pair_and_points_pair_line_anywhere. One_per_8_order_combinations. 224_tokens_max_with_system.",
+    "train": "16_new_wordings_two_per_order_x4_P94B_train_lines_x12_ordered_goal_decoy_pairs_x2_values. Every_amount_has_opposite_decoy. 1536_distinct. Offsets_for_train_only.",
+    "test": "8_owner_families_x4_P94B_held_lines_x4_goals_with_FOIL_3_2_1_0_x2_point_values_20_60. 256_distinct. Same_word_multisets_across_matched_role_reversals. Blinded_permuted_requests_and_rows_no_slot_positions_or_family_ID_at_inference.",
+    "panel": "516_takes_690_pairs_both_orders_8_instructions_8_families_88320_decisions_each_arm. CREMA18x30_pairs_69120_primary_RAV5x30_pairs_19200_descriptive."
+  },
+  "fit": {
+    "seed": 102094,
+    "features": "frozen_native_FP16_Qwen3.5_0.8B_P40_one_pass_per_request. All_user_tokens_final_layer_normalized_hidden_1024_and_tied_input_embeddings_1024. RMS_unit_scale_each_vector. Concatenate_h_at_t_t+3_t+7_clamped_to_user_end_and_embeddings_t_t+1. Fixed_chat_boundaries_only_at_inference.",
+    "reader": "two_linear_softmax_pointers_over_all_user_tokens. Two_classifiers_4_and_2_fitted_on_first_token_of_all_mentions_including_decoys. First_overlapping_token_from_exact_train_character_offsets_only. Pointer_CE_plus_equal_weight_pairwise_true_vs_decoy_logistic_loss. Zero_init_Adam_16_epochs_32_prompts_lr_0.003_l2_0.001.",
+    "joint": "sum_token_value_probabilities_weighted_by_pointers. Outer_product_plus_linear_residual_on_1_goal4_amount2_outer8_in_log_probability_space. Fit_joint_CE_on_training_only_zero_init_full_batch_200_Adam_steps_lr_0.03_l2_0.005. Uncorrected_outer_product_is_separate_decomposed_control.",
+    "ridge": "identical_1536_prompts_final_generation_prefix_state_only_train_standardization_and_original_P94B_instruction_fit_lambda_0.1_hard_marginals",
+    "listener": "frozen_8_way_softmax_select_neutral_happy_sad_angry_preserve_remaining_other. Centered_8_logits_and_16_residual_PCs_train_only_standardized_P94B_full_features. Linear_5_way_log_probability_residual_against_1409_fractional_voice_vote_targets_including_other. Zero_init_full_batch_300_Adam_steps_lr_0.02_l2_0.01. Same_weights_for_both_takes.",
+    "direct": "analytic_argmax_first_on_tie_of_expected_vote_probabilities_for_each_take_and_expected_retake_points_over_100. Fixed_numeric_mapping_0.2_0.6. Joint_only_matters_via_marginals.",
+    "native": "primary_native_fixed. State_mean_train_final_plus_linear_4x1024_on_one_and_three_expected_utilities. Fixed_multiplication_and_numeric_mapping_are_supplied. 3520_train_pairs_2_orders_4_goals_2_costs_56320_balanced_rows_grounded_train_vote_payoffs. Distill_centered_log_softmax_payoff_targets_temperature_0.10_by_ridge_0.001_on_mean_loss_unpenalized_intercept. Minimum_norm_tied_head_projection_preserve_64_train_competitors_set_common_ABC_support_at_max_mean_competitor_plus_8. Competitors_P94B_train_projection_on_first_64_digest_ordered_train_prompts_only. Never_mask_logits.",
+    "learned": "separate_native_learned_from_intercept_both_4x4_goal_by_take_outer_products_and_2_point_class_probabilities. Train_same_logit_distillation_with_true_train_instruction_one_hots_and_estimated_train_listener_probabilities. No_goal_diagonal_or_numerical_payoff_mapping_given_at_inference. Report_analytic_learned_head_as_well.",
+    "frozen": "use_sealed_P94B_full_unchanged_on_every_new_prompt. Retain_separate_old_64_prompt_ridge_only_as_a_probe_baseline."
+  },
+  "controls": {
+    "native": [
+      "native_fixed",
+      "native_learned",
+      "native_raw",
+      "native_no_audio",
+      "frozen_full"
+    ],
+    "analytic": [
+      "direct",
+      "raw",
+      "decomposed_raw",
+      "ridge_raw",
+      "old_probe_raw",
+      "learned_direct",
+      "no_audio",
+      "always_retake",
+      "oracle_instruction_raw",
+      "oracle_instruction_calibrated",
+      "oracle_vote_bound"
+    ],
+    "ablations": "native_raw_substitute_uncalibrated_listener_only. No_audio_substitute_identical_train_mean_vote_prior_for_both_takes. Take_swap_reverse_the_two_takes_without_relabeling_commands. Goal_swap_exchange_goal_and_rejected_tone_only. Cost_swap_exchange_value_and_other_only. All_swaps_via_exact_same_forecasts_joined_after_replay. Compare_order_equivariance_separately.",
+    "diagnostics": "per_family_instruction_goal_cost_joint_decoy_errors_Brier_and_action_distributions_payoff_regret_invalids_correct_strict_both_sides_of_unique_optimum_changes_goal_and_cost_separately. Same_hard_route_subset. Cross_family_variation_and_agreement_at_fixed_task. No_interpreting_unchanged_decisions_as_successful_switches."
+  },
+  "score": {
+    "invalid": "native_FP16_tied_greedy_all_248320_logits_no_retries_no_vocabulary_mask. All_non_A_B_C_special_or_nonunique_maxima_and_missing_decisions_pay_minus_one_and_fail_strict. Missing_required_asset_or_wrong_identity_blocks_claim.",
+    "votes": "P94B_official_CREMA_voice_only_RAV_speech_only_selected_names. Preserve_other_mass. Exact_Fraction_scalar_recount_and_vector_check_all_actions_actual_take_order. 5_category_Brier_against_distributions.",
+    "unit": "CREMA_18_actor_equal_weight_averaged_over_8_families_within_actor. P94B_exact_paired_sign_flip_one_sided_lower95. Family_means_range_and_switch_denominators_separately. RAV_descriptive_only. Multiple_conjunctive_requirements_no_posthoc_winner.",
+    "reader_gate": "joint_count_strictly_above_same_data_ridge_and_both_strict_goal_and_cost_switch_counts_higher_on_raw_listener_and_raw_minus_ridge_raw_payoff_lower95_positive",
+    "listener_gate": "calibrated_Brier_lower_than_raw_and_direct_minus_raw_lower95_positive_and_direct_same_hard_delta_positive_and_direct_minus_take_swap_lower95_positive",
+    "primary_gate": "native_fixed_payoff_lower95_positive_versus_each_always_retake_0.4_frozen_full_no_audio_take_swap_goal_swap_cost_swap. Report_native_learned_independently_against_same_controls_and_native_fixed. No_substitution.",
+    "overall": "all_three_gates_plus_integrity_and_exact_blind_replay_no_deployment"
+  },
+  "operation": {
+    "stages": [
+      "text",
+      "fit",
+      "panel",
+      "predict",
+      "replay",
+      "score"
+    ],
+    "mlx": [
+      "text",
+      "predict",
+      "replay"
+    ],
+    "rss_mib": 5120,
+    "cpu_threads": 1,
+    "max_seconds": {
+      "text": 300,
+      "fit": 420,
+      "panel": 90,
+      "predict": 420,
+      "replay": 420,
+      "score": 300
+    },
+    "platform": "darwin_MLX_ENABLE_TF32_0_offline_single_process_per_stage_external_pressure_guard_and_hard_deadline",
+    "lock": "commit_plan_before_code_then_sources_and_tests_before_any_parent_execution. Immutable_source_seal. Each_receipt_committed_before_next_stage. Private_exclusive_no_retry_markers_SHA256_only_aggregate_receipts. Verify_native_identity_and_greedy_parity_all_prompts_exact_blind_replay_in_fresh_process_before_any_key_or_held_vote_read. No_selection."
+  }
+}
