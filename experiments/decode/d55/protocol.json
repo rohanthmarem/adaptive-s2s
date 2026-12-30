@@ -1,0 +1,222 @@
+{
+  "study": "D55",
+  "scope": "public_ami_exposed_development_only",
+  "objective": "optimistic_saved_feedback_opportunity",
+  "strategy": "shadow_only",
+  "production_edit": false,
+  "model_draft_verifier": false,
+  "playback": false,
+  "native_speed_claim": false,
+  "prior": {
+    "experiments/decode/d48/plan.json": "2c264cdee363f8db1ce7f098929d8c7d313938825620f24d8a0c82b72a2c474c",
+    "experiments/decode/d48/result.json": "5c70d5fec2de222e2795d4291894d1d59c3598bb18aef49e7017f673314e143e",
+    "experiments/decode/d51/protocol.json": "228fcd55f4b8dcbcfccc6b94ce5ca536b604aefdfe3c0f63ccb60e80268be1ef"
+  },
+  "methods": [
+    "https://arxiv.org/abs/2506.15556",
+    "https://arxiv.org/abs/2211.17192",
+    "https://arxiv.org/abs/2606.13450"
+  ],
+  "sources": "pinned_D48_worker_and_D39_preview_with_297M_gated_listener_P40_audio_hard_cue_and_CPU_Accelerate_Kokoro",
+  "inventory": {
+    "rate": 16000,
+    "teams": 8,
+    "long_samples": [
+      96000,
+      160000
+    ],
+    "long_min_words": 4,
+    "brief_samples": [
+      8000,
+      40000
+    ],
+    "brief_words": [
+      1,
+      3
+    ],
+    "padding": 2560,
+    "population": "live_asr_panel_development_train_teams_only",
+    "strata": [
+      "long",
+      "brief"
+    ],
+    "candidate_rule": "live_asr_panel_eligible_plus_long_or_brief_only",
+    "rank": "lexicographic_SHA256_of_UTF8_D55.ami.v1_colon_plus_team_or_existing_event_id",
+    "aliases": [
+      "prior_alignment_train_and_validation_including_D27_D42_D45_D50",
+      "entire_live_asr_development_and_confirmation_including_D51_D53_and_reservations",
+      "within_D55"
+    ],
+    "exclude": [
+      "outside_development_teams",
+      "no_recording_pin",
+      "interval_intersection_by_recording_pcm_channels_frames",
+      "exact_pcm16_or_converted_float32_clip",
+      "same_id"
+    ],
+    "availability": "first_unblocked_per_team_then_long_then_brief_no_replacement_after_inventory_no_acoustic_or_outcome_filter",
+    "integrity": "changed_fingerprint_or_missing_required_file_halts_no_pilot_if_not_8_plus_8",
+    "exposure": "quantify_actors_meetings_recordings_union_samples_and_seconds_by_source_including_gamma232_ssl_fit_selection_and_prior_panels",
+    "seal": "one_private_hash_bound_assignment_before_all_blocks_no_words_or_audio_in_receipts"
+  },
+  "design": {
+    "arms": [
+      "stock",
+      "shadow"
+    ],
+    "blocks": 4,
+    "teams_per_block": 2,
+    "pairs_per_block": 4,
+    "turns_per_block": 8,
+    "order_start": [
+      [
+        0,
+        "long",
+        "stock"
+      ],
+      [
+        1,
+        "long",
+        "shadow"
+      ],
+      [
+        1,
+        "brief",
+        "stock"
+      ],
+      [
+        0,
+        "brief",
+        "shadow"
+      ]
+    ],
+    "order": "adjacent_ranked_teams_per_block_rotate_order_left_by_zero_based_block_then_paired_opposite_arm",
+    "startup": "separate_preflight_load_and_voice_warm_no_extra_generation_first_turn_per_block_cold_plus_warm_pairs_excluding_first_pair",
+    "common": "passive_stock_native_1s_callback_at_completed_push_and_matched_foreground_listener_score_per_watermark_then_normal_final_alignment_cue_fresh_lease_and_preview",
+    "failure": "keep_each_guard_admission_and_failure_and_each_completed_turn_identical_declines_score_zero_never_replace_no_positive_result_from_incomplete_blocks"
+  },
+  "shadow": {
+    "samples_per_packet": 1280,
+    "tick_ns": 80000000,
+    "tail": "actual_fractional_arrival",
+    "reservations": 4,
+    "refreshes": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "refresh_count": "each_native_update_during_push_including_blank_never_stop_flush",
+    "prompt_cap": 224,
+    "final_cap": 192,
+    "max_streams": 4,
+    "max_ordinary_ids": 16,
+    "steps_per_tick": 2,
+    "prefill_slack_ns": 50000000,
+    "feedback_slack_ns": 25000000,
+    "gate": "once_after_each_nonfinal_full_packet_latest_native_ready_and_exact_listener_watermark_nominal_full_tick_slack_no_future_endpoint_lookahead",
+    "availability": "max_of_capture_due_owner_push_complete_publication_listener_score_foreground_observation_prompt_ready_and_synchronized_step_end",
+    "expiry": "newest_eligible_watermark_by_samples_then_sequence_stale_ignored_blank_invalidates_same_rendered_prompt_and_code_can_keep_prefix_no_fallback",
+    "eof": "scheduled_final_sample_only_steps_complete_by_E_latest_eligible_arrival_pending_at_E_invalidates_old_if_unprocessed_later_updates_audited_no_retroactive_credit",
+    "stop": "close_at_cap_stop_special_revision_cancel_or_E_one_lease_synchronize_and_release_before_final_no_state_transfer_no_draft_voice",
+    "privacy": "local_keyed_prefix_digests_no_text_tokens_draft_audio_or_pcm_export"
+  },
+  "timing": {
+    "clock": "monotonic_perf_counter_ns_process_cpu_ns_once_per_turn_thread_cpu_diagnostic",
+    "cuts": {
+      "E": "scheduled_final_sample",
+      "D": "native_terminal_decision",
+      "S": "first_accepted_work_issue",
+      "Q": "first_validated_voice_work_end",
+      "R": "first_authorized_nonzero_queue_release"
+    },
+    "prefix": "j_matching_ordinary_ids_to_first_mismatch_only_successful_native_accepted_pair_no_stop_or_corrupt_draft_credit",
+    "credit": "C(t)=sum(duration(native_feedback_i) for 2<=i<=min(j+1,native_generated_including_stop) if end_i<=t)",
+    "optimistic": "Bprime=max(D-C(D),Q-C(S))+R-max(D,Q)-E",
+    "observed": "A=stock_R-E,B=shadow_R-E,no_physical_speaker_claim",
+    "serialized": "A_plus_all_early_work_and_Bprime_plus_early_work_before_E_no_double_charge_post_E",
+    "costs": [
+      "cold_and_warm",
+      "native_first_id",
+      "first_and_last_release",
+      "max_p95_next_actual_packet_foreground_asr_joint_completion_and_excess",
+      "projected_stall",
+      "wall_cpu",
+      "asr_intersection",
+      "non_overlap",
+      "pre_E",
+      "post_E",
+      "superseded",
+      "unmatched",
+      "unused",
+      "step_overrun",
+      "zero_opportunity",
+      "late",
+      "revision",
+      "rejection"
+    ]
+  },
+  "gates": {
+    "denominator": "all_8_long_8_brief_all_four_blocks_zero_credit_no_lead_and_identical_failures",
+    "exact": [
+      "input",
+      "final_asr",
+      "aligned_words",
+      "listener_scores",
+      "hard_code",
+      "prompt",
+      "ordinary_ids",
+      "native_ids",
+      "terminal",
+      "status",
+      "text",
+      "route",
+      "segments",
+      "pcm"
+    ],
+    "estimand": "A_minus_Bprime_identical_declines_count_zero",
+    "long_median_gt_ns": 150000000,
+    "long_improve_ge": 6,
+    "worst_modeled_regression_le_ns": 80000000,
+    "actual_new_stalls": 0,
+    "deadline": "no_increase_in_sum_misses_or_total_excess_by_each_of_foreground_asr_joint_over_all_16",
+    "summed_turn_cpu_ratio_le": [
+      11,
+      10
+    ],
+    "outcome": "future_verifier_review_only_or_veto"
+  },
+  "limits": {
+    "synthetic": {
+      "mib": 192,
+      "seconds": 45
+    },
+    "inventory": {
+      "mib": 768,
+      "seconds": 180
+    },
+    "block": {
+      "mib": 6144,
+      "seconds": 246
+    },
+    "verify": {
+      "mib": 256,
+      "seconds": 60
+    },
+    "ram_admission_over_cap_mib": 3250,
+    "file_admission_over_cap_mib": 250,
+    "active_ram_mib": 3750,
+    "active_file_mib": 2580,
+    "swap_free_min_mib": 810,
+    "pressure": 1,
+    "stable_seconds": 6,
+    "new_swapouts": 0,
+    "swap_growth": 0,
+    "mlx_cache_mib": 64,
+    "MLX_ENABLE_TF32": "0",
+    "voice_threads": 1,
+    "models": 1,
+    "network_payload": false,
+    "block_guard": "voice_lane30_group_and_local_gpu"
+  }
+}
