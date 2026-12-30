@@ -1,0 +1,42 @@
+{
+  "study": "P75B",
+  "revision": 1,
+  "stage": "prospective_resolution_after_blind_structural_hold_before_pcm_capture_or_targets",
+  "inherits_unchanged_except_as_below": {
+    "protocol_sha256": "0251ed06818443f45216548a16daa36ad37b27392b9e3aaff435775264ecccc1",
+    "inspection_sha256": "dd3b8ba98026db2af4f780081c48cd22ecc9e7ccf1a85a88488d90540ffe4221",
+    "initial_hold_sha256": "77fc9357eb9c4ac76b0c7cb0bcb6cfc78e5e6fddad85c9861b160d27641b8be8",
+    "original_status": "P75_blocked_no_retry_or_replacement"
+  },
+  "observed_before_amendment": {
+    "audio_metadata_csif_sicv_each": 912,
+    "metadata_exact_csif_sicv": 912,
+    "direct_wav_stem_matches": 911,
+    "style_counts": {"PS-M": 215, "PS-S": 234, "PS-L": 263, "PS-F": 200},
+    "style_interpretation": "opaque_release_codes_no_assignment_to_style_names",
+    "sentence_id_counts": [179, 163, 135, 147, 141, 147],
+    "single_exception": {"audio_token": "S-43", "three_other_stems": "S-3", "sentence_id": "S-4"}
+  },
+  "binding": {
+    "grammar": "three_digit_serial_P-two_digit_speaker_f_or_m_S-script_PS-single_code_optional_wav_extension",
+    "first_path": "join_metadata_and_both_unioned_official_families_by_exact_stem_then_join_WAV_by_exact_stem_or_one_specified_sentence_token_concatenation",
+    "reverse_path": "independently_tokenize_by_underscores_and_require_four_injective_identical_serial_sets_then_reverse_each_WAV_to_metadata_and_both_partition_stems",
+    "require_agreement": "every_pair_and_both_partitions_all_912_recordings",
+    "cross_check": "speaker_and_gender_and_PS_code_and_serial_identical_in_all_sources_sentence_id_matches_every_record_except_the_one_explicit_token_conflict",
+    "exception": "WAV_digit_string_equals_official_sentence_id_digit_followed_by_stale_metadata_stem_digit_require_exactly_one_all_other_fields_identical",
+    "grouping": "official_sentence_id_for_every_row_no_text_or_spoken_content_inference",
+    "counts": "require_P75_table_1_speaker_and_partition_totals_section_2_3_script_counts_and_observed_PS_counts",
+    "unmodified": "preserve_every_word_file_sample_and_split_no_replacement_keys_or_reassignment_no_access_to_outcomes_or_individual_annotators",
+    "stop": "any_other_mismatch_nonunique_serial_fold_overlap_changed_inputs_or_duplicate_waveform",
+    "receipt": "census_b.json",
+    "pcm_receipt": "input.json_with_P75B_digest_and_prior_hold_chain",
+    "private_indices": "reuse_untouched_empty_P75_capture_slots_with_bound_P75B_provenance"
+  },
+  "comparison": {
+    "primary": "all_912_same_P75_calibration_readout_and_estimand_including_the_conflicting_script_by_official_sentence_id",
+    "strict_sensitivity": "exclude_only_matched_pairs_touching_the_ambiguous_record_from_all_methods_and_both_split_schemes_report_affected_pair_counts_and_recompute_support_and_intervals",
+    "fixed_predictions": "same_per_clip_predictions_training_selection_repeated_take_handling_and_precomputed_shift_control_in_both_views",
+    "per_clip_metrics": "unchanged_all_registered_rows_including_the_exception_no_second_fit",
+    "selection": "no_selection_between_views_no_claim_of_transcript_verification"
+  }
+}
