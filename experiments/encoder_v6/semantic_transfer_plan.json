@@ -1,0 +1,100 @@
+{
+  "study": "P74B",
+  "status": "diagnostic_only",
+  "deployment": false,
+  "promotion": false,
+  "panels": {
+    "original": 96,
+    "transfer": 1536,
+    "natural": 1536
+  },
+  "independent": "natural_new_prior_English_wording_only_same_Kurdish_clips_and_fixed_English_glosses_other_two_wording_sets_previously_scored",
+  "basis": "all_2016_P54C_audio_slots_by_all_prompts_from_each_panel_ordered_by_anonymous_text_hash_source",
+  "arms": [
+    "semantic",
+    "lexical",
+    "p60",
+    "original_only",
+    "additive"
+  ],
+  "primary": "natural.semantic.marginal",
+  "controls": [
+    "marginal",
+    "hard_route",
+    "light_marginal",
+    "no_audio",
+    "opposite_query"
+  ],
+  "postseal": [
+    "true_act",
+    "swap_S_Q",
+    "cyclic_posterior"
+  ],
+  "metrics": [
+    "P62_strict4_matched_same_S_Q_correct_for_both_status_assignments_each_style",
+    "both_polarities_strict8",
+    "question_truth_joint_over_all_four_target_states_and_two_polarities_each_other_status_order_and_style",
+    "override_accuracy",
+    "all_actions",
+    "paired_macro_by_actor_and_P54C_bootstrap_10000_draws",
+    "separate_full_native_complete_and_complete",
+    "P60_original_and_transfer_decision_trace_and_metric_replay"
+  ],
+  "gate": {
+    "score": "full_macro",
+    "strict4": 0.6,
+    "style": 0.45,
+    "truth_joint": 0.5,
+    "override": 0.9,
+    "positive_lower_bound_against": [
+      "p60",
+      "lexical",
+      "no_audio",
+      "opposite_query",
+      "swap_S_Q",
+      "cyclic_posterior"
+    ],
+    "noninferior_original_vs_p60": -0.05
+  },
+  "batch": 48,
+  "missing": -2,
+  "tie": -1,
+  "counts": [
+    2016,
+    1983,
+    1797
+  ],
+  "memory_mib": 1750,
+  "threads": 1,
+  "procedure": [
+    "commit_before_forecast",
+    "seal_all_forecasts_before_any_answer_key_import",
+    "retain_original_posteriors_and_tie_rules",
+    "validate_each_extended_key_by_reparse",
+    "require_exact_P60_decisions_and_conditional_max_error_le_1e-10",
+    "replay_forecasts_and_score",
+    "no_selection_no_text_training_or_new_acoustic_claim"
+  ],
+  "pins": {
+    "experiments/encoder_v6/semantic_act_plan.json": "8ee979da0030a322d2a317fb4e8da2facd17d8ca9d4c74673863313ea6b43d5b",
+    "experiments/encoder_v6/semantic_act_fit.json": "d06ac1a77a71981d056ae3e14655509457bd2b27d1031932fad1afbd562292e3",
+    "experiments/encoder_v6/natural_act_panel_plan.json": "4108436ed8ae0e64b0f16f35e6a1dea80ac00550797360b1108a337432c45163",
+    "experiments/encoder_v6/act_transfer_plan.json": "4ed4e45f59c61eb436301f68de3e9788ace93bd8371351e256fa57c996fc9617",
+    "experiments/encoder_v6/act_transfer_predict.json": "03176527a84b811212fb5a42d8065eb88a08d8a41fd8a7498b351aebe7f02162",
+    "experiments/encoder_v6/act_transfer_score.json": "9bf59c84fa4bf7c52055205899eea5e55aee0eb18db7f26153eb07a3f70eb90f",
+    "experiments/encoder_v6/act_transfer_replay.json": "0389e54dc6c628d185648434f9304244478e06993979bc4a1ed5bed3e33a09ea",
+    "experiments/encoder_v6/conditioned_act_replay.json": "b2ae2020a5f028aceeaddd2d767477c9f0178da6601206c60736560d65c5a338",
+    "scripts/v6_semantic_act.py": "0b2286af29de6dc09abd3ebf25c414c86e45907c341baf01710539e19a8c88d5",
+    "scripts/v6_semantic_act_run.py": "426c8f1aafb99f2703d2348e97bc48c4683cd50fa450a9f431e169b59e43e847",
+    "scripts/v6_semantic_act_encoder.py": "30c3be8fca07d9fbb6257e616e5924f7ce5db89c0515ce8e4e3dfd3a5e013889",
+    "scripts/v6_natural_act_panel.py": "328c116031ec4109b79c27223f0601afe1d772cfb56169ca1140c7f5c7fbf68e",
+    "scripts/v6_natural_act_panel_key.py": "a800711c5706ef71ef01a8697cc06a9f5ea43c91c0c4ceda0bb0dd0324640349",
+    "scripts/v6_act_transfer.py": "982ac9d9c4ba49c15607ce66b5bb5ddeba4a691d107a6854c3760bf345cda6d3",
+    "scripts/v6_act_transfer_score.py": "a61ee41b6ef87e307ead7e6bc652c984b0d440ff6a58ae289c5314357530a506",
+    "scripts/v6_act_transfer_panel_key.py": "2bcc0e770de2d4c8085e72a06d205df79aa77917edec5268956a61c42d5dfe8d",
+    "scripts/v6_conditioned_act.py": "cf446046e08be9b68fb3a17013c3b5cbc094431244bd93ad9190d252abf41497",
+    "scripts/v6_conditioned_act_score.py": "d79c3c24b1900d250199eb42c5f75eb131131766cf1c3f333ff51a46d590e6f7",
+    "scripts/v6_conditioned_act_data.py": "e5d1e2a1e7f6fdd81ceb3caa95253ba29194fbb97b00c35404c07ea063c20291",
+    "scripts/v6_reasoning_acts_score.py": "f798575caa7164b42094fff4dbd39437c7d6224d86bb94fc07d55fa67cec2c0d"
+  }
+}
