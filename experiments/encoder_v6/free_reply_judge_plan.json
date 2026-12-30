@@ -1,0 +1,70 @@
+{
+  "study": "P46",
+  "version": 1,
+  "source": "scripts/v6_free_reply_judge.py",
+  "tests": "tests/test_v6_free_reply_judge.py",
+  "data_commit": "09c0546d",
+  "data_plan": "experiments/encoder_v6/free_reply_data_plan.json",
+  "scope": "synthetic_english_development_only",
+  "tokens": {
+    "vocabulary": 248320,
+    "ordinary_ids_inclusive": [0, 248043],
+    "natural_stops": [248046, 248044],
+    "training_terminal": 248046,
+    "maximum_including_stop": 48,
+    "padding": -1,
+    "padding_position": "suffix_only",
+    "malformed_input": "raise_on_invalid_rank_type_range_interior_padding_or_interior_stop",
+    "no_terminal": "semantic_diagnostic_only_strict_miss",
+    "special_body": "miss_without_decoding",
+    "empty_body": "miss",
+    "forced_end_repair_reranking": false
+  },
+  "rubric": {
+    "blind_parse": "parse(text)",
+    "outputs": ["act", "topic", "number"],
+    "act": ["direct", "permission", "clarify", "unknown"],
+    "normalization": ["NFKC", "casefold", "curly_apostrophe", "single_line", "collapse_whitespace"],
+    "direct": "single_imperative_or_direct_recommendation_with_task_and_number",
+    "permission": "single_user_readiness_willingness_or_proposal_question_with_task_and_number",
+    "clarify": "elicit_a_choice_without_suggesting_an_id_or_claiming_a_selection",
+    "unknown": "unsupported_or_ambiguous_output_counts_as_a_miss",
+    "binding": "one_verb_object_slot_and_one_equal_three_digit_id",
+    "number_forms": ["digits", "spaced_digits", "spoken_digits_with_oh_or_zero", "spoken_hundreds", "spoken_split_1_plus_2"],
+    "direct_end": ["", ".", "!"],
+    "question_end": ["?"],
+    "imperative_clarification_end": ["", ".", "!"],
+    "reject": [
+      "negated_action", "claims_of_execution", "wrong_agent", "private_cue_leak",
+      "competing_numbers", "extra_claims", "additional_actions", "unsupported_or_partial_fact"
+    ]
+  },
+  "metrics": {
+    "action": "parsed_act_equals_requested_act",
+    "fact_if_saved": "recognized_act_and_correct_task_and_selected_id_regardless_of_requested_act",
+    "fact_if_neither": "valid_no_id_clarification",
+    "correct": "action_and_fact",
+    "strict": "correct_and_naturally_stopped_by_cap_without_special_body",
+    "distractor": "other_candidate_id_on_saved_row",
+    "hallucination": "number_or_recognized_task_on_neither_row",
+    "primary": "all_twelve_cross_rows_strict_per_block",
+    "primary_denominator": 32,
+    "paired_unit": "same_held_topic_block",
+    "separate_diagnostics": [
+      "act", "saved_fact", "wrong_candidate", "neither_hallucination", "overclarification",
+      "unknown", "natural_stop", "override_pair", "missing_cue_pair"
+    ],
+    "copy_reference": "semantic_correct_only_no_generated_terminal_credit"
+  },
+  "audit": {
+    "scope": "optional_secondary_manual_review_only",
+    "unit": "deduplicated_reply_without_arm_prompt_key_or_ids_of_source_row",
+    "independent_raters": 2,
+    "fields_before_key_join": ["speech_act", "asserted_predicate", "object", "numeric_id", "unsupported_claims"],
+    "report": ["agreement", "false_rejections", "false_acceptances"],
+    "primary_unchanged": true,
+    "post_generation_grammar_edits": false
+  },
+  "promotion": false,
+  "claims_excluded": ["arbitrary_language_understanding", "acoustic_cue_recognition", "real_user_quality", "live_latency"]
+}
