@@ -1,0 +1,66 @@
+{
+  "study": "D59B",
+  "registration_commit": "1aac6b9baf042d395f22916ecec5a38db7e90a8e",
+  "source_commit": "166fd60ca991084aec9832309e2bffe90e4faa0a",
+  "protocol_sha256": "301b9f99b8f173abfc5eec05e78d3d877f37351bbb61ae28b01ef7617e05dd01",
+  "d59_plan_sha256": "af2ca405673900b89150aa9027d02b5624753771e02afa75ab0e1e266e43c563",
+  "d59_hold_sha256": "224b0f6cb8edd87e36ae558d8285cd82043a0f55eeea38f43eea7782994ca2b2",
+  "owner_only": true,
+  "tests": 51,
+  "additional_tests": 6,
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "screen": [
+      6144,
+      246
+    ],
+    "pace": [
+      6144,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "command_prefix": "MLX_ENABLE_TF32=0 .venv/bin/python -B -u -m scripts.decode_d59b",
+  "attempts": {
+    "order": [
+      "synthetic",
+      "screen",
+      "pace",
+      "export",
+      "verify"
+    ],
+    "per_stage": 1,
+    "retry": 0,
+    "owner_only": true,
+    "negative_screen_skips_pace": true,
+    "failed_integrity_retained_stop": true
+  },
+  "owner_outer_guard": {
+    "required": true,
+    "free_swap_mib": 810,
+    "all_D59_limits": true
+  },
+  "sources": {
+    "scripts/decode_d59b/__init__.py": "ce327f55b18239506e3e717fbe05ac35a0cd335df2e8c525722b2971d21b78de",
+    "scripts/decode_d59b/__main__.py": "e72f381f97e69328b01cf65c82ce80eb7fab60dbd580735d9496bf88b442005a",
+    "scripts/decode_d59b/contract.py": "1878626334e0257e0407b465425ffdc42b05d547071d2065f80295483450c9f6",
+    "scripts/decode_d59b/guard.py": "5cf4334933b4623f64488609ab516eed7c9a6ff79a03b0df26fca10680de7de6",
+    "scripts/decode_d59b/worker.py": "b35d3d58d258c7759960fd95ac274f3e47ac6c31def3315c07be8a6c1e3269f9",
+    "tests/test_decode_b59.py": "1d7d2fb77acf72ca1330384302bc781b5410ea41681e49a5291f044ceda051c3",
+    "experiments/decode/d59b/protocol.json": "301b9f99b8f173abfc5eec05e78d3d877f37351bbb61ae28b01ef7617e05dd01"
+  }
+}
