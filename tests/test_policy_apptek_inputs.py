@@ -2,6 +2,8 @@ import io
 import tempfile
 import unittest
 import wave
+import zipfile
+from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -31,7 +33,68 @@ def paired():
     return segments, tracks
 
 
+def synthetic_archive(root):
+    samples = np.zeros((200000, 2), dtype="<i2")
+    fields = {"f": ([], []), "g": ([], [])}
+    for i in range(24):
+        channel = (i % 2) if i < 23 else 0
+        role = "gf"[channel]
+        units, moves = fields[role]
+        start = i * 8000
+        samples[start:start + 3000, channel] = 4000 + i
+        units.append(f'<tu id="u{i}" start="{start / 20000}" end="{(start + 3000) / 20000}">word</tu>')
+        ref = f"q2ec1.{role}.timed-units.xml#id(u{i})"
+        moves.append(f'<move label="check"><pointer href="{ref}"/></move>')
+    path = root / inputs.hcrc.ARCHIVE.name
+    base = "maptaskv2-2/Data/"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(base + "corpus-resources/maptask-corpus.xml", (
+            '<corpus><call id="q2ec1" quad="2">'
+            '<participant role="g" href="maptask-participants.xml#id(person_g)"/>'
+            '<participant role="f" href="maptask-participants.xml#id(person_f)"/>'
+            '</call><call id="q3ec1" quad="not-to-be-opened"/></corpus>'
+        ))
+        for role, (units, moves) in fields.items():
+            for kind, entries in (("timed-units", units), ("moves", moves)):
+                z.writestr(f"{base}{kind}/q2ec1.{role}.{kind}.xml", "<rows>" + "".join(entries) + "</rows>")
+    pcm = wav(samples, 20000)
+    index = data.canonical({"q2ec1": {"bytes": len(pcm), "frames": len(samples), "sha256": data.digest(pcm)}})
+    (root / "dialogues").mkdir()
+    (root / "dialogues/q2ec1.mix.wav").write_bytes(pcm)
+    (root / "train.json").write_bytes(index)
+    (root / "audio_license.html").write_bytes(b"synthetic")
+    return {"index_sha256": data.digest(index), "annotation_sha256": data.digest(path.read_bytes()),
+            "signal_bytes": len(pcm), "minimum": {"rows": 20, "per_class": 1, "speakers": 2, "calls": 1}}
+
+
 class Signals(unittest.TestCase):
+    def test_independent_train_only_reconstruction_and_wave_pin(self):
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as clean:
+            root = Path(folder).resolve()
+            config = synthetic_archive(root)
+            clean.enter_context(patch.object(inputs, "TRAIN_ROOT", root))
+            clean.enter_context(patch.object(inputs, "TRAIN_FILES", 1))
+            clean.enter_context(patch.object(inputs, "TRAIN_SPEAKERS", 2))
+            clean.enter_context(patch.object(inputs, "training_names", return_value=("q2ec1",)))
+            clean.enter_context(patch.dict(inputs.SOURCE_PLAN["signals"], license_sha256=data.digest(b"synthetic")))
+            clean.enter_context(patch.dict(inputs.TRAIN, **config))
+            summary, truth = inputs.training(Mock())
+            self.assertEqual(summary["training_actions"], {"agent": 21, "self": 1, "censored": 1})
+            self.assertEqual(sum(truth), 21)
+            self.assertEqual(summary["coverage"]["rows"], 22)
+            emit = Mock()
+            self.assertEqual(inputs.training(Mock(), emit), (summary, truth))
+            emit.assert_called_once()
+            call, items, tracks = emit.call_args.args
+            self.assertEqual((call.issue, len(items)), ("q2ec1", len(truth)))
+            self.assertEqual((tracks["g"][0], tracks["f"][0]), (4000, 0))
+            self.assertEqual((tracks["g"][8000], tracks["f"][8000]), (0, 4001))
+            wav_path = root / "dialogues/q2ec1.mix.wav"
+            blob = wav_path.read_bytes()
+            wav_path.write_bytes(blob[:-1] + b"x")
+            with self.assertRaises(ValueError):
+                inputs.training(Mock())
+
     def test_exclusive_intervals_confirm_declared_channels_without_reassignment(self):
         intervals, tracks = paired()
         report = inputs.audit(intervals, tracks, 16000)

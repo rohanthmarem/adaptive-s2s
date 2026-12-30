@@ -12,10 +12,13 @@ def fixture(size=12, prefix="test"):
     items = []
     for i in range(size):
         name = prefix + str(i // 2)
-        call = data.Call(name, "en-AU", 16000, 32000, {"agent": name + "a", "customer": name + "c"},
-                         {"agent": 2, "customer": 1},
-                         (data.Segment("agent", 0, 8000, "words"),
-                          data.Segment("customer", 12000, 16000, "again")))
+        training = prefix in {"train", "fit"}
+        rate = 20000 if training else 16000
+        a, b = ("f", "g") if training else ("agent", "customer")
+        call = data.Call(name, "hcrc" if training else "en-AU", rate, rate * 2,
+                         {a: name + "a", b: name + "c"}, {a: 0, b: 1} if training else {a: 2, b: 1},
+                         (data.Segment(a, 0, rate // 2, "words"),
+                          data.Segment(b, rate * 3 // 4, rate, "again")))
         row = data.anchor(call, 1)
         items.append(replace(row, token=prefix + str(i)))
     truth = np.arange(size) % 2
@@ -54,8 +57,14 @@ class Transfer(unittest.TestCase):
 
     def test_train_and_held_binding_checks(self):
         train, x, y = fixture(8, "train")
-        held, z, _ = fixture(6)
+        held, z, forbidden = fixture(6)
+        with self.assertRaises(ValueError):
+            model.train(held, z, forbidden, lambda: None)
+        with self.assertRaises(ValueError):
+            model.train([replace(train[0], role="customer"), *train[1:]], x, y, lambda: None)
         fitted = model.train(train, x, y, lambda: None)
+        with self.assertRaises(ValueError):
+            model.forecast(train, x, fitted, [replace(held[0], role="g"), *held[1:]], z, lambda: None)
         with self.assertRaises(ValueError):
             model.forecast(train[::-1], x, fitted, held, z, lambda: None)
         changed = z["large"].copy()

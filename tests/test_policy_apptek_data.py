@@ -40,6 +40,15 @@ class Metadata(unittest.TestCase):
         self.assertEqual(data.calls(accent, lines[::-1], mixed), [original])
         self.assertEqual(data.words(" #uh <lang:xx>Hi</lang:xx> (( )) (um) Hi~. "), "uh hi um hi")
 
+    def test_paths_with_internal_spaces_and_ambiguous_aliases(self):
+        accent, channels, merged = packet()
+        for row in channels + merged:
+            row["file_name"] = row["file_name"].replace("sample", "Home Service")
+        self.assertEqual(data.calls(accent, channels, merged)[0].issue, "Home Service_0")
+        merged[0]["segments"][1]["speaker_id"] = "FIRST"
+        with self.assertRaises(ValueError):
+            data.calls(accent, channels, merged)
+
     def test_no_inference_or_auto_repair(self):
         for field, value in (("role", "agent"), ("speaker_id", "second"), ("speaker_id", "unknown"),
                              ("accent", "en-IE"), ("domain", "food"), ("text", "All right"),

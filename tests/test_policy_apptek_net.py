@@ -66,6 +66,19 @@ class Network(unittest.TestCase):
         for path in ("../../keys", "https://other.org/key", "a/../b", "file?token=bad", "/test", "x\\y"):
             with self.assertRaises(ValueError):
                 net.resolve(path)
+        self.assertTrue(net.resolve("test/en-AU/audio/Home Service_channel1.wav").endswith("Home%20Service_channel1.wav"))
+        for path in ("test/ /a", "test/ab /path", " test/x"):
+            with self.assertRaises(ValueError):
+                net.resolve(path)
+
+    def test_whole_selection_must_fit_before_waves_begin(self):
+        padding = 5 * net.REDIRECT + 1
+        floor = net.EXEC["payload_bytes"] - padding
+        self.assertTrue(net.fits(999, floor - 999))
+        self.assertFalse(net.fits(999, floor - 998))
+        self.assertFalse(net.fits(net.EXEC["payload_bytes"], 1))
+        with self.assertRaises(ValueError):
+            net.fits(-1, 1)
 
     def test_redirect_charge_survives_restart_and_rate_is_bounded(self):
         url = "https://us.aws.cdn.hf.co/xet-bridge-us/a?opaque=do-not-publish"
@@ -74,7 +87,7 @@ class Network(unittest.TestCase):
         self.assertEqual(t.get(self.url, 3), b"abc")
         t = self.transfer()
         self.assertEqual(t.bytes, 5)
-        self.assertEqual(t.get(self.url, 3), b"x")
+        self.assertEqual(t.get(net.resolve("test/en-IE/metadata.jsonl"), 3), b"x")
         self.assertEqual(self.transfer().bytes, 6)
         self.assertTrue(all(b[0] - a[0] >= 1.0 for a, b in zip(self.requested, self.requested[1:])))
         for path in self.root.rglob("*"):
@@ -95,13 +108,13 @@ class Network(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.transfer(cap=9).get(self.url, 10)
         self.assertFalse(self.requested)
-        self.replies = [TimeoutError(), Reply(b"x"), Reply(b"y")]
+        self.replies = [TimeoutError(), Reply(b"x"), Reply(b"x")]
         with self.assertRaises(TimeoutError):
             self.transfer().get(self.url, 1000)
         prior = self.transfer().bytes
         self.assertGreaterEqual(prior, 1000)
         self.assertEqual(self.transfer().get(self.url, 1), b"x")
-        self.assertEqual(self.transfer().get(self.url, 1), b"y")
+        self.assertEqual(self.transfer().get(self.url, 1), b"x")
         with self.assertRaises(ValueError):
             self.transfer().get(self.url, 1)
         self.assertEqual(len(self.requested), 3)
