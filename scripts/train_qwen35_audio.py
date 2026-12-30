@@ -506,6 +506,8 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         llm_dim=llm_dim,
         projector_hidden=args.projector_hidden,
         projector_dropout=args.projector_dropout,
+        standardize_input=args.standardize_input,
+        append_summary_token=args.append_summary_token,
         chunker_kind=args.chunker,
         uniform_stride=args.stride,
         include_contour=args.chunk_contour,
@@ -544,6 +546,31 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
         prefix_ids, user_ids, suffix_ids, reply_ids, stop_id = render_qwen35_turn_parts(tokenizer, row)
         ticks = _resolve_ticks_for_row(row, use_audio=use_audio, tick_cache=tick_cache, runtime=runtime)
         prepared.append(PreparedSample(row, prefix_ids, user_ids, suffix_ids, reply_ids, stop_id, ticks))
+
+    if use_audio and args.standardize_input:
+        chunk_rows: list[Tensor] = []
+        with torch.inference_mode():
+            for sample in prepared:
+                if sample.ticks is None or sample.ticks.noisy:
+                    continue
+                h = sample.ticks.hidden.unsqueeze(0).to(device=device, dtype=torch.float32)
+                e = sample.ticks.energy.unsqueeze(0).to(device=device, dtype=torch.float32)
+                s = sample.ticks.snr.unsqueeze(0).to(device=device, dtype=torch.float32)
+                if hasattr(bridge.chunker, "pack"):
+                    emb, mask = bridge.chunker.pack(h, energy=e, snr=s)
+                else:
+                    cout, _ = bridge.chunker(h, energy=e, snr=s, reconstruct=False)
+                    emb, mask = cout.embeddings, cout.valid_chunks
+                if bool(mask.any().item()):
+                    chunk_rows.append(emb[mask].detach().cpu())
+        if chunk_rows:
+            bridge.projector.fit_stats(torch.cat(chunk_rows, dim=0))
+            print(
+                json.dumps(
+                    {"event": "fitted_input_stats", "chunks": int(sum(r.size(0) for r in chunk_rows))}
+                ),
+                flush=True,
+            )
 
     for p in lm_model.parameters():
         p.requires_grad_(False)
@@ -843,6 +870,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--quant", choices=("4bit", "bf16"), default="4bit")
     p.add_argument("--projector-hidden", type=int, default=1024)
     p.add_argument("--projector-dropout", type=float, default=0.0)
+    p.add_argument("--standardize-input", action="store_true")
+    p.add_argument("--append-summary-token", action="store_true")
     p.add_argument("--weight-decay", type=float, default=0.01)
     p.add_argument("--stage1-steps", type=int, default=100)
     p.add_argument("--stage2-steps", type=int, default=200)

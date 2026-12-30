@@ -41,6 +41,8 @@ class BridgeConfig:
     llm_dim: int = 4096
     projector_hidden: int = 1024
     projector_dropout: float = 0.0
+    standardize_input: bool = False
+    append_summary_token: bool = False
     chunker_kind: str = "uniform"
     uniform_stride: int = 4
     include_contour: bool = False
@@ -100,12 +102,19 @@ class AudioSoftTokenProjector(nn.Module):
         *,
         in_dim: int | None = None,
         dropout: float = 0.0,
+        standardize_input: bool = False,
+        append_summary_token: bool = False,
     ):
         super().__init__()
         self.encoder_width = int(encoder_width)
         self.in_dim = int(in_dim) if in_dim is not None else (self.encoder_width + CHUNK_SCALARS)
         self.llm_dim = int(llm_dim)
         self.hidden_dim = int(hidden_dim)
+        self.standardize_input = bool(standardize_input)
+        self.append_summary_token = bool(append_summary_token)
+        if self.standardize_input:
+            self.register_buffer("feat_mean", torch.zeros(self.in_dim, dtype=torch.float32))
+            self.register_buffer("feat_std", torch.ones(self.in_dim, dtype=torch.float32))
         self.fc1 = nn.Linear(self.in_dim, self.hidden_dim)
         self.act = nn.GELU()
         self.norm = nn.LayerNorm(self.hidden_dim)
@@ -113,13 +122,50 @@ class AudioSoftTokenProjector(nn.Module):
         self.fc2 = nn.Linear(self.hidden_dim, self.llm_dim)
         nn.init.normal_(self.fc2.weight, mean=0.0, std=0.02)
         nn.init.zeros_(self.fc2.bias)
+        if self.append_summary_token:
+            self.summary_fc1 = nn.Linear(self.in_dim * 2, self.hidden_dim)
+            self.summary_norm = nn.LayerNorm(self.hidden_dim)
+            self.summary_fc2 = nn.Linear(self.hidden_dim, self.llm_dim)
+            nn.init.normal_(self.summary_fc2.weight, mean=0.0, std=0.02)
+            nn.init.zeros_(self.summary_fc2.bias)
         self.noisy_token = nn.Parameter(torch.zeros(1, 1, self.llm_dim))
         nn.init.normal_(self.noisy_token, mean=0.0, std=0.02)
+
+    def normalize_features(self, chunk_embeddings: Tensor) -> Tensor:
+        if not self.standardize_input:
+            return chunk_embeddings
+        mean = self.feat_mean.to(device=chunk_embeddings.device, dtype=chunk_embeddings.dtype)
+        std = self.feat_std.to(device=chunk_embeddings.device, dtype=chunk_embeddings.dtype)
+        return ((chunk_embeddings - mean) / std).clamp(-6.0, 6.0)
+
+    def fit_stats(self, chunks_flat: Tensor) -> None:
+        if not self.standardize_input:
+            return
+        vals = chunks_flat.detach().float()
+        if vals.ndim != 2 or vals.size(1) != self.in_dim or vals.size(0) == 0:
+            raise ValueError("Expected non-empty 2D chunk tensor matching projector in_dim")
+        mean = vals.mean(dim=0)
+        std = vals.std(dim=0, unbiased=False).clamp_min(1e-3)
+        self.feat_mean.copy_(mean.to(device=self.feat_mean.device))
+        self.feat_std.copy_(std.to(device=self.feat_std.device))
 
     def forward(self, chunk_embeddings: Tensor) -> Tensor:
         if chunk_embeddings.size(-1) != self.in_dim:
             raise ValueError(f"Expected chunk dim {self.in_dim}, got {chunk_embeddings.size(-1)}")
-        return self.fc2(self.drop(self.norm(self.act(self.fc1(chunk_embeddings)))))
+        x = self.normalize_features(chunk_embeddings)
+        return self.fc2(self.drop(self.norm(self.act(self.fc1(x)))))
+
+    def project_summary(self, chunk_embeddings: Tensor, valid_chunks: Tensor) -> Tensor:
+        x = self.normalize_features(chunk_embeddings)
+        mask = valid_chunks.to(device=x.device, dtype=torch.bool)
+        counts = mask.sum(dim=1).clamp_min(1)
+        mean_vec = (x * mask.unsqueeze(-1).to(dtype=x.dtype)).sum(dim=1) / counts.to(dtype=x.dtype).unsqueeze(
+            -1
+        )
+        last_idx = (counts - 1).view(-1, 1, 1).expand(-1, 1, x.size(-1))
+        last_vec = x.gather(1, last_idx).squeeze(1)
+        pair = torch.cat((mean_vec, last_vec), dim=-1)
+        return self.summary_fc2(self.drop(self.summary_norm(self.act(self.summary_fc1(pair)))))
 
 
 class Qwen35AudioBridge(nn.Module):
@@ -144,6 +190,8 @@ class Qwen35AudioBridge(nn.Module):
             hidden_dim=cfg.projector_hidden,
             in_dim=int(self.chunker.out_dim),
             dropout=cfg.projector_dropout,
+            standardize_input=cfg.standardize_input,
+            append_summary_token=cfg.append_summary_token,
         )
 
     def encode_chunks(
@@ -170,6 +218,11 @@ class Qwen35AudioBridge(nn.Module):
 
         soft = self.projector(chunk_out.embeddings)
         valid_chunks = chunk_out.valid_chunks.clone()
+        if self.cfg.append_summary_token:
+            summary_tok = self.projector.project_summary(chunk_out.embeddings, valid_chunks).unsqueeze(1)
+            has_any = valid_chunks.any(dim=1, keepdim=True)
+            soft = torch.cat((soft, summary_tok), dim=1)
+            valid_chunks = torch.cat((valid_chunks, has_any), dim=1)
         if noisy_mask is not None and bool(noisy_mask.any().item()):
             soft = soft.clone()
             for i in range(hidden.size(0)):

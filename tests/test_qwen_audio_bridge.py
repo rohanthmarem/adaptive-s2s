@@ -112,6 +112,27 @@ def test_bridge_dynamic_width_320_and_save_load(tmp_path: Path) -> None:
     assert torch.equal(valid_a, valid_b)
     assert torch.equal(soft_a, soft_b)
 
+    cfg_rich = BridgeConfig(
+        encoder_width=404,
+        llm_dim=64,
+        projector_hidden=128,
+        standardize_input=True,
+        append_summary_token=True,
+    )
+    rich_bridge = Qwen35AudioBridge(cfg_rich).eval()
+    h404 = torch.randn(1, 10, 404)
+    emb_chunks, mask_chunks = rich_bridge.chunker.pack(h404)
+    rich_bridge.projector.fit_stats(emb_chunks[mask_chunks])
+    soft_r, valid_r, _, _ = rich_bridge.encode_chunks(h404)
+    assert soft_r.shape == (1, 4, 64) and int(valid_r.sum().item()) == 4
+    _, valid_noisy, _, _ = rich_bridge.encode_chunks(h404, noisy_mask=torch.tensor([True]))
+    assert int(valid_noisy.sum().item()) == 1
+    ckpt_r = tmp_path / "bridge_rich.pt"
+    rich_bridge.save(ckpt_r)
+    reloaded_r = Qwen35AudioBridge.load(ckpt_r).eval()
+    soft_r2, valid_r2, _, _ = reloaded_r.encode_chunks(h404)
+    assert torch.allclose(soft_r, soft_r2, atol=1e-6) and torch.equal(valid_r, valid_r2)
+
 
 def test_audio_pad_injection_noisy_collapse_and_labels() -> None:
     cfg = BridgeConfig(encoder_width=320, llm_dim=32, projector_hidden=64, chunker_kind="uniform")
