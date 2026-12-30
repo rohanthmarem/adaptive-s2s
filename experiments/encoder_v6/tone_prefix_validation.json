@@ -1,0 +1,496 @@
+{
+  "additional": {
+    "checks": {
+      "prior_protocol": false,
+      "fewer_repeats": true,
+      "more_endings": true,
+      "overlap_lower_above_p40": true,
+      "overlap_lower_above_shifted": true
+    },
+    "passed": false
+  },
+  "predictions": "72ee2305844e0d5c3ef537df59479020a87b13c5ad243dcaa34824de2d238c3c",
+  "scope": "post_P42_exploratory_reuse_of_internal_validation_no_independence_no_audio_no_human_quality_or_release_claim",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "same_P36_internal_split",
+      "conditional_attention",
+      "support_mass_preserving_log_pool",
+      "paired_metrics",
+      "P47_causal_fixed_opening_only"
+    ]
+  },
+  "audit": {
+    "opening": 32,
+    "prefix_exact": true,
+    "control_exact": true,
+    "changed_replies": {
+      "fusion": 266,
+      "shifted": 279,
+      "p40": 0
+    }
+  },
+  "metrics": {
+    "queries": 73,
+    "components": 59,
+    "pairs": 438,
+    "rows": 292,
+    "labels": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry"
+    ],
+    "focus": "fusion",
+    "primary": "likelihood.both",
+    "skip": 8,
+    "width": 24,
+    "margin": 1e-06,
+    "draws": 10000,
+    "seed": 291780,
+    "window": {
+      "arms": {
+        "fusion": {
+          "eligible_pairs": 302,
+          "ineligible_pairs": 136,
+          "both": 0.2785388127853881,
+          "both_count": 122
+        },
+        "shifted": {
+          "eligible_pairs": 363,
+          "ineligible_pairs": 75,
+          "both": 0.17579908675799086,
+          "both_count": 77
+        },
+        "p40": {
+          "eligible_pairs": 359,
+          "ineligible_pairs": 79,
+          "both": 0.22602739726027396,
+          "both_count": 99
+        }
+      },
+      "paired": {
+        "p40": {
+          "both": {
+            "total": 438,
+            "control_count": 99,
+            "control_only": 61,
+            "both_correct": 38,
+            "neither_correct": 255,
+            "delta": 0.05251141552511415,
+            "low": -0.01099206349206349,
+            "high": 0.12569413675971036,
+            "fusion_only": 84,
+            "fusion_count": 122,
+            "net_wins": 23
+          }
+        },
+        "shifted": {
+          "both": {
+            "total": 438,
+            "control_count": 77,
+            "control_only": 52,
+            "both_correct": 25,
+            "neither_correct": 264,
+            "delta": 0.10273972602739725,
+            "low": 0.03482587064676617,
+            "high": 0.1714285714285714,
+            "fusion_only": 97,
+            "fusion_count": 122,
+            "net_wins": 45
+          }
+        }
+      }
+    },
+    "overlap": {
+      "arms": {
+        "fusion": {
+          "top1": 0.4143835616438356,
+          "all4": 0.0136986301369863,
+          "both": 0.4292237442922374,
+          "direction": 0.7968036529680366,
+          "assignment": 0.2602739726027397,
+          "diagonal": 29.409548137948157,
+          "off_diagonal": 27.480883652900893,
+          "top1_count": 121,
+          "both_count": 188
+        },
+        "shifted": {
+          "top1": 0.3150684931506849,
+          "all4": 0.0,
+          "both": 0.22146118721461186,
+          "direction": 0.6347031963470319,
+          "assignment": 0.1506849315068493,
+          "diagonal": 29.60323660691637,
+          "off_diagonal": 28.77691661985444,
+          "top1_count": 92,
+          "both_count": 97
+        },
+        "p40": {
+          "top1": 0.3938356164383562,
+          "all4": 0.0,
+          "both": 0.2853881278538813,
+          "direction": 0.7077625570776256,
+          "assignment": 0.2465753424657534,
+          "diagonal": 30.82657701481276,
+          "off_diagonal": 29.720755424005166,
+          "top1_count": 115,
+          "both_count": 125
+        }
+      },
+      "paired": {
+        "p40": {
+          "both": {
+            "total": 438,
+            "control_count": 125,
+            "control_only": 45,
+            "both_correct": 80,
+            "neither_correct": 205,
+            "delta": 0.14383561643835616,
+            "low": 0.0949367088607595,
+            "high": 0.1984126984126984,
+            "fusion_only": 108,
+            "fusion_count": 188,
+            "net_wins": 63
+          },
+          "top1": {
+            "delta": 0.02054794520547945,
+            "low": -0.04054054054054054,
+            "high": 0.08571695095948824
+          },
+          "diagonal": {
+            "delta": -1.4170288768645967,
+            "low": -2.181256194073806,
+            "high": -0.5814393133140332
+          }
+        },
+        "shifted": {
+          "both": {
+            "total": 438,
+            "control_count": 97,
+            "control_only": 41,
+            "both_correct": 56,
+            "neither_correct": 209,
+            "delta": 0.20776255707762556,
+            "low": 0.15023401727235844,
+            "high": 0.27114427860696516,
+            "fusion_only": 132,
+            "fusion_count": 188,
+            "net_wins": 91
+          },
+          "top1": {
+            "delta": 0.09931506849315068,
+            "low": 0.036762254901960785,
+            "high": 0.16428571428571428
+          },
+          "diagonal": {
+            "delta": -0.19368846896820857,
+            "low": -1.0251443052761002,
+            "high": 0.7207509512896754
+          }
+        }
+      }
+    },
+    "likelihood": {
+      "arms": {
+        "fusion": {
+          "top1": 0.3493150684931507,
+          "all4": 0.0,
+          "both": 0.22146118721461186,
+          "direction": 0.9794520547945206,
+          "assignment": 0.8904109589041096,
+          "diagonal": -2.269413660044739,
+          "off_diagonal": -2.374846060995415,
+          "top1_count": 102,
+          "both_count": 97
+        },
+        "shifted": {
+          "top1": 0.2910958904109589,
+          "all4": 0.0,
+          "both": 0.0867579908675799,
+          "direction": 0.7077625570776256,
+          "assignment": 0.0821917808219178,
+          "diagonal": -2.310927408658178,
+          "off_diagonal": -2.347711760777509,
+          "top1_count": 85,
+          "both_count": 38
+        },
+        "p40": {
+          "top1": 0.2945205479452055,
+          "all4": 0.0,
+          "both": 0.1095890410958904,
+          "direction": 0.952054794520548,
+          "assignment": 0.7945205479452054,
+          "diagonal": -2.264962636570325,
+          "off_diagonal": -2.321672808472645,
+          "top1_count": 86,
+          "both_count": 48
+        }
+      },
+      "paired": {
+        "p40": {
+          "both": {
+            "total": 438,
+            "control_count": 48,
+            "control_only": 0,
+            "both_correct": 48,
+            "neither_correct": 341,
+            "delta": 0.11187214611872145,
+            "low": 0.08874458874458874,
+            "high": 0.1358974358974359,
+            "fusion_only": 49,
+            "fusion_count": 97,
+            "net_wins": 49
+          },
+          "top1": {
+            "delta": 0.0547945205479452,
+            "low": 0.03125,
+            "high": 0.08098591549295775
+          },
+          "diagonal": {
+            "delta": -0.004451023474414118,
+            "low": -0.007249345358234237,
+            "high": -0.0015846298285236763
+          }
+        },
+        "shifted": {
+          "both": {
+            "total": 438,
+            "control_count": 38,
+            "control_only": 2,
+            "both_correct": 36,
+            "neither_correct": 339,
+            "delta": 0.13470319634703196,
+            "low": 0.10628019323671496,
+            "high": 0.1619047619047619,
+            "fusion_only": 61,
+            "fusion_count": 97,
+            "net_wins": 59
+          },
+          "top1": {
+            "delta": 0.05821917808219178,
+            "low": 0.03409090909090909,
+            "high": 0.08552631578947369
+          },
+          "diagonal": {
+            "delta": 0.0415137486134392,
+            "low": 0.035224085264927235,
+            "high": 0.047292321261689495
+          }
+        }
+      }
+    },
+    "estimand": "likelihood.both_mean_per_reply_including_terminal",
+    "primary_available": true,
+    "paired_controls": [
+      "p40",
+      "shifted"
+    ],
+    "pointwise_percentiles": [
+      0.025,
+      0.975
+    ],
+    "denominators": {
+      "both": 438,
+      "direction": 438,
+      "eligible_pairs": 438,
+      "same_reply_pairs": 438,
+      "assignment": 73,
+      "all4": 73,
+      "distinct": 73,
+      "top1": 292,
+      "diagonal": 292,
+      "off_diagonal": 876,
+      "replies": 292,
+      "lexical_stop": 292,
+      "trigram_repetition": {
+        "fusion": 30636,
+        "shifted": 29165,
+        "p40": 30143
+      }
+    }
+  },
+  "diagnostics": {
+    "targets": {
+      "failed_count": 0,
+      "incomplete_count": 0,
+      "special_count": 0,
+      "short_count": 0,
+      "no_eos_count": 0,
+      "capped_count": 0,
+      "capped": 0.0,
+      "at_cap_count": 0,
+      "stop_at_cap_count": 0,
+      "lexical_stop_count": 292,
+      "lexical_stop": 1.0,
+      "window_blank_count": 0,
+      "window_nonlexical_count": 0,
+      "window_eligible_count": 292,
+      "window_eligible_pairs": 438
+    },
+    "arms": {
+      "fusion": {
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "empty": 0.0,
+        "stopped": 0.8356164383561644,
+        "empty_or_capped": 0.1643835616438356,
+        "failed_count": 0,
+        "incomplete_count": 0,
+        "special_count": 0,
+        "short_count": 2,
+        "no_eos_count": 48,
+        "capped_count": 48,
+        "capped": 0.1643835616438356,
+        "at_cap_count": 49,
+        "stop_at_cap_count": 1,
+        "lexical_stop_count": 244,
+        "lexical_stop": 0.8356164383561644,
+        "window_blank_count": 0,
+        "window_nonlexical_count": 0,
+        "window_eligible_count": 242,
+        "window_eligible_pairs": 302,
+        "replies": 292,
+        "median_generated_length": 95.0,
+        "mean_generated_length": 106.91780821917808,
+        "empty_or_capped_count": 48,
+        "repeated_trigrams": 6543,
+        "trigrams": 30636,
+        "trigram_repetition": 0.213572267920094,
+        "clamped_tokens": 0
+      },
+      "shifted": {
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "empty": 0.0,
+        "stopped": 0.9178082191780822,
+        "empty_or_capped": 0.0821917808219178,
+        "failed_count": 0,
+        "incomplete_count": 0,
+        "special_count": 0,
+        "short_count": 2,
+        "no_eos_count": 24,
+        "capped_count": 24,
+        "capped": 0.0821917808219178,
+        "at_cap_count": 24,
+        "stop_at_cap_count": 0,
+        "lexical_stop_count": 268,
+        "lexical_stop": 0.9178082191780822,
+        "window_blank_count": 0,
+        "window_nonlexical_count": 0,
+        "window_eligible_count": 266,
+        "window_eligible_pairs": 363,
+        "replies": 292,
+        "median_generated_length": 93.0,
+        "mean_generated_length": 101.88013698630137,
+        "empty_or_capped_count": 24,
+        "repeated_trigrams": 2971,
+        "trigrams": 29165,
+        "trigram_repetition": 0.10186867821018344,
+        "clamped_tokens": 0
+      },
+      "p40": {
+        "same_reply_pairs": 0.0,
+        "distinct": 4.0,
+        "empty": 0.0,
+        "stopped": 0.8972602739726028,
+        "empty_or_capped": 0.10273972602739725,
+        "failed_count": 0,
+        "incomplete_count": 0,
+        "special_count": 0,
+        "short_count": 0,
+        "no_eos_count": 30,
+        "capped_count": 30,
+        "capped": 0.10273972602739725,
+        "at_cap_count": 30,
+        "stop_at_cap_count": 0,
+        "lexical_stop_count": 262,
+        "lexical_stop": 0.8972602739726028,
+        "window_blank_count": 0,
+        "window_nonlexical_count": 0,
+        "window_eligible_count": 262,
+        "window_eligible_pairs": 359,
+        "replies": 292,
+        "median_generated_length": 95.0,
+        "mean_generated_length": 105.22945205479452,
+        "empty_or_capped_count": 30,
+        "repeated_trigrams": 2348,
+        "trigrams": 30143,
+        "trigram_repetition": 0.07789536542480842,
+        "clamped_tokens": 0
+      }
+    },
+    "quality_not_rated": true,
+    "paired": {
+      "p40": {
+        "lexical_stop": {
+          "total": 292,
+          "control_count": 262,
+          "control_only": 33,
+          "both_correct": 229,
+          "neither_correct": 15,
+          "delta": -0.06164383561643835,
+          "low": -0.11301369863013698,
+          "high": -0.008061315924219197,
+          "fusion_only": 15,
+          "fusion_count": 244,
+          "net_wins": -18
+        },
+        "trigram_repetition": {
+          "delta": 0.13567690249528558,
+          "low": 0.09036917877829635,
+          "high": 0.17757906242743307
+        }
+      },
+      "shifted": {
+        "lexical_stop": {
+          "total": 292,
+          "control_count": 268,
+          "control_only": 36,
+          "both_correct": 232,
+          "neither_correct": 12,
+          "delta": -0.0821917808219178,
+          "low": -0.13271604938271606,
+          "high": -0.030303030303030304,
+          "fusion_only": 12,
+          "fusion_count": 244,
+          "net_wins": -24
+        },
+        "trigram_repetition": {
+          "delta": 0.11170358970991057,
+          "low": 0.06357134529943748,
+          "high": 0.15361387849677513
+        }
+      }
+    }
+  },
+  "gate": {
+    "passed": false,
+    "checks": {
+      "teacher_available": true,
+      "teacher_net_wins_vs_p40": true,
+      "window_both_vs_p40": true,
+      "lexical_stop_vs_p40": false,
+      "trigram_repetition_vs_p40": false,
+      "teacher_lower_positive_vs_p40": true,
+      "teacher_lower_positive_vs_shifted": true
+    },
+    "teacher_min_net_wins_vs_p40": 22,
+    "teacher_lower_95_positive_vs": [
+      "p40",
+      "shifted"
+    ],
+    "preservation_point_checks_vs_p40": {
+      "window_both_delta_min": 0,
+      "lexical_stop_delta_min": -0.05,
+      "trigram_repetition_delta_max": 0.05
+    },
+    "noninferiority_claim": false,
+    "acoustic_or_human_quality_claim": false
+  },
+  "promote": false
+}
