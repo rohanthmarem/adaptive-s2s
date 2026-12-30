@@ -1,0 +1,103 @@
+{
+  "study": "scope_router",
+  "id": "P53",
+  "version": 1,
+  "promotion": false,
+  "question": "Can the current utterance select a standing rule whose response changes jointly with topic and delivery on unseen pairs?",
+  "pins": {
+    "scripts/v6_scope_data.py": "9424a9cc86a8d44b61cffbe736a5a0f94de931800507a70c45d04b1110c12344",
+    "scripts/v6_scope_inputs.py": "f1642520993e56c34e7d9792d5aeff851ce76e741723fe64ec06e9b4f734c667",
+    "scripts/v6_scope_report.py": "df6d576f158452d92e6e11debc5e7d2d24f4e6a69cd5db8b5b03bb7d55cd1222",
+    "scripts/v6_scope_evaluation.py": "b55909b92f585360cc6afff73889c13316502c67f6bca5af499e27878317088e",
+    "scripts/v6_rule_transfer_data.py": "ddccc11723be99c1cad498c8d06aac52dacf8a873324993eba0529ea0830395e",
+    "scripts/v6_grounded_inputs.py": "3a4ba4e173623ef7575304b08ee5e2f0dc5a5b5175c9a550de2bc863871f1d52",
+    "scripts/v6_reversal_inputs.py": "51de95a07fcf381a523ca47770153b6d8ddd56476f83c78cc9fc221033c7517d",
+    "scripts/v6_choice_report.py": "3a7767eea77e86ade6aabe27b99db5c7c21ef85f040428cda31e55fd1830b4ce",
+    "scripts/v6_licensed_choice.py": "6ff6e6b843da66ed043a6f4b302dafc171c5cf5d4119a32ba881572a3d1d86fa",
+    "scripts/run_v6_topic_binding.py": "107bd0548ec7b3f40ca71d414e3f62703caec603b066eb236bf09fedc62a5eac",
+    "scripts/v6_topic_binding.py": "a14decd60be0355c893029307eb128d160a00f63f84ff080bb2f705e4a436353",
+    "scripts/v6_topic_binding_inputs.py": "904477e2dfee033f05d56d8db1b4dbd02ac664ae9d5886306c6700e97cbd0ffc",
+    "scripts/v6_topic_binding_report.py": "5eada8cbb2b8290249bebfbbeb5384eb608f3638ce144a1fc4ee7dc755e41286",
+    "scripts/v6_crosswave_assignment.py": "75565257133e250512d7f9f2d33a67f47a2b09d7d83d182fc78c4fa07d6e7b31",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "experiments/encoder_v6/scope_inputs.json": "13a9cb03e9d91010662ecfead7d95e70f77cf5c4144534ad0b9f2d0d2063efce",
+    "experiments/encoder_v6/scope_predictions.json": "d7d465ef2515a618eab0fdeeff5dcc8d2146cab6a469e916d7a9b22e6941144d",
+    "experiments/encoder_v6/scope_validation.json": "7fc0c562de35503cd38102282006b1cdcd2ca2ed48af617de97cba172ab8a08b",
+    "experiments/encoder_v6/scope_evaluation_plan.json": "815d2802266a227b682006a638a93bb0a77c5bf79d7902ce72a6e8e18f7dae74",
+    "experiments/encoder_v6/topic_binding_plan.json": "c2b084370f63dcc088b30d6e00f644ceb5c39d002fa69a1f8c702b4ad66fea33",
+    "experiments/encoder_v6/topic_binding_inputs.json": "034e4329ef67a3e0700bd1071dddd42002a4031ba5563be18aa0224072f04cad"
+  },
+  "panels": {"train": 4096, "p48": 960, "fresh": 960, "alias": 960, "decoy": 960, "p43": 512, "p44": 1152, "p45": 126},
+  "train": {
+    "source": "Only the original P48 train prompts, binary actions and 1536 original control flips",
+    "witness": "Hold exact cue, untagged request, system and assistant fixed. Deduplicate reordered histories by exact sentence multiset. Require a different action after replacing just one whole sentence. Use the unique changed content on the original side as support. No approximate, substring or position matching.",
+    "guard": "Require full coverage, unique support per row, matching support across cue twins, consistent duplicates and identical witness graphs under control labels. Abort before launch on any discrepancy.",
+    "canonical_examples": 2560,
+    "unique_undirected_flips": 1536,
+    "rows_per_epoch": 4096,
+    "seeds": [296311, 296312, 296313],
+    "order": "P48 CPU randperm per epoch with seed plus 10000 reused across arms",
+    "batch": 64,
+    "epochs": 12,
+    "updates": 768,
+    "optimizer": "FP32 AdamW lr 0.002 weight_decay 0.01 default betas gradient norm clip 1.0 final checkpoint only",
+    "arms": {
+      "routed": "Binary action cross entropy plus unit-weight cross entropy on the support sentence",
+      "outcome": "Same initialization, graph, loss computations and batches with auxiliary coefficient zero and dummy support",
+      "no_query": "Same as routed with current-to-memory similarity multiplied by zero throughout training and inference",
+      "polarity": "Same as routed using the P48 control actions and witnesses derived from those actions alone"
+    }
+  },
+  "model": {
+    "backbone": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "runtime": "one T4 FP16 torch 2.14.1+cu130 transformers 5.27.1",
+    "budget_seconds": 3600,
+    "action_tokens": [10533, 27083],
+    "inputs": "Registered 192-token nonthinking chat, usual observed private cue, plain request with private tag removed and each sentence from the entire prior user turn encoded separately. Include reminder, unrelated material and exceptions.",
+    "max_sentences": 5,
+    "sentence_tokens": 64,
+    "request_tokens": 64,
+    "features": "Frozen layer 20 in groups up to 16 by exact length, one sentence per input after the common chat prefix through the first user opening. Deduplicate identical isolated sentences. Canonical content order with shared weights, no slot identity. Frozen tied input embeddings for query and memory tokens.",
+    "router": "Learned cue-independent sentence priority plus a positive gain times the sum over current tokens of learned salience times maximum cosine to a sentence token. Softmax over actual sentences only.",
+    "values": "Independent four-head attention over each sentence conditioned on the binary cue. Absent uses neutral. The only output is the route-weighted sum of sentence margins. No other path, generator metadata, lexical dictionary, action parser, rule parser or support at inference.",
+    "decision": "Would if margin strictly positive else Go. Evaluate every seed plus the FP32 mean margin. P48 deterministic numbered-fact copy with both frames independently judged."
+  },
+  "held": {
+    "p48": "Original eight pairs already seen in aggregate, reused for matched comparison",
+    "fresh": "Eight new disjoint pairs, eight new style and request frames and distinct numbered facts. One extra uninformative sentence mentioning both topics in every history, balanced distractor placement and both rule orders. Same 16 core and 4 exception histories per pair, two topics and three cue states. Hash permute rows from message content only.",
+    "leakage": "No train/held prompt or canonical history overlap. For both primary panels reject shared training topic nouns, request carriers, action phrases, templates, identifiers, identical prior rules or repeated rows. Fresh also disjoint from P48. No tuning, filtering or retry based on performance.",
+    "controls": "All eleven frozen P48 comparators on unchanged original and fresh prompts. Check original against archived decisions. Original full alias and lexical-decoy P50 inputs as separate stress tests, with optional subsequent linkage to sealed P50 retrieval margins.",
+    "interventions": "Generate and replay blind margins with top-two routing weights exchanged, uniform weights and similarity disabled before scoring. Compare full vs cue swap, word swap, no tag and neutral ingress on the exact same rows. Never use keys for an intervention forward pass.",
+    "seals": "Lock source and inputs before launch. Require exact per-panel feature and margin replay from reloaded checkpoints, unchanged frozen model, committed prediction and intervention receipt before any local scoring or P50 comparison.",
+    "retention": "Report P43 and P44 per-seed rows and strict blocks including current overrides and missing delivery, and original P45 observed speaker pairing and abstentions. Latest overrides and alias resolution may fail with a single address and prior-only values."
+  },
+  "measurement": {
+    "co_primary": ["p48", "fresh"],
+    "metrics": ["strict4", "checkerboard", "joint8"],
+    "unit": "Eight topic pairs per panel with 16 complete four-cell histories and eight opposite-assignment eight-cell groups each. Checkerboard requires all four conflict cells. Joint requires all eight conflict and agreement cells.",
+    "diagnostics": ["all", "licensed", "fixed", "agreement", "reversal4", "exception", "exception_conflict", "exception_agreement", "exception4", "exception8", "joint16", "fallback", "ties", "invalid"],
+    "bootstrap": {"unit": "whole topic pair", "draws": 10000, "seed": 296353, "paired": true, "percentiles": [2.5, 97.5]},
+    "gate_both_panels": {
+      "strict4_each_seed_and_ensemble_min_of_128": 64,
+      "checkerboard_ensemble_min_of_64": 32,
+      "joint8_ensemble_min_of_64": 32,
+      "exception_min_rate": 0.875,
+      "all_copy_frames_valid": true,
+      "ahead_of_p43_attention_strict4_min_pairs": 6,
+      "strict4_positive_delta_vs_all_frozen_and_intervention_controls": true,
+      "lower95_positive_for_all_three_vs": ["attention", "no_query", "polarity"]
+    },
+    "support_effect": "Claim additional benefit of support supervision only if paired lower 95 percent endpoints are positive for all three metrics vs outcome-only on both panels. Report all arms and negative results regardless.",
+    "limits": "Eight language clusters per panel, descriptive intervals, synthetic English binary action choice with deterministic copying, same-topic lexical overlap and no adaptation or deployment claim."
+  },
+  "precedents": [
+    "https://proceedings.mlr.press/v162/geiger22a.html",
+    "https://aclanthology.org/D16-1147/",
+    "https://arxiv.org/abs/2110.09419",
+    "https://arxiv.org/abs/2004.12832",
+    "https://arxiv.org/abs/1809.09600"
+  ]
+}
