@@ -164,6 +164,12 @@ def inventory():
     return pins, split, rows, ids, ticks
 
 
+def convolve(waves, ticks, model):
+    from scripts.v6_chunk_features import convolve as extract
+
+    return extract(waves, ticks, model, "cpu", batch=2)
+
+
 def encoder(folder, rows, ids, ticks):
     import torch
 
@@ -181,9 +187,7 @@ def encoder(folder, rows, ids, ticks):
 
     def run(a, b):
         waves = [read(i) for i in ids[a:b]]
-        return wf.audio.convolve(
-            waves, np.asarray(ticks[a:b], dtype=np.int64), model, "cpu"
-        )
+        return convolve(waves, np.asarray(ticks[a:b], dtype=np.int64), model)
 
     return run
 

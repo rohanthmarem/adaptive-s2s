@@ -81,3 +81,20 @@ def test_invalidated_cache_never_silently_rebuilds(tmp_path):
     path.write_bytes(b"broken")
     with pytest.raises(ValueError):
         data.part(path, meta, [1], lambda: frames)
+
+
+def test_stem_bounds_simultaneous_audio_and_restores_order():
+    calls = []
+
+    class Echo:
+        def features(self, pcm, state=None):
+            calls.append(tuple(pcm.shape))
+            return pcm[:, ::320, None].expand(-1, -1, 512), None
+
+    ticks = np.array([45, 1, 8, 12, 13, 4, 42, 6])
+    waves = [np.full(n * 1280, i, dtype=np.float32) for i, n in enumerate(ticks)]
+    result = data.convolve(waves, ticks, Echo())
+    assert calls and all(size <= 2 for size, _ in calls)
+    assert result.dtype == np.float16
+    assert result.shape == (4 * sum(ticks), 512)
+    assert np.array_equal(result[:, 0], np.repeat(np.arange(8), ticks * 4))
