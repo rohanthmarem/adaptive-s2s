@@ -327,8 +327,9 @@ def launch(split, preview):
     run = uuid.uuid4().hex
     sources, meta = inputs(split)
     with tempfile.TemporaryDirectory() as tmp:
-        target_dir = Path(tmp) / "preview" if preview else folder(run)
-        work = Path(tmp) / "files"
+        staging = Path(tmp).resolve()
+        target_dir = staging / "preview" if preview else folder(run)
+        work = staging / "files"
         work.mkdir()
         cmd = stage(
             work, target_dir, "polyexport", run, HERE, sources, meta, VERSION, BUDGET

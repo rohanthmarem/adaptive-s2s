@@ -195,3 +195,25 @@ def test_all_calibration_limits_checked():
         with pytest.raises(ValueError):
             job.audit(meta, info)
         obj[key] = prev
+
+
+def test_preview_handles_a_symlinked_system_temporary_directory(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    from scripts import v6_frozen_job as remote
+
+    target = tmp_path / "physical"
+    target.mkdir()
+    alias = tmp_path / "temp"
+    alias.symlink_to(target, target_is_directory=True)
+
+    def stage(work, folder, *a):
+        assert folder.resolve() == folder.absolute()
+        assert work.resolve() == work.absolute()
+        raise RuntimeError("staged")
+
+    monkeypatch.setattr(job, "inputs", lambda split: ({}, {}))
+    monkeypatch.setattr(job.tempfile, "TemporaryDirectory", lambda: nullcontext(alias))
+    monkeypatch.setattr(remote, "stage", stage)
+    with pytest.raises(RuntimeError, match="staged"):
+        job.launch(job.CALIBRATION, True)
