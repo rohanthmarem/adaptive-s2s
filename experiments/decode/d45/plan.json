@@ -1,0 +1,295 @@
+{
+  "study": "D45",
+  "scope": "isolated_single_public_AMI_smoke",
+  "entrypoint": "scripts.decode_d45",
+  "production_changed": false,
+  "promotion": false,
+  "quality_claim": false,
+  "live_latency_claim": false,
+  "d42_attempts_sha256": "3e7ca159826cf0a520a2168d57607955c6bc2553c6a30f41d3968a5d6ddf002d",
+  "d42": {
+    "commit": "443845c4",
+    "aggregate": "experiments/decode/d42/attempts.json",
+    "anchor": "stream",
+    "status": "incomplete_replay_pressure_stop",
+    "replay_result": null,
+    "repeatability": null,
+    "post_stop_d42_runs": 0,
+    "retain_all_holds_and_failures": true
+  },
+  "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+  "format": {
+    "source": "D27",
+    "wave": "WAV_FLOAT",
+    "channels": 1,
+    "rate": 16000,
+    "samples": 79680,
+    "block_samples": 1280,
+    "final_residual_samples": 320,
+    "asr": "stream",
+    "listener": "gated",
+    "control": "audio",
+    "cue": "measured_hard_code",
+    "pace": "unpadded_file_as_fast_as_possible"
+  },
+  "decoder": {
+    "checkpoint": "P40_context",
+    "input_definition": "P36",
+    "model": "Qwen/Qwen3.5-0.8B",
+    "weights": "D42_reference_checked_FP16",
+    "precision": "MLX_ENABLE_TF32=0",
+    "limit_bytes": 67108864,
+    "cap": 192,
+    "stops": [
+      248046,
+      248044
+    ],
+    "prompt": "frozen_render_with_empty_history_and_stripped_ASR",
+    "decode": "greedy_identical_tokenizer_and_consumption",
+    "cache": "fresh_per_request"
+  },
+  "speech": {
+    "voice": "af_heart",
+    "speed": 1,
+    "cpu_threads": 1,
+    "accelerate": true,
+    "rate": 24000,
+    "subtype": "FLOAT",
+    "native_sentence_gap": 4320,
+    "style": null,
+    "playback": false
+  },
+  "guard": {
+    "owner": "parent",
+    "controls": "unchanged_D42_entire_process_group_including_coordinator",
+    "max_combined_rss_and_physical_mib": 6144,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "local_gpu_lock": "coordinator_with_inherited_descriptor",
+    "preflight": true,
+    "concurrent_captures": 0,
+    "one_payload_child": true,
+    "kill_process_group_on_cutoff": true,
+    "separate_admission_per_run": true,
+    "stop_on_first_failure": true,
+    "retries": 0,
+    "require_external_receipt": true,
+    "downloads": false
+  },
+  "execution": {
+    "output": "out/decode/d45/<fresh-run>",
+    "artifacts": [
+      "model.json",
+      "reply.wav_only_if_matched"
+    ],
+    "transport": "anonymous_pipes_only",
+    "body_in_logs": false,
+    "processes": "fresh_coordinator_and_fresh_sequential_stages",
+    "primary": [
+      "complete_stream",
+      "complete_replay"
+    ],
+    "complete_stages": [
+      "stream_asr_and_gated_listener",
+      "slim_P40",
+      "Kokoro"
+    ],
+    "complete_overlap": false,
+    "predecessor": {
+      "complete_stream": "D42_StreamF",
+      "complete_replay": "digest_bound_D45_complete_stream",
+      "early": "digest_bound_D45_complete_replay"
+    },
+    "replay": "same_streaming_ASR_with_listener_reencoding_after_ASR",
+    "complete_wav_validation": "P40_audio_record"
+  },
+  "parity": {
+    "tolerance": 0,
+    "d42_request": [
+      "input_pcm_sha256",
+      "prompt_sha256",
+      "speech_sha256",
+      "code",
+      "token_sha256",
+      "generated_count",
+      "prompt_tokens",
+      "input_samples",
+      "limited",
+      "incomplete",
+      "status"
+    ],
+    "d42_audio": [
+      "pcm_sha256",
+      "samples",
+      "rate"
+    ],
+    "d45_additional": [
+      "asr_sha256",
+      "text_sha256",
+      "sentence_sha256",
+      "eligible"
+    ],
+    "d42_text_bytes_available": false,
+    "initial_text_evidence": "identical_prompt_and_token_digests_frozen_tokenizer_and_decoding_plus_exact_PCM",
+    "raw_asr": "UTF8_unstripped",
+    "text": "UTF8_after_frozen_terminal_strip",
+    "token_ids": "little_endian_int64_including_stop",
+    "logits_and_pcm": "little_endian_float32",
+    "require_cache_limit_restore": true,
+    "require_matched_clock": true
+  },
+  "synthetic": {
+    "command": ".venv/bin/python -B -m pytest -q tests/test_decode_d45.py",
+    "cases": 21,
+    "real_models": false,
+    "require_pass_before_public_ami": true
+  },
+  "early_order": [
+    "whole",
+    "whole",
+    "split",
+    "preview",
+    "preview",
+    "split",
+    "whole"
+  ],
+  "early": {
+    "activation": "separate_later_approval_only_after_matched_primary_pair",
+    "flag": "--mode early",
+    "independent_stream_capture": true,
+    "coexistence": "only_decoder_and_one_Kokoro_after_listener_exit",
+    "voice_warm": "Ready.",
+    "decoder_warmup_index": 0,
+    "paired_indices": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        6,
+        5,
+        4
+      ]
+    ],
+    "export_preview_index": 3,
+    "whole": "terminal_whole",
+    "split": "confirmed_native_sentences_after_terminal",
+    "preview": "at_most_one_private_first_sentence_during_decode",
+    "eligibility": [
+      "D39_confirmed_native_head",
+      "exact_approved_head_SHA256",
+      "unrevoked",
+      "no_repeated_trigram",
+      "terminal_stop",
+      "exact_token_and_text_SHA256",
+      "exact_PCM_for_every_accepted_arm"
+    ],
+    "commit": "D39_private_queue_only_after_terminal_acceptance",
+    "abort": "discard_pending_work_drain_and_stop_without_file",
+    "on_mismatch": "retain_costs_suppress_timings_no_retries"
+  },
+  "timing": {
+    "unit": "ns_except_explicit_s",
+    "cold_origin": "after_ASR_before_cue_finish",
+    "cold": [
+      "startup_ns",
+      "recognition_ns",
+      "cue_ready_ns",
+      "decode_start",
+      "first_token",
+      "offer",
+      "first_nonzero_pcm",
+      "published_after_recognition_ns",
+      "wall_ns"
+    ],
+    "startup": "admission_to_recognition_start",
+    "includes_serial_launch_and_reap_costs": true,
+    "stage": [
+      "launch_ns",
+      "begin_ns",
+      "end_ns",
+      "reaped_ns",
+      "process_cpu_ns",
+      "peak_rss_bytes",
+      "peak_physical_bytes",
+      "imported"
+    ],
+    "memory": "external_group_peaks_authoritative_stage_high_water_marks_and_MLX_diagnostics_separate",
+    "warm_origin": "each_fresh_generator_stream",
+    "warm": [
+      "first_id_ns",
+      "offer_after",
+      "decision_ns",
+      "private_first_nonzero_ns",
+      "first_nonzero_ready_ns",
+      "projected_stall_ns",
+      "wall_ns",
+      "cpu_ns",
+      "decoder_overlap_ns",
+      "discard_ns",
+      "generated_frames",
+      "thread_cpu_ns"
+    ],
+    "warm_contrasts": [
+      "split_minus_whole",
+      "preview_minus_split",
+      "preview_minus_whole"
+    ],
+    "warm_summary": "report_both_paired_differences_no_population_estimate",
+    "latency_tradeoff": "report_serial_setup_even_if_memory_improves"
+  },
+  "sources": {
+    "scripts/decode_d45.py": "edd78166ff471a3b072197553ab579e92772b21933a3b66f7a045c827fab64c1",
+    "scripts/decode_d45_stage.py": "9a9a2a52c60821606ac786020f8d32242b6a1f1e4a4b98794055db0a6c1d14c9",
+    "scripts/decode_d45_delivery.py": "af64532d0627ea070db90a7f9e96a72551fc52fd40ff26356399256527040cd3",
+    "tests/test_decode_d45.py": "415ce650fa7232ee2d0db0f879e6532811dbcb5881a468ed35b69935ce719002",
+    "scripts/v6_attention_reply.py": "1053a3c564fa2f3281661596450c687bfce43bcd373c3ec39304a845dcff3077",
+    "scripts/v6_tone_reply.py": "5ee1fd4784334045977f175c0644ed161561d9a24678c4629cbd8e2283c04eb3",
+    "scripts/v6_tone_attention_parity.py": "eea3d3f45caff1627098791070c61025bb880097c2ee2bea27dbb5fe3b47602d",
+    "scripts/v6_tone_generate.py": "bd9fc59ae413ce60d9f1c4003e09b77c76a37dfe373b46fe5360685b9c2e4539",
+    "scripts/v6_tone_data.py": "f05738e563c28503be5cf4f683bdbd13abf3810483f187457ceed71773f1a524",
+    "scripts/v6_tone_listen.py": "dd9d20da6d5c1db3678cb150220ec1633e1f112c1acd45396615f4584318c57e",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_reply.py": "342a4ed8d858fc59af83c9d3d9b0346b3e8d35b6223589ca6c95211a555a386b",
+    "scripts/v6_turn_reply.py": "0b07a292afecd457c2f41f0446598c97d2980dca53888c1df2d1926846383249",
+    "scripts/v6_reply_stream.py": "7e3d4e03b8a60a88107a3981f7e142d29c74283091a82b8713bf341f7fccf466",
+    "scripts/v6_audio_call.py": "90ace5eb907759f9c0d8cc45aece62d16d6f368506fdab61ad719305e4cd119d",
+    "scripts/v6_call.py": "15ebc15e921ebc31764b8d6f753a1d3b79a12376e10b7b14f43facfd4583f3f4",
+    "scripts/local_gpu.py": "12fe0eea1d7db59868fea14ecd53991790d97eec8f98bc06d4f53fc281b19560",
+    "scripts/guard_spoken_reasoning.py": "fc744edafae1ce3aff33496fbc10747c4cf9f64646ad84c1a42f538172018966",
+    "scripts/decode_live_asr_assets.py": "ac7ef73d6255872648e9bcd4d22fe56b1d26a95a215e0ea995da343b588faf87",
+    "scripts/decode_live_asr_gamma/pipeline.py": "2a3994b55f4c29ef4af980b053a39b55803f70c2d40bd0626a4a1fff1f4e4237",
+    "scripts/decode_live_asr_models.py": "a00c3e1a8da73761db05fd7e03c13ab58dbaadd49ba09cbdf2b4a56fd8d2ecee",
+    "scripts/v6_note_alignment.py": "cfeb15e80d339d4d46ead7667888c2a94d936b75cf16cbf81e6c2add46fd6cf5",
+    "scripts/v6_reply_data.py": "f5297a0eda69d7782a0433957c4e1e5597dd812476c43f237eed3be620c3f3de",
+    "scripts/v6_prosem_qwen_data.py": "cd0fa55a102dccc10be3979093708b2acea14ea875c5e0fa7c8b69e5586e9f5b",
+    "scripts/decode_d42.py": "4099b8eb96b2c939ed71d55a47997d34aaed71cab33d1dc7785d13c3ba6e6b6b",
+    "scripts/reasoning_audio_repair/slim_pilot.py": "e3300d8ba285b952c57941ae1f40ef8975c198792ab71bc477e1b3eab158f90d",
+    "src/inkling_duplex/apple_generation.py": "30e4e0cbcae8b67a7cd27b527851816f40d00adfb51da656d25455d13d3a4b4e",
+    "src/inkling_duplex/qwen_audio_runtime.py": "0c6001ad45ba5b3fb4c44586644fcde8a26d667d401625dab0469440835413a1",
+    "src/inkling_duplex/tone_attention_apple.py": "a51f0aceadfa42120d9c0f5521a116e734f4289b0fa612358a958077e2bd707e",
+    "src/inkling_duplex/tone_reply.py": "7cb4896becfc7be51eccb5baa31fb17d1ecb7267b008dcaad74d2ec4ce399da5",
+    "src/inkling_duplex/tone_router.py": "6fa542090d8e14049f400ac808374305305b53cd47cc47e4f8ad5169c6a51ca4",
+    "src/inkling_duplex/turn_encoder.py": "82c1f9989b456ec9d4230480927bdccaa4a0fe959f5fae1fccc9fb6020b94d96",
+    "src/inkling_duplex/phrase_delivery.py": "4c11c766c249e22a233ad9fed4e968c2ef97b3f991fa9b57630ca80050a4799f",
+    "src/inkling_duplex/spoken_reply.py": "72ee5f29edc6afa58031c173abb888daa8d52725ea975831850227feb43bb409",
+    "src/inkling_duplex/speech.py": "7697da72bf3ac7f89d26b3f1bcf569216ef308c93b0a50887cfd9b2ed3645a81",
+    "src/inkling_duplex/first_sentence.py": "711439b72d3a28497b534adf3ef621016b27a287481aba2543758538ba790577",
+    "src/inkling_duplex/sentence_preview.py": "d9c3b4b21d9cee6e54e0ebacd63afb3ec9274d7490b2721b8b7b7094cc162dd1",
+    "src/inkling_duplex/phrases.py": "d93c0fd7f7fdf942b3c044643e8253fe669c26804c4eb17d67dbc7ce50b43422",
+    "src/inkling_duplex/endpoint_audio.py": "6234bd799614651d600f478e363e3d42fdc59092a7bd9824309c8a24734da989",
+    "src/inkling_duplex/shared_ticks.py": "a2c490e3ec34ea237c9c4beab340e880a53c2786ee6301dbca9c05bad661847f",
+    "src/adaptive_s2s/gated_stream.py": "0fd6ccda63dc5817eb41583d663b557bc29daaa03c86a1a7232b27c33f6f2d2a",
+    "src/adaptive_s2s/tts.py": "ff9e2e68ad2220743669d492783647dfa122fa1eb0436eda4a71ec72f978b7cd",
+    "src/adaptive_s2s/types.py": "1c26db65aeaa7e9a4d99c3e6d8fcf9d00870def4bdc9413c5c2c7719d9aa5bab",
+    "src/adaptive_s2s/config.py": "ca7cc24c1b291a7867549635281d2f6dd2a7374ca4d803721a21e3ae601d389b",
+    "src/adaptive_s2s/textutil.py": "62b0b7f656bf61dae04dcb89425277ad4e200e8884240134ed2a09cc34ecc8b9",
+    "experiments/decode/d42/plan.json": "82b73d977c3507b19851c3b9449e9cb86765e2b5c0124aca8a85199bee1542fb",
+    "experiments/decode/sentence_preview/plan.json": "67cf33236e3777a2ac9dc17d516b49f46b264751c193f8e8823ea1fd11e41bde",
+    "experiments/encoder_v6/tone_readout_plan.json": "fa6a3c32e9908a3106e915c82354b8a37d1038830232ce4f4105f6397ee9cab8",
+    "experiments/encoder_v6/tone_attention_plan.json": "377366b274220b247104710a8cb1c3b5cea899697cb1144473fbd14dffd62e5d",
+    "experiments/encoder_v6/spoken_runtime.json": "3364a3ae45df17538cbf1f2ac1145073832b319abf1da62eb0e9622e6a51c118"
+  }
+}
