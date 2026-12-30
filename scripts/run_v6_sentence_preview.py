@@ -18,7 +18,7 @@ from scripts.v6_sentence_preview_record import compact, digest, encode, fields, 
 HERE = Path("scripts/run_v6_sentence_preview.py")
 TRAINER = Path("scripts/v6_sentence_preview_t4.py")
 PLAN = Path("experiments/decode/sentence_preview/plan.json")
-PROTOCOL = "ebe7988e3c8e3f47e25a55d71a52c5c1d0351bdd9a948fba5c2566f639b98f16"
+PROTOCOL = "f164f1c8ed9bd9ac38c69eb8182a2a531c5e36f2726e08543748484f2922a814"
 ROOT = Path("out/decode/sentence_preview")
 P40 = Path("experiments/encoder_v6/tone_attention_predictions.json")
 DEV = Path("out/encoder_v6/tone/dev_tone.npz")

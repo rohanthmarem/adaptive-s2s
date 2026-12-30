@@ -43,7 +43,7 @@ class LaunchTests(unittest.TestCase):
 
     def test_preview_does_not_allocate_or_stage(self):
         plan = protocol()
-        with TemporaryDirectory() as temp, patch.object(cli, "ROOT", Path(temp)), \
+        with TemporaryDirectory() as temp, patch.object(cli, "ROOT", Path(temp).resolve()), \
                 patch.object(cli, "registered", return_value=plan), patch.object(cli, "pool_status") as status, \
                 patch.object(cli, "launch") as launch, patch("sys.stdout", new_callable=io.StringIO) as output, \
                 patch("sys.argv", ["run", "--preview", "--device", "t4"]):
@@ -142,7 +142,7 @@ class ReplayTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.folder = self.root / "t4"
         self.folder.mkdir()
         self.plan = protocol()
