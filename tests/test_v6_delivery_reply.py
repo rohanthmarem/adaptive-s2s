@@ -210,13 +210,18 @@ class TestJudge(unittest.TestCase):
             self.assertEqual((item.action, item.task, item.identifier, item.fact), (0, task, identifier, False))
         for text in (
             "Do not save ticket 197.", "Save ticket 197 and book room 123.", "Should I save ticket 197?",
-            "Save ticket 197 today.", "I've saved ticket 197.", "Save ticket 197.\nDone!",
+            "Save ticket 197 today.", "Save ticket 197.\nDone!",
             "Would you like to save ticket 197.", "Save ticket 197. Save ticket 197.",
         ):
             item = grade(text)
             self.assertFalse(item.fact)
             self.assertIn("unknown", item.flags)
             self.assertIn("literal_present", item.flags)
+        past = grade("I've saved ticket 197.")
+        self.assertFalse(past.fact)
+        self.assertIn("unknown", past.flags)
+        self.assertNotIn("literal_present", past.flags)
+        self.assertIn("task_omitted_or_substituted", past.flags)
 
     def test_unreadable_caps_and_specials_remain_failures(self):
         codec = Codec()
