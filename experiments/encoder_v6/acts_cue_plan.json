@@ -1,0 +1,86 @@
+{
+  "study": "P57A",
+  "protocol": 1,
+  "registration": "exploratory_follow_up_to_P49_reused_actors_and_scripts",
+  "source": {
+    "experiments/encoder_v6/tone_memory_plan.json": "8300b066118a0d9e306e8eb9eaf3aaa9bffc2ea2f945ab9dda0b2fbc6ebfc1e7",
+    "experiments/encoder_v6/tone_memory_inputs.json": "03f8918a2cf3d2bcec85e463db0e544953d63c126372a3a1ba215381a482a4d7",
+    "scripts/v6_tone_memory_inputs.py": "b5f4e88ab77aa372a473e968d1f99494935e0cb2d23879f363fa2b61eaf7b8d1",
+    "scripts/v6_tone_memory_data.py": "fb96adf7e40c34fe9e67ea398b2e90a56906bd211cce6c2964313c93355e5f78"
+  },
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4240517/",
+    "https://www.carlosbusso.com/publications/Lotfian_2016.pdf"
+  ],
+  "target": "requested_delivery_SAD_vs_NEU_not_perceived_emotion",
+  "input": {
+    "development": "P49_470_development_probes_235_complete_actor_script_pairs",
+    "held": "P49_72_held_probes_18_actors_2_unseen_scripts",
+    "inference": "one_unmodified_terminal_P49_feature_only",
+    "prohibited": [
+      "prefix_turns",
+      "actor",
+      "script",
+      "labels",
+      "pair_mate",
+      "timing",
+      "ordinal",
+      "held_batch_statistics",
+      "code",
+      "calibration_on_held",
+      "selection_on_held"
+    ],
+    "features": [
+      "small",
+      "wide_delta",
+      "wf4",
+      "wf8",
+      "wf16"
+    ],
+    "columns": 192
+  },
+  "models": {
+    "matched": 5,
+    "small": 1,
+    "wide": 2,
+    "shuffled": 5
+  },
+  "encoding": {
+    "order": "lexical_actor_script_then_NEU_SAD",
+    "shuffle": "numpy_PCG64_random_sign_per_actor_script_pair_in_lexical_order",
+    "seed": 57061,
+    "normalization": "train_column_mean_subtraction_then_divide_by_sqrt_width",
+    "solver": "float64_ridge_on_all_view_columns_without_bias",
+    "loss": "sum_of_single_recording_squared_errors_plus_half_sum_of_within_pair_squared_difference_errors",
+    "targets": [
+      -1,
+      1
+    ],
+    "ridge": 2,
+    "crossfit": "five_disjoint_actor_folds_lexical_index_mod_5_recompute_center_and_fit",
+    "calibration": "logistic_zero_intercept_nonnegative_scale_on_pooled_crossfit_predictions_48_bisection_steps_on_0_to_32",
+    "held_probability": "sigmoid_scale_times_full_ridge_score_FP32",
+    "downstream": "fit_returns_plain_numpy_arrays_inference_takes_only_state_and_X"
+  },
+  "evaluation": {
+    "primary": "complete_same_actor_script_pairs_correct_NEU_strictly_below_half_and_SAD_strictly_above_half",
+    "secondary": [
+      "single_utterance_accuracy",
+      "within_pair_concordance_half_ties",
+      "neutral_recall",
+      "sad_recall",
+      "Brier_score",
+      "pair_probability_gap"
+    ],
+    "contrasts": [
+      "small",
+      "wide",
+      "shuffled",
+      "P49_hard_abstentions_fail"
+    ],
+    "statistics": "paired_resample_18_actors_20000_draws_PCG64_seed_57062_percentiles_2.5_and_97.5",
+    "gate": "primary_at_least_half_pairs_correct_and_paired_95pct_lower_bound_positive_over_shuffle_and_hard",
+    "sealing": "fit_then_P57_all_real_and_control_action_predictions_committed_before_audio_score_no_reselection",
+    "claim_boundary": "binary_acted_delivery_component_only_reused_actors_no_natural_speech_or_policy_claim"
+  }
+}
