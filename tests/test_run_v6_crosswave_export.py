@@ -1,7 +1,9 @@
 import hashlib
 import json
+import runpy
 from copy import deepcopy
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
@@ -219,10 +221,21 @@ def evidence_record(request, source):
 def test_calibration_has_no_data_and_checks_dependencies():
     meta = empty_request()
     job.structure(meta)
-    assert job.PROTOCOL == job.sha(job.PLAN) == export.PLAN_SHA
+    assert job.PROTOCOL == job.sha(job.PLAN) == export.NUMERIC_SHA
+    assert job.sha(job.PLAN.with_name("crosswave_export_plan.json")) == export.PLAN_SHA
+    numeric = job.read(job.PLAN)
+    assert job.STUDY=="crosswave_numeric"
+    assert str(job.OUTPUT)==numeric["flight"]["root"]
+    assert list(job.LIMITS.values())==numeric["flight"]["deadlines_seconds"]
+    assert export.PRECISION["context"]=="float64"
+    assert export.PRECISION["attention"]=="math_float64"
+    assert export.PRECISION["taps"]=="float32"
+    assert export.PRECISION["projections"]=="int8_diagonals_5x128_int32_to_float64"
+    assert export._identity(SHA)["numeric_plan"]==export.NUMERIC_SHA
+    assert job.sha(job.PLAN.with_name("crosswave_export_stop.json")) == numeric["history"]["frozen_FP32_stop"]
     assert set(job.PINS) == {
         *(f"adaptive_s2s/{k}" for k in export.PINS),
-        "scripts/v6_crosswave_export.py", "scripts/v6_crosswave_pool.py",
+        "scripts/v6_crosswave_export.py", "scripts/v6_crosswave_pool.py","scripts/v6_crosswave_precision.py",
     }
     for k, expected in job.PINS.items():
         assert job.sha(Path(k) if k.startswith("scripts/") else Path("src") / k) == expected
@@ -305,6 +318,13 @@ def test_preview_stages_only_worker_model_code_and_verified_parts(tmp_path):
     assert "--keep" not in cmd and "--download-on-fail" in cmd
     assert cmd[-6:] == ["--job", RUN, "--study", job.STUDY, "--source", pin]
     assert cmd[cmd.index("--download") + 1] == f"/content/results/complete.json:{target / 'complete.json'}"
+    uploads = [Path(cmd[i+1].split(":")[0]) for i,k in enumerate(cmd) if k=="--upload"]
+    assert {p.name for p in uploads} == {*job.PARTS, "code.zip"}
+    assert all(p.is_file() for p in uploads)
+    with ZipFile(work / "code.zip") as bundle:
+        assert set(bundle.namelist()) == {*job.PINS, job.HERE.name, "source.json"}
+        assert bundle.read("source.json") == (target/"source.json").read_bytes()
+    assert job.sha(work/"code.zip") in (work/"colab_entry.py").read_text()
     assert not list(work.rglob("*.npz"))
     assert job.verify_inputs(work, pin) == meta
     (work / job.PARTS[0]).write_bytes(b"modified")
@@ -399,6 +419,7 @@ def test_worker_has_fresh_precision_environment_before_import(monkeypatch):
 
     def capture(command, **kwargs):
         calls.append((command, kwargs))
+        return job.subprocess.CompletedProcess(command,0,stdout="ready")
 
     monkeypatch.setattr(job.subprocess, "run", capture)
     monkeypatch.setenv("MKL_CBWR", "AUTO")
@@ -406,7 +427,7 @@ def test_worker_has_fresh_precision_environment_before_import(monkeypatch):
     job.isolated(RUN, job.STUDY, SHA)
     assert len(calls) == 1
     command, options = calls[0]
-    assert options["cwd"] == Path("/content") and options["check"] is True
+    assert options["cwd"] == Path("/content") and options["stdout"] is job.subprocess.PIPE
     assert options["stdin"] == job.subprocess.DEVNULL
     env = options["env"]
     assert all(env[k] == v for k, v in export.ENV.items())
@@ -454,3 +475,55 @@ def test_only_precise_preassignment_refusal_releases_attempt(tmp_path, monkeypat
         with pytest.raises(FileExistsError):
             job.dispatch(["colab-pool"], RUN, "calibration", job.sha(root / "source.json"))
         assert len(calls) == 1
+
+
+def test_worker_logs_reason_and_propagates_failure(monkeypatch, capsys):
+    def fail(command, **kwargs):
+        return job.subprocess.CompletedProcess(
+            command,
+            1,
+            stdout="https://example.invalid/payload\nBearer test_string\nNumerical mismatch at xr8",
+        )
+
+    monkeypatch.setattr(job.subprocess, "run", fail)
+    with pytest.raises(job.subprocess.CalledProcessError):
+        job.isolated(RUN, job.STUDY, SHA)
+    message = capsys.readouterr().out
+    assert "Numerical mismatch at xr8" in message
+    assert "example.invalid" not in message and "test_string" not in message
+
+
+def test_frame_archives_are_grouped_and_sealed(tmp_path, monkeypatch):
+    root = tmp_path / "up"
+    root.mkdir()
+    monkeypatch.setattr(job, "PINS", {})
+    (root / job.HERE.name).write_text("")
+    (root / "source.json").write_text("{}")
+    (root / "colab_entry.py").write_text("")
+    rows = []
+    for i in range(3):
+        name = f"frames_{i // 2:03}/{64 * i:05}.npz"
+        rows.append({"path": name})
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_bytes(bytes([i]))
+    cmd = ["--upload", "x", "--download"]
+    job.transfer(root, cmd, {"packets": rows})
+    archives = [p for p in root.glob("*.zip")]
+    assert {p.name for p in archives} == {
+        "code.zip",
+        "frames_000.zip",
+        "frames_001.zip",
+    }
+    assert cmd.count("--upload") == len(job.PARTS) + len(archives)
+    received = tmp_path / "received"
+    received.mkdir()
+    for path in archives:
+        (received / path.name).write_bytes(path.read_bytes())
+    entry = root / "colab_entry.py"
+    monkeypatch.chdir(received)
+    runpy.run_path(str(entry))
+    for row in rows:
+        assert Path(row["path"]).read_bytes() == (root / row["path"]).read_bytes()
+    Path("frames_000.zip").write_bytes(b"truncated")
+    with pytest.raises(ValueError, match="Changed P66"):
+        runpy.run_path(str(entry))

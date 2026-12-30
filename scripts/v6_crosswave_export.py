@@ -13,6 +13,7 @@ import numpy as np
 from scripts import v6_crosswave_pool as pool
 
 PLAN_SHA = "6da360b1e879851c4a3bf87517ffb14429c0a10f4fa81f04c45ee80aae06b263"
+NUMERIC_SHA = "12242cf034dff3838975b538c186d1dd33018564183ef20c86aacbe91ffbaaa2"
 BASE_SHA = "5af5567729e2a4421e6ff5b488838faa6712b5933346d284dcfa9d9f36b52c65"
 PINS = {
     "crosswave.py": "177e930e74aed39096e9addd6fb819b96aeb44a4bae4e2fd9eacd4d475bc8ac8",
@@ -31,9 +32,12 @@ ENV = {
     "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
 }
 PRECISION = {
-    "oracle": "fresh_linux_cpu_unpadded_singleton",
+    "oracle": "fresh_linux_cpu_float64_unpadded_singleton",
     "merge": "cpu_float32",
-    "attention": "math_float32",
+    "attention": "math_float64",
+    "projections": "int8_diagonals_5x128_int32_to_float64",
+    "context": "float64",
+    "taps": "float32",
     "pool": "listener_reference.float32",
     "threads": 1,
     "deterministic": True,
@@ -165,7 +169,7 @@ def _reload(case, engine, data):
 
 
 def _kernels():
-    paths = (Path(__file__), Path(pool.__file__))
+    paths = (Path(__file__), Path(pool.__file__), Path(__file__).with_name("v6_crosswave_precision.py"))
     return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
@@ -174,6 +178,7 @@ def _identity(adapter_sha):
         raise ValueError("Expected the final adapter SHA256")
     return {
         "plan": PLAN_SHA,
+        "numeric_plan": NUMERIC_SHA,
         "base": BASE_SHA,
         "adapter": adapter_sha,
         "kernels": _kernels(),
@@ -361,7 +366,10 @@ def _cpu_job(base_dir, adapter_path, adapter_sha, destination):
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "" or torch.cuda.is_available():
         raise ValueError("Fresh XLS-R oracle must be CPU-only")
-    models = _models(base_dir, adapter_path, adapter_sha)
+    from scripts.v6_crosswave_precision import Interface
+
+    originals = _models(base_dir, adapter_path, adapter_sha)
+    models = {k: Interface(core.double()).eval() for k, core in originals.items()}
     arrays = {}
     for seed in SEEDS:
         reference = independent(models, packet(seed))
@@ -380,7 +388,7 @@ def _fresh_oracle(base_dir, adapter_path, adapter_sha):
         "TRANSFORMERS_OFFLINE": "1",
         "PYTHONPATH": os.pathsep.join(roots),
     }
-    with tempfile.TemporaryDirectory(prefix="p65-oracle-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="p66-oracle-") as tmp:
         path = Path(tmp, "states.npz")
         subprocess.run(
             [
@@ -400,8 +408,14 @@ def _fresh_oracle(base_dir, adapter_path, adapter_sha):
 
 
 def _gpu_engine(base_dir, adapter_path, adapter_sha):
+    import torch
+
+    from scripts.v6_crosswave_precision import Engine, packed_context
+
     models = _models(base_dir, adapter_path, adapter_sha)
-    return pool.Engine({k: model.cuda(0) for k, model in models.items()}, guard=_guard)
+    with torch.no_grad():
+        packed = {k: packed_context(core.to("cuda:0", dtype=torch.float64)) for k, core in models.items()}
+    return Engine(packed, guard=_guard)
 
 
 def prepare(base_dir, adapter_path, adapter_sha):
@@ -423,5 +437,5 @@ def prepare(base_dir, adapter_path, adapter_sha):
 
 if __name__ == "__main__":
     if len(sys.argv) != 6 or sys.argv[1] != "--cpu-oracle":
-        raise SystemExit("Expected an isolated P65 CPU oracle invocation")
+        raise SystemExit("Expected an isolated P66 CPU oracle invocation")
     _cpu_job(*sys.argv[2:])

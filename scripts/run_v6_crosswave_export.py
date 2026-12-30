@@ -18,16 +18,16 @@ from scripts import v6_crosswave_export as export
 from scripts import v6_crosswave_pool as pool
 
 ROOT = Path("out/encoder_v6/crosswave")
-OUTPUT = ROOT / "exports"
+OUTPUT = ROOT / "numeric"
 HERE = Path("scripts/run_v6_crosswave_export.py")
-PLAN = Path("experiments/encoder_v6/crosswave_export_plan.json")
-PROTOCOL = "6da360b1e879851c4a3bf87517ffb14429c0a10f4fa81f04c45ee80aae06b263"
-STUDY = "crosswave_export"
+PLAN = Path("experiments/encoder_v6/crosswave_numeric_plan.json")
+PROTOCOL = "12242cf034dff3838975b538c186d1dd33018564183ef20c86aacbe91ffbaaa2"
+STUDY = "crosswave_numeric"
 CALIBRATION = "calibration"
 DEV = "development"
 GROUPS = {CALIBRATION: (), DEV: (7106, 5568), "cremad": (1476,), "ravdess": (300,), "italian": (1334,)}
 SPLITS = tuple(GROUPS)
-LIMITS = {name: 5400 for name in SPLITS} | {CALIBRATION: 3600, DEV: 10800}
+LIMITS = dict(zip(SPLITS, (3600, 28800, 7200, 5400, 7200), strict=True))
 VERSION = "5.27.1"
 KEYS = pool.KEYS
 PARTS = tuple(f"adapter_{i:03}.part" for i in range(4))
@@ -38,7 +38,8 @@ REPO = "facebook/wav2vec2-xls-r-1b"
 REVISION = "35eaea9a0ed0f97592277d79208e40ab8917d1e3"
 CONFIG = "36668778db09d5c64090b62d6afb66ba63057304fe456a45388066ff7dabb997"
 PINS = {
-    "scripts/v6_crosswave_export.py": "d6895d88f8c263433621a0b8ce6cacbdfcd6f43183c9d687da47d2b780cee485",
+    "scripts/v6_crosswave_export.py": "e3c11c60f998fc0ec57db6f913bf283e1945ed6000d25c43be0aea1ea121aa6b",
+    "scripts/v6_crosswave_precision.py": "8bb9f02dbe332480aafc976314615be11d11a0b4a3baae4490b2ed83f328c095",
     "scripts/v6_crosswave_pool.py": "eec1f48ad520e546da5947e49e2082ddf1cf7dfed28aa773ea39c2032c352e04",
     **{f"adaptive_s2s/{name}": sha for name, sha in export.PINS.items()},
 }
@@ -75,7 +76,7 @@ def read(path):
     def distinct(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
-            raise ValueError("Duplicate P65 receipt key")
+            raise ValueError("Duplicate P66 receipt key")
         return result
 
     result = json.loads(regular(path).read_bytes(), object_pairs_hook=distinct)
@@ -91,13 +92,13 @@ def write(path, obj):
 
 def receipt(split):
     if split not in SPLITS:
-        raise ValueError("Unknown P65 export panel")
+        raise ValueError("Unknown P66 export panel")
     return PLAN.with_name(f"crosswave_export_{split}.json")
 
 
 def folder(run):
     if type(run) is not str or not re.fullmatch("[0-9a-f]{32}", run):
-        raise ValueError("Invalid P65 job")
+        raise ValueError("Invalid P66 job")
     return OUTPUT / run
 
 
@@ -135,19 +136,19 @@ def archive(path, names, limit):
             or any(m.comment or m.compress_type != ZIP_STORED for m in members)
             or sum(m.file_size for m in members) > limit
         ):
-            raise ValueError("Unexpected P65 members, compression or metadata")
+            raise ValueError("Unexpected P66 members, compression or metadata")
         values = {}
         for key, member in zip(names, members, strict=True):
             with file.open(member) as data:
                 if np.lib.format.read_magic(data) != (1, 0):
-                    raise ValueError("Unknown P65 array format")
+                    raise ValueError("Unknown P66 array format")
                 shape, fortran, dtype = np.lib.format.read_array_header_1_0(data)
                 required = np.float16 if key == "frames" else np.int64 if key == "lengths" else np.float32
                 if (
                     fortran or dtype != required or any(n < 1 for n in shape)
                     or member.file_size != data.tell() + math.prod(shape) * dtype.itemsize
                 ):
-                    raise ValueError("Noncanonical P65 array")
+                    raise ValueError("Noncanonical P66 array")
                 values[key] = np.frombuffer(data.read(), dtype=dtype).reshape(shape)
     return values
 
@@ -173,7 +174,7 @@ def stream(rows):
             or not pool.identifier(row["sha"])
             or not re.fullmatch(rf"frames_[0-9]{{3}}/{lo:05d}\.npz", row["path"])
         ):
-            raise ValueError("Invalid P65 block order, bounds or file")
+            raise ValueError("Invalid P66 block order, bounds or file")
         yield i, lo, hi, row
         end = hi
 
@@ -228,14 +229,14 @@ def block_proof(row, record):
 
 def blocks(rows, records, files, out):
     if len(records) != len(rows):
-        raise ValueError("Missing or excess P65 output blocks")
+        raise ValueError("Missing or excess P66 output blocks")
     result = []
     for i, lo, hi, row in stream(rows):
         proof = block_proof(row, records[i])
         path = out / target(i, lo)
         digest = sha(path)
         if records[i]["sha"] != digest:
-            raise ValueError("Changed P65 pooled archive")
+            raise ValueError("Changed P66 pooled archive")
         values = archive(path, KEYS, (hi - lo) * 7 * 2560 * 4 + 4096)
         packet = load_packet(files[row["path"]], row)
         pool.verify(proof, hi - lo, row["ticks"] * 4, values, packet)
@@ -290,22 +291,55 @@ def structure(meta):
         or any(files[r["path"]] != r["sha"] for r in rows)
         or not all(map(pool.identifier, files.values()))
     ):
-        raise ValueError("Unexpected P65 source or anonymous assets")
+        raise ValueError("Unexpected P66 source or anonymous assets")
     if split != CALIBRATION:
         export.verify(meta["reference"], meta["adapter"])
+
+
+def registered_protocol():
+    if committed(PLAN) != PROTOCOL or export.NUMERIC_SHA != PROTOCOL:
+        raise ValueError("Changed P66 precision registration")
+    numeric = read(PLAN)
+    original = PLAN.with_name("crosswave_export_plan.json")
+    stop = PLAN.with_name("crosswave_export_stop.json")
+    if (
+        committed(original) != export.PLAN_SHA
+        or export.PLAN_SHA != numeric["history"]["original_export"]
+        or committed(stop) != numeric["history"]["frozen_FP32_stop"]
+        or committed(PLAN.with_name("crosswave_plan.json")) != numeric["history"]["base_evaluation"]
+        or list(LIMITS.values()) != numeric["flight"]["deadlines_seconds"]
+        or str(OUTPUT) != numeric["flight"]["root"]
+        or numeric["retain"]["taps"] != list(KEYS)
+    ):
+        raise ValueError("Changed P65 lineage or P66 hardware budget")
+    halted=read(stop)
+    previous=ROOT / "exports"
+    directory=previous / halted["assignment"]
+    proofs = {
+        previous/"attempt_calibration.json":halted["attempt"],
+        directory/"source.json":halted["source"],
+        directory/"abort.json":halted["abort"],
+        ROOT.parent/"cal65A.log":halted["log"],
+        ROOT.parent/"diag65E.log":halted["diagnostic"]["log"],
+    }
+    if any(sha(path)!=digest for path,digest in proofs.items()):
+        raise ValueError("The failed P65 export was changed")
+    return numeric["history"]
 
 
 def controls():
     from scripts import run_v6_crosswave as train
     from scripts import v6_crosswave_apple as apple
 
+    registration = registered_protocol()
     if (
-        committed(PLAN) != export.PLAN_SHA or export.PLAN_SHA != PROTOCOL
+        committed(train.FIT) != registration["adapters"]
+        or committed(PLAN.with_name("crosswave_adapted_proof.json")) != registration["adapter_proof"]
         or any(committed(Path(k)) != v for k, v in LOCAL.items())
         or train.gpu.PARTS != PARTS or train.gpu.PART_BYTES != PART_BYTES
         or train.gpu.BASE_SHA != export.BASE_SHA
         or train.gpu.CONFIG_SHA != CONFIG or train.gpu.REVISION != REVISION or train.gpu.REPO != REPO
-        or committed(apple.REPORT) != "f229439b915cbeecdf734eadd873b2b4be356c44a326f029841798098501115e"
+        or committed(apple.REPORT) != registration["M5"]
     ):
         raise ValueError("Changed training, transfer or calibration protocol")
     apple.design()
@@ -350,7 +384,7 @@ def inputs(split):
                     or earlier["lineage"]["calibration"] != history["calibration"]
                     or name != DEV and earlier["lineage"]["fit"] != history["fit"]
                 ):
-                    raise ValueError("Out-of-order P65 export")
+                    raise ValueError("Out-of-order P66 export")
         segments = portable.segments(split)
         history["portable"] = committed(portable.receipt(split))
         files, rows = packets(segments)
@@ -372,11 +406,11 @@ def verify_inputs(root, source):
     for name, digest in meta["files"].items():
         path = root / name
         if sha(path) != digest:
-            raise ValueError(f"Changed staged P65 file {name}")
+            raise ValueError(f"Changed staged P66 file {name}")
         part = Path(name).parts[0]
         sizes[part] = sizes.get(part, 0) + path.stat().st_size
     if max(sizes.values()) > MAX_TRANSFER:
-        raise ValueError("Oversize P65 transfer group")
+        raise ValueError("Oversize P66 transfer group")
     return meta
 
 
@@ -422,7 +456,7 @@ def audit(meta, record, run, source):
         or not 2 * 361508864 * 4 <= record["peak_bytes"] <= record["capacity"]
         or type(record["blocks"]) is not list or len(record["blocks"]) != len(meta["packets"])
     ):
-        raise ValueError("Invalid P65 runtime, coverage or timings")
+        raise ValueError("Invalid P66 runtime, coverage or timings")
     calibrated(meta, record["calibration"])
     for row, info in zip(meta["packets"], record["blocks"], strict=True):
         pool.verify(block_proof(row, info), row["hi"] - row["lo"], 4 * row["ticks"])
@@ -458,7 +492,7 @@ def worker(run, study, source, root, out):
     meta = verify_inputs(root, source)
     out.mkdir(exist_ok=True)
     if any(out.iterdir()):
-        raise FileExistsError("Nonempty P65 results directory")
+        raise FileExistsError("Nonempty P66 results directory")
     import torch
     import transformers
 
@@ -466,6 +500,9 @@ def worker(run, study, source, root, out):
         raise ValueError("Unexpected Transformers build")
     export._configure()
     device = export._runtime()
+    from scripts.v6_crosswave_precision import self_test
+
+    print("packed", self_test(torch.device("cuda:0")), flush=True)
     if meta["reference"] is not None and device != meta["reference"]["runtime"]:
         raise ValueError("Runtime differs from calibration")
     print("calibrate", run, device, flush=True)
@@ -501,19 +538,83 @@ def isolated(run, study, source):
     folder(run)
     root = Path("/content")
     if study != STUDY or not pool.identifier(source):
-        raise ValueError("Unexpected P65 launch")
-    env = os.environ | export.ENV | {
-        "PYTHONPATH": str(root), "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
-        "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1",
-        "TOKENIZERS_PARALLELISM": "false", "OPENBLAS_NUM_THREADS": "1",
-    }
-    subprocess.run(
-        [
-            sys.executable, "-B", "-u", str(root / HERE.name), "--worker",
-            "--job", run, "--study", study, "--source", source,
-        ],
-        env=env, stdin=subprocess.DEVNULL, cwd=root, check=True,
+        raise ValueError("Unexpected P66 launch")
+    env = (
+        os.environ
+        | export.ENV
+        | {
+            "PYTHONPATH": str(root),
+            "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+            "HF_HUB_DISABLE_TELEMETRY": "1",
+            "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+            "TOKENIZERS_PARALLELISM": "false",
+            "OPENBLAS_NUM_THREADS": "1",
+        }
     )
+    process = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-u",
+            str(root / HERE.name),
+            "--worker",
+            "--job",
+            run,
+            "--study",
+            study,
+            "--source",
+            source,
+        ],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        cwd=root,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    lines = process.stdout.splitlines()
+    safe = re.sub(
+        r"(?i)https?://\S+|hf_[a-zA-Z0-9]{12,}|Bearer \S+",
+        "[redacted]",
+        "\n".join(lines[-60:]),
+    )
+    print(safe[-4400:], flush=True)
+    process.check_returncode()
+
+
+def transfer(work, cmd, meta):
+    groups = {"code": [*PINS, HERE.name, "source.json"]}
+    for row in meta["packets"]:
+        name = row["path"]
+        groups.setdefault(Path(name).parts[0], []).append(name)
+    archives = {}
+    for group, names in groups.items():
+        path = work / f"{group}.zip"
+        with ZipFile(path, "x", compression=ZIP_STORED) as bundle:
+            for key in sorted(names):
+                bundle.write(work / key, arcname=key)
+        if path.stat().st_size > MAX_TRANSFER:
+            raise ValueError("Oversized P66 upload")
+        archives[path.name] = sha(path)
+    entry = work / "colab_entry.py"
+    unpack = (
+        "import hashlib,zipfile\n"
+        "from pathlib import Path\n"
+        f"for name, expected in {archives!r}.items():\n"
+        "    path = Path(name)\n"
+        "    with path.open('rb') as stream:\n"
+        "        if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:\n"
+        "            raise ValueError('Changed P66 upload')\n"
+        "    with zipfile.ZipFile(path) as bundle:\n"
+        "        bundle.extractall('.')\n"
+    )
+    entry.write_text(unpack + entry.read_text())
+    cmd[cmd.index("--upload") : cmd.index("--download")] = [
+        token
+        for name in (*PARTS, *archives)
+        for token in ("--upload", f"{work / name}:/content/{name}")
+    ]
 
 
 def command(work, destination, run, sources, meta):
@@ -539,7 +640,8 @@ def command(work, destination, run, sources, meta):
         or files != {*sources, "source.json", "colab_entry.py"}
         or any(p.is_symlink() for p in work.rglob("*"))
     ):
-        raise ValueError("Unregistered P65 transfer or device selection")
+        raise ValueError("Unregistered P66 transfer or device selection")
+    transfer(work, cmd, meta)
     paths = ["complete.json", *sorted({
         target(i, row["lo"]).parent.name for i, row in enumerate(meta["packets"])
     })]
@@ -587,7 +689,7 @@ def may_start(split):
         or PLAN.with_name("crosswave_predictions.json").exists()
         or split in (CALIBRATION, DEV) and PLAN.with_name("crosswave_fit.json").exists()
     ):
-        raise FileExistsError("Previous P65 attempt, export, fit or predictions")
+        raise FileExistsError("Previous P66 attempt, export, fit or predictions")
 
 
 def launch(split, preview):
@@ -633,7 +735,7 @@ def verified(run, expected_split):
         tree != files | {p.parent for p in files if p.parent != root}
         or any(p.is_symlink() for p in tree)
     ):
-        raise ValueError("Unexpected P65 output tree")
+        raise ValueError("Unexpected P66 output tree")
     return {
         "job": run, "split": split, "protocol": PROTOCOL, "complete_sha": sha(complete),
         "rows": sum(hi - lo for lo, hi, _, _ in paths),
@@ -646,7 +748,7 @@ def freeze(run):
     split = read(folder(run) / "source.json")["split"]
     path = receipt(split)
     if path.exists() or PLAN.with_name("crosswave_predictions.json").exists():
-        raise FileExistsError("P65 export already frozen or scored")
+        raise FileExistsError("P66 export already frozen or scored")
     proof, _ = verified(run, split)
     write(path, proof)
     print("sealed", split, proof["rows"], proof["ticks"], sha(path))
@@ -658,7 +760,7 @@ def frozen(split):
     saved = read(path)
     proof, paths = verified(saved["job"], split)
     if proof != saved or sha(path) != digest:
-        raise ValueError("P65 export changed after freeze")
+        raise ValueError("P66 export changed after freeze")
     return {"receipt": digest, "blocks": paths}
 
 
