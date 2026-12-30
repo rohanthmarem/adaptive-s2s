@@ -1,0 +1,107 @@
+{
+  "study": "P112",
+  "schema": "donor_reversal_v1",
+  "registered_utc": "2026-12-30T19:39:03Z",
+  "role": "descriptive_diagnostic_only",
+  "prior_failure": "P97_failed_frozen_body_reload",
+  "recovery": "P111_reverse_only",
+  "promotion": false,
+  "provenance": {
+    "base": "0bcc4b27824c15abd0f9aef52e9d6d299c8132c9",
+    "stop_commit": "697af231b4bff7807707aecad24449c45c90cd8e",
+    "prerequisites": [
+      "sources",
+      "preview",
+      "predictions",
+      "independent",
+      "verified",
+      "result",
+      "reverified"
+    ],
+    "rule": "Require the committed P111 chain through independent check, owner verification, recovery grade and identical recheck before reading any panel or array. Keep every P97 stop, source, seal, prediction, criterion and command veto intact. Recheck inputs and source pins before publication.",
+    "external_claims": false,
+    "no": [
+      "training",
+      "selection",
+      "new_prompt",
+      "new_decoding",
+      "reference_generation",
+      "human_or_agent_judging",
+      "audio",
+      "deployment",
+      "replication_claim",
+      "gate_change",
+      "new_unblinding"
+    ],
+    "replay_plan_sha256": "1c34102d9993d7b9755f8f4c1331fb7116c2e3d94a89270288401e77fcd8e48d",
+    "original_stop_sha256": "df1aa03370d66780e6cddc6d7e263822987e7f732bbef9eca1b2f367b3c9a47c",
+    "interface": "Validate replay_lock sources and committed chain through reverified before calling reasoning_replay.identity or opening data. Require identical identity before and after, match operator_check and scientific gate. Use reasoning_softprefix_score.unpack and original data.inventory, data.validate_swap and data.swapped_order. P97 failure remains final. A false scientific gate remains reportable and cannot be overturned here."
+  },
+  "census": {
+    "clips": 110,
+    "pairs": 71,
+    "directed_swaps": 142,
+    "actors": 18,
+    "scripts": [
+      "TIE",
+      "DFA",
+      "IWW"
+    ],
+    "options_per_script": 5,
+    "active_slots": 905,
+    "ticks": 3433,
+    "unique_neutral": 39,
+    "unique_expressive": 71
+  },
+  "inputs": {
+    "columns": "Use the original P97 per-scene choices order. Require five distinct nonempty authored targets and token rows, same language and candidate order across receiver and donor, matched actor and words, distinct targets, exact active clip and pair coverage. Preserve repeated neutral clips in pair metrics, count each once for native clip metrics.",
+    "rows": "Use original first-pass mean log probabilities including termination, after P111 replay parity only. Reject missing files, invalid scores, nonfinite values, incomplete or repeated directions, malformed clocks, masks, targets or ordering. Verify both swap directions against the original interval-overlap resampling and hashed row order. No fallback, dropping, reranking, or text judgment.",
+    "arms": [
+      "g960",
+      "continued384",
+      "g8",
+      "timing",
+      "shuffled",
+      "text",
+      "no_content",
+      "fixed_swap"
+    ],
+    "crossing": "Only g960 and its fixed_swap outputs. Preserve receiver elapsed time, duration, RMS, evidence and mask. Donor content is the first 960 channels resampled onto the receiver intervals. Report changed active input content in each direction, distinguishing genuine two-direction changes from unchanged or unavailable interventions. Never label missing comparator swaps as zero successes.",
+    "boundary": "Only conditional reference ranks. Greedy termination and wording are not eligibility conditions. Keep empty and capped generations in all denominators, and block on missing or malformed archived outputs. No detokenization."
+  },
+  "metrics": {
+    "margin": 0.000001,
+    "reference": "All-five margin is donor score minus largest other score. Pair margin is donor minus opposite-take score. Float64 differences on frozen float32 scores. Require strictly greater than the margin. The closed tie interval, empty support, invalid or unavailable cells cannot pass.",
+    "order": [
+      "native_neutral",
+      "native_expressive",
+      "neutral_clock_expressive_content",
+      "expressive_clock_neutral_content"
+    ],
+    "primary": "All four G960 cells rank their actual content donor above all four other options, and both swaps change input content. Denominator 71, including every tie, native failure and ineffective swap as a miss.",
+    "secondary": "Identical four-way criterion against the other member of each pair only. For each version report native both, both swapped, joint, native-success subset, and intervention eligibility independent of native success. Opposite orientation requires all four prefer the other target. Clock-following requires each native and both counterfactuals prefer their receiver. Separate native success on all 110 unique clips.",
+    "margins": "Per cell and minimum across all four report signed level and positive, tie and negative counts. Within each receiver report donor-target margin after minus before content replacement. Separate positive movement in both directions from full reversal, no gain, and negative movement. Preserve denominator and report empty strata as unavailable.",
+    "comparators": "Use the four matched fits continued384, g8, timing and shuffled only for their shared two native cells. Report both-native success and per-clip target ranks. Compare G960 against each on matched pairs where both input representations can distinguish the takes. Report excluded counts and unfiltered native rates separately. No four-way comparator estimates for these fits. Text and no_content are descriptive checks only.",
+    "distinguishability": "Native input changes when active slot count, any clock, or the arm's active content differs. Use original 960, continued first 384, calibrated G8, or no content for timing and mean-content. Text never differs in a matched pair.",
+    "uncertainty": "Compute exact equal-actor mean of within-actor pair rates or differences as a rational, also scene means and per-scene actor means. Give leave-one-actor and leave-one-scene recomputations. On four-way donor versus opposite orientation and native matched comparisons report wins, ties and losses by pair and by actor, exact inclusive two-sided sign flips of actor rates, retaining zero effects. Use the common denominator and count all 2^n sign assignments. These descriptive tails assume actor sign symmetry. No new significance threshold or promotion.",
+    "scope": "Existing acted English speakers and three reused scripts. Preference for authored options only. No free reply quality, emotional understanding or generalization claim.",
+    "replay": "Original score arrays only for all reported magnitudes and ranks. Recheck P111 candidate decision parity at 1e-6 and absolute score tolerance 1e-5. Report sensitivity of directional gain signs to replay rounding separately. Keep all original directions regardless of gain stability.",
+    "actor_summary": "Anonymous actor counts, pooled and equal-actor rates, means within script and equally weighted by script. Omit each actor and each script in turn, recomputing the remaining actor means over nonempty groups. Bound the median actor effect separately by a two-sided distribution-free order-statistic interval with at least 95 percent coverage under independent sampling. Small samples without finite order-statistic limits return unavailable.",
+    "no_gain": "Report positive, tie, negative and nonpositive counts. If an actor, script, or stratum has no supported observations return an explicit null rate, never zero successes as an advantage.",
+    "native": "Separate eligibility, both native successes, and joint success. Report the conditional fraction of joint successes among strict native pairs as a secondary diagnostic only. All 71 remain in both headline counts."
+  },
+  "execution": {
+    "host": "owner_only_offline_local_CPU",
+    "threads": 1,
+    "guard": "external_guard_plus_P97_RSS_and_absolute_deadline",
+    "release": "one_create_only_aggregate_no_private_rows_or_identifiers_no_tokens_text_or_features",
+    "operation": "commit_plan_then_source_lock_then_result",
+    "new_dependencies": []
+  },
+  "sources": [
+    "scripts/reasoning_donor.py",
+    "scripts/reasoning_donor_metrics.py",
+    "tests/test_reasoning_donor.py"
+  ],
+  "test_command": "PYTHONPATH=src .venv/bin/python -B -m unittest discover -s tests -p 'test_reasoning_donor.py' -v"
+}
