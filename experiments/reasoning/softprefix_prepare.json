@@ -1,0 +1,33 @@
+{
+  "study": "P97",
+  "record": "listener_receipt_correction",
+  "time_utc": "2026-12-30 15:12:33 UTC",
+  "prior": {
+    "plan": "881de86f2476e686a3711ddc6c208e392117c162b99f0949d3538116fa04a47c",
+    "sources": "a41dfee9b9f37595a90a2909de63b49a2c22abaebf59bf64fd0b3805c982d35e",
+    "owner": "e04656c3965fc366915fe843e89b67070a1793da899665432d0c4bcf788e6421",
+    "audit": "cadf49ea6db0b28947a53ff37de4607db5e34d70c7f9cfd677877bb48a4e62ed"
+  },
+  "failure": {
+    "stage": "prepare",
+    "at": "listener_identity_before_construction",
+    "guard": "Frozen listener changed",
+    "feature_archives": 0,
+    "launches": 0
+  },
+  "correction": {
+    "validator": "scripts.v6_gated_timing.validate",
+    "require": "full_equality_with_wf_stream_test_inputs_before_and_after_capture",
+    "extra_inputs": {
+      "lineage": "9ab14b5bfcdb8fefd6215f107c057d03de479bfe2f882a2d517475ad0f4a1228",
+      "timing": "0cc7be27419fe329815b91114b5f75059a12b3a6fe23f53c750ceafb98ec08ce"
+    }
+  },
+  "scope": [
+    "unchanged_owner_and_audit",
+    "unchanged_pcm_capture_clock_swap_and_archives",
+    "unchanged_splits_model_trainer_runtime_and_scoring",
+    "commit_source_and_synthetic_tests_before_preparation",
+    "retain_one_gpu_attempt"
+  ]
+}
