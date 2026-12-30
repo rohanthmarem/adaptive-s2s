@@ -1,0 +1,118 @@
+{
+  "study": "P79",
+  "promotion": false,
+  "deployment": false,
+  "primary": "matched",
+  "exposure": "prospective_algorithm_on_previously_scored_P45_novel_P59_after_aggregate_P76_diagnosis_no_new_independent_language_or_actor_claim",
+  "sources": [
+    "scripts/v6_apply_policy.py",
+    "scripts/v6_apply_policy_data.py",
+    "scripts/v6_apply_policy_fit.py",
+    "scripts/v6_apply_policy_capture.py",
+    "scripts/v6_apply_policy_run.py",
+    "scripts/v6_apply_policy_score.py",
+    "tests/test_v6_apply_policy.py",
+    "tests/test_v6_apply_policy_fit.py",
+    "tests/test_v6_apply_policy_capture.py"
+  ],
+  "pins": {
+    "experiments/encoder_v6/scope_choice_plan.json": "e49a731f44d00e164e4c83a9efd62ecae6b98bdab9f2a8df03cdedafb1a1b97d",
+    "experiments/encoder_v6/scope_choice_sources.json": "2cd6dc2527db7f141b12d7633f5f4d17717c0a5746aa4a8cae246f420185ff5a",
+    "experiments/encoder_v6/scope_choice_fit.json": "da6d7259d8f3407c97d47e01f0d55818afb4b1b25ee1fd5ab6151fe6db2309ff",
+    "experiments/encoder_v6/scope_choice_score.json": "f52b711725ab8db8e494efeb3018f566a1fbdfddcd624eb108475d2c9b5a8085",
+    "scripts/v6_scope_choice_run.py": "f015fa5cd89822b0f105e474cc54953023f3ab94bc7344dd108ad740aea21da5"
+  },
+  "references": [
+    "https://aclanthology.org/2022.naacl-main.272/",
+    "https://aclanthology.org/2023.tacl-1.61/",
+    "https://aclanthology.org/2026.aacl-long.88/",
+    "https://arxiv.org/abs/2609.34526",
+    "https://aclanthology.org/2026.lrec-1.410/"
+  ],
+  "known": {
+    "P59_identified": 336,
+    "P59_scored_prompts": 480,
+    "P59_both_endpoints_on_identified": 312,
+    "P59_correct_support": {"P76": 2, "P68": 64, "P58": 140},
+    "P59_both_different_supports": {"histories": 96, "P76": 0, "P68": 8, "P58": 40},
+    "P59_joint8": {"n": 5760, "P76": 0, "P68": 114, "P58": 594, "P76_identified_oracle_else_P76": 1530},
+    "P68_correct_old_supports": [40, 160]
+  },
+  "reader": {
+    "api": "scripts.v6_apply_policy.resolve(state,messages,rows=rows,encoder=encoder)",
+    "input": "P58_parse_one_untagged_user_history_one_request",
+    "exclude": [
+      "other_requests_or_examples_at_prediction",
+      "actor_audio_or_style_in_text_model",
+      "visible_metadata",
+      "panel_template_order_or_domain_ID",
+      "topic_or_action_vocabulary_rules",
+      "answer_flags",
+      "held_outcome_or_joint_statistics"
+    ],
+    "tokens": "within_history_late_interaction_maximum_exact_character_Qwen_and_adjacent_overlap_across_sentence_tokens_request_salience_regressed_on_inserted_topic_spans",
+    "nli": "frozen_P70_qint8_arm64_two_sentence_banks_for_instruction_status_and_policy_type_one_bank_using_statement_and_request_for_applicability_no_joint_inference_across_unrelated_inputs",
+    "auxiliary": "train_only_inserted_topic_spans_and_independent_instruction_applicability_replacement_global_and_contingent_labels_no_action_polarity_or_target_sign_as_features",
+    "competition": "pairwise_standardized_ridge_against_each_wrong_sentence_and_a_second_contrast_for_switching_across_queries_learned_residual_from_0.25_incumbent_bonus_P68",
+    "null": "separate_history_level_ridge_on_pooled_evidence_applicable_mass_0.8_model_score_nonpositive_or_tied_winner_abstains_zero_pair",
+    "action": "frozen_P61_selected_sentence_only_both_signed_endpoints_unchanged_P57A_FP64_interpolation_to_FP32",
+    "diagnostic_route": "learned_contingent_score_replaces_only_the_P61_mode_decision_same_frozen_shared_and_binding_heads"
+  },
+  "training": {
+    "original": "640_P49_train_mirrors_only_P58_unique_single_sentence_flip_support",
+    "added": 4032,
+    "substitutions": "6_independent_domain_triples_x_6_request_and_instruction_styles_x_14_structures_x_4_polarity_assignments_x_2_current_requests",
+    "layouts": [
+      "conditional_pair", "conditional_fixed", "fixed_conditional", "fixed_pair",
+      "shared_replace_left", "shared_replace_right", "separate_replace_left", "separate_replace_right",
+      "global", "unrelated", "withdrawn", "shared_withdrawn", "facts", "out_of_scope"
+    ],
+    "balance": "request_carrier_held_fixed_across_topic_swap_alias_or_literal_reference_crossed_with_wording_independent_polarities_order_and_cue_order_varied_irrespective_of_answer_no_source_panel_retrieval",
+    "holdouts": "nine_crossed_folds_each_with_two_domains_and_two_styles_held_out_together_exclude_either_from_fit_no_reuse_of_held_aliases_same_history_or_wording_original_training_retained",
+    "stacking": "crossfit_all_auxiliary_heads_in_retained_added_data_excluding_both_topic_and_wording_groups_before_rank_and_null_fit_original_and_evaluation_receive_full_retained_auxiliary_heads",
+    "diagnostic": "pooled_and_by_kind_by_fold_and_literal_alias_support_both_requests_null_false_select_role_and_mode_accuracy_no_hyperparameter_selection",
+    "weights": "rank_0.35_original_0.65_added_equal_within_source_one_unit_per_history_query_plus_one_per_switch_constraint",
+    "ridge": {"regularization": 0.04, "scale_floor": 0.1, "solver": "numpy_float64"},
+    "seed": 79061,
+    "selection": false
+  },
+  "heads": [
+    "matched", "lexical", "no_nli", "no_request", "shuffled_support", "p49_only", "no_topic", "no_contrast"
+  ],
+  "controls": {
+    "lexical": "no_Qwen_no_NLI_lexical_P61_incumbent_selection_only",
+    "no_nli": "remove_all_P70_features_refit",
+    "no_request": "remove_all_query_inputs_from_inherited_and_new_heads_refit_and_verify_invariance",
+    "shuffled_support": "shuffle_final_support_including_null_within_source_and_candidate_count_auxiliary_labels_retained",
+    "p49_only": "without_added_training_or_auxiliary_supervision_implicit_always_present",
+    "no_topic": "no_new_token_alignment_or_learned_span_pooling",
+    "no_contrast": "independent_signed_candidate_regression_without_pair_or_switch_losses",
+    "additional": ["forced_choice", "learned_mode", "last_only", "no_binding", "P76", "P68", "P61", "P58"],
+    "audio": "P76_all_P57A_matched_and_breaks_old_uniform_inverse_transfer_small_wide_shuffled_binary_eight_neutral_uncertain_exchanged_oracle",
+    "oracle_support": "postseal_only_single_sentence_flip_identified_else_P79_retain_both_oracle_and_attainable_candidate_ceiling_and_paired_selector_gap"
+  },
+  "evaluation": {
+    "order": ["preflight", "fit", "commit_fit", "predict_all", "commit_predictions", "verify_blind", "score", "commit_score", "replay"],
+    "panels": ["p45", "novel", "P59"],
+    "alignment": "rebuild_P76_baselines_from_frozen_readers_verify_P68_candidates_support_choices_masks_and_margins_on_P45_novel_and_P71_exact_P59_hashes_before_scoring",
+    "measures": "all_P76_prompt_coverage_identifiability_same_different_unidentified_role_support_and_both_endpoints_P49_ties_and_adverse_crossings_P59_all_legacy_development_legacy_test_and_take_breakdowns",
+    "paired": "P45_novel_18_actor_PCG64_296501_10000_and_P59_24_actor_PCG64_59069_20000_percentile_intervals_P79_minus_each_arm_including_oracles",
+    "primary": "P59_exception_joint8_lower95_positive_vs_P68",
+    "gates": [
+      "P59_joint8_positive_lower95_vs_P68_P61_P58",
+      "P59_fixed_override_licensed_lower95_nonnegative_vs_P68",
+      "P45_and_novel_strict4_joint8_fixed_exception_override16_lower95_nonnegative_vs_P68_under_both_tie_rules",
+      "P45_and_novel_zero_correct_support_losses_vs_P68",
+      "P59_positive_net_identified_support_and_both_different_support_gains_vs_P68",
+      "semantic_gain_only_if_P59_exception_joint8_positive_lower95_vs_lexical_and_no_nli"
+    ],
+    "limitations": ["previously_scored_transfer", "unidentified_supports_not_missing_at_random", "actor_intervals_condition_on_fixed_texts", "no_live_or_preference_claim"]
+  },
+  "runtime": {
+    "limit_bytes": 1932735283,
+    "threads": 1,
+    "encoder_protocol": "8ee979da0030a322d2a317fb4e8da2facd17d8ca9d4c74673863313ea6b43d5b",
+    "cost": ["peak_rss", "wall_seconds", "train_and_prediction_times", "P70_load_compute_pairs_hits", "cold_cached_single_request_parity", "parameter_bytes"],
+    "artifacts": "only_aggregate_receipts_in_git_local_numeric_arrays_first_write_wins_no_reroll"
+  }
+}
