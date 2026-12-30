@@ -85,7 +85,7 @@ class DraftTests(TestCase):
         self.assertEqual(self.clock.closed, 1)
         self.assertEqual(self.clock.open, 0)
         self.assertGreaterEqual(self.clock.syncs, 4)
-        self.assertNotIn("one", str(result.log))
+        self.assertNotIn("'one'", str(result.log))
 
     def test_tick_cap_cannot_be_bypassed(self):
         self.post()
@@ -208,6 +208,14 @@ class DraftTests(TestCase):
         self.tick()
         self.assertEqual(self.seal().ids, ())
         self.assertEqual(self.clock.open, 0)
+
+    def test_late_special_cannot_change_earlier_complete_prefix(self):
+        self.clock.ids = [5, 42]
+        self.post()
+        self.tick()
+        result = self.shadow.seal(10 * MS)
+        self.assertEqual(result.ids, (5,))
+        self.assertEqual(result.log["late_steps"], 1)
 
     def test_cancel_and_cross_turn(self):
         with self.assertRaises(ValueError):

@@ -129,6 +129,19 @@ class ClockTests(TestCase):
         self.assertFalse(changed["exact"])
         self.assertEqual(changed["j"], 0)
 
+    def test_incomplete_identities_cannot_match(self):
+        a, b = sample("stock"), sample("shadow")
+        for row in (a, b):
+            row["identity"]["pcm"] = None
+        with self.assertRaises(ValueError):
+            score_pair(a, b)
+
+    def test_final_chain_cannot_contradict_recorded_token_equality(self):
+        a, b = sample("stock"), sample("shadow")
+        b["reply"]["prefix"][0] = "d" * 64
+        with self.assertRaises(ValueError):
+            score_pair(a, b)
+
     def test_late_credit_fails_closed(self):
         a, b = sample("stock"), sample("shadow")
         b["draft"].update(prefix=b["reply"]["prefix"][:1], winner=3,
