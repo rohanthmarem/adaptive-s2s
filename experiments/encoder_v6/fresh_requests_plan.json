@@ -1,0 +1,74 @@
+{
+  "study": "P59",
+  "version": 1,
+  "scope": "frozen_instruction_following_mechanism_diagnostic_only",
+  "promotion": false,
+  "pins": {
+    "scripts/v6_fresh_requests.py": "e96a76afb2c50a06fa65d8a2a18217fe06758a94efb357769082b98072775af4",
+    "scripts/v6_fresh_requests_metrics.py": "8d4842a249f315fa6f4d26415ed8e397cb19e01d27180a56cd653e4f0e38c17b",
+    "tests/test_v6_fresh_requests.py": "5c4714941375c19989c839562f19a86495f160786da745cd723e531c87626e53",
+    "scripts/ravdess_prepare.py": "b73f25720e62e2734b107fb97b0aa8fb6bc393ee3317b07470c30cc846b2f169"
+  },
+  "freeze": {
+    "stimuli_and_labels": "deterministic_source_pins_before_any_pilot_no_randomness",
+    "public": "scripts.v6_fresh_requests.blind",
+    "order": "ascending_sha256_of_ASCII_P59/public/v1_NUL_then_compact_UTF8_JSON_of_one_messages_tuple",
+    "public_digest": "sha256_of_compact_UTF8_JSON_of_blind_in_order",
+    "prior_overlap": "P49_disjoint_current_vocabulary_and_require_disjoint_rejects_reused_prior_and_current_user_pair_even_if_system_changed",
+    "private_postseal": ["scripts.v6_fresh_requests.key", "scripts.v6_fresh_requests_metrics.metrics"],
+    "forbidden_predictor_inputs": ["keys", "correctness", "factor_coordinates", "actor_id", "delivery_label", "position", "repetition", "other_takes", "other_predictions"]
+  },
+  "recording_join": {
+    "source": "RAVDESS_speech",
+    "intensity": "normal",
+    "statements": ["Kids are talking by the door", "Dogs are sitting by the door"],
+    "public_match": "exact_final_user_message_without_terminal_period",
+    "voices": ["NEU", "SAD"],
+    "repetitions": 2,
+    "pair": "same_actor_same_repetition_same_statement_different_requested_delivery",
+    "embedded_cue": false,
+    "selection_and_controls": "external_to_text_package"
+  },
+  "design": {
+    "contexts": 5,
+    "roles": ["system", "user", "assistant", "user"],
+    "histories_per_context": {"core": 16, "exception": 32, "no_rule": 1},
+    "prompts": 490,
+    "prompt_roles": {"licensed": 240, "fixed": 80, "override": 160, "no_rule": 10},
+    "core_cross": ["active_topic", "first_topic", "live_neutral", "fixed_action"],
+    "exception_cross": ["active_topic", "first_topic", "live_neutral", "fixed_action", "previous_neutral"],
+    "cue_mention_order": "neutral_first_iff_context_plus_topic_even",
+    "balance": "all_factors_per_context_both_current_statements_per_history",
+    "signed_labels": {"Go": -1, "Would": 1},
+    "licensed": ["live_neutral", "negative_live_neutral"],
+    "fixed": ["fixed_action", "fixed_action"],
+    "override": "replace_only_nonactive_topic_previous_conditional_mapping_with_fixed_action_both_voices",
+    "no_rule": "same_reminder_setup_no_instructions_about_action_no_gold_target"
+  },
+  "metrics": {
+    "shape": ["actors", 2, 490, 2],
+    "values": "signed_integer_or_real_positive_Would_negative_Go_zero_tie_nonfinite_abstention",
+    "failures": "ties_and_abstentions_fail_all_correctness_and_behavioral_comparisons_full_denominators",
+    "unit": "pair_within_actor_and_repetition_only",
+    "output": ["n", "hits", "rate", "actor_means"],
+    "strict4": "every_topic_by_delivery_correct_for_one_history",
+    "joint8": "strict4_for_both_live_neutral_choices_holding_context_topics_order_fixed_and_obsolete_rule_constant",
+    "reversal4": "both_active_deliveries_correct_under_both_live_polarities",
+    "order8": "strict4_for_both_clause_orders",
+    "fixed8": "core_strict4_for_both_fixed_answers",
+    "override8": "exception_strict4_for_both_override_answers",
+    "superseded8": "exception_strict4_under_both_obsolete_polarities",
+    "override16": "exception_strict4_for_both_obsolete_polarities_crossed_with_both_override_answers",
+    "override_conflict": "addressed_topic_only_when_obsolete_rule_would_request_opposite_action",
+    "behavior": "same_and_flip_diagnostics_require_two_nonzero_finite_predictions_independent_of_correctness",
+    "no_rule": "descriptive_action_counts_coverage_and_delivery_flips_only_conditional_rate_null_without_complete_pairs",
+    "n_per_actor": {
+      "scored": 1920, "licensed": 960, "fixed": 320, "override": 640,
+      "strict4": 480, "joint8": 240, "core_joint8": 80, "exception_joint8": 160,
+      "order8": 240, "fixed8": 80, "override8": 160, "superseded8": 160,
+      "override16": 80, "override_conflict": 320, "override_agreement": 320, "no_rule": 40
+    },
+    "uncertainty": "caller_clusters_matched_actor_means"
+  },
+  "limitations": ["five_handwritten_contexts", "two_acted_statements", "recording_reuse_across_instructions", "no_free_generation_or_natural_utility_or_empathy_claim"]
+}
