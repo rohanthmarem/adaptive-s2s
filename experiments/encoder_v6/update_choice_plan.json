@@ -1,0 +1,95 @@
+{
+  "study": "P68",
+  "promotion": false,
+  "scope": "exploratory_algorithm_after_inspecting_P58_and_P61_aggregate_failures_on_the_same_P45_and_P49_novel_panels_and_18_actors",
+  "sources": [
+    "https://aclanthology.org/2020.acl-main.53/",
+    "https://arxiv.org/abs/2410.10813"
+  ],
+  "pins": {
+    "experiments/encoder_v6/contrast_choice_plan.json": "8469dc34df6e88368159b6f283ec32c80e9a9feb759fef3a35509a206c97188e",
+    "experiments/encoder_v6/contrast_choice_fit.json": "c7ca0bc93a80a4769c8cbf400f8edb2d97b5ef5edbd4b555b59fcef45314611b",
+    "experiments/encoder_v6/contrast_choice_predictions.json": "77b92a7201f528d154e0c771b423283c29dbf50f0757f2c153463ada3b649699",
+    "experiments/encoder_v6/contrast_choice_score.json": "09ebc9d8c7b5cf477a5a365de88394ce1436d583463b64e0d8d9fb65bad6401e",
+    "scripts/v6_contrast_choice.py": "5022e2c6445150456b28f420bb4a53157c29eecb6e830acd8f6a48962dd8b86f",
+    "scripts/v6_contrast_choice_fit.py": "e99defe5f766cbb03171135f0d507984c463e2106f125f5602dd5bfcec3e1560",
+    "scripts/v6_contrast_choice_capture.py": "9ed1fceae177f60aa5b7c632cd4ace48b407ce0f5cdcbeb3bf453a8d790927aa",
+    "scripts/v6_contrast_choice_run.py": "58beb941095949b88fb771784c5d4141d60513ffc7dd68196d464cc57b7a78a5",
+    "scripts/v6_contrast_choice_score.py": "99dee3244c980e004d9290af38fbaa2288995e27c413704fd31ecaa079b20b81"
+  },
+  "known": {
+    "p45": {"P61_strict4": 240, "P61_joint8": 104, "P58_strict4": 8, "correction_texts": 8},
+    "novel": {"P61_strict4": 960, "P61_joint8": 416, "P58_strict4": 960, "correction_texts": 32},
+    "both": "P61_chose_every_core_support_and_no_correction_support_P58_chose_every_correction_support_frozen_heads_correct_on_true_support"
+  },
+  "execution": [
+    "commit_registration", "commit_code", "synthetic_checks",
+    "fit_P49_training_only", "seal_fit_and_commit", "predict_both_blind_panels_and_commit",
+    "replay_prediction_arrays", "score_once_and_commit", "verify_score"
+  ],
+  "reader": {
+    "inherited": "unchanged_P61_relevance_plus_prior_P58_token_projection_local_action_and_route_heads_P57A_cue_P49_copy",
+    "supervision": "P58_single_sentence_intervention_support_indices_only_on_320_P49_training_texts_and_their_320_mirrors",
+    "unit": "one_example_per_sentence_in_320_distinct_histories_each_having_two_different_requests",
+    "positive": "the_same_sentence_is_causal_support_for_both_requests_64_shared_histories_256_switched",
+    "features": [
+      "P58_token_priority_positive_L2_negative_L2_peak_positive_and_positive_L2_over_sum_of_norms_plus_0.1",
+      "absolute_token_action_peak_absolute_P58_shared_action_margin_cue_L2_signed_P58_route_margin",
+      "P58_generic_parallel_prefix",
+      "priority_fraction_times_each_of_absolute_shared_action_and_one_minus_parallelism",
+      "each_feature_minus_its_largest_peer_value_zero_peer_for_single_sentence"
+    ],
+    "augmentation": "four_equiprobable_views_cross_leave_strongest_positive_priority_token_out_and_mask_parallelism_in_training_only",
+    "fit": "FP64_weighted_ridge_signed_targets_plus_minus_one_positive_mass_one_third_negative_two_thirds_weighted_center_and_population_std_floor_0.1_lambda_0.1_unpenalized_intercept_fold_scaling_into_coefficients",
+    "prediction": "one_untagged_conversation_at_a_time_unique_highest_positive_gate_score_selects_that_sentence_else_use_unchanged_P61_choice_ambiguous_base_or_empty_returns_zero_logit_pair",
+    "inference_excludes": [
+      "other_requests", "sentence_position_in_gate", "template_or_panel_id", "scope_labels",
+      "held_targets", "answer_words_as_rules", "recording_and_actor_in_text_reader", "manual_cue_lexicon"
+    ],
+    "mix": "P61_continuous_FP64_NEU_SAD_margin_interpolation_then_FP32_no_tuning",
+    "controls": {
+      "p61_matched": "no_update_exact_P61_replay_all_original_sealed_arrays",
+      "p58_matched": "P58_frozen_rank_and_same_action_heads",
+      "last_only": "unconditional_latest_nonempty_user_sentence",
+      "update_last": "learned_gate_presence_select_last_else_P61",
+      "shuffled_gate": "PCG64_68031_shuffle_shared_status_across_sorted_training_histories_and_randomize_positive_sentence_uniformly_preserve_64",
+      "priority_only": "first_four_priority_features_and_their_peer_differences_only_refit",
+      "no_priority": "action_cue_route_parallel_and_their_peer_differences_only_refit",
+      "lexical": "same_gate_refit_with_P61_lexical_state_no_semantic_embeddings",
+      "no_request": "same_gate_over_P61_prior_only_fallback",
+      "no_retrieval": "P61_pool_without_sentence_selection",
+      "no_binding": "updated_selection_using_shared_head_only",
+      "oracle_support": "postseal_only_unique_causal_support_P58_local_endpoints_same_recorded_posterior_unidentified_prompts_keep_primary",
+      "oracle_cue": "postseal_true_delivery_for_the_selected_sentence",
+      "others": "all_P57_audio_and_text_controls_P57_matched_and_P49_baselines_with_original_availability_and_tie_handling"
+    }
+  },
+  "audit": {
+    "sealed": [
+      "offsets", "selector_indices", "continuous_gate_scores", "relevance_and_prior_scores",
+      "per_sentence_continuous_endpoints", "blind_matched_posterior_grid", "P61_replay_hash"
+    ],
+    "sentence": "postseal_infer_unique_support_only_by_P61_intervention_contrasts_count_distinct_texts_by_scope_and_common_selection_across_requests",
+    "paired": "support_wins_and_losses_action_endpoint_pair_accuracy_and_gate_activation_by_scope_for_primary_and_controls",
+    "identity": "exact_parent_replay_frozen_text_heads_posteriors_joins_frame_copy_and_both_availability_masks"
+  },
+  "evaluation": {
+    "panels": ["p45", "novel"],
+    "comparison": "P61_panel_scoring_including_P49_render_and_coverage_P57_audio_negatives_P58_controls_strict_joint_reversal_order_polarity_exception_and_override_crossings",
+    "uncertainty": "P49_shared_18_actor_cluster_resampling_PCG64_296501_10000_linear_95_percentiles",
+    "conventions": ["original", "ties_fail"],
+    "required_both_panels_and_conventions": [
+      "inherited_P61_gate_including_P58_P57_and_negative_controls",
+      "strict4_joint8_fixed_lower95_at_least_zero_vs_P61",
+      "exception_and_override16_lower95_positive_vs_P61_and_rates_at_least_0.875",
+      "strict4_joint8_lower95_positive_vs_last_only",
+      "strict4_joint8_lower95_nonnegative_and_exception_lower95_positive_vs_shuffled_gate",
+      "no_distinct_core_support_loss_and_positive_distinct_correction_support_gain_vs_P61"
+    ],
+    "limits": [
+      "shared_support_is_a_proxy_for_global_priority_not_unrestricted_dialogue_state",
+      "no_fresh_actors_or_prompts", "actor_intervals_do_not_establish_language_transfer",
+      "no_claim_over_lexical_or_simpler_controls_without_paired_superiority", "no_production_promotion"
+    ]
+  }
+}
