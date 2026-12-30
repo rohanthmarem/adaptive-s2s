@@ -1,0 +1,64 @@
+{
+  "job": "0ae0c27229834e3da8eb2569b379245e",
+  "source": {
+    "scripts/v6_tone_prefix_report.py": "23c0921c57dc69576136cc153858cdc244ce0e3dc03b301f5b4a23c750c65bf8",
+    "tests/test_v6_tone_prefix_report.py": "23672ddc4490b5a99630ed1b5555263901d09fa40c15024f71f24d27f5f94244"
+  },
+  "baseline": "e7b701b8fa4b5dfc9d449b86c47d6d979df5287681fdf7a1f62d4823fac8f5ba",
+  "plan": "e7d90f858f5836a904022226e614c8781b111a5dd36ccbe3e433e327463a5048",
+  "scope": "post_P42_exploratory_reuse_of_internal_validation_no_independence_no_audio_no_human_quality_or_release_claim",
+  "attribution": {
+    "creator": "susameddin",
+    "title": "Sympatheia-18k",
+    "source": "https://huggingface.co/datasets/susameddin/Sympatheia-18k/blob/ab277386d735afef166c51e8cedf4a059b05752c/README.md",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": [
+      "same_P36_internal_split",
+      "conditional_attention",
+      "support_mass_preserving_log_pool",
+      "paired_metrics",
+      "P47_causal_fixed_opening_only"
+    ]
+  },
+  "worker": {
+    "device": "Tesla T4",
+    "hardware": {
+      "compute": "float16",
+      "requested": "T4"
+    },
+    "job": "0ae0c27229834e3da8eb2569b379245e",
+    "model_sha": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "opening": 32,
+    "outputs": {
+      "fusion.npz": "285d1989625248bf4096b6c1eecd3c2774622d628a398f05e882489f757ff9d6",
+      "p40.npz": "3ae49501982b765a4494c149f084ecb03b865dba965e272f5bf758e93fb04f19",
+      "shifted.npz": "2c41308e10bc246a4c48d338e7d163d75d94f3bb6e030c2ca014a0fb6299ca94"
+    },
+    "peak_bytes": 1919086080,
+    "plan": "e7d90f858f5836a904022226e614c8781b111a5dd36ccbe3e433e327463a5048",
+    "seconds": 761.788343623,
+    "source": "d73a603f07a6c46d767c8b11bd32aac3e1886a221e3a90c0cca8295db5ea7d1c",
+    "study": "tone_prefix",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.27.1",
+    "unchanged": true,
+    "validation": {
+      "replay": true,
+      "times": {
+        "generated": 669.180800549,
+        "token_logp": 45.32280377899997
+      },
+      "tokens": 92470
+    }
+  },
+  "audit": {
+    "opening": 32,
+    "prefix_exact": true,
+    "control_exact": true,
+    "changed_replies": {
+      "fusion": 266,
+      "shifted": 279,
+      "p40": 0
+    }
+  }
+}
