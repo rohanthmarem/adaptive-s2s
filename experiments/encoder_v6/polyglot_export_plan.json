@@ -1,0 +1,124 @@
+{
+  "study": "P64",
+  "stage": "portable_FP64_extraction_before_feature_access",
+  "purpose": "compare_Whisper_small_causal_raw_and_adapted_with_frozen_original_cohort",
+  "pins": {
+    "experiments/encoder_v6/polyglot_plan.json": "ebdc74caca35b8cd44f6d669c7e8a1f9c389b10cc5944c392b81bb7b2fe88bcd",
+    "experiments/encoder_v6/polyglot_precision_plan.json": "55e1c2b096c94ac34d050a3e00f566a662540a36cf08127dc9e17bd87734eff0",
+    "experiments/encoder_v6/polyglot_adapters.json": "8d0365ce55db5f22ce06f4a4239aa2ed2ec828d0097865691be84cf47c8210ca",
+    "experiments/encoder_v6/polyglot_portable_plan.json": "1bb2fec68ba65dab05df0f5a286b66ca84c39830d0ba773eb428bbb9a387c777",
+    "experiments/encoder_v6/polyglot_portable_development.json": "26e1dc5063f492b41e93461bf5205fd428deac017ab94b864728bc7e1e555ab2",
+    "scripts/v6_polyglot_parity.py": "e122043b1af1b14d1d37463338900e6232f0300dd6f16fe2c6b015dd482bc884",
+    "scripts/v6_polyglot_precision.py": "dbaeb9825fda7bfa438a44fd26a38a75c3c8e004dcbd07085644400d422ca631",
+    "scripts/v6_polyglot_pool.py": "8e6d44553f16a5af0ff17efdb3a2c6a499b43d5755e26fd034c1c2b4f81488fe",
+    "scripts/v6_polyglot_inputs.py": "80ec89e3a19f17ddf1614ed3187dc50c6e7423fee76862297b6ea143ad093dbc",
+    "scripts/v6_polyglot_gpu.py": "dea881129400e648e67b3f2932eb76f4f090c97cff29b79494472ceb0f812180",
+    "scripts/v6_polyglot_portable.py": "f13bd18a4fd1ce8a4624da18e66ab5302b01c8252cb7dede30d5e38357155b6f",
+    "scripts/v6_polyglot_portable_source.py": "e3994acc22ec260f28bc21f734babb218924f4b2587341ca50bf3fe357155665",
+    "scripts/v6_polyglot_accelerated.py": "de47f0c720cf7eda458518c2506171a7737cbd0deb533932c84fd96917d9ca6d",
+    "scripts/v6_polyglot_mix.py": "eb0b743238991af0401583966e8ed9c53b1c37b3168833c0b2850c0d661f91b5",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_chunk_gpu.py": "31232780afcbf3b004af290d2d394485d3477e19ce98cbf0aa37ce9683341546",
+    "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "src/adaptive_s2s/polyglot.py": "1e4f85fef934bc4b70c4063e77eb43f0c00fe3bf8dc51a0f3f6bebf5126d7637",
+    "src/adaptive_s2s/polyglot_mel.py": "8e9f3b2e3eae35bf55f720ec6cd1dfde2d9f2f6590417fa316c1f9ab3a95c52b",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "scripts/run_v6_polyglot.py": "8c22c9bac2250eed84a32ffe1c67ae42f5c54167423d059f8d657a5cea68ed0a"
+  },
+  "publication": "aggregate_only_restricted_research",
+  "cloud": {
+    "device": "A100",
+    "pool": "auto_free_mac_only",
+    "cpu_oracle": "Linux_one_thread_mkldnn_false",
+    "transformers": "5.27.1",
+    "deadline_s": 5400,
+    "precision": "CPU_FP32_checkpoint_cast_all_parameters_double_before_CPU_merge_double_CUDA_taps_then_CPU_FP32_pool",
+    "no_autocast": true,
+    "no_tf32": true,
+    "deterministic_cudnn": true,
+    "device_target": "FP64_throughput_for_2x1872544_frames_no_speed_claim",
+    "inputs": [
+      "previously_sealed_public_research_mel_fp16_and_ticks",
+      "adapter",
+      "verified_preprocessor_and_config",
+      "source"
+    ],
+    "blocked": [
+      "utterance_ids",
+      "private_audio",
+      "raw_audio",
+      "ratings",
+      "speakers",
+      "train_mask",
+      "upstream_disk_paths",
+      "wording",
+      "transcripts"
+    ],
+    "gpu_compatibility": "A100_or_T4_if_unavailable_T4_approved_for_smoke_only_prior_to_first_result_pins_first_admitted_device_for_all_splits"
+  },
+  "parity": {
+    "CPU": "polyglot_precision_plan_assess_all_original_and_extra_checks",
+    "seeds": [
+      296109,
+      296110
+    ],
+    "ticks": [
+      16,
+      9,
+      16,
+      8,
+      13,
+      4,
+      1,
+      14
+    ],
+    "samples": "per_seed_first_two_frozen_synthetic_pcm_rows_alternate_take_prefix_fp16_storage",
+    "branches": [
+      "raw",
+      "poly"
+    ],
+    "taps": [
+      4,
+      8,
+      12
+    ],
+    "bound_internal": 1e-7,
+    "bound_taps": 0.003,
+    "bound_moments": 0.003,
+    "rtol": 0,
+    "checks": [
+      "CPU_durations_individually_vs_CUDA_native_batches",
+      "shorter_last_groups",
+      "tied_lengths",
+      "repeat_exact",
+      "future_mask_exact_per_row_first_half",
+      "own_FP32_pool_exact",
+      "fresh_reload_exact",
+      "separate_calibration_no_corpus_inputs",
+      "all_per_job_before_extraction",
+      "first_full_block_repeated_exact"
+    ]
+  },
+  "pool": {
+    "moments": "listener_reference.pool",
+    "columns": 1536,
+    "packet": 64,
+    "clips_per_batch": 6,
+    "frames_per_batch": 1024,
+    "tick_ms": 80,
+    "tap_steps_per_tick": 4,
+    "all_rows": true,
+    "selection": false
+  },
+  "sequence": [
+    "calibration",
+    "development",
+    "commit_features",
+    "fit_and_seal",
+    "held_domains",
+    "capture_before_score"
+  ],
+  "gates": "existing_polyglot_plan_readout_controls_contrasts_metrics_untouched",
+  "support": "reused_actors_and_same_licensing_as_polyglot_plan_no_new_speech_claim",
+  "failure": "retain_no_substitution_or_reselection"
+}
