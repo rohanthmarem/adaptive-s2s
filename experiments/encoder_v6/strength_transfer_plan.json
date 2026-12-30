@@ -1,0 +1,284 @@
+{
+  "study": "P52",
+  "version": 1,
+  "registered_utc": "2026-12-30T04:44:36Z",
+  "task": "same_actor_same_words_same_emotion_same_acted_intensity_twin_take_order_by_mean_audio_only_perceived_speech_intensity",
+  "status": "registered_before_P52_implementation_or_data_access",
+  "parent": "P51B_fit_only_stopped_before_response_join_on_duplicate_actor_07_outside_P52",
+  "stages": [
+    "fit",
+    "predict",
+    "score",
+    "replay"
+  ],
+  "freezes": "commit_plan_then_source_and_synthetic_fixtures_then_commit_each_aggregate_receipt_before_next_stage_private_arrays_write_once_no_reselection_no_refitting_on_held_rows",
+  "population": {
+    "fit": "exact_P51B_59_CREMA_D_actors_folds_0_to_3_IEO_ANG_DIS_FEA_HAP_SAD_LO_MD_HI_885_clips_295_triplets_885_within_triplet_high_minus_low_differences",
+    "order": "8a9a1877d78d56ca30c7e3d595fd73bccedf94444b649f649863c783a4684ece",
+    "label": "CREMA_D_voice_only_meanEmoResp_0_to_100_as_pinned_and_audited_by_P51B",
+    "held_actors": [
+      8,
+      11,
+      12,
+      18,
+      22
+    ],
+    "held_trajectory": "a8eca732640c1a4c21d4bb3d76bb883585fad915f981ce1c9d30b255efc31c82",
+    "held": "RAVDESS_03_01_only_300_clips_150_pairs_order_by_actor_line_emotion_requested_take_same_P51B_legacy_digest_30_pairs_per_actor",
+    "response": "response_008.xlsx_unique_speech_intensity_sheet_exact_codes_R1_through_R10_integers_1_to_5_mean_all_ten_per_clip_only_after_prediction_commit_no_category_filter_no_other_outcomes",
+    "collision": "stop_on_duplicate_ID_train_or_held_unmatched_or_extra_rows_or_repeated_full_42_channel_active_v4_sequence_or_identical_combined_listener_features_within_or_across_selected_sets",
+    "known_duplicate": "RAVDESS_actor_07_not_in_held_or_new_fit_no_action_or_data_deletion_in_P52_preexisting_validation_exposure_retained",
+    "exposure": [
+      "legacy_cohort_previously_evaluated_on_other_tasks",
+      "frozen_features_and_PCA_inherit_training_on_other_RAV_actors",
+      "historical_reader_fit_uses_CREMA_D_RAVDESS_and_Italian_categorical_listener_data_nonheld_calibration",
+      "pretraining_overlap_unknown",
+      "P52_intensity_ridge_supervision_CREMA_D_only",
+      "no_new_corpus_no_full_corpus_no_zero_shot_no_real_time_or_behavioral_claims"
+    ]
+  },
+  "cache": {
+    "orders": [
+      "v4_fold_and_manifest_membership",
+      "frontend_conv_development_prefix_7106",
+      "held_trajectory_same_across_three_prediction_ledgers",
+      "explicit_gather_by_identity_verified_against_second_manifest_parser",
+      "all_complete_tick_lengths_checked_before_supervision"
+    ],
+    "clocks": "trim_to_complete_80ms_ticks_4_frames_each_terminal_pooled_mean_population_sd_no_future_history",
+    "integrity": [
+      "committed_and_SHA256_bound_inputs_and_models_only",
+      "exact_checked_part_offsets_names_and_clocks",
+      "wide_delta_first_stream_equals_small",
+      "chunk_adapted_final_matches_block_and_marker",
+      "shared_deep_prefix_equals_wf8_and_wf16",
+      "same_prior_train_mask_and_equal_committed_shared_PCA_hashes",
+      "no_unsealed_fallback"
+    ],
+    "projection": "same_per_source_192_column_float64_listener_train_only_bases_zscore_floor_1e-5_clip6_subtract_center_project_power0_scale_by_sqrt_mean_variance_float32_no_new_PCA",
+    "listener_train": [
+      5778,
+      4366
+    ],
+    "listener_dev": [
+      1328,
+      1202
+    ],
+    "pool_rows": [
+      12674,
+      300
+    ],
+    "seed_order": [
+      81237,
+      81238,
+      81239
+    ],
+    "history": "empty_current_and_difference_identical_all_four_frozen_histories_for_empty_must_agree",
+    "logit_check": "signed_Numpy_head_replay_every_seed_single_inverse_temperature_against_locked_empty_history_held_logit_atol_5e-5_rtol_0_identical_ensemble_argmax",
+    "names": {
+      "297M": "gated_WavLM_large_adapted_prefix_16_plus_small_and_wide_delta",
+      "178M": "wide_adapted_emotion2vec_base_12_plus_small_and_wide_delta",
+      "10M": "small_guided_medium232_repeated_for_reader_only",
+      "raw": "causal_crop_without_adaptation",
+      "deep": "shared_WF_prefix_plus_pair_acted_or_aligned_tail"
+    }
+  },
+  "design": {
+    "primary": "gated_20",
+    "comparator": "ordered",
+    "widths": [
+      20,
+      8,
+      160
+    ],
+    "assignments": "first_components_per_distinct_view_in_order_equal_integer_split_with_remainder_to_last_views_no_duplication_for_small",
+    "bundles": {
+      "gated": [
+        "small",
+        "wide_delta",
+        "wf4",
+        "wf8",
+        "wf16"
+      ],
+      "wide": [
+        "small",
+        "wide_delta",
+        "early",
+        "middle",
+        "final"
+      ],
+      "small": [
+        "small"
+      ],
+      "late": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf12",
+        "wf16"
+      ],
+      "raw": [
+        "small",
+        "wide_delta",
+        "raw4",
+        "raw8",
+        "raw16"
+      ],
+      "pair": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "pair24"
+      ],
+      "earlier": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "pair20"
+      ],
+      "acted_tail": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "acted24"
+      ],
+      "aligned_tail": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "aligned24"
+      ],
+      "wave_only": [
+        "wf4",
+        "wf8",
+        "wf16"
+      ],
+      "chunk_only": [
+        "early",
+        "middle",
+        "final"
+      ],
+      "deep_only": [
+        "wf8",
+        "wf16",
+        "pair24"
+      ]
+    },
+    "single_view_20": [
+      "wf4",
+      "wf8",
+      "wf12",
+      "wf16",
+      "early",
+      "middle",
+      "final",
+      "pair20",
+      "pair24",
+      "acted24",
+      "aligned24"
+    ],
+    "readers": {
+      "speaker_view": [
+        "small",
+        "wide"
+      ],
+      "wf_readout": [
+        "gated",
+        "late",
+        "raw"
+      ],
+      "deep_reader": [
+        "pair"
+      ]
+    },
+    "bottlenecks": [
+      "hard",
+      "logits",
+      "posterior"
+    ],
+    "definitions": "mean_of_three_calibrated_empty_history_FP32_logits_then_argmax_one_hot_or_raw_8_logits_or_softmax_of_mean_no_extra_temperature_each_with_8_coefficients_intrinsic_rank_reported",
+    "fit": "same_paired_ridge_as_P51B_f64_delta_RMS_floor_1e-8_ridge_10_no_intercept_all_inputs_including_bottlenecks_no_held_statistics_or_dimension_selection",
+    "prosody": [
+      "ordered",
+      "energy",
+      "global",
+      "sorted",
+      "shuffled",
+      "acted",
+      "shift",
+      "foreign",
+      "literal",
+      "first",
+      "second"
+    ],
+    "prosody_fit": "frozen_P51B_fit_verify_training_hashes_and_coefficients_new_predictions_for_300_only",
+    "extra": [
+      "duration",
+      "gated_acted",
+      "gated_permuted",
+      "gated_foreign"
+    ],
+    "controls": "duration_only_paired_ridge_seconds_gated_20_acted_target_20_50_80_gated_20_within_training_triplet_permutation_seed_520059_PCG64_gated_20_and_ordered_donors_next_of_five_same_stimulus_literal_requested_level_first_second",
+    "replay": "independent_manifest_orders_scalar_prosody_augmented_lstsq_same_delta_fit_all_locked_scores_atol_1e-6_rtol_1e-8_identical_pair_directions_second_sheet_join_and_exact_integer_recount"
+  },
+  "analysis": {
+    "loss": "higher_is_stronger_half_if_equal_rating_means_or_prediction_absolute_gap_lte_1e-8_else_1_for_same_sign_0_opposite",
+    "unit": "actor_equal_weight_mean_over_all_30_pairs_individual_actor_credit_and_deltas_wins_ties_losses_human_ties_prediction_ties",
+    "compare": [
+      "gated_20_vs_each_other_arm",
+      "each_bundle_20_vs_ordered",
+      "each_reader_8_vs_own_hard_logits_and_posterior",
+      "each_reader_20_vs_own_hard_logits_and_posterior",
+      "gated_vs_wide_and_small_same_width",
+      "pair_vs_earlier_acted_tail_aligned_tail_and_gated_same_width"
+    ],
+    "exact": "all_32_actor_unit_sign_flips_on_integer_half_credit_differences_inclusive_two_sided_absolute_and_prespecified_positive_tail_no_mid_p_min_two_sided_0.0625",
+    "resample": "all_3125_ordered_samples_of_five_actors_with_replacement_shared_percentile_0.025_0.975_linear_on_arm_means_and_paired_deltas",
+    "secondary": [
+      "per_actor_effects",
+      "non_tied_coverage_and_correct_counts",
+      "pair_delta_Pearson",
+      "pooled_Pearson",
+      "midrank_Spearman",
+      "actor_centered_Pearson",
+      "odd_even_rating_columns_agreement",
+      "human_take_bias"
+    ],
+    "conclusion": "descriptive_only_no_promotion_no_selection_no_significance_or_scale_only_claim_no_retry_on_negative_result_five_clusters_secondary_unadjusted"
+  },
+  "pins": {
+    "scripts/v6_perceived_strength.py": "54937d44381da6270e0d3ac93d7958766641a9989fc8115a6e1516d71cb4410b",
+    "scripts/v6_perceived_strength_data.py": "e593011418b26e01404aa15968daafd627b2f9facc6c827cf6d576aec325345b",
+    "scripts/v6_perceived_strength_features.py": "4363e069c3c3d697cd95725842246e86026bf6e98f33734a84e9df8632795a1a",
+    "scripts/v6_perceived_strength_score.py": "b6210830fd8cc9cab0600d723d208fffdc6c86dce4cd5ab57a48fef197062f52",
+    "scripts/v6_perceived_strength_replay.py": "1201d88d76f1272687134efc8054bf39965bbf71ab77a21d96533c7caf94df28",
+    "tests/test_v6_perceived_strength.py": "50c4522e6752538629a867baae4313b1218ffc94ae2439a89dd936fefce55e28",
+    "scripts/v6_tone_memory_inputs.py": "b5f4e88ab77aa372a473e968d1f99494935e0cb2d23879f363fa2b61eaf7b8d1",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "experiments/encoder_v6/perceived_strength_plan.json": "2f92de472b0db64ff55f67cc8692367988902055cbd6cc5b16d2f4329d2aebe2",
+    "experiments/encoder_v6/perceived_strength_fit.json": "094cded6a6c07cc1be6324e003f32e3d90d34b8bcd975947a43d106f83bb4814",
+    "experiments/encoder_v6/chunk_inputs.json": "bb5a6e650a3100ad849bd8319596f66488354647a994d7e4489aae0dbf0b94da",
+    "experiments/encoder_v6/chunk_teacher_plan.json": "439b040d48b5950c8061fda007be01eac309bda29f112dacc504a460d1a64fd3",
+    "experiments/encoder_v6/wf_plan.json": "474df053279743b6b4f118ef2dac2fb1ce721a0e2e47ceca0d542686ddb403ca",
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/listener_reference_inputs.json": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+    "experiments/encoder_v6/speaker_view_plan.json": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+    "experiments/encoder_v6/speaker_view_inputs.json": "50ca90fcd86cf0b570f1704fbda15173c40d802c0be03fb5041fd41b7c225938",
+    "experiments/encoder_v6/speaker_view_fit.json": "d3d2567c1d718942e35adb0ff23f03c69edac59947adab8c82046e6dff018ea6",
+    "experiments/encoder_v6/speaker_view_predictions.json": "fa650d05d89b5b0f25ba4aaa1dba0edfaeb270883b1664368f25ef7236c8cfdf",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_reader_inputs.json": "36d87931f65c84500de1000cac2f20d48d1a304ede253b480f518e4d72af5918",
+    "experiments/encoder_v6/deep_reader_fit.json": "a0ee813beeee52d6647943e1b92bab321615a82feeb48abea8b0d082592be943",
+    "experiments/encoder_v6/deep_reader_predictions.json": "6fc19f89ad8141fd4a0ba5d23ec8f82622edb44d0f16a09c3bc1b09283e40806",
+    "experiments/encoder_v6/tone_router_plan.json": "afa685b163b43f3d8f5e598cbf8a8767327ace27356adafee681164a09e68970"
+  }
+}
