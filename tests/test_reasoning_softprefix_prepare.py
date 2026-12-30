@@ -14,7 +14,7 @@ def test_timing_receipt_includes_both_extra_source_hashes(monkeypatch):
         with pytest.raises(ValueError):
             prepare.verify_listener(changed, {"lineage": "B", "timing": "C"})
     for key in expected:
-        monkeypatch.setattr(prepare.timing, "validate", lambda: expected | {key: "different"})
+        monkeypatch.setattr(prepare.timing, "validate", lambda key=key: expected | {key: "different"})
         with pytest.raises(ValueError):
             prepare.verify_listener(expected, {"lineage": "B", "timing": "C"})
     monkeypatch.setattr(prepare.timing, "validate", lambda: expected)
