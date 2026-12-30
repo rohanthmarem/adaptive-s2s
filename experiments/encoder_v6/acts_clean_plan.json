@@ -1,0 +1,47 @@
+{
+  "study": "P54C",
+  "status": "exploratory",
+  "revision": 1,
+  "before": [
+    "full_collision_counts",
+    "text_export",
+    "capture",
+    "fit",
+    "prediction",
+    "grading"
+  ],
+  "promotion": false,
+  "base": "acts_veto.json",
+  "inherited": {
+    "spec": "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166",
+    "plan": "564ab6cc7888550bc37c05ab63c45411fbac5903206bb091f63435cf0e058650",
+    "source": "39d30eb263de5d31b8eb8f4c3ea8ac956827d6ecea84f458867ff8f1cc0bf094"
+  },
+  "changed": "deduplication_only",
+  "cohort": "same_5796_cells_same_order_same_folds_no_replacements",
+  "detect": {
+    "population": "all_selected_files_including_short_clips",
+    "keys": [
+      "WAV",
+      "PCM",
+      "available_float32_prefix"
+    ],
+    "equality": "sha256_bytes_within_each_domain",
+    "between_reported_keys": "zero_every_triplet_of_every_involved_actor_on_both_sides",
+    "within_reported_key": "zero_all_incident_triplets_no_keep_first",
+    "additional": "preserve_existing_short_triplet_rule",
+    "active_required": "all_unique_in_each_domain_and_FP16_frames_and_joint_neural_vectors_else_stop"
+  },
+  "grading": {
+    "held": "same_168_reported_keys_2016_rows_2688_groups_all_unavailable_count_wrong_in_full",
+    "training": "excluded_whole_triplets_omitted",
+    "sensitivity": [
+      "complete",
+      "native_complete"
+    ],
+    "caution": "conditional_coverage_is_exploratory_no_claim_on_complete_release",
+    "guards": "all_original_quality_controls_retained",
+    "minimum_coverage_for_interpretation_each_split": 0.8
+  },
+  "private_outputs": "new_local_root_only_no_raw_or_rowwise_publication"
+}
