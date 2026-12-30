@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from scripts import policy_spokenwoz as run
@@ -22,6 +23,102 @@ def prompts(n):
 
 
 class StageTests(unittest.TestCase):
+    def test_training_overlap_requires_the_same_inputs_and_labels_as_the_fit(self):
+        row = SimpleNamespace(
+            item=data.Prompt("fixture", "which"), source="synthetic",
+            label=SimpleNamespace(path=(0,), index=None, signs=None),
+        )
+        fixture = SimpleNamespace(words=("fixture",), request=("which",), sentence=(0,), signature=lambda: "x")
+        step = SimpleNamespace(view=lambda _: fixture, canonical=data.canonical)
+        proof = {
+            "rows": 1, "unique_masked": 1,
+            "training": data.digest(row.item.encoded() + data.canonical(["synthetic", "x", [0], None, None])),
+        }
+        self.assertEqual(reader.training_views(step, [row], proof)[0], {"x"})
+        row.label.path = ()
+        with self.assertRaises(ValueError):
+            reader.training_views(step, [row], proof)
+
+    def test_six_stages_with_synthetic_text_and_separate_closed_join(self):
+        def synthetic():
+            def turn(text, role, intent, value):
+                return {
+                    "text": text, "speaker": role,
+                    "metadata": {"hotel": {"semi": {"area": value}}} if role == "SYS" else {},
+                    "dialog_act": {"Hotel-" + intent: [["Area", value or "?"]]} if intent else {},
+                }
+
+            return [{"log": [
+                turn("I need a room", "USER", "", ""),
+                turn("Which area", "SYS", "Request", ""),
+                turn("West", "USER", "Inform", "west"),
+                turn("Done", "SYS", "", "west"),
+            ]}]
+
+        def fake_committed(paths):
+            return {str(p): p.read_bytes() for p in paths}
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            with (
+                patch.object(run, "WORK", root / "private"),
+                patch.object(run, "RESULTS", root / "receipts"),
+                patch.object(run, "registration", return_value=({"test": True}, {})),
+                patch.object(run, "committed", side_effect=fake_committed),
+                patch.object(reader, "Pinned", return_value=valid) as restore,
+                patch.object(run, "source", side_effect=synthetic) as source,
+            ):
+                run.execute("census")
+                run.execute("freeze")
+                run.execute("predict")
+                with self.assertRaises(FileNotFoundError):
+                    run.execute("score")
+                run.execute("verify")
+                self.assertEqual(restore.call_count, 2)
+                self.assertEqual(source.call_count, 2)
+                report = run.execute("score")
+                self.assertEqual(report["result_sha256"], run.execute("replay")["result_sha256"])
+                self.assertEqual(source.call_count, 4)
+                receipts = list((root / "receipts").glob("*.json"))
+                self.assertEqual(len(receipts), 5)
+                self.assertNotIn("West", "".join(path.read_text() for path in receipts))
+                target = root / "receipts" / "verify.json"
+                row = run.json_object(target.read_bytes())
+                row["result"]["verified"] = False
+                target.write_bytes(data.canonical(row))
+                with self.assertRaises(ValueError):
+                    run.execute("replay")
+                self.assertEqual(source.call_count, 4)
+
+    def test_reader_uses_original_control_entrypoint_without_tags_and_preflights_length(self):
+        calls = []
+
+        def item(history, request=""):
+            return SimpleNamespace(history=history, request=request)
+
+        def view(row):
+            return SimpleNamespace(
+                words=data.words(row.history), request=data.words(row.request), signature=lambda: "fixture",
+            )
+
+        def capture(row, states, encoder, infer, clocks, *, swap):
+            calls.append((row.history, row.request, states, swap))
+            decision = SimpleNamespace(
+                path=(0,), index=0, auxiliary=(0.0, 0.0), fact_margin=1.0, rule_margin=1.0, check=lambda _: decision,
+            )
+            return dict.fromkeys(data.HEADS, decision), 0
+
+        model = reader.Pinned.__new__(reader.Pinned)
+        model.step = SimpleNamespace(Input=item, view=view, local=SimpleNamespace(words=data.words))
+        model.views, model.histories, model.requests = set(), set(), set()
+        model.encoder = SimpleNamespace(tokenize=lambda _: None)
+        model.predict, model.states, model.infer = capture, "fixture", None
+        cell = data.Prompt("I need a room\nWest", "Which area")
+        self.assertEqual(model(cell)["status"], "ok")
+        self.assertEqual(model(data.Prompt("word " * 193, "Which area"))["status"], "over_words")
+        self.assertEqual(model(data.Prompt("word", ""))["status"], "empty")
+        self.assertEqual(calls, [(cell.history, cell.request, "fixture", False)])
+
     def test_digest_before_json_access_and_private_immutable_writes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
