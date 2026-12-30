@@ -129,12 +129,16 @@ def overlap_states(recording, turns):
     for turn in turns:
         starts, ends = channels[b if turn.speaker == a else a]
 
-        def collides(expansion):
-            index = bisect_right(ends, turn.start - expansion)
-            return index < len(starts) and starts[index] < turn.end + expansion
-
-        states.append("overlap" if collides(0) else "near_partner" if collides(MARGIN_NS) else "clean")
+        states.append(overlap_kind(turn, starts, ends))
     return states
+
+
+def overlap_kind(turn, starts, ends):
+    for expansion, state in ((0, "overlap"), (MARGIN_NS, "near_partner")):
+        index = bisect_right(ends, turn.start - expansion)
+        if index < len(starts) and starts[index] < turn.end + expansion:
+            return state
+    return "clean"
 
 
 @dataclass(frozen=True, slots=True, repr=False)

@@ -4,9 +4,16 @@ import codecs
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_EVEN
+from decimal import ROUND_HALF_EVEN, Decimal
 
-from scripts.reasoning_ifadv_support import Recording, Stop, Turn, function, require, single_word
+from scripts.reasoning_ifadv_support import (
+    Recording,
+    Stop,
+    Turn,
+    function,
+    require,
+    single_word,
+)
 
 NS = 1_000_000_000
 DURATION = 900 * NS

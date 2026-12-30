@@ -127,13 +127,15 @@ class GridTests(unittest.TestCase):
         for altered in (
             data.replace(b'"TextGrid"', b'"wrong"'),
             data.replace(b"\n900\n", b"\n901\n", 1),
-            data.replace(b"\n0.16\n0.16\n", b"\n0.16\n0.17\n", 1),
+            data.replace(b'"Ja!"\n0.16\n', b'"Ja!"\n0.17\n', 1),
             data + b"\n1",
             data[:-4],
             b"\xff",
         ):
-            with self.subTest(size=len(altered)), self.assertRaises(Stop):
-                parse(altered)
+            with self.subTest(size=len(altered)):
+                self.assertNotEqual(data, altered)
+                with self.assertRaises(Stop):
+                    parse(altered)
 
     def test_wrong_session_side_or_role_never_guessed(self):
         data = grid(fixture_tiers(0))
@@ -368,9 +370,6 @@ class InventoryTests(unittest.TestCase):
         with self.assertRaises(Stop):
             reader.private_path(self.home.parent / "escape")
         self.stage()
-        with patch.object(reader, "TOTAL_LIMIT", 100):
-            with self.assertRaisesRegex(Stop, "input_size"):
-                reader.seal(self.urls, self.root)
-        with patch.object(reader, "GRID_LIMIT", 100):
-            with self.assertRaisesRegex(Stop, "input_size"):
+        for cap in ("TOTAL_LIMIT", "GRID_LIMIT"):
+            with patch.object(reader, cap, 100), self.assertRaisesRegex(Stop, "input_size"):
                 reader.seal(self.urls, self.root)
