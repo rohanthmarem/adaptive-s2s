@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import time
 
 import numpy as np
@@ -55,15 +56,18 @@ def _learn(model, seed, config, y, forward):
     spec = protocol()["adapter"]
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=spec["lr"], betas=tuple(spec["betas"]), eps=spec["eps"],
-        weight_decay=spec["weight_decay"], foreach=False
+        weight_decay=spec["weight_decay"], foreach=False, fused=False
     )
     rng = np.random.Generator(np.random.PCG64(seed))
     targets = torch.from_numpy(y)
     if not len(targets) or targets.dtype != torch.long or targets.ndim != 1:
         raise ValueError("Expected nonempty training targets")
     batch = config["batch"]
+    order = hashlib.sha256()
     for _ in range(config["epochs"]):
-        permutation = torch.from_numpy(rng.permutation(len(y)))
+        indices = rng.permutation(len(y))
+        order.update(memoryview(indices).cast("B"))
+        permutation = torch.from_numpy(indices)
         total = 0.0
         for ix in permutation.split(batch):
             optimizer.zero_grad(set_to_none=True)
@@ -72,7 +76,7 @@ def _learn(model, seed, config, y, forward):
             torch.nn.utils.clip_grad_norm_(model.parameters(), spec["clip_grad_norm"], error_if_nonfinite=True)
             optimizer.step()
             total += loss.detach().item() * len(ix)
-    return total / len(y)
+    return total / len(y), order.hexdigest()
 
 
 def _fit_classifiers(features, acts, select, config, seeds):
@@ -83,7 +87,7 @@ def _fit_classifiers(features, acts, select, config, seeds):
     for seed in seeds:
         start = time.perf_counter()
         model = _initialize(lambda: ActClassifier(x.shape[1]), seed)
-        loss = _learn(model, seed, config, acts[select], lambda ix: model(x.index_select(0, ix)))
+        loss, _ = _learn(model, seed, config, acts[select], lambda ix: model(x.index_select(0, ix)))
         state.update({f"{seed}.{name}": value for name, value in _weights(model).items()})
         costs[str(seed)] = {"seconds": time.perf_counter() - start, "loss": loss}
     return state, costs
@@ -181,7 +185,7 @@ def fit_one(data, acts, pack, posterior, arm, seed):
         x = features.index_select(0, sources.index_select(0, ix))
         return layer(model(h, x))
 
-    loss = _learn(model, seed, config, labels, forward)
+    loss, schedule = _learn(model, seed, config, labels, forward)
     weights = _weights(model)
     clone = _restore(_initialize(ActAdapter, seed), weights)
     with torch.no_grad():
@@ -192,7 +196,7 @@ def fit_one(data, acts, pack, posterior, arm, seed):
         ):
             raise ValueError("Reload or adapter bypass drift")
     return {"scale": stats, **weights}, {
-        "initial": initial, "loss": loss, "actions": len(labels), "arm": arm, "seed": seed,
+        "initial": initial, "schedule": schedule, "loss": loss, "actions": len(labels), "arm": arm, "seed": seed,
         "seconds": time.perf_counter() - start, "identity": True, "reload": True,
     }
 
