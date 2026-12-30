@@ -1,0 +1,329 @@
+{
+  "study": "P80",
+  "version": 1,
+  "registered_utc": "2026-12-30 10:03:59 UTC",
+  "scope": "train_only_paired_reference_recovery_diagnostic",
+  "promotion": false,
+  "deployment": false,
+  "origin": {
+    "dataset": "StyleTalk",
+    "authors": "Guan-Ting Lin, Cheng-Han Chiang, Hung-yi Lee",
+    "revision": "79daed3cd24956b71f406ffe0780b6988f92f6e6",
+    "repository": "https://github.com/DanielLin94144/StyleTalk",
+    "paper": "https://aclanthology.org/2024.acl-long.358.pdf",
+    "license": "MIT",
+    "notice": "Copyright (c) 2024 Guan-Ting (Daniel) Lin",
+    "conditions": [
+      "local research",
+      "no redistribution",
+      "no voice cloning",
+      "no unfiltered augmentation"
+    ],
+    "provenance": [
+      "GPT-4 dialogue",
+      "nine Azure TTS voices",
+      "human listener filtering of spoken options"
+    ],
+    "changes": [
+      "train_only_component_exclusion",
+      "canonicalized_turns",
+      "small_terminal_cache_and_controls",
+      "OOF_style_readout",
+      "paired_reference_metrics"
+    ]
+  },
+  "excluded": [
+    "evaluation_CSV",
+    "held_recordings",
+    "audio_archive",
+    "raw_audio",
+    "response_audio",
+    "response_style_tags",
+    "preexisting_model_weights_or_predictions",
+    "external_models",
+    "Qwen",
+    "user_data",
+    "network"
+  ],
+  "exposure": {
+    "seen": "Published_train_aggregate_and_prior_StyleTalk_results_informed_hypothesis",
+    "prior_5fold_train_both_of_83": {
+      "small_soft": 44,
+      "emotion": 43,
+      "speed": 47
+    },
+    "prior_train_rows_including_dyads": 1828,
+    "prior_pilot_audio_only": 32,
+    "prior_tests_used_for_training": false,
+    "fresh_test_claim": false
+  },
+  "assets": {
+    "csv": {
+      "LICENSE": "7c0958e5e628eb418defb73ada05ec8839fc15edbfc476b106a01609d329bde5",
+      "train.csv": "7e400bee6a27d65a4249698b7836b2f0efccee1048e7be5e96d4386ed5175b01"
+    },
+    "manifest": "out/reasoning/styletalk/train_audio/20261228T063905803603Z/current/manifest.json",
+    "manifest_sha256": "304f9ac24aa10b89395b1242dda428bca990dccfce73e897961ac4ad2a024018",
+    "bank": "out/reasoning/styletalk/train_cache/20261228T073328122380Z/small.npz",
+    "bytes": 6069826,
+    "sha256": "f7daf71bbcc1f20efc81002936af706b2e4247f6c4440afb18ebc8be34e422c8",
+    "ordered_keys": "c65fb468f4fcc0f2dc8bc3ee3252beff7f67c4ae7fab7c5f71fe89bf19f40454",
+    "ticks": 88683,
+    "tail_samples": 1103424,
+    "widths": {
+      "causal42": 84,
+      "contour": 16,
+      "pitch_level_clock": 9,
+      "pooled": 640,
+      "static32": 32,
+      "timing": 1
+    },
+    "pilot_digest": "b7bb542e8ebd8f292db4377fd1cf8e306120206b4e769e3d05a9ece0c8818239"
+  },
+  "split": {
+    "raw_rows": 1838,
+    "groups": {
+      "singletons": 1672,
+      "dyads": 83
+    },
+    "unique_pcm_cached": 1832,
+    "repeated_rows": 6,
+    "old_retained": 1828,
+    "old_blocked_dyads": 1,
+    "denominator": 83,
+    "integrity": "pinned_training_bytes_and_current_manifest_only_verify_S64_order_and_each_tick_tail_and_duration_columns",
+    "guard": "isolated_prepare_uses_held_reply_only_for_component_and_integrity_checks_never_as_training_input_read_held_style_and_join_actual_replies_only_after_predictions_commit",
+    "components": [
+      "existing_release_ancestry_group_history_current_reply_audio_paths",
+      "cross_role_lexical_whole_fields_after_removing_speaker_and_style_tags",
+      "PCM_SHA256",
+      "identical_pooled_640_or_causal42_84_cached_features"
+    ],
+    "rules": [
+      "transitive_union_then_quarantine_all_components_with_bad_rows_or_duplicate_acoustics",
+      "dyad_in_component_forbids_all_training_on_component",
+      "all_remaining_singletons_for_fit",
+      "grouped_assignments_by_component_hash_mod_5",
+      "independent_hash_order_blind_queries",
+      "missing_duplicate_or_unrepresentable_pair_is_primary_miss_not_removed"
+    ],
+    "sensitivity": [
+      "old_ancestry_touches_singleton",
+      "expanded_touches_singleton",
+      "excluding_all_singleton_overlap",
+      "excluding_pilot_components",
+      "isolated_nonpilot",
+      "usable_only",
+      "within_emotion",
+      "within_emotion_changed_speed",
+      "within_emotion_changed_volume",
+      "changed_emotion",
+      "identical_duration"
+    ],
+    "detectable": "transitive_lexical_role_stripped_whole_fields_and_exact_PCM_or_numeric_equal_acoustic_rows_independent_of_held_style"
+  },
+  "keys": {
+    "audio": "current_only_first_floor(samples/1280)_complete_80ms_ticks_16kHz_no_tail",
+    "blocks": [
+      "log_ticks",
+      "contour_indices_1_to_14_inclusive_drop_raw_and_log_clock",
+      "pooled_mean_320",
+      "pooled_population_sd_320"
+    ],
+    "handcrafted": "causal42_84_mean_sd",
+    "normalization": "train_block_zscore_zero_constant_clip_6_unit_expected_squared_norm_equal_block_weight",
+    "style": "ridge_lambda_1_centered_to_5_emotion_3_speed_3_volume_one_hot_clip_each_score_0.01_to_1_normalize_per_axis_not_calibrated",
+    "training": "all_singleton_style_inputs_cross_fitted_5_group_folds_rebuild_scales_and_ridge_per_fold_refit_once_on_all_clean_singletons_for_blind_inference",
+    "continuous": "train_only_PCA_first_12_per_pooled_half_and_separate_14_contour_and_1_log_duration_no_temporal_sequence_claim",
+    "inference": "estimate_style_from_4_audio_blocks_only_no_text_or_labels_then_form_voice_keys_before_context_interaction",
+    "blocks_pooled_components": "12_or_all_nonconstant_directions_when_fewer"
+  },
+  "text": {
+    "normalization": "release_canonical_and_styletalk_role_aware_casefolded_tokens_remove_style_and_speaker_markup_before_model",
+    "unit": "unigrams_and_adjacent_bigrams_by_role_train_document_frequency_at_least_2_sort_DF_desc_then_lexicographic",
+    "tfidf": "log1p_count_times_one_plus_log_of_add_one_smoothed_inverse_document_fraction_then_L2",
+    "context_vocab": 8192,
+    "reply_vocab": 2048,
+    "context": "first_8_centered_train_context_principal_scores_standardized",
+    "reply": "unit_reply_TFIDF_no_current_reply_overlap_score_or_test_dictionary"
+  },
+  "readout": {
+    "task": "predict_response_word_vector_difference_from_text_only_without_candidates",
+    "text_prior": "ridge_16_from_context_with_unpenalized_intercept",
+    "form": "phi(z,h)_concatenate_z_and_0.5_outer_h_z_except_additive_no_interaction",
+    "style": "ridge_16_phi_of_3_soft_axes_to_reply_residual",
+    "increment": "residualize_phi_acoustics_against_constant_context_and_phi_style_using_1e-5_ridge_then_ridge_16_against_remaining_reply_residual",
+    "oracle": "separate_train_true_style_basis_same_geometry_held_true_inputs_postseal_only",
+    "shuffled": "joint_OOF_soft_and_raw_audio_rotation_by_component_within_train_fold_fixed_before_response_regression",
+    "fitting": "float64_closed_form_no_tuning_fixed_last_only_no_label_or_content_features_from_dyads",
+    "blind": [
+      "full",
+      "soft",
+      "emotion",
+      "hard_emotion",
+      "speed",
+      "volume",
+      "duration",
+      "contour",
+      "causal42",
+      "low",
+      "pooled",
+      "additive",
+      "shuffled",
+      "no_audio",
+      "text"
+    ],
+    "low": "soft_plus_duration_and_contour",
+    "pooled": "soft_plus_pooled_means_and_deviations",
+    "missing": "zero_response_increment_no_pair_credit",
+    "text": "same_history_prior_only_ties_in_both",
+    "postseal": [
+      "true_style",
+      "true_full",
+      "true_emotion",
+      "true_speed",
+      "within_emotion",
+      "pair_swap",
+      "other_context",
+      "other_context_soft"
+    ],
+    "swaps": "within_emotion_shift_all_audio_inputs_by_maximum_component_size_in_sorted_same_emotion_groups_no_fixed_or_shared_component_donors_impossible_strata_mark_unavailable_report_eligible_only_too",
+    "context": "average_context_vector_of_next_up_to_8_usable_dyads_with_other_component_in_hashed_group_order_equals_mean_score_for_affine_interactions",
+    "constant": "constant_acoustic_and_degenerate_response_effects_count_as_ties",
+    "additive": "same_full_feature_banks_with_product_removed",
+    "true": "one_hot_axis_basis_for_true_controls_only",
+    "treatment": "raw_held_inputs_are_never_fit_or_normalized_across_the_panel"
+  },
+  "analysis": {
+    "primary": "both_independent_correct_replies_per_dyad_sum_over_original_83",
+    "per_row": "dot_forecast_with_own_minus_other_reply_unit_vector_gt_1e-10",
+    "ties": "miss_including_OOV_zero_vector_or_unavailable",
+    "secondary": [
+      "correct_turns",
+      "positive_sum_of_margins_assignment",
+      "coverage",
+      "per_axis_accuracy_and_Brier",
+      "reference_word_coverage",
+      "feature_novelty",
+      "full_minus_control_gains_losses_and_paired_intervals"
+    ],
+    "interaction": "sum_two_row_margins_full_minus_soft_in_own_context_minus_same_difference_in_donor_context_zero_for_unavailable",
+    "controls": [
+      "soft",
+      "emotion",
+      "hard_emotion",
+      "speed",
+      "volume",
+      "duration",
+      "contour",
+      "causal42",
+      "low",
+      "pooled",
+      "additive",
+      "shuffled",
+      "no_audio",
+      "text",
+      "true_style",
+      "true_full",
+      "true_emotion",
+      "true_speed",
+      "within_emotion",
+      "pair_swap",
+      "other_context"
+    ],
+    "bootstrap": {
+      "unit": "whole_expanded_component",
+      "rng": "PCG64",
+      "seed": 308011,
+      "draws": 10000,
+      "percentiles": [
+        0.025,
+        0.975
+      ],
+      "intervals": "paired_pointwise_dyad_weighted"
+    },
+    "gate": {
+      "both_lower95_above_zero_vs": [
+        "soft",
+        "emotion",
+        "speed",
+        "duration",
+        "low",
+        "additive",
+        "shuffled",
+        "within_emotion"
+      ],
+      "interaction_lower95_positive": true,
+      "true_full_vs_true_style_gain_positive": true,
+      "within_emotion_swap_eligible_both_gain_positive": true,
+      "strict_isolated_nonpilot_gain_vs_soft_positive": true,
+      "action": "inform_later_experiment_only_no_auto_launch",
+      "coverage": "positive_eligibility_for_tests_else_fail"
+    },
+    "limitations": [
+      "low_power_reused_synthetic_training_set",
+      "no_independence_from_previous_exploration",
+      "human_filter_does_not_establish_generated_quality",
+      "reference_discrimination_is_not_generation_or_truth",
+      "unknown_voice_identity_and_pretraining",
+      "no_sequence_or_partial_tick_information",
+      "exact_collision_checks_cannot_exclude_near_duplicates",
+      "counterfactual_donors_can_be_out_of_distribution",
+      "training_vocabulary_and_style_shortcuts"
+    ],
+    "audit": [
+      "independent_row_direction_and_two_assignment_identity",
+      "hold_root_zero_intersection_and_pilot_counts",
+      "constant_input_and_swapped_candidate_parity",
+      "per_component_bootstrap_unselected",
+      "H_and_C_fields_validated_role_aware_before_forecast"
+    ],
+    "feature_novelty": "counts_seen_tokens_and_train_vocabulary_coverage_computed_only_at_scoring"
+  },
+  "operation": {
+    "command": ".venv/bin/python -B -m scripts.v6_style_keys_run",
+    "test": ".venv/bin/python -B -m pytest -q tests/test_v6_style_keys.py",
+    "threads": 1,
+    "peak_limit_mib": 600,
+    "stages": [
+      "prepare",
+      "fit",
+      "predict",
+      "score",
+      "replay"
+    ],
+    "sequence": [
+      "commit_protocol_before_source",
+      "commit_sources_and_synthetic_tests_before_preflight",
+      "preflight_source_only",
+      "commit_each_stage_aggregate_before_next",
+      "private_exclusive_numeric_archives_no_per_row_exports",
+      "replay_rebuild_and_verify_before_truth_join"
+    ],
+    "execution": "parent_only"
+  },
+  "sources": [
+    "scripts/v6_style_keys.py",
+    "scripts/v6_style_keys_data.py",
+    "scripts/v6_style_keys_score.py",
+    "scripts/v6_style_keys_run.py",
+    "tests/test_v6_style_keys.py"
+  ],
+  "pins": {
+    "scripts/reasoning_direct_store.py": "aa691171b91e921f5b55f10cfe2fa7ead983cfcf525be52fb2e181d05ae73b0c",
+    "scripts/reasoning_styletalk.py": "d7908977bbd4cc8218b259381f6cac7c21374f61c78baa9c257b1d5d7adabf90",
+    "scripts/reasoning_styletalk_release.py": "b69a1cfbe8f0078b1c6f6eca8a5056095329ee6f7686e10fced45e6354b95923",
+    "scripts/reasoning_styletalk_audio.py": "5e4d589a6d9c36c597bd22708e4ee4d5682cc438c432d012d21803354d589a12",
+    "scripts/reasoning_styletalk_pilot.py": "2ec32236f4e71b4b384f9b6b86007f8ffb7309e87839cec8c983fa3e114989ab",
+    "scripts/reasoning_styletalk_cache.py": "50b227e970115a285ffb7c3f2e5d957f331d26751d06e75e205731bc1e554ce0",
+    "scripts/reasoning_styletalk_model.py": "6094b5cd8219fbf6d6c4208114b9e787a8a29b283bca2fa2a38d92b8bb429110",
+    "scripts/v6_firm_features.py": "e1b22324caec62401b48548846c6591aee3837064f8ffa2dc4b7f63c1a14d349",
+    "scripts/v6_subesco_predict.py": "0dbe91ab0dd3c745eb65a167323d9e33d10b48200327ea72761193719018f0f5",
+    "experiments/reasoning/styletalk/release.json": "8f64c85a9368d697aa7a4aa193468595d87ee3f7c58cd1c7b4b54cbfdb24f075",
+    "experiments/reasoning/styletalk/train_release.json": "100839a40f9830992b2a32895edbc55e203a7a94045a0588696c13dc2d1829d2",
+    "experiments/reasoning/styletalk/train_audio.json": "7fc66bd25f511af24e6c021d60d0b3e995d8bd2683a59f9742c42d2d2fb4323c",
+    "experiments/reasoning/styletalk/pilot.json": "150a4ee0fcb95a192db6780c6ee579cbc511b1806f583fe62db112da3b6fca69",
+    "experiments/reasoning/styletalk/cache.json": "acf16515f7084048bec45d108b37d7dfd46aeaffb269130eb0888a38e3e02efd",
+    "experiments/reasoning/styletalk/fit.json": "bf1b8c2fcaec9a22b1ba9d866ef1207910381ec348be3ddcdd782071d18f6d63"
+  }
+}
