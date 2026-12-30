@@ -1,0 +1,54 @@
+{
+  "study": "D42",
+  "scope": "isolated_public_ami_p40_loader_smoke",
+  "default_changed": false,
+  "promotion": false,
+  "stock": {
+    "commit": "94d9e27d16484ec263f4fd421695ff8e7282a8e3",
+    "path": "scripts/v6_attention_reply.py",
+    "blob": "79037b899ab630ff16086ea9ac4ce87c7aeaf532",
+    "sha256": "9adff6c8fb7a377a15ea2c758a8092df65a12964bf28db0538aad2dd501c3b12"
+  },
+  "sources": {
+    "scripts/v6_attention_reply.py": "1053a3c564fa2f3281661596450c687bfce43bcd373c3ec39304a845dcff3077",
+    "scripts/decode_d42.py": "4099b8eb96b2c939ed71d55a47997d34aaed71cab33d1dc7785d13c3ba6e6b6b",
+    "scripts/reasoning_audio_repair/slim_pilot.py": "e3300d8ba285b952c57941ae1f40ef8975c198792ab71bc477e1b3eab158f90d"
+  },
+  "fixtures": {
+    "scripts/v6_phrase_timing.py": "f5c8d9f6d0fe3b81370ede072e66c5e1e4324f842fe18e4e674dac3f70e1974f",
+    "tests/test_decode_d42.py": "96f0645af5aae32f3513e890be814f869612b17b40d5add0bdd9fb87d218611d",
+    "tests/test_v6_attention_reply.py": "950f46155e2eb7dc513af440e284b6b77d3fa3b82cc8e6140d604346311edeed"
+  },
+  "slim_parity_blob": "e912680d8203563a2085f72e3f26fff802af5de2",
+  "reference_pin": "30ebaac2bad00c089e3fc6c3fbd17b5f705dc55b084f7312fe86864460fdeda8",
+  "checkpoint_sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+  "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+  "input_format": "D27_16k_mono_float32_le",
+  "cache_limit_bytes": 67108864,
+  "execution": {
+    "entrypoint": "scripts.decode_d42",
+    "separate_host_guard_required": true,
+    "combined_rss_and_physical_limit_mib": 6144,
+    "pressure": 1,
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "MLX_ENABLE_TF32": "0",
+    "encoder": "gated",
+    "control": "audio",
+    "asr": "stream",
+    "mode": "complete",
+    "listener_order": ["stream", "replay"],
+    "fresh_processes": true,
+    "fresh_outputs": true,
+    "stop_on_failure": true
+  },
+  "agreement": {
+    "request": ["input_pcm_sha256", "prompt_sha256", "speech_sha256", "code", "token_sha256"],
+    "output": ["pcm_sha256"],
+    "requires_p40_audio_record": true,
+    "requires_limit_restored": true,
+    "requires_external_peak_and_swap_receipt": true,
+    "stock_audio_equivalence_from_replay": false,
+    "timing_or_quality_claim": false
+  }
+}

@@ -131,7 +131,7 @@ def authority():
     return auth
 
 
-def language():
+def language(*, load_decoder=None):
     from inkling_duplex import tone_attention_apple as apple
     from scripts import run_v6_tone as prior
     from scripts import v6_reply as reply
@@ -170,7 +170,8 @@ def language():
         "tokenizer": inputs["tokenizer"],
     }
     apple.require_precision()
-    decoder = reply.load_decoder("mlx")
+    load = reply.load_decoder if load_decoder is None else load_decoder
+    decoder = load("mlx")
     state = parity.load_state("context", expected=CHECKPOINT)
     generator = apple.AttentionGenerator(decoder, state, mode="context")
     return generator, render, render.args[0], stops, data.census.CFG["system"], pins
@@ -205,14 +206,20 @@ def speech_assets(args):
 
 
 @contextmanager
-def session(worker, args):
+def session(worker, args, *, decoder_context=None):
     from scripts import v6_reply_stream as stream
 
-    with stream.lease("mlx"):
+    with stream.lease("mlx"), ExitStack() as loaders:
         pins = {"source": {name: committed(name) for name in SOURCES}}
         record, speech = speech_assets(args)
         source = tone.TurnEncoder(tone.listen.load("gated")) if args.control == "audio" else None
-        generator, render, vocab, stops, system, attention = language()
+
+        def checked_decoder(backend):
+            decoder, pins["loader"] = loaders.enter_context(decoder_context(backend))
+            return decoder
+
+        options = {} if decoder_context is None else {"load_decoder": checked_decoder}
+        generator, render, vocab, stops, system, attention = language(**options)
         pins.update(speech=speech, attention=attention)
         try:
             agent = AttentionReplies(
@@ -230,14 +237,15 @@ def session(worker, args):
 
 
 @contextmanager
-def serving(args):
+def serving(args, *, decoder_context=None):
     if args.control not in CONTROLS or (args.replay and args.control != "audio"):
         raise ValueError("Expected hard speech, neutral, or bypass control")
     fresh_process()
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="p40") as worker:
         stack = ExitStack()
         try:
-            yield worker.submit(stack.enter_context, session(worker, args)).result()
+            context = session(worker, args, decoder_context=decoder_context)
+            yield worker.submit(stack.enter_context, context).result()
         finally:
             worker.submit(stack.close).result()
 
@@ -273,7 +281,7 @@ def audio_record(wav, timing, request):
     return {"file": "reply.wav", "pcm_sha256": pcm_sha256(pcm)}
 
 
-def render_file(args):
+def render_file(args, *, decoder_context=None):
     from scripts import v6_call as calls
 
     args.out.mkdir(parents=True, exist_ok=False)
@@ -295,7 +303,8 @@ def render_file(args):
     with TemporaryDirectory(dir=args.out) as staging:
         folder = Path(staging)
         try:
-            with serving(args) as (agent, source, record, pins), calls.speech_environment():
+            session_context = serving(args, decoder_context=decoder_context)
+            with session_context as (agent, source, record, pins), calls.speech_environment():
                 info.update(pins=pins, requests=agent.measurements, startup_s=perf_counter() - start)
                 timing, produced = tone.isolated(args, record, agent, source, folder)
                 info["timing"] = timing
@@ -317,7 +326,7 @@ def render_file(args):
     return info
 
 
-def main(argv=None):
+def main(argv=None, *, decoder_context=None):
     args = options(argv)
     fresh_process()
     args.file = args.file.expanduser().resolve(strict=True)
@@ -346,7 +355,7 @@ def main(argv=None):
     import torch
 
     torch.set_num_threads(1)
-    result = render_file(args)
+    result = render_file(args, decoder_context=decoder_context)
     print(json.dumps({"audio": str(args.out / "reply.wav"), "wall_s": result["wall_s"]}))
 
 
