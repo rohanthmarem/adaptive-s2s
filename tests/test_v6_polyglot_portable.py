@@ -79,7 +79,7 @@ class BankTests(unittest.TestCase):
         self.stamp = {"split": bank.DEV, "plan": "1" * 64}
         self.fronts = np.array([2, 2, 2, 65], np.int64)
         self.waves = [
-            np.random.default_rng(i).normal(0, 0.25, n * mel.TICK).astype(np.float32)
+            np.random.default_rng(i).uniform(-0.2, 0.2, n * mel.TICK).astype(np.float32)
             for i, n in enumerate(self.fronts)
         ]
         self.waves[1].fill(0)
