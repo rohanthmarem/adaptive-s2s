@@ -1,0 +1,252 @@
+{
+  "study": "D54",
+  "phase": "preregistered_static_feasibility",
+  "decision_unit": "full_graph_single_immutable_memory_append",
+  "scope": {
+    "owner_only": [
+      "light_guarded_synthetic_stdlib",
+      "light_guarded_static_ortm_inspection_after_complete_synthetic_pass"
+    ],
+    "agent": "source_and_tests_only",
+    "permitted_model_file_count": 1,
+    "forbidden": [
+      "execution_provider_init",
+      "model_execution",
+      "activation_access",
+      "external_data",
+      "downloads",
+      "speech",
+      "recording_manifests",
+      "previous_four_clips",
+      "held",
+      "D53_results",
+      "other_graphs",
+      "timings",
+      "attribution_runner",
+      "build",
+      "capture",
+      "model_edit",
+      "live_route",
+      "decoder_self_KV",
+      "scheduler_change",
+      "automatic_retry"
+    ]
+  },
+  "question": {
+    "candidate": "same_owner_cross_attention_projection_of_only_appended_committed_adapter_rows_at_normal_decode_refresh",
+    "criterion": "for_all_nonempty_P_and_S_and_each_of_k_cross_v_cross_G(P_concat_time_S)_equals_G(P)_concat_axis3_G(S)",
+    "domain": "finite_float32_values_in_defined_operator_domains_no_overflow_unmodified_initializer_values_and_session_semantics",
+    "equivalence": "mathematical_operator_semantics_only_runtime_byte_parity_unobserved_even_on_structural_pass"
+  },
+  "identity": {
+    "revision": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "runtime": "ONNX_Runtime_1.23.2_CPU_ORTM_5_or_6",
+    "source_sha256": {
+      "out/decode/live_asr/gamma/efficient/upstream/core/transcriber.cpp": "b054d3aaaaf86dcc77304d9ad07ea6ea3c43c7e1402d169bc9165195fd275a95",
+      "out/decode/live_asr/gamma/efficient/upstream/core/moonshine-streaming-model.cpp": "a30c1e159ca806e055ff0086ab1da5b6b1c5a11f644d347fc8eb40078bf80f49",
+      "out/decode/live_asr/gamma/efficient/upstream/core/moonshine-streaming-model.h": "afb17d13595d8a09f8c5a42ac6c3d5060762de084e1b59799c3f61e17b0551df",
+      "scripts/decode_d53/preview.hpp": "19c82fd78acdc37b530852b9cee68420c9a67459c2696ebde2f26d9877847367",
+      "scripts/decode_live_asr_gamma/efficient/weights.py": "528c4247802949e7e6927d7d17ebc2ac4c8e6b765d0aea448042702965508297",
+      "scripts/decode_live_asr_gamma/pool_partial/analysis.py": "76cbd4d1b5847021b473c606c0657b156a74a361b6d97051ad345eb8f5c27179",
+      "experiments/decode/d51/protocol.json": "228fcd55f4b8dcbcfccc6b94ce5ca536b604aefdfe3c0f63ccb60e80268be1ef",
+      "experiments/decode/d53/plan.json": "a3e6e415403e85045e41d75460c7bb0705d614472b1408877e73f8831e253630",
+      "experiments/decode/d53/implementation.json": "912d62b2339e406c7f7660f7ca06f545260ad769194eb7292ff26bef0055a1d4"
+    },
+    "owner_lineage_no_open": {
+      "experiments/decode/live_asr/assets.json": "c908b482a3cf1bf39c46d748aa86f027dc5aa11a2695cb5afcd429db3db4be19",
+      "model_key": "model.cross_kv.ort",
+      "d53_summary": "ecf2e5cda17c0880eb59a68db2c3b1dc91f60c3b70ce54fe34bfc9f72fca9d81"
+    },
+    "graph": "out/decode/live_asr_pinned_55b601ea/medium-streaming-en/quantized_26_11_02/cross_kv.ort",
+    "graph_sha256": "5a93856515ee2ba577ab968f1238a55b84e6d4cc55b005f7d82d618d7b2db0fc",
+    "integrity": [
+      "fixed_path_no_user_file_arguments",
+      "resolved_containment_no_symlinks",
+      "regular_O_NOFOLLOW_same_fd",
+      "bounded_stream_sha256_before_after",
+      "device_inode_size_mtime_ctime_same_before_after",
+      "source_and_implementation_sha256_before_after",
+      "no_external_tensor_or_subgraph_resolution"
+    ],
+    "limits": {
+      "graph_mib": 256,
+      "metadata_mib": 8,
+      "hash_chunk_kib": 64,
+      "rank": 8,
+      "int64_shape_elements": 16
+    },
+    "tensor_access": "hash_all_bytes_decode_only_topology_port_types_shapes_integer_attributes_and_small_internal_INT64_shape_axis_index_constants_no_weight_values"
+  },
+  "source_contract": {
+    "core/moonshine-streaming-model.cpp": {
+      "reset": [
+        172,
+        184
+      ],
+      "suffix_append_and_invalidate": [
+        963,
+        986
+      ],
+      "full_memory_and_copy": [
+        993,
+        1066
+      ],
+      "decoder_consumption": [
+        1136,
+        1155
+      ],
+      "refresh": [
+        1462,
+        1483
+      ]
+    },
+    "scripts/decode_d53/preview.hpp": {
+      "copy_existing_prefix_only_on_same_segment": [
+        124,
+        143
+      ],
+      "commit_swaps_whole_prepared_memory_invalidates_cross": [
+        145,
+        170
+      ]
+    },
+    "assumptions": [
+      "successful_single_owner_same_segment_same_model_generation",
+      "no_other_state_writer",
+      "initial_full_projection",
+      "committed_memory_prefix_value_stable_despite_vector_reallocation",
+      "no_credit_without_growth",
+      "never_reuse_across_reset_discard_revision_endpoint_error_or_model_switch",
+      "require_matching_config_capacity_length_and_exact_prefix_before_later_reuse",
+      "output_concatenation_per_depth_batch_head_never_flat_append",
+      "retain_all_full_KV_input_copy_and_pack_costs_in_future_measurements"
+    ],
+    "input": [
+      "memory",
+      "float32",
+      1,
+      "T",
+      "D"
+    ],
+    "outputs": [
+      [
+        "k_cross",
+        "float32",
+        "L",
+        1,
+        "H",
+        "T",
+        "W"
+      ],
+      [
+        "v_cross",
+        "float32",
+        "L",
+        1,
+        "H",
+        "T",
+        "W"
+      ]
+    ],
+    "positive_fixed": [
+      "L",
+      "H",
+      "W",
+      "D"
+    ],
+    "time_axis": [
+      1,
+      3
+    ]
+  },
+  "screen": {
+    "order": [
+      "identity_and_guard",
+      "schema_and_complete_unique_acyclic_producers",
+      "both_output_ancestries_and_memory_dataflow",
+      "quantization_placement",
+      "time_coordinate_and_static_shape_proof",
+      "conditional_legacy_clock_review_only_after_pass"
+    ],
+    "classifier": [
+      "distinguish_dead_nodes_constant_only_scales_shape_only_edges_and_live_data",
+      "live_DynamicQuantizeLinear_on_complete_time_bearing_input_is_global_range_hazard",
+      "com.microsoft.DynamicQuantizeMatMul_memory_A_veto_generic_kernel_global_other_kernel_scope_unverified",
+      "memory_or_length_derived_scale_zero_point_or_unknown_axis_veto",
+      "reject_time_reduction_attention_normalization_masks_or_unresolved_operator_semantics",
+      "reject_runtime_rewrite_records_and_fused_or_implicit_subgraphs"
+    ],
+    "allowed_proofs": [
+      "row_matmul_fixed_2D_right_weight_feature_axis_only",
+      "fixed_broadcast_bias_or_scaling",
+      "fixed_scalar_Q_DQ_only",
+      "identity_or_fixed_cast",
+      "integer_shape_only_Shape_Gather_Unsqueeze_Concat",
+      "reshape_preserve_products_before_and_after_unique_T",
+      "transpose_bijective_axis_tracking",
+      "singleton_axes_only",
+      "concatenate_non_time_equal_shapes"
+    ],
+    "rejected": "any_other_live_domain_version_type_attribute_arity_dependency_shape_aliasing_or_unknown_scope",
+    "outcomes": {
+      "veto_quantization": "live_nonlocal_or_unproven_activation_quantization_no_reuse",
+      "veto_unresolved": "no_structural_certificate_no_reuse",
+      "structural_pass": "mathematical_row_separability_only_byte_stability_and_useful_share_remain_unverified",
+      "error": "malformed_graph_or_changed_binding_stop_no_decision"
+    },
+    "not_established": [
+      "actual_prefix_byte_change",
+      "equality_on_speech",
+      "executable_optimization",
+      "speedup",
+      "timing_share",
+      "quality",
+      "promotion"
+    ]
+  },
+  "clock_scope_after_structural_pass": {
+    "currently_enabled": false,
+    "only_after_owner_pins_and_separate_approval": "experiments/decode/live_asr/gamma/pool_partial/aggregate.json",
+    "arm": "native_A",
+    "packet_samples": 512,
+    "material": "previously_exposed_AMI_development_descriptive_partial_18_windows_not_independent_no_held",
+    "phase": [
+      "partial",
+      "stop"
+    ],
+    "ceiling": "sum_cross_kv_ORT_wall_or_process_CPU_over_all_calls_divided_by_same_clock_sum_all_5_graphs_in_same_phase_or_pooled_by_sums_only",
+    "overcredit": [
+      "first_calls",
+      "all_repeated_rows",
+      "new_rows",
+      "unavoidable_launch",
+      "concurrent_process_CPU"
+    ],
+    "exclusions": [
+      "outside_ORT_setup_copy_pack",
+      "other_arms",
+      "end_to_end_or_queue_inference",
+      "D53_or_other_1280_sample_cadence",
+      "first_audio",
+      "net_CPU_speedup"
+    ],
+    "no_D53_identification": "whole_refresh_and_encoder_adapter_intervals_have_no_separate_projection_clock",
+    "followup": "only_after_structural_pass_and_appreciable_conditional_budget_one_separately_frozen_new_development_attribution_and_optimization_proposal_no_implementation"
+  },
+  "sources": [
+    "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp#L963-L1066",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/flatbuffers/schema/ort.fbs",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/flatbuffers/ort_format_version.h",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/contrib_ops/cpu/quantization/dynamic_quantize_matmul.cc#L303-L378",
+    "https://onnx.ai/onnx/operators/onnx__DynamicQuantizeLinear.html",
+    "https://onnx.ai/onnx/operators/onnx__QuantizeLinear.html",
+    "https://onnx.ai/onnx/operators/onnx__DequantizeLinear.html",
+    "https://onnx.ai/onnx/operators/onnx__MatMul.html",
+    "https://onnx.ai/onnx/operators/onnx__Shape.html",
+    "https://onnx.ai/onnx/operators/onnx__Gather.html",
+    "https://onnx.ai/onnx/operators/onnx__Reshape.html",
+    "https://onnx.ai/onnx/operators/onnx__Transpose.html",
+    "https://onnx.ai/onnx/operators/onnx__Unsqueeze.html",
+    "https://onnx.ai/onnx/operators/onnx__Concat.html"
+  ]
+}
