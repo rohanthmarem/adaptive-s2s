@@ -1,0 +1,315 @@
+{
+  "study": "P88",
+  "version": 1,
+  "question": "added_causal_depth_on_German_and_Urdu_without_speaker_overlap",
+  "paper": {
+    "url": "https://aclanthology.org/2024.findings-acl.931.pdf#page=6",
+    "appendix": "https://aclanthology.org/2024.findings-acl.931.pdf#page=12",
+    "published_pct": {
+      "emodb": {
+        "WA": 84.34,
+        "UA": 84.85,
+        "WF1": 84.32
+      },
+      "urdu": {
+        "WA": 81.5,
+        "UA": 81.87,
+        "WF1": 81.6
+      }
+    },
+    "matched_replication": false,
+    "comparability": "same_corpora_different_splits_and_utterance_pooling_separate_matched_local_teacher",
+    "exposure": "both_corpora_and_historical_frame_probes_previously_studied_no_fresh_population_claim"
+  },
+  "data": {
+    "corpora": [
+      "emodb",
+      "urdu"
+    ],
+    "archive_and_row_checks": "multilingual_plan_and_multilingual_ids",
+    "urdu_speaker_keys": 29,
+    "reported_urdu_speaker_count": 38,
+    "single_emotion_keys": 26,
+    "originals": "preserve_full_cohort_and_report_any_duplicate_pcm_and_shared_actor_audits_before_fit",
+    "use": "public_research_local_aggregate_only",
+    "source_audio": "language_features.audio_mono_16000Hz_soxr",
+    "wave": "keep_complete_80ms_ticks_like_original_language_student",
+    "teacher": "frozen_multilingual_expanded_verified_order_and_digest_unsliced_native_frames",
+    "overlap": "exact_student_input_duplicates_across_different_actors_or_corpora_block_holdout_claim"
+  },
+  "features": {
+    "pair": "v6_deep_voice_stream.waveform_pair_arm_merged",
+    "taps": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24
+    ],
+    "low": "same_frozen_1_to_16_prefix_before_normalization",
+    "high": "unit_direction_per_frame_layers20_24",
+    "pool": "first_two_population_moments_mean_std_float32_from_reference_features",
+    "legacy": "morgan_capture.front_end_wide_delta_and_three_legacy_ssl_taps",
+    "teacher": "stored_fp16_to_float_before_pool",
+    "parity": "exact_first,_middle_and_last_block_features_per_model_and_corpus_plus_longest_and_shortest_whole_clip_per_corpus_through_the_8+16+24_streaming_API_before_fitting",
+    "max_abs_stream_delta": 0.003,
+    "replay": "exact_block_values",
+    "windows": 32,
+    "max_ticks": 256,
+    "views": {
+      "pair": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "pair24"
+      ],
+      "earlier": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf16",
+        "pair20"
+      ],
+      "late": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf12",
+        "wf16"
+      ],
+      "gated": [
+        "small",
+        "wide_delta",
+        "wf4",
+        "wf8",
+        "wf16"
+      ],
+      "wide": [
+        "small",
+        "wide_delta",
+        "early",
+        "middle",
+        "final"
+      ],
+      "teacher": [
+        "teacher"
+      ],
+      "anchor": [
+        "small"
+      ],
+      "pair_only": [
+        "pair24"
+      ],
+      "prefix_only": [
+        "wf16"
+      ],
+      "joint": [
+        "small",
+        "wide_delta",
+        "early",
+        "middle",
+        "final",
+        "wf8",
+        "wf16",
+        "pair24"
+      ]
+    },
+    "stream_comparison": "reference_full_ticks_selected_layers_8_16_24_max_pooled_abs_gap_fp16_stem",
+    "batches": "gated_pool_bounded_order",
+    "source_check": "deep_voice_stream.waveform_pretrained_and_adapted_checks_old_legacy_weight_verification_plus_teacher_file_digest"
+  },
+  "evaluation": {
+    "primary": "pair",
+    "contrast": [
+      "earlier",
+      "late",
+      "gated",
+      "wide",
+      "teacher"
+    ],
+    "secondary": [
+      "pair_only",
+      "prefix_only",
+      "anchor",
+      "joint"
+    ],
+    "primary_split": "speaker",
+    "diagnostic": "clip",
+    "splits": {
+      "n": 10,
+      "seeds": [
+        20261226,
+        20261227,
+        20261228,
+        20261229,
+        20261230
+      ],
+      "primary": "speaker",
+      "sensitivity": "clip",
+      "validation": "next_fold",
+      "test": "one_fold",
+      "speaker_permutation": "numpy_default_rng_sorted_unique_then_array_split"
+    },
+    "links": "each_split_uses_identical_train_validation_test_rows_for_all_arms",
+    "exclusions": "none",
+    "representation": {
+      "source": "v6_persian_probe.project",
+      "rank": 128,
+      "fit": "train_only_equal_view_gram_zscore_clip6_center_global_rms",
+      "frozen": true
+    },
+    "learner": {
+      "type": "single_frame_linear_relu_masked_mean_linear",
+      "hidden": 256,
+      "optimizer": "RMSprop",
+      "lr": 0.0005,
+      "max_lr": 0.001,
+      "momentum": 0.9,
+      "cyclic_step_up_epochs": 10,
+      "epochs": 100,
+      "selection": "first_max_valid_correct",
+      "batch": 128,
+      "init": 42,
+      "input": "single_frame_per_utterance",
+      "rng": "reset_before_each_model_corpus_mode_seed_then_advance_over_the_ten_folds",
+      "temperature": false,
+      "restarts": 0,
+      "selected": "earliest_epoch_max_validation_correct",
+      "fit_data": "train_partition_alone",
+      "precision": "torch_one_thread_float32",
+      "moments": "PCA128_pooled_not_frame_supervised",
+      "no_choice_over_seeds": true
+    },
+    "metrics": [
+      "UA",
+      "WA",
+      "WF1",
+      "macro_speaker_WA"
+    ],
+    "aggregation": "pool_test_folds_once_per_clip_then_average_5_split_seeds",
+    "uncertainty": {
+      "unit": "speaker_key",
+      "seed": 881037,
+      "bootstrap": 10000,
+      "paired": true,
+      "pointwise": [
+        0.025,
+        0.975
+      ],
+      "same_draws_all_models": true,
+      "single_label_clusters": "hold_class_weights_fixed_via_speaker_sum_of_class_normalized_hit_deltas_times_n_speakers_bootstrap_actor_mean",
+      "report": [
+        "wins",
+        "losses",
+        "ties",
+        "signs",
+        "min_max_seed",
+        "leave_one_group_out_fixed_weights"
+      ],
+      "nonparametric_check": "paired_actor_bootstrap_recompute_UA_each_draw_skipping_draws_missing_any_class_report_valid_draw_count",
+      "signs": "per_session_by_seed"
+    },
+    "gate": {
+      "baseline": [
+        "gated",
+        "wide",
+        "teacher"
+      ],
+      "primary": "UA",
+      "both_corpora": true,
+      "min_gain": 0.02,
+      "positive_lower95": true,
+      "no_WA_regression": true,
+      "depth": [
+        "earlier",
+        "late"
+      ],
+      "depth_positive_lower95": true,
+      "duplicate_free": true,
+      "advancement": "diagnostic_only_no_live_promotion"
+    },
+    "replay": "fresh_first_fold_each_domain_mode_arm_exact_logits_or_probabilities_pre_score"
+  },
+  "execution": {
+    "runtime": "Mac_private_CPU_single_thread",
+    "peak_rss_mib": {
+      "extract": 4940,
+      "probe": 1440
+    },
+    "no_swap_growth": true,
+    "stages": [
+      "inventory",
+      "capture",
+      "seal",
+      "verify",
+      "predict",
+      "freeze",
+      "replay",
+      "score",
+      "check"
+    ],
+    "release": "commit_plan_source_and_inventory_before_encode_commit_feature_seal_before_fitting_commit_blind_predictions_before_score",
+    "resume": "exact_same_configuration_skip_only_completed_verified_partitions",
+    "promotion": false
+  },
+  "pins": {
+    "experiments/encoder_v6/multilingual_plan.json": "1bc0e7abfe2c1b95f8ca92a75f4f7af7e5456726ecdca2fe9e6f9faaad8c4aa6",
+    "experiments/encoder_v6/multilingual_ids.json": "f732e4e643d05bdc04c3da1664b708947a8b994af473fceefb1ee1884b70bdcf",
+    "experiments/encoder_v6/multilingual_expanded.json": "a388295b88998e866e1f689e945c7fdf2a76f2092edbb076639f73be964614ea",
+    "experiments/encoder_v6/wf_plan.json": "474df053279743b6b4f118ef2dac2fb1ce721a0e2e47ceca0d542686ddb403ca",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_adapters.json": "061237d0ac57be69420fc8f82c2a26dbab3ab03e8b5e6a0fa1af610df32fdd01",
+    "experiments/encoder_v6/wf_adapted_check.json": "70eec4e666879b371b2a809737ae7175e0aace6374c5cc061743da7a2c1ae497",
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/deep_voice_adapters.json": "618a0f87615ade5cd1fbd9d80e020a33b376e19af54cda46fa29f8874f371d2b",
+    "experiments/encoder_v6/deep_voice_float64.json": "3a4e24188c57551ec9b161670e080d26abb2f636b8c2f24c4377b93939da8731",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_directional_check.json": "48e3ec0d51fa1e83908be6ba07a2ce41e416e3bbc40f0329b434cd3ffc8bbee8",
+    "experiments/encoder_v6/deep_stream_plan.json": "3bcd0afecfb2ea96eb1c50bebb498a6a9cb205955bfbf095c07c0a6daccbc73e",
+    "experiments/encoder_v6/speaker_view_plan.json": "df1e50149ad909dfa31b5c18a480e43641e74bf733ba2c77bf81924991913dd9",
+    "experiments/encoder_v6/persian_probe_plan.json": "7f3d594a0df9b3ef1b49c1b295d5d2a2409aa58aadee2f19775d59059f5be2e7",
+    "scripts/v6_language_data.py": "396959f62521da47ccfcf6d76be3332298a40639bb1f6d87b5a08bf7b1e8ca1d",
+    "scripts/v6_language_features.py": "26f8aae45d388d488fa7675ada380e63ca64ba40d069764aa3c0de5e20195216",
+    "scripts/v6_language_fit.py": "416d8035cd67e81ff4a8df933624ca354daa78bd98b8a8d3f0cd80b5bf16a23a",
+    "scripts/v6_language_score.py": "c85b9a0763a07d5f513d88d5827fec037b98e1dff863b3dc8d5fc7b5f02a4fff",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "scripts/v6_morgan_capture.py": "d5ea2931230a7ed034ed4f72884487f14d23b816411151bc3907b0b394099ae9",
+    "scripts/v6_chunk_features.py": "a261667e379b2d38854c48e73795e883bfe02eb1b958de0b96e82952353a3314",
+    "scripts/v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+    "scripts/v6_innovation_seal.py": "a4fa6fd0ea99bbba975d556949358058ef89b74c52cc24f9c4741bc383127e4e",
+    "scripts/v6_innovation_bank.py": "92985888861744156308af7f5e3d80a0fbfcfa071983ef08e52124df951e04c1",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_replay.py": "5ca949d75b234727df7929948993d0f1f7200b76fa83e79cec7518a503ea3b6d",
+    "scripts/v6_gated_compat.py": "0abb03c63587f6e64e11f63cce1eab3a94f4ca4100f064e8729d1c8819a0d8af",
+    "scripts/v6_deep_voice_fidelity.py": "43b44c904a78fa426c1c4b13e84dbfe4217d2bebc75553da29ed8660346722e8",
+    "scripts/v6_deep_voice_stream.py": "cd55be259eb6045aa11f877f2961d78f1800b46157b6f4ae96708d22cc7bf279",
+    "scripts/v6_deep_voice_pool.py": "78c193706ecde4897dafd8e9ffd562bb4545a1a4584b01be438e6d12d4d457cd",
+    "scripts/v6_deep_voice_gpu.py": "1f63ecf78a238fd95cd6d90782af9f1b4a8b83efcfff5137352eb649809798fe",
+    "scripts/v6_persian_probe.py": "1299c57667e60472a3416fc69418c8309cfa5593ba6e99dbe06297b3188b01de",
+    "scripts/v6_persian_teacher.py": "2fed93f28ea4713810a05334b01ca58d4168bbcc3dd0e68c8e23d8bfb9cd089b",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_nv_hold.py": "872f6e99f7f473e653e95687fca2b90d79acd411270c7c7d6a29de97bd5ee908",
+    "src/adaptive_s2s/causal_prosody.py": "0b6f677d9381c92c1455c54dd1e111810fdd0133973aab3b24f5b602978cd24f",
+    "src/adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/deep_voice.py": "b7fc4b86d84222b886165452fa201ba1b9a195520e2d4051986501520ccd1ac8",
+    "src/adaptive_s2s/gated_stream.py": "0fd6ccda63dc5817eb41583d663b557bc29daaa03c86a1a7232b27c33f6f2d2a",
+    "src/adaptive_s2s/voice_directions.py": "33ad57b86a8a3d0ffa7ff83dc90017b78acd20c985ab1efa1bc80f6563fc8c61",
+    "scripts/v6_persian_pool.py": "1b1cb64a774c286c394218195c5433069aa536cd831c6915a3b51df10cec1ce7",
+    "scripts/v6_gated_morgan.py": "b177b5a9cfee18e09af0935874d1751cc6600e0c469f543156c9cdb54f1716a5",
+    "scripts/v6_chunk_runtime.py": "a5aee3671a00ad58acd4cebab4d1c0888a9482106ab4777c85505215959c0580",
+    "scripts/v6_deep_voice_reader.py": "7ea2a22cf9abd27c77c79647f883d70a54b3ae737747c2221ebda1afe6a64406",
+    "scripts/run_v6_deep_voice.py": "a4b5d0d7e877a066fa8241132812c5e5fc30a3d7d4eb687b034338100008ea9d",
+    "scripts/run_v6_gated.py": "9b1518fd176164bd3e14236ccfce9d7773be96d3c49b47666c5caf8ace4c6454",
+    "scripts/v6_context_pool.py": "860d79ff18c96d9d821ad9dcf8469902374de5adc11e62c029d73ecb6bac3371",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "src/adaptive_s2s/causal_frontend.py": "4af6fbad5e8d49a84e91eccdb2e561992a8fe5fbcc2730cb52df897f91514b5a",
+    "src/adaptive_s2s/chunk_acoustics.py": "93790eeac3094a6e2d3a47e52075863b8a19032be94ec764ac8315fc24ac2651",
+    "src/adaptive_s2s/speaker_stream.py": "4c93be036c15c63fd925c6ac2d59c286306e3ed21d9d35cd20c0381c5e10a84b"
+  }
+}
