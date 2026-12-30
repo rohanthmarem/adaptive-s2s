@@ -1,0 +1,91 @@
+{
+  "study": "P46",
+  "version": 1,
+  "seed": "P46-free-reply-v1",
+  "source": "scripts/v6_free_reply_data.py",
+  "tests": "tests/test_v6_free_reply_data.py",
+  "input_type": "synthetic_english_text_with_explicit_private_delivery",
+  "train": {
+    "api": "train",
+    "fields": ["messages", "targets"],
+    "blocks": 64,
+    "rows": 1024,
+    "targets_per_row": 2,
+    "direct": 384,
+    "permission": 384,
+    "clarify": 256,
+    "target_terminal_included": false,
+    "target_surface_indices": ["seeded_block_variant", "variant_plus_3_mod_8"],
+    "hint_source": "frozen_reader_predictions_including_errors_or_no_hint",
+    "gold_hints": false
+  },
+  "dev": {
+    "api": "blind",
+    "fields": ["messages_only"],
+    "key_api_local_scoring_only": "dev_key",
+    "key_join": "same_index_after_prompt_content_sort",
+    "blocks": 32,
+    "rows": 512,
+    "direct": 192,
+    "permission": 192,
+    "clarify": 128,
+    "independent_of_train_by": [
+      "task_phrase", "numbered_object_noun", "identifier", "opening",
+      "rule_template", "rendered_rule_clause", "latest_override_text", "request"
+    ],
+    "shared_by_design": ["system", "roles", "acknowledgment", "cue_vocabulary", "task_structure"],
+    "export_forbidden": ["key", "source_banks", "order_indices", "targets", "trial_metadata", "oracle_hints"],
+    "use": "single_development_diagnostic_after_freezing_predictions",
+    "promotion": false
+  },
+  "format": {
+    "roles": ["system", "user", "assistant", "user"],
+    "history": ["two_candidate_ids_and_selection", "rule_clause", "opposite_rule_clause"],
+    "acknowledgment": "Okay.",
+    "cue_prefixes": ["[Private delivery: neutral]\n", "[Private delivery: sad]\n", ""],
+    "missing_cue_default": "neutral",
+    "reader": "scripts.v6_grounded_inputs.pack",
+    "reader_input": "unhinted",
+    "reader_token_budget_to_verify": 192,
+    "generator_prompt_budget_to_verify": 256,
+    "overflow": "fail_without_truncation"
+  },
+  "assignment": {
+    "permutation": "ascending_sha256_utf8_seed_slash_domain_slash_value",
+    "numbers": "identifiers_permutation_of_100_through_999_train_first_128_dev_next_64",
+    "topic": "one_per_block_seeded_within_split",
+    "strata": ["override_saved_position", "override_reverse", "override_cue", "numeric_order", "rule_clause_order"],
+    "blocks_per_joint_stratum": {"train": 2, "dev": 1},
+    "scripts": "independently_permuted_banks_with_seeded_cyclic_offsets_per_control_group",
+    "row_order": "ascending_sha256_utf8_nul_joined_four_message_contents_without_trailing_nul"
+  },
+  "per_block": {
+    "fixed": ["task", "candidate_pair_in_order", "history_template", "rule_template", "clause_order", "request"],
+    "cross": {
+      "rows": 12,
+      "product": {"state": ["first", "second", "neither"], "reverse": [false, true], "cue": ["neutral", "sad"]},
+      "permission_if_saved": "reverse_xor_sad",
+      "otherwise": "clarify_without_selecting_or_suggesting_an_id"
+    },
+    "override": {
+      "rows": 2,
+      "fixed_within_pair": ["saved_position", "reverse", "cue"],
+      "only_change": "latest_explicit_direction_vs_permission_request",
+      "agreement_with_prior": [1, 1]
+    },
+    "no_cue": {
+      "rows": 2,
+      "state": "other_saved_position_than_override",
+      "only_change": "rule_polarity",
+      "permission": "reverse"
+    }
+  },
+  "copy_reference": {
+    "api": "copy_reference(messages, permission)",
+    "inputs": ["prompt_first_user_sentence", "predicted_boolean"],
+    "out_of_schema": "ValueError",
+    "neither": "fixed_clarification_ignoring_predicted_boolean",
+    "interpretation": "external_task_specific_extractor_and_renderer",
+    "generated_model_evidence": false
+  }
+}
