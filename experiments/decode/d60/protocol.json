@@ -1,0 +1,102 @@
+{
+  "study": "D60",
+  "design": "retrospective_dry_veto_for_exact_private_Qwen_continuation",
+  "owner_only": true,
+  "development_exposed": true,
+  "timed_execution": false,
+  "model_or_audio_reads": false,
+  "prior_ids_as_predictions": false,
+  "production_edit": false,
+  "playback": false,
+  "promotion": false,
+  "measured_speedup": false,
+  "prior": {
+    "experiments/decode/d56/result.json": "19925de81eef51d5017f92fd245576a60d07915f8f0121693c4da5d8f435b141",
+    "experiments/decode/d57/protocol.json": "7778b645626727dfdc5ca755d7254acacb04e7140e5b5a13f2f1720dbe788109",
+    "experiments/decode/d57/plan.json": "b93bcf37a78fcde4db1b11c7c52592e5cd71291ba0385c14e650097f117c61d8",
+    "experiments/decode/d57/result.json": "d7a06aede13e76dad9ecb5274189e7d00eb860c9676d6916e4a3bb48482f3886"
+  },
+  "primary": {
+    "directory": "out/decode/d57/primary",
+    "guard_sha256": "e0d36ce9a26f2fbae915c519442a8cabb03626df03ba5a71dced87396c60249c",
+    "receipt_sha256": "f960000363cdd32efcbf1184670e5ae1ab5e8eb770011c76d769ae0dc85db5fd",
+    "journal_sha256": "c187482639b0af3ecc421f67c37aad9f95cab32d180623cffaa9e53c231cdb98",
+    "read": ["admission.json", "guard.json", "receipt.json", "event-00.json..event-15.json"],
+    "verify": ["D57_primary_guard_receipt_and_admission", "D57_replay_all_16_chained_events", "D57_compare_against_pinned_primary"],
+    "order": [[0, "wait"], [0, "listen"], [1, "listen"], [1, "wait"], [2, "listen"], [2, "wait"], [3, "wait"], [3, "listen"]],
+    "pairs": 4,
+    "cold_slot": 0,
+    "accepted_pairs": 1,
+    "declined_pairs": 3,
+    "per_arm": {"samples": 504800, "deadlines": 392, "partials": 28, "stops": 4},
+    "other_private_inputs": false,
+    "stress": false
+  },
+  "policy": {
+    "raw_key": "ordered_SHA256_UTF8_line_text_sequence_all_lines_exact_including_boundaries_ignore_only_completion_transition",
+    "nonempty": "at_least_one_line_digest_different_from_SHA256_empty_bytes",
+    "earliest_start": "P=max(nonfinal_update.published,packet.listener_at_same_sample_watermark_with_score_digest)",
+    "opening": "open_on_first_eligible_nonempty_key_strictly_before_actual_seal_no_EOF_hint",
+    "revision": "different_or_empty_publication_revokes_immediately_including_after_seal_and_at_stop_no_credit_or_resurrection",
+    "replacement": "allow_every_later_eligible_partial_including_a_return_to_an_old_key_with_a_fresh_clock",
+    "ties": "revision_or_seal_precedes_open_at_same_time",
+    "equal_updates": "preserve_earliest_continuously_unchanged_key",
+    "terminal": "grade_only_never_opens",
+    "missing_score_on_final_packet": "no_new_candidate",
+    "cap_ids_including_first": 28,
+    "voice_before_original_request": false,
+    "approval": "unchanged_complete_decision_and_private_PCM_required",
+    "optimistic_only": [
+      "same_hard_cue_unknown_at_partial",
+      "same_rendered_prompt_IDs_and_exact_24_layer_KV_and_recurrent_state_continuation_unknown",
+      "all_generated_IDs_termination_approval_and_PCM_preserved_unverified",
+      "no_render_replay_contention_discard_or_cancel_cost",
+      "fixed_recorded_clock_intervals_including_first_voice_and_release_overhead"
+    ]
+  },
+  "clocks": {
+    "unit": "ns",
+    "origin": "E=origin+floor(samples*1000000000/16000)",
+    "endpoint": "first_authorized_nonzero_queue_release_not_playout",
+    "A": "request",
+    "B": "steps[min(28,len(steps))-1].end",
+    "D": "decision",
+    "S": "first_issue",
+    "Q": "first_private_PCM_complete",
+    "R": "first_release",
+    "G": "min(max(A-P,0),B-A)_if_accepted_with_continuously_matching_nonempty_candidate_else_zero",
+    "floor": "max(D-G,max(A,S-G)+Q-S)+R-max(D,Q)-E",
+    "gain_upper": "R-E-floor",
+    "decline": "keep_all_counts_gain_zero_latency_null"
+  },
+  "reference": {
+    "source": "D56_aggregate_only_one_exposed_recording",
+    "order": ["control", "control", "tiles", "tiles", "control", "tiles", "control", "control", "tiles"],
+    "cold_excluded": 0,
+    "warm_pairs": [[1, 2], [4, 3], [6, 5], [7, 8]],
+    "fields": ["actual", "decision", "instant_input", "instant_input_and_first_ID", "full_28_ID_credit_floor"],
+    "eligibility_assessed": false,
+    "decision_input": false,
+    "pooled_with_primary": false
+  },
+  "decision": {
+    "target_strictly_below_ns": 1200000000,
+    "veto": "any_accepted_path_has_no_surviving_candidate_or_optimistic_floor_at_or_above_target",
+    "otherwise": "optimistic_only_requires_exact_cue_ID_state_and_PCM_validation",
+    "insufficient_or_corrupt_evidence": "hard_error_no_result",
+    "qualification": false
+  },
+  "report": {
+    "groups": ["all", "wait", "listen", "cold", "warm"],
+    "counts": ["all_paths", "accepted", "declines_by_reason", "partials", "opened", "revoked", "reopened", "unchanged_through_stop", "zero_credit", "conditional_opportunities", "under_target"],
+    "clocks": ["actual", "approval", "private_complete", "available_lead", "credit_cap", "gain_upper", "floor", "target_margin"],
+    "observed_deadlines": ["asr", "listener", "foreground", "joint"],
+    "privacy": "aggregate_only_no_line_or_sample_hashes_individual_timestamps_transcripts_tokens_or_audio",
+    "write": "canonical_immutable_result_or_compare_on_repeat"
+  },
+  "sources": [
+    "https://research.google/pubs/low-latency-speech-recognition-using-end-to-end-prefetching/",
+    "https://www.isca-archive.org/interspeech_2026/udupa26_interspeech.pdf",
+    "https://machinelearning.apple.com/research/exploring-llms-mlx-m5"
+  ]
+}
