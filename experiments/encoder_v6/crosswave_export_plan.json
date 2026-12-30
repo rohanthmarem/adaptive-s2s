@@ -1,0 +1,68 @@
+{
+  "study": "P65",
+  "revision": 1,
+  "stage": "prospective_export_precision_and_checks_before_export_code_or_outputs",
+  "scope": "unchanged_exploratory_P65_no_promotion",
+  "pins": {
+    "crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "adaptive_s2s/crosswave.py": "177e930e74aed39096e9addd6fb819b96aeb44a4bae4e2fd9eacd4d475bc8ac8",
+    "adaptive_s2s/crosswave_weights.py": "ae791cf9eeaf966331529bfe8b09d0331e31c1fb543271ee218ef5ab18073ef1",
+    "adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "adaptive_s2s/chunk_acoustics.py": "93790eeac3094a6e2d3a47e52075863b8a19032be94ec764ac8315fc24ac2651",
+    "adaptive_s2s/causal_frontend.py": "4af6fbad5e8d49a84e91eccdb2e561992a8fe5fbcc2730cb52df897f91514b5a",
+    "adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "adaptive_s2s/listener_reference.py": "9f2a26da2cca9ed1cd5d0763e29b5db17786620ed63005367216946082d85181"
+  },
+  "requirements": {
+    "unchanged_prerequisites": ["P65_HF_and_Apple_CPU_parity", "verified_final_adapter_sha256", "P65_post_training_parity"],
+    "order": ["calibrate_without_data", "development", "committed_development_fit", "cremad", "ravdess", "italian", "freeze_predictions", "replay_without_labels", "score_once"],
+    "worker": "Linux_single_Tesla_T4_auto_account_offline_staged_checkpoint_and_adapter",
+    "caller": "verify_and_bind_source_packet_boundaries_row_order_prior_calibration_and_split_authorization_before_export",
+    "forbid": ["raw_audio", "text", "identities", "labels", "ratings", "private_recordings", "outcome_dependent_selection"],
+    "stop": "preserve_first_failure_no_alternate_device_dtype_seed_threshold_layer_reordering_or_fallback"
+  },
+  "packet": {
+    "frames": "finite_float16[sum(lengths),512]_original_sealed_P65_post_convolution_before_projection",
+    "lengths": "int64[rows]_frame_counts_divisible_by_4_min4_max1024",
+    "rows": [1, 128],
+    "grouping": "stable_ascending_length_greedy_at_most_6_clips_and_1024_padded_frames_then_restore_packet_order",
+    "outputs": ["xr8", "xr15", "xr18", "x8", "x12", "x15", "x18"],
+    "xr": "frozen_raw_causal_crop",
+    "x": "same_causal_crop_with_frozen_final_adapter_merged_on_CPU_FP32_before_CUDA",
+    "pool": "listener_reference.pool_on_contiguous_CPU_float32_valid_frames_each_clip_frame_mean_population_std_finite_float32[rows,2560]"
+  },
+  "precision": {
+    "environment": {
+      "ATEN_CPU_CAPABILITY": "default",
+      "MKL_CBWR": "COMPATIBLE",
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8"
+    },
+    "model": "FP32_eager_eval_no_autocast_no_TF32_deterministic_algorithms_cudnn_deterministic_no_benchmark_math_SDPA_no_mkldnn",
+    "cpu": "fresh_offline_CPU_only_process_one_thread_per_job_unpadded_single_clip_independent_of_GPU_groups",
+    "comparison": "float64_differences_only_never_float64_feature_aggregation",
+    "scope": "identical_FP16_input_bytes_across_CPU_and_GPU_no_reencoding_or_cross_host_PCM_equivalence_claim"
+  },
+  "calibration": {
+    "seeds": [296501, 296502],
+    "ticks": [65, 12, 65, 1, 2, 16, 9, 4, 63, 17],
+    "inputs": "PCG64_int16_uniform_inclusive_minus2048_to_2048_divide_by_1024_then_FP16_first_four_frames_silent_and_all_of_one_tick_row_silent",
+    "comparison": "each_seed_and_each_exported_tap_per_valid_state_and_pooled_mean_and_population_std_separately",
+    "max_abs": 0.003,
+    "rtol": 0,
+    "max_clip_l2_error_over_max_one_reference_l2": 0.0002,
+    "required": ["independent_mask", "unequal_padding_vs_singleton", "same_device_exact_replay", "future_tick_exact_prefix", "fresh_GPU_model_rebuild_identical_output"],
+    "pin_across_jobs": ["adapter", "source", "GPU_device_and_capability", "torch_cuda_cudnn_numpy", "synthetic_input_digests", "GPU_state_and_pool_digests"],
+    "report_cpu": "save_reference_digests_and_measured_errors_each_job_no_bitwise_cross_CPU_claim"
+  },
+  "every_packet": {
+    "passes_per_branch": 3,
+    "replay": "all_taps_at_every_valid_and_padded_frame_bitwise_and_all_pools_bitwise",
+    "independent_mask": "compare_actual_block_masks_to_lower_triangular_tick_matrix_expanded_in_4_by_4_blocks_intersected_with_valid_keys",
+    "perturb": "replace_all_later_ticks_and_poison_padding_preserve_first_max_one_floor_half_ticks_require_bitwise_equal_prefix_and_zero_invalid_taps",
+    "one_tick": "full_valid_replay_no_future_count_separately",
+    "receipt": "counts_input_output_and_valid_state_digests_exact_checks_no_per_clip_labels"
+  }
+}
