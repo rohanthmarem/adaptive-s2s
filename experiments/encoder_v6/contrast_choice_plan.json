@@ -1,0 +1,72 @@
+{
+  "study": "P61",
+  "promotion": false,
+  "scope": "exploratory_reuse_of_P45_and_P49_novel_after_P58_aggregate_review_same_18_actors",
+  "sources": [
+    "https://arxiv.org/abs/2004.12832",
+    "https://aclanthology.org/2020.findings-emnlp.117/",
+    "https://aclanthology.org/2020.emnlp-main.712/"
+  ],
+  "pins": {
+    "scripts/v6_licensed_choice.py": "6ff6e6b843da66ed043a6f4b302dafc171c5cf5d4119a32ba881572a3d1d86fa",
+    "experiments/encoder_v6/licensed_choice_plan.json": "ff69fcc504b411cd83ae9ab7aacbe4804dcb1267bdfd686708f2f78aba9c05fa",
+    "scripts/v6_tone_memory_data.py": "fb96adf7e40c34fe9e67ea398b2e90a56906bd211cce6c2964313c93355e5f78",
+    "scripts/v6_tone_memory_score.py": "19e7dd6ea4888098a05e3e5d0a53ec9d69fd4545f8dedb3c5e44bbb4faad0ab6",
+    "scripts/v6_factor_choice_capture.py": "2cdf6e80295d5d650c3dc7a6c2b136df6c05a224e50c2064cffdd31ac86af7e6",
+    "scripts/v6_factor_choice_run.py": "a57f646d52014aeb81b8792951e75e05bb947122360b4141c50336618e868826",
+    "scripts/v6_factor_choice_score.py": "7e26e52ee63799f01947188edb862693780c1a473289f22b18101a8ec1ea8c99",
+    "scripts/v6_acts_cue.py": "75572e9e362d2603e1283586357df635b9fac0b1fa4acc001238421c53d1150a",
+    "experiments/encoder_v6/acts_cue_score.json": "03c8b352112c88d5af51eb80a98dc37d526d0f7d7ec7f8c7f46c64ffa2ef3bcb",
+    "experiments/encoder_v6/local_choice_plan.json": "d84a8b5f93d65a927ce61fba13b034f25777fd191d069ef794eb58b58377ed27",
+    "experiments/encoder_v6/local_choice_fit.json": "e48c08084e8a2f4e8875e6bcf8bd1184b24f86bf56c044e23bcdde2a557f2ef4",
+    "experiments/encoder_v6/local_choice_predictions.json": "884d90ca3ab254c61919754e727e848ba65d2e83fa87f215effe1056352e5b25",
+    "experiments/encoder_v6/local_choice_score.json": "8f7a32ec6de41a1545de22bdf028639634cbd586586dde7ae19601575b89aab9",
+    "scripts/v6_local_choice.py": "a3efee718dbdddbca5a29976b103bb829c0fafe984756be32c8a63b9c895f1ec",
+    "scripts/v6_local_choice_rows.py": "b97ace91eff0171dbe71ef1af09ce745dc30d07e1cb5db2690490eb7d003d861",
+    "scripts/v6_local_choice_fit.py": "e3cc7fefd4582a3eb97c160a3bf2de1e35f48986914eba3997c8b1c0bc1e3bb8",
+    "scripts/v6_local_choice_run.py": "316c70389a682abe220652c71410d3f21060f99a2035063ac308785cc247f8aa",
+    "scripts/v6_local_choice_score.py": "4bc51fabea3c085a436011a9668e65b1f644d2ba393ffe10554c1dcf00785c23"
+  },
+  "execution": {
+    "steps": ["commit_protocol", "commit_source_and_synthetic_tests", "fit", "seal", "commit_fit", "predict", "commit_predictions", "verify_replay", "score", "commit_score", "verify_score"],
+    "device": "local_numpy_single_thread",
+    "target_mib": 395,
+    "target_seconds_per_stage": 60,
+    "public": ["hashes", "costs", "aggregate_counts", "actor_intervals"],
+    "private": ["messages", "embeddings", "weights", "choices", "margins", "keys", "recordings", "actor_rows"],
+    "exports": [],
+    "selection": "one_fixed_fit_no_search_no_retries_based_on_results"
+  },
+  "model": {
+    "input": "one_untagged_history_and_terminal_user_request_one_frozen_P57A_probability",
+    "train": "P49_development_only_320_original_320_mirrored_P58_intervention_support",
+    "reuse": "unchanged_P58_train_only_token_projection_and_local_action_heads_semantic_and_lexical_no_P58_rank_in_primary_P57A_posterior_hash_and_literal_copy",
+    "excluded": ["test_words_as_features_by_design", "answer_tokens", "template", "style", "role_or_slot_label", "sentence_position", "shared_lead_in", "other_requests", "speaker", "delivery_tag"],
+    "frequency": "smoothed_log_idf_normalized_by_unseen_value_on_unique_training_sentences_and_requests_16384_hash_buckets",
+    "interaction": "per_request_word_max_nonnegative_exact_character_cosine_and_embedding_cosine_over_sentence_terms_pool_each_via_idf_peak_weighted_mean_and_weighted_mean_square_lexical_zeros_embedding",
+    "contrast": "same_history_pairs_with_distinct_support_half_difference_of_query_specific_support_vs_alternate_differences_fit_to_one",
+    "prior": "all_training_support_vs_each_other_sentence_fit_to_one_minus_frozen_query_margin_from_abs_action_peak_rms_positive_priority_peak_l2_squared_l2_and_action_peak_times_priority_peak_and_l2",
+    "penalty": "mean_squared_ridge_0.01_per_head",
+    "prediction": "unique_argmax_of_query_plus_prior_then_P58_local_endpoints_FP64_convex_mixture_FP32_positive_Would_else_Go_ties_reported_and_as_failures",
+    "controls": ["all_P58_arms", "joint_rank_one_ridge_same_features", "no_request_same_prior", "query_only_same_interaction", "no_retrieval_average_local_features_over_all_sentences", "lexical_refit_no_Qwen", "p58_matched", "p57_matched", "p49_parents"]
+  },
+  "audit": {
+    "hypothesis": "P58_can_choose_the_same_sentence_for_different_requests_when_position_and_shared_prefix_interactions_dominate",
+    "sealed": ["sentence_offsets", "indices_for_each_selector", "semantic_local_endpoint_pairs_for_each_sentence", "P58_replay_digest"],
+    "selectors": ["matched", "joint_rank", "query_only", "no_request", "lexical", "p58", "p58_without_recency", "p58_without_structure", "p58_query_only"],
+    "p58_removed_rank_columns": {"without_recency": [7, 8, 10], "without_structure": [2, 3, 7, 8, 10, 11], "query_only": [4, 5, 6, 7, 8, 9, 10, 11]},
+    "after_seal": "require_reconstructed_P58_matched_grid_parity_then_infer_unique_support_from_one_sentence_endpoint_flips_under_fixed_request_only_on_scored_texts",
+    "units": "one_per_distinct_text_no_actor_replication",
+    "metrics": ["identifiable_support", "selection_accuracy_by_scope", "same_sentence_across_requests", "last_sentence_on_core", "correct_both_endpoints_with_true_support", "correct_both_endpoints_with_selected_support"]
+  },
+  "evaluation": {
+    "reference": "P58_counts_ties_failure_copy_availability_all_controls_reversal_order_and_override_crossings",
+    "uncertainty": "paired_18_actor_bootstrap_P49_PCG64_296501_10000_two_sided_percentile95",
+    "p45": "288_strict4_and_144_joint8_lower95_positive_vs_P58_matched",
+    "novel": "1152_strict4_and_576_joint8_lower95_at_least_minus_0.05_vs_P58_matched_also_for_fixed_and_exception",
+    "both": "P58_gate_per_panel_including_P57_strict_gain_fixed_exception_at_least_0.875_and_strict4_lower95_positive_vs_no_request_and_no_retrieval_nonzero_order8_polarity8_override16",
+    "sensitivity": "all_criteria_for_both_original_and_ties_fail",
+    "simpler_controls": "report_joint_rank_and_lexical_equivalence_or_advantage_no_superiority_claim_without_paired_evidence",
+    "claim_boundary": "reused_text_and_actors_no_independent_generalization_or_production_claim"
+  }
+}
