@@ -1,0 +1,545 @@
+{
+  "study": "P101",
+  "schema": "perceived_voice_v1",
+  "registered_utc": "2026-12-30 15:54:05 UTC",
+  "stage": "before_new_payload_training_or_benchmark",
+  "source": {
+    "research": [
+      "https://www.isca-archive.org/interspeech_2026/omidi26_interspeech.pdf",
+      "https://arxiv.org/pdf/2405.04485",
+      "https://aclanthology.org/2024.findings-acl.931.pdf"
+    ],
+    "overlap": "all_speakers_and_labels_previously_benchmarked_no_fresh_replication",
+    "scope": "private_offline_research_keep_weights_and_examples_local_except_anonymous_public_training_tensors_on_own_T4",
+    "primary": "causal_block24_with_paired_perceptual_supervision"
+  },
+  "base": {
+    "repo": "microsoft/wavlm-large",
+    "revision": "c1423ed94bb01d80a3f5ce5bc39f6026a0f4828c",
+    "filename": "pytorch_model.bin",
+    "bytes": 1261990257,
+    "sha": "fdee460e529396ddb2f8c8e8ce0ad74cfb747b726bc6f612e666c7c1e1963c9d",
+    "config_file": "config.json",
+    "config_blob": "b1d1becf90dd05db908a9114148c204484ebec69",
+    "license_source": "https://github.com/microsoft/UniSpeech/blob/main/LICENSE",
+    "model_card": "https://huggingface.co/microsoft/wavlm-large/blob/c1423ed94bb01d80a3f5ce5bc39f6026a0f4828c/README.md",
+    "scope": "offline_research_no_weight_redistribution",
+    "architecture": "wavlm_large"
+  },
+  "context": {
+    "depth": 24,
+    "stem": 512,
+    "width": 1024,
+    "rank": 16,
+    "heads": 16,
+    "kernel": 128,
+    "buckets": 320,
+    "distance": 800,
+    "groups": 16,
+    "taps": [
+      8,
+      16,
+      20,
+      24
+    ],
+    "tick_samples": 1280,
+    "stride": 320,
+    "left": 80,
+    "rate": 16000,
+    "gain": 32,
+    "normalization": "same_fixed_waveform_gain_for_reference_and_candidate_no_utterance_statistics",
+    "positions": "left64_and_current",
+    "attention": "through_end_of_observed_80ms_tick_only",
+    "supervision": "reference_at_intermediate_block_outputs_before_teacher_final_norm",
+    "lower_frozen_through": 16,
+    "teacher_last": "layer24_before_final_stack_norm",
+    "common_prefix": "exact_weights_from_wf_adapters_allow_no_other_parameters",
+    "updates": "eight_highest_blocks_per_arm_gate_scale_gate_weights_norms_and_six_rank16_projection_updates",
+    "tied": "fixed_lower_16_with_unmerged_updates_and_frozen_relative_embedding_then_merge_once_before_deployment"
+  },
+  "data": {
+    "folds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "source": "deep_voice_inputs_identical_pairs_and_training_frames_joined_to_verified_english_development_training_rows_by_exact_utterance_ID_and_label",
+    "n": 5778,
+    "frames": 779792,
+    "counts": [
+      4818,
+      960
+    ],
+    "groups": 737,
+    "speakers": 75,
+    "singletons": 2,
+    "pairs": 2888,
+    "seed": 291227,
+    "rule": "randomize_order_between_class_runs_shuffle_within_each_run_then_pair_first_half_to_second_half_after_removing_a_single_uniform_random_item_from_odd_groups",
+    "exports": [
+      "anonymous_float16_frames",
+      "lengths",
+      "numeric_public_acted_class_and_class_count",
+      "pair_indices_and_singletons",
+      "source_and_weight_digests",
+      "frozen_wf_adapters",
+      "normalized_public_audio_only_listener_vote_histograms_train_folds_0_to_3_only",
+      "anonymous_within_actor_and_script_permutation_indices"
+    ],
+    "exclude": [
+      "actor_ids",
+      "individual_rater_ids",
+      "rater_counts",
+      "text",
+      "raw_waveforms",
+      "filenames_of_clips",
+      "validation",
+      "test",
+      "italian",
+      "user_recordings"
+    ],
+    "unobserved": "reuse_public_ratings_pipeline_uniform_when_no_named_choice_in_RAVDESS_keep_all_examples_report_count",
+    "categories": "CREMA-D_indices_0_to_5_RAVDESS_0_to_7_mask_outside_each_inventory_before_softmax",
+    "null": {
+      "seed": 101301,
+      "rule": "np_default_rng_in_P29_first_appearance_group_order_shuffle_train_row_indices_within_actor_script_then_rotate_by_one_no_fixed_points_one_map_for_all_epochs",
+      "direction": "output_at_shuffled_index_taken_from_next_shuffled_index_in_group",
+      "inference": "no_group_metadata_or_votes"
+    }
+  },
+  "training": {
+    "arms": [
+      "contrast",
+      "individual",
+      "assigned",
+      "scrambled"
+    ],
+    "primary": "contrast",
+    "seed": 101311,
+    "batch": 16,
+    "epochs": 6,
+    "pair_batches": 8,
+    "repeat": false,
+    "lr": 0.00015,
+    "head_lr": 0.0007,
+    "weight_decay": 0.01,
+    "warmup_fraction": 0.07,
+    "min_fraction": 0.1,
+    "grad_clip": 1,
+    "amp_scale": 32,
+    "mask": 0.05,
+    "optim": "AdamW",
+    "dtype": "cuda_half_autocast_dynamic_scale_float32_masters",
+    "class_order": [
+      "angry",
+      "disgusted",
+      "fearful",
+      "happy",
+      "neutral",
+      "sad",
+      "calm",
+      "surprised"
+    ],
+    "loss": {
+      "frame_weights": [
+        0.35,
+        0.35
+      ],
+      "mean_weights": [
+        0.15,
+        0.15
+      ],
+      "teacher": "cosine_to_unmasked_bidirectional_reference_at_20_and_24",
+      "pool": "mean_and_population_sd_of_framewise_unit_directions_at_20_and_24_independent_LN_and_linear_2048_to_8_train_only",
+      "target": {
+        "contrast": "empirical_votes",
+        "individual": "empirical_votes",
+        "assigned": "one_hot_acted",
+        "scrambled": "fixed_within_actor_script_derangement_of_empirical_votes"
+      },
+      "ce": "mean_clips(-sum_c(y_ic*log(p_ic)))",
+      "conditional": "mean_pairs(-0.5*sum_c(y_ic*log(p_ic/(p_ic+p_jc))+y_jc*log(p_jc/(p_ic+p_jc))))",
+      "pair_axis": "stack_two_rows_logsoftmax_over_clip_dimension_of_visible_log_probabilities_per_class_zero_mass_no_contribution",
+      "mix": {
+        "contrast": 0.35,
+        "individual": 0,
+        "assigned": 0.35,
+        "scrambled": 0.35
+      },
+      "supervision": 0.35,
+      "objective": "P29_matching+0.35*mean_taps((1-mix)*ce+mix*conditional)",
+      "singletons": "ce_only_in_final_two_sample_minibatch",
+      "selection": "last_update_only_no_development_or_held_scores",
+      "visible_columns": "never_evaluate_invisible_logs_at_minus_infinity_zero_mass_invisible_coordinates_masked_to_finite_before_pair_normalization"
+    },
+    "timeout": 7200,
+    "device": "T4",
+    "account": "auto",
+    "tune": "rank16_q_k_v_out_inner_outer_and_norms_gates_in_blocks17_24",
+    "batch_policy": "shuffle_pairs_then_stable_sort_by_max_duration_in_blocks_of_160_pairs_shuffle_8pair_minibatches_append_two_unmatched_in_one_final_step",
+    "exposure": {
+      "per_epoch": 5778,
+      "batches": 362,
+      "matched_batches": 361,
+      "singleton_batches": 1,
+      "updates": 2172,
+      "freeze_prefix_all": true,
+      "seed_per_arm_same": true,
+      "extra_seed_selection": false
+    },
+    "reproducibility": {
+      "reload_unchanged": true,
+      "update_once_per_optimizer_per_batch": true,
+      "backoff": "up_to_four_halvings_without_new_corruption_or_example_draw",
+      "check_teacher_gradient": "require_no_teacher_parameter_gradients",
+      "discard_head": true
+    }
+  },
+  "checks": {
+    "signals": {
+      "generator": "original_synthetic_waveforms",
+      "frames": 48,
+      "seed": 8853,
+      "teacher_atol": 0.003,
+      "stem_atol": 0.0002,
+      "student_atol": 0.003,
+      "exact_future": true,
+      "exact_reset": true,
+      "random_signals": true,
+      "reference": "hf_transformers_eval_first_16_full_context_layers_left_padded_same_waveform",
+      "levels": [
+        0.003,
+        0.075
+      ],
+      "rate": 16000,
+      "frames_per_tick": 4,
+      "layer_cut": 16,
+      "hidden": 1024,
+      "arms": [
+        "contrast",
+        "individual",
+        "assigned",
+        "scrambled"
+      ]
+    },
+    "directions": {
+      "methods": [
+        "merged",
+        "stream",
+        "reset",
+        "future",
+        "prefix",
+        "padding",
+        "split",
+        "low",
+        "reader"
+      ],
+      "exact": [
+        "reset",
+        "future",
+        "split",
+        "low",
+        "reader"
+      ],
+      "gate_all_arms": true,
+      "raw_double": "original_raw_taps_all_4_full_float64_context_and_merging_max_absolute_tolerance_0.003",
+      "raw_double_atol": 0.003,
+      "raw_fp32": "separate_original_failure_replay_must_not_be_reclassified_as_pass",
+      "raw_fp32_required_taps": [
+        8,
+        16,
+        20
+      ],
+      "raw_fp32_atol": 0.003,
+      "raw_fp32_max_relative_frame_norm": 0.003,
+      "output_fp32_atol": 0.003,
+      "unit_max_frame_l2": 0.003,
+      "unit_length_atol": 0.000001,
+      "same_reset_split_future_padding": true,
+      "relative_floor": 1e-12,
+      "report_all_gaps": true
+    },
+    "precision": [
+      "torch.float64",
+      "torch.float32"
+    ],
+    "reuse": "same_P29_numeric_gates_including_raw_fp32_absolute_at_8_16_20_and_unit_direction_limits_at_20_24",
+    "stop": "any_numerical_failure_or_unverified_check_before_development"
+  },
+  "readout": {
+    "train": 10144,
+    "development": 2530,
+    "held": 3110,
+    "speakers": 111,
+    "domains": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "basis": "exact_P29_projection_procedure_rank192_train_only_reuse_frozen_lower_P27_and_previous_P29_projection_files_bit_exact",
+    "features": "five_192_coordinate_views_80ms_updates_same_history_and_pool",
+    "reuse": "wf_readout_and_deep_reader",
+    "primary": "contrast.self",
+    "views": {
+      "contrast": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "contrast24"
+      ],
+      "individual": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "individual24"
+      ],
+      "assigned": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "assigned24"
+      ],
+      "scrambled": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "scrambled24"
+      ],
+      "earlier": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "contrast20"
+      ],
+      "previous": [
+        "small",
+        "wide_delta",
+        "wf12",
+        "wf16",
+        "pair24"
+      ],
+      "late": [
+        "small",
+        "wide_delta",
+        "wf8",
+        "wf12",
+        "wf16"
+      ]
+    },
+    "selection": {
+      "sources": "same_listener_reference_examples_exact_train_mask_history_and_visible_vote_loss",
+      "basis": "train_only_per_source_zscore_clip6_top192_principal_directions_ordered_by_variance_and_signed_max_absolute_positive",
+      "rank": 192,
+      "exponents": [
+        0,
+        0.25
+      ],
+      "post": "divide_by_eigenvalue_power_then_scale_per_view_to_unit_rms_on_training",
+      "design": "five_equal_sized_view_specific_GELU_blocks_current_and_difference_early_and_late_fusion",
+      "hidden": 96,
+      "fusion": 128,
+      "dropout": 0.3,
+      "whole_view_dropout": 0.15,
+      "residual": "joint_logits_plus_mean_of_active_individual_outputs",
+      "auxiliary": 0.2,
+      "epochs": 14,
+      "lr": 0.0013,
+      "weight_decay": 0.03,
+      "batch": 192,
+      "seed_source": "listener_reference_plan",
+      "selection": "per_seed_min_dev_equal_corpus_cross_entropy_then_one_temperature_per_seed_on_dev_then_lowest_mean_dev_loss_across_seeds_per_arm",
+      "augmentation": "same_reference_dropped_and_repeated_history_per_train_example_shared_order_and_draws",
+      "policy": "no_enrollment_samples_at_session_start_no_held_calibration_or_tuning",
+      "view_dropout_mask": "independent_bernoulli_per_sample_and_tower_always_keep_anchor_undropped_others_unscaled",
+      "auxiliary_loss": "mean_individual_head_visible_listener_ce_before_view_dropout",
+      "optimizer": "AdamW_constant_no_schedule_betas_0.9_0.999_eps1e-8",
+      "mix_temperature": "posthoc_single_scalar_on_joint_output_only",
+      "projection_eps": 0.00001,
+      "names": [
+        "self",
+        "foreign",
+        "empty",
+        "repeated_current"
+      ],
+      "full_validation_epochs": 14,
+      "model_selection": "finite_first_minimum_stable_ties_training_seed_order_identical",
+      "validation_numerics": "scalar chosen after selecting the minimum raw development loss epoch per seed, compare variants on calibrated CE",
+      "network": [
+        "independent Linear(384,96) per view on current and current minus reference",
+        "LayerNorm, GELU, dropout, linear 96 to 8",
+        "mask, concatenate hidden states, Linear(480,128),LayerNorm,GELU,dropout,Linear(128,8)"
+      ],
+      "covariance": "population_float64_eigh_center_after_clipping",
+      "scale": "RMS per source and exponent over the whole score matrix",
+      "projection_score": "apply stored float64 basis and center to clipped zscores then return float32",
+      "seed_selection": "always report all three per arm",
+      "domain_weights": "sum_per_domain_one_third",
+      "implementation": "cpu_float32_pytorch_one_thread",
+      "drop_history_reference": "same reference recipe as listener_reference_plan with no normalization after projection"
+    },
+    "controls": [
+      "pair.self",
+      "gated.self",
+      "wide.self",
+      "small.self"
+    ],
+    "replay": "late_must_match_exactly_original_dev_and_held_wf_readout_late",
+    "endpoint": "equal_domain_single_listener_ce",
+    "histories": [
+      "self",
+      "empty",
+      "foreign",
+      "repeated_current"
+    ],
+    "inference": "no_training_heads_no_votes_no_corpus_or_speaker_ID_inputs",
+    "lower_order": "fixed_wf12_and_wf16_replace_wf8_in_late_with_trained_high_view_using_identical_train_only_projection_and_network_recipe"
+  },
+  "evidence": {
+    "evaluations": [
+      "single",
+      "ensemble"
+    ],
+    "primary": "single",
+    "bootstrap": "10000_shared_speaker_cluster_resamples_original_P27_equal_domain_mean",
+    "upgrade": {
+      "mean_ce_vs_late_at_most": -0.005,
+      "upper_ci95_ce_below_zero_against": [
+        "late.self",
+        "previous.self",
+        "assigned.self",
+        "scrambled.self",
+        "contrast.foreign",
+        "contrast.empty"
+      ],
+      "minimum_domains_better_than_late": 2,
+      "majority_accuracy_vs_late_at_least": 0
+    },
+    "conditional_claim_after_pass": {
+      "upper_ci95_vs_individual_below": 0
+    },
+    "depth_claim_after_pass": {
+      "upper_ci95_vs_earlier_below": 0
+    },
+    "size_only_claim": false,
+    "deploy": false,
+    "secondary": [
+      "majority_accuracy",
+      "brier",
+      "switch_accuracy",
+      "switch_listener_ce",
+      "domain_scores"
+    ],
+    "paper": "separately_report_transfer_on_Persian_ShEMO_speaker_and_random_clip_folds_for_primary_before_any_multilingual_claim"
+  },
+  "execution": {
+    "remote": "colab_pool_auto_T4_release_always",
+    "permitted_reentry": "before_gpu_assignment_or_local_host_resource_interruption_only",
+    "mac": "single_thread_CPU_one_model_job_local_private_immutable_batches_no_relabel_or_reselection",
+    "max_rss_mib": {
+      "fit": 4096,
+      "precision": 7020,
+      "export": 6100
+    },
+    "stages": [
+      "synthetic",
+      "input",
+      "verify_input",
+      "preview",
+      "launch",
+      "freeze",
+      "verify",
+      "double",
+      "float",
+      "development",
+      "seal_features",
+      "verify_features",
+      "fit_readers",
+      "freeze_readers",
+      "verify_readers",
+      "held",
+      "blind_capture",
+      "replay",
+      "score",
+      "verify_score"
+    ],
+    "commit_before_next": [
+      "protocol",
+      "training_source",
+      "inputs",
+      "adapters",
+      "double",
+      "float",
+      "reader_source",
+      "features",
+      "fit",
+      "predictions",
+      "test"
+    ]
+  },
+  "pins": {
+    "experiments/encoder_v6/wf_plan.json": "474df053279743b6b4f118ef2dac2fb1ce721a0e2e47ceca0d542686ddb403ca",
+    "experiments/encoder_v6/wf_parity.json": "cb573414d9a0539d1ff77350bdcfbad29dbb250403bfa9375393d4ad79c0c59e",
+    "experiments/encoder_v6/wf_inputs.json": "c81b16f448e931e23e386beb8f62c48cd1afbf42ac6d88464285da9e76762606",
+    "experiments/encoder_v6/wf_adapters.json": "061237d0ac57be69420fc8f82c2a26dbab3ab03e8b5e6a0fa1af610df32fdd01",
+    "experiments/encoder_v6/wf_adapted_check.json": "70eec4e666879b371b2a809737ae7175e0aace6374c5cc061743da7a2c1ae497",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/speaker_view_test.json": "8ec8346daec83c40b5391382510da6180fdbf9d50eb7cea950c9c345a8927a65",
+    "experiments/encoder_v6/morgan_test.json": "f25e7e07a48a1bf2391d3132bd18a8db88f1e69ea4463242d780d7d72ac3ce93",
+    "scripts/v6_chunk_gpu.py": "31232780afcbf3b004af290d2d394485d3477e19ce98cbf0aa37ce9683341546",
+    "scripts/v6_gated_compat.py": "0abb03c63587f6e64e11f63cce1eab3a94f4ca4100f064e8729d1c8819a0d8af",
+    "scripts/v6_gated_features.py": "c7a78a596e8df5f5dd5bdbfc8df1c31e6c5e36123a517d61846823b6163baf92",
+    "scripts/run_v6_gated.py": "9b1518fd176164bd3e14236ccfce9d7773be96d3c49b47666c5caf8ace4c6454",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_gpu.py": "85a7eeccf7c7bda49592f11ff68120025e02d769a4b90a7e918e46dce7694569",
+    "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+    "scripts/v6_gated_pca.py": "86454a0c32b7a057bd287a27ba621a0915d3492ba0925af7e1e7106295167855",
+    "scripts/v6_gated_score.py": "75d63cb5e76ffafd62f9009e1b1b5641d06a72a9a82270f62a198694d5bc32ac",
+    "scripts/v6_speaker_views.py": "30510713ad631848b53f18a6def1197d038cee097ef5038052d31c1f49807220",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/gated_stream.py": "0fd6ccda63dc5817eb41583d663b557bc29daaa03c86a1a7232b27c33f6f2d2a",
+    "experiments/encoder_v6/release_plan.json": "3eef161cba411c17b500504300ef64cd8f04ee8a98abbeed87dbca251a95438b",
+    "experiments/encoder_v6/rav_ratings_key.json": "838e674adbbfcb3c0543ac19e68b5266618d8a6b966d19d0f5dc9dcd8c8bcc32",
+    "experiments/encoder_v6/rav_ratings_plan.json": "4fde41fcee824e7592a4da70dd2cb37c477de814964ee9247758ad8c39d65c4a",
+    "experiments/encoder_v6/deep_voice_plan.json": "8d4bdb6fa6938c015fb055f9dda9bec09acee8aa1e04487d030ebcbdbb2d437d",
+    "experiments/encoder_v6/deep_voice_inputs.json": "ad537a7305243e90bd2a6da4b78015bddb4cc73831c109041903fe2cfe72e8fd",
+    "experiments/encoder_v6/deep_voice_adapters.json": "618a0f87615ade5cd1fbd9d80e020a33b376e19af54cda46fa29f8874f371d2b",
+    "experiments/encoder_v6/deep_directional_plan.json": "e53e1cce7e99bdfd1fa2cb2bf86300f829ec7ce00fdcf8e5ad9a471d8d44693b",
+    "experiments/encoder_v6/deep_directional_check.json": "48e3ec0d51fa1e83908be6ba07a2ce41e416e3bbc40f0329b434cd3ffc8bbee8",
+    "experiments/encoder_v6/deep_reader_plan.json": "d67ab891c11a27ee492d4a5e4ec82180f4b2ddc80e01d3d9fe4a3e2573309dfb",
+    "experiments/encoder_v6/deep_reader_inputs.json": "36d87931f65c84500de1000cac2f20d48d1a304ede253b480f518e4d72af5918",
+    "experiments/encoder_v6/deep_reader_fit.json": "a0ee813beeee52d6647943e1b92bab321615a82feeb48abea8b0d082592be943",
+    "experiments/encoder_v6/deep_reader_predictions.json": "6fc19f89ad8141fd4a0ba5d23ec8f82622edb44d0f16a09c3bc1b09283e40806",
+    "experiments/encoder_v6/deep_reader_test.json": "b1ff486940ddccb90aa75ea3fafe0d9753f1388d850cde621902bac674f90758",
+    "experiments/encoder_v6/wf_readout_test.json": "6b9607a3ac7025baa842ef0871f81c42bde03dc136afb08668a4355d3e96edc2",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/listener_reference_inputs.json": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+    "scripts/run_v6_deep_voice.py": "a4b5d0d7e877a066fa8241132812c5e5fc30a3d7d4eb687b034338100008ea9d",
+    "scripts/v6_deep_voice_gpu.py": "1f63ecf78a238fd95cd6d90782af9f1b4a8b83efcfff5137352eb649809798fe",
+    "scripts/v6_deep_voice_data.py": "661432da896a10ce01c7cc5132bc714cf056435061c3f16f60ec9a14421d20b1",
+    "scripts/v6_deep_voice_fidelity.py": "43b44c904a78fa426c1c4b13e84dbfe4217d2bebc75553da29ed8660346722e8",
+    "scripts/v6_deep_voice_reader.py": "7ea2a22cf9abd27c77c79647f883d70a54b3ae737747c2221ebda1afe6a64406",
+    "scripts/v6_deep_voice_score.py": "ad40c2f390d96da261983b41858a14da424b9420c502d2468d1fdd0da7979c31",
+    "scripts/v6_deep_voice_pool.py": "78c193706ecde4897dafd8e9ffd562bb4545a1a4584b01be438e6d12d4d457cd",
+    "scripts/v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+    "scripts/v6_gated_replay.py": "5ca949d75b234727df7929948993d0f1f7200b76fa83e79cec7518a503ea3b6d",
+    "scripts/v6_rav_ratings_fit.py": "c1472b5e05eeb6e73c930dda7eb776cb7931ae1a3a332e8153cc6b4fd358eab4",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "scripts/v6_transfer_fit.py": "f9e7c93fea0613d48ef0b7c9e5a92598d49a1c0a92ae93ce057a0654016d8920",
+    "scripts/v6_transfer_data.py": "f3ec31bd590e643cf869830d0fbde4108c107c0d729beedfd17324e5b6a7e2b0",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_nv_hold.py": "872f6e99f7f473e653e95687fca2b90d79acd411270c7c7d6a29de97bd5ee908",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "src/adaptive_s2s/deep_voice.py": "b7fc4b86d84222b886165452fa201ba1b9a195520e2d4051986501520ccd1ac8",
+    "src/adaptive_s2s/voice_directions.py": "33ad57b86a8a3d0ffa7ff83dc90017b78acd20c985ab1efa1bc80f6563fc8c61"
+  }
+}
