@@ -7,52 +7,76 @@ from collections import Counter
 from pathlib import Path
 
 if __package__:
-    from .v6_adaptation_charts import adapted, deployed, depth as depth_charts, growth
-    from .v6_paper_pairs import contrasts
-    from .v6_perception_charts import italian_panels, ratings_panels
-    from .v6_language_charts import apple_decode, intonation, italian_probes, translations
-    from .v6_new_benchmarks import fourier, humdial
-    from .v6_reply_charts import english, masked
-    from .v6_path_charts import bias, binding, playback
-    from .v6_prosem_charts import korean
-    from .v6_replay_charts import call_panels, packet_panels, pilot_panels
-    from .v6_followup_charts import panels as followups
-    from .v6_evidence_charts import panels as evidence_charts
+    from .v6_adaptation_charts import adapted, deployed, growth
+    from .v6_adaptation_charts import depth as depth_charts
+    from .v6_conversation_charts import SUITES as conversation_suites
+    from .v6_conversation_charts import panels as conversation_charts
+    from .v6_decision_charts import SUITES as decision_suites
+    from .v6_decision_charts import panels as decision_charts
+    from .v6_delivery_charts import SUITES as delivery_suites
+    from .v6_delivery_charts import panels as delivery_charts
     from .v6_dialogue_evidence import panels as dialogue_charts
-    from .v6_scaling_charts import panels as scaling_charts
-    from .v6_wave_charts import panels as wave_charts
-    from .v6_listening_checks_charts import panels as listening_checks_charts
-    from .v6_persian_charts import panels as persian_charts
-    from .v6_response_transfer_charts import panels as response_transfer_charts
-    from .v6_strategy_charts import panels as strategy_charts
-    from .v6_conversation_charts import SUITES as conversation_suites, panels as conversation_charts
-    from .v6_reasoning_progress import SUITES as reasoning_suites, panels as reasoning_charts
+    from .v6_evidence_charts import panels as evidence_charts
+    from .v6_followup_charts import panels as followups
+    from .v6_language_charts import (
+        apple_decode,
+        intonation,
+        italian_probes,
+        translations,
+    )
     from .v6_listening_charts import panels as listening_charts
+    from .v6_listening_checks_charts import panels as listening_checks_charts
+    from .v6_new_benchmarks import fourier, humdial
+    from .v6_paper_pairs import contrasts
+    from .v6_path_charts import bias, binding, playback
+    from .v6_perception_charts import italian_panels, ratings_panels
+    from .v6_persian_charts import panels as persian_charts
+    from .v6_prosem_charts import korean
+    from .v6_reasoning_progress import SUITES as reasoning_suites
+    from .v6_reasoning_progress import panels as reasoning_charts
+    from .v6_replay_charts import call_panels, packet_panels, pilot_panels
+    from .v6_reply_charts import english, masked
+    from .v6_response_transfer_charts import panels as response_transfer_charts
+    from .v6_scaling_charts import panels as scaling_charts
+    from .v6_strategy_charts import panels as strategy_charts
     from .v6_transfer_charts import charts as transfer_charts
+    from .v6_wave_charts import panels as wave_charts
     from .v6_width_charts import charts as width_charts
 else:
-    from v6_adaptation_charts import adapted, deployed, depth as depth_charts, growth
-    from v6_paper_pairs import contrasts
-    from v6_perception_charts import italian_panels, ratings_panels
-    from v6_language_charts import apple_decode, intonation, italian_probes, translations
-    from v6_new_benchmarks import fourier, humdial
-    from v6_reply_charts import english, masked
-    from v6_path_charts import bias, binding, playback
-    from v6_prosem_charts import korean
-    from v6_replay_charts import call_panels, packet_panels, pilot_panels
-    from v6_followup_charts import panels as followups
-    from v6_evidence_charts import panels as evidence_charts
+    from v6_adaptation_charts import adapted, deployed, growth
+    from v6_adaptation_charts import depth as depth_charts
+    from v6_conversation_charts import SUITES as conversation_suites
+    from v6_conversation_charts import panels as conversation_charts
+    from v6_decision_charts import SUITES as decision_suites
+    from v6_decision_charts import panels as decision_charts
+    from v6_delivery_charts import SUITES as delivery_suites
+    from v6_delivery_charts import panels as delivery_charts
     from v6_dialogue_evidence import panels as dialogue_charts
-    from v6_scaling_charts import panels as scaling_charts
-    from v6_wave_charts import panels as wave_charts
-    from v6_listening_checks_charts import panels as listening_checks_charts
-    from v6_persian_charts import panels as persian_charts
-    from v6_response_transfer_charts import panels as response_transfer_charts
-    from v6_strategy_charts import panels as strategy_charts
-    from v6_conversation_charts import SUITES as conversation_suites, panels as conversation_charts
-    from v6_reasoning_progress import SUITES as reasoning_suites, panels as reasoning_charts
+    from v6_evidence_charts import panels as evidence_charts
+    from v6_followup_charts import panels as followups
+    from v6_language_charts import (
+        apple_decode,
+        intonation,
+        italian_probes,
+        translations,
+    )
     from v6_listening_charts import panels as listening_charts
+    from v6_listening_checks_charts import panels as listening_checks_charts
+    from v6_new_benchmarks import fourier, humdial
+    from v6_paper_pairs import contrasts
+    from v6_path_charts import bias, binding, playback
+    from v6_perception_charts import italian_panels, ratings_panels
+    from v6_persian_charts import panels as persian_charts
+    from v6_prosem_charts import korean
+    from v6_reasoning_progress import SUITES as reasoning_suites
+    from v6_reasoning_progress import panels as reasoning_charts
+    from v6_replay_charts import call_panels, packet_panels, pilot_panels
+    from v6_reply_charts import english, masked
+    from v6_response_transfer_charts import panels as response_transfer_charts
+    from v6_scaling_charts import panels as scaling_charts
+    from v6_strategy_charts import panels as strategy_charts
     from v6_transfer_charts import charts as transfer_charts
+    from v6_wave_charts import panels as wave_charts
     from v6_width_charts import charts as width_charts
 
 ROOT = Path("experiments/encoder_v6")
@@ -2457,6 +2481,8 @@ def live_pause(data):
 SUITES = {
     **conversation_suites,
     **reasoning_suites,
+    **decision_suites,
+    **delivery_suites,
     "Vocal Affect Bench": ("vocal_transfer", "vocal_recall", "vocal_duration"),
     "Learned speech prompts": ("prompt_pairs", "prompt_emotion"),
     "Strategy development": ("action_dev", "action_dev_controls", "reft_dev", "reft_dev_controls", "reft_dev_scripts"),
@@ -2825,6 +2851,8 @@ def panels():
     result.extend(strategy_charts(ROOT))
     result.extend(conversation_charts(ROOT))
     result.extend(reasoning_charts(ROOT))
+    result.extend(decision_charts(ROOT))
+    result.extend(delivery_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]

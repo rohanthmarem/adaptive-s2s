@@ -129,6 +129,11 @@ const citations = [
   [['asr_pilot_cost','asr_pilot_delay','asr_pilot_text','feedback','long','note_speed','note_bytes','note_rss','note_wall'], 'AMI', 'https://groups.inf.ed.ac.uk/ami/corpus/'],
   [['transfer'], 'ICSI MRDA', 'https://www.sri.com/wp-content/uploads/2021/12/the_icsi_meeting_recorder_dialog_act_mrda_corpus.pdf'],
   [['native_emphasis'], 'Kokoro', 'https://huggingface.co/hexgrad/Kokoro-82M'],
+  [['p54_acts','p81_original','p81_natural','p81_transfer','p81_oracles'], 'Kurdish SQEBSP', 'https://doi.org/10.17632/267dh85vpw.1'],
+  [['aeq_hear','aeq_reply'], 'AEQ-Bench', 'https://aclanthology.org/2026.findings-acl.1813/'],
+  [['p80_style'], 'StyleTalk', 'https://aclanthology.org/2024.acl-long.358/'],
+  [['Tone and exceptions'], 'RAVDESS', 'https://zenodo.org/records/1188976'],
+  [['Cold reply on M5','Warm reply on M5','Paced reply on M5','Capture deadlines on M5'], 'AMI', 'https://groups.inf.ed.ac.uk/ami/corpus/'],
   [['Reply'], 'Inkling', 'https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/']
 ]
 const byId = id => document.getElementById(id)
@@ -151,6 +156,13 @@ function controls(group, options, active, onSelect) {
 }
 const primary = [
   ['call_answer', 'Spoken answers'],
+  ['aeq_hear', 'Same words'],
+  ['aeq_reply', 'Matched replies'],
+  ['p81_natural', 'New wording'],
+  ['p79_transfer', 'Exceptions'],
+  ['p82_transfer', 'Missing facts'],
+  ['d48_deadlines', 'Missed arrivals'],
+  ['d47_paced', 'Time to audio'],
   ['width_hold', 'Scale'],
   ['width_paper_speaker', 'RAVDESS'],
   ['stream_ami', 'Dialogue'],
