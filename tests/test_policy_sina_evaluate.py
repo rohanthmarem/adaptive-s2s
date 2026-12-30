@@ -46,11 +46,15 @@ class EvaluationTests(unittest.TestCase):
             allowed = reader.split(self.rows, name).fit
             self.assertEqual(seen, [self.rows[i] for i in allowed])
             self.evaluation.assert_not_called()
-            self.assertNotIn("private_", (common.PUBLIC / f"forecast_{name}.json").read_text())
+            public = (common.PUBLIC / f"forecast_{name}.json").read_text()
+            self.assertRegex(json.loads(public)["private_sha256"], r"^[a-f0-9]{64}$")
+            for row in self.rows:
+                self.assertNotIn(row["uid"], public)
         receipt = evaluate.score()
         self.evaluation.assert_called_once_with(self.rows)
         raw = common.checked(common.PUBLIC / "report.json", receipt)
-        self.assertNotIn(b"private_", raw)
+        for row in self.rows:
+            self.assertNotIn(row["uid"].encode(), raw)
         report = json.loads(raw)["results"]["SICV"]
         self.assertEqual(report["pairs"]["records"], 6)
         self.assertEqual(report["strict_pairs"]["records"], 5)
