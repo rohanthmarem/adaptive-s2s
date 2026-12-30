@@ -61,7 +61,7 @@ def test_only_original_grid_supplies_supervision(monkeypatch, panel):
         data.make_panel(seed, replace(BASE, context="Different."))
     broken = seed[2].copy()
     broken[0] = 2
-    with pytest.raises(ValueError, match="fold"):
+    with pytest.raises(ValueError, match="Overlapping source phrase pairs"):
         data.make_panel((seed[0], seed[1], broken), BASE)
 
 
