@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 from scripts.decode_d49_seal import CONTROL_SHA, operations
 from scripts.decode_d56.audit import voice
-from tests.test_decode_d56 import spans
-from tests.test_decode_d56_route import pair
+from test_decode_d56 import spans
+from test_decode_d56_route import pair
 
 
 def evidence(variant="tiles"):

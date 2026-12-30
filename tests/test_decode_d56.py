@@ -70,6 +70,44 @@ class SynchronousTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.tap.async_eval(5)
 
+    def test_real_stream_feedback_stop_and_cache_disposal_with_fake_backend(self):
+        import numpy as np
+
+        from inkling_duplex.tone_attention_apple import AttentionGenerator, _Lease
+        from scripts.decode_d47 import FreshStreams
+
+        evaluated, seen, cleared, leases = [], [], [], []
+        backend = SimpleNamespace(array=np.array, int32=np.int32, argmax=np.argmax, all=np.all, isfinite=np.isfinite,
+                                  eval=lambda choice, valid: evaluated.append((choice.item(), valid.item())))
+        cache = [None] * 24
+
+        def advance(ids, state, embeddings):
+            self.assertIs(state, cache)
+            self.assertIsNone(embeddings)
+            seen.append(ids.tolist())
+            return np.eye(5, dtype=np.float32)[[3, 4, 0][len(seen) - 1]]
+
+        decoder = SimpleNamespace(text=SimpleNamespace(make_cache=lambda: cache), advance=advance)
+        owner = SimpleNamespace(_mx=backend, _generation=object(), _decoder=decoder, _current=None,
+                                _mode="disabled", vocab=5, invalidate=lambda: cleared.append(True))
+
+        def lease(code):
+            leases.append(_Lease(owner, code))
+            return leases[-1]
+
+        owner.lease = lease
+        owner.stream = lambda *args: AttentionGenerator.stream(owner, *args)
+        streams = FreshStreams(owner)
+        with measured(streams, self.log).stream([1, 2], 0, {0}, 12) as stream:
+            events = list(stream)
+        self.assertEqual(seen, [[[1, 2]], [[3]], [[4]]])
+        self.assertEqual(evaluated, [(3, True), (4, True), (0, True)])
+        self.assertEqual([event.finish_reason for event in events], [None, None, "stop"])
+        self.assertEqual([r[0] for r in self.log], [2, 1, 1])
+        self.assertEqual((cleared, cache, streams.released), ([True], [], 1))
+        self.assertIs(leases[0]._mx, backend)
+        self.assertIsNone(leases[0]._decoder)
+
     def test_lease_is_restored_before_release_on_error(self):
         lease = SimpleNamespace(_mx=self.actual)
         stream = SimpleNamespace(_generator=lease)
@@ -171,6 +209,8 @@ class DecisionTest(unittest.TestCase):
         self.assertFalse(result["timing_screen"])
         self.assertFalse(result["actual"]["passed"])
         self.assertEqual(result["optimistic"]["deltas_ns"], [-200_000_000] * 4)
+        self.assertEqual([p["tiles_minus_control_ns"]["ideal_end_to_ready"] for p in result["paired"]],
+                         result["optimistic"]["deltas_ns"])
         self.assertTrue(result["optimistic"]["passed"])
         self.assertEqual(result["decision"], "requires_separate_registration")
         self.assertFalse(result["authorized"])

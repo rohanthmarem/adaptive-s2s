@@ -67,6 +67,12 @@ class NativeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_cases(entries)
 
+    def test_fixture_operator_order_is_part_of_parity(self):
+        entries = cases()
+        entries[-1]["routes"][1]["ops"].reverse()
+        with self.assertRaises(ValueError):
+            check_cases(entries)
+
     def test_full_preview_only(self):
         ops = pair([128, 11, 5, 768]) * 48
         self.assertEqual(check_route("tiles", 0, [1, 48, 48], ops), operations(ops))
