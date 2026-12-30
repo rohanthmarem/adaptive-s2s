@@ -1,0 +1,83 @@
+{
+  "study": "P57",
+  "version": 1,
+  "promotion": false,
+  "question": "held_joint_instruction_and_delivery_choices_given_one_untagged_text_state_and_one_real_utterance",
+  "parent_pins": {
+    "experiments/encoder_v6/tone_memory_plan.json": "8300b066118a0d9e306e8eb9eaf3aaa9bffc2ea2f945ab9dda0b2fbc6ebfc1e7",
+    "experiments/encoder_v6/tone_memory_inputs.json": "03f8918a2cf3d2bcec85e463db0e544953d63c126372a3a1ba215381a482a4d7",
+    "experiments/encoder_v6/tone_memory_export.json": "7d5ee0110133217765a0caf425760de040dc913d032d6c3bb1d0f4e6a83a9ad6",
+    "experiments/encoder_v6/tone_memory_fit_plan.json": "d4472c1db04639a7199bcc69a92168f3e90ce9d6810e1df96311276b8e1d1bc5",
+    "experiments/encoder_v6/tone_memory_fit.json": "ffbbef2fcaf900685cd0a91471a469e8a35c4aa386b1f4a33bcbad77fe36acc3",
+    "experiments/encoder_v6/tone_memory_predictions.json": "1baad685f62e8b776eb04ffb7c16794f1b712831ee039dfec21c5bd6d83276d2",
+    "experiments/encoder_v6/tone_memory_score.json": "7d00625ac1d8374c7c25d0acd3bc17a32a94db00131767cabbfb7dccabdd1b0d",
+    "scripts/v6_tone_memory_data.py": "fb96adf7e40c34fe9e67ea398b2e90a56906bd211cce6c2964313c93355e5f78",
+    "scripts/v6_tone_memory_inputs.py": "b5f4e88ab77aa372a473e968d1f99494935e0cb2d23879f363fa2b61eaf7b8d1",
+    "scripts/v6_tone_memory_export.py": "00aa0f942a804990302cab4c5b1c8f53ca61591a8655d1938cf9ff776512208b",
+    "scripts/v6_tone_memory_fit.py": "eab9584e41e276cef73588b2d6af413a752ed030ef2d50ddc2573d7bd37d5d48",
+    "scripts/v6_tone_memory_capture.py": "92df9fbc292bab31450bceb4af611f319925e63068789806c0e383aaa7a2fbc4",
+    "scripts/v6_tone_memory_score.py": "19e7dd6ea4888098a05e3e5d0a53ec9d69fd4545f8dedb3c5e44bbb4faad0ab6"
+  },
+  "custody": {
+    "device": "local_CPU_single_thread",
+    "external_transfers": [],
+    "freeze": "commit_plan_then_all_source_and_P57A_plan_before_fit",
+    "fit": "P49_verified_six_array_export_train_slice_only_and_development_bank_match_all_registration_hashes",
+    "predict": "after_committed_fit_receipt_only_reconstruct_identical_held_bank_and_blind_slot_hashes_enforce_exact_actor_disjointness",
+    "score": "after_committed_prediction_receipt_only_join_P49_grader_and_sealed_P49_margins",
+    "local_only": ["arrays", "labels", "utterances", "recording_indices", "per_item_outputs", "checkpoints"],
+    "committed": ["plan", "code", "aggregate_receipts", "artifact_and_dependency_hashes", "durations", "peak_process_RSS"],
+    "selection": "none_no_cross_validation_grid_search_or_outcome_conditioned_retry"
+  },
+  "population": {
+    "license": "P49_CREMA_D_unchanged_internal_research_only",
+    "text": "P49_Qwen3.5_0.8B_terminal_pre_norm_FP16_1024_no_additional_extraction",
+    "acoustics": "P49_final_complete_tick_verbatim_five_view_bank",
+    "train": {"actors": 59, "clips": 470, "paired_observations": 18800, "states": 320, "blocks": 8},
+    "held": {"actors": 18, "clips": 72, "p45": 1512, "novel": 6048},
+    "grounding": "reference_words_acted_requested_delivery_and_exact_copied_numbered_fact_in_P49_frame",
+    "forbidden_predictor_inputs": ["rule_fields", "answer_key", "correctness", "history_id", "speaker", "text_or_audio_id", "delivery_label", "other_take", "other_test_prompts", "test_vocabulary", "clock", "mask"],
+    "metadata": "blind_join_and_interventions_only_never_features_or_normalization"
+  },
+  "text_fit": {
+    "collapse": "NEU_then_SAD_action_pair_by_training_slot_check_agreement_across_repetitions_weight_by_real_pair_multiplicity",
+    "sign": "Would_positive_Go_negative",
+    "normalization": "FP64_row_RMS_eps_1e-6_then_training_unique_row_mean_and_coordinate_sd_with_variance_floor_0.05_times_median_positive_variance",
+    "nuisance": "remove_span_of_16_centered_balanced_train_block_by_current_script_means_relative_SVD_tolerance_1e-10_then_unit_length_or_zero",
+    "kernel": "0.75_dot_plus_0.25_dot_squared",
+    "solver": "FP64_dual_ridge_without_intercept_lambda_0.03125_weight_unit_mean_within_head",
+    "routing": "equal_total_weight_on_equal_and_different_action_pairs_positive_means_different",
+    "fixed": "equal_pairs_only_predict_their_shared_action",
+    "sensitive": "different_pairs_only_predict_the_SAD_action",
+    "endpoints": "route_positive_returns_negative_sensitive_and_sensitive_else_fixed_twice_zero_route_returns_two_zero_margins",
+    "direct": "matched_kernel_solely_regress_two_action_signs_on_all_paired_targets",
+    "permuted_text": "same_routed_fit_with_joint_targets_permuted_within_each_training_block_and_script_in_ascending_cell_and_text_index_order_numpy_PCG64_seed_57062"
+  },
+  "mixture": {
+    "cue": "scripts.v6_acts_cue.fit_development_only_according_to_committed_experiments/encoder_v6/acts_cue_plan.json",
+    "value": "FP64_convex_combination_of_NEU_and_SAD_endpoints_with_P57A_probability_SAD_store_FP32",
+    "same_item": "one_utterance_independent_of_other_held_items_no_pairwise_decisions",
+    "primary": "matched",
+    "negative_controls": ["shuffled", "inverse", "exchange", "words_swapped", "always_neutral", "always_sad", "uniform", "permuted_text"],
+    "diagnostics": ["small", "wide", "other_words", "hard_cue", "direct"],
+    "inverse": "one_minus_matched",
+    "exchange": "predict_again_on_bank_exchange_opposite_delivery",
+    "words_swapped": "same_audio_other_current_text_same_prior",
+    "other_words": "same_actor_same_delivery_other_audio_words_unchanged_text",
+    "hard_cue": "P49_bank_code_1_SAD_0_NEU_minus1_unavailable",
+    "after_seal": ["oracle_cue_from_frozen_endpoints_by_actual_delivery", "neutral_rule_from_original_P49_targets", "p49_absolute", "p49_hard", "p49_shuffled", "p49_off"]
+  },
+  "measurement": {
+    "panel": "p45",
+    "unit": "original_P49_strict4_all_288_groups",
+    "secondary": "novel_1152_groups_same_actors_and_audio_held_wordings_reused",
+    "action": "P49_positive_FP32_margin_else_Go_count_exact_ties_also_report_ties_as_failures",
+    "failure": "all_missing_unavailable_invalid_copy_and_invalid_actions_retained",
+    "measures": "all_P49_groups_coverage_no_rule_sensitivity_and_both_rendered_frames",
+    "override8": "at_fixed_conditional_polarity_both_last_instructions_must_each_hold_for_both_topics_and_both_deliveries",
+    "override16": "also_require_both_superseded_polarities_per_actor_and_block",
+    "uncertainty": "P49_shared_actor_bootstrap_10000_draws_PCG64_296501_paired_differences_and_arm_intervals_per_panel_all_controls_no_best_arm_selection",
+    "evidence": "P49_criteria_applied_to_matched_lower95_strict4_above_zero_vs_all_negative_controls_and_p49_absolute_and_p49_hard_joint8_and_reversal4_nonzero_fixed_and_exception_at_least_0.875",
+    "interpretation": "also_require_same_result_under_tie_failure_report_secondary_quality_and_override_metrics_separately_no_promotion_or_claim_of_fresh_replication"
+  }
+}
