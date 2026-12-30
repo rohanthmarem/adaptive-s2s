@@ -18,7 +18,7 @@ from scripts.v6_sentence_preview_record import compact, digest, encode, fields, 
 HERE = Path("scripts/run_v6_sentence_preview.py")
 TRAINER = Path("scripts/v6_sentence_preview_t4.py")
 PLAN = Path("experiments/decode/sentence_preview/plan.json")
-PROTOCOL = "f164f1c8ed9bd9ac38c69eb8182a2a531c5e36f2726e08543748484f2922a814"
+PROTOCOL = "67cf33236e3777a2ac9dc17d516b49f46b264751c193f8e8823ea1fd11e41bde"
 ROOT = Path("out/decode/sentence_preview")
 P40 = Path("experiments/encoder_v6/tone_attention_predictions.json")
 DEV = Path("out/encoder_v6/tone/dev_tone.npz")
@@ -88,7 +88,11 @@ def cached(plan):
 def pool_status():
     stdout = subprocess.check_output(["colab-pool", "status"], stdin=subprocess.DEVNULL, timeout=15)
     lines = re.sub(r"\x1b\[[0-9;]*m", "", stdout.decode())
-    rows = re.findall(r"(?m)^\s*\|?\s*(mac|vm)\s*\|\s*([A-Z_]+)\s*\|", lines)
+    states = re.findall(
+        r"(?m)^[ \t]*\|?[ \t]*(mac|vm)[ \t]*\|[ \t]*(FREE|BUSY(?: \([1-9][0-9]* active\))?)[ \t]*\|",
+        lines,
+    )
+    rows = [(account, state.split()[0]) for account, state in states]
     require(len(rows) == 2 and len(dict(rows)) == 2, "Expected both Colab account states")
     return {"accounts": dict(rows), "checked_ns": time_ns(), "status_sha": hashlib.sha256(stdout).hexdigest()}
 

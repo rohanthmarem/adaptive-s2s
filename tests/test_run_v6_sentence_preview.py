@@ -26,6 +26,16 @@ def protocol():
 
 
 class LaunchTests(unittest.TestCase):
+    def test_pool_status_retains_busy_slot_count_and_rejects_partial_tables(self):
+        free = b"  mac    | \x1b[32mFREE\x1b[0m             | unneeded\n"
+        busy = b"  vm     | BUSY (1 active)  | unneeded\n"
+        with patch.object(cli.subprocess, "check_output", return_value=free + busy):
+            self.assertEqual(cli.pool_status()["accounts"], {"mac": "FREE", "vm": "BUSY"})
+        for text in (free, free + busy + busy, free + free, free + busy.replace(b"1 active", b"unknown"),
+                     free + busy.replace(b"BUSY", b"FREE")):
+            with patch.object(cli.subprocess, "check_output", return_value=text), self.assertRaises(ValueError):
+                cli.pool_status()
+
     def test_sealed_scope(self):
         plan = protocol()
         self.assertEqual(record.sha(cli.PLAN), cli.PROTOCOL)
