@@ -24,10 +24,13 @@ KEYS = tuple(f"{branch}{tap}" for branch in ("raw", "poly") for tap in (4, 8, 12
 TICKS = [16, 9, 16, 8, 13, 4, 1, 14]
 SEEDS = ("296109", "296110")
 VERSION = "5.27.1"
-HARDWARE = PLAN.with_name("polyglot_export_hardware.json")
-DEVICE_PIN = "c4927fbfdbb04d1a9184e59230f6751354c3c8b07e8180ae1dc89774bff3d744"
-GPU = "L4"
-BUDGET = 5400
+PRIOR_HARDWARE = PLAN.with_name("polyglot_export_hardware.json")
+HARDWARE = PLAN.with_name("polyglot_export_t4.json")
+DEVICE_PIN = "a96e213d786fadd4234df37ad4216cad29bcfa0ab81d14732edb560571303eb5"
+GPU = "T4"
+DEVICE = "Tesla T4"
+CAPABILITY = (7, 5)
+BUDGET = 18000
 MODULES = (
     "scripts/v6_cache.py",
     "scripts/v6_chunk_gpu.py",
@@ -177,7 +180,25 @@ def blocks(rows, records, root):
 
 
 def matches(device):
-    return device.split() in ([GPU], ["NVIDIA", GPU])
+    return device == DEVICE
+
+
+def hardware():
+    return {
+        "hardware": DEVICE_PIN,
+        "gpu": GPU,
+        "device": DEVICE,
+        "compute_capability": list(CAPABILITY),
+        "deadline_s": BUDGET,
+    }
+
+
+def pinned(row):
+    return (
+        all(row.get(k) == v for k, v in hardware().items())
+        and type(row["deadline_s"]) is int
+        and all(type(x) is int for x in row["compute_capability"])
+    )
 
 
 def public_specs():
@@ -185,6 +206,18 @@ def public_specs():
 
     if committed(PLAN) != PROTOCOL or committed(HARDWARE) != DEVICE_PIN:
         raise ValueError("Unexpected export protocol")
+    registration = json.loads(HARDWARE.read_bytes())
+    if (
+        committed(PRIOR_HARDWARE) != registration["previous_hardware"]
+        or committed(Path("scripts/v6_crosswave_assignment.py")) != registration["assignment_classifier"]
+        or registration["protocol"] != PROTOCOL
+        or registration["device"] != GPU
+        or registration["device_name"] != DEVICE
+        or registration["compute_capability"] != list(CAPABILITY)
+        or registration["deadline_s"] != BUDGET
+        or registration["applies_to"] != list(SPLITS)
+    ):
+        raise ValueError("Unexpected T4 amendment")
     pins = json.loads(PLAN.read_bytes())["pins"]
     for path, key in pins.items():
         if committed(regular(Path(path))) != key:
@@ -234,8 +267,9 @@ def inputs(split):
         lineage["calibration"] = committed(cal)
         previous = json.loads(cal.read_bytes())
         if (
-            previous["record"]["gpu"] != GPU
+            not pinned(previous["record"])
             or previous["protocol"] != PROTOCOL
+            or previous["hardware"] != DEVICE_PIN
         ):
             raise ValueError("Device differs from the successful calibration")
         if split != DEV:
@@ -278,7 +312,7 @@ def inputs(split):
         "geometry": plan,
         "packets": rows,
         "lineage": lineage,
-        "gpu": GPU,
+        **hardware(),
     }
     structure(meta)
     return sources, meta
@@ -297,7 +331,7 @@ def structure(meta):
     if (
         meta["protocol"] != PROTOCOL
         or meta["study"] != STUDY
-        or meta["gpu"] != GPU
+        or not pinned(meta)
         or meta["trainer"] != files[HERE.name]
         or files["scripts/v6_polyglot_export.py"] != PARITY
         or (not rows) != (meta["split"] == CALIBRATION)
@@ -327,12 +361,85 @@ def verify_inputs(root, source):
     return meta
 
 
+def attempt(split):
+    receipt(split)
+    return OUTPUT / f"attempt_{split}.json"
+
+
+def reservation(run, split, source):
+    folder(run)
+    receipt(split)
+    return dump({
+        "job": run, "split": split, "source": source, "protocol": PROTOCOL, **hardware(),
+    })
+
+
+def submit(cmd):
+    import subprocess
+    import sys
+
+    from scripts import v6_crosswave_assignment as remote
+
+    env = os.environ | {
+        "PYTHONUNBUFFERED": "1",
+        "COLAB_CLI_ASSIGN_RETRIES": "0",
+        "COLAB_CLI_REQUEST_TIMEOUT": "120",
+    }
+    trace = bytearray()
+    with subprocess.Popen(
+        cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    ) as child:
+        while block := child.stdout.read1(16384):
+            if len(trace) <= 16384:
+                trace.extend(block)
+            sys.stdout.buffer.write(block)
+            sys.stdout.buffer.flush()
+    if child.returncode == 0:
+        return None
+    if (
+        child.returncode == 1 and 0 < len(trace) <= 16384
+        and remote.refused(bytes(trace), cmd[cmd.index("--session") + 1], GPU)
+    ):
+        return bytes(trace)
+    raise subprocess.CalledProcessError(child.returncode, cmd)
+
+
+def dispatch(cmd, run, split, source):
+    from scripts.v6_crosswave_assignment import NoCapacity
+
+    target_dir = folder(run)
+    marker = attempt(split)
+    bound = reservation(run, split, source)
+    if receipt(split).exists() or sha(target_dir / "source.json") != source:
+        raise ValueError("Frozen split or changed dispatch source")
+    with marker.open("xb") as f:
+        f.write(bound)
+    refusal = submit(cmd)
+    if refusal is not None:
+        log = target_dir / "preassignment.log"
+        with open(log, "xb", opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
+            f.write(refusal)
+        digest = hashlib.sha256(refusal).hexdigest()
+        if (
+            {p.name for p in target_dir.iterdir()} != {"source.json", log.name}
+            or sha(target_dir / "source.json") != source
+            or sha(log) != digest or regular(marker).read_bytes() != bound
+        ):
+            raise ValueError("Ambiguous preassignment state, retaining reservation")
+        with (target_dir / "abort.json").open("xb") as f:
+            f.write(dump({"error": "NoCapacity", "assignment": digest}))
+        marker.rename(target_dir / "unassigned.json")
+        raise NoCapacity(digest)
+    record = json.loads(regular(target_dir / "complete.json").read_bytes())
+    if record["job"] != run or record["source"] != source or not pinned(record):
+        raise ValueError("Incomplete export receipt")
+
+
 def launch(split, preview):
     from scripts.v6_frozen_job import stage
-    from scripts.v6_study_job import execute
 
-    if not preview and receipt(split).exists():
-        raise FileExistsError("This export is already frozen")
+    if not preview and (receipt(split).exists() or attempt(split).exists()):
+        raise FileExistsError("This export is already attempted or frozen")
     run = uuid.uuid4().hex
     sources, meta = inputs(split)
     with tempfile.TemporaryDirectory() as tmp:
@@ -343,9 +450,15 @@ def launch(split, preview):
         cmd = stage(
             work, target_dir, "polyexport", run, HERE, sources, meta, VERSION, BUDGET
         )
-        if cmd[:6] != ["colab-pool", "run", "--account", "auto", "--gpu", "T4"]:
-            raise ValueError("Unrecognized device selector")
-        cmd[5] = GPU
+        if (
+            cmd[:8] != [
+                "colab-pool", "run", "--account", "auto", "--gpu", GPU,
+                "--session", "polyexport-" + run[:8],
+            ]
+            or any(cmd.count(k) != 1 for k in ("--account", "--gpu", "--session", "--timeout"))
+            or cmd[cmd.index("--timeout") + 1] != str(BUDGET)
+        ):
+            raise ValueError("Unrecognized device, session or deadline")
         source = sha(target_dir / "source.json")
         if verify_inputs(work.resolve(), source) != meta:
             raise ValueError("Unexpected staging request")
@@ -386,10 +499,7 @@ def launch(split, preview):
                     for k in paths
                     for word in ("--download", f"/content/results/{k}:{target_dir / k}")
                 ]
-            execute(cmd)
-            record = json.loads(regular(target_dir / "complete.json").read_bytes())
-            if record["job"] != run or record["source"] != source:
-                raise ValueError("Incomplete export receipt")
+            dispatch(cmd, run, split, source)
 
 
 def worker(run, study, source, root, out):
@@ -425,12 +535,14 @@ def worker(run, study, source, root, out):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     device = torch.cuda.get_device_name()
+    capability = torch.cuda.get_device_capability()
     if (
         not matches(device)
+        or capability != CAPABILITY
         or transformers.__version__ != VERSION
         or torch.is_autocast_enabled("cuda")
     ):
-        raise ValueError(f"Unexpected device or packages {device}")
+        raise ValueError(f"Unexpected device or packages {device} {capability}")
     print("calibrate", run, device, flush=True)
     smoke = fast.self_test("cuda")
     geometry = meta["geometry"]
@@ -459,8 +571,9 @@ def worker(run, study, source, root, out):
         "smoke": smoke,
         "blocks": reports,
         "first_block_repeated": bool(reports),
-        "gpu": GPU,
+        **hardware(),
         "device": device,
+        "compute_capability": list(capability),
         "seconds": time.perf_counter() - start,
         "calibration_s": calibrated,
         "peak_bytes": torch.cuda.max_memory_allocated(),
@@ -480,8 +593,8 @@ def audit(meta, record):
     if (
         record["study"] != STUDY
         or record["split"] != meta["split"]
-        or record["gpu"] != GPU
-        or not matches(record["device"])
+        or not pinned(meta)
+        or not pinned(record)
         or record["transformers"] != VERSION
         or cpu["transformers"] != VERSION
         or record["torch"] != cpu["torch"]
@@ -562,6 +675,8 @@ def verified(run):
     report = regular(folder_path / "complete.json")
     source = json.loads(name.read_bytes())
     split = source["split"]
+    if regular(attempt(split)).read_bytes() != reservation(run, split, sha(name)):
+        raise ValueError("Mismatched P64 attempt reservation")
     _, expected = inputs(split)
     if source != expected:
         raise ValueError("Unexpected export inputs")
@@ -580,7 +695,7 @@ def verified(run):
         registered = json.loads(receipt(CALIBRATION).read_bytes())
         if any(
             registered["record"][key] != record[key]
-            for key in ("device", "torch", "transformers")
+            for key in (*hardware(), "torch", "transformers")
         ):
             raise ValueError("Changed calibration environment")
         if (
@@ -591,6 +706,7 @@ def verified(run):
     return {
         "job": run,
         "protocol": PROTOCOL,
+        "hardware": DEVICE_PIN,
         "split": split,
         "complete_sha": sha(report),
         "rows": sum(hi - lo for lo, hi, _, _ in paths),

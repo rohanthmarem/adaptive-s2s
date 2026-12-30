@@ -1,4 +1,9 @@
+import hashlib
+import io
 import json
+import subprocess
+from contextlib import nullcontext
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -165,7 +170,7 @@ def test_all_calibration_limits_checked():
         "reset": 0,
         "taps": taps([arm + str(i) for arm in ("raw", "poly") for i in (1, 2, 3)]),
     }
-    meta = {"packets": [], "split": "calibration"}
+    meta = {"packets": [], "split": "calibration", **job.hardware()}
     info = {
         "study": job.STUDY,
         "seconds": 10,
@@ -173,15 +178,22 @@ def test_all_calibration_limits_checked():
         "peak_bytes": 18,
         "first_block_repeated": False,
         "split": "calibration",
-        "gpu": job.GPU,
-        "device": job.GPU,
+        **job.hardware(),
         "transformers": job.VERSION,
         "torch": "sample",
         "calibration": proof,
         "smoke": smoke,
     }
     job.audit(meta, info)
+    job.audit(meta, info | {"seconds": 18000})
     for obj, key, bad in (
+        (meta, "hardware", "0" * 64),
+        (info, "gpu", "L4"),
+        (info, "device", "T4"),
+        (info, "compute_capability", [8, 9]),
+        (info, "compute_capability", [7.0, 5]),
+        (info, "deadline_s", 5400),
+        (info, "seconds", 18000.001),
         (proof, "reload", False),
         (proof["gpu"]["296110"]["poly4"], "internal", 1.001e-7),
         (cpu["panels"]["296109"]["adapted"]["internal"], "future", [0.0, 1e-15, 0.0]),
@@ -198,8 +210,6 @@ def test_all_calibration_limits_checked():
 
 
 def test_preview_handles_a_symlinked_system_temporary_directory(tmp_path, monkeypatch):
-    from contextlib import nullcontext
-
     from scripts import v6_frozen_job as remote
 
     target = tmp_path / "physical"
@@ -208,6 +218,7 @@ def test_preview_handles_a_symlinked_system_temporary_directory(tmp_path, monkey
     alias.symlink_to(target, target_is_directory=True)
 
     def stage(work, folder, *a):
+        assert a[-1] == 18000
         assert folder.resolve() == folder.absolute()
         assert work.resolve() == work.absolute()
         raise RuntimeError("staged")
@@ -221,10 +232,126 @@ def test_preview_handles_a_symlinked_system_temporary_directory(tmp_path, monkey
 
 def test_export_pins_single_replacement_accelerator():
     hardware = json.loads(job.HARDWARE.read_bytes())
+    earlier = json.loads(job.PRIOR_HARDWARE.read_bytes())
     assert job.sha(job.PLAN) == hardware["protocol"] == job.PROTOCOL
     assert job.sha(job.HARDWARE) == job.DEVICE_PIN
-    assert hardware["device"] == job.GPU == "L4"
-    assert job.matches("NVIDIA L4")
-    assert not job.matches("NVIDIA L40S")
-    assert not job.matches("NVIDIA A100-SXM4-40GB")
-    assert not job.matches("Tesla T4")
+    assert job.sha(job.PRIOR_HARDWARE) == hardware["previous_hardware"]
+    assert hardware["device"] == job.GPU == "T4"
+    assert hardware["device_name"] == job.DEVICE == "Tesla T4"
+    assert hardware["compute_capability"] == list(job.CAPABILITY) == [7, 5]
+    assert hardware["deadline_s"] == job.BUDGET == 18000
+    assert hardware["applies_to"] == list(job.SPLITS)
+    assert hardware["previous_deadline_s"] == 5400
+    assert hardware["admissions"] == hardware["calibration_attempts"] == 0
+    assert len(earlier["prior"]) == 4
+    assert hardware["prior"] == earlier["prior"] | dict.fromkeys(
+        [
+            "db5ab495dc1f4068a2af5a2c811d98d1",
+            "7738c59401204571b4fad9a14ed98736",
+            "3e63d948e17549a08f1a52a71eac54ce",
+            "df042fd7a6b246b7b63d9ef4586532a2",
+            "147720f1a62b444ab7582770fad73c56",
+            "f0962c65fa1b41d4b9671ceeb0430cce",
+        ],
+        "L4_assignment_service_unavailable",
+    )
+    assert job.matches("Tesla T4")
+    for device in (
+        "T4", "NVIDIA T4", "Tesla T4 ", "Tesla T40", "Tesla  T4",
+        "NVIDIA L4", "NVIDIA L40S", "NVIDIA A100-SXM4-40GB",
+    ):
+        assert not job.matches(device)
+
+
+def staged(tmp_path, monkeypatch, run):
+    monkeypatch.setattr(job, "OUTPUT", tmp_path)
+    monkeypatch.setattr(job, "PLAN", tmp_path / "plan.json")
+    root = job.folder(run)
+    root.mkdir()
+    source = root / "source.json"
+    source.write_bytes(job.dump(job.hardware()))
+    cmd = [
+        "colab-pool", "run", "--account", "auto", "--gpu", "T4",
+        "--session", "polyexport-" + run[:8], "--timeout", "18000",
+    ]
+    return root, cmd, job.sha(source)
+
+
+def fake_refusal(monkeypatch, *, code=1, suffix=b"", device=b"T4"):
+    from scripts import v6_crosswave_assignment as remote
+
+    monkeypatch.setattr(remote, "TRACE", hashlib.sha256(b"test trace\n").hexdigest())
+    payload = (
+        b"[colab-pool] Account: mac (test@example.org, 0.00 CU, 0 active)\n"
+        b"[colab] Creating session 'polyexport-aaaaaaaa'...\n"
+        b"test trace\nColabRequestError: Failed to issue request POST \n"
+        b"https://colab.research.google.com/tun/m/assign?nbh="
+        b"12345678_abcd_bcde_0000_12345\n7654321........&variant=GPU&accelerator="
+        + device + b": Service Unavailable\n" + suffix
+    )
+
+    def fake(cmd, env, **kwargs):
+        assert env["COLAB_CLI_ASSIGN_RETRIES"] == "0"
+        return nullcontext(SimpleNamespace(stdout=io.BytesIO(payload), returncode=code))
+
+    monkeypatch.setattr(subprocess, "Popen", fake)
+    return payload
+
+
+def test_only_exact_preassignment_releases_one_reservation(tmp_path, monkeypatch):
+    from scripts import v6_crosswave_assignment as remote
+
+    split = job.CALIBRATION
+    run = "a" * 32
+    root, cmd, source = staged(tmp_path, monkeypatch, run)
+    payload = fake_refusal(monkeypatch)
+    with pytest.raises(remote.NoCapacity):
+        job.dispatch(cmd, run, split, source)
+    assert not job.attempt(split).exists()
+    assert (root / "preassignment.log").read_bytes() == payload
+    assert (root / "preassignment.log").stat().st_mode & 0o077 == 0
+    assert (root / "unassigned.json").read_bytes() == job.reservation(run, split, source)
+    assert json.loads((root / "abort.json").read_bytes()) == {
+        "error": "NoCapacity", "assignment": hashlib.sha256(payload).hexdigest(),
+    }
+    admitted = "b" * 32
+    new, command, pin = staged(tmp_path, monkeypatch, admitted)
+    calls = []
+
+    def accepted(request):
+        calls.append(request)
+        (new / "complete.json").write_bytes(job.dump({
+            "job": admitted, "source": pin, **job.hardware(),
+        }))
+
+    monkeypatch.setattr(job, "submit", accepted)
+    job.dispatch(command, admitted, split, pin)
+    with pytest.raises(FileExistsError):
+        job.dispatch(command, admitted, split, pin)
+    assert calls == [command]
+    assert job.attempt(split).read_bytes() == job.reservation(admitted, split, pin)
+    assert (root / "preassignment.log").read_bytes() == payload
+
+
+@pytest.mark.parametrize("variation", [
+    {"code": 2}, {"suffix": b"running\n"}, {"device": b"L4"}, {"suffix": b"x" * 17000},
+])
+def test_unrecognized_failure_blocks_relaunch(tmp_path, monkeypatch, variation):
+    run = "a" * 32
+    _, cmd, source = staged(tmp_path, monkeypatch, run)
+    fake_refusal(monkeypatch, **variation)
+    with pytest.raises(subprocess.CalledProcessError):
+        job.dispatch(cmd, run, job.CALIBRATION, source)
+    with pytest.raises(FileExistsError):
+        job.dispatch(cmd, run, job.CALIBRATION, source)
+
+
+def test_refusal_with_side_effects_stays_reserved(tmp_path, monkeypatch):
+    run = "a" * 32
+    root, cmd, source = staged(tmp_path, monkeypatch, run)
+    payload = fake_refusal(monkeypatch)
+    (root / "complete.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="retaining reservation"):
+        job.dispatch(cmd, run, job.CALIBRATION, source)
+    assert job.attempt(job.CALIBRATION).is_file()
+    assert (root / "preassignment.log").read_bytes() == payload
