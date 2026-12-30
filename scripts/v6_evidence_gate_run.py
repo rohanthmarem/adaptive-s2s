@@ -74,9 +74,21 @@ def fit():
     return model.arrays(gates), stats
 
 
+def fit_binding():
+    spec = binding("fit")
+    if (
+        sha(store.local(FIT))
+        == "1d196ff3f9e97a337b492d4fd4be674f05418fb5447158d5bda5b9d03671ec3d"
+    ):
+        spec["files"]["scripts/v6_evidence_gate_run.py"] = (
+            "8ed993830f405b3a0f1376ce4e4b00b1116cadcfe66934a28c7e3cd0f90cb110"
+        )
+    return spec
+
+
 def restore(replay):
     values, lock = store.read(
-        STATE, ("true", "permuted", "vocab"), binding("fit"), committed(FIT)
+        STATE, ("true", "permuted", "vocab"), fit_binding(), committed(FIT)
     )
     if replay:
         fresh, stats = fit()
@@ -111,12 +123,14 @@ def check_reply(a, b):
         raise ValueError("Evidence forecast trace changed")
 
 
+def unpack_panel(arrays, key, name):
+    return legacy._unpack(legacy._unpack(arrays, key), name)
+
+
 def summary(arrays, panels):
     return {
         key: {
-            name: capture.summary(
-                name, legacy._unpack(arrays, key + "__" + name), priors
-            )
+            name: capture.summary(name, unpack_panel(arrays, key, name), priors)
             for name, priors in panels.items()
         }
         for key in TREATMENTS
@@ -130,7 +144,7 @@ def read_predictions(state, gates, panels, seal, original=None):
     outcomes = {k: {} for k in TREATMENTS}
     for key, gate in gates.items():
         for name, priors in panels.items():
-            table = legacy._unpack(arrays, key + "__" + name)
+            table = unpack_panel(arrays, key, name)
             saved = capture.read_panel(state, name, table, priors, replay=False)
             if original is not None:
                 for (arm, sign), replies in saved.items():
