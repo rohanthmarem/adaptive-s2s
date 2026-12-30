@@ -1,0 +1,154 @@
+{
+  "study": "P69",
+  "stage": "numeric_export",
+  "status": "registered_before_model_run",
+  "pins": {
+    "experiments/encoder_v6/crosswave_numeric_plan.json": "12242cf034dff3838975b538c186d1dd33018564183ef20c86aacbe91ffbaaa2",
+    "experiments/encoder_v6/crosswave_numeric_stop.json": "f4e6e1213e0236a1d412597738e4a37419b5b08b8afacc2c4b4405c43caa4952",
+    "experiments/encoder_v6/crosswave_export_calibration.json": "3c6dd8a4497941b538211b6448add38b399b2419ea3a568698d4bd1ecfe17223",
+    "experiments/encoder_v6/crosswave_portable_development.json": "ecb1d86c15ff8ad9ccff68291e7b5b432890242d2bcb5452a5cc10b8eb719b18",
+    "scripts/run_v6_crosswave_export.py": "37c869dd7c6119a06f1d1008f53b6a6a6b40c6484a9ba489632e5fd6e40ca199",
+    "scripts/v6_crosswave_precision.py": "8bb9f02dbe332480aafc976314615be11d11a0b4a3baae4490b2ed83f328c095",
+    "scripts/v6_crosswave_export.py": "e3c11c60f998fc0ec57db6f913bf283e1945ed6000d25c43be0aea1ea121aa6b",
+    "scripts/v6_crosswave_pool.py": "eec1f48ad520e546da5947e49e2082ddf1cf7dfed28aa773ea39c2032c352e04",
+    "scripts/v6_crosswave_assignment.py": "75565257133e250512d7f9f2d33a67f47a2b09d7d83d182fc78c4fa07d6e7b31",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400"
+  },
+  "history": {
+    "frozen_FP32_stop": "33a219ea799b3409e5a0b2eb5b82cf1386e92f50db80a1e90927ac401788fc47",
+    "base_evaluation": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "original_export": "6da360b1e879851c4a3bf87517ffb14429c0a10f4fa81f04c45ee80aae06b263",
+    "adapters": "59d1e85223703a005e8056949de4ca7fce2b29054bdb4bf8eb959931b183c7b7",
+    "adapter_proof": "9141501968909e1e5a6e26e7d05f3a9c2d4117c92c309f7be5d7bf347cc898bb",
+    "M5": "f229439b915cbeecdf734eadd873b2b4be356c44a326f029841798098501115e"
+  },
+  "change": {
+    "observation": "P66_asynchronous_illegal_address_unknown_causal_kernel",
+    "hypothesis": "fixed_owned_FP64_input_rows_before_slicing_avoid_irregular_affine_and_INT8_padding_paths",
+    "alignment": "left_zero_rows_below_batch_only_never_across_feature_columns_never_at_attention_or_pool",
+    "matrix_rows": 1024,
+    "compare": "bitwise_GPU_states_and_pools_for_every_P66_calibration_probe_plus_independent_fresh_Linux_CPU_oracle",
+    "calibration": "fresh_admitted_no_data_before_any_data_launch_then_repeat_each_assignment",
+    "negative": "retain_both_original_failed_attempts_intact",
+    "root_cause_claim": false
+  },
+  "checks": {
+    "required_before_first_launch": [
+      "CPU_distinct_signed_digit_reference_strided_biased_zero_and_tail",
+      "all_T4_real_projection_shapes_all_multiples_of_four_rows_4_to_1024_against_FP64",
+      "P66_record_integrity"
+    ],
+    "diagnostic": "separate_GPU_process_original_project_sync_each_product_first_bad_shape_stop_no_weights_or_recordings",
+    "fatal": "aligned_preflight_discrepancy_or_crash_no_real_run",
+    "no_real_retries": true
+  },
+  "comparison": {
+    "merge": "frozen_final_P65_adapter_CPU_FP32_then_promote",
+    "cpu": "fresh_single_thread_Linux_FP64_eager_unpadded_singleton",
+    "gpu": "T4_FP64_eager_norm_residual_position_GELU_and_math_SDPA_packed_affine_projections_only",
+    "operands": "five_signed_digits_nearest_even_first_scale_absmax_over_127_or_one_if_zero_then_residual_times_128",
+    "directions": "per_activation_row_and_per_output_weight_row",
+    "products": "exact_INT8_to_INT32_diagonal_sums_i_plus_j_le_4_accumulate_descending_Horner_base_128_FP64_restore_row_scales_then_add_bias",
+    "maximum_inner": 5120,
+    "maximum_abs_diagonal": 412902400,
+    "output": "tap_FP32_then_unchanged_CPU_FP32_listener_pool",
+    "changed_model_weights": false
+  },
+  "retain": {
+    "device": "T4",
+    "taps": [
+      "xr8",
+      "xr15",
+      "xr18",
+      "x8",
+      "x12",
+      "x15",
+      "x18"
+    ],
+    "calibration": {
+      "seeds": [
+        296501,
+        296502
+      ],
+      "ticks": [
+        65,
+        12,
+        65,
+        1,
+        2,
+        16,
+        9,
+        4,
+        63,
+        17
+      ],
+      "inputs": "PCG64_int16_uniform_inclusive_minus2048_to_2048_divide_by_1024_then_FP16_first_four_frames_silent_and_all_of_one_tick_row_silent",
+      "comparison": "each_seed_and_each_exported_tap_per_valid_state_and_pooled_mean_and_population_std_separately",
+      "max_abs": 0.003,
+      "rtol": 0,
+      "max_clip_l2_error_over_max_one_reference_l2": 0.0002,
+      "required": [
+        "independent_mask",
+        "unequal_padding_vs_singleton",
+        "same_device_exact_replay",
+        "future_tick_exact_prefix",
+        "fresh_GPU_model_rebuild_identical_output"
+      ],
+      "pin_across_jobs": [
+        "adapter",
+        "source",
+        "GPU_device_and_capability",
+        "torch_cuda_cudnn_numpy",
+        "synthetic_input_digests",
+        "GPU_state_and_pool_digests"
+      ],
+      "report_cpu": "save_reference_digests_and_measured_errors_each_job_no_bitwise_cross_CPU_claim"
+    },
+    "packet": {
+      "passes_per_branch": 3,
+      "replay": "all_taps_at_every_valid_and_padded_frame_bitwise_and_all_pools_bitwise",
+      "independent_mask": "compare_actual_block_masks_to_lower_triangular_tick_matrix_expanded_in_4_by_4_blocks_intersected_with_valid_keys",
+      "perturb": "replace_all_later_ticks_and_poison_padding_preserve_first_max_one_floor_half_ticks_require_bitwise_equal_prefix_and_zero_invalid_taps",
+      "one_tick": "full_valid_replay_no_future_count_separately",
+      "receipt": "counts_input_output_and_valid_state_digests_exact_checks_no_per_clip_labels"
+    },
+    "order": [
+      "calibrate_without_data",
+      "development",
+      "committed_development_fit",
+      "cremad",
+      "ravdess",
+      "italian",
+      "freeze_predictions",
+      "replay_without_labels",
+      "score_once"
+    ],
+    "source": "original_FP16_convolution_frame_packets_order_and_boundaries",
+    "panel": "all_original_splits_arms_histories_seeds_baselines_and_intervals",
+    "grading": "frozen_development_choice_before_held_export_single_unchanged_score",
+    "no_claim": [
+      "P65_FP32_parity",
+      "live_compatibility",
+      "speedup",
+      "deployment"
+    ]
+  },
+  "flight": {
+    "root": "out/encoder_v6/crosswave/aligned",
+    "source": "pin_before_first_admitted_model_run",
+    "deadlines_seconds": [
+      3600,
+      37800,
+      9000,
+      5400,
+      9000
+    ],
+    "transfer": "hash_checked_public_sources_and_adapter_plus_original_authorized_feature_packets_only",
+    "stop": "log_first_numerical_failure_no_precision_threshold_seed_architecture_layer_or_data_selection_changes",
+    "no_assignment": "retain_unassigned_503_before_runtime_same_protocol_only",
+    "prior": "verify_frozen_P66_calibration_and_both_failure_receipts_at_every_stage",
+    "watch": "report_progress_per_completed_packet_runtime_and_peak_only",
+    "admission": "unassigned_T4_pre_runtime_503_only_released_from_attempt_counter",
+    "score": "original_readout_bank_eligible_after_committed_P69_receipts_no_changes_to_fit_or_grade"
+  }
+}
