@@ -1,0 +1,108 @@
+{
+  "study": "P77",
+  "scope": "diagnostic_exposed_english_histories_reused_recordings",
+  "promotion": false,
+  "deployment": false,
+  "sources": [
+    "https://aclanthology.org/P18-2124/",
+    "https://aclanthology.org/2020.acl-main.503/",
+    "https://aclanthology.org/2022.findings-naacl.96/"
+  ],
+  "goal": "learn_if_evidence_can_be_copied_without_changing_which_span_or_which_action",
+  "fit": {
+    "train": [
+      "P43_384_unique_priors",
+      "P46_384_unique_priors"
+    ],
+    "label": "nonempty_training_alignment",
+    "visible": "prior_user_words_only_P63_tokens_casefolded",
+    "lexicon": "binary_unigrams_and_adjacent_pairs_attested_in_at_least_five_different_training_topics",
+    "model": "binary_balanced_logistic_intercept_and_L2_0.01_on_weights_mean_loss",
+    "optimizer": "12_damped_newton_steps_halve_until_no_increase_including_2^-20",
+    "check": "deterministic_sorted_topic_mod_4_out_of_fold_training_only_refit_lexicon_each_fold",
+    "seed": 296477,
+    "placebo": "same_fit_after_single_PCG64_permutation_of_training_answers",
+    "decision": "permit_P73_span_only_at_positive_logit_otherwise_null_before_decoding_ties_abstain",
+    "selection": "unchanged_frozen_P73_span_lattice_contrast_generator_and_action_route",
+    "forbidden": [
+      "held_labels",
+      "numeric_rules",
+      "keyword_lists",
+      "editing_replies",
+      "query_or_action_for_gate",
+      "retuning"
+    ]
+  },
+  "forecast": {
+    "panels": {
+      "p46": 512,
+      "p45": 42,
+      "novel": 168
+    },
+    "routes": "P73_unchanged_signs_and_controls_with_gate_plus_shuffled_gate_both_signs",
+    "proof": "replay_signed_outputs_token_indices_operations_and_origins_require_ungated_equivalence_when_permitted",
+    "order": [
+      "seal_fit",
+      "seal_all_anonymous_predictions",
+      "join_keys_and_replay_P73",
+      "commit_score",
+      "verify"
+    ]
+  },
+  "evaluation": {
+    "text": "P73_strict_and_controls_for_unchanged_P46_P63_routes",
+    "speech": "P49_signed_P57_outputs_decision_ce_matched_and_negative_controls",
+    "paired": "P46_strict_macro_whole_topics_PCG64_296461_10000_shared_draws_P49_actor_bootstrap_P73",
+    "controls": [
+      "P73_original",
+      "shuffled_gate",
+      "no_copy",
+      "no_action",
+      "invert_action",
+      "swapped_values",
+      "no_gap",
+      "no_lexical_selector"
+    ],
+    "diagnostics": [
+      "D38_seen_extra",
+      "missing_and_saved",
+      "gate_confusion",
+      "copy_origins",
+      "full_prior_to_first_piece_and_completion_no_playback"
+    ],
+    "gate": [
+      "zero_unsupported_neither",
+      "all_neither_strict",
+      "positive_neither_gain_lower95_vs_P73",
+      "no_saved_strict_losses_vs_P73",
+      "no_saved_strict_losses_D38",
+      "P45_and_novel_no_lost_matched_strict4_or_joint8_vs_P73",
+      "P73_standard_screens",
+      "beats_shuffled_neither_or_saved_aggregate"
+    ]
+  },
+  "cpu": {
+    "threads": 1,
+    "max_rss_mib": 480
+  },
+  "pins": {
+    "experiments/encoder_v6/span_reply_plan.json": "b2c19a4c4aa0e8d4ec86dc4822a486c30fdf61a5887996745901d76e9639c00f",
+    "experiments/encoder_v6/span_reply_fit.json": "e8cca34c19c8a8d0a9f5e4b8b231fa92d12888bbbffd5ad5c18cb721dc766084",
+    "experiments/encoder_v6/span_reply_predictions.json": "4ad6ae00f0fb52673927367c87d048b7195f80e164f0479eeea27b4e4a11a914",
+    "experiments/encoder_v6/span_reply_score.json": "2f3b39b5266c9eb8f9d6b166fed5f2dffae958096fa7fe80beb6775325531350",
+    "scripts/v6_span_reply.py": "268b2b2d7d5461bf4e5573e147202f71cde710bc9452a9ce9e3dd125b8fb23bb",
+    "scripts/v6_span_reply_grade.py": "76bc9b41abe602c64569e651799d3caf0152ffa90c922a915d09857eb6fac3be",
+    "scripts/v6_span_reply_run.py": "defc9e5ad93e0cc03fa2cb0a5f13589164daeafe1ab6965e514e5e9872558457",
+    "scripts/v6_span_reply_fit.py": "332e6c8d68efda4e4b32f8b90632d2c25977b608debf81a0fcafb3a83c515a86",
+    "scripts/v6_span_reply_score.py": "3c8241b4c7efac59002821aeb8478e2a69b6523dec0710dce5039a5409b771e6",
+    "scripts/v6_span_reply_capture.py": "2b4510089a83ad9c650da61159af898326ff95f72e569976922c28ce620d49c4",
+    "scripts/v6_span_reply_lattice.py": "72f9c39161ecd420a41ffc8e0b1796eaf08bc34ab6b7f8b5a59846f40f48246c",
+    "scripts/v6_copy_reply.py": "981eef121bb3f20ea5be042e8cc14cdceb544f64e9823c4fe15f39035b198e51",
+    "scripts/v6_copy_reply_run.py": "20a4c852d28a24c99aa0406243de9f689d442a06ae50351653fda6ed647a2389",
+    "scripts/v6_copy_reply_capture.py": "a8c0fbcddb2d3df1b815b60d8d39cf2622edcc60537cc783f667e8c89e0d267b",
+    "scripts/v6_copy_reply_score.py": "3ca0d1160386cdd234f8de13eca26a043f56bcfe17979f1299286afa84caba1c",
+    "scripts/v6_copy_reply_speech.py": "37946f45a6061a97b3ca5c351e00146fe2ccf2740dde572b05f0f39ec725dd72",
+    "scripts/v6_copy_reply_training.py": "454577cd32d19cbc3162adee8e661421de8a48cb05e9bfe63c195bb52394d7ae",
+    "scripts/v6_copy_reply_store.py": "224944f0a6d45a92716e724cc36fe6b6ef9e557196b7511cdca0589cbd67d8ce"
+  }
+}
