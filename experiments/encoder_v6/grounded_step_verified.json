@@ -1,0 +1,236 @@
+{
+  "stage": "verify",
+  "identity": {
+    "study": "P84",
+    "protocol": "3bb0c5db6c45a574953dff0994a4937e51281b7bede41764e8dd604d8de30cb7",
+    "source": "d3df507fea81f940244df2d23fed7ddcd178e09898f46d95c3528eaf36665cec",
+    "held": "b1172892fd8f0851488fe4d3f74d6a93f2cd047cb8f870931aeacf96cd611c54",
+    "public": "3e0e46b36498330b0053fff4cbc5bc3265ff3bd24e1a77ee6f0df4e5776c054f",
+    "key": "f84e388e645d78001d5e43d01ac4d31d97d537ae45fa51d023b271806943617d",
+    "environment": {
+      "python": "3.12.13 (main, Jul 18 2026, 16:55:18) [Clang 22.1.3 ]",
+      "numpy": "2.5.5",
+      "tokenizers": "0.23.3",
+      "onnx": [
+        "onnxruntime",
+        "1.32.0"
+      ],
+      "encoder": "8ee979da0030a322d2a317fb4e8da2facd17d8ca9d4c74673863313ea6b43d5b",
+      "torch": "2.16.0",
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "BLIS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+        "CUDA_VISIBLE_DEVICES": "",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "PYTORCH_ENABLE_MPS_FALLBACK": "0"
+      }
+    }
+  },
+  "parents": {
+    "plan-memory": "41f6c57b425a07d729d6f5a069a63ebfae5af0d73273bb89c3949e591863c9de",
+    "encode": "477b1aed18e2f318ca2936c3f4810687ccc1114312c0032c0b8cd02d7ef7a9cd",
+    "fit": "6557d3fda5e25e397199ab87a69fbb13838a667bd17d19ead6815e1361bfe0d4",
+    "references": "c2492e963b0296d071041b2a55346fc49af4ed744652a6497080aca1af2072d1",
+    "verify-references": "3f835529994dd5d2d64860d5b9a62c54f4711004626d3aeea9f339db5bf44a72",
+    "predict": "fdbf23ccf27b3a6302823c60bc72d6c585bebbab1c28ed33edd5ca03c66bb456"
+  },
+  "result": {
+    "sha256": "29f4638761ead7792d4144818925cea36570c06aa5b0826451b940165a6f8580",
+    "arrays": "46edd3e5528d975c4054ac28c6317040c0f6e0b975993765e054b3f0b48daec7",
+    "fields": [
+      "P59__candidates",
+      "P59__index",
+      "P59__margins",
+      "P59__offsets",
+      "P59__refs",
+      "held__candidates",
+      "held__index",
+      "held__margins",
+      "held__offsets",
+      "held__path",
+      "held__refs",
+      "held__trace",
+      "novel__candidates",
+      "novel__index",
+      "novel__margins",
+      "novel__offsets",
+      "novel__refs",
+      "p45__candidates",
+      "p45__index",
+      "p45__margins",
+      "p45__offsets",
+      "p45__refs",
+      "p46__margins",
+      "p46__path",
+      "p46__refs",
+      "p46__trace",
+      "p82__margins",
+      "p82__path",
+      "p82__refs",
+      "p82__trace"
+    ],
+    "bytes": 6637304,
+    "verified": true,
+    "repeated": "predict",
+    "measurements": {
+      "encoder": {
+        "calls": 11128,
+        "wordpieces": 680226,
+        "compute_ns": 50721085354,
+        "load_ns": 83265542
+      },
+      "panels": {
+        "held": {
+          "encode": {
+            "n": 1536,
+            "median_ms": 6.198646,
+            "p95_ms": 8.61064525
+          },
+          "p61_bind": {
+            "n": 1536,
+            "median_ms": 0.8887915,
+            "p95_ms": 1.2350315
+          },
+          "render": {
+            "n": 3072,
+            "median_ms": 0.075604,
+            "p95_ms": 0.12879374999999993
+          },
+          "shared_read": {
+            "n": 1536,
+            "median_ms": 6.7596875,
+            "p95_ms": 9.244177
+          },
+          "sum_to_end": {
+            "n": 3072,
+            "median_ms": 7.776645,
+            "p95_ms": 10.5167891
+          },
+          "sum_to_first": {
+            "n": 3072,
+            "median_ms": 7.7208115,
+            "p95_ms": 10.445712349999999
+          }
+        },
+        "p82": {
+          "encode": {
+            "n": 4608,
+            "median_ms": 2.3536665,
+            "p95_ms": 3.3468266499999992
+          },
+          "render": {
+            "n": 9216,
+            "median_ms": 0.068583,
+            "p95_ms": 0.13320775
+          },
+          "shared_read": {
+            "n": 4608,
+            "median_ms": 2.809271,
+            "p95_ms": 3.9573897999999996
+          },
+          "sum_to_end": {
+            "n": 9216,
+            "median_ms": 2.8898135,
+            "p95_ms": 4.0490105
+          },
+          "sum_to_first": {
+            "n": 9216,
+            "median_ms": 2.827625,
+            "p95_ms": 3.9793125
+          }
+        },
+        "p46": {
+          "encode": {
+            "n": 512,
+            "median_ms": 3.4716255,
+            "p95_ms": 4.01407485
+          },
+          "render": {
+            "n": 1024,
+            "median_ms": 0.0631665,
+            "p95_ms": 0.11393564999999993
+          },
+          "shared_read": {
+            "n": 512,
+            "median_ms": 3.963417,
+            "p95_ms": 4.715707849999999
+          },
+          "sum_to_end": {
+            "n": 1024,
+            "median_ms": 4.0341255,
+            "p95_ms": 4.7996517999999995
+          },
+          "sum_to_first": {
+            "n": 1024,
+            "median_ms": 3.985021,
+            "p95_ms": 4.743691049999999
+          }
+        },
+        "P59": {
+          "encode": {
+            "n": 490,
+            "median_ms": 8.606937,
+            "p95_ms": 11.131557999999998
+          },
+          "p61_bind": {
+            "n": 490,
+            "median_ms": 1.114125,
+            "p95_ms": 1.65402255
+          },
+          "shared_read": {
+            "n": 490,
+            "median_ms": 9.228125,
+            "p95_ms": 11.87859985
+          }
+        },
+        "p45": {
+          "encode": {
+            "n": 42,
+            "median_ms": 4.7663125,
+            "p95_ms": 5.03139315
+          },
+          "p61_bind": {
+            "n": 42,
+            "median_ms": 0.662042,
+            "p95_ms": 1.204324999999998
+          },
+          "shared_read": {
+            "n": 42,
+            "median_ms": 5.250083,
+            "p95_ms": 5.52762915
+          }
+        },
+        "novel": {
+          "encode": {
+            "n": 168,
+            "median_ms": 5.4487295,
+            "p95_ms": 6.5957149
+          },
+          "p61_bind": {
+            "n": 168,
+            "median_ms": 0.7398335,
+            "p95_ms": 1.1481231500000002
+          },
+          "shared_read": {
+            "n": 168,
+            "median_ms": 6.0231255,
+            "p95_ms": 7.3085294
+          }
+        }
+      }
+    }
+  },
+  "cost": {
+    "peak_rss_bytes": 625573888,
+    "seconds": 87.75311754201539,
+    "cumulative": 606.0696894167922
+  },
+  "promotion": false,
+  "deployment": false
+}
