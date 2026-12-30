@@ -156,6 +156,46 @@ class TestPool(unittest.TestCase):
             },
         }
         panel.fidelity(proof, limits)
+        cfg = dict(limits, seed=296109)
+        pr = {"lineage": {"settings": cfg}, "extra_seed": 296110, "study": "polyglot_stream_cpu64"}
+        values = proof["max_errors"]
+        one = {k: values[k] for k in ("teacher", "teacher_padding", "frontend")}
+        for model in ("raw", "adapted"):
+            one[model] = {
+                "interface": values[model + "_float32"],
+                "internal": values[model + "_float64"],
+            }
+        wide = {k: v for k, v in proof.items() if k != "max_errors"}
+        wide.update(
+            dispatch="float64_with_float32_taps",
+            panels={"296109": one, "296110": copy.deepcopy(one)},
+        )
+        panel.validated_dispatch(wide, cfg, pr)
+        for bad in (
+            wide | {"dispatch": "float32"},
+            wide | {"panels": {"296109": one}},
+            wide | {"mkldnn": True},
+        ):
+            with self.assertRaises(ValueError):
+                panel.validated_dispatch(bad, cfg, pr)
+        for seed in ("296109", "296110"):
+            bad = copy.deepcopy(wide)
+            bad["panels"][seed]["teacher"][1] = 1e-6
+            with self.assertRaises(ValueError):
+                panel.validated_dispatch(bad, cfg, pr)
+            for branch, group, error in (
+                ("raw", "internal", 1e-6),
+                ("adapted", "interface", 0.0031),
+            ):
+                bad = copy.deepcopy(wide)
+                bad["panels"][seed][branch][group]["online"][2] = error
+                with self.assertRaises(ValueError):
+                    panel.validated_dispatch(bad, cfg, pr)
+                bad["panels"][seed][branch].pop(group)
+                with self.assertRaises(ValueError):
+                    panel.validated_dispatch(bad, cfg, pr)
+        with self.assertRaises(ValueError):
+            panel.validated_dispatch(wide, cfg, pr | {"extra_seed": 296109})
         for key, value in (("cpu_threads", 4), ("mkldnn", True), ("ticks", 8), ("signals", 1)):
             with self.assertRaises(ValueError):
                 panel.fidelity(proof | {key: value}, limits)

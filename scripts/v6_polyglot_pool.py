@@ -13,6 +13,7 @@ from adaptive_s2s import polyglot_mel as mel
 from adaptive_s2s.listener_reference import pool
 from scripts import v6_polyglot_inputs as inputs
 from scripts import v6_polyglot_parity as parity
+from scripts import v6_polyglot_precision as precise
 from scripts.v6_cache import cached, digest, save
 
 SPEC = inputs.PLAN
@@ -70,6 +71,31 @@ def fidelity(proof, limits):
             if name.endswith("64"):
                 limit = limits["atol_double"]
             taps(row, 0 if key in fixed else limit)
+
+
+def validated_dispatch(proof, limits, protocol):
+    seeds = {str(limits["seed"]), str(protocol["extra_seed"])}
+    if (
+        protocol["study"] != "polyglot_stream_cpu64"
+        or protocol["lineage"]["settings"] != limits
+        or len(seeds) != 2
+        or proof["dispatch"] != "float64_with_float32_taps"
+        or set(proof["panels"]) != seeds
+    ):
+        raise ValueError("Unregistered multilingual verification panel")
+    oracle_limits = limits | {"offline_float32_abs": limits["atol_double"]}
+    for record in proof["panels"].values():
+        branches = {"raw", "adapted"}
+        if set(record) != branches | {"frontend", "teacher", "teacher_padding"}:
+            raise ValueError("Missing calibration checks")
+        checks = {k: values for k, values in record.items() if k not in branches}
+        for branch in branches:
+            values = record[branch]
+            if set(values) != {"internal", "interface"}:
+                raise ValueError("Missing native or interface comparison")
+            checks[branch + "_float64"] = values["internal"]
+            checks[branch + "_float32"] = values["interface"]
+        fidelity(proof | {"max_errors": checks}, oracle_limits)
 
 
 def validate(data, rows, geometry=DEFAULT):
@@ -171,11 +197,9 @@ def design(split, build):
         not FIT.is_file() or set(committed(FIT)["models"]) != set(plan["readout"]["arms"])
     ):
         raise ValueError("Lock all coefficients before external capture")
-    check = committed(parity.OUT)
-    fidelity(check, plan["parity"])
-    expected = pins | {
-        str(path): sha(path) for path in (job.FIT, Path("scripts/v6_polyglot_parity.py"))
-    }
+    check = committed(precise.OUT)
+    validated_dispatch(check, plan["parity"], committed(precise.SPEC))
+    expected = pins | {str(path): sha(path) for path in (job.FIT, *precise.SOURCES)}
     if (
         check["pins"] != expected
         or check["torch"] != str(torch.__version__)
@@ -188,7 +212,7 @@ def design(split, build):
     if prior["parts"]["wf"]["inputs"] != reference:
         raise ValueError("Mismatched comparison input provenance")
     sources = [
-        parity.OUT,
+        precise.OUT,
         Path("scripts/v6_polyglot_pool.py"),
         Path("scripts/v6_polyglot_gpu.py"),
         Path("scripts/run_v6_polyglot.py"),
@@ -221,8 +245,7 @@ def load_models(plan):
     if teacher.shape != DEFAULT:
         raise ValueError("Unexpected architecture")
     models = {
-        key: poly.merge(parity.student(teacher, state))
-        for key, state in (("raw", None), ("poly", weights))
+        key: precise.build(teacher, state) for key, state in (("raw", None), ("poly", weights))
     }
     return models, frontend
 
