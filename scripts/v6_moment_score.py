@@ -6,6 +6,7 @@ import torch
 
 from scripts import v6_deep_voice_score as earlier
 from scripts import v6_gated_score as base
+from scripts import v6_moment_inference as inference
 from scripts import v6_moment_reader as fit
 from scripts.v6_cache import digest
 from scripts.v6_nv_hold import write_once
@@ -128,7 +129,7 @@ def score():
     fit.signature()
     record = committed(fit.PRED)
     parts = fit.prior.src.prior.panel(False)
-    if fit.predictions(parts) != record:
+    if inference.predictions(parts) != record:
         raise ValueError("Failed label-free replay")
     prior = committed(pool.OUT)
     if prior["packet"] != pool.sha(pool.PRED) or prior["reader"] != pool.sha(
