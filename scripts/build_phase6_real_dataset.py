@@ -810,6 +810,7 @@ def preextract_v6_tick_cache(
     out_path: Path,
     *,
     base_cache: Path | None = None,
+    rich_prosody: bool = False,
 ) -> dict[str, Any]:
     from train_qwen35_audio import extract_v6_ticks, load_mono_16k
 
@@ -833,24 +834,30 @@ def preextract_v6_tick_cache(
     encoder_width = int(runtime.model.cfg.width)
     for rel in unique_paths:
         wav = load_mono_16k(Path(rel))
-        item = extract_v6_ticks(runtime, wav, noisy=False)
+        item = extract_v6_ticks(runtime, wav, noisy=False, rich_prosody=rich_prosody)
+        encoder_width = int(item.hidden.size(1))
         entries[rel] = {
             "hidden": item.hidden.to(dtype=torch.float16),
             "energy": item.energy.to(dtype=torch.float16),
             "snr": item.snr.to(dtype=torch.float16),
         }
+    if not unique_paths and entries:
+        first_entry = next(iter(entries.values()))
+        encoder_width = int(first_entry["hidden"].size(1))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
         {
             "encoder_width": encoder_width,
             "v6_checkpoint": str(v6_checkpoint),
+            "rich_prosody": bool(rich_prosody),
             "entries": entries,
         },
         out_path,
     )
     return {
         "encoder_width": encoder_width,
+        "rich_prosody": bool(rich_prosody),
         "cached_files": len(entries),
         "newly_extracted": len(unique_paths),
         "out_path": str(out_path),
@@ -891,6 +898,7 @@ def main() -> None:
     p_cache.add_argument("--manifests", type=Path, nargs="+", required=True)
     p_cache.add_argument("--v6-checkpoint", type=Path, required=True)
     p_cache.add_argument("--base-cache", type=Path, default=None)
+    p_cache.add_argument("--rich-prosody", action="store_true")
     p_cache.add_argument("--out", type=Path, required=True)
 
     p_merge = sub.add_parser("merge-manifests")
@@ -917,7 +925,11 @@ def main() -> None:
         print(json.dumps({"out": str(args.out), **summary}, indent=2))
     elif args.cmd == "preextract-ticks":
         info = preextract_v6_tick_cache(
-            args.manifests, args.v6_checkpoint, args.out, base_cache=args.base_cache
+            args.manifests,
+            args.v6_checkpoint,
+            args.out,
+            base_cache=args.base_cache,
+            rich_prosody=args.rich_prosody,
         )
         print(json.dumps(info, indent=2))
     elif args.cmd == "merge-manifests":

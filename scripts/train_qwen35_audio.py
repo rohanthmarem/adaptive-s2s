@@ -71,9 +71,15 @@ def load_mono_16k(path: Path) -> np.ndarray:
 
 
 @torch.inference_mode()
-def extract_v6_ticks(runtime: Any, audio16: np.ndarray, *, noisy: bool = False) -> EncodedTickCacheItem:
+def extract_v6_ticks(
+    runtime: Any,
+    audio16: np.ndarray,
+    *,
+    noisy: bool = False,
+    rich_prosody: bool = False,
+) -> EncodedTickCacheItem:
     from adaptive_s2s.causal_prosody import extract_causal_frames
-    from adaptive_s2s.delivery_model import SAMPLES
+    from adaptive_s2s.delivery_model import BANDS, SAMPLES
 
     usable = (len(audio16) // SAMPLES) * SAMPLES
     if usable == 0:
@@ -93,6 +99,14 @@ def extract_v6_ticks(runtime: Any, audio16: np.ndarray, *, noisy: bool = False) 
     hidden = hidden[0].cpu().float()
 
     num_ticks = hidden.size(0)
+    if rich_prosody and num_ticks > 0:
+        spans = [(0, t + 1) for t in range(num_ticks)]
+        probs = runtime.window_probabilities(hidden, spans).cpu().float()
+        va = (probs @ runtime.anchors.to(dtype=probs.dtype, device=probs.device)).float()
+        prosody_np = frames[: num_ticks * 4, BANDS:].reshape(num_ticks, 4, -1).mean(axis=1).astype(np.float32)
+        prosody = torch.from_numpy(prosody_np)
+        hidden = torch.cat((hidden, probs, va, prosody), dim=-1)
+
     tick_wave = audio_in[: num_ticks * SAMPLES].reshape(num_ticks, SAMPLES)
     rms = np.sqrt(np.mean(tick_wave * tick_wave, axis=1) + 1e-8).astype(np.float32)
     energy = torch.from_numpy(rms)
@@ -633,7 +647,7 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                     )
                     val_prepared.append(PreparedSample(vrow, vp, vu, vs, vr, vst, vt))
         val_history: list[dict[str, Any]] = []
-        best_val_score: tuple[float, float, float] | None = None
+        best_val_score: float | None = None
         best_val_step: int | None = None
         best_bridge_state: dict[str, Tensor] | None = None
         best_lora_state: dict[str, Tensor] | None = None
@@ -700,11 +714,12 @@ def run_training(args: argparse.Namespace) -> dict[str, Any]:
                 bridge.eval()
                 val_res = evaluate_pairwise_contrast_nll(lm_model, bridge, val_prepared, use_audio=use_audio)
                 val_score = (
-                    float(val_res["pair_both_correct"]),
-                    float(val_res["accuracy"]),
-                    float(val_res["mean_margin"]),
+                    float(val_res["pair_both_correct"])
+                    + 0.5 * float(val_res["accuracy"])
+                    + 0.2 * min(float(val_res["mean_margin"]), 1.0)
                 )
-                is_best = best_val_score is None or val_score > best_val_score
+                eligible = step >= int(args.val_min_step) or step == args.stage2_steps
+                is_best = eligible and (best_val_score is None or val_score > best_val_score)
                 if is_best:
                     best_val_score = val_score
                     best_val_step = step
@@ -834,6 +849,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--lora-dropout", type=float, default=0.05)
     p.add_argument("--val-every", type=int, default=0)
+    p.add_argument("--val-min-step", type=int, default=0)
     p.add_argument("--contrast-weight", type=float, default=0.0)
     p.add_argument("--contrast-margin", type=float, default=0.4)
     p.add_argument("--upsample-deliveries", default="")
