@@ -1,0 +1,329 @@
+{
+  "study": "D61",
+  "version": 1,
+  "kind": "language_only_exact_one_ID_headroom",
+  "owner_only": true,
+  "production_changed": false,
+  "live_path": false,
+  "publish": false,
+  "promotion": false,
+  "latency_claim": false,
+  "quality_claim": false,
+  "attempts": {
+    "order": [
+      "synthetic",
+      "extract",
+      "diagnostic",
+      "export",
+      "verify"
+    ],
+    "max_per_stage": 1,
+    "retry": 0,
+    "stop": "first_hold_error_drift_or_inexact_output_keep_all_receipts",
+    "retain_negative": "all_completions_slowdowns_misses_discards_and_gate_failures",
+    "private_result": "out/decode/d61/analysis.json"
+  },
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "extract": [
+      3584,
+      120
+    ],
+    "diagnostic": [
+      4608,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "guard": {
+    "inherit": "D56_voice_lane30_all_phases",
+    "gpu": [
+      "diagnostic"
+    ],
+    "pool_status": "owner_before_each_inference",
+    "metal": "local_gpu.acquire_gpu",
+    "chip": "Apple M5",
+    "MLX_ENABLE_TF32": "0",
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "models": "one_asr_then_separate_process_one_language_load",
+    "new_swapouts": 0,
+    "swap_growth_mib": 0,
+    "pressure": 1,
+    "stable_seconds": 6,
+    "free_swap_mib": 810,
+    "ram_start_margin_mib": 3250,
+    "backing_start_margin_mib": 250,
+    "ram_active_mib": 3750,
+    "backing_active_mib": 2580,
+    "download": false,
+    "preflight": [
+      "extract",
+      "diagnostic"
+    ],
+    "stopped_D58": "require_prior_synthetic_primitive_chain_and_exact_three_interruption_hashes_before_extract"
+  },
+  "prior": {
+    "experiments/decode/d42/attempts.json": "3e7ca159826cf0a520a2168d57607955c6bc2553c6a30f41d3968a5d6ddf002d",
+    "experiments/decode/d45/result.json": "0dd120a04a7f0f2dee93d46b5bb7fadc92184410ad13a6ca6e6e5dc81f058733",
+    "experiments/decode/d46/result.json": "f447dd3b14a9f7dd27c722ef466b2d833dbf8fbc81246a50db235f84ff4ef444",
+    "experiments/decode/d58/plan.json": "c16a73bc6fa542837e5682c286eeb1056db7961cc0bcd9154bb41be3f3c69ce3",
+    "experiments/decode/d58/interrupted.json": "4bb9c6a3d8cb9a92d09b6f438fbb313c447360b79677bfadac26f700caa2f352",
+    "experiments/decode/d60/result.json": "c13f9aebac58a009178bc65c588eefae7adfcce9474da01b5c569d7174e846d0"
+  },
+  "authority": {
+    "d56_plan": "870cc3ef9b2d038b6acb2914102ffee68826a1b0b097a1256beb89d76ac4cd13",
+    "d56_result": "19925de81eef51d5017f92fd245576a60d07915f8f0121693c4da5d8f435b141",
+    "table_receipt_sha256": "6416c4ae7cd6bffe711e738bff2fff105f3855609b5f29a52d055a2a8e039fa8",
+    "signature_sha256": "538b013798c9c8bd5e8692ecc4991504d12744b4e15c8bd977969eecd3d77786",
+    "context_sha256": "0b9f682659ada1269e2b67e5ff0124a9d9b6165f3d6244bb17d284bb91154349",
+    "checkpoint_sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "model": "D56_D42_P40_Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "development_recordings": 1,
+    "asr_anchor": "D45_stream_signature_in_D46_a1_335_digest_receipt",
+    "input": {
+      "code": 2,
+      "generated_count": 69,
+      "incomplete": false,
+      "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+      "input_samples": 79680,
+      "limited": false,
+      "prompt_sha256": "a2c65789c4fcc221ec4287538990a48fda9f3f623ec60174a131fdc3759b5568",
+      "prompt_tokens": 44,
+      "speech_sha256": "5323e79156c48aba3d273c1ba9e402654338051a32be5843f4f78497612a5b3e",
+      "status": "candidate",
+      "token_sha256": "f1f8b0ad775186be2b72bd76edf44b1d78288b4b3011c8ec80dace0113834d32"
+    }
+  },
+  "extract": {
+    "file": "out/encoder_v6/smoke30/ami.wav",
+    "pcm_reads": 1,
+    "engine": "D42_Moonshine_stream_synchronous_unpaced_v6_tone_reply.recognize",
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "tail_samples": 320,
+    "listener": false,
+    "cue": "frozen_hard_audio_2",
+    "synthesis": false,
+    "queue": false,
+    "render": "D45_prompt_for_no_history_no_audio_tokens",
+    "before_metal": [
+      "exact_input_PCM",
+      "exact_ASR_UTF8",
+      "exact_signed_little_endian_i64_prompt",
+      "exact_cue",
+      "owner_close"
+    ],
+    "private_handoff": "prompt.i64",
+    "prompt_bytes": 352,
+    "text_saved": false,
+    "network": false
+  },
+  "language": {
+    "entry": "D47_resident_no_speech_source_or_queue_D56_sealed_cast",
+    "model_loads": 1,
+    "cap": 192,
+    "stops": [
+      248046,
+      248044
+    ],
+    "authorization": "D45_candidate_4_sentences_eligible_no_repeat_identical_approval",
+    "native_first": "new_free_running_69_ID_approval_and_preview_offer_after_34",
+    "identity": "exact_whole_ID_bytes_including_stop_and_original_text_sentence_digests",
+    "target": "native_context_P40_fp16_single_row_greedy",
+    "anchors_supplied_to_candidates": false,
+    "mtp_policy": "unchanged_D58_20_round_budget_debt_stop_clip_primary_full_comparator",
+    "primary": "clip",
+    "diagnostic_only": "full",
+    "draft_widths": [
+      32768,
+      248320
+    ],
+    "vocab": 248320,
+    "projections_per_pair": 151,
+    "audio_jobs": 0,
+    "saved_outputs": "hashes_counts_clocks_only",
+    "audit": [
+      "clip",
+      "full"
+    ],
+    "first_separate": [
+      "native",
+      "clip",
+      "full"
+    ],
+    "warm": [
+      [
+        "native",
+        "clip",
+        "full"
+      ],
+      [
+        "full",
+        "clip",
+        "native"
+      ],
+      [
+        "clip",
+        "full",
+        "native"
+      ],
+      [
+        "native",
+        "full",
+        "clip"
+      ]
+    ],
+    "include": [
+      "first_ID",
+      "proposal",
+      "verification",
+      "rejection",
+      "rollback",
+      "approved_offer",
+      "native_tail",
+      "terminal",
+      "decision",
+      "disposal",
+      "CPU",
+      "retained_memory"
+    ],
+    "separate": [
+      "ASR_extraction",
+      "loader",
+      "native_anchor",
+      "pack",
+      "oracle",
+      "shadow",
+      "first_triplet",
+      "disposal"
+    ],
+    "exact_proof": "untimed_independent_scalar_oracle_both_rows_all_logits_hidden_and_active_conv_delta_KV_offset_including_rejected_row"
+  },
+  "oracle": {
+    "after": "all_free_running_trials_complete",
+    "kind": "optimistic_verifier_cost_diagnostic_only",
+    "selection": false,
+    "inputs": "native_anchor_IDs_in_memory_only",
+    "pairs": "every_adjacent_position_of_IDs_2_through_34",
+    "after_range_inclusive": [
+      1,
+      32
+    ],
+    "commit": "first_only_check_both_then_drop_second",
+    "suffix": "single_through_stop_verify_all_69",
+    "audit": "all_101_target_rows_scalar_shadow_with_69_active_state_commits_32_discards",
+    "first_separate": [
+      "native",
+      "oracle"
+    ],
+    "warm": [
+      [
+        "native",
+        "oracle"
+      ],
+      [
+        "oracle",
+        "native"
+      ],
+      [
+        "oracle",
+        "native"
+      ],
+      [
+        "native",
+        "oracle"
+      ]
+    ],
+    "charges": "inner_pair_call_only_both_argmax_and_finite_tests",
+    "unpaid": [
+      "draft",
+      "selection",
+      "state_commit",
+      "observer",
+      "approval_overhead",
+      "rejection",
+      "branch_disposal"
+    ],
+    "dp": "nonoverlapping_pairs_or_single_min_total_whole_prefix_cost_all_32_starts_skip_negative_savings_ties_fewer_pairs",
+    "allowed_lookahead": "only_this_non_executable_bound",
+    "hardware_lower_bound": false,
+    "claim": false
+  },
+  "projection": {
+    "scope": "D56_fixed_listener_synthesis_serial_release_and_stall_clocks_only",
+    "origin": "scheduled_end_of_input",
+    "cold": [
+      0
+    ],
+    "warm_pairs": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        7,
+        8
+      ]
+    ],
+    "pairing": "strict_same_block_each_own_native_then_both_control_and_tiles",
+    "primary": "unchanged_D58_clip_on_tiles_vs_stock_all_four_plus_stricter_decision_cap",
+    "comparator": "no_substitution",
+    "count": "four_fresh_cache_triplets_single_repeated_input_first_separate_no_pooling",
+    "feedback_steps": 33,
+    "max_nonoverlapping_pairs": 16,
+    "transfer": "D58_project_Rational_F_head_eval_minus_request_to_first_ID_unchanged",
+    "decision_credit": "min_D58_credit_and_actual_language_decision_saving",
+    "ready": "tiles.ready+max(private_pcm-head_credit,approval-decision_credit)-max(private_pcm,approval)",
+    "last_release": "same_shift_as_first_release_fixed_serial_post_release_jobs",
+    "additional_cpu": "max(0,whole_candidate_process_cpu-whole_native_process_cpu)_per_pair",
+    "normalized_oracle": "uniform_scalar_F_over_33_pair_cost_F_times_observed_verifier_over_matched_native_feedback",
+    "relaxed_oracle": "D56_actual_post_first_step_end_intervals_through_offer_pair_cost_min_observed_or_equivalent_scaled_to_duration",
+    "unit_floor": "hypothetical_perfect_16_pairs_at_one_mean_scalar_each_one_single_no_other_costs_normalized_and_total_elapsed",
+    "allowable_ratio": "two_minus_33_times_required_integer_gain_over_16_times_budget_at_strict_target_and_D58_thresholds",
+    "post_offer_gain": "none_positive_preserve_regressions",
+    "external_transfer": false,
+    "excluded": "all_eight_D60_different_or_unconfirmed_prompt_paths_no_D61_credit"
+  },
+  "gates": {
+    "all_integrity_checks": true,
+    "measured_candidate_audio": false,
+    "paired_median_at_most_ns": -200000000,
+    "paired_worst_strictly_below_ns": 0,
+    "warm_tiles_median_at_most_ns": 1489400000,
+    "paired_last_release_worst_at_most_ns": 80000000,
+    "projected_stall_at_most_ns": 0,
+    "request_cpu_percent": 125,
+    "turn_cpu_percent": 110,
+    "denominator": "all_four_warm_pairs_per_variant_cold_separate",
+    "decision": "negative_or_intermediate_only_or_strict_projection_only_no_auto_launch",
+    "strictly_below_ns": 1200000000,
+    "strict": "all_four_tiles_projected_below_target_plus_original_and_stricter_D58_clip_gates",
+    "intermediate": "passes_both_D58_screens_no_strict_pass"
+  },
+  "evidence": [
+    "https://proceedings.mlr.press/v202/leviathan23a.html",
+    "https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/models/qwen3_5.py",
+    "https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/models/qwen3_next.py"
+  ]
+}
