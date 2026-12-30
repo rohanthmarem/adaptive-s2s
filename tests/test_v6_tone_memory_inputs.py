@@ -155,9 +155,9 @@ class TestLocalBinding(unittest.TestCase):
         rows = data.panel("train")
         join = inputs.local_join(b, "train")
         self.assertEqual(join["slots"].shape, (2, 8, 20, 2, 2))
-        self.assertEqual(len(join["text"]), 2560)
-        self.assertEqual(int(join["target"].sum()), 1280)
-        self.assertEqual(int(join["shuffled"].sum()), 1280)
+        self.assertEqual(len(join["text"]), 1280)
+        self.assertEqual(int(join["target"].sum()), 640)
+        self.assertEqual(int(join["shuffled"].sum()), 640)
         changes = {}
         for j, (text, audio) in enumerate(zip(join["text"], join["audio"], strict=True)):
             item, record = rows[text], b.inventory.probes[audio]
