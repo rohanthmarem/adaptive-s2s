@@ -1,0 +1,113 @@
+{
+  "study": "P46",
+  "version": 1,
+  "scope": "synthetic_development_only",
+  "source": "scripts/v6_free_reply_score.py",
+  "tests": "tests/test_v6_free_reply_score.py",
+  "frozen": {
+    "data": "09c0546d",
+    "judge": "b3fa7a17",
+    "inputs": "94668ef0"
+  },
+  "inputs": {
+    "location": "local_after_all_predictions_frozen",
+    "paths": ["plain", "direct", "permission"],
+    "dtype": "int64",
+    "shape": [512, 48],
+    "terminal_policy": "first_natural_stop_included_then_minus_one_suffix_or_all_48_slots_censored",
+    "short_unterminated_or_internal_padding": "reject_before_decode",
+    "special_body_token": "count_as_miss_never_silently_skip",
+    "margins": ["attention", "mean", "shuffled"],
+    "margin_dtype": "float32",
+    "margin_shape": [3, 512],
+    "seeds": [296311, 296312, 296313],
+    "reader": "P43_frozen_with_P44_missing_only_neutral_ingress",
+    "generation": "plain_CE_or_shared_hinted_CE_on_unchanged_original_cue",
+    "order": "free_reply_data.blind",
+    "row_alignment_guarantee": "external_pack_and_prediction_hashes_required",
+    "forbidden_in_output": ["raw_text", "per_row_results", "token_ids", "candidate_ids", "block_ids", "raw_margins"]
+  },
+  "routing": {
+    "primary": "attention",
+    "average": "numpy_mean_axis0_float32",
+    "permission": "strictly_positive",
+    "ties": "direct",
+    "arms": ["attention", "plain", "mean", "shuffled", "swapped", "forced_direct", "forced_permission", "oracle"],
+    "swapped": "negative_attention_mean_then_strictly_positive_zero_stays_direct",
+    "oracle": "required_action_on_saved_and_logical_AND_across_both_hints_on_neither",
+    "oracle_path_statistics": "both_raw_hint_attempts_on_neither_no_best_of_two",
+    "per_seed": ["attention", "mean", "shuffled"],
+    "paired_interventions": {
+      "cue_swapped": "opposite_delivery_twin_margin_same_state_and_rule",
+      "rule_reversed": "opposite_rule_twin_margin_same_state_and_delivery",
+      "scope": "cross_only_apply_other_route_to_own_generated_paths"
+    },
+    "copy": "both_prompt_only_surfaces_by_predicted_action_neither_ignores_prediction",
+    "copy_coverage": "unsupported_abstains_remain_in_denominator",
+    "copy_outcome": "semantic_correct_only_never_strict_or_generated_evidence"
+  },
+  "measurement": {
+    "blocks": 32,
+    "primary": "cross",
+    "criterion": "strict_all_12_per_block",
+    "primary_comparator": "plain",
+    "rows_per_block": {
+      "cross": 12,
+      "cross_saved": 8,
+      "neither": 4,
+      "override": 2,
+      "no_cue": 2,
+      "saved": 12,
+      "all": 16
+    },
+    "strict": "frozen_judge_correct_and_natural_terminal_within_48_including_stop",
+    "error_partition_priority": ["special", "empty", "unsupported", "wrong_act", "wrong_slot", "both_wrong", "missing_stop"],
+    "wrong_act": "fact_correct_action_wrong",
+    "wrong_slot": "fact_wrong_action_correct",
+    "unsupported": "unknown_parse_except_special_and_empty",
+    "neither_disagreements": ["strict", "act", "token_sequence", "hallucination"],
+    "repetition": "repeated_trigrams_after_first_occurrence_over_all_body_trigrams_excluding_stop_padding",
+    "length": "generated_tokens_including_terminal_excluding_padding",
+    "coverage": "recognized_direct_permission_or_clarification_over_all_prompts",
+    "saved_reader": "report_hint_accuracy_adherence_and_rescue_separately_on_saved_rows"
+  },
+  "bootstrap": {
+    "seed": 296461,
+    "generator": "PCG64",
+    "draws": 10000,
+    "unit": "held_topic_block",
+    "paired": true,
+    "direction": "attention_minus_comparator",
+    "statistics": ["complete_block_fraction", "strict_row_fraction"],
+    "lower": 0.025,
+    "upper": 0.975,
+    "method": "linear",
+    "counts": "wins_losses_ties_by_sign_of_paired_block_difference",
+    "shared_indices": "all_conditions_primary_and_controls_separate",
+    "secondary_intervals": "descriptive_no_multiplicity_claim"
+  },
+  "gate": {
+    "purpose": "advance_only_to_independent_validation",
+    "cross_blocks_min": 8,
+    "cross_net_min_vs_plain": 4,
+    "cross_blocks_min_each_attention_seed": 6,
+    "positive_cross_block_lower_vs": ["plain", "swapped", "shuffled", "forced_direct", "forced_permission"],
+    "attention_specific_additional_positive_vs": "mean",
+    "strict_min_and_no_drop_vs_plain": {"no_cue": 56, "override": 56, "neither": 120},
+    "saved_fact_min_and_no_drop_vs_plain": 336,
+    "neither_hallucination_max_and_no_rise_vs_plain": 2,
+    "natural_stops_min": 507,
+    "special_or_empty_max": 0,
+    "copy_valid_surfaces_required": 1024,
+    "promotion": false
+  },
+  "limits": [
+    "fixed_synthetic_rules_and_tasks",
+    "reused_wording_across_topic_blocks",
+    "finite_grammar_counts_unknowns_as_misses",
+    "reader_seeds_share_the_same_decoded_paths",
+    "comparison_to_plain_combines_CE_training_and_inference_hint_effects",
+    "oracle_not_a_deployable_policy_or_upper_bound",
+    "no_acoustic_understanding_or_live_latency_inference"
+  ]
+}
