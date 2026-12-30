@@ -54,8 +54,8 @@ class Keys:
 
 def margins(bank, query, roles="role"):
     m, n = query
-    dense = m @ bank["mini"].T
-    evidence = n @ bank["nli"].T
+    dense = np.einsum("ij,kj->ik", m, bank["mini"])
+    evidence = np.einsum("ij,kj->ik", n, bank["nli"])
     target = bank[roles]
     results = []
     for weight in MINI:
