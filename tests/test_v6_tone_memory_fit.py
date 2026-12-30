@@ -49,7 +49,7 @@ def reference(pack, training, seed, shuffled):
     for row in ids.split(256):
         optimizer.zero_grad(set_to_none=True)
         out = layer(h[text[row]], x[speech[row]]).float()
-        rms = torch.rsqrt(torch.mean(out * out, dim=1, keepdim=True) + 1e-6)
+        rms = torch.rsqrt(torch.mean(torch.pow(out, 2), dim=1, keepdim=True) + 1e-6)
         y = (out * rms * (1 + norm)).half()
         scores = F.linear(y.float(), head)
         margin = scores[:, 1] - scores[:, 0]
