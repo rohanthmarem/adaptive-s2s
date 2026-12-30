@@ -1,0 +1,21 @@
+{
+  "study": "D33",
+  "revision": 2,
+  "original_commit": "4651708f",
+  "original_plan_sha256": "e238b45c233b77a671e58f2ba0358a5659398d9f671e2a4292383ba6efcf7a76",
+  "retained_failure": {
+    "source": "parent_synthetic_run",
+    "test": "test_v6_fast_rule.FastRuleTests.test_ragged_65_rows_follow_native_chunking_and_preserve_reverse_order",
+    "stage": "torch.from_numpy",
+    "field": "cue",
+    "chunk_rows": 1,
+    "c_contiguous": true,
+    "negative_stride": true
+  },
+  "only_change": "copy_negative_strides_before_torch_from_numpy_even_for_contiguous_singletons",
+  "path": "scripts/v6_fast_rule.py",
+  "previous_git_blob": "ddc3b2eb676fa91ab8cf5dc40fb8feeba49584bf",
+  "corrected_git_blob": "a1c63407ce853d63b3bb74ea1fdbc6aa51bd48a5",
+  "corrected_sha256": "f542f7eae66b22c50083a717f78bf0de0598259dfed627e8825dbb3dd8c7b863",
+  "unchanged": ["tests", "inputs", "model", "timing", "parity", "speedup", "promotion"]
+}

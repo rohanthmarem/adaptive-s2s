@@ -73,7 +73,7 @@ def compact_digest(token_ids, rows, state):
 
 
 def _tensor(array, device):
-    if not array.flags.c_contiguous or not array.flags.writeable:
+    if not array.flags.c_contiguous or not array.flags.writeable or any(s < 0 for s in array.strides):
         array = array.copy(order="C")
     return torch.from_numpy(array).to(device)
 
