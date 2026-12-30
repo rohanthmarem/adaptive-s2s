@@ -92,6 +92,23 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["quartet"]["all_state"]["n"], 1)
         self.assertEqual(result["quartet"]["copyable"]["n"], 0)
 
+    def test_masked_digits_and_spacing_project_back_to_exact_caller_characters(self):
+        record = call(first="27")
+        record["log"][2]["text"] = "In   27!"
+        group = []
+        p87.survey([record], lambda i, turns, win: group.append((turns, win)) if win.kind == "quartet" else None)
+        turns, win = group[0]
+        c = audit.cells(win)[2]
+        self.assertEqual(c.memory[1][1], "In 0!")
+        self.assertEqual(score.character_span(turns, win, c, (3,)), (2, 5, 7))
+        self.assertEqual(score.character_span(turns, win, c, (2, 3)), (2, 0, 7))
+        with self.assertRaises(ValueError):
+            score.character_span(turns, win, c, (4, 5))
+        _, flat, table = archive([record])
+        _, result = score.evaluate([record], set(), table, flat)
+        self.assertEqual(result["quartet"]["mapped_predictions"]["linked"], 3)
+        self.assertNotIn("In   27!", json.dumps(result))
+
     def test_P84_key_match_uses_corresponding_answer_and_remaps_offsets(self):
         records = [call()]
         _, flat, table = archive(records)
@@ -140,3 +157,18 @@ class ScoreTests(unittest.TestCase):
         self.assertFalse(score.supported(49, 50, 50))
         self.assertFalse(score.supported(50, 49, 50))
         self.assertFalse(score.supported(50, 50, 49))
+
+    def test_conditional_rates_keep_calls_with_a_denominator_and_drops_are_counted(self):
+        panel = score.Board("quartet")
+        histories = (("a",), ("a",), ("a", "b"), ("a", "b"))
+        truth = ((0,), (), (0,), (1,))
+        for call_id, response in enumerate((truth, ((), (), (), (1,)))):
+            panel.add(call_id, dict.fromkeys(panel.names, response), truth, histories)
+        summary = panel.report()["arms"]["linked"]
+        conditional = summary["retain_given_both"]
+        self.assertEqual(conditional["dialogs"], 1)
+        self.assertEqual(conditional["interval"], [1.0, 1.0])
+        self.assertEqual(conditional["mean"], 1)
+        self.assertGreater(conditional["valid_draws"], 0)
+        self.assertLess(conditional["valid_draws"], 4096)
+        self.assertEqual(summary["strict"]["mean"], 0.5)

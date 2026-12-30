@@ -90,6 +90,41 @@ class StageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 steps.Series(folder, bound, lambda: None)
 
+    def test_any_unreadable_completed_question_invalidates_its_entire_memory_only(self):
+        class Missing(Fake):
+            def vector(self, text):
+                return ("alignment", None) if text == "Any cuisine?" else super().vector(text)
+
+        _, packet, _ = audit.enumerate_cells([fixture()])
+        layout = steps.Layout(packet)
+        with tempfile.TemporaryDirectory() as temp:
+            series = steps.Series(Path(temp).resolve(), "a" * 64, lambda: None)
+            for i in range(layout.count):
+                series.append(*layout.compute(i, Missing({}), lambda: None))
+            vectors = steps.Vectors(layout, series)
+            for i, cell in enumerate(packet):
+                expected = "alignment" if "Any cuisine?" in cell.texts() else "ok"
+                self.assertEqual(vectors.status[i], expected)
+            self.assertIn("ok", vectors.status)
+            self.assertIn("alignment", vectors.status)
+            with self.assertRaises(KeyError):
+                vectors["Any cuisine?"]
+
+    def test_paths_must_remain_bound_to_single_live_reply(self):
+        _, packet, _ = audit.enumerate_cells([fixture()])
+        cell = next(c for c in packet if len(c.memory) == 3)
+        record = {"status": "alignment", "paths": None, "trace": None}
+        self.assertTrue(all(x is None for x in steps.readout(cell, record).values()))
+        record["paths"] = dict.fromkeys(steps.POLICIES, [])
+        with self.assertRaises(ValueError):
+            steps.readout(cell, record)
+        record.update(status="ok", trace="a" * 64)
+        record["paths"]["linked"] = [4, 5]
+        with self.assertRaises(ValueError):
+            steps.readout(cell, record)
+        record["paths"]["linked"] = [5]
+        self.assertEqual(steps.readout(cell, record)["linked"], (5,))
+
     def test_tiny_cpu_continuation_and_fresh_vector_verification(self):
         train = [fixture(), fixture("West", "Need lunch", False)]
         held = [fixture("South", "A meal")]
