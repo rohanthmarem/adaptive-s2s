@@ -401,7 +401,11 @@ class Evidence(unittest.TestCase):
     def test_faster_voice_cannot_hide_cpu_stall_or_last_release_regression(self):
         summary = results.collect()["summary"]
         rows = [summary["first"], *summary["warm"]]
-        rows[2]["ns"].update(request_cpu=3000, turn_cpu=4000, projected_stall=1, end_to_last_release=90_000_000)
+        control = rows[1]["ns"]["end_to_last_release"]
+        rows[2]["ns"].update(request_cpu=3000, turn_cpu=4000, projected_stall=1,
+                             end_to_last_release=control + 80_000_000)
+        self.assertTrue(results.summary(rows)["gates"]["last_release"])
+        rows[2]["ns"]["end_to_last_release"] += 1
         gates = results.summary(rows)["gates"]
         for key in ("request_cpu", "turn_cpu", "stall", "last_release"):
             self.assertFalse(gates[key])
