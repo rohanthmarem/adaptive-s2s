@@ -1,0 +1,97 @@
+{
+  "study": "P56A",
+  "version": 1,
+  "stage": "metadata_feasibility_before_workbooks",
+  "prior_exposure": {
+    "scope": "public_paper_codebook_release_metadata_only",
+    "previous_experimental_controls": ["P49", "P53"],
+    "candidate_sources_seen_in_project_search": [],
+    "prior_absence_is_not_proof_of_no_overlap": true
+  },
+  "release": {
+    "title": "DEBATE: A Dataset for Disentangling Textual Ambiguity in Mandarin Through Speech",
+    "version": "v1",
+    "record": "https://zenodo.org/records/15609922",
+    "codebook": "https://github.com/SmileHnu/DEBATE",
+    "paper": "https://www.isca-archive.org/interspeech_2026/guo26e_interspeech.pdf",
+    "license": "CC-BY-NC-4.0",
+    "scope": "local_noncommercial_research_aggregate_only",
+    "reader_ids": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "files": {
+      "pause": {
+        "name": "Task_Pause.xls",
+        "url": "https://zenodo.org/records/15609922/files/Task_Pause.xls?download=1",
+        "md5": "35a93979fa351657906560701a129287",
+        "rows": 401,
+        "folder": "segment",
+        "prefix": "seg"
+      },
+      "stress": {
+        "name": "Task_Stres.xls",
+        "url": "https://zenodo.org/records/15609922/files/Task_Stres.xls?download=1",
+        "md5": "dcd2a9167ddac4e00e413c30aa92fcfb",
+        "rows": 400,
+        "folder": "stress",
+        "prefix": "s"
+      }
+    }
+  },
+  "access": {
+    "allow_only": ["Task_Pause.xls", "Task_Stres.xls"],
+    "excluded": ["Task_Proun.xls", "metadata.xls.xls", "DEBATE_Audio.zip", "all_audio", "other_corpora", "model_artifacts"],
+    "reader": "xlrd==2.0.2",
+    "verify_both_publisher_md5_before_parsing": true,
+    "record_sha256": true,
+    "one_nonempty_sheet_per_task": true,
+    "schema": ["transcribed_sentence", "audio_id", "semantic_annotation"],
+    "headers": "explicit_unique_field_names_or_published_order_with_exact_row_count",
+    "stop_on": ["changed_release", "format_error", "unresolved_schema", "unexpected_row_count"],
+    "forbidden_output": ["cell_contents", "examples", "row_or_family_ids", "row_hashes", "reader_metadata", "paths", "workbook_warnings"]
+  },
+  "pair": {
+    "unit": "one_transcript_family_with_two_task_local_readings_for_the_same_reader",
+    "support": "two_distinct_documented_audio_ids_each_bound_to_its_own_semantic_annotation",
+    "audio_identity": "task_folder_reader_numeric_take_id_normalize_zero_padding_and_optional_wav_suffix",
+    "reader_linkage": "shared_id_or_sx_template_expands_only_by_published_speaker_x_grid_explicit_speaker_must_match_never_pair_across_readers",
+    "reject": [
+      "missing_fields",
+      "unrecognized_or_conflicting_audio_ids",
+      "take_id_reuse_in_any_compatible_reader_namespace",
+      "more_or_fewer_than_two_rows",
+      "cross_task_or_variant_family_overlap",
+      "missing_unbalanced_empty_external_or_unchanged_delivery_marks",
+      "non_han_lexical_content_or_pronunciation_markup",
+      "single_or_duplicate_meaning_after_alias_normalization",
+      "annotation_echo_of_transcript_or_unresolved_delivery_markup"
+    ],
+    "transcript": "exact_NFC_trim_outer_whitespace_remove_only_ASCII_slash_for_pause_or_angle_brackets_for_stress_keep_internal_spacing_and_punctuation",
+    "marks": "pause_between_han_characters_or_nonempty_nonoverlapping_han_stress_spans_require_distinct_boundary_or_character_support",
+    "meaning": "both_must_contain_han_text_and_differ_after_NFKC_casefold_spacing_punctuation_symbol_and_delivery_mark_removal",
+    "alias_family": "group_both_tasks_after_NFKC_casefold_punctuation_spacing_and_delivery_mark_removal_and_mask_decimal_runs_never_make_new_primary_pairs_from_aliases",
+    "sensitivity_counts_only": ["raw_verbatim", "without_task_marks", "fullwidth_mark_aliases", "punctuation_space_and_numeric_aliases", "distinct_meanings_without_distinct_marks"],
+    "no_synthetic_negatives": true,
+    "no_automatic_semantic_equivalence_or_phoneme_claim": true
+  },
+  "gate": {
+    "minimum_families": 60,
+    "minimum_per_task": 20,
+    "unit": "unique_binary_transcript_family_not_reader_replications",
+    "if_below_either_minimum": "STOP",
+    "if_met": "CANDIDATES_ONLY",
+    "automatic_audio_or_training_release": false,
+    "before_any_future_experiment": [
+      "independent_blind_review_of_two_distinct_intended_senses_exclude_paraphrase_aliases_and_all_possible_segmental_or_lexical_tone_changes",
+      "verify_actual_same_reader_recordings_match_each_marked_reading_and_the_unmarked_words",
+      "require_distinct_pcm_and_projected_sequences_and_no_prior_or_cross_fold_collisions",
+      "quarantine_near_duplicate_semantic_families_and_reapply_both_numeric_minima",
+      "precommit_new_crossed_reader_and_semantic_family_holdouts_and_evaluation"
+    ]
+  },
+  "report": {
+    "include": ["file_integrity", "row_coverage", "family_counts", "exclusion_counts", "alias_sensitivity", "reader_linkage_basis", "documented_pair_capacity", "numeric_decision", "unverified_conditions"],
+    "verified_audio_pairs": null,
+    "verified_distinct_senses": null,
+    "verified_same_phonemes": null,
+    "promotion": false
+  }
+}
