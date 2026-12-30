@@ -1,0 +1,52 @@
+{
+  "study": "P56B",
+  "version": 1,
+  "stage": "metadata_only_schema_continuation",
+  "predecessor": {
+    "study": "P56A",
+    "protocol_sha256": "15d4ed20e3489c473b6108b890dad925a91e174c59886aa4b95d9e289b5eb41d",
+    "source_sha256": "add8594b1c80576d6416daf014a9ec94c84c651f7c0bc760a5bc8be20ec92b3d",
+    "tests_sha256": "e0461ba9da354b38bab8946991de146922c70260bc4f97008ae1e0437731b0a8",
+    "stop_commit": "734bf42ca0ba2f182d4c6222290ac66927472564",
+    "stop_path": "experiments/reasoning/debate/census_stop.json",
+    "stop_sha256": "cc6de1ee61601bf80897e1f36b6b369c73e6fa7112096f2760be47972fddd710",
+    "decision": "STOP",
+    "reason": "unresolved_header",
+    "immutable": true
+  },
+  "basis": "parent_header_only_diagnosis_after_preserved_stop",
+  "contents_or_pair_counts_used_to_adapt": false,
+  "only_change": {
+    "allow": "fixed_published_order_with_two_unique_explicit_header_matches",
+    "applies_to_both_workbooks": true,
+    "shape_including_exactly_one_header": {
+      "Task_Pause.xls": [402, 3],
+      "Task_Stres.xls": [401, 3]
+    },
+    "header": {
+      "han_allowed_in_any_cell": false,
+      "matching": "P56A_normalized_alias_and_HEADINGS",
+      "field_order": ["transcribed_sentence", "audio_id", "semantic_annotation"],
+      "matched_field_indices_by_column_zero_based": [[], [1], [2]],
+      "unmatched_first_column_must_match_no_known_field": true,
+      "permutations": false,
+      "fallback_or_column_inference_from_body": false
+    },
+    "action": "remove_header_only_preserve_all_other_rows_columns_values_and_order_then_call_P56A_census",
+    "mismatch": "STOP"
+  },
+  "reuse": {
+    "authority": "P56A_protocol_and_implementation",
+    "files": ["Task_Pause.xls", "Task_Stres.xls"],
+    "verify_both_publisher_digests_before_parse": true,
+    "unchanged": ["reader", "row_counts", "reader_linkage", "take_identity", "pair", "aliases", "sensitivity", "phone_exclusions", "gate", "report_boundaries"],
+    "minimum_families": 60,
+    "minimum_per_task": 20,
+    "threshold_failure": "STOP",
+    "if_met": "CANDIDATES_ONLY"
+  },
+  "aggregate_only": true,
+  "new_exclusive_report": true,
+  "automatic_release": false,
+  "promotion": false
+}
