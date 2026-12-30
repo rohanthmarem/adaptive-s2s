@@ -1,8 +1,8 @@
 import math
 
 
-def entry(key, title, values, detail="", control=False):
-    if any(not math.isfinite(x) or x < 0 for x in values):
+def entry(key, title, values, detail="", control=False, *, signed=False):
+    if any(not math.isfinite(x) or (not signed and x < 0) for x in values):
         raise ValueError("Invalid perception score")
     return {
         "id": key,

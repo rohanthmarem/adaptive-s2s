@@ -15,6 +15,8 @@ if __package__:
     from .v6_decision_charts import panels as decision_charts
     from .v6_delivery_charts import SUITES as delivery_suites
     from .v6_delivery_charts import panels as delivery_charts
+    from .v6_listener_trials import SUITES as trial_suites
+    from .v6_listener_trials import panels as trial_charts
     from .v6_field_charts import SUITES as field_suites
     from .v6_field_charts import panels as field_charts
     from .v6_d51_charts import SUITES as staging_suites
@@ -57,6 +59,8 @@ else:
     from v6_decision_charts import panels as decision_charts
     from v6_delivery_charts import SUITES as delivery_suites
     from v6_delivery_charts import panels as delivery_charts
+    from v6_listener_trials import SUITES as trial_suites
+    from v6_listener_trials import panels as trial_charts
     from v6_field_charts import SUITES as field_suites
     from v6_field_charts import panels as field_charts
     from v6_d51_charts import SUITES as staging_suites
@@ -2495,6 +2499,7 @@ SUITES = {
     **reasoning_suites,
     **decision_suites,
     **delivery_suites,
+    **trial_suites,
     **field_suites,
     **staging_suites,
     **advance_suites,
@@ -2868,6 +2873,7 @@ def panels():
     result.extend(reasoning_charts(ROOT))
     result.extend(decision_charts(ROOT))
     result.extend(delivery_charts(ROOT))
+    result.extend(trial_charts(ROOT))
     result.extend(field_charts(ROOT))
     result.extend(staging_charts(ROOT))
     result.extend(advance_charts(ROOT))
