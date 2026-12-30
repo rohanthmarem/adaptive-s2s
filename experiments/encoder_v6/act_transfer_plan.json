@@ -1,0 +1,86 @@
+{
+  "study": "P62",
+  "status": "exploratory_language_transfer_known_audio",
+  "pins": {
+    "experiments/encoder_v6/act_transfer_panel_plan.json": "d6e77466a8f7768c6d639dcaf90af0f74013534b490a617ed42edc8bef0459dc",
+    "experiments/encoder_v6/conditioned_act_plan.json": "318dde3c9ab31d2df56929ec2b9cdc4b535edfc02e2f472e4a736a9bab18e5db",
+    "experiments/encoder_v6/conditioned_act_fit.json": "2e65365cb8204e5c547aa2eab50ee4b47cd27492895b1f631ef577466208b112",
+    "experiments/encoder_v6/conditioned_act_predict.json": "0ffe3936faa70f7d964bc7406dc97d9548a2982f23571dfb87804901b5e59883",
+    "experiments/encoder_v6/conditioned_act_score.json": "236740d40e86327a9de20af6f1d3b7376d64afbad11737a779350cd58dbc403e",
+    "experiments/encoder_v6/conditioned_act_replay.json": "b2ae2020a5f028aceeaddd2d767477c9f0178da6601206c60736560d65c5a338",
+    "scripts/v6_act_transfer_panel.py": "bb1303afa5a2f904586f833e2c6e338829c768758793a4d02cacdd9729b2d446",
+    "scripts/v6_act_transfer_panel_key.py": "2bcc0e770de2d4c8085e72a06d205df79aa77917edec5268956a61c42d5dfe8d",
+    "tests/test_v6_act_transfer_panel.py": "b20da34c0c8e2b30c3025e1181f5848ac313cd1473821ab5ca1ca4744dea986c",
+    "scripts/v6_conditioned_act_grade.py": "ce97f006ed139a01c0d3c7332fa9370282bf1c309a5ad28b8defa982b63834aa"
+  },
+  "authorize_training": false,
+  "authorize_deployment": false,
+  "predict": {
+    "reader": "P60_frozen_conditioned_act_product_in_current_input_order",
+    "source": "P54C_frozen_full_and_light",
+    "arms": [
+      "marginal",
+      "hard_route",
+      "light_marginal",
+      "no_audio",
+      "opposite_query"
+    ],
+    "batch": 48,
+    "blind": true,
+    "all_pairs": [
+      2016,
+      1536
+    ],
+    "missing": -2,
+    "tie": -1
+  },
+  "postseal": {
+    "additional_routes": [
+      "cyclic_posterior",
+      "true_act",
+      "swap_S_Q"
+    ],
+    "reference": [
+      "P60.marginal",
+      "P60.hard_route"
+    ],
+    "views": [
+      "full",
+      "complete",
+      "native_complete"
+    ],
+    "design": "act_transfer_panel_plan.json",
+    "direct_strict4": "reported_actor_means_each_averages_all_available_matched_groups_then_four_styles",
+    "comparison": "repeat_P60_by_style_and_require_bitwise_P60_aggregate_match",
+    "paired": [
+      "marginal",
+      "hard_route"
+    ],
+    "paired_truth_table": "both_polarities_all_four_status_questions_at_fixed_style_other_status_and_order",
+    "minimum": {
+      "absolute_macro": 0.6,
+      "worst_style": 0.45,
+      "retention_delta": -0.1,
+      "question_truth_table_both_polarities": 0.5,
+      "positive_lower_bound_vs": [
+        "opposite_query",
+        "cyclic_posterior",
+        "no_audio",
+        "swap_S_Q"
+      ]
+    },
+    "joint": "all_four_styles_strict4",
+    "primary": "full.marginal",
+    "bootstrap": "P54C_draws_joint_actor_preserving_styles_status_and_order"
+  },
+  "verification": [
+    "all_public_prompts_sha256",
+    "all_pairs_choices",
+    "route_probabilities",
+    "original_and_recounted_keys",
+    "independent_integer_group_masks",
+    "full_rescore",
+    "git_committed_sources_at_every_stage"
+  ],
+  "memory_mib": 480
+}
