@@ -101,8 +101,9 @@ class Listener:
 
 
 class Fixture:
-    def __init__(self, arm="listen", *, cap=4, ticks=16, tail=480, refuse=False, fail=None, slow=False, declined=False):
-        self.clock, self.entered, self.resume = Clock(), threading.Event(), threading.Event()
+    def __init__(self, arm="listen", *, cap=4, ticks=16, tail=480, refuse=False, fail=None,
+                 slow=False, declined=False, clock=None):
+        self.clock, self.entered, self.resume = clock or Clock(), threading.Event(), threading.Event()
         self.cap, self.fail, self.slow, self.declined = cap, fail, slow, declined
         self.heard, self.blocks, self.waits = [], [], []
         self.cancelled = self.stops = 0
@@ -326,3 +327,94 @@ class ReplayTests(TestCase):
         row["packets"][4]["wait"][1] = row["packets"][4]["due"] + PERIOD + 1
         with self.assertRaises(ValueError):
             inspect_capture(row, 4)
+
+
+class JournalTests(TestCase):
+    def trial(self, root, stage, clips):
+        from scripts.decode_d55.receipts import Journal
+        from scripts.decode_d57 import CAPACITIES, ORDER, protocol
+        from scripts.decode_d57.pace import source
+        from scripts.decode_d57.replay import replay
+        from scripts.decode_d57.score import compare
+
+        cap = CAPACITIES[stage]
+        contents = [np.arange(n, dtype="<f4").tobytes() for n in protocol()["input"]["samples"]]
+        sources = [source(r, data) for r, data in zip(clips, contents, strict=True)]
+        plan = pin("synthetic")
+        journal = Journal(root, stage, plan, pin(sources))
+        point = dict(pressure=1, rss=50, physical=40, peak_rss=55, peak_physical=66,
+                     cleared=dict(active_bytes=20, peak_active_bytes=40, cache_bytes=0))
+        clock = Clock()
+        memory = dict.fromkeys(("registered", "listener_loaded", "language_loaded", "before_turns", "released"), point)
+        report = dict(memory=memory, order=list(map(list, ORDER)), inputs=sources, permits=cap,
+                      released_leases=0, decode=dict(loader=dict(after_clear=dict(cache_bytes=0, active_bytes=0))),
+                      setup_wall_ns=20, prepared=30, admitted=10, setup_cpu_ns=10, cpu=250,
+                      listener_setup_ns=2, input_read_ns=3, voice_warm_ns=4)
+        for slot, arm in ORDER:
+            journal.start(slot, arm)
+            ticks, tail = divmod(sources[slot]["samples"], TICK)
+            case = Fixture(arm, cap=cap, ticks=ticks, tail=tail, refuse=(slot == 1 and arm == "listen"), clock=clock)
+            case.row["slot"] = slot
+            row = case.run()
+            if row["outcome"] == "complete":
+                row["identity"]["status"] = "invalid_prompt"
+            for k in protocol()["parity"]["identity"]:
+                row["identity"].setdefault(k, None)
+            row.update(memory=dict.fromkeys(("asr_loaded", "asr_closed", "after_turn"), point),
+                       draft=dict(streams=[]), leases=0, reply=dict(frames=[], releases=[], request=None,
+                       work=[], steps=[], prefix=[]), end=clock(), settled=clock(), cpu=10, foreground_cpu=1,
+                       capture_cpu=5, asr_setup=2, retained=0)
+            journal.finish(row)
+        report.update(ended=clock(), head=journal.head)
+        turns = replay(report, stage, root, plan)
+        aggregate = compare(turns, stage)
+        self.assertFalse(aggregate["decision"]["qualified"])
+        self.assertEqual(aggregate["matched_declines"], 3)
+        candidate = aggregate["arms"]["listen"]
+        self.assertEqual(candidate["refusals"], 1)
+        self.assertEqual(candidate["scheduled_packets"], 396)
+        self.assertEqual(candidate["lanes"]["joint"]["deadlines"], 392)
+        self.assertGreater(candidate["lanes"]["joint"]["unfinished"], 0)
+        self.assertEqual(aggregate["arms"]["wait"]["stop_calls"], 4)
+        self.assertEqual(aggregate["arms"]["wait"]["partial_calls"], 28)
+        self.assertNotIn(sources[0]["input"], str(aggregate))
+        self.assertNotIn("updates", aggregate)
+        with (root / "event-01.json").open("ab") as handle:
+            handle.write(b" ")
+        with self.assertRaises(ValueError):
+            replay(report, stage, root, plan)
+        return aggregate
+
+    def test_refused_and_unreached_in_each_independent_replay(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from scripts.decode_d57 import protocol
+
+        clips = [dict(id=pin(i), pcm=pin(-i), start=0, stop=n)
+                 for i, n in enumerate(protocol()["input"]["samples"])]
+        with patch("scripts.decode_d57.cohort", return_value=clips):
+            for stage in ("primary", "stress"):
+                with TemporaryDirectory() as home:
+                    aggregate = self.trial(Path(home).resolve(), stage, clips)
+                    self.assertEqual(aggregate["permits"], 4 if stage == "primary" else 1)
+
+    def test_export_replay_rejects_drift(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from scripts.decode_d57 import audit
+
+        proof = {"primary": {"decision": {"outcome": "veto"}}}
+        report = dict(phase="export", plan_sha256=pin(0))
+        with TemporaryDirectory() as home, patch.object(audit, "result", return_value=proof), \
+                patch.object(audit, "RESULT", Path(home).resolve() / "result.json"):
+            audit.collect({}, report)
+            history = dict(export=(report.copy(), {}))
+            report["phase"] = "verify"
+            audit.collect(history, report)
+            self.assertEqual(report["decision"], "veto")
+            with audit.RESULT.open("ab") as handle:
+                handle.write(b" ")
+            with self.assertRaises(ValueError):
+                audit.collect(history, report)
