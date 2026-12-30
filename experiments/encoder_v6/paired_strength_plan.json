@@ -1,0 +1,97 @@
+{
+  "study": "P51C",
+  "stage": "before_recovery_predictions_and_S5",
+  "parent": "P51B",
+  "promotion": false,
+  "original": {
+    "study": "P51B",
+    "stage": "predict",
+    "outcome": "stopped_duplicate_complete_sequence",
+    "plan": "2f92de472b0db64ff55f67cc8692367988902055cbd6cc5b16d2f4329d2aebe2",
+    "fit": "094cded6a6c07cc1be6324e003f32e3d90d34b8bcd975947a43d106f83bb4814",
+    "score_generated": false,
+    "workbook_opened": false,
+    "checks": {
+      "cremad_clips": 885,
+      "ravdess_clips": 1440,
+      "unique_frames_across_sets": 2324,
+      "training_intersection": 0,
+      "archive": "5d208e01632cc3e5242106fa2af3273e6dc5239fb8143131979ac74c4aa40657",
+      "local_pcm_equals_archive": 1440,
+      "unique_source_pcm": 1439,
+      "pcm_samples": 255789952,
+      "pcm_signature": "54d2fc546e8e513db3b9aaf03ec78131b418627b9744724ebcedbbaf09ec9ac9",
+      "within_twin_pair": 198,
+      "source_equal": true,
+      "cached_equal": true,
+      "complete_fp16_equal": true,
+      "complete_ticks": 42
+    }
+  },
+  "changes": [
+    "one_known_held_duplicate_pair_from_the_pinned_original_archive",
+    "add_sensitivity_over_all_distinct_pairs"
+  ],
+  "invariants": [
+    "all_original_1440_filenames_once_and_in_order",
+    "same_preregistered_885_training_rows_and_exact_committed_fit",
+    "no_model_or_feature_or_score_change",
+    "all_controls_all_seeds_and_all_listener_values",
+    "previous_aggregate_committed_at_each_stage",
+    "no_fitting_on_any_held_clip",
+    "recompute_archive_and_cache_audit_before_recovery_and_during_replay",
+    "no_cross_partition_or_other_within_partition_duplicates"
+  ],
+  "handling": "verify_one_and_only_one_duplicate_in_original_PCM_and_complete_sequences_at_registered_index_then_compute_once_expand_back_to_both_rows_before_scoring",
+  "primary": {
+    "primary": "mean_matched_take_concordance_equal_weight_all_720_pairs",
+    "ties": "one_half_if_human_means_equal_or_absolute_score_difference_lte_1e-8_else_one_for_same_sign_zero_for_opposite",
+    "diagnostics": [
+      "wins_losses_both_tie_counts",
+      "human_take_bias",
+      "pair_delta_Pearson",
+      "pooled_utterance_Pearson_and_midrank_Spearman",
+      "actor_centered_Pearson",
+      "by_line",
+      "by_emotion",
+      "by_requested_level",
+      "odd_vs_even_rating_column_half_panel_direction_agreement"
+    ],
+    "undefined_correlations": "null",
+    "uncertainty": "shared_paired_actor_bootstrap_equal_size_with_replacement_linear_percentile_intervals_for_concordance_and_ordered_minus_each_arm_resample_all_pairs_for_each_actor",
+    "draws": 10000,
+    "seed": 510024,
+    "generator": "numpy_PCG64",
+    "interval": [
+      0.025,
+      0.975
+    ],
+    "ordered_evidence": "all_primary_control_paired_lower_bounds_strictly_positive_on_full_panel",
+    "primary_controls": [
+      "literal",
+      "first",
+      "second",
+      "energy",
+      "global",
+      "sorted",
+      "shuffled",
+      "shift",
+      "foreign"
+    ],
+    "perceptual_advantage": "additionally_positive_lower_bound_against_acted_supervision_only_if_ordered_evidence_passes",
+    "scope": "presegmented_acted_clips_with_human_perception_not_spontaneous_speech_internal_state_action_quality_or_a_streaming_latency_claim",
+    "replay": "independent_scalar_features_augmented_least_squares_all_scores_atol_1e-6_rtol_1e-8_identical_pair_decisions_and_aggregate_recount_including_CIs_atol_1e-10"
+  },
+  "sensitivity": {
+    "pairs": 719,
+    "scope": "descriptive_only_remove_both_entries_of_duplicate_pair_all_arms_after_pair_credits",
+    "metric": "mean_concordance_distinct_take_pairs_and_delta_from_ordered",
+    "replay": "independent_sum_excluding_duplicate"
+  },
+  "order": [
+    "predict",
+    "score",
+    "replay"
+  ],
+  "data": "local_only_no_rows_in_git"
+}
