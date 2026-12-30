@@ -1,0 +1,113 @@
+{
+  "study": "P109",
+  "status": "registered_before_new_export",
+  "scope": "fixed_window_transport_only",
+  "history": {
+    "failed_before_export": "crosswave_aligned_stop.json",
+    "keep_spent": true,
+    "discard_partial": true,
+    "halt_on_numerical_failure": true,
+    "no_label_access_before_replay": true
+  },
+  "order": [
+    "development_0",
+    "development_1",
+    "development_2",
+    "development_3",
+    "seal_development",
+    "committed_reader_fit",
+    "cremad_0",
+    "seal_cremad",
+    "ravdess_0",
+    "seal_ravdess",
+    "italian_0",
+    "seal_italian",
+    "freeze_predictions",
+    "replay",
+    "score_once"
+  ],
+  "packet_boundaries": {
+    "development": [
+      0,
+      56,
+      112,
+      156,
+      199
+    ],
+    "cremad": [
+      0,
+      24
+    ],
+    "ravdess": [
+      0,
+      5
+    ],
+    "italian": [
+      0,
+      21
+    ]
+  },
+  "transport": {
+    "hardware": "T4",
+    "account": "auto",
+    "seconds": [
+      10800,
+      10800,
+      10800,
+      10800,
+      8100,
+      4500,
+      8100
+    ],
+    "each_window": "fresh_runtime_fresh_P69_paired_calibration_before_data",
+    "assets": "same_trainer_sources_adapter_and_original_packets_for_this_window_only",
+    "return": "complete_and_groups_of_at_most_eight_original_numpy_archives_per_transfer",
+    "maximum_transfer_bytes": 44000000,
+    "checkpoint": "verify_each_source_evidence_checksum_then_commit_each_window_before_next_upload",
+    "no_assignment": "same_pre_runtime_503_proof_only",
+    "attempt": "one_assigned_job_per_window_no_retry",
+    "host_verification": "read_only_replay_and_seal_recoverable_from_intact_downloads",
+    "root": "out/encoder_v6/crosswave/windows"
+  },
+  "invariants": {
+    "source": "P69_identical_full_development_manifest_and_sealed_order_before_contiguous_partition",
+    "boundaries": "no_rebatching_reorder_selection_padding_changes_or_cross_record_context",
+    "index": "subtract_start_row_for_original_P66_extract_and_blocks_only_restore_global_indices_before_bank",
+    "device": "P69_fixed_rows_same_runtime_and_probes_with_bitwise_calibration_on_each_worker",
+    "evidence": "all_P69_coverage_future_mask_padding_replay_and_pool_checks_per_packet",
+    "composition": "require_exact_nonoverlapping_coverage_original_per_packet_input_hash_order_and_single_frozen_adapter_across_all_windows",
+    "held": "require_frozen_fit_before_any_held_inputs",
+    "decision": "unchanged_P65_panels_seeds_heads_controls_intervals_and_grading",
+    "bank": "replace_aligned_export_provider_and_pin_window_code_only",
+    "exclude": [
+      "timing_claim",
+      "new_training",
+      "unverified_partial_blocks",
+      "fallback_arithmetic",
+      "additional_tuning",
+      "P65_FP32_parity_claim"
+    ]
+  },
+  "pins": {
+    "experiments/encoder_v6/crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "experiments/encoder_v6/crosswave_aligned_plan.json": "d5317e2ed2f75164ac68703862d50a419c4654ce3d0577ca631a618ce72db8aa",
+    "experiments/encoder_v6/crosswave_aligned_preflight.json": "5a60de818c0b4efe808072344c91b43edcf8d1559f04f9bf4211cfbf86c257ae",
+    "experiments/encoder_v6/crosswave_aligned_calibration.json": "f770062f3ea98695c6fcca2ab86107edb31e64b333b0551549262c133966b57f",
+    "experiments/encoder_v6/crosswave_aligned_stop.json": "6fbbb091f4e05b85e57999c4774844c22f4f05a9572b97c5f804718c2214e9e9",
+    "experiments/encoder_v6/crosswave_portable_development.json": "ecb1d86c15ff8ad9ccff68291e7b5b432890242d2bcb5452a5cc10b8eb719b18",
+    "experiments/encoder_v6/crosswave_stream_aligned_plan.json": "9c05d1a84133d8c20e1735d5ec560adb1ed0ca84c6c1b209c8313e23eb1644d5",
+    "scripts/run_v6_crosswave_export.py": "37c869dd7c6119a06f1d1008f53b6a6a6b40c6484a9ba489632e5fd6e40ca199",
+    "scripts/run_v6_crosswave_aligned.py": "3900820dd7d5d86c24ccfb78159426bfa74e8ac61040ab1b20e7682072e38fc3",
+    "scripts/v6_crosswave_assignment.py": "75565257133e250512d7f9f2d33a67f47a2b09d7d83d182fc78c4fa07d6e7b31",
+    "scripts/v6_crosswave_aligned.py": "f1ef0eb144307fa86d3db7808934549055dc7999d1df68d8281e2935a002420c",
+    "scripts/v6_crosswave_pool.py": "eec1f48ad520e546da5947e49e2082ddf1cf7dfed28aa773ea39c2032c352e04",
+    "scripts/v6_crosswave_precision.py": "8bb9f02dbe332480aafc976314615be11d11a0b4a3baae4490b2ed83f328c095",
+    "scripts/v6_crosswave_export.py": "e3c11c60f998fc0ec57db6f913bf283e1945ed6000d25c43be0aea1ea121aa6b",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_crosswave_portable.py": "96ee90e0e8d3f90b04383221a3ca7ab751d366bd5f6a355011b788f96d15f320",
+    "scripts/v6_crosswave_bank.py": "ab1c9791b8379d70ac1497900832cee6d7e47eb9dd0a1a399878bf73335e0c89",
+    "scripts/v6_crosswave_reader.py": "61128d999cae8302d091d5ca6208db310e6156bc286853a8392c9e46642db646",
+    "scripts/v6_crosswave_score.py": "6ab82a38c6b2a462a9d1a1fb63caceb9660e1526b4c6ceac3410512bd33542c4"
+  }
+}
