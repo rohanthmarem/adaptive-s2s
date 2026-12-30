@@ -1,9 +1,12 @@
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest import TestCase
 
-from scripts.decode_d58.audit import verify_shadow, verify_release
-from scripts.decode_d58.guard import admitted
+from scripts.decode_d58.audit import common, verify_shadow, verify_release
 from scripts.decode_d58.contract import protocol
+from scripts.decode_d58.draft import agreement
+from scripts.decode_d58.guard import admitted
+from scripts.decode_d58.screen import verified_path
 
 
 class AdmissionChecks(TestCase):
@@ -31,6 +34,39 @@ class AdmissionChecks(TestCase):
 
 
 class ShadowReceipts(TestCase):
+    def test_full_and_clipped_choices_are_compared_on_identical_prefixes(self):
+        entries = [dict(after=i) for i in range(1, 5)]
+        choices = [(2, 2), (3, 40000), (15, 40001), (10, 10)]
+        counts = agreement(choices, entries, [1, 2, 3, 40001, 4])
+        self.assertEqual(counts, dict(both=1, clip_only=1, full_only=1, neither=1, target_outside=1, full_outside=2))
+        for arm in ("clip", "full"):
+            common(dict(arm=arm, common=counts), dict(attempts=4, matches=2))
+            with self.assertRaises(ValueError):
+                common(dict(arm=arm, common=counts), dict(attempts=4, matches=3))
+        with self.assertRaises(ValueError):
+            agreement([(2, 3)], [dict(after=1)], [1, 2])
+
+    def test_forbidden_teacher_or_pending_token_cannot_be_counted(self):
+        observed = [50, 101, 104, 107, 111, 248046]
+        path = SimpleNamespace(kinds=["prefill", "pair", "bonus", "pair", "single", "single"],
+                               checks=[dict(after=1, match=True, used=True), dict(after=3, match=True, used=False)],
+                               guesses=[101, 107])
+        verified_path(observed, path, 32768, 4)
+        for mutate in (
+            lambda x: x.kinds.__setitem__(4, "bonus"),
+            lambda x: x.guesses.__setitem__(0, 104),
+            lambda x: x.guesses.__setitem__(0, 32768),
+            lambda x: x.checks[1].update(used=True),
+            lambda x: x.checks[0].update(after=2),
+            lambda x: x.checks[1].update(match=False),
+        ):
+            change = deepcopy(path)
+            mutate(change)
+            with self.assertRaises(ValueError):
+                verified_path(observed, change, 32768, 4)
+        with self.assertRaises(ValueError):
+            verified_path(observed[:-1], path, 32768, 4)
+
     def test_shadow_includes_wasted_second_rows_and_rollback_branches(self):
         proof = dict(rows=76, logits=76 * 248320, hidden_positions=119, state_tensors=(76 + 69) * 48,
                      commits=69, discards=7, invalidations=1, finite=True, released=True)

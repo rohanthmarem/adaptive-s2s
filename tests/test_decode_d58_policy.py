@@ -264,6 +264,14 @@ class Counterfactual(TestCase):
                 self.disposed()
 
     def test_no_injected_approval_history_or_cache_switch(self):
+        for malformed in (None, (), iter(()), {"unowned": 1}):
+            self.start()
+            with self.assertRaises(ValueError):
+                self.guide._decision(list(self.prompt), malformed, None)
+            self.assertTrue(self.target.closed and self.draft.closed)
+            self.assertFalse(self.target.transitions)
+            if type(malformed) is dict:
+                self.assertEqual(malformed, {"unowned": 1})
         for field in ("history", "cache", "tone", "arity"):
             with self.subTest(field=field):
                 self.start([14])
@@ -288,6 +296,15 @@ class Counterfactual(TestCase):
                 self.disposed()
 
     def test_wrong_target_width_or_corrupt_state_closes_before_publish(self):
+        for share_live in (False, True):
+            self.start([14])
+            self.pull()
+            shared = [1, 2, 3]
+            self.target.pair = lambda *args: (Branch(14, 1, shared), Branch(15, 2, self.cache if share_live else shared))
+            with self.assertRaises(ValueError):
+                self.pull()
+            self.assertEqual(len(self.target.commits), 1)
+            self.disposed()
         for token, state in ((248320, [1, 2, 3]), (14, [1]), (True, [1, 2, 3])):
             with self.subTest(token=token, state=state):
                 self.start([14])

@@ -60,7 +60,7 @@ class CostVeto(TestCase):
         self.assertEqual(row["round_ns"], 252 * MS)
         self.assertEqual(row["draft_ns"], 20 * MS)
         self.assertEqual(row["verify_ns"], 180 * MS)
-        self.assertEqual(row["wasted_verify_ns"], 63 * MS)
+        self.assertEqual(row["no_bonus_verify_ns"], 63 * MS)
 
     def test_projected_credit_cannot_exceed_measured_whole_head_saving(self):
         native = turn("native")

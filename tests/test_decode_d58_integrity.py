@@ -1,6 +1,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
+from scripts.decode_d58.draft import greedy
 from scripts.decode_d58.integrity import shapes, check_weights, fork, active, compare, checked, dimensions
 from scripts.decode_d58.primitive import verify_report, SIZES
 
@@ -85,7 +86,7 @@ class CacheChecks(TestCase):
             with self.assertRaises(ValueError):
                 active(first, bad)
 
-    def test_target_cannot_use_the_draft_slice_or_omit_a_nonfinite_loser(self):
+    def test_target_cannot_use_the_draft_slice(self):
         logits = Tensor((1, 248320), (0, 1))
         hidden = Tensor((1, 1, 1024), (1, 2))
         checked(logits, hidden, 1, "fp16")
@@ -93,6 +94,22 @@ class CacheChecks(TestCase):
                      (Tensor((1, 248320), dtype="fp32"), hidden), (logits, Tensor((1, 2, 1024)))):
             with self.assertRaises(ValueError):
                 checked(*pair, 1, "fp16")
+
+    def test_nonfinite_loser_also_rejects_the_draft(self):
+        from math import isfinite
+        from types import SimpleNamespace
+
+        fake = SimpleNamespace(float16="fp16", isfinite=lambda v: map(isfinite, v.values),
+                               all=lambda v: SimpleNamespace(item=lambda: all(v)),
+                               argmax=lambda v, axis: SimpleNamespace(item=lambda: 0),
+                               eval=lambda *args: None)
+        logits = Tensor((1, 32768), (3.0, 1.0))
+        self.assertEqual(greedy(fake, logits, 32768), 0)
+        logits.values[1] = -float("inf")
+        with self.assertRaises(FloatingPointError):
+            greedy(fake, logits, 32768)
+        with self.assertRaises(ValueError):
+            greedy(fake, logits, 248320)
 
     def test_mtp_uses_one_complete_native_layer_and_no_extra_matrix(self):
         table = {k: Tensor(shape) for k, shape in shapes().items()}
