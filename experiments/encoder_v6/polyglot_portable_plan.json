@@ -1,0 +1,136 @@
+{
+  "study": "polyglot_stream_portable_inputs",
+  "version": 1,
+  "scope": "local_preparation_only_no_models_no_labels_no_upload_no_reader_or_promotion_change",
+  "derived_only": [
+    "mel",
+    "ticks"
+  ],
+  "private": [
+    "raw",
+    "paths",
+    "ids",
+    "speakers",
+    "pcm_digests",
+    "targets",
+    "train_mask",
+    "markers"
+  ],
+  "risk": "speech_reconstruction_possible_restricted_research_only",
+  "sources": {
+    "cremad": [
+      "ODbL-1.0",
+      "DbCL-1.0"
+    ],
+    "ravdess": [
+      "CC-BY-NC-SA-4.0",
+      "local_noncommercial_research_no_redistribution"
+    ],
+    "italian": [
+      "CC BY 4.0"
+    ]
+  },
+  "ordering": {
+    "rule": "v6_polyglot_pool.collect_global_offsets_reset_stride_each_recordings_group",
+    "step": 64,
+    "groups": {
+      "development": [
+        7106,
+        5568
+      ],
+      "cremad": [
+        1476
+      ],
+      "ravdess": [
+        300
+      ],
+      "italian": [
+        1334
+      ]
+    },
+    "blocks": {
+      "development": 199,
+      "cremad": 24,
+      "ravdess": 5,
+      "italian": 21
+    },
+    "english": "v6_gated_pool.recordings_metadata_order_nonnegative_folds_then_isolated_negative_one_per_held_corpus",
+    "italian": "v6_chunk_features.italian_data_sorted_archive_filtered_by_publisher_files_development_train_and_dev_only_then_isolated_test",
+    "development": "chunk_manifest_ids_and_listener_reference_native_ticks_train_hashes",
+    "held": "listener_growth_inputs_per_domain_source_sha_order_key_and_tick_totals"
+  },
+  "pcm": {
+    "english_index_sha256": "17512008d7e9bacacae1e2301b34f90b9a9b47526eb6fb3d63d1046f35b1a77c",
+    "english_index_receipt": "linear_dev.json/inputs/emotion2vec_base",
+    "english": "v6_polyglot_source.pcm_reader_verify_full_16khz_float32_sha_before_n_ticks_crop",
+    "italian": "v6_italian_data.archive_exact_size_and_sha_decode_pcm16_zero_pad_only_final_tick",
+    "offline": "sha256_full_and_consumed_float32_per_recording"
+  },
+  "feature": {
+    "reference": "polyglot_plan.json/frontend",
+    "frontend": "polyglot_mel.StreamMel_pinned_filters_empty_history_and_running_peak_reset_per_clip",
+    "history_samples": 240,
+    "initial_peak": -10,
+    "rate": 16000,
+    "tick_samples": 1280,
+    "frames_per_tick": 8,
+    "worker_frame_limit": 1024,
+    "encoder_frames_per_tick": 4,
+    "shape": {
+      "ticks": "int64[n]",
+      "mel": "float16[8*sum(ticks),80]"
+    },
+    "storage": "numpy_savez_uncompressed_ticks_then_mel_no_other_members"
+  },
+  "reuse": {
+    "split": "development",
+    "eligible": "english_folds_0_to_3_original_training_order_without_validation_gaps",
+    "rows": 5778,
+    "ticks": 194948,
+    "shards": 12,
+    "shard_ticks": 16384,
+    "require": "polyglot_inputs_and_wf_inputs_pins_split_sha_exact_shard_name_marker_and_sha_range_int64_ticks_finite_fp16_pcm_recheck",
+    "missing": "regenerate_from_pcm_only_if_training_directory_absent_or_empty",
+    "partial_or_changed": "stop"
+  },
+  "sequence": {
+    "build": "single_thread_local_atomic_directory_per_block_contiguous_prefix_only_resume_by_hash_and_source_geometry",
+    "verify": "fresh_process_decode_all_pcm_and_recompute_every_clip_with_polyglot_mel.pack_including_reused_rows_require_bitwise_equality_and_complete_coverage_before_write_once",
+    "freeze": "commit_polyglot_portable_SPLIT.json_before_segments",
+    "held": "require_committed_polyglot_portable_development.json_and_polyglot_fit.json_all_six_arms_two_exponents_three_ordered_seeds_first_minimum_dev_mean_then_each_domain_separate",
+    "parent": "owns_linux_staging_model_lineage_and_exact_fit_replay",
+    "failure": "no_overwrite_no_exclusions_no_unverified_output"
+  },
+  "pins": {
+    "experiments/encoder_v6/polyglot_plan.json": "ebdc74caca35b8cd44f6d669c7e8a1f9c389b10cc5944c392b81bb7b2fe88bcd",
+    "experiments/encoder_v6/polyglot_inputs.json": "b83875b2c6e95f404b57058744cc5456c8bf5ceaf690311b93e4656ac3ca1372",
+    "experiments/encoder_v6/listener_reference_inputs.json": "0f1f434807d48af0ab25aba4bf335b85464240c39fdc190d181a9cfe97d69518",
+    "experiments/encoder_v6/listener_reference_plan.json": "0f39f67e0f6593e2487f5d03e598fabd625e9284a11df4e8c337be64e325df12",
+    "experiments/encoder_v6/listener_growth_inputs.json": "cb8ed003623f8856df9292c95a2a9a95f7d0b447ae335d9c82384d533f651eb0",
+    "experiments/encoder_v6/chunk_teacher_plan.json": "439b040d48b5950c8061fda007be01eac309bda29f112dacc504a460d1a64fd3",
+    "experiments/encoder_v6/chunk_inputs.json": "bb5a6e650a3100ad849bd8319596f66488354647a994d7e4489aae0dbf0b94da",
+    "experiments/encoder_v6/wf_inputs.json": "c81b16f448e931e23e386beb8f62c48cd1afbf42ac6d88464285da9e76762606",
+    "experiments/encoder_v6/wf_readout_inputs.json": "5b55e11b358a155711bce71c1c1778210a55a8062bf2b66acfaa672eb5541f17",
+    "experiments/encoder_v6/wf_readout_plan.json": "ed446c2860fc24387a0b1715135b2f9ae90db6f59caa1778a77d19ed5eae8a53",
+    "experiments/encoder_v6/italian_plan.json": "5746f603eef72b91d6690670dbf668d03a05adbde948cc91c110fa17567c4be3",
+    "experiments/encoder_v6/rav_ratings_plan.json": "4fde41fcee824e7592a4da70dd2cb37c477de814964ee9247758ad8c39d65c4a",
+    "experiments/encoder_v6/reply_plan.json": "4f36ec733da3a03494c72f18e8fb3af5f1226d381eb502cfe3ec420c6819b25b",
+    "scripts/v6_polyglot_source.py": "660bf29467d251b29ed093c56cabe30a8cf6bc209d9c0bb843fe31b684a4c4fb",
+    "scripts/v6_polyglot_inputs.py": "80ec89e3a19f17ddf1614ed3187dc50c6e7423fee76862297b6ea143ad093dbc",
+    "scripts/v6_polyglot_pool.py": "8e6d44553f16a5af0ff17efdb3a2c6a499b43d5755e26fd034c1c2b4f81488fe",
+    "scripts/v6_gated_features.py": "c7a78a596e8df5f5dd5bdbfc8df1c31e6c5e36123a517d61846823b6163baf92",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_chunk_features.py": "a261667e379b2d38854c48e73795e883bfe02eb1b958de0b96e82952353a3314",
+    "scripts/v6_listener_inputs.py": "a2edee3d480e7a8a21f9743aaf4baeb345be8fde3a06923841ded4e09c90487b",
+    "scripts/v6_italian_data.py": "ec78a58b736917a8893e90d618995043ddbc69f194ba0bf00297e349b3eb2566",
+    "scripts/run_v6_listener.py": "836252f8b4dd9f6af008e422dd1daa6263c7569fcdf196fc950fcf468b09bd21",
+    "scripts/v6_reference_vectors.py": "5e0a23477a98986a6533c4c79108d9b371d8479dbd6cb4f809263ddbe6f42ef1",
+    "scripts/v6_linear.py": "eeb6ccceeaff3c7ae4b7483e666efd673e7081d2a5f62b96b049331887f1cfb7",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "src/adaptive_s2s/polyglot_mel.py": "8e9f3b2e3eae35bf55f720ec6cd1dfde2d9f2f6590417fa316c1f9ab3a95c52b",
+    "scripts/train_causal_v4.py": "3280f03f2004200790f0c90f05700359ebb064d8d9c95c83d04b4d8cbc00fcad",
+    "scripts/e2v_features.py": "01980fcca077ce66c24ca42afa3d0066729f3e65994b256f144b2fb067a556ad",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4"
+  }
+}
