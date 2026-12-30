@@ -30,6 +30,7 @@ def test_paired_cost_deadlines_and_clocks(screen):
     assert early["native_ns"]["prepare"]["total"] == 7_500_000
     assert early["native_ns"]["ordinary"]["n"] == 17
     assert early["encoder_calls"] == base["encoder_calls"] == 32
+    assert early["ready_by_consumption"] == early["ready_by_scheduled_demand_min"] == 15
     assert data["arms"]["wheel"]["encoder_calls"] is None
     assert early["workers_cpu_ns"] == 9_000_000_000 and early["turn_cpu_ns"] == 8_000_000_000
     assert [early["groups"][key]["n"] for key in ("eligible", "anterior", "other")] == [15, 15, 362]
@@ -61,7 +62,7 @@ def test_discarded_work_is_retained():
     early = data["arms"]["early"]
     assert early["events"] == dict(private=15, committed=14, discarded=1, additional_encodes=1)
     assert early["encoder_calls"] == 33
-    assert sum(early["discard_reasons"].values()) == 1
+    assert early["discard_reasons"] == {"reason_unrecorded": 1}
     assert early["turn_cpu_ns"] == 8_000_000_000
 
 
@@ -86,6 +87,8 @@ def test_new_anterior_stalls_are_not_offset_by_recoveries():
     data = receipt.project(STUBS.screen(workers))
     pair = data["comparisons"]["staged"]
     assert pair["new_misses"] == 1 and pair["misses_delta"] == -14
+    assert data["arms"]["early"]["ready_by_scheduled_demand_min"] == 14
+    assert data["arms"]["early"]["ready_by_consumption"] == 15
     assert {"anterior", "new_anterior"} <= set(pair["failed"])
     assert not data["qualified"]
 
