@@ -1,0 +1,108 @@
+{
+  "study": "D47",
+  "entrypoint": "scripts.decode_d47",
+  "scope": "public_AMI_paced_M5_smoke",
+  "production_changed": false,
+  "playback": false,
+  "promotion": false,
+  "live_latency_claim": false,
+  "quality_claim": false,
+  "synthetic": {
+    "command": "PYTHONPATH=src .venv/bin/python -B -m unittest discover -s tests -p test_decode_d47.py -v",
+    "count": 11,
+    "payload": "fixtures_numpy_soundfile_no_models"
+  },
+  "prerequisites": [
+    "parent_synthetic_pass",
+    "parent_explicit_M5_admission",
+    "public_D45_and_D46_matching_aggregate_approvals",
+    "D46_a1_authenticated_postcast_digest_table"
+  ],
+  "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+  "signature_sha256": "538b013798c9c8bd5e8692ecc4991504d12744b4e15c8bd977969eecd3d77786",
+  "order": ["whole", "whole", "split", "preview", "preview", "split", "whole"],
+  "first_turn_only": 0,
+  "pairs": [[1, 2, 3], [6, 5, 4]],
+  "input": {
+    "unique_public_recordings": 1,
+    "format": "mono_float32",
+    "sample_rate": 16000,
+    "samples": 79680,
+    "file_reads": 1,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "residual_samples": 320,
+    "scheduled_end_ns": 4980000000,
+    "clock": "absolute_block_end_from_capture_origin",
+    "late_blocks": "deliver_all_immediately_in_order",
+    "trace_columns_ns": ["push_begin_from_capture", "push_end_from_capture", "asr_push_elapsed"],
+    "handoff": "same_turn_cached_gated_stream_plus_exact_residual",
+    "fallback_replay": false
+  },
+  "runtime": {
+    "environment": "MLX_ENABLE_TF32=0",
+    "command": "MLX_ENABLE_TF32=0 .venv/bin/python -B -m scripts.decode_d47 --file <AMI> --out out/decode/d47/<new>",
+    "processes": "single_payload_under_external_guard",
+    "resident_in_order": ["gated_listener", "D46_sealed_P40_context_Qwen", "D39_Kokoro_af_heart_CPU_one_thread"],
+    "warmup": "voice_Ready_only",
+    "per_turn": [
+      "fresh_streaming_ASR_with_alignment",
+      "paced_joint_listener_and_ASR",
+      "final_text_and_audio_hard_cue",
+      "close_ASR_and_detach_before_prompt",
+      "empty_history_and_fresh_24_layer_cache",
+      "native_prefix_only_D39_delivery",
+      "terminal_gate_before_queue_release",
+      "posthoc_D45_D46_full_signature",
+      "independent_WAV_readback_and_segment_hashes",
+      "synchronize_clear_and_check_retention"
+    ],
+    "output": ["model.json", "replies/<index>-<mode>.wav"],
+    "reply_format": "mono_float32_24000Hz",
+    "inter_sentence_zero_samples": 4320,
+    "on_failure": "stop_retain_receipt_withhold_reply_directory"
+  },
+  "analysis": {
+    "primary_ns": "end_to_ready",
+    "origin": "scheduled_end_of_input",
+    "ready": "first_nonzero_containing_chunk_released_to_memory_queue",
+    "separate_ns": [
+      "first_admitted_to_ready", "asr_setup", "asr_total", "max_lateness", "backlog_at_end",
+      "capture_to_ready", "recognition_to_ready", "request_to_ready", "end_to_projected_first_nonzero",
+      "end_to_last_release", "projected_stall", "turn_cpu", "decoder_active", "tts_cpu"
+    ],
+    "comparisons": ["split_minus_whole", "preview_minus_split", "preview_minus_whole"],
+    "report": "first_separate_both_signed_warm_pairs_all_values_and_medians",
+    "unit": "same_recording_repeated",
+    "inference": false
+  },
+  "max_combined_mib": 6144,
+  "guard": {
+    "owner": "parent",
+    "controls": "unchanged_D42_group_admission_and_monitor",
+    "cutoff_seconds": 246,
+    "kill_process_group_on_cutoff": true,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "gpu_lock": "scripts.local_gpu.acquire_gpu",
+    "require_external_receipt": true,
+    "attempts": 1,
+    "retries": 0,
+    "downloads": false,
+    "MLX_cache_limit_bytes": 67108864,
+    "max_cleared_active_delta_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "require_empty_token_cache_and_closed_projection_lease": true
+  },
+  "sources": {
+    "experiments/decode/d45/plan.json": "9eeb01c6b776d5f564e690c32546391de1ea4e3fb021ef11e91deddb46ac9fa3",
+    "experiments/decode/d45/result.json": "0dd120a04a7f0f2dee93d46b5bb7fadc92184410ad13a6ca6e6e5dc81f058733",
+    "experiments/decode/d46/plan.json": "b4660930c36c5806a33c537448e5b79526788a6a7f7a23a4f1bd38f59ac71d06",
+    "experiments/decode/d46/result.json": "f447dd3b14a9f7dd27c722ef466b2d833dbf8fbc81246a50db235f84ff4ef444",
+    "scripts/decode_d45_results.py": "f86cda0b57a8e64acc47a1ab8a1735583fbd9c899c3be455bdaa9b69e9d4546b",
+    "scripts/decode_d47.py": "dbc54b5d2fee3be946c4419e0f1498286e0a2d9eba2b03baaa2d83886c73f852",
+    "scripts/decode_d47_clock.py": "de1c647cc5ff73aa5ba6fd0cdfb0348a53a280328fd4810e463f18723c183f9a",
+    "tests/test_decode_d47.py": "45d711a76e4d607125c93e4aa568aaf6b542b20b9a082cc83504f1ed5b3a1868"
+  }
+}
