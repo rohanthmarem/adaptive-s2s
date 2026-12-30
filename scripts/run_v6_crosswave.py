@@ -11,9 +11,10 @@ import uuid
 from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile
 
+from scripts import v6_crosswave_assignment as remote
 from scripts import v6_crosswave_gpu as gpu
-from scripts import v6_study_job as remote
 from scripts.v6_cache import digest
+from scripts.v6_study_job import assemble
 
 PLAN = Path("experiments/encoder_v6/crosswave_plan.json")
 CHECK = PLAN.with_name("crosswave_check.json")
@@ -32,6 +33,7 @@ PINS = (
     INPUTS,
     WF,
     Path("scripts/run_v6_crosswave.py"),
+    Path("scripts/v6_crosswave_assignment.py"),
     Path("scripts/v6_crosswave_features.py"),
     Path("scripts/v6_study_job.py"),
     Path("scripts/run_v6_colab.py"),
@@ -394,7 +396,7 @@ def frozen():
 
 def command(temp, target, req, files):
     device = req["gpu"]
-    cmd = remote.assemble(
+    cmd = assemble(
         temp, target, "crosswave", gpu.PROGRAM, files, req, gpu=device, timeout=gpu.TIMEOUT
     )
     start = cmd.index("--download")
@@ -424,8 +426,12 @@ def launch(preview, device="T4"):
         cmd = command(temp, target, req, files)
         gpu.store(target / "lineage.json", lineage)
         print(
-            "crosswave", job, device, cmd.count("--upload"),
-            sum(p.stat().st_size for p in files.values()), flush=True,
+            "crosswave",
+            job,
+            device,
+            cmd.count("--upload"),
+            sum(p.stat().st_size for p in files.values()),
+            flush=True,
         )
         if not preview:
             gpu.store(marker, reservation(target))
@@ -434,6 +440,18 @@ def launch(preview, device="T4"):
                 info = gpu.load(target / "receipt.json")
                 reassemble(target, info)
                 validate(info, req, target)
+            except remote.NoCapacity as error:
+                untouched = {p.name for p in target.iterdir()} == {
+                    "request.json",
+                    "lineage.json",
+                } and gpu.load(marker) == reservation(target)
+                gpu.store(
+                    target / "abort.json",
+                    {"error": "NoCapacity", "assignment": str(error)},
+                )
+                if untouched:
+                    marker.rename(target / "unassigned.json")
+                raise
             except BaseException as error:
                 gpu.store(target / "abort.json", {"error": type(error).__name__})
                 raise

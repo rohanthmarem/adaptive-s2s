@@ -59,8 +59,8 @@ def test_launcher_import_does_not_load_ml_and_plan_matches_sources():
             sys.executable,
             "-B",
             "-c",
-            "import sys; from scripts import run_v6_crosswave; "
-            "assert not {'torch','transformers'} & sys.modules.keys()",
+            ("import sys; from scripts import run_v6_crosswave; "
+            "assert not {'torch','transformers'} & sys.modules.keys()"),
         ],
         check=True,
         timeout=10,
@@ -292,7 +292,7 @@ def simulation(tmp_path, monkeypatch):
         monkeypatch.setattr(cli, field, tmp_path / getattr(cli, field).name)
     monkeypatch.setattr(cli, "PINS", (cli.PLAN, cli.CHECK, cli.INPUTS, cli.WF))
     monkeypatch.setattr(cli, "committed", gpu.digest)
-    monkeypatch.setattr(cli, "design", lambda: {})
+    monkeypatch.setattr(cli, "design", dict)
     monkeypatch.setattr(cli, "check_adapter", digest_only)
     gpu.store(cli.CHECK, parity())
     gpu.store(cli.WF, {"split": "f" * 64})
@@ -387,3 +387,70 @@ def test_training_seal_precedes_exact_adapter_parity(simulation, monkeypatch):
     lineage.write_text("{}")
     with pytest.raises(ValueError):
         cli.frozen()
+
+
+def test_only_first_assignment_refusal_can_free_the_unstarted_request(
+    simulation, monkeypatch
+):
+    def full(cmd):
+        raise cli.remote.NoCapacity("a" * 64)
+
+    monkeypatch.setattr(cli.remote, "execute", full)
+    with pytest.raises(cli.remote.NoCapacity):
+        cli.launch(False)
+    assert not (cli.ROOT / "training_attempt.json").exists()
+    (saved,) = cli.ROOT.glob("*/unassigned.json")
+    job = saved.parent.name
+    assert gpu.load(saved) == cli.reservation(saved.parent)
+    assert gpu.load(saved.parent / "abort.json") == {
+        "error": "NoCapacity",
+        "assignment": "a" * 64,
+    }
+    assert {x.name for x in saved.parent.iterdir()} == {
+        "request.json",
+        "lineage.json",
+        "abort.json",
+        "unassigned.json",
+    }
+    with pytest.raises(ValueError):
+        cli.record(job)
+
+    def unexpected(cmd):
+        marker = gpu.load(cli.ROOT / "training_attempt.json")
+        (cli.ROOT / marker["job"] / "unknown").write_bytes(b"x")
+        full(cmd)
+
+    monkeypatch.setattr(cli.remote, "execute", unexpected)
+    with pytest.raises(cli.remote.NoCapacity):
+        cli.launch(False)
+    assert (cli.ROOT / "training_attempt.json").exists()
+    with pytest.raises(ValueError, match="attempted"):
+        cli.launch(False)
+
+
+def test_capacity_negative_controls(monkeypatch):
+    import hashlib
+
+    from scripts import v6_crosswave_assignment as check
+
+    trace = ("Traceback\n" * 51).encode()
+    monkeypatch.setattr(check, "TRACE", hashlib.sha256(trace).hexdigest())
+    prefix = b"[colab-pool] Account: mac (m@example.test, 100.50 CU, 0 active)\n[colab] Creating session 'crosswave-12345678'...\n"
+    suffix = b"ColabRequestError: Failed to issue request POST \nhttps://colab.research.google.com/tun/m/assign?nbh=502603ec_39e0_4b2c_80bb_d3060\n2123603........&variant=GPU&accelerator=T4: Service Unavailable\n"
+    raw = prefix + trace + suffix
+    assert check.refused(raw, "crosswave-12345678", "T4")
+    for change in (
+        raw + b"uploaded",
+        b"started\n" + raw,
+        raw[:-9],
+        raw.replace(b"Traceback", b"Started"),
+        raw.replace(b"POST", b"GET"),
+        raw.replace(b"assign?", b"upload?"),
+        raw.replace(b"0 active", b"1 active"),
+        raw.replace(b"Service Unavailable", b"timeout"),
+        raw.replace(b"Creating", b"Running"),
+        raw.replace(b"12345678", b"12345679"),
+        raw.replace(b"T4", b"L4"),
+        raw + raw,
+    ):
+        assert not check.refused(change, "crosswave-12345678", "T4")
