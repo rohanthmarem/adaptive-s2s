@@ -144,7 +144,7 @@ class Projection(TestCase):
         data = experiment()
         clips = [row for row in data["warm"] if row["arm"] == "clip"]
         clips[0]["cpu_ns"] += 2000 * MS + 1
-        clips[1]["cpu_ns"] = 0
+        clips[1]["cpu_ns"] = 1
         out = analyze(recorded(), data, costs())["warm"]["tiles"]["clip"]
         self.assertEqual(out["extra_cpu_ns"], 2000 * MS + 1)
         self.assertFalse(out["gates"]["request_cpu"])
