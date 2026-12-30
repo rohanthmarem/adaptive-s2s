@@ -365,3 +365,62 @@ def test_augment_ticks_and_paired_2x2_exact_gradient(tmp_path: Path) -> None:
             assert p1.grad is not None and p2.grad is not None, f"grad mismatch on {n1}"
             assert torch.allclose(p1.grad, p2.grad, atol=1e-5), f"value mismatch on {n1}"
     assert torch.allclose(aux1.weight.grad, aux2.weight.grad, atol=1e-5)
+
+    for m_obj in (lm1, bridge1, aux1, lm2, bridge2, aux2):
+        m_obj.zero_grad(set_to_none=True)
+    beta = 2.0
+    ms = backward_paired_2x2_step(
+        lm1,
+        bridge1,
+        sa,
+        sb,
+        grad_accum=2,
+        ratio_weight=0.0,
+        reply_contrast_weight=0.35,
+        audio_swap_weight=0.35,
+        contrast_margin=0.8,
+        contrast_smooth_beta=beta,
+        aux_head=aux1,
+        delivery_to_idx=dmap,
+        aux_delivery_weight=0.25,
+        aux_label_smoothing=0.1,
+    )
+    assert ms["contrast_loss"] > 0.0 and ms["audio_swap_loss"] > 0.0 and ms["aux_loss"] > 0.0
+
+    laa2, _ = compute_bridge_lm_loss(
+        lm2,
+        bridge2,
+        sa,
+        aux_head=aux2,
+        aux_delivery_idx=0,
+        aux_delivery_weight=0.25,
+        aux_label_smoothing=0.1,
+    )
+    lbb2, _ = compute_bridge_lm_loss(
+        lm2,
+        bridge2,
+        sb,
+        aux_head=aux2,
+        aux_delivery_idx=1,
+        aux_delivery_weight=0.25,
+        aux_label_smoothing=0.1,
+    )
+    laa2_ce, _ = compute_bridge_lm_loss(lm2, bridge2, sa)
+    lbb2_ce, _ = compute_bridge_lm_loss(lm2, bridge2, sb)
+    lab2_ce, _ = compute_bridge_lm_loss(lm2, bridge2, ab)
+    lba2_ce, _ = compute_bridge_lm_loss(lm2, bridge2, ba)
+    def sp(d: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.softplus(beta * d) / beta
+    ref_smooth = (
+        laa2
+        + lbb2
+        + 0.35 * (sp(laa2_ce - lab2_ce + 0.8) + sp(lbb2_ce - lba2_ce + 0.8))
+        + 0.35 * (sp(laa2_ce - lba2_ce + 0.8) + sp(lbb2_ce - lab2_ce + 0.8))
+    ) / 2.0
+    ref_smooth.backward()
+
+    for (n1, p1), (_, p2) in zip(bridge1.named_parameters(), bridge2.named_parameters(), strict=True):
+        if p1.grad is not None or p2.grad is not None:
+            assert p1.grad is not None and p2.grad is not None, f"smooth grad mismatch on {n1}"
+            assert torch.allclose(p1.grad, p2.grad, atol=1e-5), f"smooth value mismatch on {n1}"
+    assert torch.allclose(aux1.weight.grad, aux2.weight.grad, atol=1e-5)
