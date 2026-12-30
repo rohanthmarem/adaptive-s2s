@@ -1,0 +1,146 @@
+{
+  "study": "P71",
+  "phase": "pre_P68_fitting_and_all_P71_forecasts_P59_grades_known",
+  "target": "cross_request_update_locality_and_robustness",
+  "trained": false,
+  "promotion": false,
+  "hypothesis": "shared_update_detector_may_correct_overrides_or_overwrite_other_topic_when_priority_is_local",
+  "known": {
+    "P58_strict4": [
+      1200,
+      11520
+    ],
+    "P58_joint8": [
+      594,
+      5760
+    ],
+    "P58_override": [
+      9216,
+      15360
+    ],
+    "P58_fixed": [
+      5568,
+      7680
+    ]
+  },
+  "pins": {
+    "experiments/encoder_v6/fresh_requests_plan.json": "ed472329b1c271e0d751fc8e5762ebcb5fae841da79b6bc421d1d2b383508478",
+    "experiments/encoder_v6/fresh_transfer_plan.json": "2221cc4c5fec81ff81143c53bd9af1211d3a983c875b9fbc7966bce1ccfccc36",
+    "experiments/encoder_v6/fresh_transfer_predictions.json": "1b83bb589d749e9560c4f51f01c33d50f0b8c6ddb84ba9d6d9222c301cd25e86",
+    "experiments/encoder_v6/fresh_transfer_score.json": "934ea6c0891cc82d8b2a0a8682b265f286d42dbfcd2808bda450cdb4262520f1",
+    "experiments/encoder_v6/contrast_choice_plan.json": "8469dc34df6e88368159b6f283ec32c80e9a9feb759fef3a35509a206c97188e",
+    "experiments/encoder_v6/contrast_choice_fit.json": "c7ca0bc93a80a4769c8cbf400f8edb2d97b5ef5edbd4b555b59fcef45314611b",
+    "experiments/encoder_v6/update_choice_plan.json": "c57d5828d4f46de4647a0f844ddc85396634284951f32cec33570db50496227e",
+    "scripts/v6_fresh_requests.py": "e96a76afb2c50a06fa65d8a2a18217fe06758a94efb357769082b98072775af4",
+    "scripts/v6_fresh_requests_metrics.py": "8d4842a249f315fa6f4d26415ed8e397cb19e01d27180a56cd653e4f0e38c17b",
+    "scripts/v6_fresh_transfer.py": "fa86bbf386f50c9a4e26efbdaa6cbae39ee35503dad414a4965ff003705b6765",
+    "scripts/v6_contrast_choice.py": "5022e2c6445150456b28f420bb4a53157c29eecb6e830acd8f6a48962dd8b86f",
+    "scripts/v6_contrast_choice_run.py": "58beb941095949b88fb771784c5d4141d60513ffc7dd68196d464cc57b7a78a5",
+    "scripts/v6_update_choice.py": "83b0fede073c52f8e68e2208e4228e7a3c66d666c03e13b1257893fba9755b2d",
+    "scripts/v6_update_choice_fit.py": "6f83a3d6537048682d033838bfd08e07ede03c8edaa085768fd7e8991c7ad715",
+    "scripts/v6_update_choice_capture.py": "4eee98600c91131bc84edf0c74620329407e4a1daea7e505bd060f061cabd9ff",
+    "scripts/v6_update_choice_run.py": "147c5f9c5be09a5f273ee0d8f80c125fbd66ae857503ac2c39d370b7ae0d2420",
+    "scripts/v6_update_choice_score.py": "5381a443a62e8d4016ea6ad7a64ed49ec7e54633c1886508afe6dd66014d4b29"
+  },
+  "method": {
+    "chain": [
+      "verify_P59_arrays_and_sources",
+      "verify_sealed_P61_and_P68_fits",
+      "forecast_once_per_public_prompt",
+      "seal_endpoint_route_score_and_margin_hashes",
+      "recompute_predictions_before_answer_join",
+      "score_and_commit",
+      "independent_fresh_replay"
+    ],
+    "join": "P59_public_utterance_only",
+    "readers": [
+      "P58",
+      "P61",
+      "P68"
+    ],
+    "exposure": "P59_previously_graded_P61_developed_on_distinct_P45_and_novel_utterances_P68_fitted_only_on_older_training_interventions_not_a_blind_future_test",
+    "axes": [
+      24,
+      2,
+      490,
+      2
+    ],
+    "primary": "P68.matched_joint8_all_24_actors_both_takes",
+    "arms": {
+      "matched": "P57A_pSad",
+      "small": "small_only",
+      "wide": "small_plus_wide",
+      "shuffled": "P57A_shuffled_train_labels",
+      "binary": "P57A_probability_0.5_hard",
+      "eight": "P49_sad_vs_neutral_logit_margin",
+      "neutral": "constant_pSad_0",
+      "uncertain": "constant_pSad_0.5",
+      "exchanged": "swap_deliveries_in_pair",
+      "oracle": "scripted_actor_direction"
+    },
+    "sealed_prior_to_key": [
+      "matched",
+      "small",
+      "wide",
+      "shuffled",
+      "binary",
+      "eight",
+      "neutral",
+      "uncertain"
+    ],
+    "postseal": [
+      "oracle",
+      "exchanged"
+    ],
+    "precision": "P59_float64_endpoint_mixture_to_float32_margins_zero_fails",
+    "fail": "no_tuning_no_omissions"
+  },
+  "score": {
+    "reference": "P58_reproduce_metrics_and_P59_hashes_exactly",
+    "metrics": "all_previous_P59_metrics_including_strict4_per_take_and_no_rule",
+    "report": [
+      "all",
+      "legacy_test",
+      "legacy_development"
+    ],
+    "paired": [
+      "joint8",
+      "strict4",
+      "core_joint8",
+      "exception_joint8",
+      "override16",
+      "fixed",
+      "override",
+      "licensed",
+      "override_conflict",
+      "scored"
+    ],
+    "uncertainty": "paired_24_actor_cluster_percentile95_PCG64_59069_20000_draws_across_all_requests_and_takes_no_language_CI",
+    "contrast": "matched_vs_P58_P61_on_shared_arms_and_each_reader_vs_own_other_arms",
+    "diagnostics": "unique_public_prompts_by_role_and_mode_gate_fire_rate_selected_index_changed_nonpositive_or_tied_margin_same_updated_sentence_for_both_queries_in_prior",
+    "required": {
+      "joint8_lower95_positive_vs": [
+        "P61",
+        "P58",
+        "shuffled",
+        "exchanged"
+      ],
+      "override_lower95_positive_vs": [
+        "P61"
+      ],
+      "fixed_licensed_core_joint8_lower95_nonnegative_vs": [
+        "P61"
+      ],
+      "min_fixed_and_override": 0.875,
+      "both_repetitions_positive_strict4": true
+    },
+    "scale_only": "positive_joint8_lower95_vs_small_and_wide",
+    "limitations": [
+      "already_evaluated_P59_instructions",
+      "acted_RAVDESS_delivery_no_preference_labels",
+      "five_legacy_held_actors",
+      "no_human_or_generation_score",
+      "association_not_independent_replication"
+    ]
+  }
+}
