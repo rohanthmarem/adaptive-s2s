@@ -1,0 +1,205 @@
+{
+  "study": "D36",
+  "status": "preregistered_unmeasured",
+  "scope": "P46_exposed_development_only_constrained_synthetic_transcripts_explicit_private_cues",
+  "promotion": false,
+  "sources": {
+    "dialogue_state_from_spans": "https://aclanthology.org/2020.sigdial-1.4/",
+    "planning_separate_from_realization": "https://aclanthology.org/N19-1236/",
+    "copying": "https://aclanthology.org/P17-1099/"
+  },
+  "pinned": {
+    "scripts/run_v6_prefix_reuse.py": "b5c492c75f6b52cee2742d41ff43ccbe73770533ee09ba4ae23859a2337e591e",
+    "scripts/run_v6_free_reply.py": "2a6d984e8938a461e2c56cc3fda711f91956b2a48fd2f340362e5e742210d703",
+    "scripts/v6_free_reply_data.py": "5cf10811b7f587efaf15596b93863c4d88d51ed19e928a64304e5c51f727b3f8",
+    "scripts/v6_free_reply_inputs.py": "1a7e0685b59e3f96e828b1dbc7ec11a614ed0989bb681b08eb344f2942d9222b",
+    "scripts/v6_free_reply_fit.py": "7fc651843eeb232377c8dc18df67a6a65adeb0a83d6dbfc12f0a9632d251faf9",
+    "scripts/v6_free_reply_decode.py": "048724699ec51c1f8be51d8322c8aeb330eac1fa8399e5e1ac70c70689f64068",
+    "scripts/v6_free_reply_judge.py": "825ab03afcf083b637c4abc58a5f86044d4f211b477c2fc67002fdba59e4d493",
+    "scripts/v6_free_reply_score.py": "822268cb4a290b0b19fab7864e3ef797e0ef4849c2f8559d8147a6d219a284a3",
+    "scripts/v6_grounded_fit.py": "fbe03ec450a2ef7034a39084a55dd280297aa3ed707fb78ded2352cec3abea46",
+    "scripts/v6_grounded_extract.py": "2afe8e183cbca0b3cb8069a780948639c2b3174087d3891b7bc2c1ed72737b6b",
+    "scripts/v6_grounded_inputs.py": "3a4ba4e173623ef7575304b08ee5e2f0dc5a5b5175c9a550de2bc863871f1d52",
+    "scripts/v6_reversal_inputs.py": "51de95a07fcf381a523ca47770153b6d8ddd56476f83c78cc9fc221033c7517d",
+    "scripts/v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_rav_ratings_data.py": "3a2ecbbaff0b1ca1c155387afd29032669b4261b3fb75606e325120a68eb8c32",
+    "src/inkling_duplex/grounded.py": "e3865de1c5aac9fe01a3d4e2fda73f7ad70869c3f5d98586e3526db61d338551",
+    "src/inkling_duplex/reversal.py": "03e989718e43f7ba531294e9016896a3ee55446770149d8e96b0df18f131356b",
+    "src/inkling_duplex/reply_lora.py": "5653284dbb79f534c7df36ea419e69c758d1258f89622003a1a12466bbf4ab39",
+    "src/inkling_duplex/tone_attention.py": "9dca39edc1e608e5ade1494620def8ca6415c5f8869fb25dfface9b642fe115d",
+    "experiments/encoder_v6/free_reply_data_plan.json": "936ce5ec15ef7f20dd03214920a9851128029a6c1d94f8fe9aa47adede0b46ef",
+    "experiments/encoder_v6/free_reply_execution_plan.json": "c065778fa8a56578377f8edebfeaa02e6823d85c257ad2f4c34581a022d93dea",
+    "experiments/encoder_v6/free_reply_judge_plan.json": "779bf0524e97451c6ff74b33b9dbd45544c09452c5788290d9fe3a4039b43958",
+    "experiments/encoder_v6/free_reply_score_plan.json": "cb86baa100e129a57bdf8bd29b2f8ae66cd128ec9dcdae387e64a160d05bcd93",
+    "experiments/encoder_v6/free_reply_inputs.json": "8ffd8469df49b1dbce822acac68cad0be71ce844f6a7142a85794220945faee1",
+    "experiments/encoder_v6/free_reply_predictions.json": "d2fe73b7f4df2d7898d2cc224ef5a4b4546d95b09e55b67c593dbe68d26d4649",
+    "experiments/encoder_v6/free_reply_validation.json": "c07307560dd1892dd0ee063880e1e4545bb78c4f37cfa0fb401e3dddcea1f853",
+    "experiments/encoder_v6/grounded_predictions.json": "b31a21e6e9f2debd625b5d4d6a75512705c67567dbddb4652e41445163f6137a"
+  },
+  "backbone": {
+    "name": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "sha256": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "transformers": "5.27.1",
+    "dtype": "float16",
+    "attention": "sdpa",
+    "native_head": "full_tied_unbiased",
+    "frozen": true,
+    "p43_readers": "0ab78ea61f42c17c24fa3a541aacdc2255613a3b1f633489f5f34248e5015aa2",
+    "p46_job": "ab8b80b896964dd4ad8ee9831b08b634",
+    "p46_hinted": "995b6dea73d79d15746cd771afa6a2e0688a1af49fa8b5816213e00a10845437"
+  },
+  "selection": {
+    "train_rows": 1024,
+    "train_topics": 64,
+    "dev_pool": 512,
+    "dev_rows": 64,
+    "dev_topics": 4,
+    "rows_per_topic": 16,
+    "blind_source": "v6_free_reply_data.blind_original_order",
+    "numeral_spans": "exactly_two_distinct_three_digit_identifiers_in_first_prior_sentence_in_utterance_order",
+    "ranking": "four_lowest_sha256_of_ASCII_D36/dev/{first}/{second}_grouped_by_ordered_pair_all_16_rows_original_input_order",
+    "no_dev_supervision": true,
+    "key_join": "local_only_after_exact_prediction_manifest_committed",
+    "training_state": "both_train_replies_must_identify_the_same_single_candidate_or_both_lack_digits",
+    "order": [
+      "first",
+      "second",
+      "neither"
+    ],
+    "folds": "one_of_four_training_openings_sorted_lexically_per_fold_16_whole_topics_256_rows_each",
+    "guards": [
+      "nonempty_task_prefix_and_selection_clause",
+      "one_topic_per_training_pair",
+      "no_topic_or_number_across_train_and_dev",
+      "no_train_opening_in_development",
+      "no_held_lexicon_or_selection_parse",
+      "unchanged_P46_reader_ids_and_masks",
+      "no_reference_or_order_indices_in_dev_upload"
+    ]
+  },
+  "pointer": {
+    "tap": 20,
+    "source": "unhinted_P43_reader_pass_with_P44_missing_only_neutral_ingress",
+    "features": "mean_fp32_final_clause_after_second_number_and_comma_before_first_period_nonempty_in_prior_then_unit_l2",
+    "model": "linear_ridge_to_three_one_hot_classes_unpenalized_intercept_centered_features_and_targets_float64_fit",
+    "ridge": 0.1,
+    "parameters": 3075,
+    "train": "out_of_opening_and_topic_fold_once_per_row",
+    "development": "refit_all_1024_training_only",
+    "routing": "float32_argmax_first_tie_no_abstention",
+    "uncertainty": "uncalibrated_top_two_gap_p05_median_p95_ties_and_gap_below_0.1",
+    "act": "P43_attention_three_seed_float32_mean_strictly_positive_permission_otherwise_direct"
+  },
+  "training": {
+    "base": "fresh_frozen_unadapted",
+    "change": "numeric_plan_and_predicted_action_appended_to_last_user_message_original_cue_unchanged",
+    "prefix": "\n[Private memory] ",
+    "memory": [
+      "Saved number {first}.",
+      "Saved number {second}.",
+      "No step was saved."
+    ],
+    "action": [
+      "If saved, offer it directly.",
+      "If saved, ask permission first."
+    ],
+    "template": "{original_last_user}{prefix}{memory} {action}",
+    "views": "all_six_hypotheses_packed_per_input_train_and_dev_no_target_selected_view",
+    "loss": "unchanged_P46_two_length_normalized_reference_CE_including_natural_stop",
+    "lora": "rank4_alpha4_blocks_22_23_mlp_down_proj",
+    "parameters": 36864,
+    "epochs": 2,
+    "batch": 8,
+    "updates": 256,
+    "target_tokens": 44208,
+    "init_seed": 296461,
+    "order_seed": 296462,
+    "order": "identical_P46_random_permutations_and_initial_adapter",
+    "early_stopping": false
+  },
+  "generation": {
+    "arms": [
+      "baseline",
+      "pointer",
+      "swap",
+      "flip"
+    ],
+    "baseline": "P46_original_hinted_adapter_and_original_system_action_prompt_routed_by_same_P43_predictions",
+    "pointer": "D36_adapter_predicted_state_and_P43_predicted_act",
+    "swap": "D36_adapter_exchange_first_and_second_predicted_state_preserve_none_and_act",
+    "flip": "D36_adapter_opposite_predicted_act_preserve_predicted_state",
+    "order": "rotate_arms_left_by_original_subset_row_mod_4",
+    "algorithm": "D34_native_singleton_fresh_cache_full_vocabulary_greedy_to_first_natural_stop_or_cap",
+    "stops": [
+      248046,
+      248044
+    ],
+    "cap": 48,
+    "rerolls": false,
+    "repairs": false,
+    "controls": "first_row_once_per_arm_exact_fresh_replay_excluded_from_scoring_and_unchanged_swap_on_none_must_match",
+    "timing": "resident_prompt_to_host_choice_synchronized_first_later_total_ns_per_request_exclude_checks_upload_and_feature_pass_report_separately"
+  },
+  "assessment": {
+    "judge": "unchanged_P46_observe_strict_and_semantic_no_forced_stop",
+    "groups": {
+      "cross": 48,
+      "cross_saved": 32,
+      "neither": 16,
+      "override": 8,
+      "no_cue": 8,
+      "saved": 48,
+      "all": 64
+    },
+    "primary": "describe_paired_strict_saved_delta_pointer_minus_baseline_and_all_12_cross_success_per_block",
+    "secondary": [
+      "strict_and_fact_and_action_by_slice",
+      "three_way_confusion_and_margin",
+      "reader_accuracy_and_adherence",
+      "predicted_number_vs_verbalized_given_eligibility",
+      "unnecessary_clarification",
+      "unknown",
+      "distractor",
+      "neither_hallucination",
+      "paired_number_and_act_flip_specificity",
+      "rule_and_cue_reversals",
+      "override_and_missing_cue",
+      "stops_and_caps"
+    ],
+    "oracle_generation": false,
+    "uncertainty_unit": "four_topic_blocks_descriptive_only_no_significance_or_model_selection",
+    "limits": [
+      "development_aggregates_previously_seen",
+      "two_numeric_candidates_fixed_schema",
+      "prompt_change_plus_retraining",
+      "shared_frozen_reader",
+      "no_deployment_or_acoustic_claim"
+    ]
+  },
+  "resource": {
+    "gpu": "T4",
+    "account": "auto",
+    "estimated_minutes": [
+      6,
+      7
+    ],
+    "timeout_s": 1200,
+    "peak_cuda_bytes_below": 17179869184,
+    "inputs": "only_source_code_frozen_readers_hinted_adapter_and_numeric_train_and_64_blind_development_views",
+    "outputs": "private_numeric_prediction_and_timing_arrays_ridge_and_LoRA_weights_with_aggregate_committed_proofs",
+    "budget_accounting": [
+      "reader_prefill_and_replay",
+      "training_conditioning_and_target_tokens",
+      "padded_teacher_positions",
+      "singleton_prefill_and_decode_by_arm",
+      "replay_overhead",
+      "load_and_run_clocks"
+    ]
+  }
+}
