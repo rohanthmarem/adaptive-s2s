@@ -1,0 +1,184 @@
+{
+  "study": "P70",
+  "scope": "training_only_frozen_English_action_reader",
+  "promotion": false,
+  "deployment": false,
+  "chain": [
+    "commit_plan",
+    "commit_source_and_mocked_tests",
+    "parent_fit_private",
+    "parent_seal_public_fit",
+    "commit_fit",
+    "parent_verify_exact_training_replay",
+    "parent_independent_blind_forecasts_before_any_join"
+  ],
+  "license": "apache-2.0",
+  "model": {
+    "name": "cross-encoder/nli-deberta-v3-xsmall",
+    "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
+    "source": "https://huggingface.co/cross-encoder/nli-deberta-v3-xsmall/tree/a150876415327c80daeff35ca6f68f5ed8cf5c24",
+    "root": "out/encoder_v6/semantic70",
+    "repository_onnx": "onnx/model_qint8_arm64.onnx",
+    "onnx_bytes": 87377068,
+    "files": {
+      "model_qint8_arm64.onnx": "ef41fe8474f6070373f97fbe8362461d55108f387723280fcdb64f8015133db2",
+      "config.json": "8d9f07bf7ba54a6fc3b1962483056f94c39dcf188db4cf61843e1c88f94b2342",
+      "tokenizer.json": "5124ef2ead1a10a717703bc436de7f353da76d6340e4587719b42b1693707964",
+      "tokenizer_config.json": "f3eecd07c370ef0bf7dd3780d3cd68cf9c8b00c267e21a208ddcd8f82bfec1a6"
+    },
+    "classes": [
+      "contradiction",
+      "entailment",
+      "neutral"
+    ],
+    "inference": "offline_fixed_three_hypotheses_per_unit_per_bank_never_mix_units_or_dialogues_in_quantization_batch",
+    "maximum_tokens": 512,
+    "runtime": "tokenizers_json_and_onnxruntime_sequential_CPU_only_one_thread_no_remote_code_no_truncation_no_finetuning",
+    "max_rss_gib": 1.8
+  },
+  "references": [
+    "https://aclanthology.org/2020.emnlp-main.411/",
+    "https://aclanthology.org/2023.acl-short.154/",
+    "https://arxiv.org/abs/2111.09543",
+    "https://onnx.ai/onnx/operators/onnx__DynamicQuantizeLinear.html"
+  ],
+  "pins": {
+    "experiments/encoder_v6/reasoning_acts_plan.json": "be1b4b16f575abebbd4c13b4bcdaf4b760410dd882c8b0605b559ebf269e0166",
+    "experiments/encoder_v6/conditioned_act_plan.json": "318dde3c9ab31d2df56929ec2b9cdc4b535edfc02e2f472e4a736a9bab18e5db",
+    "scripts/v6_conditioned_act.py": "cf446046e08be9b68fb3a17013c3b5cbc094431244bd93ad9190d252abf41497",
+    "scripts/v6_conditioned_act_data.py": "e5d1e2a1e7f6fdd81ceb3caa95253ba29194fbb97b00c35404c07ea063c20291",
+    "scripts/v6_reasoning_acts_inputs.py": "023744c421d3b6389d61135a981b1c4780fc4572fe189e9c4a8a5508b2bf1674",
+    "scripts/v6_reasoning_acts_panel.py": "c34a9220a8c5e8c40d338dd1958cf35a6f075a32ad11c370fe1737af8aeb64e6",
+    "scripts/v6_reasoning_acts_store.py": "8066e3dfc87b7f772a508f8dec45476ae986bc547f4d467ab08b989d08ce1754",
+    "scripts/v6_reasoning_acts_text.py": "16cac618fd46d52e4a8776a71aa45ab7fff325e8ce51af928c2cc40b8e860983"
+  },
+  "source": [
+    "scripts/v6_semantic_act.py",
+    "scripts/v6_semantic_act_encoder.py",
+    "scripts/v6_semantic_act_data.py",
+    "scripts/v6_semantic_act_fit.py",
+    "scripts/v6_semantic_act_run.py",
+    "tests/test_v6_semantic_act.py",
+    "tests/test_v6_semantic_act_fit.py"
+  ],
+  "language": {
+    "original": "v6_conditioned_act_data.training_examples",
+    "input_roles": [
+      "system",
+      "user",
+      "assistant",
+      "user"
+    ],
+    "training_queries": 6,
+    "training_pairs": 3,
+    "original_messages": 144,
+    "extra_instruction_styles": 6,
+    "extra_fact_styles": 6,
+    "grid": "original_plus_each_independent_cross_of_six_new_instruction_and_six_new_fact_styles_on_the_same_144_examples",
+    "rows": 5328,
+    "supervision": "copy_the_three_original_action_indices_by_exact_original_training_dialogue_identity_no_new_targets",
+    "interventions": [
+      "require_both_items_or_exclude_if_either_is_missing",
+      "positive_vs_negative_request",
+      "one_turn_override_with_alternative_positions_and_defaults",
+      "irrelevant_decoys",
+      "both_missing_component_choices",
+      "both_line_assignments",
+      "both_orders",
+      "both_queries",
+      "quote_and_layout_changes"
+    ],
+    "excluded": [
+      "audio",
+      "held_language",
+      "generated_held_prompts",
+      "evaluation_keys",
+      "evaluation_predictions",
+      "prior_evaluation_labels",
+      "evaluation_feature_statistics",
+      "private_examples",
+      "other_test_rows"
+    ]
+  },
+  "reader": {
+    "inputs": "one_unannotated_four_message_tuple_only_prior_and_current_user_content_for_features",
+    "output": "float64[3,4]",
+    "acts": [
+      "S",
+      "Q",
+      "E"
+    ],
+    "actions": [
+      "Yes",
+      "No",
+      "Okay",
+      "Check"
+    ],
+    "views": "history_sentence_units_and_matched_units_with_each_literal_normalized_final_query_mention_replaced_by_it_no_quote_dependency_empty_local_pool_zero",
+    "references": "per_view_sorted_intersection_of_units_varying_within_each_original_training_query_three_per_view_rebuilt_for_each_fold",
+    "features": "per_unit_three_NLI_score_triples_center_each_across_labels_then_tanh_over_four_concatenate_coordinatewise_mean_and_max",
+    "primary": "semantic",
+    "arms": {
+      "semantic": "history_local_and_outer_product",
+      "original_only": "same_semantic_product_original_rows_only",
+      "additive": "same_semantic_pooled_inputs_without_outer_product",
+      "lexical": "matched_product_on_reference_Dice_word_unigrams_bigrams_and_character_trigrams_same_augmentation",
+      "p60": "exact_unchanged_original_training_product_reader"
+    },
+    "fit": "weighted_float64_multioutput_ridge_on_twelve_one_hot_columns_with_regularized_intercept",
+    "scale": "train_weighted_center_each_view_divide_by_population_sd_floored_at_0.025_and_sqrt_view_width",
+    "mass": "one_per_original_row_and_one_per_augmented_row_divided_by_included_style_crosses",
+    "ridge": 0.01,
+    "temperature": 0.125,
+    "forbidden": [
+      "manual_synonym_maps",
+      "word_trigger_rules",
+      "label_or_attribute_inputs",
+      "answer_parsing",
+      "act_conditioned_hand_logic",
+      "query_id_features",
+      "other_items_at_inference",
+      "held_selection"
+    ]
+  },
+  "audit": {
+    "selection": false,
+    "original": "leave_one_phrase_pair_out_all_styles_of_those_phrases_excluded",
+    "augmented": "leave_one_phrase_pair_and_the_union_of_both_scored_styles_out_of_both_training_roles",
+    "folds": 66,
+    "partition": "every_train_row_predicted_exactly_once_per_arm",
+    "gates": [
+      "training_targets_identical_to_original",
+      "both_style_and_query_exclusion",
+      "unchanged_six_anchors_derived_without_scored_phrases",
+      "complete_unambiguous_training_grid",
+      "finite_simplex",
+      "committed_source_and_model_hashes",
+      "deterministic_archive_replay"
+    ],
+    "measures": [
+      "all_three_act_decisions",
+      "joint_three_actions",
+      "opposite_query_pair",
+      "polarity_and_override",
+      "missing_component_and_order",
+      "family_and_pair",
+      "ties",
+      "log_loss",
+      "brier",
+      "fold_counts_and_digests"
+    ],
+    "costs": "serial_fit_seconds_peak_RSS_bytes_state_bytes_cache_counts_and_twelve_original_training_messages_with_cold_then_warm_unit_cache_same_session_excluding_model_load",
+    "external": "parent_only_blind_original_and_new_language_cross_all_recordings_frozen_P54C_posterior_and_P60_route_ties_and_missing_unchanged_include_opposite_query_no_audio_hard_light_and_postseal_oracle_act_comparisons_no_claim_from_training"
+  },
+  "limits": [
+    "English_only",
+    "literal_mention_alignment",
+    "sentence_boundaries",
+    "imperfect_NLI_on_scope_and_negation",
+    "balanced_fictional_training_design",
+    "noncalibrated_scores",
+    "no_new_acoustic_validation",
+    "no_live_latency_claim"
+  ]
+}
