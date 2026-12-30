@@ -1,0 +1,38 @@
+{
+  "study": "P97",
+  "phase": "recoverable_host_extraction_only",
+  "utc": "2026-12-30 15:30:32 UTC",
+  "prior": {
+    "plan": "881de86f2476e686a3711ddc6c208e392117c162b99f0949d3538116fa04a47c",
+    "sources": "a41dfee9b9f37595a90a2909de63b49a2c22abaebf59bf64fd0b3805c982d35e",
+    "owner": "e04656c3965fc366915fe843e89b67070a1793da899665432d0c4bcf788e6421",
+    "audit": "cadf49ea6db0b28947a53ff37de4607db5e34d70c7f9cfd677877bb48a4e62ed"
+  },
+  "previous": {
+    "experiments/reasoning/softprefix_prepare.json": "35f6b7efa9e3be3b72c976220fed9efec3d4f42b94ced36654d7385cdc109669",
+    "scripts/reasoning_softprefix_prepare.py": "0593f8476a98aac026ead4c1952d16ce9d6be93c25b78fb898bf2af4a2c697f8",
+    "tests/test_reasoning_softprefix_prepare.py": "2157e2571ba86da96eb10d08aa18e60830a09ffb823ef815caf0a40da800748e"
+  },
+  "stop": {
+    "stage": "prepare",
+    "where": "host_memory_pressure",
+    "peak_mib": 2597,
+    "elapsed_seconds": 589.02,
+    "level": 2,
+    "train_progress_at_least": 512,
+    "features_saved": 0,
+    "held_capture_started": false,
+    "gpu_launches": 0,
+    "log_sha256": "87e19aa8574e2f3241bcf0ae00f67702ed93a3b38dedb7a8dc2308ef11f09377"
+  },
+  "block_rows": 32,
+  "operations": [
+    "exact_registered_extract_per_contiguous_private_block",
+    "commit_sources_then_require_same_code_audit_pcm_order_clock_and_artifact_hash_on_resume",
+    "require_unique_active_traces_across_all_blocks",
+    "retain_per_block_timing_coverage_and_prior_interruption_separately",
+    "seal_same_numeric_archives_in_original_order",
+    "verify_exact_prior_content_on_partial_publish",
+    "identical_splits_model_training_scoring_and_one_auto_T4_launch"
+  ]
+}
