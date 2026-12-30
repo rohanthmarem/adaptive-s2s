@@ -1,0 +1,64 @@
+{
+  "study": "P58",
+  "registration": "exploratory_reuse_of_P49_and_P57_panels",
+  "promotion": false,
+  "references": [
+    "https://aclanthology.org/D16-1244/",
+    "https://aclanthology.org/2022.acl-long.256/",
+    "https://aclanthology.org/2024.acl-long.646/"
+  ],
+  "pins": {
+    "experiments/encoder_v6/factor_choice_plan.json": "8fc941063135f014fbd16ae4a7aa1a06a74212b72013e9ea4bbcfca94b350abd",
+    "experiments/encoder_v6/factor_choice_fit.json": "e855373b0f2561bcecb7d69f298144d1f28c6065fdd18b8936684cf86d7d03ff",
+    "experiments/encoder_v6/factor_choice_predictions.json": "a87d1d953b287739e5767970fbd545f3f89e65e59f1527a9d53710c3d0f7fa2b",
+    "experiments/encoder_v6/factor_choice_score.json": "c3a2dc43edd1e07a02434f3fa48fd014dce7d6af80786a797b97fc6423455b2d",
+    "experiments/encoder_v6/acts_cue_score.json": "03c8b352112c88d5af51eb80a98dc37d526d0f7d7ec7f8c7f46c64ffa2ef3bcb",
+    "experiments/encoder_v6/qwen_lock.json": "543d33c9802d81db1009e7aa1194a5a36f173f14ec89a91fa451edeefd4765cd",
+    "experiments/decode/fast_rule/pack.json": "3f19343cff3d189540be6a6745a41a4a727b99c286d47f7bb13495379b41e046",
+    "scripts/v6_factor_choice_score.py": "7e26e52ee63799f01947188edb862693780c1a473289f22b18101a8ec1ea8c99",
+    "scripts/v6_acts_cue_score.py": "916cefb561ec4395e0324a814605f6c6e724d37c45532e70ff34d5c685c0a0be"
+  },
+  "execution": {
+    "device": "local_numpy_single_thread",
+    "budget": {"peak_mib_target": 395, "seconds_target_per_stage": 60},
+    "order": ["commit_plan", "commit_sources", "fit_train_only", "seal_fit", "commit_fit", "blind_predict", "commit_predictions", "verify_replay", "score", "commit_score", "verify_score"],
+    "private": ["features", "prompts", "weights", "margins", "labels", "per_actor_rows"],
+    "exports": [],
+    "reuse": "unchanged_P57A_state_and_exact_posterior_hash_same_blind_joins_and_masks",
+    "selection": "none_no_outcome_conditioned_optimization_or_retry"
+  },
+  "reader": {
+    "input": "one_untagged_chat_prior_user_sentences_terminal_user_request_and_one_P57A_probability",
+    "excludes": ["generator", "test_vocabulary", "topic_list", "label", "role_of_instruction", "slot", "actor", "other_requests", "other_takes", "style_id", "prompt_reconstruction"],
+    "assets": "D33_Qwen3.5_0.8B_full_shard_sha256_stream_65536_then_BF16_pread_selected_rows_only_P49_tokenizer_no_transformer",
+    "features": "casefolded_words_normalized_mean_of_unit_BPE_rows_with_and_without_space_plus_hashed_character_3_to_5_grams_and_word_identity",
+    "kernel_weights": [0.7, 0.2, 0.1],
+    "training": "320_P49_train_texts_plus_320_mirrored_delivery_order_same_labels_equal_unique_text_mass",
+    "supervision": "one_sentence_flip_under_fixed_request_identifies_support_equal_action_flips_locate_action_words_mirrored_two_token_transpositions_locate_unoriented_cue_axis",
+    "evidence": "dual_ridge_token_projection_to_signed_action_signed_cue_and_query_independent_priority_without_literal_inference_dictionaries",
+    "retrieval": "pairwise_ridge_support_minus_each_distractor_query_overlap_word_similarity_sentence_parallelism_recency_action_cue_and_priority_mass_mask_peak_priority_in_second_training_view",
+    "local": "ridge_shared_sign_from_signed_word_pooling_and_reversal_sign_from_interactions_of_ordered_action_and_cue_moments_and_local_distance",
+    "routing": "ridge_predict_whether_endpoints_differ_from_cue_evidence_positive_selects_opposed_signed_contrast_negative_shared_zero_tie",
+    "penalty": {"token": 0.1, "mean_squared_rank_and_readout": 0.01},
+    "combination": "P57_FP64_convex_mixture_saved_FP32_Would_if_positive_else_Go",
+    "failure": "no_sentence_or_request_no_unique_top_support_or_zero_route_returns_zero_margins_count_all_ties_and_repeat_as_failures"
+  },
+  "arms": {
+    "primary": "matched",
+    "inherited": "all_P57_delivery_interventions_and_P49_parents",
+    "direct": "same_support_direct_two_endpoint_regression_no_hard_routing",
+    "permuted_text": "fixed_evidence_and_support_shuffle_endpoint_pairs_only_at_readout_fit_within_block_side_and_mirror_PCG64_58061",
+    "no_request": "remove_query_relevance_before_ranking",
+    "no_binding": "same_support_only_shared_score",
+    "lexical": "refit_without_Qwen_rows_same_training_and_features",
+    "after_seal": ["oracle_cue", "neutral_rule", "p57_matched", "p49_absolute", "p49_hard", "p49_off", "p49_shuffled"]
+  },
+  "evaluation": {
+    "primary": "P45_strict4_all_288_actor_by_history_groups",
+    "secondary": "P49_novel_all_1152_groups_shared_actors_and_audio_reused_wordings",
+    "scorer": "exact_P57_denominators_rendering_missingness_tie_sensitivity_and_paired_actor_bootstrap_10000_PCG64_296501",
+    "extra_groups": ["order8_both_sentence_orders_per_assignment", "order16_both_orders_and_assignments", "polarity8_both_conditional_polarities_both_scripts", "override8", "override16"],
+    "gate": "original_P57_gate_and_paired_strict4_lower95_positive_vs_P57_matched_also_under_tie_failure",
+    "interpretation": "report_all_controls_and_both_panels_no_promotion_no_new_speaker_claim_independent_fresh_text_panel_separately_owned_after_freeze"
+  }
+}
