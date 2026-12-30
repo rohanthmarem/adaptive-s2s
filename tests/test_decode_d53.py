@@ -4,15 +4,17 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
+from scripts import decode_d51, decode_d53
 from scripts.decode_d51 import digest
 from scripts.decode_d51.guard import pressure_ok
 from scripts.decode_d51.score import read_ort
 from scripts.decode_d53 import configuration, decision, mode
-from scripts.decode_d53.build import verify_copy, verify_proof
+from scripts.decode_d53.build import OBJECT, commands, verify_copy, verify_proof
 from scripts.decode_d53.hooks import HEADER, SITE, attach, extend
 from scripts.decode_d53.score import summarize
-from scripts.decode_d53.worker import clock_lines, options
+from scripts.decode_d53.worker import clock_lines, observer, options
 
 
 SPEC = importlib.util.spec_from_file_location("stub_d51", "tests/test_decode_d51.py")
@@ -61,7 +63,9 @@ def evidence(trace, active):
 def late(trace, index, duration):
     calls = trace["lane"]["calls"]
     calls[index][2] = calls[index][1] + duration
-    calls[index + 1][1] = max(calls[index + 1][1], calls[index][2])
+    delay = max(0, calls[index][2] - calls[index + 1][1])
+    calls[index + 1][1] += delay
+    calls[index + 1][2] += delay
 
 
 def panel(plan=PLAIN):
@@ -96,6 +100,28 @@ def screen(workers, plan=PLAIN):
 
 
 class Controls(unittest.TestCase):
+    def test_resolution_does_not_open_mixed_manifest(self):
+        real = Path.open
+
+        def filtered(path, *args, **kwargs):
+            self.assertNotEqual(path.absolute(), decode_d51.PANELS.absolute())
+            return real(path, *args, **kwargs)
+
+        with patch.object(Path, "open", filtered):
+            current = decode_d53.registration()
+        self.assertEqual(current["reference"], "wheel")
+        self.assertEqual(current["branch"]["matched"], "staged")
+        self.assertEqual(current["qualification"]["arms"], ["wheel", "rebuilt", "staged", "early"])
+
+    def test_observer_is_isolated(self):
+        from scripts.decode_d51 import observe
+
+        before = (observe.Observed, observe.API)
+        local = observer()
+        self.assertEqual(local.API, decode_d53.API)
+        self.assertIsNot(local.Observed, before[0])
+        self.assertEqual((observe.Observed, observe.API), before)
+
     def test_selection(self):
         self.assertEqual(decision(later()), ("parked_staged", "parked_staged", "qualified"))
         self.assertEqual(decision(later("misses", "paired")), ("wheel", "parked_staged", "rejected_diagnostic"))
@@ -176,6 +202,16 @@ class Controls(unittest.TestCase):
             proof.symlink_to(parent)
             with self.assertRaises(ValueError):
                 verify_copy(parent, proof, pin)
+
+    def test_relink_preserves_order_and_performs_no_other_compile(self):
+        proof, sign, compile_one, candidate, sign_again = commands()
+        self.assertEqual(sign, sign_again)
+        self.assertEqual(sign[:4], ["/usr/bin/codesign", "--force", "--sign", "-"])
+        self.assertEqual(compile_one[-2], "-c")
+        self.assertTrue(compile_one[-1].endswith("/unit/transcriber.cpp"))
+        self.assertEqual(len(proof), len(candidate))
+        changed = [(a, b) for a, b in zip(proof, candidate, strict=True) if a != b]
+        self.assertEqual(changed, [(OBJECT, compile_one[compile_one.index("-o") + 1])])
 
     def test_relative_line_identity_and_real_duration(self):
         lines = [SimpleNamespace(line_id=812, start_time=0, duration=1.024)]
@@ -293,6 +329,39 @@ class Scoring(unittest.TestCase):
         report = screen(rows)
         self.assertFalse(report["qualified"])
         self.assertEqual(report["aggregate"]["early"]["events"]["committed"], 14)
+
+    def test_discard_keeps_both_encoder_calls(self):
+        rows = panel()
+        log = trial(rows)["preview"]
+        log[30] = 2
+        log[30:30] = [4, *log[7:30]]
+        report = screen(rows)
+        self.assertFalse(report["qualified"])
+        self.assertFalse(report["substitution"])
+        self.assertEqual(report["aggregate"]["early"]["events"],
+                         dict(private=15, committed=14, discarded=1, additional_encodes=1))
+
+    def test_no_matched_misses_is_inconclusive(self):
+        rows = panel()
+        for worker in rows:
+            if worker["arm"] == "staged":
+                for trace in worker["runs"]:
+                    for call in trace["lane"]["calls"]:
+                        call[2] = min(call[2], call[1] + 65 * MS)
+        report = screen(rows)
+        self.assertFalse(report["qualified"])
+        self.assertTrue(report["inconclusive"])
+
+    def test_malformed_generation_and_line_clock(self):
+        for index in range(6):
+            rows = panel()
+            trial(rows)["preview"][index] += 1
+            with self.assertRaises(ValueError):
+                screen(rows)
+        rows = panel()
+        trial(rows)["updates"][0]["line_clock"][0][1] = time_pair(0, float("nan"))
+        with self.assertRaises(ValueError):
+            screen(rows)
 
     def test_out_of_order_and_future_evidence_rejected(self):
         for index in (0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 22, 23):

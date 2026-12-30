@@ -182,11 +182,22 @@ void fault(Change change) {
 }
 
 int main() {
-    for (size_t n : {12 * 1280, 12 * 1280 + 301, 12 * 1280 + 800, 13 * 1280, 26 * 1280,
+    for (size_t n : {12 * 1280, 12 * 1280 + 301, 12 * 1280 + 800, 13 * 1280, 13 * 1280 + 128,
+                     26 * 1280, 26 * 1280 + 100,
                      38 * 1280, 39 * 1280, 126560, 110560, 139200, 128480}) {
         auto control = complete(false, n, 1);
         assert(control == complete(false, n));
         assert(control == complete(true, n));
+    }
+    {
+        Replay tail(true);
+        tail.until(13);
+        tail.refresh();
+        tail.add(128);
+        tail.stop();
+        tail.refresh();
+        assert(tail.model.calls == 2 && tail.processed == 12 * 1280 && tail.live.memory_len == 48);
+        tail.close();
     }
     for (float shift : {0.0f, 700.0f}) {
         Replay stream(true);
@@ -217,6 +228,7 @@ int main() {
     fault([](auto &r) { r.preview.admit(&r, &r.live, 1280, 8000); });
     fault([](auto &r) { r.preview.admit(&r, &r.model, 1280, 16000); });
     fault([](auto &r) { r.preview.begin(&r, &r.live, true); });
+    fault([](auto &r) { assert(!r.stage.arm(2)); r.add(); });
     fault([](auto &r) { r.stage.segment(&r, &r.live, 1, 0.0f); });
     fault([](auto &r) { r.add(); r.samples[0] += 1; r.refresh(); });
     fault([](auto &r) { r.add(); ++r.stage.ahead_state().frame_count; r.refresh(); });
