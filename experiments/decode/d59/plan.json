@@ -1,0 +1,75 @@
+{
+  "study": "D59",
+  "registration_commit": "0c2bc60a3155257c35973bcabef420799f53e2c0",
+  "source_commit": "3e57a9b9a697c39bb03464796670bc823ffcc48c",
+  "protocol_sha256": "345993a11efb9cbadf185b6cc3766f9ee1f3b041ffaccd970665127afdf7df4e",
+  "owner_only": true,
+  "production_changed": false,
+  "playback": false,
+  "quality_claim": false,
+  "live_latency_claim": false,
+  "precision": "D56_native_unchanged",
+  "tests": 45,
+  "limits": {
+    "synthetic": [
+      256,
+      45
+    ],
+    "screen": [
+      6144,
+      246
+    ],
+    "pace": [
+      6144,
+      246
+    ],
+    "export": [
+      256,
+      60
+    ],
+    "verify": [
+      256,
+      60
+    ]
+  },
+  "limits_unit": [
+    "MiB",
+    "seconds"
+  ],
+  "command_prefix": "MLX_ENABLE_TF32=0 .venv/bin/python -B -u -m scripts.decode_d59",
+  "stages": [
+    "synthetic",
+    "screen",
+    "pace_if_screen_eligible_only",
+    "export",
+    "verify"
+  ],
+  "timing_phase": "pace",
+  "negative_screen": [
+    "export",
+    "verify"
+  ],
+  "prior_pins": {
+    "experiments/decode/d56/plan.json": "870cc3ef9b2d038b6acb2914102ffee68826a1b0b097a1256beb89d76ac4cd13",
+    "experiments/decode/d56/protocol.json": "364cf05bc7e85348e3e6b74b3f6b5146452f0bd872fcce919045ead2483f4f7f",
+    "experiments/decode/d56/native.json": "9d4bde1feecae03573a5e274a40f38c61c54da88aa3cc9584bcca921568af4bd",
+    "experiments/decode/d56/result.json": "19925de81eef51d5017f92fd245576a60d07915f8f0121693c4da5d8f435b141"
+  },
+  "sources": {
+    "experiments/decode/d59/protocol.json": "345993a11efb9cbadf185b6cc3766f9ee1f3b041ffaccd970665127afdf7df4e",
+    "scripts/decode_d59/__init__.py": "39b6aa18aacd330246cfebf9386c0adc65178bc09e5e6e78611aeb9df28575fb",
+    "scripts/decode_d59/__main__.py": "58fcc8bc8c14398fe3b730414cb2ccb8a2b8e19363b25b470fca55ea68f62714",
+    "scripts/decode_d59/audio.py": "0abd95f6ee5211a0823d3a68b636f4e33854a103e0ab2e00bfdeb0291cf7fa29",
+    "scripts/decode_d59/audit.py": "938cdd4a3e2c6d2f3425a5031f4c6e9e7a5688da5cfa14d89bfc5e544f06af28",
+    "scripts/decode_d59/contract.py": "9713969cffa43ce7b4115eb88032e23c824e8e6aae4803127d023b5452a7c318",
+    "scripts/decode_d59/dispatch.py": "064613785e4d5d0b6e74f04254c84e20d6537cfb1ec751a1c74568a731d3d716",
+    "scripts/decode_d59/guard.py": "11fc266181bda3099e3136035f82253a0d1aa3e9239d6a50d34c591f6623121a",
+    "scripts/decode_d59/metrics.py": "7cdd2a0160bd790aeee91bb980654c86937c1e698433410a7c2bcd8550480fb4",
+    "scripts/decode_d59/pace.py": "619a84e44940db368c4813edcec1b3bb25ba3076068fce9833e7a8ca88b7f0aa",
+    "scripts/decode_d59/reference.py": "fde3b98e42d742086c9583d0baf0759e1e72d21690da41f4f6a594c69d83bd80",
+    "scripts/decode_d59/worker.py": "825da968bd8bd22ee80abe67474e78e9c99a1b98146c965aed0fb9f3d03a93ad",
+    "tests/test_decode_d59_dispatch.py": "a9236602ee7eb045513a8a2f1a3798f2615c183897e612dca1102bd008d48670",
+    "tests/test_decode_d59_metrics.py": "a8ac640d950847a489bd797a6bd0a858c9097d3518b9f2ecd745e8d581bece06",
+    "tests/test_decode_d59_proof.py": "baa9a9cb01a89b65f7373610db747ca1683c58880ec0832d1f1e9b9cc052cc60"
+  }
+}
