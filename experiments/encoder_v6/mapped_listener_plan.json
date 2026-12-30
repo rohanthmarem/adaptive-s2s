@@ -1,0 +1,156 @@
+{
+  "study": "P107",
+  "version": 1,
+  "registered_utc": "2026-12-30 16:52:57 UTC",
+  "task": "one_mapped_listener_checkpoint_three_streaming_depths",
+  "stopped_parent": "deep_stream_stop.json",
+  "parent_change": "separate_weight_export_and_reference_generation_from_streaming_and_memory_map_a_premerged_checkpoint",
+  "artifact": "local_only_contiguous_cpu_fp32_merged_stem_and_trunk_never_commit_weights",
+  "arms": {
+    "gated": [
+      4,
+      8,
+      16
+    ],
+    "late": [
+      8,
+      12,
+      16
+    ],
+    "pair": [
+      8,
+      16,
+      24
+    ]
+  },
+  "order": [
+    "gated",
+    "late",
+    "pair"
+  ],
+  "primary": "pair",
+  "anchors": [
+    "small",
+    "wide_delta"
+  ],
+  "orientation": "only_pair_layer_24_l2_normalized_per_frame_before_pooling",
+  "controls": "same_earlier_16_blocks_and_registered_gated_baseline_with_exact_prior_per_tick_extent_and_final_logits_and_vectors",
+  "base": "frozen_WavLM_and_existing_prefix_and_pair_adapters_no_retraining",
+  "memory": {
+    "export_mib": 5100,
+    "reference_mib": 3545,
+    "stream_mib": 3545,
+    "stages": "fresh_process_for_each_arm_including_reload_and_checks_outside_timing",
+    "format": "torch_save_load_mmap_cpu_weights_only_strict_meta_assign",
+    "require": [
+      "rebuild_pair_and_rehash_all_materialized_parameters",
+      "separate_original_gated_16_strict_prefix_equal_to_pair",
+      "no_missing_extra_wrong_shape_wrong_dtype_or_nonfinite",
+      "verify_file_digest_before_each_open"
+    ]
+  },
+  "reference": {
+    "source": "committed_frozen_pooled_views_original_fitted_readouts_select_first_actor_first_ten_or_fewer_per_domain",
+    "metrics": {
+      "source": "predeclared_first_actor_per_corpus_first_ten_available_in_frozen_order",
+      "turns_per_actor": 10,
+      "corpora": [
+        "cremad",
+        "ravdess",
+        "italian"
+      ],
+      "time_per_turn": "raw_PCM_to_current_three_calibrated_logits_each_tick",
+      "iterations": 1,
+      "threads": 1,
+      "block_origin": "clip_start",
+      "claim": "offline_replay_presegmented_only_no_ASR_or_generation_latency",
+      "extra": "compare_projected_vectors_and_calibrated_logits_for_all_arms_with_batch_and_same_session_order",
+      "limits": {
+        "score_max_error": 0.05,
+        "vector_mean_error": 0.001,
+        "top_label_agreement": 0.98,
+        "p95_ms": 80
+      },
+      "metric": "descriptive_no_selection",
+      "selection": "no_skipping_or_retry_after_starting_measures",
+      "replication": "one_pass_per_model_then_verify_saved_scores_from_original_history_batch",
+      "selection_bias": "reused_actors_no_accuracy_estimate",
+      "warmup": "none_each_arm_build_outside_measurement",
+      "comparability": "per_active_model_sequential_replay_not_paired_speed_claim",
+      "retention": "trace_files_frozen_per_arm_and_corpus_no_repetition_even_if_registry_interrupts",
+      "carry": "fresh_session_per_domain_one_actor_only_no_future_messages"
+    },
+    "turns": 22,
+    "ticks": 952,
+    "heads": 3,
+    "baseline": "wf_stream_test.json",
+    "unique_corpora": [
+      "cremad",
+      "ravdess",
+      "italian"
+    ],
+    "turn_level_pairs": "same_actors_and_pcm_for_all_three_views",
+    "freeze_before_timing": true,
+    "held_labels": false
+  },
+  "limits": {
+    "hardware": "Apple M5, CPU, one thread, FP32, no autocast",
+    "p95_ms_strict": 80,
+    "logit_error": 0.05,
+    "mean_vector_error": 0.001,
+    "agreement_min": 0.98,
+    "report_deadline_misses_separately": true
+  },
+  "sequence": [
+    "synthetic",
+    "export",
+    "verify_export",
+    "verify_prefix",
+    "references",
+    "verify_references",
+    "gated",
+    "late",
+    "pair",
+    "score",
+    "verify"
+  ],
+  "policy": {
+    "ordered": true,
+    "require_sealed_artifacts": true,
+    "no_previous_attempt": "original_P29_stop_stays_closed_separate_study",
+    "retry": "resource_only_before_timed_capture_first_tick_no_retry_once_a_timing_attempt_starts",
+    "source": "commit_protocol_before_implementation_lock_all_new_source_before_actual_measurements",
+    "stream": "no_prefeed_or_warmup_first_tick_included_reset_context_between_actors",
+    "report": "descriptive_same_cohort_no_paired_speedup_or_accuracy_claim",
+    "never_active_default": true
+  },
+  "pins": {
+    "scripts/v6_deep_voice_stream.py": "cd55be259eb6045aa11f877f2961d78f1800b46157b6f4ae96708d22cc7bf279",
+    "scripts/v6_deep_voice_reader.py": "7ea2a22cf9abd27c77c79647f883d70a54b3ae737747c2221ebda1afe6a64406",
+    "scripts/v6_deep_voice_pool.py": "78c193706ecde4897dafd8e9ffd562bb4545a1a4584b01be438e6d12d4d457cd",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_gated_timing.py": "0cc7be27419fe329815b91114b5f75059a12b3a6fe23f53c750ceafb98ec08ce",
+    "scripts/v6_gated_lineage.py": "9ab14b5bfcdb8fefd6215f107c057d03de479bfe2f882a2d517475ad0f4a1228",
+    "scripts/v6_gated_views.py": "f2625dd306b4d5f67f959812643b0e7e5ec18ef2c10a398fc73b39e3059a3fd7",
+    "scripts/v6_gated_pool.py": "516da166357628001f4970430b05f6c8e1c17990ee2b8b0fcf5bcb2bd519ef35",
+    "scripts/v6_gated_compat.py": "0abb03c63587f6e64e11f63cce1eab3a94f4ca4100f064e8729d1c8819a0d8af",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_fused_listener.py": "271e29d94eb7552a03b0be2156e8e218f09c8230cbe54e36218176243c4f5804",
+    "scripts/v6_chunk_runtime.py": "a5aee3671a00ad58acd4cebab4d1c0888a9482106ab4777c85505215959c0580",
+    "src/adaptive_s2s/deep_voice.py": "b7fc4b86d84222b886165452fa201ba1b9a195520e2d4051986501520ccd1ac8",
+    "src/adaptive_s2s/voice_directions.py": "33ad57b86a8a3d0ffa7ff83dc90017b78acd20c985ab1efa1bc80f6563fc8c61",
+    "src/adaptive_s2s/gated_stream.py": "0fd6ccda63dc5817eb41583d663b557bc29daaa03c86a1a7232b27c33f6f2d2a",
+    "src/adaptive_s2s/gated_wave.py": "0e16eec33da41ba33559ec1c7656c43eb0ba90cfd30766503f153ea8be8dbc5a",
+    "src/adaptive_s2s/causal_frontend.py": "4af6fbad5e8d49a84e91eccdb2e561992a8fe5fbcc2730cb52df897f91514b5a",
+    "src/adaptive_s2s/chunk_teacher.py": "e3e49eb4ce886f42671164e97576b21b3e2c2aa18ab01e1ecc15f87add339701",
+    "src/adaptive_s2s/speaker_views.py": "196895bf0b9d7679688a800d00fad755c73d1e44050442a3da7d06db332cb9f1",
+    "src/adaptive_s2s/speaker_stream.py": "4c93be036c15c63fd925c6ac2d59c286306e3ed21d9d35cd20c0381c5e10a84b",
+    "experiments/encoder_v6/wf_readout_fit.json": "452fe5deec20ba0df390e82a39976ddc92ceb9d90201188abc84b34ba2a1a545",
+    "experiments/encoder_v6/wf_readout_predictions.json": "1e6b869c7a15c10626d0ea0ff7a2d51b5e81ce9be67748efb1bced1aacada883",
+    "experiments/encoder_v6/wf_stream_test.json": "e7cba405f3932a928aba15e5cb63a72d24d6afa77d7fe75beae063771f535e9a",
+    "experiments/encoder_v6/deep_stream_plan.json": "3bcd0afecfb2ea96eb1c50bebb498a6a9cb205955bfbf095c07c0a6daccbc73e",
+    "experiments/encoder_v6/deep_stream_stop.json": "42f8c62e09798e00411cf690409826e861102760dec3f165c7cae823aff2e5c7",
+    "experiments/encoder_v6/deep_reader_fit.json": "a0ee813beeee52d6647943e1b92bab321615a82feeb48abea8b0d082592be943",
+    "experiments/encoder_v6/deep_reader_predictions.json": "6fc19f89ad8141fd4a0ba5d23ec8f82622edb44d0f16a09c3bc1b09283e40806"
+  }
+}
