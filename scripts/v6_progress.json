@@ -363,5 +363,17 @@
   "action_dev_controls": "In post hoc checks, 6 of 45 disabled scores drifted slightly. All 16 ranking comparisons held, and generated tokens stayed identical.",
   "reft_dev": "The hidden-state update scored 15/30 on pair ranking and 8/30 on chrF. A simple shift scored 14/30 on pair ranking and 7/30 on chrF across 30 pairs.",
   "reft_dev_controls": "The 297M sound encoder update ranked 15/30 pairs, shuffled cues ranked 1/30, and oracle labels ranked 16/30. A Linux replay passed after a Mac mismatch.",
-  "reft_dev_scripts": "Both-ranked pairs reached 1/13 on one script and 14/17 on the other. These results use reused development data and cannot generalize."
+  "reft_dev_scripts": "Both-ranked pairs reached 1/13 on one script and 14/17 on the other. These results use reused development data and cannot generalize.",
+  "tone_dev": "P36 tested 438 pairs from 73 reused Sympatheia synthetic prompts using private metadata and zero audio. Ranking matched 281 pairs and overlap matched 104.",
+  "tone_branch_dev": "On 438 synthetic pairs, the extra branch matched 111 by chrF, the original matched 104, and rotated cues matched 109. The difference is inconclusive.",
+  "tone_later": "On reply tokens 9 to 32 with synthetic style cues, P40 had both references closer by chrF in 97/438 pairs vs 19 for P36 and 17 shuffled. Any edge over final-only is uncertain.",
+  "tone_fusion_dev": "Across 438 synthetic pairs, full overlap scored highest in P42. On tokens 9 to 32, the 95% confidence interval for P47 minus P40 spans 0.",
+  "tone_stop_dev": "Across 292 synthetic replies each, P47 stopped naturally less often than P40 with higher trigram repetition. P47 failed both its stopping and repetition checks.",
+  "reversal_dev": "Across 32 synthetic histories, DPO trailed supervised training on matching all four answers for fact, strategy, and 48-token stopping. Results show no DPO gain.",
+  "ground_dev": "P43 attention and copied facts scored 9.33/12 vs 3 mean pooling on 8 variants per new topic/wording history, seed-averaged. Missing-tag accuracy was 68.23%, below 87.5% target.",
+  "rule_dev": "In P44 on 48 synthetic histories with copied facts across 3 seeds, attention minus lightweight reader was +52.08 percentage points, paired 95% CI +28.47 to +73.61.",
+  "license_dev": "In P45 with 18 reused CREMA-D actors and given transcripts, the 297M model passed 12 of 288 4-way tests. Perfect cue labels passed 0 complete 4-way tests.",
+  "free_dev": "Across 384 synthetic replies, providing the predicted action gave 128 correct vs 129 without and asked 175 unnecessary questions in total. No history passed all 12.",
+  "decode_prefill": "In D35 on a T4, warm prefix reuse kept 24 replies identical over 293 tokens. Including setup for two uses raised total first-token time.",
+  "decode_cost": "Across 12 synthetic histories on a T4, prefill caching needed 7 to 37 uses to break even. Warm speedup alone overstates the actual gain."
 }
