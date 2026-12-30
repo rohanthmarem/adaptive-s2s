@@ -1,0 +1,609 @@
+{
+  "study": "D53",
+  "phase": "design_only",
+  "component": "private_nonfinal_encoder_and_adapter_one_packet_early",
+  "status": "prospective_conditional_before_D52_measurements",
+  "selection_use": "exposed_development_only",
+  "prior_exposure": {
+    "D48": "public_probe_different_audio",
+    "D51": "same_four_development_clips",
+    "D51_staged_odd_misses": 13,
+    "D51_odd_deadlines": 15,
+    "D52_measurements_read": false
+  },
+  "claims": {
+    "held": false,
+    "quality": false,
+    "generalization": false,
+    "live_latency": false,
+    "first_audio": false,
+    "playback": false,
+    "promotion": false,
+    "production": false
+  },
+  "approval": {
+    "code": false,
+    "execution": false,
+    "requires_separate_parent_go": true,
+    "executor": "parent",
+    "additional_lock": "implementation.json",
+    "pre_measurement_lock": [
+      "source_sha256",
+      "tests",
+      "predecessor_status",
+      "D52_verified_summary_sha256_or_terminal_receipt",
+      "selected_branch",
+      "ordered_arms",
+      "guard_limits",
+      "registered_native_build_inputs"
+    ]
+  },
+  "pins": {
+    "experiments/decode/d48/plan.json": "2c264cdee363f8db1ce7f098929d8c7d313938825620f24d8a0c82b72a2c474c",
+    "experiments/decode/d48/result.json": "5c70d5fec2de222e2795d4291894d1d59c3598bb18aef49e7017f673314e143e",
+    "experiments/decode/d51/protocol.json": "228fcd55f4b8dcbcfccc6b94ce5ca536b604aefdfe3c0f63ccb60e80268be1ef",
+    "experiments/decode/d51/plan.json": "c93f97607547f72472d88ca1eacb5e1d342fcd6829b7d10c0525fc3c4c62ad4a",
+    "experiments/decode/d51/summary.json": "4b9814ca1c9b780e6925e2cfc68ef62460e48c44fdde19be1582c38f8ad1ab66",
+    "experiments/decode/d52/protocol.json": "4f86d944dc251e16baed50c38a322c9a7d4b555e0faca36208a7bebc3547771c",
+    "experiments/decode/d52/plan.json": "2af720a8616176202c05d370b90092586c6f0442a61074dad0e4006c524c3bd8",
+    "scripts/v6_d51_receipt.py": "13cc132d27f2f3cc6afeb2ff5b4b1d002818203a66e2b9cbe0d6c6d1b8db986d",
+    "out/decode/live_asr/gamma/efficient/upstream/core/transcriber.cpp": "b054d3aaaaf86dcc77304d9ad07ea6ea3c43c7e1402d169bc9165195fd275a95",
+    "out/decode/live_asr/gamma/efficient/upstream/core/moonshine-streaming-model.cpp": "a30c1e159ca806e055ff0086ab1da5b6b1c5a11f644d347fc8eb40078bf80f49",
+    "out/decode/live_asr/gamma/efficient/upstream/core/moonshine-streaming-model.h": "afb17d13595d8a09f8c5a42ac6c3d5060762de084e1b59799c3f61e17b0551df",
+    "out/decode/live_asr/gamma/efficient/upstream/core/voice-activity-detector.cpp": "b13f7b2a0ea4120f260abeaafdf2bcf2eb40814ecff089aa12c54c440d8afa28",
+    "out/decode/live_asr/gamma/efficient/upstream/core/CMakeLists.txt": "b3b3b2e6441ca4256e42ada3fde2647eaa293011b4448e059c7e50839aa756a7",
+    "out/decode/live_asr/gamma/efficient/upstream/core/resampler.cpp": "660fd1e99657593a3d5de6b78a06ee82a00df358486d1cc5d1d0e9202abad404"
+  },
+  "inherit_hashes": ["D51.protocol.source_sha256", "D51.plan.sources", "D52.protocol.sources", "D52.plan.sources"],
+  "references": {
+    "vad": [
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/voice-activity-detector.cpp#L51-L110",
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/voice-activity-detector.cpp#L139-L240"
+    ],
+    "stop_and_line": [
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/transcriber.cpp#L816-L897",
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/transcriber.cpp#L1026-L1057"
+    ],
+    "streaming": [
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/transcriber.cpp#L1341-L1437",
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.h#L46-L80"
+    ],
+    "feature_and_encoder": [
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp#L769-L809",
+      "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp#L818-L985"
+    ],
+    "decoder": "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/moonshine-streaming-model.cpp#L1419-L1481",
+    "mac_link": "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/core/CMakeLists.txt#L398-L405",
+    "local": [
+      "scripts/decode_d48_lane.py:97-191",
+      "scripts/decode_d51/stage.hpp",
+      "scripts/decode_d51/observe.py:98-200",
+      "scripts/decode_live_asr_gamma/pipeline.py:145-204",
+      "moonshine_voice/transcriber.py:579-639",
+      "moonshine_voice/moonshine_api.py:294-311"
+    ]
+  },
+  "inputs": {
+    "source": {
+      "name": "AMI Meeting Corpus",
+      "license": "CC BY 4.0",
+      "attribution": "AMI Consortium, AMI Meeting Corpus, scenario train, mixed headset, clipped and converted to float32",
+      "license_url": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+      "rate": 16000,
+      "type": "mono s16le",
+      "conversion": "little-endian float32 divided by 32768, no trimming, padding or VAD edits",
+      "id_order": "ascending fixed SHA-256 id in frozen AMI manifest",
+      "meeting_independent": true,
+      "team_independent": true,
+      "exposure": {
+        "previous_asr_panels": true,
+        "gamma232_ssl": "all selected samples",
+        "gamma20_fit_overlapping_samples": 0,
+        "gamma20_selection_overlapping_samples": 0,
+        "prior_speaker_or_recording_overlap_possible": true
+      },
+      "exclude_prior_float32_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060"
+    },
+    "selection": "D51.qualification.ordered_verbatim",
+    "ordered_ids": [
+      "0163942b8d4b356cdcbedc81e548a0fd1670350d787fdcf00446e4901c406cf0",
+      "02262c921a8a3e31869b19847d298df5aaceb6e86276e9d7a414bc92b8ad5cec",
+      "087ce1721e2b345ce15f15a765d4782c948690337a27a7be95f91723fb7c305f",
+      "0883359b0f99d6b4558a7420e2194f1216bff92f9b6abe5523d4980e5d508db3"
+    ],
+    "samples": [126560, 110560, 139200, 128480],
+    "samples_per_arm": 504800,
+    "packets_per_arm": 396,
+    "next_arrivals_per_arm": 392,
+    "regular_updates": 28,
+    "stop_updates": 4,
+    "other_speech_allowed": false,
+    "held_manifest_reads": false,
+    "prior_runs_pooled": false,
+    "exclusions": [],
+    "replacements": [],
+    "attempts": 1,
+    "warmup": 0
+  },
+  "selection": {
+    "resolve": "first_matching_row_after_D52_is_closed_before_any_D53_clip",
+    "columns": ["condition", "best_qualified_reference", "matched_mechanism_control", "control_status"],
+    "priority": [
+      ["D52_verified_all_gates", "parked_staged", "parked_staged", "qualified"],
+      ["D51_verified_all_gates", "staged", "staged", "qualified"],
+      ["D52_verified_deadlines_only", "wheel", "parked_staged", "rejected_diagnostic"],
+      ["D52_closed_otherwise", "wheel", "staged", "rejected_diagnostic"]
+    ],
+    "D52_verified_all_gates": "verified_D52_replay_and_export_with_qualified_true",
+    "D51_verified_all_gates": "verified_D51_export_with_qualified_true",
+    "D52_verified_deadlines_only": {
+      "verified_required": true,
+      "qualified": false,
+      "all_failures_subset": ["misses", "excess", "paired"],
+      "all_comparisons_required": true
+    },
+    "D52_closed_otherwise": "verified_other_negative_or_documented_terminal_nonmeasurement",
+    "incomplete_or_ambiguous": "hold",
+    "invalidation": "unresolved_input_provenance_or_source_integrity_blocks",
+    "historical_eligibility": "D51_staged_failed_CPU_D48_worker_is_current_reference",
+    "new_measurements_only": true,
+    "diagnostic_parent_can_qualify_by_inheritance": false
+  },
+  "arms": {
+    "wheel": "D48_worker_pinned_stock_wheel",
+    "rebuilt": "same_worker_rebuilt_native_without_staging_or_parking",
+    "parked": "rebuilt_D52_frontend_spin_stop_only",
+    "staged": "rebuilt_D51_grouped_frontend_only",
+    "parked_staged": "rebuilt_D51_staging_with_D52_frontend_spin_stop",
+    "early": "matched_mechanism_control_plus_private_nonfinal_encode_only"
+  },
+  "branch": {
+    "staged": {
+      "order": ["wheel", "rebuilt", "staged", "early"],
+      "absolute": ["wheel", "rebuilt"],
+      "matched": "staged",
+      "native_parent": "D51",
+      "asr_seconds": 180
+    },
+    "parked_staged": {
+      "order": ["wheel", "rebuilt", "staged", "parked_staged", "early", "parked"],
+      "absolute": ["wheel", "rebuilt", "parked"],
+      "matched": "parked_staged",
+      "also_require_D52_direct_against": "staged",
+      "native_parent": "D52",
+      "asr_seconds": 255
+    },
+    "workers": [
+      {
+        "input_indices": [0, 1],
+        "arm_order": "listed"
+      },
+      {
+        "input_indices": [2, 3],
+        "arm_order": "reversed"
+      }
+    ],
+    "fresh_process_per_arm_per_block": true,
+    "new_owner_model_stream_per_clip": true,
+    "owner_capacity": 4,
+    "owner_threads": 1,
+    "parallel_workers": 1,
+    "observer": "same_D51_capture_plus_line_times_and_D53_receipt_for_all",
+    "foreground": "D48_capture",
+    "compare_historical_clocks": false
+  },
+  "schedule": {
+    "input_hz": 16000,
+    "full_packet_samples": 1280,
+    "vad_hop_samples": 512,
+    "frontend_chunk_samples": 1280,
+    "frontend_group_chunks": 4,
+    "maximum_samples": 160000,
+    "supported": {
+      "streams": 1,
+      "rate": 16000,
+      "vad_threshold": 0,
+      "vad_max_segment_s": 15,
+      "vad_look_behind_min_samples": 512,
+      "segment_index": 0,
+      "segment_start_s": 0,
+      "update_interval_s": 1,
+      "decode_incomplete": true,
+      "speculative_decode": true,
+      "speaker_id": false,
+      "native_word_timestamps": false
+    },
+    "one_based": true,
+    "nominal_trigger": "after_D51_add_at_full_tick_12_plus_26j_for_j_nonnegative",
+    "nominal_consume": "actual_nonfinal_refresh_at_immediately_following_full_tick",
+    "eligibility": "causal_received_prefix_only",
+    "future_length_visible_to_scheduler": false,
+    "checkpoints_for_scoring_only": [
+      [12, 13],
+      [38, 39],
+      [64, 65],
+      [90, 91]
+    ],
+    "occurrences_per_clip": [4, 3, 4, 4],
+    "positions_samples": {
+      "received": "R",
+      "vad": "V=512*floor(R/512)",
+      "committed": "P=streaming_samples_processed",
+      "through": "C=P+1280*floor((V-P)/1280)",
+      "require": ["P%1280=0", "P<=V", "computed=C=R_on_trigger", "C_next=C", "V_next=C+1024", "R_next=R+1280"]
+    },
+    "first_pair": {
+      "trigger_received": 15360,
+      "target_received": 16640,
+      "target_vad": 16384,
+      "target_encoder_pcm": 15360,
+      "vad_remainder": 256,
+      "frontend_remainder": 1024,
+      "actual_line_seconds": 1.024
+    },
+    "actual_cadence": "unmodified_binding_stream_time_and_last_pass_floor_with_dynamic_cap",
+    "no_forced_update": true,
+    "no_future_audio": true,
+    "no_next_packet_metadata": true,
+    "no_schedule_from_clip_end": true,
+    "no_oracle_transcript": true,
+    "frontend_max_lookahead_future_samples": 0
+  },
+  "state": {
+    "timing": "synchronous_on_current_ASR_owner_after_group_before_return_from_add",
+    "operation": "one_original_model.encode_with_is_final_false_per_nominal_trigger",
+    "source": "D51_private_ahead_features_exact_order_and_chunking",
+    "scope": "encoder_and_adapter_only",
+    "max_pending": 1,
+    "base": "fresh_reset_for_first_segment_else_last_committed_encoder_state",
+    "copy_into_private": ["encoder_frames_emitted", "adapter_pos_offset", "memory", "memory_len"],
+    "never_copy_or_run_early": ["self_KV", "cross_KV", "decoder_reset", "tokens", "draft", "biaser", "alignment", "publication"],
+    "units": {
+      "frame_count": "frontend_graph_int64_output",
+      "input_features": "accumulated_feature_count_from_graph_output_shape",
+      "stable_frames": "max(0,accumulated_feature_count-config.total_lookahead)",
+      "window_start": "max(0,encoder_frames_emitted-16*config.depth)",
+      "new_frames": "stable_frames-encoder_frames_emitted",
+      "adapter": "int64_adapter_pos_offset_in_emitted_frames_plus_new_frames",
+      "memory": "memory_len_rows_of_config.decoder_dim",
+      "sample_frontier": "C_in_16k_samples"
+    },
+    "key": [
+      "owner",
+      "stream",
+      "generation",
+      "reset_epoch",
+      "first_or_exact_segment_id",
+      "refresh_index",
+      "P",
+      "C",
+      "trigger_R",
+      "expected_R",
+      "frame_count",
+      "accumulated_feature_count",
+      "encoder_frames_emitted",
+      "adapter_pos_offset",
+      "memory_len"
+    ],
+    "commit_requires": [
+      "one_matching_nonfinal_refresh",
+      "exact_first_reset_or_unchanged_segment",
+      "D51_ready_byte_equal_first_V_float32_samples",
+      "no_remaining_frontend_chunks",
+      "stable_frontend_generation",
+      "unchanged_base_counters",
+      "verified_memory_prefix",
+      "positive_new_frames",
+      "emitted_offset_and_memory_delta_equal_new_frames",
+      "no_source_cadence_override"
+    ],
+    "commit": "single_use_memory_swap_and_emitted_offset_len_transfer_with_cross_kv_valid_false_at_original_encode_site",
+    "preserve": [
+      "D51_frontend_swap_and_commit",
+      "advance_processed_by_chunk_count_times_1280_once",
+      "actual_V_for_line_duration_and_transcriber_token_limit",
+      "actual_memory_len_for_decode_full",
+      "actual_stop_and_last_pass_logic",
+      "gamma_word_alignment_with_real_sample_count"
+    ],
+    "no_pending_or_benign_miss": "discard_private_encoder_only_then_native_encode_at_actual_update_if_original_branch_runs",
+    "no_new_audio_stop": "original_cached_complete_path_no_extra_encode",
+    "final_with_audio": "discard_then_original_final_encode_including_retained_lookahead_even_if_chunk_count_zero_when_P_less_than_V",
+    "invalidate_before_use": [
+      "stop",
+      "cancel",
+      "close",
+      "release",
+      "rearm",
+      "reset",
+      "generation_change",
+      "resample_or_rate_change",
+      "segment_change",
+      "PCM_or_key_mismatch",
+      "partial_target",
+      "missed_or_extra_refresh",
+      "later_add",
+      "error"
+    ],
+    "on_unsupported_or_integrity_fault": "discard_fail_closed_no_publish_no_retry",
+    "cancellation": "revoke_queued_work_join_active_owner_drop_pending_no_post_cancel_output",
+    "no_mutation_before_commit": [
+      "live_encoder_state",
+      "live_decoder_state",
+      "processed_samples",
+      "VAD",
+      "last_streaming_tokens",
+      "segment_clock"
+    ]
+  },
+  "validation": {
+    "reuse": "D51_observation_and_packet_causality_D52_worker_option_checks_in_parked_branch",
+    "exact_all_arms": [
+      "input_lengths_and_PCM_sha256",
+      "ordered_partial_refresh_positions",
+      "raw_UTF8_text_and_completion_flags_per_line_including_stop",
+      "line_start_and_duration_binary32",
+      "line_order_and_relative_line_identity",
+      "normalized_final_transcript",
+      "all_gamma_word_surfaces_and_intervals",
+      "status_ok",
+      "all_packets_handled_once",
+      "owner_joined_and_released"
+    ],
+    "never_identity": ["wall_latency_metadata", "addresses", "process_specific_ids"],
+    "native_evidence": [
+      "ordered_generation_events",
+      "trigger_received_samples",
+      "highest_sample_read_exclusive",
+      "previous_and_new_processed_samples",
+      "vad_extent",
+      "feature_count",
+      "window_start",
+      "encoder_frames_emitted",
+      "adapter_pos_offset",
+      "memory_rows",
+      "new_frames",
+      "call_site_and_is_final",
+      "ready_use_discard_counts",
+      "cross_kv_invalidated_after_growth",
+      "duration_ns_within_actual_owner_call",
+      "same_actual_refresh_positions_and_VAD_lengths"
+    ],
+    "per_clip": "replay_exactly_one_native_encode_per_original_encode_site_counting_early_substitution",
+    "candidate_counts_required": {
+      "private": 15,
+      "committed": 15,
+      "discarded": 0,
+      "additional_encodes": 0
+    },
+    "control_private_calls": 0,
+    "negative_keep_all_costs": [
+      "changed_output",
+      "cadence_change",
+      "alignment_rejection",
+      "unmatched_eligible_trigger",
+      "gate_failure"
+    ],
+    "hard_stop_retain_partial": [
+      "bad_hash_or_binary",
+      "out_of_order_or_dropped_packet",
+      "future_read",
+      "missing_or_contradictory_events",
+      "stale_state",
+      "owner_or_queue_leak",
+      "guard_or_resource_overrun",
+      "worker_failure",
+      "corrupt_or_incomplete_receipt"
+    ],
+    "test_first": [
+      "12_13_and_38_39_with_real_mixed_units",
+      "even_updates_never_eligible",
+      "lookahead_and_left_window",
+      "unseen_suffix_does_not_change_predecessor",
+      "distinct_frame_feature_and_position_counts",
+      "no_duplicate_encode_or_memory_append",
+      "short_target_and_late_refresh",
+      "stop_before_pending_consumption",
+      "unchanged_no_new_audio_stop",
+      "unaligned_tail_final_flush",
+      "cancel_reset_rate_segment_reentry",
+      "invalidated_result_cannot_reappear",
+      "native_error_no_publication",
+      "unchanged_modes_and_option_readback",
+      "line_duration_or_word_difference_is_negative",
+      "deadline_displacement_and_short_last_gap",
+      "CPU_and_endpoint_gate_regressions",
+      "link_input_or_receipt_tamper"
+    ],
+    "report_by_arm": [
+      "counters",
+      "mismatch_counts",
+      "paired_deadline_and_endpoint_changes",
+      "gate_failures",
+      "latency_and_CPU",
+      "guard_outcomes"
+    ]
+  },
+  "clocks": {
+    "units": "integer_ns",
+    "origin": "paced_packet_capture_start",
+    "arrival": "floor(min(k*1280,N)*1000000000/16000)",
+    "deadline": "strict_finish_after_next_scheduled_arrival_including_short_tail",
+    "last_packet_deadline": false,
+    "partition": {
+      "eligible": [13, 39, 65, 91],
+      "anterior": [12, 38, 64, 90],
+      "other": "all_remaining_next_arrivals",
+      "counts": {
+        "eligible": 15,
+        "anterior": 15,
+        "other": 362,
+        "total": 392
+      },
+      "assignment": "one_based_fixed_per_clip_where_next_arrival_exists_independent_of_treatment_success"
+    },
+    "report_by_partition": [
+      "ASR_misses",
+      "foreground_misses",
+      "either_misses",
+      "new_and_rescued_indices_counts",
+      "total_positive_excess",
+      "worst_positive_excess",
+      "queue_wait",
+      "owner_service",
+      "scheduled_arrival_to_completion"
+    ],
+    "endpoint": "recognized_including_alignment_minus_scheduled_last_sample",
+    "separate": [
+      "actual_last_arrival_to_recognition",
+      "final_packet_completion",
+      "stop",
+      "close",
+      "drain",
+      "input_load",
+      "model_setup",
+      "startup_import",
+      "worker_wall",
+      "subprocess_wall",
+      "worker_peak_bytes",
+      "guard_peak",
+      "native_early_compute",
+      "actual_refresh_service"
+    ],
+    "cost": "aggregate_process_CPU_from_before_owner_setup_through_close_all_four_including_discarded_work",
+    "worker_cpu": "sum_process_CPU_from_pair_entry_through_last_gc_including_import_and_turn_setup_before_final_receipt",
+    "attribution": ["owner_thread", "foreground_thread", "remaining_process_CPU_including_other_activity"],
+    "nested_clocks_added": false,
+    "report": ["pooled_counts", "per_clip_paired_deltas", "p50_midpoint", "p95_nearest_rank", "maximum", "sum"],
+    "deadline_sum_is_elapsed_savings": false
+  },
+  "gates": {
+    "require_all": true,
+    "exact_and_structural": "all_validation_conditions",
+    "absolute_against_each_branch_absolute_control": {
+      "all_arms_exact": true,
+      "require_each": true,
+      "pooled_miss_ratio_max": 0.9,
+      "pooled_positive_excess_ratio_max": 0.8,
+      "positive_excess_improved_pairs_min": 3,
+      "worst_positive_excess_increase_ns_max": 10000000,
+      "paired_eof_recognition_median_increase_ns_max": 10000000,
+      "paired_eof_recognition_worst_increase_ns_max": 25000000,
+      "turn_cpu_total_ratio_max": 1.1,
+      "foreground_miss_increase_max": 0,
+      "zero_control_misses": "inconclusive, no qualification",
+      "failed_gates": "report all, no held test",
+      "full_workers_cpu_total_ratio_max": 1.1
+    },
+    "incremental_against_matched": {
+      "strictly_fewer": ["all_misses", "all_positive_excess", "eligible_misses", "eligible_positive_excess"],
+      "positive_excess_improved_pairs_min": 3,
+      "no_increase": [
+        "turn_cpu_total",
+        "workers_cpu_total",
+        "foreground_misses",
+        "either_misses",
+        "anterior_misses",
+        "anterior_positive_excess",
+        "other_misses",
+        "other_positive_excess"
+      ],
+      "new_anterior_misses_max": 0,
+      "worst_positive_excess_increase_ns_max": 10000000,
+      "paired_eof_recognition_median_increase_ns_max": 10000000,
+      "paired_eof_recognition_worst_increase_ns_max": 25000000
+    },
+    "parked_branch_also_against_staged": "D52.comparison.staged_gates_verbatim",
+    "ratios": "integer_cross_multiplication",
+    "no_positive_matched_or_absolute_denominator": "inconclusive",
+    "failed": "report_all_failures_no_promotion",
+    "passed": "development_only_no_held_unlock"
+  },
+  "build": {
+    "method": "verified_parent_object_relink_only",
+    "toolchain": "same_Darwin_arm64_Release_Ninja_AppleClang_macOS15_ORT1.23.2",
+    "source": "matching_D51_or_D52_successful_verified_build_and_original_locked_tree",
+    "preflight": [
+      "parent_registration_and_build_replay",
+      "verified_native_parent_dylib",
+      "exact_immutable_copy_of_objects_archives_headers_link_dependencies",
+      "record_sizes_and_sha256_before_and_after",
+      "allowlisted_compile_link_codesign_argv_only",
+      "no_shell_execution_of_build_metadata"
+    ],
+    "proof": "relink_unchanged_parent_inputs_in_private_scratch_same_order_basename_install_name_rpaths_and_adhoc_signature_require_identical_dylib_SHA256_before_candidate_build",
+    "delta": "only_transcriber_translation_unit_with_private_D53_header_and_scoped_D51_header_hooks",
+    "recheck": [
+      "binary_digests",
+      "exact_symbol_surface_plus_D53_telemetry",
+      "rpath_and_ORT_source",
+      "codesign",
+      "runtime_loaded_library_and_single_ORT",
+      "native_control_mode_identity",
+      "unchanged_parent_tree_and_object_hashes"
+    ],
+    "post_proof_failure": "hold_or_stop_and_retain_on_any_mismatch_no_unregistered_full_rebuild",
+    "parallel_jobs": 1,
+    "network": false,
+    "output": "out/decode/d53",
+    "production_changes": false,
+    "parent_lock": "same_parent_configuration_frozen_before_compilation"
+  },
+  "execution": {
+    "proposed_entrypoint": ".venv/bin/python -B -m scripts.decode_d53",
+    "stages": ["synthetic", "build", "verify-build", "asr", "verify"],
+    "only_inference": "asr",
+    "isolated_CPU": true,
+    "sequential": true,
+    "limits": {
+      "synthetic": {
+        "seconds": 45,
+        "mib": 512
+      },
+      "build": {
+        "seconds": 90,
+        "mib": 2048,
+        "full_dependency_rebuild": false
+      },
+      "asr": {
+        "mib": 2560,
+        "seconds_by_arm_count": {
+          "4": 180,
+          "6": 255
+        }
+      },
+      "verify": {
+        "seconds": 30,
+        "mib": 512
+      },
+      "platform": "Darwin-arm64",
+      "stable_seconds": 6,
+      "pressure": 1,
+      "swap_free_min_mib": 810,
+      "swap_growth_mib": 0,
+      "swapouts_delta": 0,
+      "ram_admission_over_cap_mib": 3250,
+      "file_admission_over_cap_mib": 250,
+      "active_ram_mib": 3750,
+      "active_file_mib": 2580,
+      "guard": "single protected process group per invocation, external parent authorizes and executes each stage, no persistent server or download"
+    },
+    "guard": "D51_launch_and_pressure_rules_parent_coordinates_clearance",
+    "per_stage_status": "single_stage_result_and_resource_summary",
+    "stdout": "aggregate_only",
+    "private_local": ["raw_telemetry", "per_packet_or_clip_rows", "native_binary_and_build_tree"],
+    "tracked": ["plan", "later_approved_source_tests_and_implementation_lock", "verified_numeric_aggregate_only"],
+    "forbidden": [
+      "new_or_held_audio",
+      "HCRC",
+      "language_model",
+      "listener",
+      "TTS",
+      "remote",
+      "GPU",
+      "production_edits",
+      "redo_failed_run"
+    ]
+  },
+  "input_origin": "captured_PCM_at_16000_Hz"
+}
