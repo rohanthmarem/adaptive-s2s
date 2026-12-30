@@ -1,0 +1,103 @@
+{
+  "study": "D44",
+  "revision": 1,
+  "status": "prospective_before_D44_code_or_execution_and_before_P66_held_predictions",
+  "primary": "cross",
+  "arms": ["cross"],
+  "no_default": true,
+  "source": "crosswave_plan.json",
+  "heads": "crosswave_fit.json",
+  "predictions": "crosswave_predictions.json",
+  "baseline": "wf_stream_test.json",
+  "pins": {
+    "experiments/encoder_v6/crosswave_plan.json": "b6a16e0b38c16f75475304283c78ef79543a5ca768fb5d4db34bef5fcb90e090",
+    "experiments/encoder_v6/crosswave_numeric_plan.json": "12242cf034dff3838975b538c186d1dd33018564183ef20c86aacbe91ffbaaa2",
+    "experiments/encoder_v6/crosswave_adapters.json": "59d1e85223703a005e8056949de4ca7fce2b29054bdb4bf8eb959931b183c7b7",
+    "experiments/encoder_v6/crosswave_apple.json": "f229439b915cbeecdf734eadd873b2b4be356c44a326f029841798098501115e",
+    "experiments/encoder_v6/wf_stream_plan.json": "8070542f3c37545b498e65dae44f6730f68682ca2fb197c1d916c420465e77b3",
+    "experiments/encoder_v6/wf_stream_test.json": "e7cba405f3932a928aba15e5cb63a72d24d6afa77d7fe75beae063771f535e9a",
+    "experiments/encoder_v6/speaker_stream_test.json": "8e6adf7784e09897d32e6c489acbbd60a473d5400eec7dfa565ad32d75ef6606",
+    "scripts/v6_crosswave_bank.py": "5ff31bcef8e1f14d35e345358eeee0033039b9914bb2c2d143d65749b300f435",
+    "scripts/v6_crosswave_reader.py": "61128d999cae8302d091d5ca6208db310e6156bc286853a8392c9e46642db646",
+    "scripts/v6_crosswave_persian_audio.py": "108756bd558603700fadadf9eb3e3ccc2815d322b95e4755a35ca2b28d36cd8f",
+    "scripts/v6_gated_stream.py": "e037362790373bed67b5adf01ad1df79372bd9d0d6f880673146cf8226daa8d6",
+    "scripts/v6_speaker_stream.py": "94f23c6f1ce406d90406422e2c736d5a6d4b33703c29c8d7a5689752bafd7d2a",
+    "scripts/v6_fused_listener.py": "271e29d94eb7552a03b0be2156e8e218f09c8230cbe54e36218176243c4f5804",
+    "src/adaptive_s2s/speaker_stream.py": "4c93be036c15c63fd925c6ac2d59c286306e3ed21d9d35cd20c0381c5e10a84b",
+    "src/adaptive_s2s/crosswave.py": "177e930e74aed39096e9addd6fb819b96aeb44a4bae4e2fd9eacd4d475bc8ac8",
+    "src/adaptive_s2s/crosswave_weights.py": "ae791cf9eeaf966331529bfe8b09d0331e31c1fb543271ee218ef5ab18073ef1"
+  },
+  "cohort": {
+    "select": "first_actor_first_ten_available_frozen_positions_per_corpus",
+    "order": ["cremad", "ravdess", "italian"],
+    "ticks": {
+      "cremad": [38, 36, 37, 34, 38, 35, 50, 33, 36, 60],
+      "ravdess": [43, 45, 45, 42, 45, 46, 43, 42, 47, 48],
+      "italian": [73, 36]
+    },
+    "turns": 22,
+    "total_ticks": 952,
+    "baseline_arms": ["gated", "project"],
+    "earlier_arms": ["wide", "speech"],
+    "exposure": "reused_actors_presegmented_recordings_no_quality_estimate_no_labels"
+  },
+  "properties": {
+    "order": ["small", "wide_delta", "x8", "x15", "x18"],
+    "layers": [8, 15, 18],
+    "rank": 192,
+    "seeds": [81237, 81238, 81239],
+    "power": "fixed_development_selected_exponent_and_per_head_inverse_temperatures_from_committed_P66_fit",
+    "model": "P65_official_private_mmap_verified_merged_FP32_CPU_Speech_from_v6_crosswave_persian_audio.load",
+    "projection": "five_fixed_PCA_projections_in_order_online_float64_first_second_moments_population_mean_std_to_float32",
+    "precision": "FP32_stem_gain_32_half_roundtrip_before_FP32_context_native_CPU_math_attention",
+    "offline_only": "P66_signed_digit_double_reference_never_on_live_path",
+    "slots": "centered_mean_of_three_calibrated_logits_at_80ms_then_native_320ms_pooling",
+    "samples_per_tick": 1280,
+    "hz": 16000,
+    "tick_ms": 80,
+    "zero_lookahead": true,
+    "memory": "80_prior_samples_64_projected_frames_18_full_KV_layers_plus_small_and_wide_and_change_and_moments_and_session",
+    "history": "last_eight_sealed_turns_same_session_sum_divided_by_count_plus_two",
+    "reset": "fresh_waveform_context_anchors_and_moments_per_turn_clear_session_at_corpus_boundary",
+    "cancel": "no_enrollment_from_dropped_turns_reject_stale_push_or_commit",
+    "adapter": "opt_in_only_SpeakerStream_session_and_fresh_turn_Reader_no_interface_default_change"
+  },
+  "verification": {
+    "limits": {
+      "score_max_error": 0.05,
+      "vector_mean_error": 0.001,
+      "top_label_agreement": 0.98,
+      "p95_ms": 80
+    },
+    "reference": "P66_committed_all_held_domains_verify_lineage_per_column_and_exact_cross_predictions_in_original_draw_order_before_timing",
+    "draws": [71653, 77647, 6353, 92389],
+    "controls": ["self", "foreign", "empty", "repeated_current"],
+    "enrollment": "parallel_untimed_diagnostic_apply_each_P66_history_to_final_stream_current_with_frozen_donors_and_live_repeated_current_compare_each_calibrated_head_to_held_predictions_never_feed_draws_into_live_session",
+    "primary": "WF_original_recording_order_stream_vs_P66_batch_vectors_and_three_calibrated_logits_rebuilt_on_same_prior_completed_turn_order_66_final_comparisons",
+    "prefix": "separate_untimed_native_Fp32_causal_full_clip_forward_after_timing_float32_population_pool_each_prefix_batch_project_and_score_with_prior_native_batch_turns_all_2856_comparisons",
+    "parity": "report_each_corpus_and_all_using_WF_limits_separately_for_primaries_prefixes_and_original_draw_controls_no_selection_or_threshold_change",
+    "negative": "retain_all_finite_parity_and_deadline_misses_disclose_native_FP32_vs_certified_export_and_never_promote_failed_parity",
+    "safety": "fail_closed_on_inconsistent_order_hash_history_geometry_cache_nonfinite_missing_or_truncated_evidence",
+    "synthetic": ["tick_and_partition_equivalence", "history_and_enrollment", "reset", "future_suffix_perturbation", "cancellation_and_stale_turns", "half_boundary", "cache_accounting", "frozen_trace_corruption", "one_attempt"]
+  },
+  "timing": {
+    "device": "Apple_M5_CPU",
+    "threads": 1,
+    "max_rss_mib": 3545,
+    "guard": "parent_exclusive_external_RSS_and_host_guard_required_plus_in_process_peak_checks_no_claim_after_guard_interruption",
+    "iterations": 1,
+    "warmup": "none",
+    "timed": "perf_counter_ns_from_each_raw_PCM_tick_including_turn_creation_first_tick_and_all_three_calibrated_logits_or_final_commit",
+    "untimed": ["input_validation", "model_build", "trace_copy", "cache_accounting", "export", "native_batch_checks", "replay"],
+    "report": ["setup_wall", "active_and_elapsed_wall", "CPU", "peak_RSS", "median", "nearest_rank_p95", "nearest_rank_p99", "maximum", "strictly_over_80ms", "first_tick", "after_32", "per_view_vector_errors", "per_head_agreement", "per_turn_cache_storage_bytes_and_growth"],
+    "cache": "distinct_retained_tensor_storage_and_numeric_array_payload_after_each_final_tick_separate_XLSR_KV_position_PCM_anchor_moments_and_enrollment_excludes_model_Python_objects_and_allocator",
+    "scope": "one_cold_offline_PCM_replay_no_ASR_generation_or_end_to_end_claim_no_paired_speed_claim_against_historical_baselines"
+  },
+  "retention": {
+    "sequence": ["committed_P66_fit_and_held_predictions", "private_export", "committed_export_receipt", "independent_export_replay", "fresh_guarded_capture", "untimed_native_batch_audit", "committed_aggregate", "saved_trace_replay"],
+    "inputs": "code_and_source_hashes_fixed_positions_exact_PCM_hashes_lengths_and_all_pinned_batch_references_no_audio_or_raw_predictions_in_git",
+    "attempt": "exclusive_append_only_marker_before_first_tick_never_repeat_or_resume_timing_after_start_including_interruptions",
+    "traces": "private_per_turn_prefix_vectors_each_calibrated_logit_clocks_enrollment_and_cache_plus_post_timing_audit_and_hashes",
+    "replay": "recompute_summaries_from_bound_archives_without_loading_acoustic_models_or_retiming"
+  }
+}
