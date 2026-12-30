@@ -396,7 +396,7 @@ class EquivalenceGateTests(TestCase):
 
     def test_verify_wave_file_checks_exact_pcm_and_rejects_corruption(self):
         with TemporaryDirectory() as tmp:
-            wav_path = Path(tmp) / "0-preview.wav"
+            wav_path = Path(tmp).resolve() / "0-preview.wav"
             pcm = np.linspace(-0.25, 0.25, contract.FRAMES, dtype=np.float32)
             wav_sha, pcm_sha = _write_float32_wav(wav_path, pcm)
             info = score.verify_wave_file(wav_path, pcm_sha)
@@ -486,8 +486,8 @@ class SyntheticStageEndToEndTests(TestCase):
                 "D62_SYNTHETIC_SUBTEST": "1",
             }
             with patch.dict(os.environ, env_patch):
-                record = guard.execute("synthetic", output_root=Path(tmp), portable=True)
-            stage_dir = Path(tmp) / "synthetic"
+                record = guard.execute("synthetic", output_root=Path(tmp).resolve(), portable=True)
+            stage_dir = Path(tmp).resolve() / "synthetic"
             self.assertTrue((stage_dir / "admission.json").is_file())
             self.assertTrue((stage_dir / "receipt.json").is_file())
             self.assertTrue((stage_dir / "guard.json").is_file())
@@ -501,7 +501,7 @@ class SyntheticStageEndToEndTests(TestCase):
 
     def test_score_collect_writes_and_verifies_result_with_wave_readbacks(self):
         with TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             for stage in ("synthetic", "run"):
                 (root / stage).mkdir(parents=True)
                 (root / stage / "guard.json").write_text("{}\n")
