@@ -90,6 +90,7 @@ def projector(width: int) -> nn.Sequential:
 class SoftPrefix(nn.Module):
     def __init__(self):
         super().__init__()
+        self.arm = "g960"
         self.register_buffer("center", torch.zeros(WIDTH + 4))
         self.register_buffer("scale", torch.ones(WIDTH + 4))
         self.chunk = projector(WIDTH + 4)
@@ -157,6 +158,7 @@ def load_prefix(path: Path, sha256: str, *, arm: str = "g960") -> SoftPrefix:
     if set(saved) != {"arm", "plan", "state"} or saved["plan"] != PLAN_SHA or saved["arm"] != arm:
         raise ValueError("Wrong speech prefix experiment or arm")
     model = SoftPrefix()
+    model.arm = arm
     for name, target in model.state_dict().items():
         value = saved["state"][name]
         if value.dtype != target.dtype or value.shape != target.shape or not torch.isfinite(value).all():
@@ -275,7 +277,10 @@ def render(tokenizer, system_prompt, history, user_text, count):
         prefix, suffix = text.split("<|audio_end|>")
         if not suffix.startswith(user_text):
             raise ValueError("The template changed the supplied transcript")
-        encode = lambda part: list(tokenizer.encode(part, add_special_tokens=False))
+
+        def encode(part):
+            return list(tokenizer.encode(part, add_special_tokens=False))
+
         if ids != encode(prefix + "<|audio_end|>") + encode(user_text) + encode(suffix[len(user_text):]):
             raise ValueError("Segmented transcription changed tokenization")
     return ids
@@ -283,11 +288,13 @@ def render(tokenizer, system_prompt, history, user_text, count):
 
 @torch.inference_mode()
 def reply(lm, tokenizer, prefix: SoftPrefix, utterance: Utterance, *, system_prompt, history, user_text) -> Reply:
+    if prefix.arm != "g960":
+        raise ValueError("The single-turn G960 interface requires the native listener checkpoint")
+    if prefix.training or lm.training or prefix.center.device != lm.get_input_embeddings().weight.device:
+        raise ValueError("Use an evaluation model and prefix on the same device")
     chunks = utterance.finish()
     count = int(chunks.counts()[0]) + 1
     ids = render(tokenizer, system_prompt, history, user_text, count)
-    if prefix.training or lm.training or prefix.center.device != lm.get_input_embeddings().weight.device:
-        raise ValueError("Use an evaluation model and prefix on the same device")
     tokens, lengths = greedy_tokens(lm, torch.tensor([ids]), PAD, (STOP, PAD), 40, prefix, chunks)
     emitted = tuple(tokens[0, :int(lengths[0])].tolist())
     stopped = emitted[-1] in (STOP, PAD)

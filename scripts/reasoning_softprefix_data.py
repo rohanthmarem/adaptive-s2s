@@ -257,6 +257,24 @@ def load_input(name, files):
         return {k: f[k] for k in f.files}
 
 
+def validate_swap(panel, observed, language, swapped):
+    expected = swap_pack(observed["g960"], observed["valid"], language, panel["pairs"])
+    require(set(swapped) == set(expected) and all(
+        expected[k].dtype == swapped[k].dtype and np.array_equal(expected[k], swapped[k]) for k in expected
+    ), "Changed donor, receiver, prompt or candidate order")
+
+
+def validate_inputs():
+    audit = lock.read("audit")
+    inputs = lock.read("inputs")["files"]
+    require(set(audit["files"]) == set(LANGUAGE)
+            and all(inputs[k] == v for k, v in audit["files"].items()),
+            "Changed audited language or proxy")
+    panel = inventory()["test"]
+    validate_swap(panel, load_input("test_features.npz", inputs),
+                  load_input("test_language.npz", inputs), load_input("fixed_swap.npz", inputs))
+
+
 def capture(listener, wave):
     emitted = []
     turn = speech.Utterance(listener)

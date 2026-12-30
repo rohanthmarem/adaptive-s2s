@@ -2,7 +2,12 @@ import ast
 import hashlib
 import json
 import os
+import resource
+import signal
 import subprocess
+import sys
+import time
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -41,6 +46,31 @@ def one_thread():
         os.environ[key] = "1"
     os.environ.update(TOKENIZERS_PARALLELISM="false", HF_HUB_OFFLINE="1",
                       HF_HUB_DISABLE_IMPLICIT_TOKEN="1", HF_HUB_DISABLE_TELEMETRY="1")
+
+
+def peak():
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+
+
+@contextmanager
+def host_guard(until=None):
+    deadline = time.monotonic() + until - time.time() if until else None
+
+    def check(*args):
+        if peak() > 5 * 1024**3:
+            raise MemoryError("P97 host RSS exceeded 5 GiB")
+        if until and (time.time() >= until or time.monotonic() >= deadline):
+            raise TimeoutError("P97 host interval ended")
+
+    check()
+    prior = signal.signal(signal.SIGALRM, check)
+    signal.setitimer(signal.ITIMER_REAL, 0.25, 0.25)
+    try:
+        yield
+        check()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, prior)
 
 
 def digest(path):
@@ -112,9 +142,15 @@ def sources():
             "Incomplete source registration")
     for name, sha in data["files"].items():
         path = Path(name)
-        require(path.parts[0] in {"scripts", "src", "tests", "experiments"}
-                and path.suffix in {".py", ".json"}, "Unregistered dependency type")
-        committed(path, sha)
+        require_local(path)
+        require(name == path.as_posix() and path.parts[0] in {"scripts", "src", "tests", "experiments"}
+                and path.suffix in {".py", ".json"} and digest(path) == sha, "Changed source dependency")
+    files = list(data["files"])
+    names = subprocess.check_output(["git", "ls-tree", "--name-only", "-z", "HEAD", "--", *files],
+                                    stdin=subprocess.DEVNULL, timeout=10)
+    require(set(names.decode().strip("\0").split("\0")) == set(files), "Uncommitted source dependency")
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", *files],
+                   stdin=subprocess.DEVNULL, check=True, timeout=10)
     return anchor
 
 

@@ -96,4 +96,5 @@ def extract():
 
 
 if __name__ == "__main__":
-    extract()
+    with lock.host_guard():
+        extract()
