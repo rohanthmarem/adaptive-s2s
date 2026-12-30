@@ -48,15 +48,25 @@ def load_inputs():
     return inputs_sha, manifest, rows
 
 
+def capture_stamp(capture, inputs_sha):
+    receipt = Path(capture).absolute()
+    if receipt != common.PUBLIC / "capture.json":
+        raise ValueError("P75B expected the registered terminal capture receipt")
+    record, stamp = common.receipt(receipt.name)
+    if (
+        record.get("study") != "P75B" or record.get("stage") != "terminal_views"
+        or record.get("input_sha256") != inputs_sha
+    ):
+        raise ValueError("P75B terminal views do not match the frozen input")
+    return receipt, stamp
+
+
 def register_data(capture):
-    receipt = Path(capture).resolve(strict=True)
-    if not receipt.is_relative_to(common.BASE / "experiments") or receipt.suffix != ".json":
-        raise ValueError("Expected a committed aggregate capture receipt")
-    capture_sha = common.committed(receipt)
     code = common.sources(
         __file__, metrics.__file__, report.__file__, readout.__file__, targets.__file__, READER,
     )
     inputs_sha, manifest, rows = load_inputs()
+    receipt, capture_sha = capture_stamp(capture, inputs_sha)
     plan = source.spec()
     if (
         tuple(plan["readout"]["C"]) != readout.GRID

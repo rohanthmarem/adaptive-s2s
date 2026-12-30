@@ -69,6 +69,19 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(view["omitted_matched_pairs"]["cross_style"], 0)
         self.assertEqual(result["SICV"]["fold_mean"]["gated"]["rmse"], 0)
 
+    def test_script_only_control_cannot_distinguish_speakers_in_a_single_outer_fold(self):
+        rows, _, forecasts, _ = fixture()
+        held = rows[-4:]
+        for row in held:
+            row["speaker"] = row["uid"]
+        record = forecasts["csif"]
+        record["scores"]["gated_shuffled"] = record["scores"]["gated"]
+        record["decisions"]["gated_shuffled"] = record["decisions"]["gated"]
+        report.check(held, record)
+        record["scores"]["text"][1] = 1e-15
+        with self.assertRaisesRegex(ValueError, "script-only"):
+            report.check(held, record)
+
     def test_incomplete_stale_or_unregistered_results_fail(self):
         for change in ("id", "arm", "shift", "text", "choice"):
             rows, _, forecasts, _ = fixture()

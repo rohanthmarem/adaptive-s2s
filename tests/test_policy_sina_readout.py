@@ -102,6 +102,8 @@ class ReadoutTests(unittest.TestCase):
         with patch.object(readout, "calibrate", return_value=(output, output > 0, {})):
             estimates, decisions, _ = readout.forecast(capsule(len(rows)), rows, split, np.arange(8) - 3)
         self.assertEqual(tuple(estimates), readout.ARMS)
+        self.assertEqual(estimates["text"].tolist(), [3.0, -2.0, 3.0, -2.0])
+        self.assertEqual(decisions["text"].tolist(), [True, False, True, False])
         self.assertEqual(estimates["gated_shuffled"].tolist(), [-1.0, 8.0, 3.0, -2.0])
         self.assertEqual(decisions["gated_shuffled"].tolist(), [False, True, True, False])
         self.assertFalse(decisions["chance"].any())

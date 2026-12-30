@@ -28,10 +28,12 @@ def check(held, raw):
     if np.any(scores["chance"] != 0) or len(np.unique(decisions["chance"])) != 1:
         raise ValueError("P75 constant control changed")
     order = reader.shift(held)
+    script = np.array([row["sentence"] for row in held])
+    _, first, inverse = np.unique(script, return_index=True, return_inverse=True)
     for values in (scores, decisions):
         if not np.array_equal(values["gated"][order], values["gated_shuffled"]):
             raise ValueError("P75 shift control changed")
-        if not np.array_equal(values["text"][order], values["text"]):
+        if not np.array_equal(values["text"][first][inverse], values["text"]):
             raise ValueError("P75 script-only predictions differ across deliveries")
     return scores, decisions
 

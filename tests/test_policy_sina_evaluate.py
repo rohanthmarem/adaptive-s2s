@@ -69,6 +69,22 @@ class EvaluationTests(unittest.TestCase):
             evaluate.score()
         self.evaluation.assert_not_called()
 
+    def test_registration_requires_the_exact_terminal_receipt_on_the_same_input(self):
+        path = common.PUBLIC / "capture.json"
+        fields = {"study": "P75B", "stage": "terminal_views", "input_sha256": "start"}
+        stamp = common.publish(path.name, fields)
+        self.assertEqual(evaluate.capture_stamp(path, "start"), (path, stamp))
+        with self.assertRaises(ValueError):
+            evaluate.capture_stamp(path, "different")
+        with self.assertRaises(ValueError):
+            evaluate.capture_stamp(path.with_name("census_b.json"), "start")
+        for field in ("study", "stage", "protocol_sha256"):
+            path.write_bytes(common.encoded({"protocol_sha256": common.PLAN_SHA, **fields, field: "changed"}))
+            with self.assertRaises(ValueError):
+                evaluate.capture_stamp(path, "start")
+        self.training.assert_not_called()
+        self.evaluation.assert_not_called()
+
     def test_feature_lock_changes_block_all_target_reads(self):
         prior = {"capture": "experiments/unused.json", "protocol_sha256": common.PLAN_SHA}
         with (

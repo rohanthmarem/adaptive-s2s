@@ -162,9 +162,14 @@ def forecast(data, rows, indices, target):
     selected = {}
     for method in METHODS:
         x = matrix(method, data, rows)
-        estimates[method], decisions[method], selected[method] = calibrate(
-            x[indices.fit], y, x[indices.held], indices.inner,
+        evaluation = x[indices.held]
+        scores, classes, selected[method] = calibrate(
+            x[indices.fit], y, np.eye(6) if method == "text" else evaluation, indices.inner,
         )
+        if method == "text":
+            script = evaluation.argmax(axis=1)
+            scores, classes = scores[script], classes[script]
+        estimates[method], decisions[method] = scores, classes
     estimates["chance"] = np.zeros(len(held))
     decisions["chance"] = np.full(len(held), 2 * np.count_nonzero(y > 0) > len(y), dtype=bool)
     order = shift(held)
