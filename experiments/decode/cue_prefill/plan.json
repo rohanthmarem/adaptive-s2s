@@ -1,0 +1,137 @@
+{
+  "study": "D40",
+  "revision": 1,
+  "mode": "default_off_standalone_t4",
+  "scope": "optimistic_decoder_latency_bracket_only",
+  "excluded_claims": [
+    "observed_asr_opportunity",
+    "end_of_speech_or_first_audio_latency",
+    "live_turn_safety",
+    "held_out_quality",
+    "P36_or_MLX_speedup"
+  ],
+  "panel": {
+    "p40_job": "95745f20da32487683e621aaece0aa69",
+    "adapter": "context",
+    "adapter_sha256": "0b9f682659ada1269e2b67e5ff0124a9d9b6165f3d6244bb17d284bb91154349",
+    "archive_sha256": "3dde47cd3d472bf4474bdbd597f25dc10688d6b10cf968259c96b8a8caeda372",
+    "source": "susameddin/Sympatheia-18k",
+    "revision": "ab277386d735afef166c51e8cedf4a059b05752c",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "provenance": "experiments/encoder_v6/tone_attention_plan.json",
+    "exposure": "P40_train_only_internal_dev_previously_selected_for_apple_parity",
+    "rows": [0, 36, 72],
+    "codes": [0, 1, 2, 3],
+    "order": "row_major_then_code",
+    "fixed_cases": 12,
+    "distinct_prompt_count": 3,
+    "input": "prompts_only_from_authenticated_dev_archive_no_target_array",
+    "upload": "3x224_little_endian_int64_right_padded_minus_one",
+    "no_private_audio_or_user_history": true
+  },
+  "model": {
+    "model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "backbone": "e65b8cf77b76236bbe3b9e3c3e7c8826e849798ea4c46fff9d82e3a5d3cfdf6d",
+    "transformers": "5.27.1",
+    "backend": "single_T4_sdpa_eval",
+    "batch": 1,
+    "precision": "frozen_float16_base_tied_head_float32_rank4_P40_VO",
+    "conditioning": "one_final_hard_code_every_position_layers_19_23_zero_based",
+    "stops": [248046, 248044],
+    "reserved_policy": "terminate_other_ids_at_or_above_248044_without_emission",
+    "selection": "first_max_full_vocabulary",
+    "token_cap_including_stop": 192
+  },
+  "arms": {
+    "A": "native_complete_prompt_after_cue",
+    "B": "all_prompt_positions_layers_0_through_18_ready_before_cue_then_19_through_23_norm_head",
+    "C": "identical_split_after_cue_including_lower_work_first_decision_only"
+  },
+  "safety": {
+    "identity": ["owner_identity", "generation", "asr_revision", "voice_boundary", "prefix_length", "prefix_pcm_sha256", "transcript_sha256", "all_rendered_ids", "decoder_instance"],
+    "identity_source": "synthetic_turn_fields_actual_P40_prompt_ids",
+    "one_shot": true,
+    "code_available_at": "finish_only",
+    "lower_state": ["all_position_residual_before_layer_19", "position_ids", "rotary", "both_masks", "four_KV_pairs", "fifteen_convolution_recurrent_and_length_triples"],
+    "integrity": "device_byte_copy_of_lower_state_verified_on_resume_in_clock",
+    "cache_crop": false,
+    "upper_initialized_before_resume": false,
+    "late_fallbacks": [
+      [0, 0, "different_earlier_prompt_from_row_36"],
+      [0, 1, "revision_changed_ids_restored"],
+      [0, 2, "resumed_voice_boundary"],
+      [0, 3, "fallback_source_same_ids"]
+    ],
+    "late_policy": "refuse_offer_then_full_native_equal_to_A",
+    "cancel": "cancel_after_prepare_row_0_code_0_zero_decisions",
+    "synthetic_only": ["different_owner", "different_generation", "stale_callback", "changed_pcm_or_text", "decline", "cancel_during_lower_upper_decode"]
+  },
+  "timing": {
+    "budget_s": 900,
+    "timeout_s": 1200,
+    "warmup": "one_first_decision_per_arm_ABC_row_0_code_0",
+    "native_audit": "one_unclocked_native_prefill_probe_per_case_with_pre_19_hook_charged_to_worker_wall",
+    "repetitions": 3,
+    "orders": "nth_lexicographic_ABC_permutation_modulo_six_by_case_rotate_left_by_repeat",
+    "first_decision": "all_three_arms_all_repeats_host_id_available_including_finite_check",
+    "complete_return": "A_and_B_repeat_zero_all_cases_through_synchronized_terminal_including_stop_limit_or_reserved",
+    "B_clock_zero": "completed_synchronized_preparation_immediately_before_final_identity_check_binding_and_resume",
+    "A_C_clock_zero": "before_turn_creation_after_prompt_ids_available",
+    "charges": ["preparation", "charged_B_first_and_return", "full_process_cpu_including_preparation", "discarded_work", "cancel", "startup", "warmup", "device_peak", "worker_wall"],
+    "excluded_from_request_clock": ["tokenization", "speech_work", "model_load", "post_return_hashing", "untimed_reference_hooks", "detokenization", "playback"],
+    "paired_statistic": "median_over_cases_of_A_minus_B_case_medians_for_first_single_full_returns_for_end",
+    "tails": "nearest_rank_p95_and_max_over_twelve_cases",
+    "late_controls_in_primary": false,
+    "all_late_costs_reported_separately": true,
+    "no_artificial_lead_or_sleep": true,
+    "work_excluding_audit": {
+      "preparations": 79,
+      "resumptions": 74,
+      "native_prompts": 41,
+      "full_trajectories": 28
+    }
+  },
+  "decision": {
+    "disposition_if_qualified": "candidate_for_opportunity_census",
+    "authority": "same_session_batch_one_native_context",
+    "all_12_required": ["bitwise_lower_boundary", "prompt_hybrid_cache", "first_logits", "all_token_ids_and_terminal", "all_logits", "exit_hybrid_cache"],
+    "median_paired_first_saving_ms_min": 20,
+    "faster_first_cases_min": 10,
+    "median_paired_return_saving_ms_min": 0,
+    "repeatable_cross_arm_difference": "retain_all_costs_and_report_negative",
+    "hard_errors": ["nonfinite", "corrupt_state", "wrong_shape", "unstable_replay", "failed_refusal", "emission_after_cancellation", "truncation", "unregistered_inputs", "incomplete_coverage"],
+    "outputs": "private_local_raw_receipt_commit_aggregate_only"
+  },
+  "runtime": {
+    "cache_utils.py": "ecba41a19b244632e40e74569747deaa3128ea3ac16c1271dd07da6e0dfb6a2f",
+    "models/qwen3_5/modeling_qwen3_5.py": "b80d2f47135677c64482d49fd6d580bfc94ce3b4a64871bae955dea6d94f8be5"
+  },
+  "sources": [
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/2fc06364715b967f1860aea9cf38778875588b17/config.json",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py#L1197-L1245",
+    "https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/cache_utils.py#L1131-L1345",
+    "https://arxiv.org/abs/2611.31105",
+    "https://arxiv.org/abs/2504.12397",
+    "https://github.com/NVIDIA/voice-agent-examples/blob/main/docs/SPECULATIVE_SPEECH_PROCESSING.md"
+  ],
+  "pins": {
+    "experiments/encoder_v6/tone_attention_predictions.json": "7dc00d782882620853199f15d19320d6fee810882e92213f37481d64f63d6011",
+    "experiments/encoder_v6/tone_attention_plan.json": "377366b274220b247104710a8cb1c3b5cea899697cb1144473fbd14dffd62e5d",
+    "experiments/encoder_v6/tone_readout_inputs.json": "0bcdcbebb5c288cbfdf7fd41bfefd84201d2a5635ab091244b86c62a5d59213c",
+    "scripts/run_v6_prefix_reuse.py": "b5c492c75f6b52cee2742d41ff43ccbe73770533ee09ba4ae23859a2337e591e",
+    "scripts/v6_prefix_reuse.py": "0affa2235be92449739bfd63a8dad375c581a593cfe28d7ffa993f737033aa2d",
+    "scripts/v6_reply_reduction.py": "a0b17f91b347ab1c7ccf22666bc88093d3b908fa56b27be2abe9312b77cd630d",
+    "src/inkling_duplex/tone_attention.py": "9dca39edc1e608e5ade1494620def8ca6415c5f8869fb25dfface9b642fe115d",
+    "scripts/v6_frozen_job.py": "a9b8fa53a9095b2df73262dbba3b1ad4aaa6ea684f58f8dda45454f15936d400",
+    "scripts/v6_study_job.py": "d77d42e9273e5d17cce0a2db7888c5a192906ef4029e545df964f2426cea38ad",
+    "scripts/v6_prosem.py": "097163dc07a9963cc33710f682c3b075fb6846defe00c73e9152e501b44597b4",
+    "scripts/run_v6_colab.py": "5e56b046ba5f7c3f020c73fa71edf85cfbd6458332ca25ed78fcc2d275307b52",
+    "scripts/v6_cache.py": "5588492a1dce650ed5d553b12d740510ade608dc31e4df9ac6de3848e7dbad19",
+    "scripts/v6_cue_prefill.py": "a1a2bfd316e0ea597fb9c03a1bd759c5e691765abf666d0aabb73bc4fc26ee55",
+    "scripts/v6_cue_prefill_t4.py": "0e2e77ddc57ede5e97f9b0a61d6eb8da6379332d503bf77a21a9a966201dbd48",
+    "tests/test_v6_cue_prefill.py": "ed4bd051ced51d57c930feeed350ffdea0bede073a41e1106069004e8e250163",
+    "tests/test_v6_cue_prefill_t4.py": "d9c7f33f0e8ddc74d829ac82e7af1e620a79ae904b8e3808ec40430656d9c66a",
+    "tests/test_run_v6_cue_prefill.py": "2759a0f41255cf23e28d079df31bbd6a335b1bee04be44ea0d5f55b0d46f53b2"
+  }
+}
