@@ -1,0 +1,302 @@
+{
+  "study": "D52",
+  "status": "prospective_exposed_development_reuse",
+  "component": "Moonshine frontend per-session idle spin control",
+  "production": false,
+  "playback": false,
+  "release_enabled": false,
+  "asr_only": true,
+  "claim": {
+    "quality": false,
+    "unseen_speech": false,
+    "first_audio": false,
+    "spin_time_measured": false
+  },
+  "predecessor": {
+    "plan": "c93f97607547f72472d88ca1eacb5e1d342fcd6829b7d10c0525fc3c4c62ad4a",
+    "protocol": "228fcd55f4b8dcbcfccc6b94ce5ca536b604aefdfe3c0f63ccb60e80268be1ef",
+    "inherit": [
+      "D51 source locks",
+      "D51 ordered development inputs",
+      "D51 exact observer, checkpoint cadence, initial stage and arm telemetry",
+      "all D51 guards except ASR time",
+      "D51 identity and gate definitions"
+    ],
+    "seen_before_design": true,
+    "pooled": false,
+    "held_access": false,
+    "misses": {
+      "wheel": 47,
+      "rebuilt": 45,
+      "staged": 36
+    },
+    "cpu_ns": {
+      "wheel": 28866362000,
+      "rebuilt": 28919225000,
+      "staged": 31844872000
+    }
+  },
+  "sources": {
+    "experiments/decode/live_asr/gamma/efficient/replication/development.json": "cac72a6a513c4e4d5fff31492bb163152680fc436dde2fe1dcb5599254c17148",
+    "scripts/decode_live_asr_gamma/efficient/session.hpp": "bcd8e4af7f886cfe076ceb006ec5144a2085f75419f606c82df590f049678a22",
+    "scripts/decode_live_asr_gamma/pool/session.hpp": "ea517147c27812db1c0d05463a1b312844e6d67ede0ce6e2a581f24cf067dd46"
+  },
+  "references": [
+    "https://onnxruntime.ai/docs/performance/tune-performance/threading.html",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L384-L398",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L2616-L2632",
+    "https://github.com/microsoft/onnxruntime/blob/v1.23.2/onnxruntime/core/session/inference_session.cc#L2675-L2682"
+  ],
+  "source": {
+    "exposure": {
+      "previous_asr_panels": true,
+      "gamma232_ssl": "all selected samples",
+      "gamma20_fit_overlapping_samples": 0,
+      "gamma20_selection_overlapping_samples": 0,
+      "prior_speaker_or_recording_overlap_possible": true
+    },
+    "license_url": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+    "attribution": "AMI Consortium, AMI Meeting Corpus, scenario train, mixed headset, clipped and converted to float32"
+  },
+  "native": {
+    "revision": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "ort": "libonnxruntime.1.23.2.dylib",
+    "original_cpp_sha256": "a30c1e159ca806e055ff0086ab1da5b6b1c5a11f644d347fc8eb40078bf80f49",
+    "scope": "one isolated offline D51 rebuild, preserve the transcriber and staged frontend exactly",
+    "treatment": "frontend.model.ort execution session only",
+    "option": "session.force_spinning_stop",
+    "value": "1",
+    "controls": "wheel, rebuilt and staged leave default spin configuration untouched",
+    "arms": {
+      "wheel": [
+        "wheel",
+        false
+      ],
+      "rebuilt": [
+        "rebuilt",
+        false
+      ],
+      "staged": [
+        "staged",
+        false
+      ],
+      "parked_staged": [
+        "staged",
+        true
+      ],
+      "parked": [
+        "rebuilt",
+        true
+      ]
+    },
+    "verify": [
+      "separate options clone only for parked execution",
+      "read back key, original options remain unchanged",
+      "require split frontend and expected native mode on every new stream",
+      "unchanged thread width, encoder, adapter, weights, cross KV and decoder",
+      "same one-thread foreground and owner limits with fresh serial processes"
+    ],
+    "no_encoder_staging": true
+  },
+  "qualification": {
+    "selection": "development long, minimum id per team, ascending id of those minima, first four",
+    "ordered": [
+      {
+        "id": "0163942b8d4b356cdcbedc81e548a0fd1670350d787fdcf00446e4901c406cf0",
+        "kind": "long",
+        "meeting": "ES2015b",
+        "pcm": "7a7dac151830dc15b9f59533bf8a496089c872008c30e71048e9ac0f6cff2b39",
+        "start": 10200640,
+        "stop": 10327200,
+        "team": "team_12"
+      },
+      {
+        "id": "02262c921a8a3e31869b19847d298df5aaceb6e86276e9d7a414bc92b8ad5cec",
+        "kind": "long",
+        "meeting": "ES2011c",
+        "pcm": "b4788725612d19e6289e8990ea5be2dbf6476afe5d4b737652f82fb1b8e5b2f5",
+        "start": 18950720,
+        "stop": 19061280,
+        "team": "team_08"
+      },
+      {
+        "id": "087ce1721e2b345ce15f15a765d4782c948690337a27a7be95f91723fb7c305f",
+        "kind": "long",
+        "meeting": "ES2009d",
+        "pcm": "d837833b02550bf33293d0e47385f63b4cab8a2ed6d0134c9dcf37bba8c88b03",
+        "start": 11228960,
+        "stop": 11368160,
+        "team": "team_06"
+      },
+      {
+        "id": "0883359b0f99d6b4558a7420e2194f1216bff92f9b6abe5523d4980e5d508db3",
+        "kind": "long",
+        "meeting": "TS3005b",
+        "pcm": "abd6da1d7b54dbfacab5afbbe0b12bf2c9ac455b21235fb8fea1dcd521bf265a",
+        "start": 17329760,
+        "stop": 17458240,
+        "team": "team_20"
+      }
+    ],
+    "samples_per_arm": 504800,
+    "deadline_denominator_per_arm": 392,
+    "packet": 1280,
+    "arms": [
+      "wheel",
+      "rebuilt",
+      "staged",
+      "parked_staged",
+      "parked"
+    ],
+    "workers": [
+      [
+        "wheel",
+        0,
+        1
+      ],
+      [
+        "rebuilt",
+        0,
+        1
+      ],
+      [
+        "staged",
+        0,
+        1
+      ],
+      [
+        "parked_staged",
+        0,
+        1
+      ],
+      [
+        "parked",
+        0,
+        1
+      ],
+      [
+        "parked",
+        2,
+        3
+      ],
+      [
+        "parked_staged",
+        2,
+        3
+      ],
+      [
+        "staged",
+        2,
+        3
+      ],
+      [
+        "rebuilt",
+        2,
+        3
+      ],
+      [
+        "wheel",
+        2,
+        3
+      ]
+    ],
+    "warmup": 0,
+    "attempts": 1,
+    "exclude": [],
+    "worker": "fresh CPU process per pair of clips, new D48 ASR owner, model and stream per turn, serial workers, all startup retained",
+    "capture": "D48 owner observed alone, source scheduled from sample zero with 80 ms interarrivals and unpadded last packet. No listener, word or prompt oracle, voice model, HCRC or language decode.",
+    "timing": "integer ns, scheduled EOF at the final sample, actual dispatch after waiting measured separately, ASR completion measured from scheduled arrival through queue and work. Miss when completion is strictly after next scheduled arrival including a short residual. Final packet excluded only from this denominator. Sum of positive excess is packet lateness, never claimed as wall saved. Median is midpoint. Percentiles use nearest rank.",
+    "identity": [
+      "PCM bytes and sample count",
+      "ordered refresh sample positions and SHA-256 of every intermediate Moonshine text and completion flag",
+      "raw stop text and completion flag",
+      "normalized transcript",
+      "complete word intervals",
+      "successful status",
+      "all packets, queue joined, owner released"
+    ],
+    "negative": "Any mismatch or missing alignment remains in its assigned slot and disqualifies. Retain numerical clocks for mismatches. Fail closed on corrupt input, overrun, partial process, stale state, arm identity, guard or release failure. No alternate clips or retry."
+  },
+  "comparison": {
+    "candidate": "parked_staged",
+    "required_d51_controls": [
+      "wheel",
+      "rebuilt",
+      "parked"
+    ],
+    "attribution_control": "staged",
+    "staged_gates": {
+      "identity": true,
+      "misses_ratio_max": 1,
+      "excess_ratio_max": 1,
+      "strictly_less_turn_cpu": true,
+      "other_thresholds": "D51 worst excess, median and worst paired endpoint, foreground. No extra pair-count gate."
+    },
+    "all_comparisons_required": true,
+    "descriptive_pairs": [
+      [
+        "rebuilt",
+        "parked"
+      ],
+      [
+        "rebuilt",
+        "staged"
+      ],
+      [
+        "wheel",
+        "rebuilt"
+      ]
+    ],
+    "interaction": "(parked_staged - staged) - (parked - rebuilt), matched by input before aggregating",
+    "cpu": "full process turn CPU including setup through ASR close. Owner plus foreground reported separately. Residual includes any other activity, not a direct spin counter.",
+    "worker_cost": "report worker wall, import, process CPU and peak memory separately. Do not add nested clocks.",
+    "failed_screen": "preserve complete measurements and all failed gates. No held speech, follow-on, or default change."
+  },
+  "gate": {
+    "all_arms_exact": true,
+    "comparisons": [
+      "staged/wheel",
+      "staged/rebuilt"
+    ],
+    "require_each": true,
+    "pooled_miss_ratio_max": 0.9,
+    "pooled_positive_excess_ratio_max": 0.8,
+    "positive_excess_improved_pairs_min": 3,
+    "worst_positive_excess_increase_ns_max": 10000000,
+    "paired_eof_recognition_median_increase_ns_max": 10000000,
+    "paired_eof_recognition_worst_increase_ns_max": 25000000,
+    "turn_cpu_total_ratio_max": 1.1,
+    "foreground_miss_increase_max": 0,
+    "zero_control_misses": "inconclusive, no qualification",
+    "failed_gates": "report all, no held test"
+  },
+  "limits": {
+    "synthetic": {
+      "seconds": 45,
+      "mib": 512
+    },
+    "build": {
+      "seconds": 180,
+      "mib": 2048
+    },
+    "asr": {
+      "seconds": 210,
+      "mib": 2560
+    },
+    "verify": {
+      "seconds": 30,
+      "mib": 512
+    },
+    "platform": "Darwin-arm64",
+    "stable_seconds": 6,
+    "pressure": 1,
+    "swap_free_min_mib": 810,
+    "swap_growth_mib": 0,
+    "swapouts_delta": 0,
+    "ram_admission_over_cap_mib": 3250,
+    "file_admission_over_cap_mib": 250,
+    "active_ram_mib": 3750,
+    "active_file_mib": 2580,
+    "guard": "single protected process group per invocation, external parent authorizes and executes each stage, no persistent server or download"
+  }
+}
