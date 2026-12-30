@@ -26,6 +26,7 @@ if __package__:
     from .v6_response_transfer_charts import panels as response_transfer_charts
     from .v6_strategy_charts import panels as strategy_charts
     from .v6_conversation_charts import SUITES as conversation_suites, panels as conversation_charts
+    from .v6_reasoning_progress import SUITES as reasoning_suites, panels as reasoning_charts
     from .v6_listening_charts import panels as listening_charts
     from .v6_transfer_charts import charts as transfer_charts
     from .v6_width_charts import charts as width_charts
@@ -49,6 +50,7 @@ else:
     from v6_response_transfer_charts import panels as response_transfer_charts
     from v6_strategy_charts import panels as strategy_charts
     from v6_conversation_charts import SUITES as conversation_suites, panels as conversation_charts
+    from v6_reasoning_progress import SUITES as reasoning_suites, panels as reasoning_charts
     from v6_listening_charts import panels as listening_charts
     from v6_transfer_charts import charts as transfer_charts
     from v6_width_charts import charts as width_charts
@@ -2454,6 +2456,7 @@ def live_pause(data):
 
 SUITES = {
     **conversation_suites,
+    **reasoning_suites,
     "Vocal Affect Bench": ("vocal_transfer", "vocal_recall", "vocal_duration"),
     "Learned speech prompts": ("prompt_pairs", "prompt_emotion"),
     "Strategy development": ("action_dev", "action_dev_controls", "reft_dev", "reft_dev_controls", "reft_dev_scripts"),
@@ -2821,6 +2824,7 @@ def panels():
     result.extend(response_transfer_charts(ROOT))
     result.extend(strategy_charts(ROOT))
     result.extend(conversation_charts(ROOT))
+    result.extend(reasoning_charts(ROOT))
     captions = json.loads(Path(__file__).with_suffix(".json").read_text())
     groups = {key: label for label, members in SUITES.items() for key in members}
     return [s | {"caption": captions[s.get("caption_key", s["id"])], "group": groups[s["id"]]} for s in result]
