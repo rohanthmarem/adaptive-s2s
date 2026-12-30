@@ -1,0 +1,342 @@
+{
+  "study": "D50",
+  "scope": "paced_single_public_clip_Apple_M5",
+  "production_changed": false,
+  "promotion": false,
+  "playback": false,
+  "live_latency_claim": false,
+  "quality_claim": false,
+  "prior": {
+    "study": "D48",
+    "path": "experiments/decode/d48/result.json",
+    "sha256": "5c70d5fec2de222e2795d4291894d1d59c3598bb18aef49e7017f673314e143e",
+    "pool": false,
+    "worker_median_ns": {
+      "end_to_ready": 1689396479,
+      "request_to_decision": 1100692041.5,
+      "decision_to_ready": 378049145.5,
+      "request_to_private_pcm": 1483617520.5,
+      "decoder_overlap": 569681356.5
+    },
+    "prior_direct_subset_vocoder_wall_fraction": 0.3037644131844203,
+    "prior_direct_profile_sha256": "5cf15da01a4d19de94163849ef1778f892698b2bf477789bab218b54fd84b9ef",
+    "prior_different_fourier_group_graph_first_ms_B_over_A": 1.0224420470879583,
+    "prior_group_graph_sha256": "113691c1ece8b7f71cf8d7e99cf2426cc8eb07c3d3f451d042378024b24f2c26",
+    "thread_local_blas": "https://developer.apple.com/documentation/accelerate/blassetthreading%28_%3A%29",
+    "vector_sine": "https://developer.apple.com/documentation/accelerate/vvsinf%28_%3A_%3A_%3A%29"
+  },
+  "control": {
+    "mode": "preview",
+    "arm": "worker",
+    "runtime": "D48",
+    "graph_sha256": "b9e5078fa7bd7ee6ad5bed9931d28f9442b4c8effc4535c116516e318d24896c",
+    "dylib_sha256": "371e08dba595c57683e79f95844c0c514fd429e7416dc18bf0664ee59970ce3f",
+    "source_sha256": "4dc6d78d75ce56cfe9fc9574dbaef6743d0ec5fbfd7e3e13d063ac8973c799f7",
+    "change_in_both_arms": "fresh_voice_session_warmed_once_per_turn_to_avoid_two_resident_voices",
+    "seconds_between_input_samples": 0.0000625,
+    "scheduled_end_ns": 4980000000,
+    "whole_ticks": 62,
+    "tick_samples": 1280,
+    "residual_samples": 320,
+    "next_deadline_count_per_turn": 62,
+    "max_inflight_asr": 4,
+    "input_file_reads": 1,
+    "input_pcm_sha256": "ce24399378cd78825fcb6189a9d666d05c3a10799bae3337a3052c3a1ad4d060",
+    "words_sha256": "06717bacb3b65156887a16d9bfd2ac129eee1dc4059eabf55c29d923724689c4",
+    "signature_sha256": "538b013798c9c8bd5e8692ecc4991504d12744b4e15c8bd977969eecd3d77786",
+    "generated_count": 69,
+    "offer_after": 34,
+    "terminal": "stop",
+    "output_rate": 24000,
+    "samples": 436896,
+    "sentences": [
+      229376,
+      65024,
+      81408,
+      48128
+    ],
+    "gap": 4320,
+    "output_pcm_sha256": "09fd2139e4d147b08765747070514982ca50a216d5ae519bfa30e21a67bcb90b",
+    "identity": [
+      "ordered_input",
+      "alignment",
+      "ASR",
+      "listener",
+      "prompt",
+      "all_generated_ids",
+      "text",
+      "terminal_gate",
+      "all_native_sentence_hashes",
+      "all_gaps",
+      "independently_read_back_float32_WAV"
+    ]
+  },
+  "treatment": {
+    "only_change": "D49_tiles_plus_single_use_Mul_Add_into_SpeechSnake",
+    "domain": [
+      "adaptive.speech",
+      "adaptive.fast"
+    ],
+    "operators": [
+      "SpeechConv",
+      "SpeechAffineSnake"
+    ],
+    "conv": "unchanged_384_frame_tiles_including_tail_separate_scratch_same_row_major_sgemm_and_post_bias_per_element",
+    "snake": "one_frozen_AffineRows_call_per_whole_channel",
+    "allocation": "first_piece_to_caller_second_to_helper_then_atomic_claim_remaining",
+    "extra_threads_at_once": 1,
+    "helper_lifetime": "one_per_multislice_operator_join_before_return",
+    "max_conv_scratch_bytes_combined": 8650752,
+    "operator_pairs_per_native_call": 48,
+    "intra_op_threads": 1,
+    "provider": "CPUExecutionProvider",
+    "ort": "1.32.0",
+    "blas": "single_thread_on_both_lanes",
+    "contraction": "off",
+    "fallback": false,
+    "across_turn_cache": false,
+    "early_release": false,
+    "graph_sha256": "24f6dbe6ca9365cf81f977c8c7258d839b3e4e1d69b16de45218f501ec11a93b",
+    "graph_profile": {
+      "nodes": 2218,
+      "affine_rows": 48,
+      "growth_bytes": -18125,
+      "static_filters": {}
+    },
+    "ast": [
+      "D48_turn_unchanged",
+      "D49_cycle_unchanged",
+      "D49_distribute_and_TiledConv_verbatim",
+      "fast_AffineRows_verbatim",
+      "no_fast_math_or_contraction"
+    ],
+    "graph_checks": [
+      "D48_and_fused_full_file_hash",
+      "independent_ordered_node_comparison",
+      "unchanged_non_node_graph_fields_including_initializers",
+      "model_fields_except_added_opset",
+      "Mul(scale,Div)",
+      "Add(product,shift)",
+      "SpeechSnake(sum,alpha,inverse)",
+      "SpeechAffineSnake(Div,scale,shift,alpha,inverse)",
+      "single_use_non_output",
+      "unchanged_attributes_and_outputs",
+      "all_other_nodes_unchanged",
+      "D49_sorted_operator_dimensions_per_call"
+    ],
+    "max_affine_scratch_bytes": 8000000,
+    "formula": "y=round32(round32(scale*x)+shift),w=vvsinf(round32(alpha*y)),out=round32(y+round32(round32(w*w)*inverse))",
+    "sources": [
+      "https://onnx.ai/onnx/operators/onnx__Mul.html",
+      "https://onnx.ai/onnx/operators/onnx__Add.html",
+      "https://onnxruntime.ai/docs/performance/model-optimizations/graph-optimizations.html",
+      "https://clang.llvm.org/docs/UsersManual.html",
+      "https://developer.apple.com/documentation/accelerate/vvsinf%28_%3A_%3A_%3A%29"
+    ]
+  },
+  "attempts": {
+    "build": 1,
+    "synthetic_native_parity": 1,
+    "paced": 1,
+    "retry": 0,
+    "on_failure": "stop_retain_receipt_and_withhold_replies",
+    "on_timing_miss": "retain_all_matched_turns_as_negative",
+    "offline_headers": "out/synthesis/pinned",
+    "native_output": "out/decode/d50-native",
+    "paced_output": "out/decode/d50/pace",
+    "order_of_operations": [
+      "committed_source_and_design",
+      "python_synthetic",
+      "isolated_offline_build",
+      "synthetic_native_parity",
+      "offline_frozen_graph_transform_and_independent_check",
+      "committed_native_hashes",
+      "external_guard_and_local_gpu",
+      "independent_reconstruction"
+    ],
+    "fixture_seed": 49001,
+    "fixture_order": [
+      "control",
+      "tiles"
+    ],
+    "fixture_grid": {
+      "outer_channels": [
+        128,
+        256
+      ],
+      "middle_taps": [
+        3,
+        7,
+        11
+      ],
+      "inner_dilation": [
+        1,
+        3,
+        5
+      ],
+      "cyclic_frames": [
+        1,
+        383,
+        384,
+        385,
+        768,
+        769,
+        1153,
+        3961,
+        27121
+      ],
+      "additional_channels_taps_dilation_frames": [
+        [
+          128,
+          11,
+          5,
+          57345
+        ],
+        [
+          256,
+          7,
+          3,
+          11469
+        ]
+      ]
+    },
+    "fixture_count": 20,
+    "fixture_required": [
+      "finite_float32",
+      "snake_byte_equal",
+      "conv_byte_equal",
+      "exact_tile_row_and_cell_accounting",
+      "control_zero_candidate_calls",
+      "matched_binary_hashes",
+      "bitwise_signed_zero",
+      "unchanged_inputs",
+      "noncontracting_roundoff_sentinel",
+      "exact_fused_input_order"
+    ],
+    "graph": 1
+  },
+  "guard": {
+    "unchanged": "D48_pace_group",
+    "max_combined_mib": 6144,
+    "cutoff_seconds": 246,
+    "ram_mib_start_active": [
+      9394,
+      3750
+    ],
+    "file_backed_mib_start_active": [
+      6394,
+      2580
+    ],
+    "min_swap_free_mib": 810,
+    "pressure": 1,
+    "swap_growth_mib": 0,
+    "new_swapouts": 0,
+    "MLX_cache_limit_bytes": 67108864,
+    "max_retained_mlx_bytes": 67108864,
+    "max_final_active_bytes": 67108864,
+    "MLX_ENABLE_TF32": "0",
+    "model_processes": 1,
+    "downloads": false
+  },
+  "analysis": {
+    "order": [
+      "control",
+      "control",
+      "tiles",
+      "tiles",
+      "control",
+      "tiles",
+      "control",
+      "control",
+      "tiles"
+    ],
+    "first_separate": 0,
+    "pairs_control_tiles": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        6,
+        5
+      ],
+      [
+        7,
+        8
+      ]
+    ],
+    "delta": "tiles_minus_control",
+    "primary_ns": "end_to_ready",
+    "origin": "scheduled_end_of_input",
+    "ready": "first_chunk_containing_nonzero_PCM_released_to_memory_queue_after_acceptance",
+    "counterfactual": "no_input_or_reply_memoization",
+    "report": [
+      "all_warm_values",
+      "four_signed_deltas",
+      "median_and_worst",
+      "warm_p95_nearest_rank_is_max",
+      "D48_deadlines_tail_and_queues",
+      "first_call_and_all_render_times",
+      "voice_setup_and_disposal",
+      "per_operator_helper_starts_joins_work_CPU_wall",
+      "voice_caller_CPU_plus_helper_body_CPU",
+      "inclusive_request_and_turn_process_CPU",
+      "discarded_dropped_false_work",
+      "last_release",
+      "projected_stall",
+      "guard",
+      "offline_graph_preparation_cost",
+      "session_creation_subset_of_warm_cost",
+      "affine_and_conv_work_separately",
+      "D49_context_never_pooled"
+    ],
+    "uncertainty": "one_recording_repeated_four_pairs_no_independent_sample_inference",
+    "timing_screen": {
+      "paired_ready_median_strictly_below_ns": -150000000,
+      "paired_ready_worst_strictly_below_ns": 0,
+      "paired_last_release_worst_at_most_ns": 80000000,
+      "max_projected_stall_ns": 0,
+      "max_warm_sum_request_cpu_ratio": 1.25,
+      "max_warm_sum_turn_cpu_ratio": 1.1,
+      "strict_identity_and_zero_dropped_false_discarded_work": true
+    },
+    "variant_tiles": "D50_affine_plus_tiles"
+  },
+  "context": {
+    "study": "D49",
+    "pool": false,
+    "plan_sha256": "3f688bc496d6fa7e94389caae41f64412766e176a8f38b6f1cae9edb54a263cc",
+    "native_sha256": "62aaf0df663c6075a23dfe174de2876a12a50e09cc7be65491b7ceddc3f8febd",
+    "result_sha256": "989185a3f0c06ec08fa3a35fc87b699251a3fb3e34af4b133bff06cc84c841ae",
+    "paired_ready_median_ns": -126599479.5,
+    "paired_ready_worst_ns": -98992542,
+    "warm_first_outside_lanes_range_ns": [
+      3797962,
+      4207997
+    ],
+    "warm_first_affine_cells": 202017792,
+    "nominal_intermediate_bytes_per_cell": 16,
+    "nominal_traffic_not_measured": true,
+    "request_cpu_ns_control_tiles": [
+      8207796000,
+      10295928000
+    ],
+    "turn_cpu_ns_control_tiles": [
+      31630925000,
+      33679802000
+    ],
+    "timing_screen": false,
+    "prior_other_setup": {
+      "reserved_sha256": "1b326f28eaded31522d626a1e0d817f6186f31e5141f8fc5eadef5200f926faf",
+      "audit_sha256": "5e8a6ee75ccc92b0d6e92a62d66fd0d0393c73ce6d7eb0cc8da1983d9d0c6012",
+      "threads": 4,
+      "exact": 261,
+      "pairs": 144,
+      "pool": false
+    }
+  }
+}
