@@ -24,6 +24,8 @@ PLAN = bank.SPEC.with_name("crosswave_stream_plan.json")
 PLAN_SHA = "7c3eef82e4518c8070de1a860a2c01d0bad82299db5856b5c1c30615e532ed32"
 AMENDMENT = PLAN.with_name("crosswave_stream_aligned_plan.json")
 AMENDMENT_SHA = "9c05d1a84133d8c20e1735d5ec560adb1ed0ca84c6c1b209c8313e23eb1644d5"
+WINDOWS = PLAN.with_name("crosswave_stream_window_plan.json")
+WINDOWS_SHA = "43b77f2f08b58dfb9166a30a82b8f9a6eaf35cdaaaf9f8b0244a2660bb422a4e"
 EXPORT = PLAN.with_name("crosswave_stream_export.json")
 OUT = PLAN.with_name("crosswave_stream_test.json")
 ROOT = bank.ROOT / "stream"
@@ -34,6 +36,7 @@ ARM = "cross"
 VIEWS = ("small", "wide_delta", "x8", "x15", "x18")
 CODE = (
     str(AMENDMENT),
+    str(WINDOWS),
     "src/adaptive_s2s/crosswave_stream.py",
     "scripts/v6_crosswave_stream.py",
     "scripts/v6_crosswave_stream_export.py",
@@ -59,7 +62,18 @@ def dependencies(cfg):
         or set(patch["add"]).intersection(cfg["pins"])
     ):
         raise ValueError("Changed D44B feature source")
-    return cfg["pins"] | patch["replace"] | patch["add"]
+    aligned = cfg["pins"] | patch["replace"] | patch["add"]
+    windows = committed(WINDOWS)
+    if (
+        pin(WINDOWS) != WINDOWS_SHA
+        or windows["base"] != PLAN_SHA
+        or windows["after"] != AMENDMENT_SHA
+        or windows["original"] != patch["replace"]
+        or set(windows["replace"]) != {name}
+        or set(windows["add"]).intersection(aligned)
+    ):
+        raise ValueError("Changed D44C window transport")
+    return aligned | windows["replace"] | windows["add"]
 
 
 def protocol():
