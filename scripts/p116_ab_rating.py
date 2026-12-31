@@ -1,5 +1,6 @@
 import argparse
 import base64
+import hashlib
 import json
 import random
 import subprocess
@@ -137,7 +138,7 @@ input[type="text"]{background:var(--paper);color:var(--ink);border:1px solid var
 
 <script>
 (function(){
-  var ITEMS=__ITEMS__, FEELINGS=__FEELINGS__, STORAGE_KEY="p116_blind_ab_v1";
+  var ITEMS=__ITEMS__, FEELINGS=__FEELINGS__, SHEET_ID=__SHEET_ID__, STORAGE_KEY="p116_blind_ab_v2:"+SHEET_ID;
   var $=function(id){return document.getElementById(id)};
   var state={rater:"",answers:{},order:[],pos:0,played:false,feeling:null,choice:null};
   var audio=new Audio();
@@ -167,10 +168,10 @@ input[type="text"]{background:var(--paper);color:var(--ink);border:1px solid var
     localStorage.setItem(STORAGE_KEY+":"+state.rater, JSON.stringify({rater:state.rater,answers:state.answers,updated:Date.now()}));
   }
   function downloadJson(){
-    var blob=new Blob([JSON.stringify({study:"P116",rater:state.rater,answers:state.answers,exported_at:new Date().toISOString()},null,2)],{type:"application/json"});
+    var blob=new Blob([JSON.stringify({study:"P116",sheet_id:SHEET_ID,rater:state.rater,answers:state.answers,exported_at:new Date().toISOString()},null,2)],{type:"application/json"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="p116_ratings_"+(state.rater||"anon").replace(/[^a-z0-9_-]/gi,"_")+".json";
+    a.download="p116_ratings_"+SHEET_ID+"_"+(state.rater||"anon").replace(/[^a-z0-9_-]/gi,"_")+".json";
     a.click();
   }
   function current(){return ITEMS[state.order[state.pos]]}
@@ -346,8 +347,13 @@ def build(job=None, seed="25105", control="timing", per_panel=20, out_dir=OUT):
 
     key_path = out_dir / f"p116_key_{control}.json"
     html_path = out_dir / f"p116_blind_ab_{control}.html"
-    key_path.write_text(json.dumps({"job": job_id, "seed": str(seed), "success_bar": SUCCESS_BAR, "items": key}, indent=2) + "\n")
-    page = HTML_TEMPLATE.replace("__ITEMS__", json.dumps(items)).replace("__FEELINGS__", json.dumps(FEELINGS))
+    sheet_id = hashlib.sha256(json.dumps([job_id, str(seed), control, items]).encode()).hexdigest()[:12]
+    key_path.write_text(json.dumps({"job": job_id, "seed": str(seed), "sheet_id": sheet_id, "success_bar": SUCCESS_BAR, "items": key}, indent=2) + "\n")
+    page = (
+        HTML_TEMPLATE.replace("__SHEET_ID__", json.dumps(sheet_id))
+        .replace("__FEELINGS__", json.dumps(FEELINGS))
+        .replace("__ITEMS__", json.dumps(items).replace("</", "<\\/"))
+    )
     html_path.write_text(page, encoding="utf8")
     print(str(html_path), len(items), "items", flush=True)
     return html_path, key_path
@@ -356,7 +362,8 @@ def build(job=None, seed="25105", control="timing", per_panel=20, out_dir=OUT):
 def score_ratings(key_path, ratings_dir, out_path=None):
     key = json.loads(Path(key_path).read_bytes())
     files = sorted(Path(ratings_dir).glob("*.json"))
-    raters = [json.loads(p.read_bytes()) for p in files]
+    loaded = [json.loads(p.read_bytes()) for p in files]
+    raters = [r for r in loaded if r.get("sheet_id") == key.get("sheet_id")]
     by_panel = {}
     all_rows = []
     for rater in raters:
@@ -408,6 +415,7 @@ def score_ratings(key_path, ratings_dir, out_path=None):
 
     report = {
         "raters": len(raters),
+        "other_sheet_files_skipped": len(loaded) - len(raters),
         "overall": summarize(all_rows),
         "by_panel": {k: summarize(v) for k, v in sorted(by_panel.items())},
         "success_bar": SUCCESS_BAR["rule"],

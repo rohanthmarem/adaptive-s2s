@@ -72,6 +72,52 @@ class TestP116Confirm(unittest.TestCase):
             self.assertEqual(len(panel["pairs"]), 2)
             self.assertEqual(len(panel["expressive_pairs"]), 1)
 
+    def test_external_grading_accepts_panel_loaded_from_json(self):
+        plan = p116.load_plan()
+        plan["evaluation"]["bootstrap_draws"] = 50
+        stop = int(plan["model"]["stops"][0])
+        vocab = {1: "Take your time.", 2: "Got it, right away."}
+        clips = [
+            {"speaker": "s1", "script_id": "x", "delivery": d, "target_reply": vocab[k]}
+            for d, k in (("tentative", 1), ("firm", 2))
+        ]
+        panel = json.loads(
+            json.dumps(
+                {
+                    "clips": clips,
+                    "choices": {"x": list(vocab.values())},
+                    "pairs": [(0, 1)],
+                    "expressive_pairs": [],
+                }
+            )
+        )
+
+        def reply(ids):
+            return {
+                "generated": np.array([[i, stop] for i in ids]),
+                "lengths": np.array([2, 2]),
+                "logp": np.array([[0.0, -1.0] if i == 1 else [-1.0, 0.0] for i in ids]),
+            }
+
+        outputs = {arm: reply((1, 1)) for arm in p116.p115.worker.EVALUATED_ARMS}
+        outputs["late16"] = reply((1, 2))
+        tag = plan["evaluation"]["external_swap_order_tag"]
+        ordered = p116.g8late.swapped_order(panel["pairs"], tag=tag)
+        outputs["fixed_swap_late16"] = reply([2 if i == 0 else 1 for i, _ in ordered])
+        graded = p116.grade_external_panel(
+            panel,
+            lambda ids: "".join(vocab.get(int(i), "") for i in ids),
+            outputs,
+            np.array([4, 4]),
+            np.array([0.1, 0.2]),
+            plan,
+            tag,
+        )
+        self.assertEqual(graded["arms"]["late16"]["primary"]["both"], 1)
+        self.assertEqual(graded["arms"]["fixed_swap_late16"]["primary"]["both"], 0)
+        self.assertEqual(graded["arms"]["fixed_swap_late16"]["normalized_changes"], 2)
+        self.assertEqual(graded["effects"]["late16_vs_fixed_swap_late16"]["primary"]["bootstrap"]["pairs"], 1)
+
     def test_ab_rating_score_clusters_speakers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -102,6 +148,23 @@ class TestP116Confirm(unittest.TestCase):
             self.assertEqual(rep["overall"]["late16_wins"], 2)
             self.assertEqual(rep["overall"]["ties"], 1)
             self.assertTrue(rep["overall"]["meets_success_bar"])
+
+    def test_ab_rating_ignores_answers_from_another_sheet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            meta = {"a": "late16", "b": "timing", "panel": "cremad", "speaker": "s1", "delivery": "angry"}
+            key_p = root / "key.json"
+            key_p.write_text(json.dumps({"sheet_id": "sheet_one", "items": {"000": meta}}))
+            rdir = root / "ratings"
+            rdir.mkdir()
+            for sheet, choice in (("sheet_one", "a"), ("sheet_two", "b")):
+                answers = {"000": {"choice": choice, "feeling": "angry"}}
+                (rdir / f"{sheet}.json").write_text(json.dumps({"sheet_id": sheet, "answers": answers}))
+            rep = ab.score_ratings(key_p, rdir)
+            self.assertEqual(rep["raters"], 1)
+            self.assertEqual(rep["other_sheet_files_skipped"], 1)
+            self.assertEqual(rep["overall"]["late16_wins"], 1)
+            self.assertEqual(rep["overall"]["control_wins"], 0)
 
 
 if __name__ == "__main__":

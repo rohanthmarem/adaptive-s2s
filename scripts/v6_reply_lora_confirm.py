@@ -710,7 +710,7 @@ def grade_external_panel(panel, decode_fn, outputs, counts, levels, plan, order_
         fixed_panel, texts, out["logp"], ref_logp, counts[receiver], levels[receiver]
     )
     for row, key in zip(swapped_events["primary"], panel["pairs"], strict=True):
-        row["key"] = key
+        row["key"] = tuple(key)
     events[swap_name] = swapped_events
     changed = sum(
         tuple(metrics.words(t)) != normalized["late16"][i]
