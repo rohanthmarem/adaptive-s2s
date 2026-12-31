@@ -29,11 +29,13 @@ class TestP115LiveDemo(unittest.TestCase):
             self.assertEqual(len(wave) % 1280, 0)
             self.assertGreaterEqual(len(wave), 1280)
 
-    def test_split_clause_pieces_uses_prefix_cleanly(self):
-        text = "Hey, take a breath—everything is okay. Want me to check?"
-        pieces = demo.split_clause_pieces(text, "Hey, take a breath—everything is okay.")
-        self.assertGreaterEqual(len(pieces), 1)
-        self.assertEqual(" ".join(pieces), text)
+    def test_split_clause_pieces_avoids_short_mid_phrase_tail(self):
+        text = "Got it, want me to leave that call on hold so I can review it?"
+        pieces = demo.split_clause_pieces(text, "Got it, want me to leave that call on hold so I can review")
+        self.assertEqual(pieces, (text,))
+        two_sent = "Hey, take a breath—everything is okay. Want me to check?"
+        pieces2 = demo.split_clause_pieces(two_sent, "Hey, take a breath—everything is okay.")
+        self.assertEqual(" ".join(pieces2), two_sent)
 
     def test_synthesize_streaming_overlaps_first_clause(self):
         voice = FakeVoice()

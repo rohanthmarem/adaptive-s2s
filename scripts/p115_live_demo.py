@@ -7,6 +7,11 @@ from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from time import perf_counter
 
+ROOT = Path(__file__).resolve().parents[1]
+for _extra in (ROOT, ROOT / "src", ROOT / "scripts", ROOT / "out/encoder_v6/apple_inference/lib"):
+    if _extra.is_dir() and str(_extra) not in sys.path:
+        sys.path.insert(0, str(_extra))
+
 import numpy as np
 import soundfile as sf
 
@@ -75,7 +80,7 @@ def split_clause_pieces(text, prefix):
         return (text.strip(),) if text.strip() else ()
     if prefix is not None:
         head = split_at(parts[0], prefix)
-        if head is not None:
+        if head is not None and len(head[1].split()) >= 4 and prefix.rstrip().endswith((".", "!", "?", ";", ":", "—")):
             return (*head, *parts[1:])
     return tuple(parts)
 
@@ -412,21 +417,26 @@ def run_verify(runner, out_path):
                 "full_end_to_first_audio_ms": full_res["end_to_first_audio_ms"],
                 "listener_ms": clause_res["listener_ms"],
                 "clipping": clause_res["clipping_samples"],
+                "full_clipping": full_res["clipping_samples"],
                 "pcm_samples": clause_res["pcm_samples"],
             }
         )
 
     clause_e2a = [r["clause_end_to_first_audio_ms"] for r in paired]
     full_e2a = [r["full_end_to_first_audio_ms"] for r in paired]
+    clause_reply_fa = [r["clause_first_audio_ms"] for r in paired]
+    full_reply_fa = [r["full_first_audio_ms"] for r in paired]
     summary = {
         "parity_exact_matches": sum(r["exact_text_match"] for r in parity_rows),
         "parity_total": len(parity_rows),
         "parity_rows": parity_rows,
         "latency_pairs": paired,
+        "clause_first_audio_median_ms": round(float(np.median(clause_reply_fa)), 2),
+        "full_first_audio_median_ms": round(float(np.median(full_reply_fa)), 2),
+        "paired_reply_speedup_median_ms": round(float(np.median([f - c for f, c in zip(full_reply_fa, clause_reply_fa)])), 2),
         "clause_end_to_first_audio_median_ms": round(float(np.median(clause_e2a)), 2),
         "full_end_to_first_audio_median_ms": round(float(np.median(full_e2a)), 2),
-        "paired_speedup_median_ms": round(float(np.median([f - c for f, c in zip(full_e2a, clause_e2a)])), 2),
-        "zero_clipping": all(r["clipping"] == 0 for r in paired),
+        "zero_clipping": all(r["clipping"] == 0 and r["full_clipping"] == 0 for r in paired),
         "all_text_equal": all(r["text_equal"] for r in paired),
     }
     if out_path is not None:

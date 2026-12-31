@@ -6,12 +6,18 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
 from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for _extra in (ROOT, ROOT / "src", ROOT / "scripts"):
+    if _extra.is_dir() and str(_extra) not in sys.path:
+        sys.path.insert(0, str(_extra))
 
 import numpy as np
 

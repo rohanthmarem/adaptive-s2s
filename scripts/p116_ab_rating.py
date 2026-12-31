@@ -3,8 +3,14 @@ import base64
 import json
 import random
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for _extra in (ROOT, ROOT / "src", ROOT / "scripts"):
+    if _extra.is_dir() and str(_extra) not in sys.path:
+        sys.path.insert(0, str(_extra))
 
 import numpy as np
 
